@@ -1,0 +1,375 @@
+import { Scroll, Text, View, openUrl, type JSX } from "nsh";
+import { unfolded } from "../store";
+import type { Art, Clip, Credit, Suggestion } from "../model";
+import { center, compact, fill, ink, inset, radius, row, type } from "../theme";
+import { ArtView, Tap } from "./Controls";
+import { Icon } from "./Icon";
+import { Heading, scrollGuard } from "./Layout";
+
+export interface Cell {
+  label: string;
+  value: string;
+  note?: string;
+  color?: string;
+}
+
+// A strip of figures under a hero: ratings, runtime, quality, progress.
+export function Ledger(p: { cells: Cell[] }) {
+  return (
+    <View
+      style={{
+        backgroundColor: ink.mutedGlass,
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+      }}
+    >
+      <Scroll
+        {...scrollGuard()}
+        horizontal
+        scrollbar={false}
+        contentStyle={{ flexGrow: 1, flexDirection: "row", paddingHorizontal: inset() - 18 }}
+      >
+        <Each of={p.cells} key={(c) => c.label}>
+          {(cell, i) => (
+            <View
+              accessible
+              accessibilityLabel={cell().label + ": " + cell().value + (cell().note ? ", " + cell().note : "")}
+              style={{
+                flexGrow: 1,
+                minWidth: compact() ? 118 : 132,
+                paddingHorizontal: 18,
+                paddingVertical: 14,
+                gap: 5,
+                borderLeftWidth: i() ? 1 : 0,
+                borderColor: ink.rule,
+              }}
+            >
+              <Text style={[type.mono, { fontSize: 10 }]}>{cell().label.toUpperCase()}</Text>
+              <Text style={[type.figure, { color: cell().color ?? ink.text, numberOfLines: 1 }]}>
+                {cell().value}
+              </Text>
+              {cell().note ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{cell().note}</Text> : null}
+            </View>
+          )}
+        </Each>
+      </Scroll>
+    </View>
+  );
+}
+
+export function Section(p: {
+  title: string;
+  count?: number;
+  children: JSX.Element;
+  flush?: boolean;
+  extra?: JSX.Element;
+  mono?: boolean;
+  note?: string;
+}) {
+  const mono = p.mono ?? true;
+  return (
+    <View style={{ gap: 14, paddingHorizontal: p.flush ? 0 : inset() }}>
+      <View style={[row, { gap: 10, minHeight: 40 }]}>
+        {mono ? (
+          <Heading mono title={p.title} count={p.count} note={p.note} />
+        ) : (
+          <>
+            <Heading title={p.title} />
+            {p.count != null ? <Text style={[type.mono, { color: ink.accent }]}>{p.count}</Text> : null}
+          </>
+        )}
+        <View style={{ flex: 1 }} />
+        {p.extra ?? null}
+      </View>
+      {mono ? <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} /> : null}
+      {p.children}
+    </View>
+  );
+}
+
+// A section that starts as a one-line strip of small items and expands to
+// its full rail or grid. The choice holds for that kind of section.
+export function Fold<T>(p: {
+  kind: string;
+  title: string;
+  items: readonly T[];
+  keyOf: (t: T) => string;
+  slimWidth: number;
+  slim: (t: T) => JSX.Element;
+  children: (toggle: JSX.Element) => JSX.Element;
+}) {
+  const open = () => !!unfolded()[p.kind];
+  const toggle = (
+    <Tap
+      id={"fold-" + p.kind}
+      label={(open() ? "Show less of " : "Show all of ") + p.title}
+      selected={open()}
+      press={() => unfolded.update((all) => ({ ...all, [p.kind]: !open() }))}
+      style={[row, { gap: 6, height: 34, paddingHorizontal: 12, borderRadius: radius.round, backgroundColor: ink.surface }]}
+    >
+      <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>{open() ? "Show less" : "Show all"}</Text>
+      <View style={{ transform: [{ rotate: open() ? "-90deg" : "90deg" }] }}>
+        <Icon name="right" size={13} color={ink.muted} />
+      </View>
+    </Tap>
+  );
+  return (
+    <>
+      {open() ? (
+        p.children(toggle)
+      ) : (
+        <View style={{ gap: 10 }}>
+          <View style={[row, { gap: 10, minHeight: 40 }]}>
+            <Heading mono title={p.title} count={p.items.length} />
+            <View style={{ flex: 1 }} />
+            {toggle}
+          </View>
+          <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -4 }} />
+          <Scroll
+            {...scrollGuard()}
+            horizontal
+            scrollbar={false}
+            contentStyle={{ flexDirection: "row", gap: 10, paddingVertical: 2 }}
+          >
+            <Each of={p.items} key={p.keyOf}>
+              {(t) => <View style={{ width: p.slimWidth }}>{p.slim(t())}</View>}
+            </Each>
+          </Scroll>
+        </View>
+      )}
+    </>
+  );
+}
+
+// One line in a collapsed section: a small image, a name, and a note.
+export function SlimItem(p: {
+  id: string;
+  label: string;
+  title: string;
+  note?: string;
+  art?: Art;
+  shape: "round" | "poster" | "wide";
+  initials?: string;
+  dim?: boolean;
+  press?: () => void;
+}) {
+  const box = p.shape === "round" ? { width: 40, height: 40 } : p.shape === "poster" ? { width: 32, height: 48 } : { width: 76, height: 43 };
+  const body = (
+    <View style={[row, { gap: 10, padding: 4, opacity: p.dim ? 0.62 : 1 }]}>
+      <View style={[center, box, { borderRadius: p.shape === "round" ? 20 : 5, overflow: "hidden" }]}>
+        {p.art ? (
+          <ArtView src={p.art} position="50% 20%" />
+        ) : (
+          <View style={[fill, center, { backgroundColor: ink.raised }]}>
+            <Text style={[type.meta, { fontSize: 11, color: ink.muted }]}>{p.initials ?? ""}</Text>
+          </View>
+        )}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[type.title, { fontSize: 13, numberOfLines: 1 }]}>{p.title}</Text>
+        {p.note ? <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>{p.note}</Text> : null}
+      </View>
+    </View>
+  );
+  return p.press ? (
+    <Tap id={p.id} label={p.label} press={p.press} style={{ borderRadius: radius.button }}>
+      {body}
+    </Tap>
+  ) : (
+    <View accessible accessibilityLabel={p.label}>
+      {body}
+    </View>
+  );
+}
+
+// Label and value rows, such as the credits beside a synopsis.
+export function Facts(p: { rows: [string, string][] }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <Each of={p.rows.filter((r) => r[1])} key={(r) => r[0]}>
+        {(r) => (
+          <View style={[row, { gap: 14, alignItems: "flex-start" }]}>
+            <Text style={[type.mono, { width: 112, paddingTop: 3 }]}>{r()[0].toUpperCase()}</Text>
+            <Text style={[type.label, { flex: 1, color: ink.secondary, lineHeight: 20 }]}>{r()[1]}</Text>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+export function Chips(p: { items: string[] }) {
+  return (
+    <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+      <Each of={p.items}>
+        {(item) => (
+          <View
+            style={{
+              paddingHorizontal: 11,
+              paddingVertical: 6,
+              borderRadius: radius.round,
+              backgroundColor: ink.surface,
+            }}
+          >
+            <Text style={[type.meta, { color: ink.secondary }]}>{item()}</Text>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+// A credited person: portrait, name, and the character or job.
+export function FaceTile(p: { credit: Credit; prefix: string; press: () => void }) {
+  return (
+    <Tap
+      id={p.prefix + "-" + p.credit.person}
+      label={p.credit.name + (p.credit.character ? " as " + p.credit.character : "")}
+      press={p.press}
+      hover={{ opacity: 0.84 }}
+      style={{ gap: 9, borderRadius: radius.art }}
+    >
+      <View
+        style={[center, { width: "100%", aspectRatio: 2 / 3, borderRadius: radius.art, overflow: "hidden" }]}
+      >
+        {p.credit.photo ? (
+          <ArtView src={p.credit.photo} position="50% 22%" />
+        ) : (
+          <View style={[fill, center, { backgroundColor: ink.raised }]}>
+            <Text style={[type.section, { color: ink.muted, fontSize: 26 }]}>{initials(p.credit.name)}</Text>
+          </View>
+        )}
+      </View>
+      <View style={{ gap: 3 }}>
+        <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{p.credit.name}</Text>
+        <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>{p.credit.character ?? p.credit.job ?? ""}</Text>
+      </View>
+    </Tap>
+  );
+}
+
+export const watchUrl = (clip: Clip) => "https://www.youtube.com/watch?v=" + clip.id;
+
+export function ClipCard(p: { clip: Clip }) {
+  return (
+    <Tap
+      id={"clip-" + p.clip.id}
+      label={"Watch " + p.clip.title + " on YouTube"}
+      press={() => void openUrl(watchUrl(p.clip))}
+      hover={{ opacity: 0.84 }}
+      style={{ gap: 9, borderRadius: radius.art }}
+    >
+      <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: radius.art, overflow: "hidden" }}>
+        <ArtView src={p.clip.thumb} fallback={p.clip.kind} />
+        <View style={[fill, { backgroundImage: ink.bottom, padding: 10, justifyContent: "space-between" }]}>
+          <Text
+            style={[
+              type.mono,
+              {
+                alignSelf: "flex-start",
+                color: ink.onArt,
+                fontSize: 10,
+                paddingHorizontal: 7,
+                paddingVertical: 4,
+                borderRadius: 5,
+                backgroundColor: ink.darkGlass,
+              },
+            ]}
+          >
+            {p.clip.kind.toUpperCase()}
+          </Text>
+          <View
+            style={[
+              center,
+              { width: 34, height: 34, borderRadius: 17, backgroundColor: ink.darkGlass, borderColor: ink.track, borderWidth: 1 },
+            ]}
+          >
+            <Icon name="play" size={14} />
+          </View>
+        </View>
+      </View>
+      <Text style={[type.title, { fontSize: 14, numberOfLines: 2 }]}>{p.clip.title}</Text>
+    </Tap>
+  );
+}
+
+// A recommendation outside the library: shown for context, not opened.
+export function Elsewhere(p: { item: Suggestion }) {
+  return (
+    <View accessible accessibilityLabel={p.item.title + ", not in your library"} style={{ opacity: 0.66 }}>
+      <View style={{ width: "100%", aspectRatio: 2 / 3, borderRadius: radius.art, overflow: "hidden" }}>
+        <ArtView src={p.item.poster} radius={radius.art} fallback={p.item.title} />
+        <View style={[fill, { backgroundImage: ink.bottom, justifyContent: "space-between", padding: 11 }]}>
+          <Text
+            style={[
+              type.mono,
+              { alignSelf: "flex-start", color: ink.onArt, fontSize: 9.5, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4, backgroundColor: ink.darkGlass },
+            ]}
+          >
+            NOT IN LIBRARY
+          </Text>
+          <View style={{ gap: 3 }}>
+            <Text style={[type.title, { fontSize: 14, numberOfLines: 2, color: ink.onArt }]}>{p.item.title}</Text>
+            {p.item.year ? <Text style={[type.meta, { fontSize: 12, color: ink.secondary }]}>{p.item.year}</Text> : null}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function LinkChip(p: { name: string; url: string }) {
+  return (
+    <Tap
+      id={"link-" + p.name}
+      label={"Open " + p.name}
+      press={() => void openUrl(p.url)}
+      style={[
+        row,
+        { gap: 6, height: 36, paddingHorizontal: 13, borderRadius: radius.round, backgroundColor: ink.surface },
+      ]}
+    >
+      <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>{p.name}</Text>
+      <Icon name="right" size={13} color={ink.muted} />
+    </Tap>
+  );
+}
+
+// A person in a search result or relation list: portrait, name, and a note.
+export function PersonChip(p: { id: string; name: string; photo?: Art; note: string; press: () => void }) {
+  return (
+    <Tap
+      id={"person-" + p.id}
+      label={p.name + ", " + p.note}
+      press={p.press}
+      style={[
+        row,
+        { gap: 10, paddingLeft: 5, paddingRight: 15, height: 52, borderRadius: radius.round, backgroundColor: ink.surface },
+      ]}
+    >
+      <View style={[center, { width: 42, height: 42, borderRadius: 21, overflow: "hidden" }]}>
+        {p.photo ? (
+          <ArtView src={p.photo} position="50% 20%" />
+        ) : (
+          <View style={[fill, center, { backgroundColor: ink.raised }]}>
+            <Text style={[type.label, { color: ink.muted, fontSize: 13 }]}>{initials(p.name)}</Text>
+          </View>
+        )}
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{p.name}</Text>
+        <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{p.note}</Text>
+      </View>
+    </Tap>
+  );
+}

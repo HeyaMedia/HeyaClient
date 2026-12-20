@@ -1,0 +1,21 @@
+* text=auto eol=lf
+*.sh text eol=lf
+.githooks/* text eol=lf
+scripts/* text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.gz binary
+*.zip binary
+*.epub binary
+*.cbz binary
+*.pdf binary
+*.mkv binary
+*.mp4 binary
+*.ogg binary
+*.flac binary
+*.mp3 binary

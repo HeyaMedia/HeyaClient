@@ -1,0 +1,349 @@
+// Settings › Server: connect to a Heya server with an address and a sign-in,
+// see whether it answers, which libraries the session can read and which
+// devices are signed in, and sign out. Sample media stays in the offline
+// fixtures mode.
+import { Text, View, computed, signal, untracked } from "nsh";
+import { center, ink, radius, row, type } from "../../theme";
+import { Button } from "../../components/Controls";
+import {
+  exposed,
+  failure,
+  forget,
+  fixtures,
+  selectMode,
+  link,
+  request,
+  server,
+  signIn,
+  signOut,
+  username,
+  type ApiError,
+} from "../../api/client";
+import { live } from "../../api/live";
+import { listSessions, revokeSession, type DeviceSession } from "../../api/sessions";
+import type { Library } from "../../api/types";
+import { notify } from "../../components/Toast";
+import { Badge, Field, Notice, Panel, Pending, confirmation } from "./parts";
+import { plural, when } from "./format";
+import { Group, Row, Value } from "../settings/controls";
+
+function signInMessage(e: ApiError, address: string) {
+  if (e.kind === "address") return e.message;
+  if (e.kind === "offline")
+    return "No Heya server answers at " + address + ". Check the address and that the server runs.";
+  if (e.kind === "timeout") return "The server at " + address + " took too long to answer. Try again.";
+  if (e.kind === "unauthorized")
+    return "The username or password is wrong, or the account is disabled (HTTP 401).";
+  if (e.kind === "busy") return "The server is busy with other sign-ins. Try again in a moment (HTTP 429).";
+  if (e.kind === "missing")
+    return "This address answers, but not as a Heya server (HTTP 404). Check the address and port.";
+  return e.message;
+}
+
+/** Why a sign-out did not reach the server; shown until the next sign-in. */
+const farewell = signal("");
+
+export function SignInForm() {
+  const address = signal(untracked(server));
+  const name = signal(untracked(username));
+  const password = signal("");
+  const busy = signal(false);
+  const error = signal("");
+  async function submit() {
+    if (untracked(busy)) return;
+    if (!untracked(name).trim() || !untracked(password)) {
+      error.set("Enter a username and a password.");
+      return;
+    }
+    busy.set(true);
+    error.set("");
+    try {
+      await signIn(untracked(address), untracked(name).trim(), untracked(password));
+      password.set("");
+      farewell.set("");
+    } catch (e) {
+      error.set(signInMessage(failure(e), untracked(address).trim() || "this address"));
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      {link() === "expired" ? (
+        <Notice id="session-ended" tone="fair" text="Your session expired. Sign in again to continue." />
+      ) : null}
+      <Field
+        id="server-address"
+        label="Server address"
+        value={address()}
+        change={(v) => address.set(v)}
+        placeholder="http://192.168.1.20:3070"
+        autoComplete="url"
+        hint={
+          exposed(address().trim())
+            ? "This address uses HTTP. Use HTTPS when the server is on another network, so the password stays private."
+            : "The address and port of the Heya server, such as http://127.0.0.1:3070."
+        }
+        submit={() => void submit()}
+      />
+      <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-start" }]}>
+        <Field
+          id="server-username"
+          label="Username"
+          value={name()}
+          change={(v) => name.set(v)}
+          autoComplete="username"
+          submit={() => void submit()}
+        />
+        <Field
+          id="server-password"
+          label="Password"
+          value={password()}
+          change={(v) => password.set(v)}
+          masked
+          autoComplete="current-password"
+          submit={() => void submit()}
+        />
+      </View>
+      {error() ? <Notice id="sign-in-error" tone="poor" text={error()} /> : null}
+      <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+        <Button
+          id="sign-in"
+          primary
+          icon="server"
+          label={busy() ? "Signing in…" : "Sign in"}
+          disabled={busy()}
+          press={() => void submit()}
+        />
+        {!address() ? (
+          <Button
+            id="use-local"
+            quiet
+            label="Use local server"
+            press={() => address.set("http://127.0.0.1:3070")}
+            disabled={busy()}
+          />
+        ) : null}
+        {server() ? (
+          <Button
+            id="forget-server"
+            quiet
+            label="Forget address"
+            press={() => {
+              address.set("");
+              void forget();
+            }}
+            disabled={busy()}
+          />
+        ) : null}
+      </View>
+      <View
+        style={[row, { borderTopWidth: 1, borderColor: ink.rule, paddingTop: 16, gap: 12, flexWrap: "wrap" }]}
+      >
+        <Button
+          id="use-sample"
+          icon="folder"
+          label="Use fixtures"
+          press={() => void selectMode("fixtures")}
+          disabled={busy()}
+        />
+        <Text style={type.meta}>Explore the sample library offline.</Text>
+      </View>
+    </View>
+  );
+}
+
+function Access() {
+  const libraries = live(() => request<Library[]>("GET", "/v1/libraries"));
+  return (
+    <>
+      {libraries.data() ? (
+        libraries.data()!.length ? (
+          <Group title="Library access">
+            <Each of={libraries.data()!} key={(l) => l.id}>
+              {(l) => (
+                <Row name={l().name}>
+                  <Value text={plural(l().roots, "title")} />
+                </Row>
+              )}
+            </Each>
+          </Group>
+        ) : (
+          <Notice
+            id="no-library-access"
+            tone="fair"
+            text="This account has no library access, so it cannot browse or play media. A server administrator can grant libraries in Administration › Accounts. Administrators need a grant too."
+          />
+        )
+      ) : libraries.error() ? (
+        <Notice
+          id="library-access-error"
+          tone={libraries.error()!.kind === "offline" ? "fair" : "poor"}
+          text={libraries.error()!.message}
+          action={<Button small id="library-access-retry" icon="restart" label="Retry" press={() => void libraries.refresh()} />}
+        />
+      ) : (
+        <Text style={[type.meta, { paddingHorizontal: 2 }]}>Checking library access…</Text>
+      )}
+    </>
+  );
+}
+
+/** Every unexpired sign-in of this account, this device first, each with Sign out. */
+function Devices(p: { leave: () => Promise<void> }) {
+  const sessions = live(() => listSessions());
+  const ask = confirmation();
+  const name = (s: DeviceSession) => s.client_name?.trim() || "Unknown device";
+  const sorted = () => [...(sessions.data() ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
+  const end = (s: DeviceSession) =>
+    s.current
+      ? ask.ask({
+          title: "Sign out of this device",
+          text: "Sign out of " + server().replace(/^https?:\/\//, "") + " on this device? You need your password to sign in again.",
+          action: "Sign out",
+          run: p.leave,
+        })
+      : ask.ask({
+          title: "Sign out " + name(s),
+          text:
+            "Sign out " +
+            name(s) +
+            "? " +
+            (s.valid_tickets ? "Its session and " + plural(s.valid_tickets, "open file link") + " end now." : "Its session ends now.") +
+            " Signing in again there needs your password.",
+          action: "Sign out device",
+          run: async () => {
+            await revokeSession(s.id);
+            sessions.set((untracked(sessions.data) ?? []).filter((x) => x.id !== s.id));
+            notify("Signed out " + name(s) + ".", { tone: "good" });
+          },
+        });
+  return (
+    <>
+      <Pending live={sessions} id="sessions" what="signed-in devices" />
+      {sessions.data() ? (
+        <Group
+          title="Signed-in devices"
+          note={String(sessions.data()!.length)}
+          footer="Signing out a device ends its session and the file links it opened."
+        >
+          <Each of={sorted()} key={(s) => s.id}>
+            {(s) => (
+              <Row
+                id={"session-" + s().id}
+                name={name(s())}
+                description={
+                  "Signed in " +
+                  when(s().created_at) +
+                  "  ·  Expires " +
+                  when(s().expires_at) +
+                  "  ·  " +
+                  plural(s().valid_tickets, "open file link")
+                }
+              >
+                <View style={[row, { gap: 10 }]}>
+                  {s().current ? <Badge id="session-current" label="This device" tone="accent" /> : null}
+                  <Button
+                    small
+                    id={"session-sign-out-" + s().id}
+                    label="Sign out"
+                    press={() => end(s())}
+                  />
+                </View>
+              </Row>
+            )}
+          </Each>
+        </Group>
+      ) : null}
+      {ask.view()}
+    </>
+  );
+}
+
+function SignedIn() {
+  const leaving = signal(false);
+  async function leave(samples = false) {
+    leaving.set(true);
+    const confirmed = await signOut();
+    if (samples) await selectMode("fixtures");
+    leaving.set(false);
+    if (!confirmed)
+      farewell.set(
+        "Signed out on this device. The server did not answer, so the session stays valid there until it expires or an administrator revokes it.",
+      );
+  }
+  return (
+    <View style={{ gap: 24 }}>
+      <View
+        style={[
+          row,
+          { gap: 16, padding: 18, borderRadius: radius.card, backgroundColor: ink.surface, borderWidth: 1, borderColor: ink.rule, flexWrap: "wrap" },
+        ]}
+      >
+        <View style={[center, { width: 56, height: 56, borderRadius: 28, backgroundImage: ink.avatar }]}>
+          <Text style={[type.section, { color: ink.onPrimary }]}>{(username() || "?").charAt(0).toUpperCase()}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
+          <Text style={[type.section, { numberOfLines: 1 }]}>{username() || "Signed in"}</Text>
+          <Text style={[type.meta, { numberOfLines: 1 }]}>{server().replace(/^https?:\/\//, "")}</Text>
+        </View>
+        <View style={{ alignSelf: "center" }}>
+          <Badge
+            id="connection"
+            label={link() === "offline" ? "Server unreachable" : "Signed in"}
+            tone={link() === "offline" ? "fair" : "good"}
+          />
+        </View>
+      </View>
+      <Access />
+      <Devices leave={() => leave()} />
+      <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+        <Button
+          id="sign-out"
+          icon="close"
+          label={leaving() ? "Signing out…" : "Sign out"}
+          disabled={leaving()}
+          press={() => void leave()}
+        />
+        <Button
+          id="sign-out-fixtures"
+          quiet
+          icon="folder"
+          label="Sign out and use fixtures"
+          disabled={leaving()}
+          press={() => void leave(true)}
+        />
+      </View>
+    </View>
+  );
+}
+
+export function ServerPanel() {
+  // Switch views only when the session starts or ends, so typing is kept.
+  const session = computed(() => link() === "online" || link() === "offline");
+  return (
+    <Panel>
+      <View style={{ maxWidth: 760, width: "100%" }}>
+        <View style={{ gap: 16 }}>
+          {!fixtures() && link() === "none" ? (
+            <Text style={[type.body, { maxWidth: 640 }]}>
+              Sign in to browse the libraries shared with your account.
+            </Text>
+          ) : null}
+          {farewell() ? <Notice id="sign-out-note" tone="fair" text={farewell()} /> : null}
+          {fixtures() ? (
+            <View style={{ gap: 14, padding: 18, borderRadius: radius.card, backgroundColor: ink.surface, borderWidth: 1, borderColor: ink.rule, alignItems: "flex-start" }}>
+              <Text style={type.title}>The app shows the offline sample library.</Text>
+              <Text style={type.meta}>Use a server to sign in and play your own media.</Text>
+              <Button primary id="use-server" label="Use server" icon="server" press={() => void selectMode("server")} />
+            </View>
+          ) : session() ? (
+            <SignedIn />
+          ) : (
+            <SignInForm />
+          )}
+        </View>
+      </View>
+    </Panel>
+  );
+}

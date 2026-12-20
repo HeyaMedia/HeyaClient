@@ -1,0 +1,23 @@
+[
+  "signin",
+  "login-errors",
+  "dashboard",
+  "scan",
+  "registration",
+  "registration-disabled",
+  "jobs",
+  "schedules",
+  "metadata-choice",
+  "password",
+  "accounts",
+  "permissions",
+  "streaming",
+  "sonic",
+  "diagnostics",
+  "narrow",
+  "relocate",
+  "delete-account",
+  "metadata-refresh",
+  "markers",
+  "library-detail"
+]

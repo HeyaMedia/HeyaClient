@@ -1,0 +1,19 @@
+{
+  "name": "Heya",
+  "id": "media.heya.client",
+  "version": "0.1.0",
+  "build": 1,
+  "dependencies": {
+    "heya-native": { "path": "ext/heya-native" }
+  },
+  "capabilities": {
+    "network": { "hosts": ["*"] },
+    "fs": { "read": ["${cacheDir}/artwork"], "write": ["${cacheDir}/artwork"] },
+    "application": true,
+    "windows": true,
+    "openUrl": true,
+    "clipboard": true,
+    "picker": true,
+    "audio": true
+  }
+}

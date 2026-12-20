@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>FIP</title>
+  <path fill="#2b1630" d="M0 0H240V240H0Z"/>
+  <rect x="22" y="154" width="12" height="60" rx="6" fill="#e56b9a"/>
+  <rect x="42" y="104" width="12" height="110" rx="6" fill="#f4a259"/>
+  <rect x="62" y="130" width="12" height="84" rx="6" fill="#8cb8e0"/>
+  <rect x="82" y="64" width="12" height="150" rx="6" fill="#e56b9a"/>
+  <rect x="102" y="86" width="12" height="128" rx="6" fill="#f4a259"/>
+  <rect x="122" y="118" width="12" height="96" rx="6" fill="#8cb8e0"/>
+  <rect x="142" y="44" width="12" height="170" rx="6" fill="#e56b9a"/>
+  <rect x="162" y="94" width="12" height="120" rx="6" fill="#f4a259"/>
+  <rect x="182" y="142" width="12" height="72" rx="6" fill="#8cb8e0"/>
+  <rect x="202" y="110" width="12" height="104" rx="6" fill="#e56b9a"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Radio Swiss Jazz</title>
+  <path fill="#20263a" d="M0 0H240V240H0Z"/>
+  <path fill="#36456b" d="M40 240A200 200 0 0 1 240 40V240Z"/>
+  <path fill="#5a6fa3" d="M80 240A160 160 0 0 1 240 80V240Z"/>
+  <path fill="#f0b67f" d="M120 240A120 120 0 0 1 240 120V240Z"/>
+  <path fill="#36456b" d="M160 240A80 80 0 0 1 240 160V240Z"/>
+  <circle cx="64" cy="66" r="22" fill="#f0b67f"/>
+</svg>

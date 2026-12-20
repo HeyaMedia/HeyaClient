@@ -1,0 +1,871 @@
+import { Text, View, cleanup, computed, keymap, platform, signal, untracked, type JSX, type ViewRef, type ViewStyle } from "nsh";
+import { ContextMenu, Input, Menu, MenuItem, MenuSeparator, Submenu } from "nsh/base";
+import { createList, ensureLists, fixtureNameProblem, namedLists, toggleListItem, type ListResult } from "../api/lists";
+import { latest } from "../api/catalog";
+import { caption, cover, movieItem, seriesEpisodes, time, type Playable } from "../library";
+import type { Art, Audiobook, Book, ScreenTitle, Title } from "../model";
+import {
+  addToPlaylist,
+  addUpNext,
+  createPlaylist,
+  current,
+  enqueue,
+  isWatched,
+  listening,
+  markItemWatched,
+  markWatched,
+  newPlaylistName,
+  nextItem,
+  openAudiobook,
+  openEpisode,
+  openTitle,
+  playedFraction,
+  playing,
+  playlists,
+  playVideo,
+  positions,
+  readBook,
+  readingPlace,
+  resumeAt,
+  saved,
+  setContinueHidden,
+  start,
+  toggleLoved,
+  toggleSaved,
+  trackId,
+  type EditFailure,
+  type Resume,
+  type WatchedUndo,
+} from "../store";
+import { center, compact, fill, ink, radius, reduceMotion, ring, row, type } from "../theme";
+import { BookCover } from "./BookCover";
+import { ArtView, Button, Progress, Tap, iconTip } from "./Controls";
+import { Icon, type SymbolName } from "./Icon";
+import { Modal, modalScope } from "./Modal";
+import { notify } from "./Toast";
+
+// Every card lifts a little and fades under the pointer. With reduced
+// motion it only fades.
+export const lift = (): ViewStyle =>
+  reduceMotion() ? { opacity: 0.86 } : { opacity: 0.86, transform: "translateY(-3px)" };
+export const motion: ViewStyle = { transitionProperty: "opacity, transform", transitionDuration: 140 };
+
+// Card and row menus share the surface and rows of the app's other menus.
+// Getters read the theme when a menu opens, so it follows a live theme change.
+const surface: ViewStyle = {
+  get backgroundColor() {
+    return ink.raised;
+  },
+  get borderRadius() {
+    return radius.card;
+  },
+  padding: 6,
+  borderWidth: 1,
+  get borderColor() {
+    return ink.rule;
+  },
+  minWidth: 220,
+};
+const entry: ViewStyle = {
+  gap: 11,
+  paddingVertical: 9,
+  paddingHorizontal: 12,
+  get borderRadius() {
+    return radius.button;
+  },
+};
+
+/** One action in a card's or row's menu. */
+export function Action(p: { label: string; icon: SymbolName; run: () => void }) {
+  return (
+    <MenuItem
+      testID={"action-" + p.label}
+      onSelect={p.run}
+      style={[row, entry]}
+      hoverStyle={{ backgroundColor: ink.hover }}
+      focusStyle={{ backgroundColor: ink.hover }}
+    >
+      <Icon name={p.icon} size={15} color={ink.secondary} />
+      <Text style={[type.label, { flex: 1 }]}>{p.label}</Text>
+    </MenuItem>
+  );
+}
+export function Divider() {
+  return <MenuSeparator style={{ height: 1, marginVertical: 5, marginHorizontal: 8, backgroundColor: ink.rule }} />;
+}
+/** Says why a music edit failed. For one the server did not confirm, Try
+ * again sends the same edit; `ok` then says what it did. */
+export function tell(failed: EditFailure | null, lead = "", ok?: () => void) {
+  if (!failed) return ok?.();
+  const again = failed.again;
+  notify(lead + failed.text, {
+    tone: "poor",
+    action: again ? { label: "Try again", run: () => void again().then((next) => tell(next, lead, ok)) } : undefined,
+  });
+}
+/** Adds songs by `trackId` to a playlist, or to a new one when `list` is
+ * unset, as the player's playlist button does. A server names the new one. */
+export async function addSongs(list: string | undefined, ids: string[]) {
+  if (list) {
+    const name = playlists().find((l) => l.id === list)?.name ?? "the playlist";
+    tell(await addToPlaylist(list, ids), "Could not add to " + name + ". ", () => notify("Added to " + name));
+    return;
+  }
+  const made = await createPlaylist(newPlaylistName() || undefined, ids);
+  tell(made.failure, "Could not create a playlist. ", () => notify("Added to " + made.name));
+}
+/** Loves or unloves a song, and says why when the server refuses. */
+export function love(item: Playable) {
+  void toggleLoved(trackId(item)).then((failed) => tell(failed));
+}
+// Queue changes say so. With nothing playing they start playback, which
+// shows by itself.
+export function addToQueue(items: Playable[]) {
+  const quiet = !playing();
+  enqueue(items);
+  if (!quiet) notify("Added to queue");
+}
+export function addNext(items: Playable[]) {
+  const quiet = !playing();
+  addUpNext(items);
+  if (!quiet) notify("Queued to play next");
+}
+/** Names a watched change. Its Undo puts back what the change replaced, once the server has answered. */
+export function watchedNotice(text: string, change: Promise<WatchedUndo | undefined>) {
+  notify(text, {
+    action: {
+      label: "Undo",
+      run: () =>
+        void change.then(async (undo) => {
+          const kept = undo ? await undo() : 0;
+          if (kept)
+            notify(kept === 1 ? "1 episode played since kept its progress." : kept + " episodes played since kept their progress.");
+        }),
+    },
+  });
+}
+/** Marks a title watched or unwatched and says so, with Undo. */
+export function toggleWatched(t: ScreenTitle) {
+  const on = !isWatched(t);
+  watchedNotice("Marked " + t.title + (on ? " as watched" : " as unwatched"), markWatched(t, on));
+}
+const toggleList = (t: Title) => {
+  const had = saved().includes(t.id);
+  toggleSaved(t.id);
+  notify(had ? "Removed from my list" : "Added to my list", { action: { label: "Undo", run: () => toggleSaved(t.id) } });
+};
+/** "Add to playlist" with the playlists beside it. `add` receives a playlist ID, or none for a new playlist. */
+export function PlaylistActions(p: { add: (list?: string) => void }) {
+  return (
+    <Submenu
+      trigger={
+        <MenuItem
+          testID="action-Add to playlist"
+          style={[row, entry]}
+          hoverStyle={{ backgroundColor: ink.hover }}
+          focusStyle={{ backgroundColor: ink.hover }}
+        >
+          <Icon name="plus" size={15} color={ink.secondary} />
+          <Text style={[type.label, { flex: 1 }]}>Add to playlist</Text>
+          <Icon name="right" size={13} color={ink.muted} />
+        </MenuItem>
+      }
+    >
+      <Each of={playlists()} key={(l) => l.id}>
+        {(l) => <Action icon="queue" label={l().name} run={() => p.add(l().id)} />}
+      </Each>
+      <Action icon="plus" label="New playlist" run={() => p.add()} />
+    </Submenu>
+  );
+}
+/** "Add to list…" submenu for named lists, plus "New list…" to create one with this title. */
+export function ListActions(p: { titleId: string; titleName: string; onNew: () => void }) {
+  void ensureLists();
+  return (
+    <Submenu
+      trigger={
+        <MenuItem
+          testID="action-Add to list…"
+          style={[row, entry]}
+          hoverStyle={{ backgroundColor: ink.hover }}
+          focusStyle={{ backgroundColor: ink.hover }}
+        >
+          <Icon name="queue" size={15} color={ink.secondary} />
+          <Text style={[type.label, { flex: 1 }]}>Add to list…</Text>
+          <Icon name="right" size={13} color={ink.muted} />
+        </MenuItem>
+      }
+    >
+      <Each of={namedLists()} key={(l) => l.id}>
+        {(l) => (
+          <Action
+            icon={l().items.includes(p.titleId) ? "check" : "plus"}
+            label={l().name}
+            run={() => void toggleListItem(l().id, p.titleId, p.titleName)}
+          />
+        )}
+      </Each>
+      <Action icon="plus" label="New list…" run={p.onNew} />
+    </Submenu>
+  );
+}
+/** A name field in a dialog. Its error is announced and read with the field. */
+export function NameField(p: {
+  id: string;
+  label: string;
+  value: () => string;
+  change: (value: string) => void;
+  error: () => string;
+  hint: string;
+  disabled?: () => boolean;
+  submit: () => void;
+  placeholder?: string;
+  /** The error's test ID. */
+  errorId?: string;
+}) {
+  const scope = modalScope();
+  const note = signal<ViewRef | null>(null);
+  return (
+    <View style={{ gap: 7 }}>
+      <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
+      <View
+        style={{
+          paddingHorizontal: 12,
+          height: 44,
+          justifyContent: "center",
+          borderRadius: radius.button,
+          backgroundColor: ink.page,
+          borderWidth: 1,
+          borderColor: p.error() ? ink.poor : ink.rule,
+          opacity: p.disabled?.() ? 0.5 : 1,
+        }}
+        focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
+      >
+        <Input
+          testID={p.id}
+          accessibilityLabel={p.label}
+          accessibilityDescribedBy={note()}
+          value={p.value()}
+          ref={(node) => scope.claim(node, "input")}
+          onChange={(e) => {
+            scope.changed();
+            p.change(e.value);
+          }}
+          onSubmit={p.submit}
+          submitBehavior="submit"
+          placeholder={p.placeholder}
+          readonly={p.disabled?.()}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
+          style={{ height: 40, fontSize: 15, color: ink.text, caretColor: ink.accent, placeholderColor: ink.muted }}
+        />
+      </View>
+      {p.error() ? (
+        <Text ref={(node) => note.set(node)} testID={p.errorId} role="alert" style={[type.meta, { color: ink.poor }]}>
+          {p.error()}
+        </Text>
+      ) : (
+        <Text ref={(node) => note.set(node)} style={[type.meta, { fontSize: 12 }]}>
+          {p.hint}
+        </Text>
+      )}
+    </View>
+  );
+}
+function NewListDialog(p: { titleId: string; titleName: string; close: () => void }) {
+  const name = signal("");
+  const checked = signal(false);
+  const busy = signal(false);
+  const serverError = signal("");
+  const error = computed(() => serverError() || (checked() ? fixtureNameProblem(name()) : ""));
+  // An unconfirmed create is sent again unchanged while the name stays the same.
+  let unsure: { name: string; again: () => Promise<ListResult> } | undefined;
+  async function save() {
+    if (untracked(busy)) return;
+    checked.set(true);
+    serverError.set("");
+    if (fixtureNameProblem(untracked(name))) return;
+    busy.set(true);
+    try {
+      const typed = untracked(name);
+      const result =
+        unsure?.name === typed ? await unsure.again() : await createList(typed, [p.titleId], p.titleName);
+      unsure = result.again ? { name: typed, again: result.again } : undefined;
+      if (result.ok) p.close();
+      else serverError.set(result.error || "Could not create the list.");
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <Modal form label="New list" title="New list" eyebrow="My lists" closeId="close-card-new-list" close={p.close} width={440}>
+      <View style={{ gap: 16 }}>
+        <NameField
+          id="card-list-name"
+          label="List name"
+          value={name}
+          change={(v) => {
+            name.set(v);
+            if (serverError()) serverError.set("");
+          }}
+          error={error}
+          hint="1 to 80 characters, unique among your lists."
+          placeholder="Weekend movies"
+          disabled={busy}
+          submit={() => void save()}
+        />
+        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
+          <Button id="card-list-cancel" quiet label="Cancel" press={p.close} disabled={busy()} />
+          <Button
+            id="card-list-save"
+            primary
+            label={busy() ? "Creating…" : "Create list"}
+            disabled={busy()}
+            press={() => void save()}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+// Shift+F10 and the Menu key open the menu of the focused card or row, as
+// WAI-ARIA has it, and so does Control-Return on macOS. NSH opens it itself
+// on the web and Linux; a key binding covers macOS and Windows. Keymaps
+// have no name for the Menu key, so its key event opens it. The view that
+// listens sits around the menu, so the trigger takes the focus back on close.
+const menuKeys = () => (platform.os === "macos" ? ["shift+f10", "ctrl+enter"] : ["shift+f10"]);
+/** The actions of a card or row on a secondary click, a long press or a menu key. */
+export function Actions(p: {
+  trigger: JSX.Element;
+  children: JSX.Element;
+  /** Focuses the card again after a menu the keyboard opened, when the trigger itself takes no focus. */
+  refocus?: () => void;
+}) {
+  const open = signal(false);
+  let byKey = false;
+  const show = () => {
+    byKey = true;
+    open.set(true);
+  };
+  let unbind: (() => void) | undefined;
+  const release = () => {
+    unbind?.();
+    unbind = undefined;
+  };
+  cleanup(release);
+  return (
+    <View
+      onFocusIn={() => {
+        release();
+        unbind = keymap.bind(Object.fromEntries(menuKeys().map((k) => [k, show])), { forFocus: true });
+      }}
+      onFocusOut={release}
+      onKeyDown={(e) => {
+        if (e.key === "ContextMenu" && !e.modifiers.shift) show();
+      }}
+    >
+      <ContextMenu
+        open={open()}
+        onOpenChange={(e) => open.set(e.open)}
+        onClose={() => {
+          if (byKey) queueMicrotask(() => p.refocus?.());
+          byKey = false;
+        }}
+        popupStyle={surface}
+        trigger={p.trigger}
+      >
+        {p.children}
+      </ContextMenu>
+    </View>
+  );
+}
+/** The same actions behind a visible button, for the keyboard and for touch. */
+export function MoreActions(p: { id: string; label: string; children: JSX.Element }) {
+  const tip = iconTip(() => p.label);
+  return (
+    <Menu
+      accessibilityLabel={p.label}
+      tooltip={tip.tooltip()}
+      onFocusIn={tip.focus}
+      onFocusOut={tip.blur}
+      popupStyle={surface}
+      focusVisibleStyle={ring()}
+      style={{ borderRadius: radius.round }}
+      trigger={
+        <View
+          testID={p.id}
+          style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
+          hoverStyle={{ backgroundColor: ink.hover }}
+        >
+          <Icon name="more" size={17} color={ink.muted} />
+        </View>
+      }
+    >
+      {p.children}
+    </Menu>
+  );
+}
+/** Whether the page on screen is the title or album with this ID, so a menu leaves out a link to it. */
+export function onPage(id: string) {
+  const route = current().route;
+  return (route.page === "detail" && route.title.id === id) || (route.page === "album" && route.album.id === id);
+}
+
+// Poster and square cards keep the title on the art over a fade, as the
+// old client did. Round cards (people, artists) keep it below.
+export function Card(p: {
+  id: string;
+  title: string;
+  subtitle: string;
+  src?: Art;
+  press: () => void;
+  shape?: "square" | "round" | "poster";
+  saved?: boolean;
+  watched?: boolean;
+  /** How far through a movie or series the viewer is, from 0 to 1: a bar along the foot of the art. */
+  progress?: number;
+  /** The accessible name, when it says more than the title. */
+  label?: string;
+  badge?: string;
+  icon?: SymbolName;
+}) {
+  const jacket = () => !p.src && (p.icon === "book" || p.icon === "headphones");
+  const round = () => p.shape === "round";
+  const caption = (
+    <View style={{ gap: 3, paddingHorizontal: round() ? 1 : 0 }}>
+      <Text
+        style={[
+          type.title,
+          {
+            fontSize: 14,
+            numberOfLines: round() ? 1 : 2,
+            textAlign: round() ? "center" : "left",
+            color: ink.onArt,
+          },
+        ]}
+      >
+        {p.title}
+      </Text>
+      <Text
+        style={[
+          type.meta,
+          { fontSize: 12, numberOfLines: 1, textAlign: round() ? "center" : "left", color: ink.secondary },
+        ]}
+      >
+        {p.subtitle}
+      </Text>
+    </View>
+  );
+  return (
+    <Tap
+      label={p.label ?? p.title}
+      id={p.id}
+      press={p.press}
+      hover={lift()}
+      style={[motion, { gap: 10, borderRadius: radius.art }]}
+    >
+      <View
+        style={{
+          aspectRatio: !p.shape || p.shape === "poster" ? 2 / 3 : 1,
+          width: "100%",
+          borderRadius: round() ? 500 : radius.art,
+          overflow: "hidden",
+        }}
+      >
+        {jacket() ? (
+          <BookCover title={p.title} author={p.subtitle} square={p.shape === "square"} />
+        ) : (
+          <ArtView
+            src={p.src}
+            radius={round() ? 500 : radius.art}
+            fallbackIcon={p.icon ?? (round() ? "user" : p.shape === "square" ? "music" : "movie")}
+          />
+        )}
+        {!round() ? (
+          <View
+            style={[
+              fill,
+              { backgroundImage: jacket() ? undefined : ink.bottom, justifyContent: "space-between", padding: 11 },
+            ]}
+          >
+            <View style={[row, { justifyContent: "space-between" }]}>
+              {p.badge ? (
+                <Text
+                  style={[
+                    type.mono,
+                    {
+                      color: ink.onArt,
+                      fontSize: 9.5,
+                      paddingHorizontal: 7,
+                      paddingVertical: 3,
+                      borderRadius: 4,
+                      backgroundColor: ink.darkGlass,
+                    },
+                  ]}
+                >
+                  {p.badge.toUpperCase()}
+                </Text>
+              ) : (
+                <View />
+              )}
+              <View style={[row, { gap: 5 }]}>
+                {p.watched ? (
+                  <View
+                    style={[center, { width: 27, height: 27, borderRadius: 14, backgroundColor: ink.darkGlass }]}
+                  >
+                    <Icon name="check" color={ink.good} size={15} />
+                  </View>
+                ) : null}
+                {p.saved ? (
+                  <View
+                    style={[center, { width: 27, height: 27, borderRadius: 14, backgroundColor: ink.darkGlass }]}
+                  >
+                    <Icon name="bookmark" color={ink.accent} size={15} />
+                  </View>
+                ) : null}
+              </View>
+            </View>
+            {jacket() ? null : caption}
+          </View>
+        ) : null}
+        {p.progress ? (
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, backgroundColor: ink.track }}>
+            <View
+              style={{
+                width: `${Math.min(1, p.progress) * 100}%` as const,
+                height: 4,
+                backgroundColor: ink.primary,
+              }}
+            />
+          </View>
+        ) : null}
+      </View>
+      {round() ? caption : null}
+    </Tap>
+  );
+}
+/** The title context menu (Play/Resume, Open, watched state, My list, and named lists with New list dialog). */
+export function TitleActions(p: {
+  item: Title;
+  trigger: JSX.Element;
+  /** Runs when "Open" is selected; defaults to `openTitle(item)`. */
+  open?: (item: Title) => void;
+  /** Focuses the card or row again after a keyboard-opened menu closes. */
+  refocus?: () => void;
+}) {
+  const screen = () =>
+    p.item.kind === "movie" || p.item.kind === "tv" || p.item.kind === "anime" ? p.item : undefined;
+  const next = () => nextItem(screen()!);
+  const started = () => resumeAt(next()) > 0;
+  const creating = signal<{ id: string; title: string } | undefined>();
+  return (
+    <>
+      <Actions trigger={p.trigger} refocus={p.refocus}>
+        {screen() ? (
+          <>
+            <Action icon="play" label={started() ? "Resume" : "Play"} run={() => playVideo(screen()!)} />
+            {started() ? <Action icon="restart" label="Play from start" run={() => playVideo(screen()!, next(), true)} /> : null}
+            <Divider />
+          </>
+        ) : null}
+        <Action icon="info" label="Open" run={() => (p.open ? p.open(p.item) : openTitle(p.item))} />
+        <Divider />
+        {screen() ? (
+          <Action
+            icon="check"
+            label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
+            run={() => toggleWatched(screen()!)}
+          />
+        ) : null}
+        <Action
+          icon={saved().includes(p.item.id) ? "bookmark" : "plus"}
+          label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
+          run={() => toggleList(p.item)}
+        />
+        <ListActions
+          titleId={p.item.id}
+          titleName={p.item.title}
+          onNew={() => creating.set({ id: p.item.id, title: p.item.title })}
+        />
+      </Actions>
+      {creating() ? (
+        <NewListDialog titleId={creating()!.id} titleName={creating()!.title} close={() => creating.set(undefined)} />
+      ) : null}
+    </>
+  );
+}
+// A title in a rail or grid. A secondary click opens its actions; each
+// also has a control on the title's page.
+export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; badge?: boolean }) {
+  const square = () => p.item.kind === "podcast" || p.item.kind === "artist";
+  const screen = () =>
+    p.item.kind === "movie" || p.item.kind === "tv" || p.item.kind === "anime" ? p.item : undefined;
+  const next = () => nextItem(screen()!);
+  const started = () => resumeAt(next()) > 0;
+  // Episodes of a series watched to the end, while some remain: the
+  // server's counts, or the sample's positions.
+  const episodes = computed(() => {
+    const t = screen();
+    if (!t || t.kind === "movie" || isWatched(t)) return undefined;
+    const r = latest(t.server);
+    if (r)
+      return r.watched_count ? { done: r.watched_count, total: r.total_count ?? 0, fraction: r.progress_fraction ?? 0 } : undefined;
+    const items = seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
+    const done = items.filter((i) => i.duration > 0 && (positions()[i.id] ?? 0) >= i.duration).length;
+    return done ? { done, total: items.length, fraction: done / items.length } : undefined;
+  });
+  // A movie in progress shows its place, as Continue does.
+  const film = () => screen()?.kind === "movie" && started();
+  const label = () => {
+    if (episodes()) return p.item.title + ", " + episodes()!.done + " of " + episodes()!.total + " episodes watched";
+    if (film()) return p.item.title + ", " + Math.ceil((next().duration - resumeAt(next())) / 60) + " min left";
+  };
+  const card = (
+    <Card
+      id={p.prefix + "-" + p.item.id}
+      title={p.item.title}
+      subtitle={caption(p.item)}
+      label={label()}
+      shape={p.uniform ? "square" : p.item.kind === "artist" ? "round" : square() ? "square" : "poster"}
+      saved={saved().includes(p.item.id)}
+      watched={!!screen() && isWatched(screen()!)}
+      progress={episodes() ? episodes()!.fraction : film() ? playedFraction(next()) : undefined}
+      src={cover(p.item)}
+      icon={p.item.kind === "artist" ? "user" : p.item.kind}
+      badge={p.badge && "files" in p.item ? p.item.files?.[0]?.resolution : undefined}
+      press={() => openTitle(p.item)}
+    />
+  );
+  return <TitleActions item={p.item} trigger={card} />;
+}
+
+// A title in Continue. The tile opens it; the round button over the art,
+// shown on hover and focus, resumes it. A book or audiobook shows its
+// jacket at the start of the tile, its place beside it.
+function ContinueTile(p: {
+  id: string;
+  label: string;
+  title: string;
+  subtitle: string;
+  art: JSX.Element;
+  /** The jacket's aspect ratio for a book or audiobook; none for a still that fills the tile. */
+  jacket?: number;
+  /** Where the viewer is: "24 min left", "Page 54 of 180". */
+  note: string;
+  fraction: number;
+  open: () => void;
+  resume: string;
+  play: () => void;
+  children: JSX.Element;
+}) {
+  const pointer = signal(false);
+  const focus = signal(false);
+  // Touch screens have no hover, so the button stays.
+  const shown = () => !platform.desktop || pointer() || focus();
+  let main: ViewRef | undefined;
+  const card = (
+    <View
+      style={[motion, { gap: 10 }]}
+      hoverStyle={reduceMotion() ? undefined : { transform: "translateY(-3px)" }}
+      onMouseEnter={() => pointer.set(true)}
+      onMouseLeave={() => pointer.set(false)}
+      onFocusIn={() => focus.set(true)}
+      onFocusOut={() => focus.set(false)}
+    >
+      <Tap
+        label={p.label}
+        id={"resume-" + p.id}
+        press={p.open}
+        node={(n) => (main = n)}
+        hover={{}}
+        style={{ gap: 10, borderRadius: radius.art }}
+      >
+        <View
+          style={{
+            width: "100%",
+            aspectRatio: 16 / 9,
+            borderRadius: radius.art,
+            overflow: "hidden",
+            backgroundColor: ink.surface,
+          }}
+        >
+          {p.jacket ? (
+            <View style={[fill, row, { padding: 12, alignItems: "stretch" }]}>
+              <View style={{ aspectRatio: p.jacket, borderRadius: 6, overflow: "hidden" }}>{p.art}</View>
+            </View>
+          ) : (
+            p.art
+          )}
+          <View style={[fill, motion, { backgroundColor: ink.darkGlass, opacity: shown() && platform.desktop ? 0.55 : 0 }]} />
+          <View
+            style={[
+              fill,
+              row,
+              p.jacket
+                ? { padding: 12, gap: 14, alignItems: "flex-end" }
+                : { backgroundImage: ink.bottom, padding: 13, alignItems: "flex-end" },
+            ]}
+          >
+            {p.jacket ? <View style={{ alignSelf: "stretch", aspectRatio: p.jacket }} /> : null}
+            <View style={{ flex: 1, gap: 9 }}>
+              <Text style={[type.time, { fontSize: compact() ? 11 : 12, numberOfLines: 2 }]}>{p.note}</Text>
+              <Progress fraction={p.fraction} />
+            </View>
+          </View>
+        </View>
+        <View style={{ gap: 4 }}>
+          <Text style={[type.title, { numberOfLines: 1 }]}>{p.title}</Text>
+          <Text style={[type.meta, { numberOfLines: 1 }]}>{p.subtitle}</Text>
+        </View>
+      </Tap>
+      <View style={[center, { position: "absolute", top: 0, left: 0, right: 0, aspectRatio: 16 / 9, pointerEvents: "box-none" }]}>
+        {/* A dark halo under the focus ring keeps it clear of bright stills.
+            Hidden, the button lets a press through to the card. */}
+        <View
+          style={[motion, { borderRadius: radius.round, opacity: shown() ? 1 : 0, pointerEvents: shown() ? "auto" : "none" }]}
+          focusWithinStyle={{ boxShadow: "0 0 0 6px " + ink.page }}
+        >
+          <Tap
+            id={"resume-play-" + p.id}
+            label={p.resume}
+            press={p.play}
+            tip
+            hover={{ backgroundColor: ink.primary }}
+            style={[center, { width: 56, height: 56, borderRadius: radius.round, backgroundColor: ink.glass }]}
+          >
+            <Icon name="play" size={22} color={ink.onArt} />
+          </Tap>
+        </View>
+      </View>
+    </View>
+  );
+  return (
+    <Actions trigger={card} refocus={() => main?.focus()}>
+      {p.children}
+    </Actions>
+  );
+}
+// Removing keeps the progress, unlike Clear progress; Undo shows the title again.
+function removeFromContinue(entry: Resume, title: string) {
+  setContinueHidden(entry, true);
+  notify("Removed " + title + " from Continue", {
+    action: { label: "Undo", run: () => setContinueHidden(entry, false) },
+  });
+}
+
+/** An episode or movie in Continue, or the episode the server put next. */
+export function ResumeCard(p: { item: Playable }) {
+  const at = computed(() => resumeAt(p.item));
+  const series = () => (p.item.video!.kind === "movie" ? undefined : p.item.video);
+  const left = () =>
+    !at() ? "Up next" : p.item.duration > at() ? Math.ceil((p.item.duration - at()) / 60) + " min left" : "At " + time(at());
+  const play = () => (at() ? "Resume at " + time(at()) : "Play");
+  const open = () => {
+    const show = series();
+    if (show && p.item.episode) openEpisode(show, p.item.episode);
+    else openTitle(p.item.video!);
+  };
+  // Both take the card out of Continue watching; Undo puts back the place.
+  const settle = (watched: boolean, text: string) => watchedNotice(text, markItemWatched(p.item, watched));
+  const creating = signal(false);
+  return (
+    <>
+      <ContinueTile
+        id={p.item.video!.id}
+        label={[p.item.title, p.item.subtitle, left()].join(", ")}
+        title={p.item.title}
+        subtitle={p.item.subtitle}
+        art={<ArtView src={p.item.image} fallback={p.item.title} />}
+        note={left()}
+        fraction={playedFraction(p.item) ?? 0}
+        open={open}
+        resume={at() ? "Resume " + p.item.title + " at " + time(at()) : "Play " + p.item.title + ", " + p.item.subtitle}
+        play={() => playVideo(p.item.video!, p.item)}
+      >
+        <Action icon="play" label={play()} run={() => playVideo(p.item.video!, p.item)} />
+        <Action icon="restart" label="Play from start" run={() => playVideo(p.item.video!, p.item, true)} />
+        <Divider />
+        <Action icon="info" label={series() ? "Open episode" : "Open movie"} run={open} />
+        {series() ? <Action icon="tv" label="Go to series" run={() => openTitle(series()!)} /> : null}
+        <Divider />
+        <Action icon="check" label="Mark as watched" run={() => settle(true, "Marked " + p.item.title + " as watched")} />
+        <ListActions titleId={p.item.video!.id} titleName={p.item.video!.title} onNew={() => creating.set(true)} />
+        <Action
+          icon="hide"
+          label="Remove from Continue"
+          run={() => removeFromContinue({ kind: "video", item: p.item }, p.item.title)}
+        />
+        <Action icon="close" label="Clear progress" run={() => settle(false, "Cleared progress for " + p.item.title)} />
+      </ContinueTile>
+      {creating() ? (
+        <NewListDialog titleId={p.item.video!.id} titleName={p.item.video!.title} close={() => creating.set(false)} />
+      ) : null}
+    </>
+  );
+}
+
+/** A book in Continue at the reader's place. The button opens the reader there. */
+export function ReadingCard(p: { book: Book }) {
+  const place = () => readingPlace(p.book);
+  return (
+    <ContinueTile
+      id={p.book.id}
+      label={[p.book.title, p.book.author, place()?.label].filter(Boolean).join(", ")}
+      title={p.book.title}
+      subtitle={p.book.author}
+      art={<BookCover title={p.book.title} author={p.book.author} cover={p.book.cover || undefined} radius={6} />}
+      jacket={2 / 3}
+      note={place()?.label ?? ""}
+      fraction={place()?.fraction ?? 0}
+      open={() => openTitle(p.book)}
+      resume={"Continue reading " + p.book.title}
+      play={() => readBook(p.book)}
+    >
+      <Action icon="book" label="Continue reading" run={() => readBook(p.book)} />
+      <Divider />
+      <Action icon="info" label="Open book" run={() => openTitle(p.book)} />
+      <Divider />
+      <Action icon="hide" label="Remove from Continue" run={() => removeFromContinue({ kind: "book", book: p.book }, p.book.title)} />
+    </ContinueTile>
+  );
+}
+
+/** An audiobook in Continue at its chapter. The button plays on from there. */
+export function ListeningCard(p: { book: Audiobook }) {
+  const where = computed(() => listening(p.book));
+  const record = () => latest(p.book.server);
+  const chapter = () => record()?.next?.number ?? ((where()?.index ?? 0) + 1);
+  const total = () => p.book.server ? record()?.total_count : p.book.chapters.length;
+  const note = () => "Chapter " + chapter() + (total() ? " of " + total() : "");
+  const resume = () => {
+    const w = where();
+    if (w) start(w.chapters, w.index);
+  };
+  const at = () => (where()?.at ? " at " + time(where()!.at) : "");
+  return (
+    <ContinueTile
+      id={p.book.id}
+      label={[p.book.title, p.book.author, note()].filter(Boolean).join(", ")}
+      title={p.book.title}
+      subtitle={p.book.author}
+      art={<BookCover title={p.book.title} author={p.book.author} cover={p.book.cover} square radius={6} />}
+      jacket={1}
+      note={note()}
+      fraction={where()?.fraction ?? 0}
+      open={() => openAudiobook(p.book)}
+      resume={"Resume " + p.book.title + ", chapter " + chapter() + at()}
+      play={resume}
+    >
+      <Action icon="play" label={"Resume chapter " + chapter() + at()} run={resume} />
+      <Divider />
+      <Action icon="headphones" label="Open audiobook" run={() => openAudiobook(p.book)} />
+      <Divider />
+      <Action
+        icon="hide"
+        label="Remove from Continue"
+        run={() => removeFromContinue({ kind: "audiobook", book: p.book }, p.book.title)}
+      />
+    </ContinueTile>
+  );
+}

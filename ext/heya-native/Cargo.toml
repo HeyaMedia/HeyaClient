@@ -1,0 +1,82 @@
+[package]
+name = "heya-native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+# Opts in to the Fraunhofer FDK AAC library for HE-AAC decoding.
+he-aac = ["dep:fdk-aac"]
+
+[dependencies]
+nsh-core = "=0.10.1"
+# The reader (src/reader*): ZIP entries and EPUB package documents.
+miniz_oxide = "0.8"
+roxmltree = "0.21"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false }
+objc2 = "0.6"
+# System Now Playing artwork, metadata and remote commands.
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSEvent", "NSImage"] }
+objc2-media-player = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "MPMediaEntity", "MPMediaItem", "MPNowPlayingInfoCenter", "MPRemoteCommand", "MPRemoteCommandCenter", "MPRemoteCommandEvent"] }
+# The reader's PDF pages (src/reader/pdf.rs): PDFKit into a Core Graphics bitmap, as PNG.
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "objc2", "CGBitmapContext", "CGColorSpace", "CGContext", "CGImage"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSString", "NSValue"] }
+objc2-pdf-kit = { version = "0.3.2", default-features = false, features = ["std", "PDFDocument", "PDFPage", "objc2-core-foundation", "objc2-core-graphics"] }
+png = "0.18"
+
+# Native video (src/video*): libmpv draws into IOSurfaces that the GPU view
+# samples through Metal; libmpv and OpenGL load at run time. A table of its
+# own keeps these features apart from the reader's.
+[target.'cfg(all(target_os = "macos", not(target_os = "ios")))'.dependencies]
+nsh-gpu = "=0.10.1"
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFDictionary", "CFNumber", "CFString"] }
+objc2-io-surface = { version = "0.3.2", default-features = false, features = ["std", "objc2", "objc2-core-foundation", "IOSurfaceRef", "IOSurfaceTypes", "IOSurfaceBase"] }
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "objc2-io-surface", "MTLDevice", "MTLPixelFormat", "MTLResource", "MTLTexture", "MTLTypes"] }
+
+# Native video on Windows and Linux (src/video*): libmpv's software renderer,
+# uploaded into the GPU view; libmpv loads at run time.
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false }
+nsh-gpu = "=0.10.1"
+
+# Native music (src/audio*): Hibiki's audio engine. Symphonia decodes local
+# files and byte ranges from Heya Server; cpal plays them on desktop targets.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { version = "~3.5.2", default-features = false, features = ["rustls"] }
+crossbeam-channel = "0.5"
+ebur128 = "0.1.10"
+fdk-aac = { version = "0.8.0", optional = true }
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false }
+realfft = "3.5.0"
+rubato = "5.0.1"
+symphonia = { version = "0.6.1", default-features = false, features = ["all-meta", "aac", "adpcm", "aiff", "alac", "caf", "flac", "isomp4", "mkv", "mp1", "mp2", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+symphonia-adapter-libopus = "0.3.0"
+symphonia-common = "0.6.1"
+
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+cpal = "0.18.2"
+
+# Windows System Media Transport Controls.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62.2", features = ["Foundation", "Media_Playback", "Storage_Streams", "Win32_System_WinRT"] }
+
+# Linux MPRIS over the user's zbus session bus.
+[target.'cfg(target_os = "linux")'.dependencies]
+pollster = "0.4"
+tempfile = "3"
+url = "2"
+zbus = "5.19"
+
+# MilkDrop (src/audio/milkdrop.rs): the lactea crate's MilkDrop 2 pipeline on
+# wgpu, in a GPU view. lactea 0.2 is the last release on wgpu 30 (nsh-gpu's).
+[target.'cfg(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux"))'.dependencies]
+lactea = "=0.2.3"

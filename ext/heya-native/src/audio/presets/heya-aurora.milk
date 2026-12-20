@@ -1,0 +1,98 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=4.000000
+fGammaAdj=1.000000
+fDecay=0.975000
+fVideoEchoZoom=1.000000
+fVideoEchoAlpha=0.000000
+nVideoEchoOrientation=0
+nWaveMode=6
+bAdditiveWaves=1
+bWaveDots=0
+bWaveThick=1
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=1
+bTexWrap=1
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.900000
+fWaveScale=1.400000
+fWaveSmoothing=0.650000
+fWaveParam=0.000000
+fModWaveAlphaStart=0.750000
+fModWaveAlphaEnd=0.950000
+fWarpAnimSpeed=1.000000
+fWarpScale=1.300000
+fZoomExponent=1.000000
+fShader=0.000000
+zoom=1.008000
+rot=0.000000
+cx=0.500000
+cy=0.500000
+dx=0.000000
+dy=0.000000
+warp=0.120000
+sx=1.000000
+sy=1.000000
+wave_r=0.700000
+wave_g=0.550000
+wave_b=1.000000
+wave_x=0.500000
+wave_y=0.500000
+ob_size=0.000000
+ib_size=0.000000
+nMotionVectorsX=0.000000
+nMotionVectorsY=0.000000
+shapecode_0_enabled=1
+shapecode_0_sides=48
+shapecode_0_additive=1
+shapecode_0_thickOutline=1
+shapecode_0_textured=0
+shapecode_0_x=0.500000
+shapecode_0_y=0.500000
+shapecode_0_rad=0.120000
+shapecode_0_ang=0.000000
+shapecode_0_r=0.760000
+shapecode_0_g=0.680000
+shapecode_0_b=1.000000
+shapecode_0_a=0.080000
+shapecode_0_r2=0.300000
+shapecode_0_g2=0.100000
+shapecode_0_b2=0.600000
+shapecode_0_a2=0.000000
+shapecode_0_border_r=0.900000
+shapecode_0_border_g=0.850000
+shapecode_0_border_b=1.000000
+shapecode_0_border_a=0.500000
+shape_0_per_frame1=rad = 0.09 + 0.07*bass_att;
+shape_0_per_frame2=ang = time*0.4;
+shape_0_per_frame3=border_a = 0.25 + 0.4*mid_att;
+per_frame_1=wave_r = 0.65 + 0.35*sin(time*1.13);
+per_frame_2=wave_g = 0.45 + 0.30*sin(time*0.71 + bass);
+per_frame_3=wave_b = 0.85 + 0.15*sin(time*1.70);
+per_frame_4=zoom = 1.0 + 0.015*bass_att;
+per_frame_5=rot = 0.008*sin(time*0.31) + 0.015*(treb_att - 1);
+per_frame_6=q1 = 0.5 + 0.5*sin(time*0.23);
+per_pixel_1=zoom = zoom + 0.025*sin(rad*9 - time*2.2)*mid_att;
+per_pixel_2=rot = rot + 0.015*cos(ang*3 + time*0.8);
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    float2 d = uv - 0.5;
+warp_4=`    float2 w = uv + 0.004*float2(sin(d.y*24 + time), cos(d.x*24 - time));
+warp_5=`    ret = tex2D(sampler_main, w).xyz * 0.985;
+warp_6=`    ret -= 0.004;
+warp_7=`}
+comp_1=`shader_body
+comp_2=`{
+comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
+comp_4=`    float glow = dot(c, float3(0.33, 0.33, 0.33));
+comp_5=`    ret = c*0.95 + float3(0.10, 0.02, 0.25)*glow*q1;
+comp_6=`    ret = pow(saturate(ret), 0.9);
+comp_7=`}

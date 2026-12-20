@@ -1,0 +1,194 @@
+import { computed, platform } from "nsh";
+import type { MenuItem, WindowRef } from "nsh/desktop";
+import { fixtures, signedIn } from "../api/client";
+import { overlayOpen } from "../components/Escape";
+import { hasSidebar } from "../components/Sidebar";
+import {
+  advance,
+  back,
+  expanded,
+  forward,
+  nav,
+  openSection,
+  paused,
+  playing,
+  repeat,
+  shuffled,
+  tabs,
+  textScale,
+  togglePause,
+  toggleShuffle,
+  volume,
+  type Screen,
+} from "../store";
+import { compact, sidebarHidden, tvLayout } from "../theme";
+import { enterPage } from "./focus";
+
+// The application menu: macOS's menu bar, and the bar Windows and Linux show
+// in the window. It carries the desktop app's shortcuts, so the keymap binds
+// these keys only where no menu exists (the browser, phones), and on macOS
+// the few that its menu bar cannot take (shell/inputs.ts).
+
+const mac = platform.os === "macos";
+/** The text sizes Settings › Appearance offers, smallest first. */
+const sizes = [0.9, 1, 1.15, 1.3];
+const muted = computed(() => volume() === 0);
+let unmuted = 0.8;
+
+/** Page commands wait while the video player or an overlay is open, as their keys always did. */
+export const onPage = (action: () => void) => () => {
+  if (!expanded() && !overlayOpen()) action();
+};
+/** Opens a section and moves the keyboard focus into it (shell/focus.ts). */
+export const goTo = (name: Screen, area = "") => onPage(() => enterPage(() => openSection(name, area)));
+// Search focuses its own field.
+export const openSearch = onPage(() => openSection("Search"));
+export const openSettings = goTo("Settings");
+export const openShortcuts = goTo("Settings", "Keyboard");
+
+export function nudgeVolume(by: number) {
+  volume.set(Math.round(Math.max(0, Math.min(1, volume() + by)) * 100) / 100);
+}
+export function toggleMute() {
+  if (volume()) {
+    unmuted = volume();
+    volume.set(0);
+  } else volume.set(unmuted || 0.8);
+}
+/** The next text size up or down from the chosen one; undefined at either end. */
+export function nextTextSize(direction: 1 | -1) {
+  const now = textScale() || 1;
+  return direction > 0 ? sizes.find((s) => s > now) : sizes.findLast((s) => s < now);
+}
+function resize(direction: 1 | -1) {
+  const next = nextTextSize(direction);
+  if (next) textScale.set(next);
+}
+/** Whether the sidebar toggle has a sidebar to act on (reactive). */
+export const sidebarToggles = () => hasSidebar() && !compact();
+
+const separator: MenuItem = { type: "separator" };
+
+/**
+ * The menus as `Menu.setApplicationMenu` and `Menu.popup` take them; `false`
+ * entries are left out. `win` is the window that full screen acts on.
+ */
+export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem | false)[] {
+  const ready = fixtures() || signedIn();
+  const idle = !playing();
+  const item = (label: string, shortcut: string | undefined, action: () => void, disabled = !ready): MenuItem => ({
+    label,
+    shortcut,
+    when: "notEditing",
+    disabled,
+    onSelect: action,
+  });
+  const settings = item("Settings…", "mod+,", openSettings, false);
+  return [
+    mac && {
+      label: "Heya",
+      submenu: [
+        { role: "about" },
+        separator,
+        settings,
+        separator,
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "showAll" },
+        separator,
+        { role: "quit" },
+      ],
+    },
+    {
+      label: "File",
+      submenu: [
+        item("Search", "mod+f", openSearch),
+        !mac && settings,
+        separator,
+        { label: "Close window", role: "close" },
+        !mac && { role: "quit" },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        { role: "undo" },
+        { role: "redo" },
+        separator,
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "selectAll" },
+      ],
+    },
+    {
+      label: "View",
+      submenu: [
+        {
+          label: sidebarHidden() ? "Show sidebar" : "Hide sidebar",
+          shortcut: mac ? "ctrl+cmd+s" : "ctrl+b",
+          when: "notEditing",
+          disabled: !sidebarToggles(),
+          onSelect: () => sidebarHidden.update((v) => !v),
+        },
+        { label: "TV layout", checked: tvLayout(), onSelect: () => tvLayout.update((v) => !v) },
+        separator,
+        item("Bigger text", "mod+plus", () => resize(1), !nextTextSize(1)),
+        item("Smaller text", "mod+minus", () => resize(-1), !nextTextSize(-1)),
+        item("Actual size", "mod+0", () => textScale.set(0), !textScale()),
+        separator,
+        // macOS names and checks its own item. Elsewhere the item follows the window.
+        mac || !win
+          ? { role: "toggleFullScreen" }
+          : {
+              label: fullScreen ? "Exit full screen" : "Enter full screen",
+              shortcut: "f11",
+              onSelect: () => win.setMode(fullScreen ? "normal" : "fullScreen"),
+            },
+      ],
+    },
+    {
+      label: "Playback",
+      submenu: [
+        // macOS's menus take their keys from text fields too, so the keymap
+        // has Space there (shell/inputs.ts).
+        item(idle || paused() ? "Play" : "Pause", mac ? undefined : "space", togglePause, idle),
+        item("Next", "mod+right", () => advance(1), idle),
+        item("Previous", "mod+left", () => advance(-1), idle),
+        separator,
+        item("Volume up", "mod+up", () => nudgeVolume(0.1), idle),
+        item("Volume down", "mod+down", () => nudgeVolume(-0.1), idle),
+        { ...item("Mute", "mod+shift+down", toggleMute, idle), checked: muted() },
+        separator,
+        { label: "Shuffle", checked: shuffled(), disabled: idle, onSelect: toggleShuffle },
+        {
+          label: "Repeat",
+          submenu: (["off", "all", "one"] as const).map((mode) => ({
+            label: mode === "off" ? "Off" : mode === "all" ? "All" : "One",
+            checked: repeat() === mode,
+            disabled: idle,
+            onSelect: () => repeat.set(mode),
+          })),
+        },
+      ],
+    },
+    {
+      label: "Go",
+      submenu: [
+        item("Back", "mod+[", back, !nav.canBack()),
+        item("Forward", "mod+]", forward, !nav.canForward()),
+        separator,
+        ...tabs.map((tab, i) => item(tab, "mod+" + (i + 1), goTo(tab))),
+      ],
+    },
+    { label: "Window", submenu: [{ role: "minimize" }, { role: "zoom" }] },
+    {
+      label: "Help",
+      submenu: [
+        item("Keyboard shortcuts", "shift+/", openShortcuts, false),
+        !mac && separator,
+        !mac && item("About Heya", undefined, goTo("Settings", "About"), false),
+      ],
+    },
+  ];
+}

@@ -1,0 +1,181 @@
+import { expect, open, test, type ClockOptions } from "nsh/test";
+import { browseNetwork, type Catalog } from "./fixtures/browse";
+import { origin, signedInStorage } from "./fixtures/server";
+
+function catalog(): Catalog {
+  return {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: [
+      {
+        id: "movie1",
+        kind: "movie",
+        title: "User movie",
+        library_id: "l",
+        children: 0,
+        backdrop: "/art/one.jpg",
+        playable: true,
+      },
+    ],
+  };
+}
+
+test("a delayed profile poll cannot replace the full read after a grant change", async () => {
+  const shared: Catalog = {
+    libraries: [
+      { id: "records", name: "Records", kind: "music", roots: 1 },
+      { id: "shelf", name: "Shelf", kind: "books", roots: 1 },
+    ],
+    items: [{ id: "song", kind: "track", title: "A song", library_id: "records", children: 0 }],
+    profile: { loved: { song: true }, playlists: { mix: { name: "Grant mix", tracks: ["song"] } } },
+  };
+  const network = browseNetwork(shared);
+  const get = network["GET " + origin + "/*"];
+  const revision = () => ({ content: "0", grants: String(shared.libraries.length) });
+  let delayPoll = false;
+  let pendingPoll = false;
+  const cursors: (string | null)[] = [];
+  network["GET " + origin + "/*"] = (r) => {
+    const url = new URL(r.url);
+    if (url.pathname === "/v1/browse/revision") return { body: revision() };
+    const answer = get(r);
+    if (url.pathname === "/v1/browse" && url.searchParams.get("view") === "home")
+      return { ...answer, body: { ...(answer.body as object), revision: revision() } };
+    if (url.pathname === "/v1/profile/changes") {
+      const since = url.searchParams.get("since");
+      cursors.push(since);
+      if (since && delayPoll) {
+        delayPoll = false;
+        pendingPoll = true;
+        return {
+          delay: 8000,
+          body: {
+            cursor: "delayed",
+            sections: {
+              playlists: { revision: "1", entries: { mix: { name: "Obsolete mix", tracks: [], count: 0 } }, next: null },
+            },
+          },
+        };
+      }
+    }
+    return answer;
+  };
+  const app = await open("./App.tsx", {
+    width: 1400, height: 920, storage: signedInStorage, network, platform: "macos", clock: {},
+  });
+  await app.waitFor("id:tab-Music");
+  await app.press("id:tab-Music");
+  await app.waitFor("text:Grant mix");
+  await app.waitFor("text:1 song");
+
+  await app.clock!.runFor(24000);
+  delayPoll = true;
+  await app.wake();
+  await app.waitUntil(() => pendingPoll);
+  // The catalog sees the new grants at 30 seconds, before the old poll answers.
+  shared.libraries.pop();
+  await app.clock!.runFor(6000);
+  await app.waitUntil(() => app.requests().filter((r) => r.url === origin + "/v1/browse?view=home").length > 1);
+  await app.clock!.runFor(10000);
+  expect(cursors.filter((since) => since === null).length).toBe(2);
+  expect(cursors.at(-1)).toBe("stub");
+
+  await app.press("id:tab-Music");
+  await app.waitFor("text:Grant mix");
+  await app.waitFor("text:1 song");
+  expect(app.texts()).not.toContain("Obsolete mix");
+  app.dispose();
+});
+
+const device = (c: Catalog, clock?: ClockOptions) =>
+  open("./App.tsx", {
+    width: 1400,
+    height: 920,
+    storage: signedInStorage,
+    network: browseNetwork(c),
+    clock,
+    platform: "macos",
+  });
+
+test("saved titles and preferences follow an account to a fresh client", async () => {
+  const shared = catalog();
+  const first = await device(shared);
+  await first.waitFor("id:save");
+  await first.press("id:save");
+  await first.waitUntil(() => shared.saved?.includes("movie1") ?? false);
+  await first.press("id:settings");
+  await first.press("id:side-Appearance");
+  await first.press("id:Ambient artwork");
+  await first.waitUntil(() => shared.profile?.preferences?.ambient === false);
+  const second = await device(shared);
+  await second.waitFor("id:save");
+  await second.waitUntil(() => second.accessibility("id:save")?.selected === true);
+  await second.press("id:settings");
+  await second.press("id:side-Appearance");
+  expect(second.accessibility("id:Ambient artwork")?.selected).toBe(false);
+  expect(second.requests().some((r) => r.method === "PATCH")).toBe(false);
+  const other = await device(catalog());
+  await other.waitFor("id:save");
+  expect(other.accessibility("id:save")?.selected).toBe(false);
+  await other.press("id:settings");
+  await other.press("id:side-Appearance");
+  expect(other.accessibility("id:Ambient artwork")?.selected).toBe(true);
+});
+
+const settings = async (server: Catalog, clock?: ClockOptions) => {
+  const app = await device(server, clock);
+  await app.waitFor("id:settings");
+  await app.press("id:settings");
+  await app.press("id:side-Appearance");
+  await app.waitFor("id:Compact grid");
+  return app;
+};
+
+test("a stale edit retries only the local keys and preserves the other device's choices", async () => {
+  const shared = catalog();
+  const app = await settings(shared);
+  shared.profile = { preferences: { ambient: false, accent: "blue" } };
+  shared.profileRevisions = { preferences: 1 };
+  await app.press("id:Compact grid");
+  await app.waitUntil(() => shared.profile?.preferences?.compactGrid === true);
+  expect(shared.profile.preferences).toEqual({ ambient: false, accent: "blue", compactGrid: true });
+  const edits = app.requests()
+    .filter((r) => r.method === "PATCH" && r.url.endsWith("/profile/preferences"))
+    .map((r) => JSON.parse(r.body ?? "{}"));
+  expect(edits).toEqual([
+    { revision: "0", set: { compactGrid: true }, remove: [] },
+    { revision: "1", set: { compactGrid: true }, remove: [] },
+  ]);
+  expect(app.accessibility("id:Ambient artwork")?.selected).toBe(false);
+  expect(app.accessibility("id:Compact grid")?.selected).toBe(true);
+  app.dispose();
+});
+
+test("a second conflict keeps the draft and waits for another user edit", async () => {
+  const shared = catalog();
+  let attempts = 0;
+  const network = browseNetwork(shared);
+  const patch = network["PATCH " + origin + "/*"];
+  network["PATCH " + origin + "/*"] = (r) => {
+    if (r.url.endsWith("/profile/preferences") && ++attempts <= 2) {
+      shared.profileRevisions = { preferences: attempts };
+      shared.profile = { preferences: { ambient: false } };
+    }
+    return patch(r);
+  };
+  const app = await open("./App.tsx", {
+    width: 1400, height: 920, storage: signedInStorage, network, platform: "macos", clock: {},
+  });
+  await app.waitFor("id:settings");
+  await app.press("id:settings");
+  await app.press("id:side-Appearance");
+  await app.press("id:Compact grid");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("Could not save your settings")));
+  await app.clock!.runFor(5500);
+  expect(attempts).toBe(2);
+  expect(app.accessibility("id:Compact grid")?.selected).toBe(true);
+  await app.press("id:Ambient artwork");
+  await app.waitUntil(() => shared.profile?.preferences?.ambient === true);
+  expect(shared.profile?.preferences?.compactGrid).toBe(true);
+  expect(attempts).toBe(3);
+  app.dispose();
+});

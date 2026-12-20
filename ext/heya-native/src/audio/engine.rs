@@ -1,0 +1,901 @@
+//! The engine: the public API the bindings call, the control thread that
+//! opens and decodes files, the background decoders that keep each deck
+//! about 20 seconds ahead, the loudness worker, and the dispatcher that
+//! turns the callback's events into [`Update`]s for listeners.
+//!
+//! Interactive controls (pause, seek, volume, EQ, crossfade) go straight to
+//! the render callback; only loads go through the control thread, so a slow
+//! file never delays a pause. Ported from Hibiki's `audio_engine/mod.rs`
+//! without Plex, downloads, caching or streaming.
+
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
+
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TrySendError, bounded, unbounded};
+
+use super::callback::{AudioCallbackState, SharedAtomics};
+use super::crossfade::CrossfadeSettings;
+use super::decode::{self, DecoderSetup, StereoDownmix};
+use super::dsp::{EqScene, NUM_BANDS};
+use super::loudness;
+use super::output::{self, Output};
+use super::resample::StreamingResampler;
+use super::spectrum::{self, Visualizer};
+use super::types::{AudioCommand, DeckId, EngineEvent, EngineState, SampleBatch, SeekRequest, SourceFormat, TrackMeta};
+
+/// How far a decoder runs ahead of its deck's play position.
+const AHEAD_SECONDS: u64 = 20;
+/// How often listeners hear the position while it changes.
+const TIME_INTERVAL: Duration = Duration::from_millis(250);
+
+/// A local file to play, and what the app knows of it.
+#[derive(Debug, Clone, Default)]
+pub struct Track {
+    pub path: PathBuf,
+    /// The app's ID of the item; events name it.
+    pub id: String,
+    /// Its album, for album-aware gaps; empty when unknown.
+    pub album: String,
+    /// The listener started this album.
+    pub album_playback: bool,
+    /// Whether the server controls normalization for this load.
+    pub server_gain: bool,
+    /// The server's gain in dB, validated before the deck loads.
+    pub gain_db: Option<f64>,
+}
+
+/// What listeners hear.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Update {
+    State(EngineState),
+    /// The position in seconds.
+    Time { seconds: f64, id: String },
+    /// The playing track's duration in seconds.
+    Duration(f64),
+    /// A track started sounding: one the app played, or the queued one.
+    Track { id: String, duration: f64 },
+    /// The track ended and nothing followed it.
+    Ended { id: String },
+    Retired { id: String, seconds: f64, finished: bool },
+    PreloadFailed { id: String },
+    Error { message: String, id: Option<String> },
+}
+
+type Listener = Box<dyn Fn(&Update) -> bool + Send>;
+
+/// What a late listener needs to catch up.
+#[derive(Default, Clone)]
+struct Known {
+    state: Option<EngineState>,
+    track: Option<(String, f64)>,
+    time: Option<(f64, String)>,
+}
+
+struct Shared {
+    listeners: Mutex<Vec<Listener>>,
+    known: Mutex<Known>,
+    /// The app's IDs and the files' formats by the engine's load keys.
+    keys: Mutex<HashMap<u64, (String, Option<SourceFormat>)>>,
+    next_key: AtomicU64,
+    /// Measured track gains by file.
+    gains: Mutex<HashMap<PathBuf, f32>>,
+    alive: AtomicBool,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Shared {
+    fn emit(&self, update: Update) {
+        {
+            let mut known = lock(&self.known);
+            match &update {
+                Update::State(s) => known.state = Some(*s),
+                Update::Time { seconds, id } => known.time = Some((*seconds, id.clone())),
+                Update::Track { id, duration } => {
+                    known.time = None;
+                    known.track = Some((id.clone(), *duration));
+                }
+                Update::Duration(d) => {
+                    if let Some(track) = &mut known.track {
+                        track.1 = *d;
+                    }
+                }
+                Update::Ended { .. } | Update::Retired { .. } | Update::PreloadFailed { .. } | Update::Error { .. } => {}
+            }
+        }
+        lock(&self.listeners).retain(|listener| listener(&update));
+    }
+
+    fn id_of(&self, key: u64) -> Option<String> {
+        lock(&self.keys).get(&key).map(|(id, _)| id.clone())
+    }
+
+    fn format_of(&self, key: u64) -> Option<SourceFormat> {
+        lock(&self.keys).get(&key).and_then(|(_, format)| *format)
+    }
+
+    fn new_key(&self, id: &str, format: SourceFormat) -> u64 {
+        let key = self.next_key.fetch_add(1, Ordering::Relaxed);
+        let mut keys = lock(&self.keys);
+        if keys.len() > 256 {
+            keys.retain(|k, _| *k + 128 > key);
+        }
+        keys.insert(key, (id.to_string(), Some(format)));
+        key
+    }
+}
+
+enum Control {
+    Play { track: Track, start_ms: u64, epoch: u64 },
+    Queue { track: Track, epoch: u64, revision: u64 },
+    Shutdown,
+}
+
+/// The audio engine. One plays at a time.
+pub struct Engine {
+    control: Sender<Control>,
+    commands: Sender<AudioCommand>,
+    atomics: Arc<SharedAtomics>,
+    shared: Arc<Shared>,
+    visualizer: Mutex<Visualizer>,
+    state: Arc<Mutex<AudioCallbackState>>,
+    rate: u32,
+    eq: Mutex<([f32; NUM_BANDS], bool, f32)>,
+    output: Mutex<Option<Output>>,
+    threads: Mutex<Vec<JoinHandle<()>>>,
+}
+
+impl Engine {
+    /// Starts an engine that plays through the default output device.
+    pub fn start() -> Result<Arc<Self>, String> {
+        let rate = output::mix_rate();
+        let engine = Self::build(rate)?;
+        let out = output::start(engine.state.clone(), engine.atomics.clone(), rate)?;
+        *lock(&engine.output) = Some(out);
+        Ok(engine)
+    }
+
+    /// An engine without an output, rendered by [`Self::render`] (tests).
+    #[cfg(test)]
+    pub fn without_output(rate: u32) -> Result<Arc<Self>, String> {
+        Self::build(rate)
+    }
+
+    fn build(rate: u32) -> Result<Arc<Self>, String> {
+        let atomics = Arc::new(SharedAtomics::new());
+        let (cmd_tx, cmd_rx) = bounded(1024);
+        let (event_tx, event_rx) = bounded(512);
+        let (vis_tx, vis_rx) = spectrum::channel();
+        let state = AudioCallbackState::new(cmd_rx, event_tx, vis_tx, atomics.clone(), rate);
+        let shared = Arc::new(Shared {
+            listeners: Mutex::new(Vec::new()),
+            known: Mutex::new(Known::default()),
+            keys: Mutex::new(HashMap::new()),
+            next_key: AtomicU64::new(1),
+            gains: Mutex::new(HashMap::new()),
+            alive: AtomicBool::new(true),
+        });
+        let (control_tx, control_rx) = unbounded();
+        let (gain_tx, gain_rx) = unbounded::<(PathBuf, u64)>();
+        let mut threads = Vec::new();
+        let worker = Worker {
+            atomics: atomics.clone(),
+            shared: shared.clone(),
+            commands: cmd_tx.clone(),
+            gain_jobs: gain_tx,
+            rate,
+        };
+        let spawn = |name: &str, f: Box<dyn FnOnce() + Send>| {
+            std::thread::Builder::new().name(name.into()).spawn(f).map_err(|e| format!("audio thread: {e}"))
+        };
+        threads.push(spawn("heya-audio-control", Box::new(move || worker.run(control_rx)))?);
+        {
+            let (shared, atomics) = (shared.clone(), atomics.clone());
+            threads.push(spawn("heya-audio-events", Box::new(move || dispatch(event_rx, shared, atomics)))?);
+        }
+        {
+            let (shared, commands) = (shared.clone(), cmd_tx.clone());
+            threads.push(spawn("heya-audio-loudness", Box::new(move || measure(gain_rx, shared, commands)))?);
+        }
+        Ok(Arc::new(Self {
+            control: control_tx,
+            commands: cmd_tx,
+            atomics,
+            shared,
+            visualizer: Mutex::new(Visualizer::new(vis_rx, 2, rate)),
+            state: Arc::new(Mutex::new(state)),
+            rate,
+            eq: Mutex::new(([0.0; NUM_BANDS], false, 0.0)),
+            output: Mutex::new(None),
+            threads: Mutex::new(threads),
+        }))
+    }
+
+    fn command(&self, command: AudioCommand) {
+        if let Err(TrySendError::Full(_)) = self.commands.try_send(command) {
+            // The callback stalled; a later control supersedes this one.
+        }
+    }
+
+    /// Plays `track` from `start` seconds, replacing what plays (a short
+    /// duck when crossfading is on).
+    pub fn play(&self, track: Track, start: f64) {
+        let epoch = self.atomics.request_epoch.fetch_add(1, Ordering::SeqCst) + 1;
+        self.atomics.preload_revision.fetch_add(1, Ordering::SeqCst);
+        // Sent here, before the load, so a pause right after a play holds.
+        self.command(AudioCommand::BeginPlay);
+        let start_ms = if start.is_finite() && start > 0.0 { (start * 1000.0) as u64 } else { 0 };
+        let _ = self.control.send(Control::Play { track, start_ms, epoch });
+    }
+
+    /// Queues the track that follows the playing one (gapless or
+    /// crossfaded), or clears the queue.
+    pub fn queue_next(&self, track: Option<Track>) {
+        let revision = self.atomics.preload_revision.fetch_add(1, Ordering::SeqCst) + 1;
+        match track {
+            Some(track) => {
+                let epoch = self.atomics.request_epoch.load(Ordering::SeqCst);
+                let _ = self.control.send(Control::Queue { track, epoch, revision });
+            }
+            None => self.command(AudioCommand::ClearPreload),
+        }
+    }
+
+    pub fn pause(&self) {
+        self.command(AudioCommand::Pause);
+    }
+
+    pub fn resume(&self) {
+        self.command(AudioCommand::Resume);
+    }
+
+    pub fn seek(&self, seconds: f64) {
+        let position_ms = if seconds.is_finite() && seconds > 0.0 { (seconds * 1000.0) as u64 } else { 0 };
+        self.command(AudioCommand::Seek { position_ms });
+    }
+
+    /// Stops and unloads both decks.
+    pub fn stop(&self) {
+        self.atomics.request_epoch.fetch_add(1, Ordering::SeqCst);
+        self.atomics.preload_revision.fetch_add(1, Ordering::SeqCst);
+        self.command(AudioCommand::Stop);
+    }
+
+    /// The volume, 0 to 1 (linear).
+    pub fn set_volume(&self, volume: f64) {
+        self.command(AudioCommand::SetVolume(volume as f32));
+    }
+
+    pub fn set_rate(&self, rate: f64) {
+        self.command(AudioCommand::SetRate(super::stretch::playback_rate(rate)));
+    }
+
+    /// The ten band gains in dB (±12) and whether the equalizer is on.
+    pub fn set_equalizer(&self, gains: [f32; NUM_BANDS], on: bool) {
+        let bass = {
+            let mut eq = lock(&self.eq);
+            eq.0 = gains;
+            eq.1 = on;
+            eq.2
+        };
+        self.apply_eq(gains, on, bass);
+    }
+
+    /// The bass enhancer's amount, 0 (off) to 1.
+    pub fn set_bass(&self, amount: f64) {
+        let (gains, on, bass) = {
+            let mut eq = lock(&self.eq);
+            eq.2 = if amount.is_finite() { amount.clamp(0.0, 1.0) as f32 } else { 0.0 };
+            *eq
+        };
+        self.apply_eq(gains, on, bass);
+    }
+
+    fn apply_eq(&self, gains: [f32; NUM_BANDS], on: bool, bass: f32) {
+        if let Ok(scene) = EqScene::prepare(gains, on, bass, self.rate) {
+            self.command(AudioCommand::ApplyEq(Box::new(scene)));
+        }
+    }
+
+    /// Loudness normalization on or off (on by default).
+    pub fn set_normalization(&self, on: bool) {
+        self.command(AudioCommand::SetNormalization(on));
+    }
+
+    /// The crossfade length in seconds (0: gapless), and whether tracks of
+    /// one album crossfade during album playback.
+    pub fn set_crossfade(&self, seconds: f64, same_album: bool) {
+        let window_ms = if seconds.is_finite() { (seconds.clamp(0.0, 12.0) * 1000.0) as u32 } else { 0 };
+        self.command(AudioCommand::UpdateCrossfade(CrossfadeSettings { window_ms, same_album }));
+    }
+
+    pub fn state(&self) -> EngineState {
+        self.atomics.state()
+    }
+
+    /// The position and duration of the playing track in seconds, and its ID.
+    pub fn status(&self) -> (f64, f64, Option<String>) {
+        let (key, position, duration) = self.atomics.clock().unwrap_or_default();
+        (position as f64 / 1000.0, duration as f64 / 1000.0, self.shared.id_of(key))
+    }
+
+    /// The playing file's format, as "Vorbis · 44.1 kHz · Stereo".
+    pub fn format(&self) -> Option<String> {
+        let f = self.shared.format_of(self.atomics.active_key.load(Ordering::Relaxed))?;
+        let khz = f.sample_rate as f64 / 1000.0;
+        let rate = format!("{khz} kHz");
+        let layout = match f.channels {
+            1 => "Mono".to_string(),
+            2 => "Stereo".to_string(),
+            n => format!("{n} channels · stereo downmix"),
+        };
+        let bits = f.bits.map(|b| format!("{b}-bit"));
+        let decoded = [Some(f.codec.to_string()), bits, Some(rate), Some(layout)]
+            .into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        let output = self.atomics.output_format.lock().ok().and_then(|v| v.clone())
+            .unwrap_or_else(|| "No open output stream".to_owned());
+        let conversion = if f.sample_rate != self.rate { "resampled to " } else { "" };
+        let gain = f32::from_bits(self.atomics.normalization_gain.load(Ordering::Relaxed));
+        let level = if gain > 0.0 { format!("{:+.1} dB", 20.0 * gain.log10()) } else { "muted".into() };
+        let overlap = if self.atomics.crossfading.load(Ordering::Relaxed) { " · crossfading" } else { "" };
+        Some(format!("{decoded} → {conversion}{} Hz · f32 stereo · gain {level}{overlap} → {output}", self.rate))
+    }
+
+    /// The app ID of the queued track, if one is loaded.
+    pub fn queued(&self) -> Option<String> {
+        match self.atomics.pending_key.load(Ordering::SeqCst) {
+            0 => None,
+            key => self.shared.id_of(key),
+        }
+    }
+
+    /// Spectrum bands, 0 to 1, from 40 Hz to 16 kHz.
+    pub fn bands(&self, count: usize) -> Vec<f32> {
+        lock(&self.visualizer).bands(count)
+    }
+
+    /// The newest mono samples, -1 to 1.
+    pub fn wave(&self, points: usize) -> Vec<f32> {
+        lock(&self.visualizer).wave(points)
+    }
+
+    /// The stereo samples that sounded since `cursor` (before the volume).
+    pub fn pcm_since(&self, cursor: &mut u64) -> Vec<f32> {
+        lock(&self.visualizer).pcm_since(cursor)
+    }
+
+    /// The mixing rate in hertz.
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    /// Adds a listener; it hears what the engine knows now, then every
+    /// update until it returns false.
+    pub fn listen(&self, listener: impl Fn(&Update) -> bool + Send + 'static) {
+        let known = lock(&self.shared.known).clone();
+        let mut alive = true;
+        if let Some((id, duration)) = known.track {
+            alive &= listener(&Update::Track { id, duration });
+            alive &= listener(&Update::Duration(duration));
+        }
+        if let Some(state) = known.state {
+            alive &= listener(&Update::State(state));
+        }
+        if let Some((seconds, id)) = known.time {
+            alive &= listener(&Update::Time { seconds, id });
+        }
+        if alive {
+            lock(&self.shared.listeners).push(Box::new(listener));
+        }
+    }
+
+    /// Renders `frames` stereo frames without an output (tests).
+    #[cfg(test)]
+    pub fn render(&self, frames: usize) -> Vec<f32> {
+        let mut data = vec![0.0; frames * 2];
+        lock(&self.state).process_callback(&mut data);
+        data
+    }
+
+    /// Stops the output and the threads.
+    pub fn shutdown(&self) {
+        self.stop();
+        self.shared.alive.store(false, Ordering::Release);
+        let _ = self.control.send(Control::Shutdown);
+        lock(&self.output).take();
+        lock(&self.shared.listeners).clear();
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        self.shutdown();
+        for thread in lock(&self.threads).drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The control thread
+// ---------------------------------------------------------------------------
+
+struct Worker {
+    atomics: Arc<SharedAtomics>,
+    shared: Arc<Shared>,
+    commands: Sender<AudioCommand>,
+    gain_jobs: Sender<(PathBuf, u64)>,
+    rate: u32,
+}
+
+/// A prepared deck: its first PCM and its decoder.
+struct Prepared {
+    meta: TrackMeta,
+    initial: Vec<f32>,
+    batches: Receiver<SampleBatch>,
+    finished: bool,
+    norm_gain: f32,
+    seek_tx: Sender<SeekRequest>,
+}
+
+impl Worker {
+    fn run(self, control: Receiver<Control>) {
+        while let Ok(message) = control.recv() {
+            match message {
+                Control::Shutdown => break,
+                Control::Play { track, start_ms, epoch } => self.play(track, start_ms, epoch),
+                Control::Queue { track, epoch, revision } => self.queue(track, epoch, revision),
+            }
+        }
+    }
+
+    fn epoch_is(&self, epoch: u64) -> bool {
+        self.atomics.request_epoch.load(Ordering::SeqCst) == epoch
+    }
+
+    fn play(&self, track: Track, start_ms: u64, epoch: u64) {
+        // BeginPlay ends an overlap; wait for the callback to take it.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while self.atomics.crossfading.load(Ordering::SeqCst) && self.epoch_is(epoch) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if !self.epoch_is(epoch) {
+            return;
+        }
+        let deck = self.atomics.active_deck().other();
+        match self.prepare(&track, start_ms, deck) {
+            Ok((prepared, load_id, generation)) => {
+                if !self.epoch_is(epoch) {
+                    return;
+                }
+                let key = prepared.meta.key;
+                self.load(deck, prepared, load_id, generation, start_ms, None);
+                let _ = self.commands.send(AudioCommand::TransitionToActive { user_skip: true });
+                // The next queued track needs the swapped decks.
+                let deadline = Instant::now() + Duration::from_secs(1);
+                while self.atomics.active_key.load(Ordering::SeqCst) != key
+                    && self.epoch_is(epoch)
+                    && Instant::now() < deadline
+                {
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
+            Err(message) => {
+                if self.epoch_is(epoch) {
+                    let _ = self.commands.send(AudioCommand::FailPlay { message, epoch, id: Some(track.id) });
+                }
+            }
+        }
+    }
+
+    fn queue(&self, track: Track, epoch: u64, revision: u64) {
+        let current = || {
+            self.epoch_is(epoch) && self.atomics.preload_revision.load(Ordering::SeqCst) == revision
+        };
+        if !current() {
+            return;
+        }
+        // The outgoing deck sounds until the overlap ends.
+        while self.atomics.crossfading.load(Ordering::SeqCst) && current() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if !current() {
+            return;
+        }
+        let deck = self.atomics.active_deck().other();
+        match self.prepare(&track, 0, deck) {
+            Ok((prepared, load_id, generation)) => {
+                if current() {
+                    self.load(deck, prepared, load_id, generation, 0, Some(revision));
+                }
+            }
+            Err(_) if current() => self.shared.emit(Update::PreloadFailed { id: track.id }),
+            Err(_) => {}
+        }
+    }
+
+    fn load(&self, deck: DeckId, mut p: Prepared, load_id: u64, generation: u64, start_ms: u64, preload_revision: Option<u64>) {
+        p.meta.preload_revision = preload_revision;
+        let _ = self.commands.send(AudioCommand::LoadDeck {
+            deck,
+            sample_rate: self.rate,
+            channels: 2,
+            norm_gain: p.norm_gain,
+            load_id,
+            generation,
+            initial_samples: p.initial,
+            batches: p.batches,
+            fully_decoded: p.finished,
+            seek_tx: Some(p.seek_tx),
+            offset_frames: start_ms * u64::from(self.rate) / 1000,
+            meta: p.meta,
+        });
+    }
+
+    /// Opens `track` for `deck`, decodes its first half second and starts
+    /// its background decoder.
+    fn prepare(&self, track: &Track, start_ms: u64, deck: DeckId) -> Result<(Prepared, u64, u64), String> {
+        let load_id = self.atomics.load_id(deck).fetch_add(1, Ordering::SeqCst) + 1;
+        let generation = self.atomics.generation(deck).fetch_add(1, Ordering::SeqCst) + 1;
+        let mut decoder = decode::probe_file(&track.path)?;
+        let duration_ms = decoder.duration_ms().unwrap_or(0);
+        if start_ms > 0 && (duration_ms == 0 || start_ms < duration_ms) {
+            decode::seek_to_ms(&mut decoder, start_ms)?;
+        }
+        let size = batch_size(&decoder);
+        let first = decode::decode_batch(&mut decoder, size)?;
+        if first.is_empty() && decoder.finished && start_ms == 0 {
+            return Err("The file has no audio".into());
+        }
+        // The first packet can reveal the actual rate and layout.
+        let downmix = StereoDownmix::new(decoder.channel_layout)?;
+        let mut resampler = if decoder.sample_rate != self.rate {
+            Some(StreamingResampler::new(2, decoder.sample_rate, self.rate)?)
+        } else {
+            None
+        };
+        let mut initial = downmix.process(first)?;
+        if let Some(r) = &mut resampler {
+            initial = r.process(&initial, decoder.finished)?;
+        }
+        let key = self.shared.new_key(&track.id, decoder.source_format());
+        let gain_db = if track.server_gain {
+            track.gain_db.filter(|db| (-96.0..=60.0).contains(db)).map(|db| db as f32)
+        } else {
+            let measured = lock(&self.shared.gains).get(&track.path).copied();
+            let gain_db = decoder.gains.for_playback(track.album_playback).or(measured);
+            // Never start a second, full-track analysis download or cache ticket URLs.
+            if gain_db.is_none() && super::remote::url(&track.path).is_none() {
+                let _ = self.gain_jobs.send((track.path.clone(), key));
+            }
+            gain_db
+        };
+        let meta = TrackMeta {
+            key,
+            duration_ms,
+            album: track.album.clone(),
+            album_playback: track.album_playback,
+            gain_db,
+            mixramp_start: decoder.mixramp_start,
+            mixramp_end: decoder.mixramp_end,
+            skip_crossfade: false,
+            preload_revision: None,
+        };
+        let finished = decoder.finished;
+        let (seek_tx, seek_rx) = bounded(4);
+        let produced = start_ms * u64::from(self.rate) / 1000 + (initial.len() / 2) as u64;
+        // A short track can finish decoding before the first callback.
+        // Publish its receiver together with the deck, including any queued EOF.
+        let (tx, batches) = bounded(8);
+        let worker = Decoder {
+            decoder,
+            resampler,
+            downmix,
+            key,
+            deck,
+            generation,
+            load_id,
+            tx,
+            atomics: self.atomics.clone(),
+            rate: self.rate,
+            seek_rx,
+            produced,
+        };
+        std::thread::Builder::new()
+            .name(format!("heya-audio-decode-{key}"))
+            .spawn(move || worker.run())
+            .map_err(|e| format!("audio decoder thread: {e}"))?;
+        Ok((Prepared { meta, initial, batches, finished, norm_gain: loudness::replay_gain(gain_db), seek_tx }, load_id, generation))
+    }
+}
+
+fn batch_size(decoder: &DecoderSetup) -> usize {
+    ((decoder.sample_rate as usize * decoder.channels as usize) / 2).clamp(4096, 262144)
+}
+
+/// A deck's background decoder: keeps about [`AHEAD_SECONDS`] decoded,
+/// follows seeks, and stops when its deck loads something else.
+struct Decoder {
+    decoder: DecoderSetup,
+    resampler: Option<StreamingResampler>,
+    downmix: StereoDownmix,
+    key: u64,
+    deck: DeckId,
+    generation: u64,
+    load_id: u64,
+    tx: Sender<SampleBatch>,
+    atomics: Arc<SharedAtomics>,
+    rate: u32,
+    seek_rx: Receiver<SeekRequest>,
+    produced: u64,
+}
+
+impl Decoder {
+    fn current(&self) -> bool {
+        self.atomics.load_id(self.deck).load(Ordering::SeqCst) == self.load_id
+    }
+
+    fn send(&self, mut batch: SampleBatch) -> Result<(), ()> {
+        loop {
+            if !self.current() {
+                return Err(());
+            }
+            match self.tx.send_timeout(batch, Duration::from_millis(10)) {
+                Ok(()) => return Ok(()),
+                Err(crossbeam_channel::SendTimeoutError::Timeout(returned)) => batch = returned,
+                Err(crossbeam_channel::SendTimeoutError::Disconnected(_)) => return Err(()),
+            }
+        }
+    }
+
+    fn fail(&self, message: String) {
+        let _ = self.send(SampleBatch {
+            key: self.key,
+            generation: self.generation,
+            samples: Vec::new(),
+            fully_decoded: false,
+            error: Some(message),
+        });
+    }
+
+    fn run(mut self) {
+        let ahead = u64::from(self.rate) * AHEAD_SECONDS;
+        let size = batch_size(&self.decoder);
+        let mut finished_reported = false;
+        loop {
+            if !self.current() {
+                return;
+            }
+            let mut latest = None;
+            loop {
+                match self.seek_rx.try_recv() {
+                    Ok(seek) => latest = Some(seek),
+                    Err(crossbeam_channel::TryRecvError::Empty) => break,
+                    Err(crossbeam_channel::TryRecvError::Disconnected) => return,
+                }
+            }
+            if let Some(seek) = latest {
+                self.generation = seek.generation;
+                self.produced = seek.position_ms * u64::from(self.rate) / 1000;
+                // A container that cannot seek there (the last page of an
+                // Ogg file) ends the track rather than failing playback.
+                if decode::seek_to_ms(&mut self.decoder, seek.position_ms).is_err() {
+                    self.decoder.finished = true;
+                    self.decoder.aborted = false;
+                }
+                if let Some(r) = &mut self.resampler {
+                    r.reset();
+                }
+                finished_reported = false;
+            }
+            if self.decoder.finished {
+                if !finished_reported {
+                    let error = self.decoder.aborted.then(|| "The audio file ended early".to_string());
+                    let aborted = self.decoder.aborted;
+                    let _ = self.send(SampleBatch {
+                        key: self.key,
+                        generation: self.generation,
+                        samples: Vec::new(),
+                        fully_decoded: !aborted,
+                        error,
+                    });
+                    finished_reported = true;
+                    if aborted {
+                        return;
+                    }
+                }
+                // Stay available for a seek back.
+                std::thread::sleep(Duration::from_millis(10));
+                continue;
+            }
+            let playhead = self.atomics.playhead(self.deck).load(Ordering::Acquire);
+            if self.produced > playhead.saturating_add(ahead) {
+                std::thread::sleep(Duration::from_millis(10));
+                continue;
+            }
+            let interrupt = (self.atomics.clone(), self.deck, self.load_id, self.seek_rx.clone());
+            let batch = decode::decode_batch_interruptible(&mut self.decoder, size, || {
+                interrupt.0.load_id(interrupt.1).load(Ordering::SeqCst) != interrupt.2 || !interrupt.3.is_empty()
+            });
+            let batch = match batch {
+                Ok(batch) => batch,
+                Err(error) => return self.fail(format!("Audio decoding failed: {error}")),
+            };
+            if !self.current() {
+                return;
+            }
+            if !self.seek_rx.is_empty() {
+                continue;
+            }
+            let mut samples = match self.downmix.process(batch) {
+                Ok(s) => s,
+                Err(error) => return self.fail(error),
+            };
+            if let Some(r) = &mut self.resampler {
+                samples = match r.process(&samples, self.decoder.finished) {
+                    Ok(s) => s,
+                    Err(error) => return self.fail(error),
+                };
+            }
+            if samples.is_empty() {
+                continue;
+            }
+            self.produced += (samples.len() / 2) as u64;
+            let batch =
+                SampleBatch { key: self.key, generation: self.generation, samples, fully_decoded: false, error: None };
+            if self.send(batch).is_err() {
+                return;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Loudness worker and event dispatcher
+// ---------------------------------------------------------------------------
+
+/// Measures files without ReplayGain tags, one at a time, newest first.
+fn measure(jobs: Receiver<(PathBuf, u64)>, shared: Arc<Shared>, commands: Sender<AudioCommand>) {
+    while let Ok(mut job) = jobs.recv() {
+        // Only the newest request matters; older ones are for tracks gone by.
+        let mut queued = Vec::new();
+        while let Ok(next) = jobs.try_recv() {
+            queued.push(std::mem::replace(&mut job, next));
+        }
+        for (path, key) in std::iter::once(job).chain(queued.into_iter().rev()) {
+            if !shared.alive.load(Ordering::Acquire) {
+                return;
+            }
+            let known = lock(&shared.gains).get(&path).copied();
+            let gain = match known {
+                Some(gain) => Some(gain),
+                None => loudness::analyze_file(&path, || shared.alive.load(Ordering::Acquire)).ok(),
+            };
+            if let Some(gain_db) = gain {
+                lock(&shared.gains).insert(path, gain_db);
+                let _ = commands.try_send(AudioCommand::SetTrackGain { key, gain_db });
+            }
+        }
+    }
+}
+
+/// Turns the callback's events into updates, and reports the position
+/// while it changes.
+fn dispatch(events: Receiver<EngineEvent>, shared: Arc<Shared>, atomics: Arc<SharedAtomics>) {
+    let mut last_time: Option<(u64, u64)> = None;
+    let mut last_report = Instant::now();
+    loop {
+        match events.recv_timeout(TIME_INTERVAL) {
+            Ok(event) => match event {
+                EngineEvent::State(state) => {
+                    shared.emit(Update::State(state));
+                    last_time = None;
+                }
+                EngineEvent::TrackStarted { key, duration_ms } => {
+                    if let Some(id) = shared.id_of(key) {
+                        let duration = duration_ms as f64 / 1000.0;
+                        shared.emit(Update::Track { id, duration });
+                        shared.emit(Update::Duration(duration));
+                        last_time = None;
+                    }
+                }
+                EngineEvent::Finished { key } => {
+                    if let Some(id) = shared.id_of(key) {
+                        if let Some((active, position, _)) = atomics.clock() && active == key {
+                            shared.emit(Update::Time { seconds: position as f64 / 1000.0, id: id.clone() });
+                        }
+                        shared.emit(Update::Ended { id });
+                    }
+                }
+                EngineEvent::Error { message, id, key } => shared.emit(Update::Error {
+                    message,
+                    id: id.or_else(|| shared.id_of(key)),
+                }),
+                EngineEvent::TrackEnded { key, position_ms, reason } => {
+                    if let Some(id) = shared.id_of(key) {
+                        shared.emit(Update::Retired {
+                            id,
+                            seconds: position_ms as f64 / 1000.0,
+                            finished: reason == super::types::TrackEndReason::Natural,
+                        });
+                    }
+                }
+                EngineEvent::PreloadDecodeFailed { key } => {
+                    if let Some(id) = shared.id_of(key) {
+                        shared.emit(Update::PreloadFailed { id });
+                    }
+                }
+            },
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        if !shared.alive.load(Ordering::Acquire) {
+            return;
+        }
+        if last_report.elapsed() >= TIME_INTERVAL || last_time.is_none() {
+            if let Some((key, position, _)) = atomics.clock()
+                && last_time != Some((key, position))
+                && let Some(id) = shared.id_of(key)
+            {
+                shared.emit(Update::Time { seconds: position as f64 / 1000.0, id });
+                last_time = Some((key, position));
+            }
+            last_report = Instant::now();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::audio::tests::{Dir, write_wav};
+
+    #[test]
+    fn server_gain_bypasses_the_measurement_cache_and_queue() {
+        let dir = Dir::new("server-gain-analysis");
+        let path = dir.file("untagged.wav");
+        let rate = 44100;
+        write_wav(&path, rate, 2, &[0.125; 512]);
+
+        let engine = Engine::without_output(rate).unwrap();
+        let (gain_jobs, pending_jobs) = unbounded();
+        let worker = Worker {
+            atomics: Arc::new(SharedAtomics::new()),
+            shared: engine.shared.clone(),
+            commands: engine.commands.clone(),
+            gain_jobs,
+            rate,
+        };
+        let mut track = Track { path: path.clone(), server_gain: true, ..Track::default() };
+        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
+        assert_eq!(prepared.meta.gain_db, None);
+        assert!(pending_jobs.is_empty());
+
+        lock(&worker.shared.gains).insert(path, -8.0);
+        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::B).unwrap();
+        assert_eq!(prepared.meta.gain_db, None);
+        assert!(pending_jobs.is_empty());
+
+        track.gain_db = Some(60.0);
+        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
+        assert_eq!(prepared.meta.gain_db, Some(60.0));
+
+        track.server_gain = false;
+        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::B).unwrap();
+        assert_eq!(prepared.meta.gain_db, Some(-8.0));
+
+        lock(&worker.shared.gains).clear();
+        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
+        assert_eq!(pending_jobs.try_recv().unwrap(), (track.path, prepared.meta.key));
+    }
+}

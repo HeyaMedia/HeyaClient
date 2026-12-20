@@ -1,0 +1,364 @@
+// The connection to a Heya server: its address and the session token from
+// signing in. Sample data is available only in fixture mode.
+//
+// The token goes only into the Authorization header and the app's storage.
+// Errors carry a kind, the HTTP status and the server's problem code, never
+// the request headers, so a message or log line cannot reveal the token.
+import { Storage, batch, computed, signal, untracked } from "nsh";
+import type { Login } from "./types";
+
+export const mode = signal<"server" | "fixtures" | null>(null);
+export const fixtures = computed(() => mode() === "fixtures");
+const keys = { mode: "heya.mode", server: "heya.server", token: "heya.token", username: "heya.username" };
+
+export type Failure =
+  | "address"
+  | "offline"
+  | "timeout"
+  | "unauthorized"
+  | "forbidden"
+  | "conflict"
+  | "missing"
+  | "invalid"
+  | "busy"
+  | "unavailable"
+  | "server";
+
+const messages: Record<string, string> = {
+  address: "Enter the server address, such as http://192.168.1.20:3070.",
+  offline: "The server does not answer. Check the address and that the server runs.",
+  timeout: "The server took too long to answer. Try again.",
+  unauthorized: "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
+  invalid_session: "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
+  forbidden: "The server refused this request (HTTP 403).",
+  admin_required: "The server refused this request (HTTP 403): this account is not a server administrator.",
+  invalid_credentials: "Check your username and password or ask the administrator to check your access.",
+  scan_active: "A scan is running. Wait for it to finish or cancel it first.",
+  episode_library_required: "Choose a TV or anime library to compare episodes.",
+  music_library_required: "Choose a music library for audio analysis.",
+  root_not_allowed: "That folder is outside the approved library folders (HTTP 403).",
+  conflict: "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",
+  already_exists: "That name is already in use (HTTP 409).",
+  cannot_remove_own_admin_access: "You cannot disable or demote the account you are signed in with (HTTP 409).",
+  not_retryable: "This item cannot be retried in its current state (HTTP 409).",
+  job_finalized: "This job already finished (HTTP 409).",
+  run_schedule_again: "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).",
+  task_active: "This task is already queued or running (HTTP 409).",
+  match_required: "Choose a metadata match before refreshing this item.",
+  invalid_candidate: "This choice is out of date (HTTP 409). The candidates were refreshed.",
+  enrichment_disabled: "Metadata lookups are off for this library (HTTP 409). Turn on Metadata in its settings.",
+  missing: "The server cannot find this record (HTTP 404). Someone may have removed it.",
+  not_found: "The server cannot find this record (HTTP 404). Someone may have removed it.",
+  invalid: "The server did not accept this input (HTTP 400).",
+  invalid_input: "The server did not accept this input (HTTP 400).",
+  operation_expired: "The server could not confirm this edit. Check the result and try again.",
+  stale_cursor: "Your profile changed on the server. It was read again.",
+  busy: "The server is busy. Try again in a moment (HTTP 429).",
+  unavailable: "The server cannot reach its database. Try again later (HTTP 503).",
+  service_unavailable: "The server cannot reach its database. Try again later (HTTP 503).",
+};
+
+export class ApiError extends Error {
+  constructor(
+    readonly kind: Failure,
+    readonly status: number,
+    /** The server's problem code (`root_not_allowed`), or the kind. */
+    readonly code: string,
+    /** The problem body's other fields, such as a conflict's current state. */
+    readonly detail: Record<string, unknown> = {},
+  ) {
+    super(
+      messages[code] ??
+        messages[kind] ??
+        "The server reported an error" + (status ? " (HTTP " + status + ")." : "."),
+    );
+    this.name = "ApiError";
+  }
+}
+export const failure = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError("server", 0, "server"));
+export const describe = (e: unknown) => failure(e).message;
+
+function kindOf(status: number): Failure {
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "missing";
+  if (status === 409) return "conflict";
+  if (status === 429) return "busy";
+  if (status === 503) return "unavailable";
+  if (status >= 400 && status < 500) return "invalid";
+  return "server";
+}
+
+/** "http://host:3070" from what someone typed; a bare host gets http. */
+export function normalize(address: string) {
+  let text = address.trim();
+  if (!text) throw new ApiError("address", 0, "address");
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = "http://" + text;
+  const match = /^(https?):\/\/([^/?#\s]+)(\/[^?#\s]*)?$/i.exec(text);
+  if (!match || match[2].includes("@")) throw new ApiError("address", 0, "address");
+  return (match[1].toLowerCase() + "://" + match[2] + (match[3] ?? "")).replace(/\/+$/, "");
+}
+/** A plain HTTP address outside this computer sends the password unencrypted. */
+export function exposed(address: string) {
+  const match = /^(?:http:\/\/)?(\[[^\]]+\]|[^:/]+)/i.exec(address);
+  return (
+    !/^https:/i.test(address) && !!match && !["localhost", "127.0.0.1", "[::1]"].includes(match[1].toLowerCase())
+  );
+}
+
+/** The last server address. */
+export const server = signal("");
+const token = signal("");
+// Playback and navigation can outlive a login even when the server address stays the same.
+export const sessionVersion = signal(0);
+const listeners = new Set<(keepSettings: boolean) => void>();
+const signOutListeners = new Set<() => Promise<void>>();
+export function beforeSignOut(listener: () => Promise<void>) {
+  signOutListeners.add(listener);
+  return () => { signOutListeners.delete(listener); };
+}
+export function onLibraryChange(listener: (keepSettings: boolean) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+function changed(keepSettings: boolean) {
+  for (const listener of listeners) listener(keepSettings);
+}
+function setToken(value: string) {
+  if (value !== untracked(token)) {
+    token.set(value);
+    sessionVersion.update((v) => v + 1);
+  }
+}
+/** The username used to sign in, shown beside the server. */
+export const username = signal("");
+/**
+ * `none`: no saved server address. `signedOut`: a server without a session.
+ * `online` / `offline`: a session, and whether the server answered last.
+ * `expired`: the server answered 401, so the session is gone.
+ */
+export type Link = "none" | "signedOut" | "online" | "offline" | "expired";
+export const link = signal<Link>("none");
+export const signedIn = computed(() => !!token());
+
+async function send<T>(
+  base: string,
+  method: string,
+  path: string,
+  body: unknown,
+  secret: string,
+  timeout = 15000,
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (secret) headers.Authorization = "Bearer " + secret;
+  let res: Response;
+  try {
+    res = await fetch(base + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeout),
+    });
+  } catch (e) {
+    const late = (e as { name?: string } | undefined)?.name === "TimeoutError";
+    throw new ApiError(late ? "timeout" : "offline", 0, late ? "timeout" : "offline");
+  }
+  const text = await res.text().catch(() => "");
+  if (res.ok) {
+    if (!text) return undefined as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new ApiError("server", res.status, "server");
+    }
+  }
+  let code = "";
+  let detail: Record<string, unknown> = {};
+  try {
+    const problem = JSON.parse(text) as { code?: unknown };
+    if (typeof problem.code === "string" && /^[a-z_]{1,64}$/.test(problem.code)) code = problem.code;
+    if (problem && typeof problem === "object" && !Array.isArray(problem)) detail = problem as Record<string, unknown>;
+  } catch {
+    // A proxy's HTML error page has no problem code.
+  }
+  const kind = kindOf(res.status);
+  throw new ApiError(kind, res.status, code || kind, detail);
+}
+
+/** The event stream is optional. Its failure must not mark normal requests offline. */
+export async function openEventStream(signal: AbortSignal) {
+  const base = untracked(server);
+  const secret = untracked(token);
+  const version = untracked(sessionVersion);
+  if (!base || !secret || untracked(fixtures)) throw new ApiError("unauthorized", 401, "unauthorized");
+  const response = await fetch(base + "/v1/events?catalog=true", {
+    headers: { Accept: "text/event-stream", Authorization: "Bearer " + secret },
+    redirect: "error",
+    signal,
+  });
+  if (signal.aborted || version !== untracked(sessionVersion) || base !== untracked(server) || secret !== untracked(token))
+    throw new ApiError("unauthorized", 401, "invalid_session");
+  if (response.status === 401) void end("expired");
+  if (!response.ok || !response.body || !response.headers.get("content-type")?.startsWith("text/event-stream"))
+    throw new ApiError("server", response.status, "events_unavailable");
+  return response.body.getReader();
+}
+
+/** Calls the signed-in server with the session token. A 401 ends the session on this device. */
+export async function request<T>(method: string, path: string, body?: unknown, timeout?: number): Promise<T> {
+  const base = untracked(server);
+  const secret = untracked(token);
+  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  try {
+    const result = await send<T>(base, method, path, body, secret, timeout);
+    if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
+    if (untracked(token) === secret && untracked(link) !== "online") link.set("online");
+    return result;
+  } catch (e) {
+    const error = failure(e);
+    if (untracked(token) === secret) {
+      if (error.kind === "offline" || error.kind === "timeout") link.set("offline");
+      else if (error.kind === "unauthorized") void end("expired");
+      else if (untracked(link) !== "online") link.set("online");
+    }
+    throw error;
+  }
+}
+
+async function end(state: "signedOut" | "expired") {
+  batch(() => {
+    setToken("");
+    changed(true);
+    link.set(untracked(server) ? state : "none");
+  });
+  await Storage.removeItem(keys.token).catch(() => {});
+}
+
+let restoring: Promise<void> | undefined;
+/** Reads the saved server and session once. It sends nothing: the first panel that needs the server uses them. */
+export function restore() {
+  restoring ??= (async () => {
+    const [base, secret, name, selected] = await Promise.all([
+      Storage.getItem(keys.server),
+      Storage.getItem(keys.token),
+      Storage.getItem(keys.username),
+      Storage.getItem(keys.mode),
+    ]).catch(() => [null, null, null, null]);
+    if (secret && (!base || selected === "fixtures")) await Storage.removeItem(keys.token).catch(() => {});
+    batch(() => {
+      if (name) username.set(name);
+      server.set(base ?? "");
+      const saved = base && selected !== "fixtures" ? (secret ?? "") : "";
+      setToken(saved);
+      link.set(saved ? "online" : base ? "signedOut" : "none");
+      mode.set(selected === "fixtures" ? "fixtures" : "server");
+    });
+  })();
+  return restoring;
+}
+
+/** Signs in (POST /v1/sessions) and keeps the server and token for the next launch. Nothing changes when it fails. */
+export async function signIn(address: string, name: string, password: string) {
+  const base = normalize(address);
+  const login = await send<Login>(
+    base,
+    "POST",
+    "/v1/sessions",
+    { username: name, password, client_name: "Heya Desktop" },
+    "",
+  );
+  if (!login || typeof login.token !== "string" || !login.token) throw new ApiError("server", 200, "server");
+  batch(() => {
+    server.set(base);
+    setToken(login.token);
+    mode.set("server");
+    username.set(name);
+    changed(true);
+    link.set("online");
+  });
+  await Promise.all([
+    Storage.setItem(keys.mode, "server"),
+    Storage.setItem(keys.server, base),
+    Storage.setItem(keys.token, login.token),
+    Storage.setItem(keys.username, name),
+  ]).catch(() => {});
+}
+
+/**
+ * Ends the session on the server (DELETE /v1/sessions/current), then on this
+ * device. Resolves false when the server did not confirm: the session then
+ * stays valid there until it expires or an administrator revokes it.
+ */
+export async function signOut() {
+  const version = untracked(sessionVersion);
+  await Promise.allSettled([...signOutListeners].map((listener) => listener()));
+  if (version !== untracked(sessionVersion)) return true;
+  let confirmed = true;
+  try {
+    await request("DELETE", "/v1/sessions/current");
+  } catch (e) {
+    confirmed = failure(e).kind === "unauthorized";
+  }
+  if (version === untracked(sessionVersion) || !untracked(token)) await end("signedOut");
+  return confirmed;
+}
+
+/** Only switch after signing out. No token, background reads or saves in fixtures. */
+export async function selectMode(next: "server" | "fixtures") {
+  if (untracked(token)) return;
+  await Storage.setItem(keys.mode, next).catch(() => {});
+  if (!untracked(token))
+    batch(() => {
+      mode.set(next);
+      changed(false);
+    });
+}
+
+/** Removes the saved address. */
+export async function forget() {
+  if (untracked(token)) await signOut();
+  batch(() => {
+    server.set("");
+    link.set("none");
+  });
+  await Storage.removeItem(keys.server).catch(() => {});
+}
+
+export function readDocument(file: string, signal?: AbortSignal) {
+  return readBinary("/v1/files/" + encodeURIComponent(file) + "/content", signal);
+}
+
+export function readArtwork(path: string, signal?: AbortSignal) {
+  const file = /^\/v1\/files\/[a-f0-9-]{36}\/artwork(?:\?v=[a-z0-9]+)?$/;
+  const item = /^\/v1\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
+  if (path.trim() !== path || (!file.test(path) && !item.test(path)))
+    throw new Error("Invalid artwork path");
+  return readBinary(path, signal);
+}
+
+async function readBinary(path: string, signal?: AbortSignal) {
+  const secret = untracked(token);
+  const base = untracked(server);
+  if (!secret || !base) throw new ApiError("unauthorized", 401, "invalid_session");
+  const res = await fetch(base + path, {
+    signal,
+    headers: { Authorization: "Bearer " + secret },
+  }).catch(() => {
+    throw new ApiError("offline", 0, "offline");
+  });
+  if (secret !== untracked(token)) throw new ApiError("unauthorized", 401, "invalid_session");
+  if (res.status === 401) void end("expired");
+  if (!res.ok) throw new ApiError(kindOf(res.status), res.status, kindOf(res.status));
+  const bytes = await res.arrayBuffer();
+  if (secret !== untracked(token)) throw new ApiError("unauthorized", 401, "invalid_session");
+  return new Uint8Array(bytes);
+}
+
+/** Replaces the session token wherever it occurs in `text`. */
+export function redact(text: string) {
+  const secret = untracked(token);
+  return secret ? text.split(secret).join("•••") : text;
+}

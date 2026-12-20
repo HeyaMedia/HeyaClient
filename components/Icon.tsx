@@ -1,0 +1,133 @@
+import shuffle from "../assets/icons/shuffle.svg";
+import more from "../assets/icons/more.svg";
+import keyboard from "../assets/icons/keyboard.svg";
+import broadcast from "../assets/icons/broadcast.svg";
+import gauge from "../assets/icons/gauge.svg";
+import user from "../assets/icons/user.svg";
+import book from "../assets/icons/book.svg";
+import podcast from "../assets/icons/podcast.svg";
+import settings from "../assets/icons/settings.svg";
+import radio from "../assets/icons/radio.svg";
+import grid from "../assets/icons/grid.svg";
+import libraryList from "../assets/icons/library-list.svg";
+import libraryDetails from "../assets/icons/library-details.svg";
+import headphones from "../assets/icons/headphones.svg";
+import { Image } from "nsh";
+import play from "../assets/icons/play.svg";
+import pause from "../assets/icons/pause.svg";
+import search from "../assets/icons/search.svg";
+import bookmark from "../assets/icons/bookmark.svg";
+import check from "../assets/icons/check.svg";
+import plus from "../assets/icons/plus.svg";
+import info from "../assets/icons/info.svg";
+import left from "../assets/icons/left.svg";
+import right from "../assets/icons/right.svg";
+import back from "../assets/icons/back.svg";
+import close from "../assets/icons/close.svg";
+import hide from "../assets/icons/hide.svg";
+import home from "../assets/icons/home.svg";
+import movie from "../assets/icons/movie.svg";
+import tv from "../assets/icons/tv.svg";
+import anime from "../assets/icons/anime.svg";
+import music from "../assets/icons/music.svg";
+import next from "../assets/icons/next.svg";
+import prev from "../assets/icons/prev.svg";
+import captions from "../assets/icons/captions.svg";
+import restart from "../assets/icons/restart.svg";
+import sort from "../assets/icons/sort.svg";
+import queue from "../assets/icons/queue.svg";
+import repeat from "../assets/icons/repeat.svg";
+import repeatOne from "../assets/icons/repeat-one.svg";
+import heart from "../assets/icons/heart.svg";
+import heartFilled from "../assets/icons/heart-filled.svg";
+import volume from "../assets/icons/volume.svg";
+import mute from "../assets/icons/mute.svg";
+import thumbUp from "../assets/icons/thumb-up.svg";
+import thumbDown from "../assets/icons/thumb-down.svg";
+import moon from "../assets/icons/moon.svg";
+import expand from "../assets/icons/expand.svg";
+import equalizer from "../assets/icons/equalizer.svg";
+import playNext from "../assets/icons/play-next.svg";
+import skipBack from "../assets/icons/skip-back.svg";
+import skipForward from "../assets/icons/skip-forward.svg";
+import globe from "../assets/icons/globe.svg";
+import server from "../assets/icons/server.svg";
+import folder from "../assets/icons/folder.svg";
+import users from "../assets/icons/users.svg";
+import activity from "../assets/icons/activity.svg";
+import { ink } from "../theme";
+
+const icons = {
+  shuffle,
+  user,
+  book,
+  podcast,
+  settings,
+  radio,
+  grid,
+  libraryList,
+  libraryDetails,
+  headphones,
+  play,
+  pause,
+  search,
+  bookmark,
+  check,
+  plus,
+  info,
+  left,
+  right,
+  back,
+  close,
+  hide,
+  home,
+  movie,
+  tv,
+  anime,
+  music,
+  next,
+  prev,
+  captions,
+  restart,
+  sort,
+  queue,
+  repeat,
+  repeatOne,
+  heart,
+  heartFilled,
+  volume,
+  mute,
+  thumbUp,
+  thumbDown,
+  moon,
+  expand,
+  equalizer,
+  playNext,
+  skipBack,
+  skipForward,
+  globe,
+  server,
+  folder,
+  users,
+  activity,
+  more,
+  keyboard,
+  broadcast,
+  gauge,
+};
+export type SymbolName = keyof typeof icons;
+
+export function Icon(props: { name: SymbolName; size?: number; color?: string }) {
+  return (
+    <Image
+      src={icons[props.name]}
+      accessibilityElementsHidden
+      style={{
+        width: props.size ?? 19,
+        height: props.size ?? 19,
+        tintColor: props.color ?? ink.text,
+        objectFit: "contain",
+      }}
+    />
+  );
+}

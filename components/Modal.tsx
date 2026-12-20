@@ -1,0 +1,120 @@
+import { Text, View, context, signal, type JSX, type ViewRef } from "nsh";
+import { Dialog } from "nsh/base";
+import { center, ink, radius, reduceMotion, row, type, width } from "../theme";
+import { Circle, Tap } from "./Controls";
+import { onEscape } from "./Escape";
+
+/** What the controls inside a modal tell it (`modalScope()` while they render). */
+export interface ModalScope {
+  /** An input's value changed: in a `form` modal, Escape asks before it discards the change. */
+  changed: () => void;
+  /** An input or the primary action: the modal focuses the first input as it opens, else the primary action. */
+  claim: (node: ViewRef, kind: "input" | "primary") => void;
+}
+export const modalScope = context<ModalScope>({ changed: () => {}, claim: () => {} });
+
+// A short task over the page: an eyebrow and title, a close button, and
+// the content. Escape closes the topmost modal only, and closing returns
+// focus to the control that opened it.
+export function Modal(p: {
+  label: string;
+  title: string;
+  eyebrow?: string;
+  closeId: string;
+  close: () => void;
+  width?: number;
+  tall?: boolean;
+  actions?: JSX.Element;
+  /** The modal holds inputs: a click on the backdrop does not close it and lose them. */
+  form?: boolean;
+  children: JSX.Element;
+}) {
+  const asking = signal(false);
+  let changed = false;
+  let input: ViewRef | undefined;
+  let primary: ViewRef | undefined;
+  let keep: ViewRef | undefined;
+  const scope: ModalScope = {
+    changed: () => {
+      changed = true;
+    },
+    claim: (node, kind) => {
+      if (kind === "input") input ??= node;
+      else primary ??= node;
+    },
+  };
+  const resume = () => {
+    asking.set(false);
+    input?.focus();
+  };
+  onEscape(() => {
+    if (asking()) resume();
+    else if (p.form && changed) {
+      asking.set(true);
+      queueMicrotask(() => keep?.focus());
+    } else p.close();
+  });
+  return (
+    <Dialog
+      open
+      accessibilityLabel={p.label}
+      animation={reduceMotion() ? "none" : "slide"}
+      closeOnEscape={false}
+      closeOnBackdropPress={!p.form}
+      onOpen={() => (input ?? primary)?.focus()}
+      onOpenChange={(e) => {
+        if (!e.open) p.close();
+      }}
+      backdropStyle={{ backgroundColor: ink.darkGlass }}
+      backdropTestID={p.closeId + "-backdrop"}
+      style={{
+        alignSelf: "center",
+        marginVertical: "auto",
+        width: Math.min(p.width ?? 520, width() - 32),
+        height: p.tall ? "78%" : undefined,
+        backgroundColor: ink.surface,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        overflow: "hidden",
+      }}
+    >
+      <View style={[row, { gap: 10, paddingLeft: 20, paddingRight: 10, paddingVertical: 12, borderBottomWidth: 1, borderColor: ink.rule }]}>
+        <View style={{ flex: 1, gap: 4 }}>
+          {p.eyebrow ? <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow.toUpperCase()}</Text> : null}
+          <Text style={[type.section, { fontSize: 20 }]}>{p.title}</Text>
+        </View>
+        {p.actions ?? null}
+        <Circle id={p.closeId} label={"Close " + p.title.toLowerCase()} icon="close" press={p.close} />
+      </View>
+      {asking() ? (
+        <View
+          testID="discard-changes"
+          accessibilityLiveRegion="polite"
+          style={[row, { gap: 10, paddingLeft: 20, paddingRight: 10, paddingVertical: 10, backgroundColor: ink.fairWash, borderBottomWidth: 1, borderColor: ink.rule }]}
+        >
+          <Text style={[type.label, { flex: 1 }]}>Discard changes?</Text>
+          <Choice id="discard-keep" label="Keep editing" press={resume} node={(n) => (keep = n)} />
+          <Choice id="discard-confirm" label="Discard" press={p.close} />
+        </View>
+      ) : null}
+      <View style={{ padding: p.tall ? 0 : 20, flex: p.tall ? 1 : undefined, minHeight: 0 }}>
+        <modalScope.Provider value={scope}>{p.children}</modalScope.Provider>
+      </View>
+    </Dialog>
+  );
+}
+
+function Choice(p: { id: string; label: string; press: () => void; node?: (node: ViewRef) => void }) {
+  return (
+    <Tap
+      id={p.id}
+      label={p.label}
+      press={p.press}
+      node={p.node}
+      style={[row, center, { paddingHorizontal: 14, minHeight: 39, borderRadius: radius.button, backgroundColor: ink.glass }]}
+    >
+      <Text style={[type.label, { fontSize: 13 }]}>{p.label}</Text>
+    </Tap>
+  );
+}

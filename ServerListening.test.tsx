@@ -1,0 +1,538 @@
+// A signed-in server's radio stations, podcasts and sessions on the same
+// Radio, Podcasts and Settings › Server screens as the sample library.
+// fixtures/browse.ts answers as backend/docs/listen.md describes.
+import { expect, open, test } from "nsh/test";
+import type { MediaSource, ServerItem } from "./api/library";
+import type { EpisodeRecord, PodcastDetail, PodcastShow } from "./api/podcasts";
+import type { RadioStation } from "./api/radio";
+import type { DeviceSession } from "./api/sessions";
+import { browseNetwork, type Catalog } from "./fixtures/browse";
+import { signedInStorage } from "./fixtures/server";
+
+const station = (id: string, title: string, genre: string | null, favorite = false): RadioStation => ({
+  id,
+  title,
+  stream_url: "https://streams.example.net/" + id + ".mp3",
+  genre,
+  description: null,
+  favorite,
+});
+const show = (id: string, title: string, subscribed: boolean): PodcastShow => ({
+  id,
+  title,
+  feed_url: "https://feeds.example.net/" + id + ".xml",
+  publisher: "Example Radio",
+  summary: "A show about " + title.toLowerCase() + ".",
+  image_url: null,
+  language: "en",
+  subscribed,
+});
+// Forty-five episodes, newest first. The second one was left at 0:20.
+const episodes = (prefix: string): EpisodeRecord[] =>
+  Array.from({ length: 45 }, (_, n) => ({
+    id: prefix + "-" + n,
+    title: "Field note " + (45 - n),
+    summary: "Notes for part " + (45 - n) + ".",
+    published_at: "2026-" + String(12 - Math.floor(n / 28)).padStart(2, "0") + "-" + String(28 - (n % 28)).padStart(2, "0") + "T08:00:00Z",
+    duration_seconds: 1800,
+    audio_url: "https://cdn.example.net/" + prefix + "/" + n + ".mp3",
+    progress: n === 1 ? { position_ms: 20_000, finished: false, updated_at: "2026-12-19T20:00:00Z" } : null,
+  }));
+const sessions = (): DeviceSession[] => [
+  {
+    id: "s-desk",
+    client_name: "Heya Desktop",
+    current: true,
+    created_at: "2026-12-19T08:00:00Z",
+    expires_at: "2027-01-18T08:00:00Z",
+    valid_tickets: 2,
+  },
+  {
+    id: "s-phone",
+    client_name: null,
+    current: false,
+    created_at: "2026-12-10T19:30:00Z",
+    expires_at: "2027-01-09T19:30:00Z",
+    valid_tickets: 0,
+  },
+];
+
+async function client(extra: Partial<Catalog> = {}, clock = false) {
+  const catalog: Catalog = {
+    libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+    items: [],
+    radio: [
+      station("r-jazz", "Night Jazz", "Jazz"),
+      station("r-news", "City News", "Talk", true),
+      station("r-ambient", "Deep Drift", "Ambient"),
+    ],
+    podcasts: [show("p-field", "Fieldnotes", true), show("p-quiet", "Quiet Hours", false)],
+    episodes: { "p-field": episodes("p-field"), "p-quiet": episodes("p-quiet").slice(0, 3) },
+    sessions: sessions(),
+    ...extra,
+  };
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network: browseNetwork(catalog, (r) => {
+      const path = new URL(r.url).pathname;
+      if (r.method !== "GET" || !/^\/v1\/podcasts\/[^/]+$/.test(path)) return;
+      const show = catalog.podcasts?.find((show) => show.id === path.split("/").at(-1));
+      if (!show) return;
+      const episodes = catalog.episodes?.[show.id] ?? [];
+      const unplayed = episodes.filter((e) => !e.progress?.finished);
+      const started = unplayed.filter((e) => (e.progress?.position_ms ?? 0) > 0);
+      const watched = episodes.length - unplayed.length;
+      const next = started.sort((a, b) => (b.progress?.updated_at ?? "").localeCompare(a.progress?.updated_at ?? ""))[0]
+        ?? unplayed[0] ?? null;
+      return {
+        body: {
+          ...show,
+          total_count: episodes.length,
+          watched_count: watched,
+          started_count: started.length,
+          watch_state: episodes.length && watched === episodes.length ? "watched" : watched || started.length ? "in_progress" : "unwatched",
+          next: next?.id ?? null,
+          next_episode: next,
+        } satisfies PodcastDetail,
+      };
+    }),
+    ...(clock ? { clock: {} } : {}),
+  });
+  await app.waitFor("id:tab-Radio");
+  const calls = (method: string, part: string) =>
+    app.requests().filter((r) => r.method === method && new URL(r.url).pathname.includes(part));
+  const bodies = (method: string, part: string) => calls(method, part).map((r) => JSON.parse(r.body ?? "null"));
+  return { app, catalog, calls, bodies };
+}
+
+test("server radio: favorites first, genres, and a favorite saved to the server", async () => {
+  const { app, catalog, bodies } = await client();
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:r-news");
+  expect(app.texts()).toContain("Internet radio");
+  expect(app.texts()).toContain("LIBRARY  ·  3 STATIONS");
+  // The favorite leads the Favorites rail; sample stations never show.
+  expect(app.shows("id:favorite-tile-r-news")).toBe(true);
+  expect(app.shows("id:station-somafm-groove-salad")).toBe(false);
+  // Server stations have genres only, so no country or language facets.
+  expect(app.shows("id:side-Jazz")).toBe(true);
+  expect(app.shows("id:group-Countries")).toBe(false);
+  await app.press("id:filter-Jazz");
+  expect(app.shows("id:r-jazz")).toBe(true);
+  expect(app.shows("id:r-ambient")).toBe(false);
+  await app.press("id:favorite-r-jazz");
+  expect(app.accessibility("id:favorite-r-jazz")?.selected).toBe(true);
+  await app.waitUntil(() => bodies("PUT", "/v1/radio/r-jazz/favorite").length === 1);
+  expect(bodies("PUT", "/v1/radio/r-jazz/favorite")).toEqual([{ favorite: true }]);
+  expect(catalog.radio!.find((s) => s.id === "r-jazz")?.favorite).toBe(true);
+  // A station plays its public stream directly.
+  if (await app.screenshot().then(() => true, () => false)) {
+    console.log("Skipping radio stream commands because app.audio() requires the headless harness.");
+    return;
+  }
+  await app.press("id:r-jazz");
+  await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
+  expect(app.audio().find((c) => c.command === "open")?.src).toBe("https://streams.example.net/r-jazz.mp3");
+  expect(app.requests().every((r) => !r.url.startsWith("https://streams.example.net"))).toBe(true);
+});
+
+test("server radio: a failed favorite returns and offers a retry", async () => {
+  const { app, catalog, calls } = await client();
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:r-ambient");
+  // Another device removed the station, so the server answers 404.
+  catalog.radio = catalog.radio!.filter((s) => s.id !== "r-ambient");
+  await app.press("id:favorite-r-ambient");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Could not save the favorite.")));
+  expect(app.accessibility("id:favorite-r-ambient")?.selected).toBe(false);
+  expect(calls("PUT", "/v1/radio/r-ambient/favorite").length).toBe(1);
+  await app.press("label:Retry");
+  await app.waitUntil(() => calls("PUT", "/v1/radio/r-ambient/favorite").length === 2);
+});
+
+test("server radio: add a station checks the address and posts it", async () => {
+  const { app, bodies } = await client();
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:add-station");
+  await app.press("id:add-station");
+  await app.type("id:station-title", "Harbor FM");
+  await app.type("id:station-url", "http://harbor.example.net/live");
+  await app.press("id:add-station-save");
+  expect(app.texts()).toContain("Use an address that starts with https://.");
+  expect(bodies("POST", "/v1/radio")).toEqual([]);
+  await app.clear("id:station-url");
+  await app.type("id:station-url", "https://harbor.example.net/live");
+  await app.type("id:station-genre", "Jazz");
+  await app.press("id:add-station-save");
+  await app.waitUntil(() => app.shows("id:station-1"));
+  expect(bodies("POST", "/v1/radio")).toEqual([
+    { title: "Harbor FM", stream_url: "https://harbor.example.net/live", genre: "Jazz" },
+  ]);
+  expect(app.texts()).toContain("Added Harbor FM.");
+  expect(app.texts()).toContain("LIBRARY  ·  4 STATIONS");
+});
+
+test("server radio: removing a station confirms, and Undo adds it again", async () => {
+  const { app, catalog, calls } = await client();
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:open-r-ambient");
+  await app.press("id:open-r-ambient");
+  await app.press("id:station-remove");
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => calls("DELETE", "/v1/radio/r-ambient").length === 1);
+  expect(catalog.radio!.some((s) => s.title === "Deep Drift")).toBe(false);
+  expect(app.texts()).toContain("Removed Deep Drift.");
+  expect(app.shows("id:r-ambient")).toBe(false);
+  await app.press("label:Undo");
+  await app.waitUntil(() => catalog.radio!.some((s) => s.title === "Deep Drift"));
+  expect(calls("POST", "/v1/radio").length).toBe(1);
+});
+
+test("server podcasts: subscribe saves the subscription", async () => {
+  const { app, bodies } = await client();
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:show-p-field");
+  expect(app.texts()).toContain("YOUR SHOWS");
+  expect(app.shows("id:show-podcast-quiet-circuit")).toBe(false);
+  await app.press("id:side-Shows");
+  await app.press("id:show-p-quiet");
+  await app.waitFor("id:episode-p-quiet-0");
+  expect(app.texts()).toContain("Quiet Hours");
+  expect(app.accessibility("id:subscribe")?.selected).toBe(false);
+  await app.press("id:subscribe");
+  expect(app.accessibility("id:subscribe")?.selected).toBe(true);
+  await app.waitUntil(() => bodies("PUT", "/v1/podcasts/p-quiet/subscription").length === 1);
+  expect(bodies("PUT", "/v1/podcasts/p-quiet/subscription")).toEqual([{ subscribed: true }]);
+  // The show now sits under Subscriptions in the sidebar.
+  expect(app.shows("id:side-p-quiet")).toBe(true);
+});
+
+test("server podcasts: add a feed by its address", async () => {
+  const feed = "https://feeds.example.net/new.xml";
+  const { app, bodies } = await client({
+    feeds: {
+      [feed]: { title: "New Ground", publisher: "Example Radio", summary: "Fresh.", episodes: episodes("p-new").slice(0, 2) },
+    },
+  });
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:add-podcast");
+  await app.press("id:add-podcast");
+  await app.type("id:podcast-feed", "feeds.example.net/new.xml");
+  await app.press("id:add-podcast-save");
+  expect(app.texts()).toContain("Use an address that starts with https://.");
+  await app.clear("id:podcast-feed");
+  await app.type("id:podcast-feed", feed);
+  await app.press("id:add-podcast-save");
+  await app.waitUntil(() => app.texts().includes("Added New Ground."));
+  expect(bodies("POST", "/v1/podcasts")).toEqual([{ feed_url: feed, subscribed: true }]);
+  expect(app.shows("id:side-show-1")).toBe(true);
+});
+
+test("server podcasts: the episode list loads the next page as it scrolls", async () => {
+  const { app, calls } = await client();
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:side-p-field");
+  await app.press("id:side-p-field");
+  await app.waitFor("id:episode-p-field-0");
+  const pages = () => calls("GET", "/v1/podcasts/p-field/episodes").map((r) => new URL(r.url).searchParams.get("offset"));
+  expect(pages()).toEqual(["0"]);
+  // The half-heard episode resumes at the server's place.
+  expect(app.texts()).toContain("Resume");
+  expect(app.texts()).toContain("AT 0:20");
+  expect(app.shows("id:episode-p-field-40")).toBe(false);
+  await app.scroll("id:page", 2500);
+  await app.waitUntil(() => pages().includes("30"));
+  await app.scroll("id:page", 2500);
+  await app.waitFor("id:episode-p-field-44");
+  expect(pages()).toEqual(["0", "30"]);
+  expect(app.texts()).toContain("45 EPISODES");
+});
+
+// Headless players hold one minute of their source and stand still until
+// `endAudio`, so a skip moves the place here and the mock clock moves nothing.
+test("server podcasts: playing an episode saves its place while it plays, at its end and when marked", async () => {
+  const { app, bodies, catalog } = await client({}, true);
+  if (await app.screenshot().then(() => true, () => false)) {
+    console.log("Skipping podcast playback progress because app.audio() and app.endAudio() require the headless harness.");
+    return;
+  }
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:side-p-field");
+  await app.press("id:side-p-field");
+  await app.waitFor("id:episode-p-field-1");
+  await app.press("id:show-play");
+  // The started episode resumes at the server's place, from its public address.
+  expect(app.texts()).toContain("Field note 44");
+  expect(app.texts()).toContain("0:20");
+  await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
+  expect(app.audio().find((c) => c.command === "open")?.src).toBe("https://cdn.example.net/p-field/1.mp3");
+  expect(app.audio().find((c) => c.command === "seek")?.position).toBe(20);
+  expect(app.requests().every((r) => !r.url.startsWith("https://cdn.example.net"))).toBe(true);
+  const saves = () => bodies("PUT", "/v1/podcasts/p-field/episodes/p-field-1/progress");
+  // Twenty seconds or more of new place while playing saves it.
+  await app.press("id:skip-forward");
+  await app.waitUntil(() => saves().length === 1);
+  expect(saves()).toEqual([{ position_ms: 50_000, finished: false }]);
+  await app.clock!.runFor(25_000);
+  // A pause at the saved place sends nothing new.
+  await app.press("id:play-pause");
+  await app.press("id:play-pause");
+  expect(saves().length).toBe(1);
+  await app.endAudio();
+  await app.waitUntil(() => saves().some((b) => b.finished));
+  expect(saves().at(-1)).toEqual({ position_ms: 1_800_000, finished: true });
+  expect(catalog.episodes!["p-field"][1].progress).toMatchObject({ position_ms: 1_800_000, finished: true });
+  // The queue goes on to the newer episode.
+  await app.waitUntil(() => app.audio().some((c) => c.command === "open" && c.src.endsWith("/p-field/0.mp3")));
+  expect(app.accessibility("id:played-p-field-1")?.selected).toBe(true);
+  await app.press("id:played-p-field-1");
+  await app.waitUntil(() => saves().length === 3);
+  expect(saves().at(-1)).toEqual({ position_ms: 0, finished: false });
+  expect(app.accessibility("id:played-p-field-1")?.selected).toBe(false);
+});
+
+test("server podcasts: removing a show confirms first", async () => {
+  const { app, catalog, calls } = await client();
+  await app.press("id:tab-Podcasts");
+  await app.press("id:side-Shows");
+  await app.waitFor("id:show-p-quiet");
+  await app.press("id:show-p-quiet");
+  await app.press("id:show-remove");
+  expect(app.texts().some((t) => t.includes("To keep your progress, unsubscribe instead."))).toBe(true);
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => calls("DELETE", "/v1/podcasts/p-quiet").length === 1);
+  expect(catalog.podcasts!.some((s) => s.id === "p-quiet")).toBe(false);
+  expect(app.texts()).toContain("Removed Quiet Hours.");
+});
+
+test("an empty server offers to add a station and a podcast", async () => {
+  const { app } = await client({ radio: [], podcasts: [], episodes: {} });
+  await app.press("id:tab-Radio");
+  await app.waitFor("text:No stations yet");
+  expect(app.texts()).toContain("Add station");
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("text:No podcasts yet");
+  expect(app.texts()).toContain("Add podcast");
+});
+
+test("settings › server lists signed-in devices and signs out another one", async () => {
+  const { app, catalog, calls } = await client();
+  await app.press("id:settings");
+  await app.press("id:side-Server");
+  await app.waitFor("id:session-s-phone");
+  expect(app.texts()).toContain("SIGNED-IN DEVICES");
+  expect(app.texts()).toContain("Heya Desktop");
+  expect(app.texts()).toContain("Unknown device");
+  expect(app.shows("id:session-current")).toBe(true);
+  await app.press("id:session-sign-out-s-phone");
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => calls("DELETE", "/v1/sessions/s-phone").length === 1);
+  expect(app.shows("id:session-s-phone")).toBe(false);
+  expect(catalog.sessions!.map((s) => s.id)).toEqual(["s-desk"]);
+  // This device signs out through the normal flow, after a confirmation.
+  await app.press("id:session-sign-out-s-desk");
+  expect(app.texts()).toContain("Sign out of this device");
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => calls("DELETE", "/v1/sessions/current").length === 1);
+  await app.waitFor("id:server-address");
+  expect(app.storage()["heya.token"]).toBeUndefined();
+});
+
+function skipUnsupported(error: unknown, feature: string) {
+  if ((error as { code?: string })?.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+  console.log("Skipping check: " + feature + " requires the headless harness.");
+  return undefined;
+}
+
+test("server audio: an embedded chapter resumes at its file offset and both speed controls offer up to 2×", async () => {
+  const rates: number[] = [];
+  const starts: number[] = [];
+  const audioFile: MediaSource = {
+    id: "f-ab1-1",
+    position: 1,
+    size_bytes: 8_000_000,
+    extension: "mp3",
+    available: true,
+    markers: [],
+    probe: { format: { duration: "600" }, streams: [{ codec_type: "audio", codec_name: "mp3" }] },
+  };
+  const audiobook: ServerItem = {
+    id: "ab1",
+    library_id: "shelf",
+    kind: "audiobook",
+    title: "Quiet Rooms",
+    creator: "Ann Author",
+    children: 0,
+    files: [audioFile],
+    total_count: 2,
+    started_count: 1,
+    next: { id: "ab1-c2", file_id: audioFile.id, kind: "chapter", title: "The second room", number: 2,
+      start_ms: 120_000, position: 45_000, duration_ms: 480_000, unit: "ms" },
+  };
+  const firstChapter = { id: "ab1-c1", file_id: audioFile.id, title: "The first room", number: 1,
+    start_ms: 0, duration_ms: 120_000, resume_position: 0, finished: false, progress_fraction: 0 };
+  const secondChapter = { id: "ab1-c2", file_id: audioFile.id, title: "The second room", number: 2,
+    start_ms: 120_000, duration_ms: 480_000, resume_position: 45_000, finished: false, progress_fraction: 0.09375 };
+  const session = {
+    id: "session-f-ab1-1",
+    markers: [],
+    expires_in_seconds: 14400,
+    url: "/v1/files/f-ab1-1/content?ticket=" + "a".repeat(64),
+    plan: {
+      action: "direct",
+      container: "mp3",
+      video_codec: "",
+      audio_codec: "mp3",
+      copy_audio: true,
+      channels: 2,
+      height: 0,
+      kbps: 128,
+      duration_ms: 600_000,
+      tone_map: false,
+      deinterlace: false,
+      reasons: [],
+      workload: "none",
+    },
+  };
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    modules: {
+      "heya-native": {
+        "Audio.available": true,
+        "Audio.play": (_track: unknown, from: number) => { starts.push(from); },
+        "Audio.setRate": (value: number) => {
+          rates.push(value);
+        },
+      },
+    },
+    network: browseNetwork(
+      {
+        libraries: [{ id: "shelf", name: "Shelf", kind: "books", roots: 1 }],
+        items: [audiobook],
+      },
+      (r) => {
+        const path = new URL(r.url).pathname;
+        if (path === "/v1/items/ab1") return { body: { item: audiobook, sources: [audioFile] } };
+        if (path === "/v1/items/ab1/chapters") return { body: { items: [firstChapter, secondChapter], total: 2, next_offset: null } };
+        if (path === "/v1/play/audio") return { status: 201, body: {
+          item: audiobook, file_id: audioFile.id, playback: session,
+          chapter: { ...secondChapter, resume_position: 44_000 }, position_ms: 44_000, file_position_ms: 164_000,
+          context: { kind: "audiobook", id: audiobook.id, purpose: null, revision: null },
+          index: 1, total: 2, previous_id: firstChapter.id, next_id: null,
+        } };
+        if (path === "/v1/items/ab1/progress") return { body: audiobook };
+        if (path.startsWith("/v1/playback/")) return { status: 204 };
+        return undefined;
+      },
+    ),
+  }).catch((error) => skipUnsupported(error, "mocking native modules"));
+  if (!app) return;
+  await app.press("id:tab-Books");
+  await app.waitFor("id:audiobooks-ab1");
+  await app.press("id:audiobooks-ab1");
+  await app.waitFor("id:episode-ab1-c2");
+  expect(app.shows("id:filter-2.0×")).toBe(true);
+  expect(app.shows("id:filter-2.5×")).toBe(false);
+  expect(app.shows("id:filter-3.0×")).toBe(false);
+  await app.press("id:audiobook-play");
+  await app.waitUntil(() => starts.length > 0);
+  expect(starts).toEqual([164]);
+  const play = app.requests().find((r) => new URL(r.url).pathname === "/v1/play/audio")!;
+  expect(JSON.parse(play.body!)).toMatchObject({ item: audiobook.id, intent: "resume", member: secondChapter.id });
+  await app.waitUntil(() => rates.length > 0);
+  expect(rates.at(-1)).toBe(1);
+  await app.press("id:speed");
+  expect(app.shows("id:speed-2")).toBe(true);
+  expect(app.shows("id:speed-2.5")).toBe(false);
+  expect(app.shows("id:speed-3")).toBe(false);
+  await app.press("id:speed-1.5");
+  await app.waitUntil(() => rates.at(-1) === 1.5);
+  await app.press("id:filter-2.0×");
+  await app.waitUntil(() => rates.at(-1) === 2);
+  expect(app.accessibility("id:filter-2.0×")?.selected).toBe(true);
+  await app.press("id:skip-forward");
+  await app.press("id:play-pause");
+  const writes = () => app.requests().filter((r) => r.method === "PUT" && new URL(r.url).pathname === "/v1/items/ab1/progress");
+  await app.waitUntil(() => writes().length > 0);
+  const write = writes().at(-1)!;
+  expect(new URL(write.url).search).toBe("?return_item=true");
+  expect(JSON.parse(write.body!)).toMatchObject({ chapter_id: "ab1-c2", position: 74000, unit: "ms", finished: false });
+});
+
+test("server radio: failed stream shows Stream unavailable with Retry and no preview wording", async () => {
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    // Replacing AudioPlayer makes construction throw, simulating a failed stream open.
+    modules: {
+      nsh: {
+        AudioPlayer: null,
+      },
+    },
+    network: browseNetwork({
+      libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+      items: [],
+      radio: [
+        {
+          id: "r-broken",
+          title: "Broken FM",
+          stream_url: "https://streams.example.net/broken.mp3",
+          genre: "Rock",
+          description: null,
+          favorite: false,
+        },
+      ],
+    }),
+  }).catch((error) => skipUnsupported(error, "mocking native modules"));
+  if (!app) return;
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:open-r-broken");
+  await app.press("id:open-r-broken");
+  await app.press("id:station-listen");
+  await app.waitFor("id:stream-retry");
+  expect(app.texts()).toContain("Stream unavailable");
+  expect(app.texts().some((t) => /preview/i.test(t))).toBe(false);
+  expect(app.shows("id:station-stream-retry")).toBe(true);
+  // Retrying resets to connecting and re-runs the stream effect (returns to failed, not stuck connecting).
+  await app.press("id:stream-retry");
+  await app.waitFor("id:stream-retry");
+  expect(app.texts()).toContain("Stream unavailable");
+  expect(app.texts().some((t) => /preview/i.test(t))).toBe(false);
+  await app.press("id:station-stream-retry");
+  await app.waitFor("id:station-stream-retry");
+  expect(app.texts()).toContain("Stream unavailable");
+});
+
+test("server podcasts: overview loads episodes for all subscribed shows past 12", async () => {
+  const podcasts = Array.from({ length: 15 }, (_, i) => {
+    const n = String(i + 1).padStart(2, "0");
+    return show("p-" + n, "Show " + n, true);
+  });
+  const eps: Record<string, EpisodeRecord[]> = {};
+  for (let i = 0; i < 15; i++) {
+    const n = String(i + 1).padStart(2, "0");
+    eps["p-" + n] = [
+      {
+        id: "ep-" + n,
+        title: i === 14 ? "Latest from show 15" : "Episode " + n,
+        summary: "Summary " + n,
+        published_at: i === 14 ? "2026-12-20T12:00:00Z" : "2026-11-" + String(i + 1).padStart(2, "0") + "T08:00:00Z",
+        duration_seconds: 1200,
+        audio_url: "https://cdn.example.net/p-" + n + "/0.mp3",
+        progress: null,
+      },
+    ];
+  }
+  const { app, calls } = await client({ podcasts, episodes: eps });
+  await app.press("id:tab-Podcasts");
+  await app.waitUntil(() => calls("GET", "/v1/podcasts/p-15/episodes").length === 1);
+  await app.waitFor("text:Latest from show 15");
+});

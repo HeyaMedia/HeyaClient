@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Package the committed tree. Never include a developer's ignored fixture files.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $(uname -sm) != 'Darwin arm64' ]]; then
+    echo 'The pinned native release target requires Apple silicon macOS.' >&2
+    exit 1
+fi
+revision=$(git rev-parse --verify HEAD)
+if git ls-tree -r --name-only "$revision" | grep -Ei '(^|/)(sdk|sdks|models|secrets|\.data|fixtures/media)/|^fixtures/(music|screen)/art/.*\.webp$|(^|/)\.env($|\.)|\.(onnx|secret|pem|p12|key|token|dump)$' >/dev/null; then
+    echo 'Remove private inputs from the release tree before packaging.' >&2
+    exit 1
+fi
+mkdir -p dist
+archive="$PWD/dist/Heya-$revision-macos-arm64.zip"
+[[ ! -e $archive ]] || { echo 'Release archive already exists.' >&2; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/source"
+git archive --format=tar "$revision" | tar -xf - -C "$work/source"
+cd "$work/source"
+shasum -a 256 nsh.lock ext/heya-native/Cargo.lock > "$work/locks"
+python3 scripts/fixture-art.py
+./scripts/nsh package --target macos --out "$work/package"
+shasum -a 256 --check "$work/locks"
+apps=("$work/package"/*.app)
+[[ ${#apps[@]} -eq 1 && -d ${apps[0]} ]] || { echo 'Expected one native app.' >&2; exit 1; }
+ditto -c -k --keepParent "${apps[0]}" "$archive"
+cd "$(dirname "$archive")"
+shasum -a 256 "$(basename "$archive")" > "$(basename "$archive").sha256"

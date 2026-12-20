@@ -1,0 +1,642 @@
+// Shared pieces of the server settings panels: status badges, notices, form
+// fields, switches, confirmation, and dense tables that stack in narrow windows.
+import { List, Text, View, signal, untracked, type JSX } from "nsh";
+import { Input, MenuButton } from "nsh/base";
+import { center, ink, inset, mainWidth, radius, ring, row, type } from "../../theme";
+import { Button, Circle, Tap } from "../../components/Controls";
+import { Modal, modalScope } from "../../components/Modal";
+import { Icon, type SymbolName } from "../../components/Icon";
+import { describe as reason } from "../../api/client";
+import type { Live } from "../../api/live";
+import { clock, type Tone } from "./format";
+
+/** The panel's content is narrower than a dense table needs. */
+export const narrow = () => mainWidth() - inset() * 2 < 680;
+
+// Getters read the theme on each use, so badges follow a live accent change.
+const tones: Record<Tone, { color: string; wash: string }> = {
+  get good() {
+    return { color: ink.good, wash: ink.goodWash };
+  },
+  get fair() {
+    return { color: ink.fair, wash: ink.fairWash };
+  },
+  get poor() {
+    return { color: ink.poor, wash: ink.poorWash };
+  },
+  get quiet() {
+    return { color: ink.muted, wash: ink.ghost };
+  },
+  get accent() {
+    return { color: ink.accent, wash: ink.selected };
+  },
+};
+
+/** A state named in words, with a colored dot. */
+export function Badge(p: { label: string; tone: Tone; id?: string }) {
+  return (
+    <View
+      testID={p.id}
+      style={[
+        row,
+        {
+          alignSelf: "flex-start",
+          gap: 6,
+          paddingHorizontal: 9,
+          paddingVertical: 3,
+          borderRadius: radius.round,
+          backgroundColor: tones[p.tone].wash,
+        },
+      ]}
+    >
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tones[p.tone].color }} />
+      <Text style={[type.meta, { fontSize: 12, fontWeight: 620, color: tones[p.tone].color, numberOfLines: 1 }]}>
+        {p.label}
+      </Text>
+    </View>
+  );
+}
+
+/** A message near the content it concerns, with an optional action. */
+export function Notice(p: { text: string; tone?: Tone; id?: string; action?: JSX.Element }) {
+  const tone = () => tones[p.tone ?? "fair"];
+  return (
+    <View
+      testID={p.id}
+      role="alert"
+      style={[
+        row,
+        {
+          gap: 12,
+          paddingHorizontal: 14,
+          paddingVertical: 10,
+          minHeight: 48,
+          borderRadius: radius.button,
+          backgroundColor: tone().wash,
+          borderLeftWidth: 3,
+          borderColor: tone().color,
+          flexWrap: "wrap",
+        },
+      ]}
+    >
+      <Text style={[type.label, { flex: 1, minWidth: 200, color: ink.text, fontWeight: 520, lineHeight: 20 }]}>
+        {p.text}
+      </Text>
+      {p.action ?? null}
+    </View>
+  );
+}
+
+/** The last update time of polled data, or why it is out of date, with a retry. */
+export function Freshness<T>(p: { live: Live<T>; id: string; observed?: () => number | undefined }) {
+  const time = () => p.observed?.() ?? p.live.at();
+  return (
+    <>
+      {p.live.error() && p.live.data() ? (
+        <Notice
+          id={p.id + "-stale"}
+          tone="fair"
+          text={reason(p.live.error()) + " Showing data from " + clock(time()) + "."}
+          action={<Button small id={p.id + "-retry"} label="Retry" icon="restart" press={() => void p.live.refresh()} />}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** A first load: a status line, or the error with a retry. */
+export function Pending<T>(p: { live: Live<T>; id: string; what: string }) {
+  return (
+    <>
+      {p.live.data() ? null : p.live.error() ? (
+        <Notice
+          id={p.id + "-error"}
+          tone="poor"
+          text={"Could not load " + p.what + ". " + reason(p.live.error())}
+          action={<Button small id={p.id + "-retry"} label="Retry" icon="restart" press={() => void p.live.refresh()} />}
+        />
+      ) : (
+        <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
+          {"LOADING " + p.what.toUpperCase() + "…"}
+        </Text>
+      )}
+    </>
+  );
+}
+
+/** A labeled text field. */
+export function Field(p: {
+  id: string;
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  placeholder?: string;
+  masked?: boolean;
+  hint?: string;
+  error?: string;
+  submit?: () => void;
+  autoComplete?: "username" | "current-password" | "new-password" | "url" | "off";
+  disabled?: boolean;
+}) {
+  const scope = modalScope();
+  return (
+    <View style={{ gap: 7, flexGrow: 1, minWidth: 200 }}>
+      <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
+      <View
+        style={{
+          paddingHorizontal: 12,
+          height: 44,
+          justifyContent: "center",
+          borderRadius: radius.button,
+          backgroundColor: ink.page,
+          borderWidth: 1,
+          borderColor: p.error ? ink.poor : ink.rule,
+          opacity: p.disabled ? 0.5 : 1,
+        }}
+        focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
+      >
+        <Input
+          testID={p.id}
+          accessibilityLabel={p.label}
+          value={p.value}
+          ref={(node) => scope.claim(node, "input")}
+          onChange={(e) => {
+            scope.changed();
+            p.change(e.value);
+          }}
+          onSubmit={() => p.submit?.()}
+          submitBehavior="submit"
+          placeholder={p.placeholder}
+          masked={p.masked}
+          readonly={p.disabled}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete={p.autoComplete}
+          style={{ height: 40, fontSize: 15, color: ink.text, caretColor: ink.accent, placeholderColor: ink.muted }}
+        />
+      </View>
+      {p.error ? (
+        <Text style={[type.meta, { color: ink.poor }]}>{p.error}</Text>
+      ) : p.hint ? (
+        <Text style={[type.meta, { fontSize: 12 }]}>{p.hint}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** A setting that is on or off, with what it does. */
+export function Switch(p: {
+  id: string;
+  name: string;
+  description?: string;
+  on: boolean;
+  change: (on: boolean) => void;
+  disabled?: boolean;
+}) {
+  const scope = modalScope();
+  return (
+    <View
+      role="switch"
+      testID={p.id}
+      focusable={!p.disabled}
+      disabled={p.disabled}
+      accessibilityLabel={p.name}
+      accessibilityState={{ checked: p.on, disabled: p.disabled }}
+      onPress={() => {
+        scope.changed();
+        p.change(!p.on);
+      }}
+      hoverStyle={{ backgroundColor: ink.hover }}
+      focusVisibleStyle={ring()}
+      style={[
+        row,
+        {
+          gap: 14,
+          paddingHorizontal: 14,
+          paddingVertical: 11,
+          minHeight: 48,
+          borderRadius: radius.button,
+          backgroundColor: ink.raised,
+          cursor: "pointer",
+        },
+        p.disabled && { opacity: 0.4, cursor: "default" },
+      ]}
+    >
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={[type.title, { fontSize: 14 }]}>{p.name}</Text>
+        {p.description ? <Text style={[type.meta, { lineHeight: 18 }]}>{p.description}</Text> : null}
+      </View>
+      <View
+        style={{
+          width: 38,
+          height: 22,
+          borderRadius: 11,
+          padding: 3,
+          backgroundColor: p.on ? ink.primary : ink.track,
+          alignItems: p.on ? "flex-end" : "flex-start",
+        }}
+      >
+        <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: p.on ? ink.onPrimary : ink.secondary }} />
+      </View>
+    </View>
+  );
+}
+
+/** A row of choices, one selected, as a segmented control that wraps. */
+export function Choices(p: { id: string; label?: string; items: { id: string; label: string }[]; value: string; choose: (id: string) => void }) {
+  const scope = modalScope();
+  return (
+    <View style={{ gap: 7 }}>
+      {p.label ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text> : null}
+      <View
+        role="radiogroup"
+        accessibilityLabel={p.label ?? p.id}
+        style={[row, { alignSelf: "flex-start", gap: 3, padding: 3, flexWrap: "wrap", borderRadius: radius.button + 3, backgroundColor: ink.surface }]}
+      >
+        <Each of={p.items} key={(i) => i.id}>
+          {(item) => (
+            <Tap
+              id={p.id + "-" + item().id}
+              label={item().label}
+              selected={item().id === p.value}
+              press={() => {
+                if (item().id !== p.value) scope.changed();
+                p.choose(item().id);
+              }}
+              hover={{ backgroundColor: item().id === p.value ? ink.selected : ink.hover }}
+              style={[row, { height: 36, paddingHorizontal: 13, borderRadius: radius.button, backgroundColor: item().id === p.value ? ink.selected : ink.clear }]}
+            >
+              <Text style={[type.label, { fontSize: 13, color: item().id === p.value ? ink.accent : ink.secondary }]}>{item().label}</Text>
+            </Tap>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+export interface Ask {
+  title: string;
+  /** What happens, naming the affected item. */
+  text: string;
+  /** The button that does it: "Revoke session". */
+  action: string;
+  run: () => Promise<unknown>;
+}
+/**
+ * A confirmation for an action that removes access or stops work. `view()`
+ * renders the dialog while one is open. The dialog returns focus to the
+ * control that opened it.
+ */
+export function confirmation() {
+  const asking = signal<Ask | null>(null);
+  const busy = signal(false);
+  const error = signal("");
+  const close = () => {
+    if (!untracked(busy)) asking.set(null);
+  };
+  async function go() {
+    const ask = untracked(asking);
+    if (!ask || untracked(busy)) return;
+    busy.set(true);
+    error.set("");
+    try {
+      await ask.run();
+      asking.set(null);
+    } catch (e) {
+      error.set(reason(e));
+    } finally {
+      busy.set(false);
+    }
+  }
+  return {
+    ask(a: Ask) {
+      error.set("");
+      asking.set(a);
+    },
+    view: () =>
+      asking() ? (
+        <Modal label={asking()!.title} title={asking()!.title} eyebrow="Confirm" closeId="confirm-close" close={close} width={460}>
+          <View style={{ gap: 16 }}>
+            <Text style={[type.body, { color: ink.text }]}>{asking()!.text}</Text>
+            {error() ? <Notice id="confirm-error" tone="poor" text={error()} /> : null}
+            <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
+              <Button id="confirm-cancel" label="Keep" quiet press={close} disabled={busy()} />
+              <Button
+                id="confirm-action"
+                label={busy() ? "Working…" : asking()!.action}
+                primary
+                disabled={busy()}
+                press={() => void go()}
+              />
+            </View>
+          </View>
+        </Modal>
+      ) : null,
+  };
+}
+
+export interface Column<T> {
+  label: string;
+  /** The share of the row's width (1). */
+  flex?: number;
+  /** The cell's text; `cell` renders something else. */
+  text?: (t: T) => string;
+  cell?: (t: T) => JSX.Element;
+  /** Right-aligned figures. */
+  figure?: boolean;
+}
+function Cell<T>(p: { column: Column<T>; item: T; first: boolean }) {
+  return p.column.cell ? (
+    p.column.cell(p.item)
+  ) : (
+    <Text
+      style={[
+        p.first ? [type.title, { fontSize: 14 }] : p.column.figure ? [type.time, { fontSize: 13 }] : [type.label, { fontSize: 13.5, fontWeight: 480, color: ink.secondary }],
+        { numberOfLines: 2, textAlign: p.column.figure && !narrow() ? "right" : "left" },
+      ]}
+    >
+      {p.column.text?.(p.item) ?? ""}
+    </Text>
+  );
+}
+function Line<T>(p: {
+  id: string;
+  item: () => T;
+  columns: Column<T>[];
+  keyOf: (t: T) => string;
+  actions?: (t: T) => JSX.Element;
+  actionsWidth?: number;
+}) {
+  return (
+    <>
+      {narrow() ? (
+        <View
+          testID={p.id + "-" + p.keyOf(p.item())}
+          style={{ paddingVertical: 12, gap: 8, borderBottomWidth: 1, borderColor: ink.rule }}
+        >
+          <Cell column={p.columns[0]} item={p.item()} first />
+          <View style={[row, { flexWrap: "wrap", columnGap: 16, rowGap: 6 }]}>
+            <Each of={p.columns.slice(1)}>
+              {(c) => (
+                <View style={[row, { gap: 7, maxWidth: "100%" }]}>
+                  <Text style={[type.mono, { fontSize: 10 }]}>{c().label.toUpperCase()}</Text>
+                  <Cell column={c()} item={p.item()} first={false} />
+                </View>
+              )}
+            </Each>
+          </View>
+          {p.actions ? <View style={[row, { gap: 8, flexWrap: "wrap" }]}>{p.actions(p.item())}</View> : null}
+        </View>
+      ) : (
+        <View
+          testID={p.id + "-" + p.keyOf(p.item())}
+          style={[row, { gap: 14, minHeight: 52, paddingVertical: 8, borderBottomWidth: 1, borderColor: ink.rule }]}
+        >
+          <Each of={p.columns}>
+            {(c, i) => (
+              <View style={{ flex: c().flex ?? 1, minWidth: 0, alignItems: c().figure ? "flex-end" : "flex-start" }}>
+                <Cell column={c()} item={p.item()} first={i() === 0} />
+              </View>
+            )}
+          </Each>
+          {p.actions ? (
+            <View style={[row, { gap: 8, width: p.actionsWidth ?? 120, justifyContent: "flex-end" }]}>
+              {p.actions(p.item())}
+            </View>
+          ) : null}
+        </View>
+      )}
+    </>
+  );
+}
+/**
+ * A dense table: a heading row of mono labels and one line per item. In a
+ * narrow window each item stacks its cells under its first one. `long`
+ * tables render only the rows near the viewport.
+ */
+export function Table<T>(p: {
+  id: string;
+  rows: readonly T[];
+  keyOf: (t: T) => string;
+  columns: Column<T>[];
+  actions?: (t: T) => JSX.Element;
+  actionsWidth?: number;
+  long?: boolean;
+  empty: string;
+  emptyAction?: JSX.Element;
+}) {
+  const line = (item: () => T) => (
+    <Line id={p.id} item={item} columns={p.columns} keyOf={p.keyOf} actions={p.actions} actionsWidth={p.actionsWidth} />
+  );
+  return (
+    <View testID={p.id} accessibilityLabel={p.id} style={{ minWidth: 0 }}>
+      {narrow() || !p.rows.length ? null : (
+        <View style={[row, { gap: 14, paddingBottom: 8, borderBottomWidth: 1, borderColor: ink.rule }]}>
+          <Each of={p.columns}>
+            {(c) => (
+              <Text
+                role="columnheader"
+                style={[type.mono, { flex: c().flex ?? 1, minWidth: 0, fontSize: 10, textAlign: c().figure ? "right" : "left" }]}
+              >
+                {c().label.toUpperCase()}
+              </Text>
+            )}
+          </Each>
+          {p.actions ? <View style={{ width: p.actionsWidth ?? 120 }} /> : null}
+        </View>
+      )}
+      {!p.rows.length ? (
+        <View style={{ gap: 10, paddingVertical: 14, alignItems: "flex-start" }}>
+          <Text style={type.meta}>{p.empty}</Text>
+          {p.emptyAction ?? null}
+        </View>
+      ) : p.long ? (
+        <List each={p.rows} viewport="parent" keyExtractor={(t) => p.keyOf(t)} estimatedItemSize={narrow() ? 96 : 53}>
+          {(item) => line(item)}
+        </List>
+      ) : (
+        <Each of={p.rows} key={p.keyOf}>
+          {(item) => line(item)}
+        </Each>
+      )}
+    </View>
+  );
+}
+
+/** "Show more" under a paged list, or the end of the list. */
+export function More(p: { id: string; more: boolean; busy: boolean; press: () => void; label?: string }) {
+  return (
+    <View style={[row, { paddingTop: 12, gap: 10 }]}>
+      {p.more ? (
+        <Button small id={p.id} label={p.busy ? "Loading…" : (p.label ?? "Show more")} disabled={p.busy} press={p.press} />
+      ) : (
+        <Text style={[type.mono, { fontSize: 10 }]}>END OF LIST</Text>
+      )}
+    </View>
+  );
+}
+
+/** A small icon button for a table row. */
+export function RowAction(p: { id: string; label: string; icon: "close" | "restart" | "play" | "pause" | "check" | "settings" | "info" | "plus"; press: () => void; disabled?: boolean }) {
+  return <Circle id={p.id} label={p.label} icon={p.icon} size={17} press={p.press} disabled={p.disabled} />;
+}
+
+/** A panel's column: the page inset and a readable width. */
+export function Panel(p: { children: JSX.Element; gap?: number; wide?: boolean }) {
+  return (
+    <View style={{ paddingHorizontal: inset() }}>
+      <View style={{ gap: p.gap ?? 30, maxWidth: p.wide ? 1280 : 860, width: "100%" }}>{p.children}</View>
+    </View>
+  );
+}
+
+/** A mono heading with a rule, for a section inside a panel. */
+export function Part(p: { title: string; note?: string; extra?: JSX.Element; children: JSX.Element; id?: string }) {
+  return (
+    <View testID={p.id} style={{ gap: 12 }}>
+      <View style={[row, { gap: 10, minHeight: 40, flexWrap: "wrap" }]}>
+        <Text role="header" style={[type.mono, { fontSize: 12.5, letterSpacing: 2.8, fontWeight: 650, color: ink.text }]}>
+          {p.title.toUpperCase()}
+        </Text>
+        {p.note ? <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4, fontSize: 12 }]}>{p.note}</Text> : null}
+        <View style={{ flex: 1 }} />
+        {p.extra ?? null}
+      </View>
+      <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
+      {p.children}
+    </View>
+  );
+}
+
+/** Measured progress, or a moving stripe while the total is unknown. */
+export function Meter(p: { fraction?: number; label: string }) {
+  const known = () => p.fraction !== undefined && Number.isFinite(p.fraction);
+  return (
+    <View
+      role="progressbar"
+      accessibilityLabel={p.label}
+      accessibilityState={{ busy: !known() }}
+      accessibilityValue={known() ? { min: 0, max: 100, now: Math.round((p.fraction ?? 0) * 100) } : undefined}
+      style={{ height: 6, borderRadius: 3, backgroundColor: ink.track, overflow: "hidden" }}
+    >
+      {known() ? (
+        <View style={{ width: `${Math.min(1, Math.max(0, p.fraction ?? 0)) * 100}%` as const, height: 6, backgroundColor: ink.primary, borderRadius: 3 }} />
+      ) : (
+        <View style={{ width: "28%", height: 6, backgroundColor: ink.primary, opacity: 0.55, borderRadius: 3 }} />
+      )}
+    </View>
+  );
+}
+
+/** A small figure card for the dashboard grid. */
+export function Card(p: { title: string; icon?: SymbolName; children: JSX.Element; id?: string; tone?: Tone }) {
+  return (
+    <View
+      testID={p.id}
+      style={{
+        flexGrow: 1,
+        flexBasis: 260,
+        minWidth: 0,
+        padding: 16,
+        gap: 12,
+        borderRadius: radius.card,
+        backgroundColor: ink.surface,
+        borderWidth: 1,
+        borderColor: p.tone && p.tone !== "quiet" ? tones[p.tone].wash : ink.rule,
+      }}
+    >
+      <View style={[row, { gap: 8 }]}>
+        {p.icon ? <Icon name={p.icon} size={15} color={ink.muted} /> : null}
+        <Text role="header" style={[type.mono, { fontSize: 10.5, color: ink.secondary }]}>
+          {p.title.toUpperCase()}
+        </Text>
+      </View>
+      {p.children}
+    </View>
+  );
+}
+/** A big figure with a note, in a card. */
+export function Figure(p: { value: string; note?: string; color?: string }) {
+  return (
+    <View style={[row, { gap: 8, alignItems: "flex-end", flexWrap: "wrap" }]}>
+      <Text style={[type.figure, { fontSize: 24, color: p.color ?? ink.text }]}>{p.value}</Text>
+      {p.note ? <Text style={[type.meta, { fontSize: 12, paddingBottom: 3 }]}>{p.note}</Text> : null}
+    </View>
+  );
+}
+/** Label and figure lines in a card. */
+export function Pairs(p: { rows: [string, string, Tone?][] }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Each of={p.rows} key={(r) => r[0]}>
+        {(r) => (
+          <View style={[row, { gap: 10 }]} accessible accessibilityLabel={r()[0] + ": " + r()[1]}>
+            <Text style={[type.meta, { flex: 1, fontSize: 12.5, numberOfLines: 1 }]}>{r()[0]}</Text>
+            <Text style={[type.time, { fontSize: 12.5, color: r()[2] ? tones[r()[2]!].color : ink.text }]}>{r()[1]}</Text>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+/** The empty state of a panel that needs a server or an administrator. */
+export function Blocked(p: { title: string; text: string; action?: JSX.Element }) {
+  return (
+    <View style={[center, { gap: 12, paddingVertical: 50, paddingHorizontal: inset() }]}>
+      <Text style={[type.section, { textAlign: "center" }]}>{p.title}</Text>
+      <Text style={[type.body, { textAlign: "center", maxWidth: 520 }]}>{p.text}</Text>
+      {p.action ?? null}
+    </View>
+  );
+}
+
+
+/** A compact menu that picks one value, such as a filter. */
+export function Pick(p: { id: string; label: string; value: string; items: { id: string; label: string }[]; choose: (id: string) => void }) {
+  const chosen = () => p.items.find((i) => i.id === p.value)?.label ?? p.value;
+  return (
+    <MenuButton
+      testID={p.id}
+      accessibilityLabel={p.label + ": " + chosen()}
+      items={p.items.map((i) => ({ id: i.id, label: i.label, checked: i.id === p.value }))}
+      onSelect={(e) => p.choose(e.id)}
+      style={[row, { gap: 8, height: 36, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: ink.glass }]}
+      hoverStyle={{ backgroundColor: ink.raised }}
+      focusVisibleStyle={ring()}
+    >
+      <Text style={[type.mono, { fontSize: 10 }]}>{p.label.toUpperCase()}</Text>
+      <Text style={[type.label, { fontSize: 13 }]}>{chosen()}</Text>
+      <Icon name="sort" size={13} color={ink.muted} />
+    </MenuButton>
+  );
+}
+
+/** A row's menu of actions; hidden items are left out by the caller. */
+export function Manage(p: { id: string; label: string; items: { id: string; label: string; destructive?: boolean; disabled?: boolean }[]; choose: (id: string) => void }) {
+  return (
+    <MenuButton
+      testID={p.id}
+      accessibilityLabel={p.label}
+      items={p.items}
+      onSelect={(e) => p.choose(e.id)}
+      style={[row, center, { gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: ink.glass }]}
+      hoverStyle={{ backgroundColor: ink.raised }}
+      focusVisibleStyle={ring()}
+    >
+      <Text style={[type.label, { fontSize: 13 }]}>Manage</Text>
+      <Icon name="right" size={12} color={ink.muted} />
+    </MenuButton>
+  );
+}
+
+/** The result of the last action on a panel, until the next one. */
+export function outcome() {
+  const state = signal<{ text: string; tone: Tone } | null>(null);
+  return {
+    say: (text: string, tone: Tone = "good") => state.set({ text, tone }),
+    clear: () => state.set(null),
+    view: (id: string) => (state() ? <Notice id={id} tone={state()!.tone} text={state()!.text} action={<Button small quiet label="Dismiss" press={() => state.set(null)} />} /> : null),
+  };
+}

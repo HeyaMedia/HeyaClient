@@ -1,0 +1,102 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=4.000000
+fGammaAdj=1.000000
+fDecay=0.976000
+fVideoEchoZoom=1.080000
+fVideoEchoAlpha=0.220000
+nVideoEchoOrientation=1
+nWaveMode=0
+bAdditiveWaves=1
+bWaveDots=0
+bWaveThick=1
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=1
+bTexWrap=1
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.900000
+fWaveScale=1.400000
+fWaveSmoothing=0.650000
+fWaveParam=0.000000
+fModWaveAlphaStart=0.750000
+fModWaveAlphaEnd=0.950000
+fWarpAnimSpeed=1.000000
+fWarpScale=1.300000
+fZoomExponent=1.000000
+fShader=0.000000
+zoom=0.992000
+rot=0.000000
+cx=0.500000
+cy=0.500000
+dx=0.000000
+dy=0.000000
+warp=0.050000
+sx=1.000000
+sy=1.000000
+wave_r=0.880000
+wave_g=0.900000
+wave_b=0.980000
+wave_x=0.500000
+wave_y=0.500000
+ob_size=0.000000
+ob_r=0.000000
+ob_g=0.000000
+ob_b=0.000000
+ob_a=0.000000
+ib_size=0.000000
+ib_r=0.000000
+ib_g=0.000000
+ib_b=0.000000
+ib_a=0.000000
+nMotionVectorsX=0.000000
+nMotionVectorsY=0.000000
+shapecode_0_enabled=1
+shapecode_0_sides=8
+shapecode_0_additive=1
+shapecode_0_thickOutline=1
+shapecode_0_textured=0
+shapecode_0_num_inst=1
+shapecode_0_x=0.500000
+shapecode_0_y=0.500000
+shapecode_0_rad=0.110000
+shapecode_0_ang=0.000000
+shapecode_0_r=0.900000
+shapecode_0_g=0.900000
+shapecode_0_b=1.000000
+shapecode_0_a=0.080000
+shapecode_0_r2=0.200000
+shapecode_0_g2=0.100000
+shapecode_0_b2=0.000000
+shapecode_0_a2=0.000000
+shapecode_0_border_r=0.600000
+shapecode_0_border_g=0.850000
+shapecode_0_border_b=1.000000
+shapecode_0_border_a=0.600000
+shape_0_per_frame1=ang = time*0.55;
+shape_0_per_frame2=rad = 0.08 + 0.09*bass_att;
+per_frame_1=wave_r = 0.72 + 0.25*sin(time*0.95);
+per_frame_2=wave_g = 0.78 + 0.2*cos(time*0.73);
+per_frame_3=wave_b = 0.95;
+per_frame_4=zoom = 0.992 + 0.02*mid_att;
+per_frame_5=rot = 0.006*sin(time*0.33);
+per_pixel_1=zoom = zoom + 0.01*sin(rad*18 - time*2.8);
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    float2 w = lerp(uv, float2(0.5, 0.5), 0.006);
+warp_4=`    ret = tex2D(sampler_main, w).xyz * 0.978 - 0.003;
+warp_5=`}
+comp_1=`shader_body
+comp_2=`{
+comp_3=`    float3 c1 = tex2D(sampler_main, uv).xyz;
+comp_4=`    float2 u2 = (uv - 0.5) * 0.86 + 0.5;
+comp_5=`    float3 c2 = tex2D(sampler_main, u2).xyz;
+comp_6=`    ret = saturate(c1*0.8 + c2*0.42);
+comp_7=`}

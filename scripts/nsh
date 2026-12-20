@@ -1,0 +1,51 @@
+#!/bin/sh
+# Keep the client toolchain separate from other NSH apps on this computer.
+set -eu
+version=0.10.1
+cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/heya
+prefix="$cache/nsh-$version"
+export NSH_HOME="$prefix/nsh"
+export CARGO_TARGET_DIR="$cache/target-nsh-$version"
+export CARGO_PROFILE_DEV_DEBUG=0
+
+install_runtime() {
+    asset=nsh-$1.tar.gz
+    mkdir -p "$prefix"
+    archive=$(mktemp "$prefix/download.XXXXXXXX")
+    trap 'rm -f "$archive"' EXIT
+    curl -fsSL --retry 2 "https://github.com/longbridge/nsh/releases/download/v$version/$asset" -o "$archive"
+    printf '%s  %s\n' "$2" "$archive" | shasum -a 256 -c -
+    tar -xzf "$archive" -C "$prefix"
+    rm -f "$archive"
+    trap - EXIT
+}
+
+if [ "$(uname -sm)" = "Darwin arm64" ]; then
+    if [ ! -x "$NSH_HOME/bin/nsh" ]; then
+        install_runtime macos-arm64 cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678
+    fi
+    case " $* " in
+        *" web "*)
+            if [ ! -f "$NSH_HOME/runtime/web/nsh-dev.wasm" ]; then
+                install_runtime web e116f1238110b28cc9418fbd09a467998222819ac1ed259925b755b9c8b9c79f
+            fi
+            # The Rust extension builds a WebAssembly host. Prefer the
+            # rustup toolchain with the wasm target and Homebrew LLVM.
+            if [ -x "$HOME/.cargo/bin/rustup" ]; then
+                export PATH="$HOME/.cargo/bin:$PATH"
+            fi
+            if [ -x /opt/homebrew/opt/llvm/bin/llvm-ar ]; then
+                export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+            fi ;;
+    esac
+    export PATH="$NSH_HOME/bin:$PATH"
+    runtime="$NSH_HOME/bin/nsh"
+else
+    unset NSH_HOME
+    runtime=$(command -v nsh)
+fi
+case "$("$runtime" --version)" in
+    "nsh $version"|"nsh $version "*) ;;
+    *) echo "Install Native Shell $version for this platform." >&2; exit 1 ;;
+esac
+exec "$runtime" "$@"

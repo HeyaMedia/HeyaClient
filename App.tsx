@@ -1,0 +1,317 @@
+import { cleanup, computed, effect, mount, platform, Text, View, untracked } from "nsh";
+import { Menu, Window, currentWindow, isAvailable } from "nsh/desktop";
+import { HistorySwipes } from "heya-native";
+import { fixtures, mode, onLibraryChange, signedIn } from "./api/client";
+import { Connect } from "./pages/Connect";
+import * as catalog from "./api/catalog";
+import { clearArtwork } from "./api/artwork";
+import { rereadProfile } from "./api/userState";
+import { Button, Tap } from "./components/Controls";
+import { Toasts } from "./components/Toast";
+import { PageEnd, PageStatus } from "./components/BrowseControls";
+import { onPageEnd } from "./components/Layout";
+import { useBrowseRecords } from "./api/browseList";
+import { Bar, TabBar } from "./shell/Bar";
+import { navigationInputs } from "./shell/inputs";
+import { appMenu } from "./shell/menus";
+import { Home } from "./pages/Home";
+import { Library } from "./pages/Library";
+import { VideoDetail } from "./pages/Video";
+import { Music } from "./pages/Music";
+import { ArtistPage, AlbumPage } from "./pages/Artist";
+import { Dashboard } from "./pages/Dashboard";
+import { BookPage } from "./pages/Book";
+import { Reader } from "./pages/Reader";
+import { PodcastPage, Podcasts } from "./pages/Podcasts";
+import { Radio, StationPage } from "./pages/Radio";
+import { AudiobookPage } from "./pages/Audiobook";
+import { Preferences } from "./pages/Preferences";
+import { PersonPage } from "./pages/Person";
+import { EpisodePage, SeasonPage } from "./pages/Season";
+import { AudioBar, IdleBar, NowPlayingView, QueuePanel, VideoPlayer } from "./player/Player";
+import { ServerAudio } from "./player/ServerAudio";
+import { ServerListening } from "./api/podcasts";
+import { MusicEngine } from "./player/audio";
+import { MediaSession } from "./player/MediaSession";
+import { SettingsKeeper } from "./pages/settings/prefs";
+import { shuffleLibrary } from "./pages/Music";
+import {
+  activeSection,
+  audioActive,
+  resetLibrary,
+  resetPreferencesForLibrary,
+  openingVideo,
+  playbackError,
+  playbackRetry,
+  back,
+  current,
+  expanded,
+  forward,
+  nowOpen,
+  queueOpen,
+  type Route,
+} from "./store";
+import { barHeight, center, compact, ink, inset, phone, radius, row, type } from "./theme";
+
+function Content(props: { route: Route }) {
+  const r = props.route;
+  if (r.page === "section" && (r.name === "Profile" || r.name === "Settings")) {
+    return <Preferences profile={r.name === "Profile"} />;
+  }
+  return (
+    <>
+      {!fixtures() && !signedIn() ? (
+        <Connect />
+      ) : !catalog.ready() ? (
+        <View style={[center, { flex: 1, gap: 16, paddingHorizontal: inset() }]}>
+          <Text style={type.body}>{catalog.status().error || "Loading your library…"}</Text>
+          {catalog.status().error ? (
+            <Button id="catalog-retry" icon="restart" label="Retry" press={catalog.status().retry} />
+          ) : null}
+        </View>
+      ) : (
+        <CatalogRoute route={r} />
+      )}
+    </>
+  );
+}
+function CatalogRoute(props: { route: Route }) {
+  const r = props.route;
+  const id =
+    r.page === "album"
+      ? r.album.id
+      : r.page === "detail"
+        ? r.title.id
+        : r.page === "season"
+          ? r.series.seasons[r.season]?.id
+          : r.page === "episode"
+            ? r.episode.id
+            : r.page === "audiobook"
+              ? r.book.id
+              : undefined;
+  // A server podcast is a listening source, not a library item.
+  if (!id || untracked(fixtures) || (r.page === "detail" && r.title.kind === "podcast")) return <LibraryContent route={r} />;
+  const page = untracked(current);
+  // The record comes with its first children. An artist's releases past a
+  // hundred, or a season's episodes past two hundred, load as the page nears
+  // its end, and each page's records join the earlier ones.
+  const remote = useBrowseRecords(() => ({ view: "detail", id, library_id: page.libraryScope }), page);
+  const context = remote.model;
+  onPageEnd(page, () => {
+    const detail = context()?.page?.detail;
+    if (!detail || detail.sections.some((section) => section.more?.view === "detail")) remote.loadMore();
+  });
+  const fresh = computed((): Route | undefined => {
+    const model = context();
+    if (!model) return;
+    if (r.page === "detail") {
+      const title = model.all.find((t) => t.id === id);
+      if (title) return { page: "detail", title };
+    }
+    if (r.page === "album") {
+      const album = model.albums.find((a) => a.album.id === id);
+      if (album) return { page: "album", ...album };
+    }
+    if (r.page === "audiobook") {
+      const book = model.spoken.find((b) => b.id === id);
+      if (book) return { page: "audiobook", book };
+    }
+    if (r.page === "season" || r.page === "episode") {
+      const series = model.tv.find((t) => t.id === r.series.id);
+      if (!series) return;
+      if (r.page === "season") {
+        const season = series.seasons.findIndex((s) => s.id === id);
+        if (season >= 0) return { page: "season", season, series };
+      } else {
+        const episode = series.seasons.flatMap((s) => s.episodes).find((ep) => ep.id === id);
+        if (episode) return { page: "episode", episode, series };
+      }
+    }
+  });
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      {fresh() ? (
+        <LibraryContent route={fresh()!} context={context()} loadMore={remote.loadMore} />
+      ) : context() ? (
+        <Text style={type.body}>This item is no longer available.</Text>
+      ) : (
+        <PageStatus state={remote} />
+      )}
+      <PageEnd state={remote} />
+    </View>
+  );
+}
+function LibraryContent(props: { route: Route; context?: catalog.PageModel; loadMore?: () => void }) {
+  const r = props.route;
+  if (r.page === "reader") return <Reader book={r.book} />;
+  if (r.page === "album") return <AlbumPage artist={r.artist} album={r.album} />;
+  if (r.page === "person") return <PersonPage id={r.person} />;
+  if (r.page === "season") {
+    const route = () => props.route as Extract<Route, { page: "season" }>;
+    return <SeasonPage series={route().series} season={route().season} loadMore={props.loadMore} />;
+  }
+  if (r.page === "episode") {
+    const route = () => props.route as Extract<Route, { page: "episode" }>;
+    return <EpisodePage series={route().series} episode={route().episode} />;
+  }
+  if (r.page === "station") return <StationPage station={r.station} />;
+  if (r.page === "audiobook") return <AudiobookPage book={r.book} />;
+  if (r.page === "detail") {
+    const title = r.title;
+    if (title.kind === "artist") return <ArtistPage artist={title} library={props.context?.music}/>;
+    if (title.kind === "podcast") return <PodcastPage podcast={title} />;
+    if (title.kind === "book") return <BookPage book={title} />;
+    const screen = () => (props.route as Extract<Route, { page: "detail" }>).title as typeof title;
+    return <VideoDetail item={screen()} context={props.context} />;
+  }
+  switch (r.name) {
+    case "Home":
+      return <Home />;
+    case "Music":
+      return <Music />;
+    case "Movies":
+    case "TV":
+    case "Books":
+      return <Dashboard name={r.name} />;
+    case "Radio":
+      return <Radio />;
+    case "Podcasts":
+      return <Podcasts />;
+    case "Profile":
+    case "Settings":
+      return <Preferences profile={r.name === "Profile"} />;
+    default:
+      return <Library name={r.name} />;
+  }
+}
+function cinematic(route: Route) {
+  return route.page === "section"
+    ? route.name === "Home"
+    : ["person", "season", "episode"].includes(route.page) ||
+        (route.page === "detail" && ["tv", "anime", "movie"].includes(route.title.kind));
+}
+function Shell() {
+  const inputs = navigationInputs();
+  // macOS's menu bar, and the menus Windows and Linux show in the bar.
+  if (isAvailable) {
+    const win = currentWindow();
+    const fullScreen = computed(() => win.state()?.mode === "fullScreen");
+    effect(() => Menu.setApplicationMenu(appMenu(win, fullScreen())));
+  }
+  // A phone-width window keeps the main sections in a tab bar at the bottom.
+  const tabBar = () => phone() && !!mode() && !expanded() && (fixtures() || signedIn());
+  cleanup(onLibraryChange(resetLibrary));
+  catalog.watchCatalog(() => {
+    rereadProfile();
+    clearArtwork();
+    resetLibrary(false);
+  });
+  let lastSection = "";
+  effect(() => {
+    const section = activeSection();
+    if (lastSection === "Settings" && section !== "Settings" && signedIn()) {
+      queueMicrotask(() => void catalog.refresh());
+    }
+    lastSection = section;
+  });
+  let initial = true;
+  effect(() => {
+    const source = mode();
+    const connected = signedIn();
+    if (!source) return;
+    if (initial) {
+      initial = false;
+      if (source === "server") queueMicrotask(resetPreferencesForLibrary);
+    }
+    if (connected) queueMicrotask(() => void catalog.refresh());
+  });
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: ink.page,
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: tabBar() ? 0 : "env(safe-area-inset-bottom)",
+      }}
+      {...inputs}
+    >
+      {!mode() ? null : expanded() ? (
+        <VideoPlayer />
+      ) : (
+        <View style={{ flex: 1, minHeight: 0 }}>
+          <Bar ambient={catalog.ready() && cinematic(current().route)} />
+          <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Each of={[current()]} key={(p) => p.key}>
+                {(p) => <Content route={p().route} />}
+              </Each>
+              {openingVideo() || playbackError() ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    row,
+                    {
+                      position: "absolute",
+                      bottom: 20,
+                      left: inset(),
+                      right: inset(),
+                      padding: 16,
+                      borderRadius: radius.button,
+                      gap: 16,
+                      backgroundColor: ink.raised,
+                    },
+                  ]}
+                >
+                  <Text style={[type.body, { flex: 1 }]}>{playbackError() || "Opening video…"}</Text>
+                  {playbackError() && playbackRetry() ? (
+                    // A changed file can play again after a scan: Try again takes the focus.
+                    <Tap
+                      id="playback-retry"
+                      label="Try again"
+                      press={() => playbackRetry()!()}
+                      node={(node) => queueMicrotask(() => node.focus())}
+                      hover={{ backgroundColor: ink.text }}
+                      style={[row, center, { paddingHorizontal: 14, minHeight: 39, borderRadius: radius.button, backgroundColor: ink.primary }]}
+                    >
+                      <Text style={[type.label, { color: ink.onPrimary }]}>Try again</Text>
+                    </Tap>
+                  ) : null}
+                  {playbackError() ? <Button small label="Dismiss" press={() => playbackError.set("")} /> : null}
+                </View>
+              ) : null}
+              {audioActive() && nowOpen() ? <NowPlayingView /> : null}
+              <Toasts />
+            </View>
+            {audioActive() && queueOpen() && !compact() ? <QueuePanel /> : null}
+          </View>
+          {audioActive() ? (
+            <AudioBar />
+          ) : catalog.ready() && activeSection() === "Music" && catalog.total("track", catalog.songs().length) ? (
+            <IdleBar shuffle={shuffleLibrary} />
+          ) : null}
+          {tabBar() ? <TabBar /> : null}
+        </View>
+      )}
+      {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
+      {fixtures() ? <MusicEngine /> : signedIn() ? (<><ServerAudio /><ServerListening /></>) : null}
+      <MediaSession />
+      <SettingsKeeper />
+    </View>
+  );
+}
+function App() {
+  return (
+    <Window
+      id="main"
+      title="Heya"
+      defaultSize={{ width: 1380, height: 910 }}
+      minSize={{ width: 360, height: 520 }}
+      titleBar={{ style: "hidden", height: barHeight }}
+      closeOnEscape={false}
+      restoreBounds
+    >
+      <Shell />
+    </Window>
+  );
+}
+mount(App);

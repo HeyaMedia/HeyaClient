@@ -1,0 +1,268 @@
+// Display text for server figures, times and codes in the settings panels.
+import type { Attempt } from "../../api/types";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Read UTC timestamps and the earlier database and schedule formats. */
+export function stamp(text?: string | null): number | undefined {
+  if (!text) return undefined;
+  let t = text.trim().replace(" ", "T").replace(/(\.\d{3})\d+/, "$1");
+  if (/T\d\d:\d\d$/.test(t)) t += ":00Z";
+  else t = t.replace(/([+-]\d\d)$/, "$1:00");
+  const ms = Date.parse(t);
+  return Number.isNaN(ms) ? undefined : ms;
+}
+/** "21:52:04" in local time. */
+export function clock(ms: number) {
+  const d = new Date(ms);
+  return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+/** "Dec 19, 21:52" in local time; "—" without a time. */
+export function when(text?: string | null) {
+  const ms = stamp(text);
+  if (ms === undefined) return "—";
+  const d = new Date(ms);
+  return months[d.getMonth()] + " " + d.getDate() + ", " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+/** "4 min ago" from milliseconds since the epoch. */
+export function ago(ms?: number) {
+  if (ms === undefined) return "—";
+  return span((Date.now() - ms) / 1000) + " ago";
+}
+/** "45 s", "4 min", "3 h", "2 d". */
+export function span(seconds: number) {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return s + " s";
+  if (s < 3600) return Math.floor(s / 60) + " min";
+  if (s < 86400) return Math.floor(s / 3600) + " h";
+  return Math.floor(s / 86400) + " d";
+}
+/** Elapsed duration between two UTC timestamps, or "In progress" if unfinished. */
+export function duration(start?: string | null, end?: string | null): string {
+  if (!end) return "In progress";
+  const s = stamp(start);
+  const e = stamp(end);
+  if (s === undefined || e === undefined) return "—";
+  const secs = Math.max(0, (e - s) / 1000);
+  if (secs < 1) return "< 1 s";
+  if (secs < 60) return Math.round(secs) + " s";
+  if (secs < 3600) {
+    const m = Math.floor(secs / 60);
+    const rem = Math.round(secs % 60);
+    return rem ? m + " min " + rem + " s" : m + " min";
+  }
+  return span(secs);
+}
+export function count(n?: number | null) {
+  if (n === undefined || n === null) return "—";
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+export function bytes(n?: number | null) {
+  if (n === undefined || n === null) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let v = n;
+  let i = 0;
+  while (v >= 1000 && i < units.length - 1) {
+    v /= 1000;
+    i++;
+  }
+  return (i === 0 ? String(v) : v.toFixed(v < 10 ? 1 : 0)) + " " + units[i];
+}
+export const plural = (n: number, one: string, many = one + "s") => count(n) + " " + (n === 1 ? one : many);
+export function scanProgress(scan: Attempt) {
+  const entries = scan.progress_unit === "entries";
+  if (scan.total == null) return scan.processed ? plural(scan.processed, "entry", "entries") + " checked" : "Counting files…";
+  return count(scan.processed) + " of " + count(scan.total) + (entries ? " top-level entries" : " files");
+}
+
+export type Tone = "good" | "fair" | "poor" | "quiet" | "accent";
+
+const stages: Record<string, [string, Tone]> = {
+  queued: ["Waiting for a worker", "quiet"],
+  walking: ["Finding files", "accent"],
+  inspecting: ["Inspecting files", "accent"],
+  publishing: ["Saving results", "accent"],
+  completed: ["Completed", "good"],
+  failed: ["Failed", "poor"],
+  cancelled: ["Cancelled", "quiet"],
+  expired: ["History expired", "quiet"],
+  interrupted: ["Interrupted", "fair"],
+};
+export const stage = (s: string): [string, Tone] => stages[s] ?? [s, "quiet"];
+export const finished = (s: string) => ["completed", "failed", "cancelled", "interrupted"].includes(s);
+
+const jobStates: Record<string, [string, Tone]> = {
+  available: ["Waiting", "quiet"],
+  scheduled: ["Scheduled", "quiet"],
+  pending: ["Pending", "quiet"],
+  retryable: ["Will retry", "fair"],
+  running: ["Running", "accent"],
+  completed: ["Completed", "good"],
+  cancelled: ["Cancelled", "quiet"],
+  discarded: ["Failed", "poor"],
+  failed: ["Failed", "poor"],
+  queued: ["Queued", "quiet"],
+  interrupted: ["Interrupted", "fair"],
+};
+export const jobState = (s?: string | null): [string, Tone] => (s ? (jobStates[s] ?? [s, "quiet"]) : ["Never run", "quiet"]);
+export const jobFinal = (s: string) => ["completed", "cancelled", "discarded"].includes(s);
+export const jobStateNames = ["available", "scheduled", "pending", "retryable", "running", "completed", "cancelled", "discarded"];
+
+const lookupStates: Record<string, [string, Tone]> = {
+  queued: ["Queued", "quiet"],
+  pending: ["Waiting for the metadata service", "quiet"],
+  ready: ["Matched", "good"],
+  needs_selection: ["Needs a choice", "fair"],
+  no_match: ["No match", "fair"],
+  failed: ["Failed", "poor"],
+  deleted: ["Removed by the service", "fair"],
+};
+export const lookupState = (s: string): [string, Tone] => lookupStates[s] ?? [s, "quiet"];
+export const lookupStateNames = Object.keys(lookupStates);
+export const retryable = (s: string) => ["failed", "no_match", "needs_selection", "deleted"].includes(s);
+
+const problems: Record<string, string> = {
+  root_offline: "Library folder offline",
+  empty_library: "No media found",
+  changed_during_scan: "Files changed during the scan",
+  inspection_failed: "File inspection failed",
+  database_error: "Database error",
+  io_error: "Read error",
+  scan_failed: "Scan failed",
+  job_failed: "Job failed",
+  invalid_media: "Not playable media",
+  request_expired: "Request expired",
+  unrecognized_name: "Unrecognized name",
+  invalid_sidecar: "Invalid sidecar file",
+  invalid_document: "Unreadable document",
+  invalid_comic: "Unreadable comic archive",
+  sample_decode_failed: "Decode check failed",
+  no_media_stream: "No playable stream",
+};
+export const problem = (code?: string | null) => (code ? (problems[code] ?? code.replace(/_/g, " ")) : "");
+
+const actions: Record<string, string> = {
+  "library.markers": "Skip marker detection requested",
+  "library.refreshed": "Library metadata refresh requested",
+  "metadata.refreshed": "Item metadata refresh requested",
+  "library.relocated": "Library folder changed",
+  "library.deleted": "Library removed",
+  "user.deleted": "Account deleted",
+  "library.created": "Library added",
+  "library.configured": "Library settings changed",
+  "scan.requested": "Scan requested",
+  "scan.started": "Scan started",
+  "scan.completed": "Scan completed",
+  "scan.failed": "Scan failed",
+  "scan.cancelled": "Scan cancelled",
+  "scan.interrupted": "Scan interrupted",
+  "task.queued": "Task queued",
+  "task.requested": "Task run requested",
+  "task.completed": "Task completed",
+  "task.failed": "Task failed",
+  "task.cancelled": "Task cancelled",
+  "task.interrupted": "Task interrupted",
+  "queue.paused": "Queue paused",
+  "queue.resumed": "Queue resumed",
+  "job.retried": "Job retried",
+  "job.cancel_requested": "Job cancellation requested",
+  "schedule.configured": "Schedule changed",
+  "metadata.retried": "Metadata lookup retried",
+  "metadata.selected": "Metadata match chosen",
+  "user.created": "Account created",
+  "user.grants": "Library access changed",
+  "user.role": "Role changed",
+  "user.status": "Account enabled state changed",
+  "user.password": "Password reset",
+  "session.revoked": "Session revoked",
+  "sonic.requested": "Music analysis requested",
+  "playback.stopped": "Playback stopped",
+};
+export const action = (a: string) => actions[a] ?? a;
+
+const kindNames: Record<string, string> = {
+  movies: "Movies",
+  tv: "TV",
+  anime: "Anime",
+  music: "Music",
+  books: "Books",
+  audiobooks: "Audiobooks",
+  library_scan: "Library scan",
+  markers: "Skip markers",
+  detect_markers: "Find skip markers",
+  metadata_refresh: "Metadata refresh",
+  maintenance: "Maintenance",
+  probe: "Queue check",
+  cleanup: "Cleanup",
+  sonic: "Music analysis",
+  sonic_analysis: "Music analysis",
+  default: "Default",
+  library: "Library",
+  primary: "Primary",
+  extra: "Extra",
+  nfo: "NFO",
+  plexmatch: "Plexmatch",
+  artwork: "Artwork",
+  subtitle: "Subtitle",
+  lyrics: "Lyrics",
+};
+export const named = (k?: string | null) =>
+  k ? (kindNames[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")) : "";
+
+const playbackActions: Record<string, [string, Tone]> = {
+  direct: ["Direct play", "good"],
+  remux: ["Remux", "accent"],
+  convert_audio: ["Audio conversion", "fair"],
+  transcode: ["Transcode", "fair"],
+};
+export const playbackAction = (a: string): [string, Tone] => playbackActions[a] ?? [a.replace(/_/g, " "), "quiet"];
+
+const reasons: Record<string, string> = {
+  container: "container",
+  video_codec: "video codec",
+  audio_codec: "audio codec",
+  channels: "audio channels",
+  bitrate: "bitrate",
+  resolution: "resolution",
+  hdr: "HDR",
+  bit_depth: "10-bit video",
+  hls_video_format: "HLS video format",
+};
+export const reason = (r: string) => reasons[r] ?? r.replace(/_/g, " ");
+
+const engines: Record<string, string> = {
+  software: "Software",
+  video_toolbox: "VideoToolbox",
+  nvidia: "NVIDIA",
+  vaapi: "VA-API",
+  quick_sync: "Intel Quick Sync",
+  amf: "AMD AMF",
+};
+export const engine = (e: string) => engines[e] ?? e;
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const field = (text: string) => (/^\d+$/.test(text) ? Number(text) : undefined);
+/**
+ * A five-field UTC cron expression in words: "Every hour at :17",
+ * "Every day at 03:30 UTC". Other expressions come back unchanged.
+ */
+export function cadence(expression: string) {
+  const parts = expression.trim().split(/\s+/);
+  if (parts.length !== 5) return expression;
+  const [minute, hour, day, month, weekday] = parts;
+  const m = field(minute);
+  const h = field(hour);
+  const step = (text: string) => /^\*\/(\d+)$/.exec(text)?.[1];
+  if (month !== "*") return expression;
+  if (step(minute) && hour === "*" && day === "*" && weekday === "*") return "Every " + step(minute) + " minutes";
+  if (m === undefined) return expression;
+  if (hour === "*" && day === "*" && weekday === "*") return "Every hour at :" + pad(m);
+  if (step(hour) && day === "*" && weekday === "*") return "Every " + step(hour) + " hours at :" + pad(m);
+  if (h === undefined) return expression;
+  const time = pad(h) + ":" + pad(m) + " UTC";
+  if (day === "*" && weekday === "*") return "Every day at " + time;
+  if (day === "*" && field(weekday) !== undefined && field(weekday)! < 7) return "Every " + weekdays[field(weekday)!] + " at " + time;
+  if (field(day) !== undefined && weekday === "*") return "Day " + field(day) + " of each month at " + time;
+  return expression;
+}

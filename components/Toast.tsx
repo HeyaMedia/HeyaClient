@@ -1,0 +1,155 @@
+import { Text, View, effect, keymap, signal, type ViewRef } from "nsh";
+import { center, ink, radius, reduceMotion, row, type } from "../theme";
+import { Circle, Tap } from "./Controls";
+
+// A short confirmation near the bottom of the page ("Added to queue"), with
+// an optional action such as Undo. One shows at a time: a newer one
+// replaces it. It stays 4 seconds, or 10 with an action, so there is time to
+// reach it (WCAG 2.2.1), and longer while the pointer or the keyboard focus is
+// on it. F6 moves the focus to the action; Settings › Keyboard lists it.
+
+export interface NotifyOptions {
+  /** One action beside the text, such as Undo. Choosing it closes the toast. */
+  action?: { label: string; run: () => void };
+  /** The outcome's color: good, fair or poor. None: neutral. */
+  tone?: "good" | "fair" | "poor";
+}
+interface Note extends NotifyOptions {
+  id: number;
+  text: string;
+}
+
+const life = 4000;
+const actionLife = 10_000;
+const note = signal<Note | null>(null);
+let actionNode: ViewRef | undefined;
+let serial = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let left = life;
+let since = 0;
+let hovered = false;
+let focused = false;
+
+/** Shows `text` as a toast. */
+export function notify(text: string, opts: NotifyOptions = {}): void {
+  actionNode = undefined;
+  note.set({ id: ++serial, text, ...opts });
+  left = opts.action ? actionLife : life;
+  stop();
+  settle();
+}
+
+/** Closes the toast that shows. */
+export function dismiss(): void {
+  stop();
+  actionNode = undefined;
+  hovered = focused = false;
+  note.set(null);
+}
+
+function stop() {
+  if (timer !== undefined) clearTimeout(timer);
+  timer = undefined;
+}
+
+// Counts down while nothing holds the toast, and keeps the time left while
+// something does.
+function settle() {
+  if (hovered || focused) {
+    if (timer === undefined) return;
+    left = Math.max(1000, left - (Date.now() - since));
+    stop();
+  } else if (timer === undefined && note()) {
+    since = Date.now();
+    timer = setTimeout(dismiss, left);
+  }
+}
+
+/** Moves the keyboard focus to the latest toast's action, such as Undo. */
+export function reachToast() {
+  actionNode?.focus();
+}
+
+/** The toast area: mount once in the shell, above the playbar. */
+export function Toasts() {
+  // The shortcut acts only while a toast offers an action.
+  effect(() => {
+    if (note()?.action) return keymap.bind("f6", reachToast);
+  });
+  return (
+    <View
+      testID="toasts"
+      accessibilityLiveRegion="polite"
+      style={{ position: "absolute", bottom: 20, alignSelf: "center", maxWidth: "100%", paddingHorizontal: 16, zIndex: 10 }}
+    >
+      <Each of={note() ? [note()!] : []} key={(n) => n.id}>
+        {(n) => <Toast note={n()} />}
+      </Each>
+    </View>
+  );
+}
+
+function Toast(p: { note: Note }) {
+  const shown = signal(reduceMotion());
+  queueMicrotask(() => shown.set(true));
+  const action = p.note.action;
+  return (
+    <View
+      testID="toast"
+      role="status"
+      onMouseEnter={() => {
+        hovered = true;
+        settle();
+      }}
+      onMouseLeave={() => {
+        hovered = false;
+        settle();
+      }}
+      onFocusIn={() => {
+        focused = true;
+        settle();
+      }}
+      onFocusOut={() => {
+        focused = false;
+        settle();
+      }}
+      style={[
+        row,
+        {
+          gap: 10,
+          maxWidth: 560,
+          minHeight: 52,
+          paddingLeft: 16,
+          paddingRight: 4,
+          borderRadius: radius.button,
+          borderWidth: 1,
+          borderColor: p.note.tone ? ink[p.note.tone] : ink.rule,
+          backgroundColor: ink.raised,
+          opacity: shown() ? 1 : 0,
+          transform: [{ translateY: shown() ? 0 : 8 }],
+          transitionProperty: "opacity, transform",
+          transitionDuration: reduceMotion() ? 0 : 160,
+        },
+      ]}
+    >
+      {p.note.tone ? (
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ink[p.note.tone] }} />
+      ) : null}
+      <Text style={[type.label, { flexShrink: 1, fontWeight: 520 }]}>{p.note.text}</Text>
+      {action ? (
+        <Tap
+          label={action.label}
+          node={(node) => (actionNode = node)}
+          press={() => {
+            dismiss();
+            action.run();
+          }}
+          style={[center, { paddingHorizontal: 12, minHeight: 40, borderRadius: radius.button }]}
+        >
+          <Text style={[type.label, { color: ink.accent }]}>{action.label}</Text>
+        </Tap>
+      ) : null}
+      <Circle label="Dismiss notification" icon="close" size={16} press={dismiss} />
+    </View>
+  );
+}

@@ -1,0 +1,565 @@
+import { Audio, AudioEvents, type AudioTrack } from "heya-native";
+import { batch, cleanup, effect, signal, untracked } from "nsh";
+import { sessionVersion } from "../api/client";
+import { activeAudio, audioContext, audioPlayProblem, ListenedTime, playAudio, type AudioIntent, type AudioPlay, type AudioPlayback } from "../api/music";
+import type { Playable } from "../library";
+import { musicExtension } from "../api/profile";
+import { engineError, engineFormat, engineState } from "./audio";
+import { notify } from "../components/Toast";
+import {
+  advance, audioRate, audioStart, bass, canAdvance, crossfade, currentAudioOrder, endRevokedStream, equalizer, length, native,
+  normalize, paused, playing, position, promoteAudio, queue, queueIndex, rate, refreshAudioOrder, repeat, requestedAudio,
+  queueSection, selectingAudio, serverQueue, sleep, start, trackId, volume,
+} from "../store";
+
+export const pendingAudio = signal(false);
+export const retryAudio = signal<(() => void) | null>(null);
+
+interface Selection {
+  key: string;
+  item: Playable;
+  order: number;
+  version: number;
+  intent: AudioIntent;
+  queueRevision?: string;
+  seek?: number;
+}
+
+interface Slot {
+  selection: Selection;
+  session: AudioPlayback;
+  retired: boolean;
+  listened: ListenedTime;
+  speed: number;
+}
+
+let sequence = 0;
+const track = ({ selection: { key }, session }: Slot): AudioTrack => ({
+  id: key,
+  path: session.url,
+  ...audioContext(session.resolved.item, session.resolved.loudness?.gain_db),
+});
+const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
+const publish = (slot: Slot) => activeAudio.set({
+  ...slot.session.resolved, repeat: slot.selection.intent.repeat ?? "off", queueRevision: slot.selection.queueRevision,
+});
+function slotLength(slot: Slot, duration = slot.session.duration) {
+  const chapter = slot.session.chapter;
+  return chapter?.duration_ms ? chapter.duration_ms / 1000 : Math.max(0, duration - offset(slot));
+}
+
+function countListened(slot: Slot, seconds: number) {
+  if (!slot.session.chapter) slot.listened.sample(seconds, slot.speed);
+}
+
+function savePosition(slot: Slot, seconds: number, finished = false) {
+  slot.session.update(seconds, finished, slot.listened.ms);
+}
+
+function following() {
+  const member = activeAudio()?.next_id;
+  if (!member) return -1;
+  return queue().findIndex((item) => trackId(item) === member);
+}
+
+function audioIntent(item: Playable, intent: AudioIntent["intent"], context?: AudioPlay["context"]): AudioIntent {
+  const record = item.serverAudio!;
+  if (context?.kind === "queue") {
+    return { item: record.id, member: trackId(item), context: "queue", intent, repeat: untracked(repeat) };
+  }
+  const album = context?.kind === "album" ? context.id : undefined;
+  return {
+    item: album ?? record.id,
+    intent,
+    member: item.serverChapter?.id ?? (album ? record.id : undefined),
+    repeat: untracked(repeat),
+  };
+}
+
+function sameStart(a: AudioIntent, b: AudioIntent) {
+  return a.intent === "start" && b.intent === "start" && a.item === b.item &&
+    a.member === b.member && a.context === b.context && a.repeat === b.repeat;
+}
+
+/** Two ticket slots follow the two decks. During a crossfade, both slots
+ * stay with their sounding decks until the outgoing deck retires. */
+export function ServerAudio() {
+  let selected: Selection | undefined;
+  let scheduled: Selection | undefined;
+  let current: Slot | undefined;
+  let next: Slot | undefined;
+  let outgoing: Slot | undefined;
+  let opening = Promise.resolve();
+  let ended = false;
+  let sounding = false;
+  let seeking = 0;
+  let seekUntil = 0;
+  let checking = false;
+  let disposed = false;
+  const active = signal(false);
+  const deckChanged = signal(0);
+
+  const matches = (selection: Selection) =>
+    !disposed && selection.version === untracked(sessionVersion) &&
+    selection.order === untracked(audioStart) && selection.item === untracked(playing);
+  const owns = (selection: Selection) => selected === selection && matches(selection);
+
+  const queuedItem = () => {
+    if (sleep()?.kind === "track") return;
+    const item = queue()[following()];
+    return item?.serverAudio ? item : undefined;
+  };
+
+  function retire(session: AudioPlayback) {
+    // Let a ticket expire when the server cannot confirm its DELETE.
+    void session.close().catch(() => {});
+  }
+
+  function discardNext() {
+    scheduled = undefined;
+    if (!next) return;
+    Audio.queueNext(null);
+    retire(next.session);
+    next = undefined;
+  }
+
+  function release(keep?: Slot) {
+    samplePlayingTrack();
+    const wasPlaying = !!current;
+    const old = [current, next, outgoing];
+    selected = scheduled = undefined;
+    current = next = outgoing = undefined;
+    sounding = false;
+    ended = false;
+    if (wasPlaying) Audio.stop();
+    for (const slot of old) {
+      if (slot && slot !== keep) retire(slot.session);
+    }
+    active.set(false);
+    activeAudio.set(null);
+    pendingAudio.set(false);
+    retryAudio.set(null);
+    native.set(null);
+  }
+
+  function failed(message: string, retry?: () => void) {
+    release();
+    paused.set(true);
+    engineState.set("stopped");
+    engineError.set(message);
+    retryAudio.set(retry ?? null);
+  }
+
+  function seek(seconds: number) {
+    if (!current) return;
+    samplePlayingTrack();
+    current.listened.interrupt();
+    seeking = seconds + offset(current);
+    seekUntil = Date.now() + 900;
+    savePosition(current, seconds);
+    Audio.seek(seeking);
+  }
+
+  function samplePlayingTrack() {
+    if (!current || ended || !current.listened.sampling) return;
+    const status = Audio.status();
+    if (status?.id !== current.selection.key || status.state !== "playing") return;
+    countListened(current, status.position);
+    savePosition(current, status.position);
+  }
+
+  function selection(item: Playable, order: number, version: number, intent: AudioIntent, queueRevision?: string, seek?: number): Selection {
+    return { key: "server-audio/" + ++sequence, item, order, version, intent, queueRevision, seek };
+  }
+
+  function acquire(
+    choice: Selection, wanted: () => boolean, accept: (slot: Slot) => void, reject: (error: unknown) => void,
+  ) {
+    // At most one creation is in flight. A late response retires its ticket.
+    opening = opening.catch(() => {}).then(async () => {
+      if (!wanted()) return;
+      try {
+        const progressId = choice.item.serverAudio!.id;
+        const warn = (message: string) => { if (owns(choice)) engineError.set(message); };
+        const session = await playAudio(choice.intent, { progressId, version: choice.version, wanted, warn });
+        if (!session) return;
+        if (!wanted()) {
+          retire(session);
+          return;
+        }
+        accept({
+          selection: choice, session, retired: false, listened: new ListenedTime(),
+          speed: untracked(audioRate),
+        });
+      } catch (e) {
+        if (wanted()) reject(e);
+      }
+    });
+  }
+
+  function playSlot(slot: Slot) {
+    current = slot;
+    sounding = false;
+    pendingAudio.set(true);
+    engineState.set("buffering");
+    const { chapter, resolved } = slot.session;
+    const seekTo = slot.selection.seek;
+    const seconds = seekTo == null ? resolved.position_ms / 1000 : Math.max(0, Math.min(slotLength(slot), seekTo));
+    batch(() => {
+      native.set({ id: slot.selection.item.id, length: slotLength(slot), seek });
+      position.set(seconds);
+      publish(slot);
+    });
+    const from = seekTo == null ? resolved.file_position_ms / 1000 : offset(slot) + seconds;
+    seekUntil = 0;
+    if (chapter && from > 0) {
+      seeking = from;
+      seekUntil = Date.now() + 900;
+    }
+    Audio.play(track(slot), from);
+    if (untracked(paused)) Audio.pause();
+    active.set(true);
+  }
+
+  function open(choice: Selection) {
+    selected = choice;
+    seekUntil = 0;
+    retryAudio.set(null);
+    engineError.set("");
+    engineFormat.set(null);
+    pendingAudio.set(true);
+    engineState.set("buffering");
+    acquire(choice, () => owns(choice), (slot) => {
+      if (!Audio.available()) {
+        retire(slot.session);
+        failed("Audio playback needs a desktop audio output.");
+        position.set(slot.session.resolved.position_ms / 1000);
+        publish(slot);
+        return;
+      }
+      playSlot(slot);
+    }, (error) => {
+      const problem = audioPlayProblem(error);
+      failed(problem.message, problem.retry ? () => {
+        if (!matches(choice)) return;
+        paused.set(false);
+        open(choice);
+      } : undefined);
+    });
+  }
+
+  effect(() => {
+    const order = audioStart();
+    const item = playing();
+    const version = sessionVersion();
+    const command = requestedAudio();
+    queueMicrotask(() => {
+      if (disposed || version !== untracked(sessionVersion) || order !== untracked(audioStart) ||
+          item !== untracked(playing)) return;
+      if (selected?.order === order && selected.item === item && selected.version === version) return;
+      if (!item?.serverAudio || !command) {
+        if (selected || current || retryAudio()) release();
+        return;
+      }
+      const choice = selection(item, order, version, { ...command.intent, repeat: untracked(repeat) }, command.queueRevision, command.seek);
+      const ready = next && next.selection.version === version && choice.seek == null &&
+        sameStart(next.selection.intent, choice.intent) ? next : undefined;
+      if (selected || current) release(ready);
+      if (ready) {
+        selected = {
+          ...choice,
+          key: ready.selection.key,
+          // A confirmed select may have changed the order since preloading.
+          queueRevision: ready.selection.queueRevision,
+        };
+        engineError.set("");
+        engineFormat.set(null);
+        playSlot({ ...ready, selection: selected });
+      } else open(choice);
+    });
+  });
+
+  effect(() => {
+    deckChanged();
+    const audio = activeAudio();
+    const ready = audio && currentAudioOrder(audio);
+    if (audio && !ready) untracked(() => void refreshAudioOrder());
+    const item = queuedItem();
+    const selecting = selectingAudio();
+    untracked(() => {
+      const owner = current;
+      if (!owner || !owns(owner.selection) || !sounding || ended || outgoing) return;
+      if (next && selecting && sameStart(next.selection.intent, { ...selecting, repeat: repeat() })) return;
+      if (!ready) {
+        discardNext();
+        return;
+      }
+      if (scheduled?.item === item) return;
+      discardNext();
+      if (!item) return;
+      const choice = selection(item, owner.selection.order + 1, owner.selection.version,
+        audio.queueRevision === undefined ? audioIntent(item, "start", audio.context)
+          : { item: item.serverAudio!.id, member: trackId(item), context: "queue", intent: "start", repeat: repeat() },
+        audio.queueRevision);
+      scheduled = choice;
+      acquire(choice, () => scheduled === choice && owns(owner.selection) &&
+        currentAudioOrder(audio) && queuedItem() === item, (slot) => {
+        next = slot;
+        if (!owner.session.chapter && !slot.session.chapter) Audio.queueNext(track(slot));
+      }, () => {
+        // Keep the current track audible. A later explicit play or the normal
+        // end-of-track path can try the item again.
+      });
+    });
+  });
+
+  function promoted(slot: Slot, duration?: number) {
+    const index = following();
+    const audio = activeAudio();
+    if (!current || !audio || !currentAudioOrder(audio) || queue()[index] !== slot.selection.item || queuedItem() !== slot.selection.item) {
+      // The queue changed while the audio thread delivered its transition.
+      const items = queue();
+      const at = queueIndex();
+      release();
+      if (items[at]?.serverAudio) start(items, at);
+      return;
+    }
+    const previous = current;
+    next = undefined;
+    scheduled = undefined;
+    current = slot;
+    selected = slot.selection;
+    if (previous.retired || duration == null) retire(previous.session);
+    else outgoing = previous;
+    ended = false;
+    batch(() => {
+      promoteAudio(queue(), index, slot.selection.intent);
+      if (duration == null) playSlot(slot);
+      else {
+        native.set({ id: slot.selection.item.id, length: duration || slot.session.duration, seek });
+        publish(slot);
+        seekUntil = 0;
+      }
+    });
+  }
+
+  function revoke(slot: Slot) {
+    if (!current || !owns(current.selection)) return;
+    if (slot === next) discardNext();
+    else if (slot === current || slot === outgoing) {
+      release();
+      endRevokedStream();
+    }
+  }
+
+  async function checkTickets() {
+    if (checking) return;
+    checking = true;
+    try {
+      await Promise.all([current, next, outgoing].map(async (slot) => {
+        if (!slot) return;
+        try {
+          if (!(await slot.session.check())) revoke(slot);
+        } catch {
+          // A temporary connection failure does not revoke buffered playback.
+        }
+      }));
+    } finally {
+      checking = false;
+    }
+  }
+
+  // Fill a small runway only after an explicit opt-in. The profile reply
+  // invalidates order normally, so the server still chooses both neighbors.
+  let extended = "";
+  effect(() => {
+    const audio = activeAudio();
+    const saved = serverQueue();
+    if (!active() || paused() || sleep() || selectingAudio() || repeat() !== "off" ||
+        !saved?.continuation?.available || saved.index + 3 < saved.items.length ||
+        audio?.context.kind !== "queue" || audio.item.kind !== "track" || !currentAudioOrder(audio) ||
+        saved.items[saved.index] !== audio.item.id || queueSection.busy()) return;
+    const revision = queueSection.revision();
+    const key = sessionVersion() + "/" + revision;
+    if (extended === key) return;
+    extended = key;
+    const op = musicExtension("continue", audio.item.id, revision);
+    untracked(() => void queueSection.run(op).catch(() => {
+      if (!disposed && key === sessionVersion() + "/" + queueSection.revision())
+        notify("Could not extend the queue. Try again in Music.");
+    }));
+  });
+
+  let lastCheck = 0;
+  const interval = setInterval(() => {
+    if (current && sounding && owns(current.selection)) engineFormat.set(Audio.status()?.format ?? null);
+    if (next || outgoing || (current && Date.now() - lastCheck >= 10000)) {
+      lastCheck = Date.now();
+      void checkTickets();
+    }
+  }, 2000);
+  effect(() => {
+    if (!active()) return;
+    if (paused()) {
+      samplePlayingTrack();
+      current?.listened.interrupt();
+      outgoing?.listened.interrupt();
+      Audio.pause();
+      current?.session.flush?.();
+    }
+    else if (ended) queueMicrotask(() => {
+      if (ended && playing()?.serverAudio && !paused()) start(queue(), queueIndex(), true);
+    });
+    else Audio.resume();
+  });
+  effect(() => { if (active()) Audio.setVolume(volume() ** 3); });
+  effect(() => { if (active()) Audio.setEqualizer(equalizer().gains, equalizer().on); });
+  effect(() => { if (active()) Audio.setBass(bass()); });
+  effect(() => { if (active()) Audio.setNormalization(normalize()); });
+  effect(() => { if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0); });
+  // Songs play at the music speed. Spoken items (episodes and audiobook
+  // chapters) play at the spoken speed, capped at the engine's 2× limit.
+  const MAX_SPOKEN_RATE = 2;
+  let rated = false;
+  effect(() => {
+    if (!active()) return;
+    rated = true;
+    const item = playing();
+    if (item?.serverAudio?.kind === "track") {
+      const speed = audioRate();
+      if (current && current.speed !== speed) {
+        samplePlayingTrack();
+        current.listened.interrupt();
+        current.speed = speed;
+      }
+      if (outgoing && outgoing.speed !== speed) {
+        outgoing.listened.interrupt();
+        outgoing.speed = speed;
+      }
+      Audio.setRate(speed);
+      return;
+    }
+    const requested = rate();
+    const clamped = Math.min(MAX_SPOKEN_RATE, Math.max(0.5, requested));
+    if (requested > MAX_SPOKEN_RATE) {
+      queueMicrotask(() => {
+        if (rate() > MAX_SPOKEN_RATE) {
+          rate.set(MAX_SPOKEN_RATE);
+          notify("Playback speed is capped at 2.0× on this player.");
+        }
+      });
+    }
+    Audio.setRate(clamped);
+  });
+  cleanup(() => {
+    if (rated) Audio.setRate(1);
+    disposed = true;
+    clearInterval(interval);
+    release();
+    engineError.set("");
+    engineFormat.set(null);
+  });
+
+  function finish(slot: Slot) {
+    ended = true;
+    const duration = length();
+    const { chapter } = slot.session;
+    savePosition(slot, duration, true);
+    if (chapter) Audio.pause();
+    const atChapterEnd = sleep()?.kind === "track";
+    if (!atChapterEnd && next && queuedItem() === next.selection.item) {
+      promoted(next);
+      return;
+    }
+    discardNext();
+    if (atChapterEnd) sleep.set(null);
+    else if (canAdvance(1)) return advance(1);
+    batch(() => {
+      position.set(duration);
+      paused.set(true);
+    });
+  }
+
+  return (
+    <AudioEvents
+      onTrack={(e) => {
+        if (!current || !owns(current.selection)) return;
+        if (next?.selection.key === e.id) promoted(next, e.duration);
+        if (current?.selection.key !== e.id) return;
+        sounding = true;
+        current.speed = untracked(audioRate);
+        if (!paused() && engineState() === "playing") countListened(current, current.session.resolved.file_position_ms / 1000);
+        pendingAudio.set(false);
+        const duration = slotLength(current, e.duration || current.session.duration);
+        native.update((n) => n && { ...n, length: duration || n.length });
+        engineFormat.set(Audio.status()?.format ?? null);
+        lastCheck = Date.now();
+        void checkTickets();
+        deckChanged.update((n) => n + 1);
+      }}
+      onTime={(e) => {
+        if (current?.selection.key !== e.id || !owns(current.selection) || !sounding || ended ||
+            (Date.now() < seekUntil && Math.abs(e.seconds - seeking) > 1.5)) return;
+        const seconds = Math.max(0, e.seconds - offset(current));
+        if (current.session.chapter && length() > 0 && seconds >= length()) return finish(current);
+        position.set(seconds);
+        if (!paused() && engineState() === "playing") countListened(current, seconds);
+        savePosition(current, seconds);
+      }}
+      onRetired={(e) => {
+        const slot = [current, outgoing].find((s) => s?.selection.key === e.id);
+        if (!slot || slot.selection.version !== untracked(sessionVersion)) return;
+        slot.retired = true;
+        if (slot.session.chapter) {
+          if (!ended && !e.finished) slot.session.update(Math.max(0, e.seconds - offset(slot)));
+          return;
+        }
+        const seconds = e.finished ? Math.max(slot.session.duration, e.seconds) : e.seconds;
+        if (slot.listened.sampling) countListened(slot, e.seconds);
+        savePosition(slot, seconds, e.finished);
+        const item = slot.selection.item;
+        if (e.finished && (slot === current || current?.selection.item.id !== item.id)) {
+          const end = Math.max(seconds, item.duration);
+          if (slot === current && owns(slot.selection)) position.set(end);
+        }
+        if (outgoing === slot) {
+          outgoing = undefined;
+          retire(slot.session);
+          deckChanged.update((n) => n + 1);
+        }
+      }}
+      onPreloadFailed={(e) => {
+        if (next?.selection.key !== e.id) return;
+        retire(next.session);
+        next = undefined;
+      }}
+      onEnd={(e) => {
+        if (current?.selection.key !== e.id || !owns(current.selection) || ended) return;
+        if (next && Audio.status()?.id === next.selection.key) return;
+        finish(current);
+      }}
+      onState={(e) => {
+        if (!current || !owns(current.selection)) return;
+        engineState.set(e.state);
+        if (e.state !== "playing") {
+          current.listened.interrupt();
+          outgoing?.listened.interrupt();
+        }
+      }}
+      onError={(e) => {
+        const slot = current;
+        if (!slot || (e.id && e.id !== slot.selection.key) || !owns(slot.selection)) return;
+        void slot.session.check().catch(() => true).then((allowed) => {
+          if (slot !== current || !owns(slot.selection)) return;
+          if (!allowed) revoke(slot);
+          else failed("Playback stopped. Check the file or your server connection.", () => {
+            if (matches(slot.selection)) {
+              paused.set(false);
+              open({ ...slot.selection, seek: untracked(position) });
+            }
+          });
+        });
+      }}
+    />
+  );
+}

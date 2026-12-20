@@ -1,0 +1,284 @@
+import { Image, Text, View, inputModality, signal, untracked, type JSX, type StyleProp, type ViewRef, type ViewStyle } from "nsh";
+import { Tooltip } from "nsh/base";
+import { useArt } from "../api/artwork";
+import { center, fill, ink, radius, reduceMotion, ring, row, tv, type } from "../theme";
+import { current, rememberFocus, restoreFocus, saved, toggleSaved } from "../store";
+import type { Art } from "../model";
+import { Icon, type SymbolName } from "./Icon";
+import { modalScope } from "./Modal";
+import { focusTarget } from "../shell/focus";
+
+interface Target {
+  id?: string;
+  label: string;
+  press: () => void;
+  disabled?: boolean;
+  selected?: boolean;
+}
+export function Tap(
+  p: Target & {
+    children: JSX.Element;
+    style?: StyleProp<ViewStyle>;
+    hover?: ViewStyle;
+    node?: (node: ViewRef) => void;
+    /** Icon only: show the label as a tooltip on hover and keyboard focus. */
+    tip?: boolean;
+    /** A newly opened page focuses this control first, such as the selected sidebar item. */
+    start?: boolean;
+  },
+) {
+  const page = untracked(current);
+  // The TV layout's arrow keys move the focus between controls.
+  const target = focusTarget(() => !p.disabled, () => !!p.start);
+  const tip = iconTip(() => p.label);
+  return (
+    <View
+      role="button"
+      focusable={!p.disabled}
+      disabled={p.disabled}
+      testID={p.id}
+      accessibilityLabel={p.label}
+      accessibilityState={{ selected: p.selected, disabled: p.disabled }}
+      ref={(node) => {
+        target.ref(node);
+        if (p.id) restoreFocus(page, p.id, node);
+        p.node?.(node);
+      }}
+      onPress={() => {
+        if (p.id) rememberFocus(p.id);
+        p.press();
+      }}
+      onFocus={() => {
+        target.onFocus();
+        tip.focus();
+      }}
+      onBlur={() => {
+        target.onBlur();
+        tip.blur();
+      }}
+      style={[{ cursor: "pointer" }, p.style, p.disabled && { opacity: 0.31, cursor: "default" }]}
+      hoverStyle={p.hover ?? { backgroundColor: ink.hover }}
+      focusVisibleStyle={ring()}
+      activeStyle={{ opacity: 0.72 }}
+      tooltip={p.tip ? tip.tooltip() : undefined}
+    >
+      {p.children}
+    </View>
+  );
+}
+/**
+ * An icon-only control's name as a tooltip. NSH shows it after 500 ms of
+ * hover, and on keyboard focus except on macOS, where tooltips follow only
+ * the pointer. `focus` and `blur`, called from the control's focus events,
+ * show it at once on keyboard focus on every platform.
+ */
+export function iconTip(label: () => string) {
+  const open = signal(false);
+  return {
+    tooltip: () => <Tip label={label()} open={open()} />,
+    focus: () => {
+      if (untracked(inputModality) === "keyboard") open.set(true);
+    },
+    blur: () => open.set(false),
+  };
+}
+// Shows beside the control after 500 ms of hover; `open` shows it at once.
+export function Tip(p: { label: string; open?: boolean }) {
+  const still = () => reduceMotion();
+  return (
+    <Tooltip
+      open={p.open || null}
+      offset={6}
+      style={{
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        backgroundColor: ink.raised,
+        transitionProperty: "opacity",
+        transitionDuration: still() ? 0 : 120,
+      }}
+      startingStyle={still() ? undefined : { opacity: 0 }}
+      endingStyle={still() ? undefined : { opacity: 0 }}
+    >
+      <Text style={[type.meta, { fontSize: 12, color: ink.text }]}>{p.label}</Text>
+    </Tooltip>
+  );
+}
+export function Button(
+  p: Target & {
+    icon?: SymbolName;
+    primary?: boolean;
+    quiet?: boolean;
+    small?: boolean;
+    /** A short mono note after the label, such as "16 TRACKS". */
+    detail?: string;
+  },
+) {
+  const scope = modalScope();
+  return (
+    <Tap
+      id={p.id}
+      label={p.label}
+      press={p.press}
+      node={p.primary ? (node) => scope.claim(node, "primary") : undefined}
+      selected={p.selected}
+      disabled={p.disabled}
+      hover={{ backgroundColor: p.primary ? ink.text : ink.raised }}
+      style={[
+        row,
+        center,
+        {
+          paddingHorizontal: p.small ? 14 : 21,
+          gap: 9,
+          minHeight: p.small ? 39 : 46,
+          borderRadius: radius.button,
+          backgroundColor: p.primary ? ink.accent : p.selected ? ink.selected : p.quiet ? ink.clear : ink.glass,
+        },
+      ]}
+    >
+      {p.icon ? (
+        <Icon
+          name={p.icon}
+          size={p.small ? 16 : 19}
+          color={p.primary ? ink.onPrimary : p.selected ? ink.accent : ink.text}
+        />
+      ) : null}
+      <Text
+        style={[
+          type.label,
+          {
+            fontSize: p.small ? 13 : 15,
+            color: p.primary ? ink.onPrimary : p.selected ? ink.accent : ink.text,
+          },
+        ]}
+      >
+        {p.label}
+      </Text>
+      {p.detail ? (
+        <Text
+          style={[
+            type.mono,
+            { fontSize: 10.5, letterSpacing: 1, color: p.primary ? ink.onPrimary : ink.muted, opacity: 0.8 },
+          ]}
+        >
+          {p.detail}
+        </Text>
+      ) : null}
+    </Tap>
+  );
+}
+export function Circle(
+  p: Target & {
+    icon: SymbolName;
+    filled?: boolean;
+    size?: number;
+    color?: string;
+    node?: (node: ViewRef) => void;
+  },
+) {
+  return (
+    <Tap
+      id={p.id}
+      label={p.label}
+      press={p.press}
+      selected={p.selected}
+      disabled={p.disabled}
+      node={p.node}
+      tip
+      style={[
+        center,
+        {
+          width: tv() ? 56 : 44,
+          height: tv() ? 56 : 44,
+          borderRadius: radius.round,
+          backgroundColor: p.selected ? ink.selected : p.filled ? ink.glass : ink.clear,
+        },
+      ]}
+    >
+      <Icon name={p.icon} size={p.size ?? 21} color={p.color ?? (p.selected ? ink.accent : ink.text)} />
+    </Tap>
+  );
+}
+export function Save(p: { id: string }) {
+  const has = () => saved().includes(p.id);
+  return (
+    <Circle
+      id="save"
+      label={has() ? "Remove from my list" : "Add to my list"}
+      icon={has() ? "bookmark" : "plus"}
+      selected={has()}
+      filled
+      press={() => toggleSaved(p.id)}
+    />
+  );
+}
+
+export function ArtView(p: {
+  src?: Art;
+  radius?: number;
+  fit?: "cover" | "contain";
+  position?: string;
+  fallback?: string;
+  fallbackIcon?: SymbolName;
+  transparent?: boolean;
+}) {
+  const src = useArt(() => p.src);
+  const failed = signal<Art | undefined>();
+  return (
+    <View
+      style={[
+        fill,
+        center,
+        {
+          overflow: "hidden",
+          borderRadius: p.radius ?? 0,
+          backgroundColor: p.transparent ? ink.clear : ink.surface,
+        },
+      ]}
+    >
+      {src() && failed() !== src() ? (
+        <Image
+          src={src()}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: p.fit ?? "cover",
+            objectPosition: p.position ?? "50% 50%",
+          }}
+          onError={() => failed.set(src())}
+        />
+      ) : p.fallbackIcon ? (
+        <View style={[fill, center, { backgroundImage: ink.artFallback }]}>
+          <Icon name={p.fallbackIcon} size={34} color={ink.accent} />
+        </View>
+      ) : (
+        <Text style={[type.label, { textAlign: "center", padding: 8, numberOfLines: 3 }]}>{p.fallback ?? ""}</Text>
+      )}
+    </View>
+  );
+}
+export function Progress(p: { fraction: number }) {
+  return (
+    <View style={{ backgroundColor: ink.track, height: 4, borderRadius: 2, overflow: "hidden" }}>
+      <View
+        style={{
+          width: `${Math.min(1, Math.max(0, p.fraction)) * 100}%` as const,
+          height: 4,
+          backgroundColor: ink.primary,
+          borderRadius: 2,
+        }}
+      />
+    </View>
+  );
+}
+export function Empty(p: { title: string; text: string; action: string; press: () => void }) {
+  return (
+    <View style={[center, { gap: 14, paddingVertical: 66 }]}>
+      <Text style={[type.section, { textAlign: "center" }]}>{p.title}</Text>
+      <Text style={[type.body, { textAlign: "center" }]}>{p.text}</Text>
+      <Button label={p.action} press={p.press} />
+    </View>
+  );
+}

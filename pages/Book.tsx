@@ -1,0 +1,78 @@
+import { Text, View, computed, untracked } from "nsh";
+import type { Book } from "../model";
+import { resolve } from "../api/catalog";
+import { useBrowseRecords } from "../api/browseList";
+import { current, openLibrary, readBook, readingPlace } from "../store";
+import { cardWidth, compact, mainWidth, radius, row, type } from "../theme";
+import { BookCover } from "../components/BookCover";
+import { Button, Save } from "../components/Controls";
+import { Page, Rail } from "../components/Layout";
+import { TitleCard } from "../components/Cards";
+import { AddToListButton } from "./Lists";
+import { Notice } from "./admin/parts";
+
+export function BookPage(p: { book: Book }) {
+  const book = p.book.server ? p.book : resolve(p.book);
+  const scope = untracked(current).libraryScope;
+  const detail = useBrowseRecords(() => book.server ? { view: "detail", id: book.id, library_id: scope } : undefined);
+  const view = () => detail.model()?.page?.reading;
+  const selected = computed(() => detail.model()?.reading.find((b) => b.id === book.id) ?? book);
+  const place = () => readingPlace(selected());
+  const readable = () => book.server ? !!view()?.primary && !!selected().serverFile : !!book.file;
+  const resume = () => book.server ? view()?.primary === "continue" : !!place().label;
+  const facts = [book.author, book.year, book.pages ? book.pages + " pages" : ""].filter(Boolean).join("  ·  ");
+  return (
+    <Page>
+      <View style={{ gap: 30 }}>
+        <View
+          style={{
+            flexDirection: compact() ? "column" : "row",
+            gap: compact() ? 24 : 40,
+            alignItems: "center",
+            paddingVertical: 16,
+          }}
+        >
+          <View style={{ width: compact() ? 177 : 246, aspectRatio: 2 / 3 }}>
+            <BookCover cover={book.cover} title={book.title} author={book.author} radius={radius.card} />
+          </View>
+          <View style={{ flexShrink: 1, gap: 14, maxWidth: 650, alignItems: "flex-start" }}>
+            <Text style={type.eyebrow}>{["BOOK", book.genres[0]?.toUpperCase()].filter(Boolean).join(" / ")}</Text>
+            <Text style={compact() ? type.page : type.display}>{book.title}</Text>
+            {facts ? <Text style={type.title}>{facts}</Text> : null}
+            {book.summary ? <Text style={type.body}>{book.summary}</Text> : null}
+            {detail.problem() ? (
+              <Notice text={detail.problem()} action={<Button small label="Retry" press={detail.retry} />} />
+            ) : detail.loading() ? (
+              <Text style={type.meta}>Loading book…</Text>
+            ) : !readable() && !book.excerpt ? (
+              <Text style={type.meta}>No readable file is available for this book yet.</Text>
+            ) : null}
+            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+              {readable() || book.excerpt ? (
+                <Button
+                  id="read"
+                  label={readable() ? (resume() ? "Continue reading" : "Read") : "Read excerpt"}
+                  detail={place().label.toUpperCase()}
+                  icon="book"
+                  primary
+                  press={() => readBook(selected())}
+                />
+              ) : null}
+              <Save id={book.id} />
+              <AddToListButton titleId={book.id} titleName={book.title} />
+            </View>
+          </View>
+        </View>
+        <Each of={view()?.sections ?? []} key={(s) => s.shelf}>
+          {(s) => (
+            <Rail id={s().shelf} title={s().title} note={String(s().total)}
+              more={() => openLibrary(s().more)}
+              items={detail.model()?.titlesOn(s().shelf) ?? []}
+              keyOf={(item) => item.id} itemWidth={cardWidth(mainWidth())}
+              cell={(item) => <TitleCard item={item} prefix="more" />} />
+          )}
+        </Each>
+      </View>
+    </Page>
+  );
+}
