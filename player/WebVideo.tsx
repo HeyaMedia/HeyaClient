@@ -1,6 +1,6 @@
 import { Video, computed, effect, signal, untracked, type Accessor, type VideoRef } from "nsh";
 import { hasSelectedSubtitle } from "../api/files";
-import type { ServerPlayback } from "../api/library";
+import type { PlaySource, ServerPlayback } from "../api/library";
 import { discardNext, reachedEnd, restartable, streamStart } from "../api/play";
 import { paused, position, volume } from "../store";
 import { fill } from "../theme";
@@ -10,6 +10,18 @@ export function endWebVideo(remote: ServerPlayback, duration: number) {
   remote.update(duration, true);
   if (!remote.ended()) paused.set(true);
 }
+
+type Dimensions = { width: number; height: number };
+
+interface WebLoad {
+  source: PlaySource;
+  node?: VideoRef;
+  pendingSeek?: number;
+  landing?: { target: number; until: number };
+  dimensions?: Dimensions;
+}
+
+const sameStream = (a: PlaySource, b: PlaySource) => a.playback.id === b.playback.id && a.url === b.url;
 
 // The browser plays the file itself, or a fragmented MP4 the server starts at
 // an offset. Player time 0 is then the stream's start in the file, and the
@@ -25,57 +37,163 @@ export function webSession(remote: ServerPlayback) {
     const { playback: { plan }, subtitleUrl } = remote.source();
     return plan.subtitle_delivery === "cues" && !plan.burn_subtitle && hasSelectedSubtitle(plan) ? subtitleUrl : undefined;
   });
-  let node: VideoRef | undefined;
-  // A restarted stream already begins at its offset; a file seeks to the server's start.
-  const opening = () => (restartable(untracked(remote.source).playback.plan) ? undefined : untracked(position));
-  let pendingSeek: number | undefined = opening();
-  let landing: { target: number; until: number } | undefined;
+  const dimensions = signal<Dimensions | undefined>(undefined);
+  const opening = (source: PlaySource, seconds: number): WebLoad => ({
+    source,
+    pendingSeek: restartable(source.playback.plan) ? undefined : seconds,
+  });
+  const active = signal(opening(untracked(remote.source), untracked(position)));
+  const loads = signal([untracked(active)]);
+  let staged: WebLoad | undefined;
 
-  // The next part, a renewed ticket or other tracks open a new element at
-  // the server's start.
-  let shown = untracked(remote.source);
   effect(() => {
     const next = remote.source();
-    if (next.playback.id === shown.playback.id && next.url === shown.url) return;
-    shown = next;
+    const candidate = remote.qualitySwitch?.()?.candidate;
     untracked(() => {
-      position.set(remote.seekTarget() ?? next.start);
-      duration.set(next.duration);
-      pendingSeek = opening();
-      landing = undefined;
-      captionTime.set(null);
-      node = undefined;
-      error.set("");
-      buffering.set(true);
-      attempt.update((n) => n + 1);
+      const previous = active();
+      if (!sameStream(next, previous.source)) {
+        const start = remote.seekTarget() ?? next.start;
+        const promoted = staged && sameStream(next, staged.source) ? staged : undefined;
+        const load = promoted ?? opening(next, start);
+        staged = undefined;
+        active.set(load);
+        loads.set([load]);
+        position.set(start);
+        duration.set(next.duration);
+        dimensions.set(load.dimensions);
+        captionTime.set(promoted ? start : null);
+        error.set("");
+        buffering.set(!promoted);
+        if (!promoted) attempt.update((n) => n + 1);
+      }
+      if (candidate && !sameStream(candidate, next)) {
+        if (staged && sameStream(candidate, staged.source)) return;
+        staged = opening(candidate, candidate.start);
+        loads.set([active(), staged]);
+      } else if (staged) {
+        staged = undefined;
+        loads.set([active()]);
+      }
     });
   });
 
-  function seekVideo(fileTime: number, start: number) {
-    if (!node) return;
-    landing = { target: fileTime, until: Date.now() + 2000 };
-    node.seek(fileTime - start);
-    // The browser's progress timer stops while paused.
-    captionTime.set(fileTime);
+  function seekVideo(load: WebLoad, fileTime: number, start: number) {
+    if (!load.node) return;
+    load.landing = { target: fileTime, until: Date.now() + 2000 };
+    load.node.seek(fileTime - start);
+    if (load === untracked(active)) captionTime.set(fileTime);
   }
 
   function seek(seconds: number) {
+    if (remote.qualitySwitch?.()) return;
+    const load = untracked(active);
     discardNext(untracked(remote.source).playback.id);
     const limit = duration() || seconds;
     const target = Math.max(0, Math.min(restartable(untracked(remote.source).playback.plan) ? limit - 0.1 : limit, seconds));
     position.set(target);
     remote.update(target);
     if (!restartable(untracked(remote.source).playback.plan)) {
-      if (pendingSeek !== undefined) pendingSeek = target;
-      else seekVideo(target, 0);
+      if (load.pendingSeek !== undefined) load.pendingSeek = target;
+      else seekVideo(load, target, 0);
       return;
     }
     // VideoRef does not expose the buffered range. Restart at the requested file time.
     void remote.restartAt(target);
   }
 
+  function renderLoad(load: WebLoad, rate: Accessor<number>, muted: Accessor<boolean>, title: string) {
+    const { source } = load;
+    const id = source.playback.id;
+    const start = streamStart(source.playback.plan);
+    const current = () => active() === load;
+    const currentTicket = () => untracked(current) && sameStream(untracked(remote.source), source);
+    const candidate = () => staged === load && remote.qualitySwitch?.()?.candidate?.playback.id === id;
+    const priming = signal(false);
+    const failure = "The browser could not play this stream. Check the connection or try again.";
+    return (
+      <Video
+        testID={current() ? "web-video" : undefined}
+        accessible={current()}
+        accessibilityLabel={current() ? "Video: " + title : undefined}
+        style={[fill, { objectFit: "contain", opacity: current() ? 1 : 0, pointerEvents: "none" }]}
+        src={source.url}
+        paused={current() ? paused() || !!remote.qualitySwitch?.() : !priming()}
+        muted={!current() || muted()}
+        volume={volume()}
+        rate={current() ? rate() : 1}
+        progressUpdateInterval={150}
+        ref={(ref) => { load.node = ref; }}
+        onLoad={(e) => {
+          const preparing = candidate();
+          if (!preparing && !currentTicket()) return;
+          // NSH's web host sends flat dimensions, while native hosts use `size`.
+          const size = e.size ?? (e as typeof e & Partial<Dimensions>);
+          if (size.width && size.height) load.dimensions = { width: size.width, height: size.height };
+          const seekAt = load.pendingSeek;
+          load.pendingSeek = undefined;
+          if (seekAt && (source.duration <= 0 || seekAt < source.duration)) seekVideo(load, seekAt, start);
+          if (preparing) {
+            // Metadata alone cannot confirm a playable stream. Decode silently
+            // on the hidden element and promote it after its first progress tick.
+            priming.set(true);
+            return;
+          }
+          if (!load.landing) captionTime.set(start);
+          dimensions.set(load.dimensions);
+          buffering.set(false);
+        }}
+        onProgress={(e) => {
+          if (!Number.isFinite(e.currentTime)) return;
+          const seconds = start + e.currentTime;
+          if (candidate()) {
+            if (!priming() || Math.abs(source.start - seconds) > 1) return;
+            priming.set(false);
+            seekVideo(load, source.start, start);
+            remote.qualityReady?.(id);
+            return;
+          }
+          if (!currentTicket() || remote.qualitySwitch?.() || remote.seekTarget() !== undefined || load.pendingSeek !== undefined) return;
+          if (load.landing && Date.now() < load.landing.until && Math.abs(load.landing.target - seconds) > 1) return;
+          load.landing = undefined;
+          if (untracked(error)) error.set("");
+          captionTime.set(seconds);
+          position.set(seconds);
+          remote.update(seconds);
+        }}
+        onBuffer={(e) => { if (currentTicket() && !remote.qualitySwitch?.()) buffering.set(e.isBuffering); }}
+        onEnd={() => {
+          if (candidate()) {
+            remote.qualityReady?.(id, "The replacement stream ended before it could play.");
+            return;
+          }
+          if (!currentTicket() || remote.qualitySwitch?.() || remote.seekTarget() !== undefined ||
+            (load.landing && Date.now() < load.landing.until && load.landing.target + 1.5 < duration())) return;
+          captionTime.set(null);
+          if (duration() > 0 && untracked(position) + 1.5 < duration()) {
+            buffering.set(false);
+            error.set("The stream ended early. Try again to continue watching.");
+            return;
+          }
+          reachedEnd(id, duration());
+          endWebVideo(remote, duration());
+        }}
+        onError={() => {
+          if (candidate()) {
+            remote.qualityReady?.(id, failure);
+            return;
+          }
+          if (!currentTicket()) return;
+          captionTime.set(null);
+          error.set(failure);
+          buffering.set(false);
+        }}
+      />
+    );
+  }
+
   return {
     duration,
+    dimensions,
     buffering,
     error,
     attempt,
@@ -87,61 +205,7 @@ export function webSession(remote: ServerPlayback) {
       return <Captions url={captionUrl} fileTime={captionTime} height={height} controlsInset={controlsInset} />;
     },
     render(rate: Accessor<number>, muted: Accessor<boolean>, title: string) {
-      const source = untracked(remote.source);
-      const start = streamStart(source.playback.plan);
-      const version = untracked(attempt);
-      const current = () => untracked(remote.source).playback.id === source.playback.id && untracked(attempt) === version;
-      return (
-        <Video
-          testID="web-video"
-          accessible
-          accessibilityLabel={"Video: " + title}
-          style={[fill, { objectFit: "contain" }]}
-          src={source.url}
-          paused={paused()}
-          muted={muted()}
-          volume={volume()}
-          rate={rate()}
-          progressUpdateInterval={150}
-          ref={(ref) => { if (current()) node = ref; }}
-          onLoad={() => {
-            if (!current()) return;
-            const seekAt = pendingSeek;
-            pendingSeek = undefined;
-            if (seekAt && seekAt < duration()) seekVideo(seekAt, 0);
-            else captionTime.set(start);
-            buffering.set(false);
-          }}
-          onProgress={(e) => {
-            if (!current() || remote.seekTarget() !== undefined || pendingSeek !== undefined || !Number.isFinite(e.currentTime)) return;
-            const time = start + e.currentTime;
-            if (landing && Date.now() < landing.until && Math.abs(landing.target - time) > 1) return;
-            landing = undefined;
-            if (untracked(error)) error.set("");
-            captionTime.set(time);
-            position.set(time);
-            remote.update(time);
-          }}
-          onBuffer={(e) => { if (current()) buffering.set(e.isBuffering); }}
-          onEnd={() => {
-            if (!current() || remote.seekTarget() !== undefined || (landing && Date.now() < landing.until && landing.target + 1.5 < duration())) return;
-            captionTime.set(null);
-            if (duration() > 0 && untracked(position) + 1.5 < duration()) {
-              buffering.set(false);
-              error.set("The stream ended early. Try again to continue watching.");
-              return;
-            }
-            reachedEnd(source.playback.id, duration());
-            endWebVideo(remote, duration());
-          }}
-          onError={() => {
-            if (!current()) return;
-            captionTime.set(null);
-            error.set("The browser could not play this stream. Check the connection or try again.");
-            buffering.set(false);
-          }}
-        />
-      );
+      return <Each of={loads()} key={(load) => load.source.url}>{(load) => renderLoad(untracked(load), rate, muted, title)}</Each>;
     },
   };
 }

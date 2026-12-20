@@ -299,6 +299,7 @@ export interface SignIn {
 // direct play, remux, audio conversion or a transcode.
 export type PlaybackAction = "direct" | "remux" | "convert_audio" | "transcode";
 export interface PlaybackProfile {
+  quality?: PlaybackQuality;
   preset?: "native" | "portable";
   adaptive?: boolean;
   containers?: string[];
@@ -317,7 +318,19 @@ export interface PlaybackProfile {
   subtitle_stream?: number | null;
   forced_subtitles?: boolean;
 }
+export type PlaybackQuality = "auto" | "original" | "2160p" | "1440p" | "1080p" | "720p" | "480p" | "360p" | "240p";
+export type PlaybackDynamicRange = "sdr" | "hdr10" | "hlg" | "dolby_vision" | "unknown";
+
+export interface PlaybackQualityOption {
+  id: PlaybackQuality;
+  label: string;
+  max_kbps?: number | null;
+  output: PlaybackOutput;
+}
+
 export interface PlaybackOutput {
+  /** Dynamic range of the delivered stream, before rendering. */
+  dynamic_range?: PlaybackDynamicRange | null;
   container: string;
   video_codec?: string | null;
   audio_codec?: string | null;
@@ -332,6 +345,9 @@ export interface PlaybackRendition {
   kbps: number;
 }
 export interface PlaybackPlan {
+  quality?: PlaybackQuality;
+  quality_options?: PlaybackQualityOption[];
+  client_tone_mapping?: boolean;
   output?: PlaybackOutput | null;
   action: PlaybackAction;
   container: string;

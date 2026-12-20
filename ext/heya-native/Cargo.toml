@@ -10,6 +10,9 @@ publish = false
 # Opts in to the Fraunhofer FDK AAC library for HE-AAC decoding.
 he-aac = ["dep:fdk-aac"]
 
+[build-dependencies]
+cc = "1"
+
 [dependencies]
 nsh-core = "=0.10.1"
 # The reader (src/reader*): ZIP entries and EPUB package documents.

@@ -7,7 +7,7 @@ import { untracked } from "nsh";
 import { describe, failure, request, sessionVersion } from "./client";
 import type { ServerItem } from "./library";
 import type { PlayProfile } from "./files";
-import type { PlaybackPlan, PlaybackSession } from "./types";
+import type { PlaybackPlan, PlaybackQuality, PlaybackSession } from "./types";
 
 /** A fragmented MP4 restarts at an offset: the player's time 0 is this file time, in seconds. */
 export const streamStart = (plan: PlaybackPlan & { stream_start_ms?: number | null }) =>
@@ -121,6 +121,9 @@ export const play = (body: PlayRequest, profile: PlayProfile) => {
     profile: { ...profile, client_tone_mapping: toneMap ? true : undefined },
   });
 };
+export const changeQuality = (playback: string, quality: PlaybackQuality, part_position_ms: number) =>
+  request<PlayResponse>("POST", "/v1/play/" + id(playback) + "/quality", { quality, part_position_ms });
+
 // Only the mounted video owns a preparation. Never block a switch on a
 // speculative request. Older servers continue to receive an ordinary /next.
 let serial = 0;

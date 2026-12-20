@@ -2,7 +2,9 @@ import { beforeSignOut, failure, request, server, sessionVersion } from "./clien
 import { noteItem, refresh } from "./catalog";
 import { checkPlayback, endPlayback, playbackUrls, type PlayProfile, type TicketedRendition } from "./files";
 import {
+  changeQuality,
   changeTracks,
+  discardNext,
   play,
   playNext,
   playProblem,
@@ -12,7 +14,7 @@ import {
   type PlayResponse,
   type UpNext,
 } from "./play";
-import type { SkipMarker } from "./types";
+import type { PlaybackQuality, SkipMarker } from "./types";
 import { batch, signal, untracked, type Accessor } from "nsh";
 
 export interface ServerItem {
@@ -299,6 +301,10 @@ export interface ServerPlayback {
   next: (automatic: boolean) => Promise<void>;
   /** Selects tracks by FFprobe index; -1 turns subtitles off. */
   setTracks: (audio: number | null, subtitle: number) => Promise<void>;
+  /** A pending quality change keeps the accepted ticket alive until the candidate loads. */
+  qualitySwitch?: Accessor<{ start: number; candidate?: PlaySource } | null>;
+  setQuality?: (quality: PlaybackQuality, readPosition: () => number) => Promise<void>;
+  qualityReady?: (id: string, error?: string) => void;
   /** Restarts a fragmented MP4 stream at `seconds` of the file, for a seek outside what it delivered. */
   restartAt: (seconds: number) => Promise<void>;
   playVersion: (file: string) => Promise<void>;
@@ -355,6 +361,8 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
   const source = signal(first);
   const warning = signal("");
   const busy = signal(false);
+  const qualitySwitch = signal<{ start: number; candidate?: PlaySource } | null>(null);
+  let finishQuality: ((error?: string) => void) | undefined;
   const asked = signal<"confirm" | "manual" | null>(null);
   const seekTarget = signal<number | undefined>(undefined);
   const listeners: ((s: PlaySource) => void)[] = [];
@@ -509,7 +517,8 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
       const audio = s.audio_tracks.find((track) => track.selected)?.id;
       if (audio != null) selected.audio_track = audio;
       selected.subtitle_track = s.subtitle_tracks.find((track) => track.selected)?.id ?? -1;
-      answer = await play(selected, profile);
+      const quality = s.playback.plan.quality;
+      answer = await play(selected, quality ? { ...profile, quality } : profile);
       if (active() && owns(s) && answer.part_position_ms !== target) {
         const replacement = answer.playback.id;
         try {
@@ -581,6 +590,7 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
     busy,
     asked,
     seekTarget,
+    qualitySwitch,
     cancelNext,
     onSource: (listener) => listeners.push(listener),
     monitor(stop) {
@@ -661,6 +671,58 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
         }
       });
     },
+    setQuality(quality, readPosition) {
+      const offered = shown();
+      if (untracked(busy) || quality === (offered.playback.plan.quality ?? "auto") ||
+        !offered.playback.plan.quality_options?.some((option) => option.id === quality)) return Promise.resolve();
+      return enqueue(async () => {
+        if (!owns(offered)) return;
+        await save();
+        if (!active()) return;
+        discardNext(offered.playback.id);
+        const position = readPosition();
+        const lastFrame = offered.duration > 0 ? Math.max(0, offered.duration - 0.1) : Infinity;
+        const start = Math.max(0, Math.min(lastFrame, Number.isFinite(position) ? position : offered.start));
+        changing = true;
+        qualitySwitch.set({ start });
+        notify("");
+        let candidateId: string | undefined;
+        let committed = false;
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const answer = await changeQuality(offered.playback.id, quality, Math.round(start * 1000));
+          const id = answer.playback?.id;
+          if (id && id !== offered.playback.id) candidateId = id;
+          if (!active() || !owns(offered)) return;
+          const candidate = checkedSource(answer);
+          if (!candidateId || candidate.item.id !== offered.item.id || candidate.file_id !== offered.file_id ||
+            candidate.part_index !== offered.part_index || candidate.playback.plan.quality !== quality) {
+            throw new Error("The server returned a different playback or quality.");
+          }
+          await new Promise<void>((resolve, reject) => {
+            finishQuality = (error) => error ? reject(new Error(error)) : resolve();
+            timeout = setTimeout(() => finishQuality?.("The new stream took too long to start."), 20_000);
+            qualitySwitch.set({ start, candidate });
+          });
+          if (!active() || !owns(offered)) return;
+          await accept(offered, answer, false);
+          committed = true;
+          time = candidate.start;
+          observed = new Date().toISOString();
+          dirty = true;
+        } catch (e) {
+          if (active()) notify("Could not change video quality. " + playProblem(e, web).message);
+        } finally {
+          clearTimeout(timeout);
+          finishQuality = undefined;
+          qualitySwitch.set(null);
+          if (!committed) void endOnce(candidateId);
+        }
+      });
+    },
+    qualityReady(id, error) {
+      if (untracked(qualitySwitch)?.candidate?.playback.id === id) finishQuality?.(error);
+    },
     restartAt(seconds) {
       if (!active()) return Promise.resolve();
       requestedSeek = { source: shown(), seconds };
@@ -709,6 +771,7 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
     close() {
       if (closing) return closing;
       closed = true;
+      finishQuality?.();
       clearTimeout(timer);
       clearTimeout(renewal);
       stopPlayer = undefined;
