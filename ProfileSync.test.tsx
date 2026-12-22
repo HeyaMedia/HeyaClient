@@ -203,6 +203,21 @@ test("a stale edit retries only the local keys and preserves the other device's 
   app.dispose();
 });
 
+test("a title saved after an unrelated account change is sent again", async () => {
+  const shared = catalog();
+  const app = await device(shared);
+  await app.waitFor("id:save");
+  shared.profileRevisions = { saved: 1 };
+  await app.press("id:save");
+  await app.waitUntil(() => shared.saved?.includes("movie1") ?? false);
+  const edits = app.requests()
+    .filter((r) => r.method === "PATCH" && r.url.endsWith("/profile/saved"))
+    .map((r) => JSON.parse(r.body ?? "{}").revision);
+  expect(edits).toEqual(["0", "1"]);
+  expect(app.accessibility("id:save")?.selected).toBe(true);
+  app.dispose();
+});
+
 test("a second conflict keeps the draft and waits for another user edit", async () => {
   const shared = catalog();
   let attempts = 0;

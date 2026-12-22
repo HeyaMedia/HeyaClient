@@ -185,9 +185,16 @@ export function syncSection<K extends ProfileSection>(
               const latest = await sync.read(key).catch(() => undefined);
               if (!valid()) return;
               if (latest) {
-                accept(latest, preferences ? base : value);
-                // Rebase changed settings once. Other edits need another user action.
-                if (preferences && changed && attempt === 0) continue;
+                // The revision covers the whole account, so a queue change can refuse
+                // a bookmark. Send an edit again unless its own entries changed too.
+                const entries = latest.entries as Values;
+                const apart = !preferences && changed && attempt < 3 &&
+                  [...Object.keys(delta.set), ...delta.remove].every((k) =>
+                    JSON.stringify(entries[k]) === JSON.stringify(base[k])
+                  );
+                accept(latest, preferences || apart ? base : value);
+                // Rebase changed settings once.
+                if (apart || (preferences && changed && attempt === 0)) continue;
               }
             }
             throw e;
