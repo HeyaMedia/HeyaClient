@@ -2501,6 +2501,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/mix/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview a mix from up to ten seeds, to save or play */
+        post: operations["previewMusicMix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/seeds": {
         parameters: {
             query?: never;
@@ -2968,7 +2985,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the libraries and series with their own languages */
+        /** List the libraries, series and films with their own languages */
         get: operations["languageRules"];
         put?: never;
         post?: never;
@@ -2986,7 +3003,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the track choices of a library or a series for this account */
+        /** Set the track choices of a library, series or film for this account */
         put: operations["setLanguageRule"];
         post?: never;
         delete?: never;
@@ -3410,6 +3427,7 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        Analysis: "sound" | "partial" | "metadata";
         ApiToken: {
             /** Format: date-time */
             created_at: string;
@@ -4576,6 +4594,16 @@ export interface components {
             subject_name?: string | null;
             username?: string | null;
         };
+        Exclude: {
+            /** @default [] */
+            albums?: string[];
+            /** @default [] */
+            artists?: string[];
+            /** @default [] */
+            genres?: string[];
+            /** @default [] */
+            tracks?: string[];
+        };
         Expired: {
             code: string;
             reason: components["schemas"]["ExpiryReason"];
@@ -5371,11 +5399,11 @@ export interface components {
             commentary?: boolean | null;
             /**
              * Format: uuid
-             * @description The ID of the library or the series.
+             * @description The ID of the library, series or film.
              */
             id: string;
             /** @enum {string} */
-            kind: "library" | "series";
+            kind: "library" | "series" | "movie";
             subtitles?: string | null;
             /** @description Show subtitles only when the audio is in another language. */
             subtitles_foreign_only?: boolean | null;
@@ -5870,6 +5898,8 @@ export interface components {
             /** Format: int64 */
             start_ms: number;
         };
+        /** @description Why a song is in the list. */
+        Match: "seed" | "seed_album" | "seed_artist" | "sound" | "same_artist" | "related_artist" | "genre";
         MatchAssessment: {
             confidence: components["schemas"]["MatchConfidence"];
             display_title?: string | null;
@@ -6103,6 +6133,42 @@ export interface components {
              */
             songs?: number | null;
             title: string;
+        };
+        MixPreview: {
+            analysis: components["schemas"]["Analysis"];
+            /** @description False when the library ran out before the requested length. */
+            complete: boolean;
+            /** Format: int64 */
+            duration_ms: number;
+            /** @description Display records of the songs, their albums and their artists. */
+            items: components["schemas"]["Item"][];
+            /** @description One entry for each requested seed, in request order. */
+            seeds: components["schemas"]["SeedReport"][];
+            /** Format: uint32 */
+            shuffle_seed: number;
+            /** @description The list in playing order. Save or play exactly these IDs. */
+            songs: components["schemas"]["PreviewSong"][];
+        };
+        MixPreviewRequest: {
+            exclude?: components["schemas"]["Exclude"];
+            /**
+             * Format: uint32
+             * @description Length in minutes, up to 1440. The list still stops at 500 songs.
+             */
+            minutes?: number | null;
+            /** @description One to ten seeds. The kinds may differ. */
+            seeds: components["schemas"]["PreviewSeed"][];
+            /**
+             * Format: uint32
+             * @description The same value gives the same list while the library is unchanged.
+             * @default 0
+             */
+            shuffle_seed?: number;
+            /**
+             * Format: uint
+             * @description Number of songs, up to 500. Send this or `minutes`. The default is 50 songs.
+             */
+            songs?: number | null;
         };
         /** @enum {string} */
         Mode: "album" | "track";
@@ -7414,6 +7480,33 @@ export interface components {
              */
             w?: number | null;
         };
+        PreviewSeed: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            kind: "track";
+        } | {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            kind: "album";
+        } | {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            kind: "artist";
+        } | {
+            /** @constant */
+            kind: "genre";
+            value: string;
+        };
+        PreviewSong: {
+            /** Format: int64 */
+            duration_ms: number;
+            /** Format: uuid */
+            id: string;
+            reason: components["schemas"]["Reason"];
+        };
         Previews: {
             generation: components["schemas"]["Generation"];
             libraries: components["schemas"]["LibraryPreviews"][];
@@ -7623,6 +7716,14 @@ export interface components {
             primary?: string | null;
             restart: boolean;
             sections: components["schemas"]["MediaShelf"][];
+        };
+        Reason: {
+            match: components["schemas"]["Match"];
+            /**
+             * Format: uint
+             * @description Position of the seed in the request, from zero.
+             */
+            seed: number;
         };
         /** @description The newest addition to a show: the files that arrived together. */
         RecentlyAdded: {
@@ -8199,6 +8300,15 @@ export interface components {
         Section: "preferences" | "saved" | "loved" | "loved_albums" | "loved_artists" | "reactions" | "playlists" | "lists" | "book_bookmarks" | "audio_bookmarks" | "subscriptions" | "queue";
         SectionPath: {
             section: components["schemas"]["Section"];
+        };
+        SeedReport: {
+            /**
+             * Format: uint
+             * @description Songs in the list that this seed brought.
+             */
+            songs: number;
+            /** @description The seed has sonic analysis. Without it, its songs come from metadata. */
+            sound: boolean;
         };
         SeriesMissingEpisodes: {
             /** @description Aired seasons without an episode on the server and without a saved list. */
@@ -20424,6 +20534,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewMusicMix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MixPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixPreview"];
                 };
             };
             400: {
