@@ -1,6 +1,5 @@
 import { playFrom, seedRadio, working } from "../components/PlayFrom";
-import { EditItemButton } from "./admin/EditItem";
-import { FixMatchButton, RefreshButton } from "./admin/FixMatch";
+import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import {
   albumQueue,
@@ -64,7 +63,6 @@ import {
   addToQueue,
   ArtistActions,
   lift,
-  MoreActions,
   motion,
   PlaylistActions,
   tell,
@@ -668,20 +666,6 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                         />
                       )
                       : null}
-                    <Circle
-                      filled
-                      icon="playNext"
-                      id="next-artist"
-                      label="Play next"
-                      press={next}
-                    />
-                    <Circle
-                      filled
-                      icon="queue"
-                      id="queue-artist"
-                      label="Add to queue"
-                      press={queue}
-                    />
                   </>
                 )
                 : null}
@@ -695,20 +679,21 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               />
               <Rate id={artist.id} what="artist" />
               <Save id={artist.id} />
-              {artist.server
-                ? (
-                  <>
-                    <EditItemButton round id={artist.id} kind="artist" title={artist.title} />
-                    <FixMatchButton
-                      round
-                      id={artist.id}
-                      library={artist.server.library_id}
-                      title={artist.title}
-                    />
-                    <RefreshButton id={artist.id} title={artist.title} />
-                  </>
-                )
-                : null}
+              <ItemMenu
+                id={artist.id}
+                library={artist.server?.library_id}
+                kind="artist"
+                title={artist.title}
+              >
+                {songCount
+                  ? (
+                    <>
+                      <Action icon="playNext" label="Play next" run={next} />
+                      <Action icon="queue" label="Add to queue" run={queue} />
+                    </>
+                  )
+                  : null}
+              </ItemMenu>
             </View>
           </View>
         </View>
@@ -998,21 +983,6 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                     />
                   )
                   : null}
-                {/* Secondary actions are icons with tooltips, so the row stays on one line. */}
-                {album.server
-                  ? (
-                    <>
-                      <EditItemButton round id={album.id} kind="album" title={album.title} />
-                      <FixMatchButton
-                        round
-                        id={album.id}
-                        library={album.server.library_id}
-                        title={album.title}
-                      />
-                      <RefreshButton id={album.id} title={album.title} />
-                    </>
-                  )
-                  : null}
                 <Circle
                   filled
                   id="love-album"
@@ -1022,11 +992,16 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   press={() => void toggleLovedAlbum(album.id).then((failed) => tell(failed))}
                 />
                 <Rate id={album.id} what="album" />
-                <MoreActions id="album-more" label={"More actions for " + album.title}>
+                <ItemMenu
+                  id={album.id}
+                  library={album.server?.library_id}
+                  kind="album"
+                  title={album.title}
+                >
                   <Action icon="playNext" label="Play next" run={() => addNext(tracks())} />
                   <Action icon="queue" label="Add to queue" run={() => addToQueue(tracks())} />
                   <PlaylistActions add={(list) => void addSongs(list, tracks().map(trackId))} />
-                </MoreActions>
+                </ItemMenu>
               </View>
             </View>
           </View>

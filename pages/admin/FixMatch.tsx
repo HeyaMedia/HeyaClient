@@ -1,6 +1,6 @@
 // Opens the metadata review for one item from its own page. Only an
 // administrator sees the button. The server checks the role again.
-import { signal, Text, untracked } from "nsh";
+import { type Signal, signal, Text, untracked } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Circle, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
@@ -11,20 +11,54 @@ import { refreshItem } from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { ReviewEditor } from "./Metadata";
 
+export async function refreshMetadata(p: { id: string; title: string }) {
+  try {
+    await refreshItem(p.id);
+    notify("Reading the metadata of " + p.title + " again. Changes show in a moment.");
+  } catch (error) {
+    notify(describe(error), { tone: "poor" });
+  }
+}
+/** The review entry of one item. Says so when there is none. */
+export async function findMatch(p: { id: string; library: string; title: string }) {
+  try {
+    const page = await review.review(p.library, "all", 0, p.id);
+    const item = page?.rows.find((entry) => entry.id === p.id);
+    if (!item) notify("The server has no metadata record for “" + p.title + "” yet.");
+    return item;
+  } catch (error) {
+    notify(describe(error));
+  }
+}
+/** The review of an item, and of the parents opened from it. */
+export function MatchDialogs(p: { library: string; open: Signal<review.ReviewRow[]> }) {
+  return (
+    <Each of={p.open().slice(-1)} key={(item) => item.id}>
+      {(item) => (
+        <ReviewEditor
+          library={p.library}
+          item={item()}
+          openParent={(parent) => p.open.set([...untracked(p.open), parent])}
+          close={() => p.open.set(untracked(p.open).slice(0, -1))}
+          reload={() => p.open.set([])}
+          done={(text) => {
+            p.open.set([]);
+            notify(text);
+          }}
+        />
+      )}
+    </Each>
+  );
+}
+
 /** Reads the metadata of an item again, now. */
 export function RefreshButton(p: { id: string; title: string }) {
   const busy = signal(false);
   async function run() {
     if (untracked(busy)) return;
     busy.set(true);
-    try {
-      await refreshItem(p.id);
-      notify("Reading the metadata of " + p.title + " again. Changes show in a moment.");
-    } catch (error) {
-      notify(describe(error), { tone: "poor" });
-    } finally {
-      busy.set(false);
-    }
+    await refreshMetadata(p);
+    busy.set(false);
   }
   return (
     <>
@@ -54,16 +88,9 @@ export function FixMatchButton(p: {
   async function load() {
     if (untracked(busy)) return;
     busy.set(true);
-    try {
-      const page = await review.review(p.library, "all", 0, p.id);
-      const item = page?.rows.find((entry) => entry.id === p.id);
-      if (item) open.set([item]);
-      else notify("The server has no metadata record for “" + p.title + "” yet.");
-    } catch (error) {
-      notify(describe(error));
-    } finally {
-      busy.set(false);
-    }
+    const item = await findMatch(p);
+    if (item) open.set([item]);
+    busy.set(false);
   }
   return (
     <>
@@ -100,21 +127,7 @@ export function FixMatchButton(p: {
             <Text style={[type.label, { fontSize: 13.5, color: ink.text }]}>Fix match</Text>
           </Tap>
         )}
-      <Each of={open().slice(-1)} key={(item) => item.id}>
-        {(item) => (
-          <ReviewEditor
-            library={p.library}
-            item={item()}
-            openParent={(parent) => open.set([...untracked(open), parent])}
-            close={() => open.set(untracked(open).slice(0, -1))}
-            reload={() => open.set([])}
-            done={(text) => {
-              open.set([]);
-              notify(text);
-            }}
-          />
-        )}
-      </Each>
+      <MatchDialogs library={p.library} open={open} />
     </>
   );
 }
