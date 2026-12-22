@@ -86,7 +86,8 @@ export function shortDate(iso: string) {
 }
 export function longDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
-  if (!y) return iso;
+  // MusicBrainz writes an unknown year as "????".
+  if (!y) return !m ? "" : d ? `${months[m - 1]} ${d}` : months[m - 1];
   if (!m) return String(y);
   return d ? `${months[m - 1]} ${d}, ${y}` : `${months[m - 1]} ${y}`;
 }

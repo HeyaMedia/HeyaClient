@@ -567,11 +567,9 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
       note: count(artist.rating.votes ?? 0) + " votes",
     });
   }
-  const since = artist.begin
-    ? (artist.category === "Person"
-      ? "Born " + longDate(artist.begin)
-      : "Formed " + artist.begin.slice(0, 4))
-    : "";
+  const person = artist.category === "Person";
+  const began = person ? longDate(artist.begin ?? "") : /^\d{4}/.exec(artist.begin ?? "")?.[0];
+  const since = began ? (person ? "Born " : "Formed ") + began : "";
   return (
     <Frame active="Artists" art={artist.backdrop ?? artist.portrait}>
       <CollapsingPage
