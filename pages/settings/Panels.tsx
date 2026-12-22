@@ -24,6 +24,7 @@ import {
   setOutputTone,
   setOutputToneBand,
   skipIntros,
+  skipPreviews,
   subtitleFormat,
   subtitles,
   subtitlesForeignOnly,
@@ -503,6 +504,11 @@ export function PlaybackSettings() {
           name="Skip intros and recaps"
           description="Jump over them once Heya knows where they are. The player offers a way back."
           state={skipIntros}
+        />
+        <Setting
+          name="Skip previews of the next episode"
+          description="Jump over them after the credits, where the file marks them."
+          state={skipPreviews}
         />
         {fixtures() && editions.length
           ? (

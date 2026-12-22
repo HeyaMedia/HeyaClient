@@ -80,6 +80,7 @@ export interface PlayResponse extends
     | "audio_tracks"
     | "subtitle_tracks"
     | "up_next"
+    | "previous"
   > {
   item: ServerItem;
   playback: PlaybackSession;
@@ -89,6 +90,8 @@ export interface PlayResponse extends
   audio_tracks: PlayTrack[];
   subtitle_tracks: PlayTrack[];
   up_next: UpNext;
+  /** The episode before this one in the sequence, shuffled or not. */
+  previous?: ServerItem | null;
 }
 export interface TrackChange extends Omit<Schema["Switched"], "replacement"> {
   /** Keep the playing URL; otherwise open `replacement`. */
@@ -102,6 +105,7 @@ function playResponse(value: Schema["VideoPlayback"]): PlayResponse {
     item: serverItem(value.item),
     duration_ms: value.duration_ms ?? null,
     parts: value.parts.map((part) => ({ ...part, start_ms: part.start_ms ?? 0 })),
+    previous: value.previous == null ? undefined : serverItem(value.previous),
     up_next: { ...value.up_next, item: next == null ? next : serverItem(next) },
   };
 }
@@ -196,6 +200,12 @@ export function playNext(playback: string, automatic: boolean) {
   }).then(playResponse);
 }
 
+/** Goes back one episode in the session's sequence. */
+export function playPrevious(playback: string) {
+  discardNext(playback);
+  return request("POST", "/v1/play/{id}/previous", { path: { id: playback } }).then(playResponse);
+}
+
 let fallback: string | undefined;
 export function requestCompatibleStream(playback: string) {
   fallback = playback;
@@ -235,6 +245,9 @@ export function playProblem(e: unknown, web = false): { message: string; retry: 
   if (f.status === 404) return { message: "This title is not available.", retry: false };
   if (f.status === 409 && f.code === "no_next") {
     return { message: "Nothing plays next.", retry: false };
+  }
+  if (f.status === 409 && f.code === "no_previous") {
+    return { message: "This is the first episode.", retry: false };
   }
   if (f.status === 409 && f.code === "playback_changed") {
     return { message: "Playback changed. Try again from the current position.", retry: true };

@@ -30,17 +30,24 @@ export async function loadLanguageRules() {
   }
 }
 
-/** Saves one language of a library or a series. Null follows the wider setting. */
+/** Saves one choice of a library or a series. Null follows the wider setting. */
 export async function setLanguageRule(
   target: RuleTarget,
-  change: { audio?: string | null; subtitles?: string | null },
+  change: Partial<Schema["LanguageRuleChange"]>,
 ) {
   const before = untracked(languageRules) ?? [];
   const old = before.find((r) => r.id === target.id);
-  const next = { audio: old?.audio ?? null, subtitles: old?.subtitles ?? null, ...change };
+  // The server replaces the whole rule, so send the parts that stay as well.
+  const next = {
+    audio: old?.audio ?? null,
+    subtitles: old?.subtitles ?? null,
+    subtitles_foreign_only: old?.subtitles_foreign_only ?? null,
+    commentary: old?.commentary ?? null,
+    ...change,
+  };
   const others = before.filter((r) => r.id !== target.id);
   languageRules.set(
-    next.audio || next.subtitles
+    Object.values(next).some((value) => value != null)
       ? [...others, { id: target.id, kind: target.kind, title: target.title, ...next }]
       : others,
   );

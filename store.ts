@@ -770,6 +770,8 @@ export const subtitleFormat = signal<"any" | "text" | "styled" | "image">("any")
 export const autoplay = signal(true);
 /** Jump over each intro and recap once, when playback reaches it. */
 export const skipIntros = signal(false);
+/** Jump over the preview of the next episode. */
+export const skipPreviews = signal(false);
 /** The chosen audio stream of the playing file, by position. */
 export const audioTrack = signal(0);
 export const audioActive = computed(() => !!playing() && !expanded());

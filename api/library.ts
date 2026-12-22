@@ -21,6 +21,7 @@ import {
   discardNext,
   play,
   playNext,
+  playPrevious,
   playProblem,
   type PlayRequest,
   type PlayResponse,
@@ -210,6 +211,8 @@ export interface ServerPlayback {
   ended: () => boolean;
   /** Plays what the server offers next. `automatic` only when the player moves on by itself. */
   next: (automatic: boolean) => Promise<void>;
+  /** Plays the episode before this one. */
+  previous?: () => Promise<void>;
   /** Selects tracks by FFprobe index; -1 turns subtitles off. */
   setTracks: (audio: number | null, subtitle: number) => Promise<void>;
   /** A pending quality change keeps the accepted ticket alive until the candidate loads. */
@@ -579,6 +582,26 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
         }
       }).finally(() => {
         nextPending = false;
+      });
+    },
+    previous() {
+      const offered = shown();
+      if (!active() || !offered.previous) return Promise.resolve();
+      return enqueue(async () => {
+        if (!sameFile(offered)) return;
+        await save();
+        if (!active()) return;
+        changing = true;
+        let s = shown();
+        try {
+          await accept(s, await playPrevious(s.playback.id), true);
+        } catch (e) {
+          if (failure(e).status !== 410 || !active()) throw e;
+          await renewAt(s, at());
+          if (!active() || !sameFile(offered)) return;
+          s = shown();
+          await accept(s, await playPrevious(s.playback.id), true);
+        }
       });
     },
     setTracks(audio, subtitle) {

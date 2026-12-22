@@ -431,6 +431,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/artists/{id}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Match an artist's popular songs and releases to the library */
+        get: operations["musicArtistCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/chapters": {
         parameters: {
             query?: never;
@@ -2297,6 +2314,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/play/{id}/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return an active session to the previous episode */
+        post: operations["previousVideo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/{id}/renew": {
         parameters: {
             query?: never;
@@ -2425,7 +2459,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the languages of a library or a series for this account */
+        /** Set the track choices of a library or a series for this account */
         put: operations["setLanguageRule"];
         post?: never;
         delete?: never;
@@ -2788,6 +2822,13 @@ export interface components {
             server_time: string;
             state: components["schemas"]["ProfilePage"];
             unchanged: boolean;
+        };
+        ArtistCatalog: {
+            discography: components["schemas"]["ReleaseGroup"][];
+            /** @description This account's most played songs by the artist. */
+            played: components["schemas"]["PlayedTrack"][];
+            /** @description The metadata service's popular songs, most popular first. */
+            top_tracks: components["schemas"]["ChartTrack"][];
         };
         /** @description The main colors of an artwork. */
         ArtworkPalette: {
@@ -3171,6 +3212,21 @@ export interface components {
             limit?: number | null;
             /** Format: uint */
             offset?: number | null;
+        };
+        ChartTrack: {
+            /** Format: uuid */
+            album_id?: string | null;
+            /**
+             * Format: uint
+             * @description Position in the chart, from 1.
+             */
+            rank: number;
+            title: string;
+            /**
+             * Format: uuid
+             * @description Null when no playable song has this title.
+             */
+            track_id?: string | null;
         };
         Choice: {
             /**
@@ -4294,6 +4350,8 @@ export interface components {
         LanguageRule: {
             /** @description Null follows the library, then the account. */
             audio?: string | null;
+            /** @description Play the commentary track when the file has one. */
+            commentary?: boolean | null;
             /**
              * Format: uuid
              * @description The ID of the library or the series.
@@ -4302,12 +4360,16 @@ export interface components {
             /** @enum {string} */
             kind: "library" | "series";
             subtitles?: string | null;
+            /** @description Show subtitles only when the audio is in another language. */
+            subtitles_foreign_only?: boolean | null;
             title: string;
         };
         LanguageRuleChange: {
             /** @description A code from `GET /v1/languages`. Null removes the rule. */
             audio?: string | null;
+            commentary?: boolean | null;
             subtitles?: string | null;
+            subtitles_foreign_only?: boolean | null;
         };
         Letter: {
             letter: string;
@@ -4673,7 +4735,7 @@ export interface components {
             /** Format: int64 */
             end_ms: number;
             /** @enum {string} */
-            kind: "intro" | "credits" | "recap";
+            kind: "intro" | "credits" | "recap" | "preview";
             /** @enum {string} */
             origin: "chapter" | "chromaprint" | "online";
             /** Format: int64 */
@@ -5388,6 +5450,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["Scope"];
+            /**
+             * Format: uint32
+             * @description The seed of a shuffled order. Absent in the normal order.
+             */
+            shuffle?: number | null;
         };
         PlaybackLanguage: {
             code: string;
@@ -5640,6 +5707,8 @@ export interface components {
         };
         PlaybackTrack: {
             codec: string;
+            /** @description Its title or flags say that it is a commentary. */
+            commentary: boolean;
             default: boolean;
             external: boolean;
             forced: boolean;
@@ -5648,6 +5717,14 @@ export interface components {
             label: string;
             language: string;
             selected: boolean;
+        };
+        PlayedTrack: {
+            /** Format: uuid */
+            album_id: string;
+            /** Format: int64 */
+            plays: number;
+            /** Format: uuid */
+            track_id: string;
         };
         PlayerView: {
             /** Format: uint64 */
@@ -6131,6 +6208,32 @@ export interface components {
         Registered: {
             /** Format: uuid */
             id: string;
+        };
+        ReleaseGroup: {
+            items: components["schemas"]["ReleaseItem"][];
+            /**
+             * Format: uint
+             * @description Listed items that the account has.
+             */
+            owned: number;
+            /**
+             * Format: int64
+             * @description Releases of this type that the metadata service lists.
+             */
+            total: number;
+            /** @description Album, EP or Single. */
+            type: string;
+        };
+        ReleaseItem: {
+            /**
+             * Format: uuid
+             * @description The local album. Null when the account does not have it.
+             */
+            album_id?: string | null;
+            cover?: string | null;
+            date: string;
+            id: string;
+            title: string;
         };
         ReleaseNext: {
             /** Format: uint32 */
@@ -7209,6 +7312,8 @@ export interface components {
         };
         VideoPlayback: {
             audio_tracks: components["schemas"]["PlaybackTrack"][];
+            /** @description The sequence of an episode. Send it back to continue the same order. */
+            context?: components["schemas"]["PlaybackContext"] | null;
             /** Format: int64 */
             duration_ms?: number | null;
             /** Format: uuid */
@@ -7223,6 +7328,8 @@ export interface components {
             playback: components["schemas"]["PlaybackSession"];
             /** Format: int64 */
             position_ms: number;
+            /** @description The episode before this one in the sequence. */
+            previous?: components["schemas"]["Item"] | null;
             subtitle_tracks: components["schemas"]["PlaybackTrack"][];
             summary: components["schemas"]["PlaybackSummary"];
             up_next: components["schemas"]["UpNext"];
@@ -8801,6 +8908,52 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicArtistCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistCatalog"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16788,6 +16941,92 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previousVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoPlayback"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             422: {

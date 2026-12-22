@@ -143,7 +143,7 @@ export interface PlaybackPlan {
   workload: string;
 }
 export interface SkipMarker {
-  kind: "intro" | "recap" | "credits";
+  kind: "intro" | "recap" | "credits" | "preview";
   start_ms: number;
   end_ms: number;
   origin: "chapter" | "chromaprint" | "online";

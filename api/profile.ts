@@ -26,6 +26,7 @@ export interface ProfilePreferences {
   subtitleStyle: SubtitleStyle;
   autoplay: boolean;
   skipIntros: boolean;
+  skipPreviews: boolean;
   radioStreams: boolean;
   preferredEdition: string;
   crossfade: number;
@@ -114,6 +115,7 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   subtitleStyle: isSubtitleStyle,
   autoplay: isBoolean,
   skipIntros: isBoolean,
+  skipPreviews: isBoolean,
   radioStreams: isBoolean,
   preferredEdition: isString,
   crossfade: isNumber,

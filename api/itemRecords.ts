@@ -314,7 +314,7 @@ function marker(value: unknown): SkipMarker | undefined {
   const start_ms = number(row?.start_ms);
   const end_ms = number(row?.end_ms);
   if (
-    (kind === "intro" || kind === "recap" || kind === "credits") &&
+    (kind === "intro" || kind === "recap" || kind === "credits" || kind === "preview") &&
     (origin === "chapter" || origin === "chromaprint" || origin === "online") &&
     start_ms !== undefined && end_ms !== undefined
   ) {

@@ -1,4 +1,4 @@
-// Two menus that choose the audio and subtitle language of a library or a series.
+// The audio and subtitle choices of a library or a series.
 import { signal, Text, View } from "nsh";
 import { describe, fixtures } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
@@ -22,7 +22,7 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
   const list = useLanguageChoices();
   const failed = signal("");
   const rule = () => languageRules()?.find((r) => r.id === p.target.id);
-  const save = (change: { audio?: string | null; subtitles?: string | null }) => {
+  const save = (change: Parameters<typeof setLanguageRule>[1]) => {
     failed.set("");
     setLanguageRule(p.target, change).catch((e) => failed.set(describe(e)));
   };
@@ -38,6 +38,12 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
       choose={(code) => save({ [kind]: code === same ? null : code })}
     />
   );
+  // Off and forced already say when; a language can show always or only when needed.
+  const language = () => !["off", "forced", undefined].includes(rule()?.subtitles ?? undefined);
+  const when = () => {
+    const only = rule()?.subtitles_foreign_only;
+    return only == null ? same : only ? "foreign" : "always";
+  };
   return (
     <View style={{ gap: 8, width: compact() || p.stacked ? "100%" : undefined }}>
       <View
@@ -47,6 +53,22 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
       >
         {pick("audio", "Audio")}
         {pick("subtitles", "Subtitles")}
+        {language()
+          ? (
+            <Pick
+              id={"language-when-" + p.target.id}
+              label="Show subtitles"
+              value={when()}
+              items={[
+                { id: same, label: p.wider },
+                { id: "always", label: "Always" },
+                { id: "foreign", label: "Only when the audio is foreign" },
+              ]}
+              choose={(id) =>
+                save({ subtitles_foreign_only: id === same ? null : id === "foreign" })}
+            />
+          )
+          : null}
       </View>
       {failed()
         ? <Text style={[type.meta, { color: ink.poor }]}>{"Not saved. " + failed()}</Text>

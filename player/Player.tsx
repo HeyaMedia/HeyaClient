@@ -66,6 +66,7 @@ import {
   setOutputToneBand,
   shuffled,
   skipIntros,
+  skipPreviews,
   sleep,
   songPlaylists,
   spoken,
@@ -2719,7 +2720,8 @@ function VideoTitle(p: { item: Playable }) {
   cleanup(() => clearTimeout(skippedTimer));
   effect(() => {
     const m = marker();
-    if (!m || m.kind === "credits" || !skipIntros() || !showMarker() || paused()) return;
+    const skips = m?.kind === "preview" ? skipPreviews() : m?.kind !== "credits" && skipIntros();
+    if (!m || !skips || !showMarker() || paused()) return;
     // The native renderer can lose a seek that arrives before the file opens.
     if (native?.buffering()) return;
     const file = untracked(() => remote?.source().versions.find((v) => v.selected)?.file_id);
@@ -3035,7 +3037,15 @@ function VideoTitle(p: { item: Playable }) {
                 const m = marker();
                 if (!m) return;
                 stage?.focus();
-                if (m.kind === "credits" && remote?.source().up_next.action === "next_episode") {
+                // Credits before a preview lead to the preview, unless previews are skipped too.
+                const preview = !skipPreviews() &&
+                  remote?.source().playback.markers.some((other) =>
+                    other.kind === "preview" && other.start_ms >= m.end_ms - 1000
+                  );
+                if (
+                  (m.kind === "preview" || (m.kind === "credits" && !preview)) &&
+                  remote?.source().up_next.action === "next_episode"
+                ) {
                   paused.set(true);
                   remote.update(length(), true);
                   remote.ended();
@@ -3135,7 +3145,29 @@ function VideoTitle(p: { item: Playable }) {
           }]}
         >
           <View style={[row, { gap: compact() ? 2 : 10 }]}>
+            {remote?.source().previous
+              ? (
+                <Circle
+                  id="previous-episode"
+                  label="Previous episode"
+                  icon="prev"
+                  disabled={remote.busy()}
+                  press={() => void remote.previous?.()}
+                />
+              )
+              : null}
             <Play />
+            {remote?.source().up_next.action === "next_episode"
+              ? (
+                <Circle
+                  id="next-episode"
+                  label="Next episode"
+                  icon="next"
+                  disabled={remote.busy()}
+                  press={() => void remote.next(false)}
+                />
+              )
+              : null}
             <Button label="−10 s" small press={() => go(position() - 10)} />
             <Button label="+10 s" small press={() => go(position() + 10)} />
             {queue().length > 1 ? <Skip by={1} /> : null}
