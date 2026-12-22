@@ -1,9 +1,11 @@
 // Playback across the account's devices. This client reports what it plays,
 // follows the commands of other devices, and controls them in turn.
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
-import { MenuButton, Slider } from "nsh/base";
+import { Slider } from "nsh/base";
+import { BarPopover } from "./BarPopover";
+import { onEscape } from "../components/Escape";
 import * as catalog from "../api/catalog";
-import { describe } from "../api/client";
+import { describe, fixtures } from "../api/client";
 import { eventStreamLive } from "../api/events";
 import {
   commandPlayer,
@@ -19,7 +21,7 @@ import {
   reportPlayer,
 } from "../api/players";
 import { resumeQueue } from "../api/userState";
-import { ArtView, Button, Circle } from "../components/Controls";
+import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { type Playable, time } from "../library";
@@ -40,7 +42,7 @@ import {
   trackId,
   volume,
 } from "../store";
-import { center, compact, ink, radius, row, type } from "../theme";
+import { compact, ink, radius, row, type } from "../theme";
 
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 /** The server's ID of what plays here. Radio, podcasts and samples have none. */
@@ -135,6 +137,19 @@ export function RemoteControl() {
     const expected = sent.seconds + (untracked(paused) ? 0 : (Date.now() - sent.at) / 1000);
     if (Math.abs(seconds - expected) > 2.5) soon();
   });
+  // The other device has taken over once it plays: this one lets go of the
+  // song, and its bar then controls the other.
+  const taken = computed(() => {
+    const target = handedTo();
+    return !!target && otherPlayers().some((p) => p.id === target && p.item && !p.paused);
+  });
+  effect(() => {
+    if (!taken()) return;
+    queueMicrotask(() => {
+      handedTo.set(null);
+      if (untracked(playing)) stop();
+    });
+  });
   const beat = setInterval(report, 15_000);
   cleanup(onPlayerCommand((command) => untracked(() => follow(command))));
   cleanup(() => {
@@ -150,6 +165,9 @@ const send = (player: RemotePlayer, command: PlayerCommand) =>
     notify("Could not control " + playerName(player) + ". " + describe(e))
   );
 
+/** The device that is about to take over from this one. */
+const handedTo = signal<string | null>(null);
+
 /** Moves the queue's current song, at its position, to another device. */
 function moveTo(id: string) {
   const target = players().find((player) => player.id === id);
@@ -163,46 +181,115 @@ function moveTo(id: string) {
   }
   const seconds = local ? position() : remote ? remotePosition(remote) : undefined;
   if (target.this) return void playHere(seconds);
+  handedTo.set(id);
+  setTimeout(() => {
+    if (untracked(handedTo) !== id) return;
+    handedTo.set(null);
+    notify(playerName(target) + " did not start to play.");
+  }, 12_000);
   send(target, {
     command: "start",
     position_ms: seconds === undefined ? undefined : Math.round(seconds * 1000),
   });
 }
 
-/** Chooses the device that plays. Hidden while no other device is connected. */
+const devicesOpen = signal(false);
+
+/** Chooses the device that plays the queue. */
 export function Devices() {
-  const shown = computed(() => otherPlayers().length > 0);
-  const items = () => {
-    const here = !!playing();
-    const there = here ? undefined : remotePlayer()?.id;
-    return players().map((player) => ({
-      id: player.id,
-      label: player.this ? "This device" : playerName(player),
-      checked: player.this ? here : player.id === there,
-    }));
-  };
   return (
     <>
-      {shown()
-        ? (
-          <MenuButton
-            testID="devices"
-            accessibilityLabel="Play on another device"
-            items={items()}
-            onSelect={(e) => {
-              if (!items().find((item) => item.id === e.id)?.checked) moveTo(e.id);
+      {fixtures() && !otherPlayers().length ? null : (
+        <BarPopover
+          id="devices"
+          label="Play on another device"
+          icon="devices"
+          on={!playing() && !!remotePlayer()}
+          open={devicesOpen}
+          width={300}
+        >
+          <DeviceList />
+        </BarPopover>
+      )}
+    </>
+  );
+}
+
+function DeviceList() {
+  onEscape(() => devicesOpen.set(false));
+  const here = () => !!playing();
+  const rows = () => {
+    const known = players().filter((player) => !player.this);
+    return [
+      { id: "", name: "This device", state: here() ? (paused() ? "Paused" : "Playing") : "Ready" },
+      ...known.map((player) => ({
+        id: player.id,
+        name: playerName(player),
+        state: handedTo() === player.id
+          ? "Starting…"
+          : !player.item
+          ? "Ready"
+          : player.paused
+          ? "Paused"
+          : "Playing",
+      })),
+    ];
+  };
+  const chosen = (id: string) => (here() ? !id : id === remotePlayer()?.id);
+  return (
+    <View testID="device-list" style={{ padding: 8, gap: 2 }}>
+      <Text role="header" style={[type.label, { paddingHorizontal: 10, paddingVertical: 8 }]}>
+        Play the queue on
+      </Text>
+      <Each of={rows()} key={(device) => device.id}>
+        {(device) => (
+          <Tap
+            id={"device-" + (device().id || "this")}
+            label={"Play on " + device().name}
+            selected={chosen(device().id)}
+            press={() => {
+              devicesOpen.set(false);
+              if (chosen(device().id)) return;
+              if (device().id) moveTo(device().id);
+              else moveTo(players().find((player) => player.this)?.id ?? "");
             }}
-            style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
+            hover={{ backgroundColor: ink.hover }}
+            style={[row, {
+              gap: 12,
+              minHeight: 48,
+              paddingHorizontal: 10,
+              borderRadius: radius.button,
+              backgroundColor: chosen(device().id) ? ink.selected : ink.clear,
+            }]}
           >
             <Icon
               name="devices"
               size={18}
-              color={!playing() && remotePlayer() ? ink.accent : ink.secondary}
+              color={chosen(device().id) ? ink.accent : ink.secondary}
             />
-          </MenuButton>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text
+                style={[type.label, {
+                  numberOfLines: 1,
+                  color: chosen(device().id) ? ink.accent : ink.text,
+                }]}
+              >
+                {device().name}
+              </Text>
+              <Text style={[type.meta, { fontSize: 11.5 }]}>{device().state}</Text>
+            </View>
+            {chosen(device().id) ? <Icon name="check" size={16} color={ink.accent} /> : null}
+          </Tap>
+        )}
+      </Each>
+      {!otherPlayers().length
+        ? (
+          <Text style={[type.meta, { paddingHorizontal: 10, paddingVertical: 8 }]}>
+            Open Heya on another device with this account, and it appears here.
+          </Text>
         )
         : null}
-    </>
+    </View>
   );
 }
 

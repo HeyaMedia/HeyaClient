@@ -15,7 +15,7 @@ test("queue edits, reactions, and the sleep timer", async () => {
   await app.press("id:open-queue");
   expect(app.texts()).toContain("UP NEXT · 15");
   await app.press("id:queue-remove-0");
-  expect(app.texts()).toContain("UP NEXT · 14");
+  await app.waitFor("UP NEXT · 14");
   await app.press("id:queue-next-3");
   await app.press("id:next-item");
   expect(app.texts()).toContain("Kura Kura");
@@ -83,7 +83,7 @@ test("equalizer presets and the now playing view", async () => {
   await app.press("id:preset-Bass boost");
   expect(app.accessibility("id:equalizer-power")?.selected).toBe(true);
   expect(app.texts()).toContain("+6 dB");
-  await app.press("id:close-equalizer");
+  await app.press("id:equalizer");
   await app.press("id:open-now-playing");
   expect(app.texts()).toContain("NOW PLAYING");
   await app.keyboard.press("escape");
@@ -100,6 +100,7 @@ test("narrower windows fold the bar's extras into the More menu", async () => {
   await app.press("id:album-play");
   expect(app.shows("id:thumb-up")).toBe(false);
   await app.press("id:more");
+  await app.waitUntil(() => app.menu() != null);
   expect(app.menu()?.map((e) => e.label)).toContain("Sleep timer > End of track");
   await app.chooseMenuItem("More like this");
   // AppKit can dismiss the menu before it delivers the selection.

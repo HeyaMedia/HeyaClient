@@ -72,6 +72,7 @@ import {
   start,
   stop,
   subtitleSize,
+  subtitleStyle,
   tick,
   toggleNowPlaying,
   togglePause,
@@ -82,6 +83,8 @@ import {
   volume,
 } from "../store";
 import type { Stream } from "../model";
+import { subtitleStyles } from "../api/profile";
+import { SubtitleText } from "./Captions";
 import {
   barHeight,
   center,
@@ -105,7 +108,8 @@ import { hydrate, latest } from "../api/catalog";
 import { hasQueue, resumeQueue } from "../api/userState";
 import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../api/music";
 import { Modal } from "../components/Modal";
-import { OutputEqualizer } from "../components/OutputEqualizer";
+import { BarPopover } from "./BarPopover";
+import { HeadphonePicker, OutputEqualizer } from "../components/OutputEqualizer";
 import { Icon, type SymbolName } from "../components/Icon";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
@@ -270,6 +274,41 @@ function Option(p: {
 }
 
 const subtitleSizes: ("Small" | "Medium" | "Large")[] = ["Small", "Medium", "Large"];
+
+function SubtitleChoice<T extends string>(p: {
+  name: "size" | "style";
+  choices: readonly T[];
+  value: T;
+  choose: (choice: T) => void;
+}) {
+  return (
+    <View style={[row, { gap: 6, paddingTop: 12, borderTopWidth: 1, borderColor: ink.rule }]}>
+      <Text style={[type.mono, { flexGrow: 1, flexShrink: 0, paddingHorizontal: 14 }]}>
+        {p.name.toUpperCase()}
+      </Text>
+      <Each of={p.choices}>
+        {(choice) => (
+          <Tap
+            id={`subtitle-${p.name}-${choice()}`}
+            label={p.name === "size" ? choice() + " subtitles" : "Subtitle style, " + choice()}
+            selected={p.value === choice()}
+            press={() => p.choose(choice())}
+            style={{
+              paddingVertical: 7,
+              paddingHorizontal: 12,
+              borderRadius: radius.button,
+              backgroundColor: p.value === choice() ? ink.selected : ink.clear,
+            }}
+          >
+            <Text style={[type.label, { color: p.value === choice() ? ink.accent : ink.text }]}>
+              {choice()}
+            </Text>
+          </Tap>
+        )}
+      </Each>
+    </View>
+  );
+}
 
 function UpNext(p: {
   title: string;
@@ -747,7 +786,7 @@ export function DropLine(p: { below: boolean }) {
 
 // Ten bands with presets; turning a band switches the preset to Custom.
 const eqOpen = signal(false);
-const bandHeight = 170;
+const bandHeight = 130;
 
 /** One band: its gain above, its frequency below, filled from the 0 dB line. */
 function ToneBand(p: { band: string; index: number }) {
@@ -815,21 +854,131 @@ function ToneBand(p: { band: string; index: number }) {
   );
 }
 
+/** The tone controls, in a popover over the bar or in a dialog on small windows. */
+function EqualizerPanel() {
+  return (
+    <View style={{ gap: 14 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "flex-start",
+          columnGap: "2%",
+          rowGap: 6,
+        }}
+      >
+        <Each of={Object.keys(presets)}>
+          {(name) => (
+            <Tap
+              id={"preset-" + name()}
+              label={name()}
+              selected={outputTone().preset === name()}
+              press={() => setOutputTone({ on: true, preset: name(), gains: presets[name()] })}
+              hover={{ backgroundColor: ink.hover }}
+              style={[center, {
+                width: "32%",
+                minHeight: 32,
+                borderRadius: radius.button,
+                borderWidth: 1,
+                borderColor: outputTone().preset === name() ? ink.accent : ink.rule,
+                backgroundColor: outputTone().preset === name() ? ink.selected : ink.clear,
+              }]}
+            >
+              <Text
+                style={[type.label, {
+                  fontSize: 12,
+                  numberOfLines: 1,
+                  color: outputTone().preset === name() ? ink.accent : ink.text,
+                }]}
+              >
+                {name()}
+              </Text>
+            </Tap>
+          )}
+        </Each>
+      </View>
+      <View style={[row, { opacity: outputTone().on ? 1 : 0.5 }]}>
+        <Each of={bands}>{(band, i) => <ToneBand band={band()} index={i()} />}</Each>
+      </View>
+      <View style={{ gap: 10, paddingTop: 14, borderTopWidth: 1, borderColor: ink.rule }}>
+        <Text style={[type.mono, { fontSize: 10 }]}>DEVICE PROFILE</Text>
+        <OutputEqualizer id="player-eq" choosing={() => eqOpen.set(false)} />
+      </View>
+    </View>
+  );
+}
+
+function EqualizerPopover() {
+  onEscape(() => eqOpen.set(false));
+  return (
+    <View testID="equalizer-panel">
+      <View
+        style={[row, {
+          gap: 8,
+          paddingLeft: 16,
+          paddingRight: 10,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text role="header" style={type.label}>Equalizer</Text>
+          <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
+            {outputTone().on ? outputTone().preset : "Off"}
+          </Text>
+        </View>
+        <EqualizerActions />
+      </View>
+      <Scroll style={{ maxHeight: Math.min(480, windowSize().height - 190) }}>
+        <View style={{ padding: 14 }}>
+          <EqualizerPanel />
+        </View>
+      </Scroll>
+    </View>
+  );
+}
+
+const EqualizerActions = () => (
+  <View style={row}>
+    <Button
+      small
+      quiet
+      id="equalizer-reset"
+      label="Reset"
+      disabled={outputTone().gains.every((gain) => !gain)}
+      press={() => setOutputTone({ ...outputTone(), preset: "Flat", gains: presets.Flat })}
+    />
+    <Button
+      small
+      id="equalizer-power"
+      selected={outputTone().on}
+      label={outputTone().on ? "EQ on" : "EQ off"}
+      press={() => setOutputTone({ ...outputTone(), on: !outputTone().on })}
+    />
+  </View>
+);
+
 function Equalizer() {
+  const on = () => outputTone().on || !!outputCorrection()?.enabled;
+  const dialog = computed(() => eqOpen() && !roomy());
   return (
     <>
       {roomy()
         ? (
-          <Toggle
+          <BarPopover
             id="equalizer"
             label="Equalizer"
             icon="equalizer"
-            on={outputTone().on || !!outputCorrection()?.enabled}
-            press={() => eqOpen.set(true)}
-          />
+            on={on()}
+            open={eqOpen}
+            width={380}
+          >
+            <EqualizerPopover />
+          </BarPopover>
         )
         : null}
-      {eqOpen()
+      {dialog()
         ? (
           <Modal
             label="Equalizer"
@@ -837,83 +986,15 @@ function Equalizer() {
             eyebrow={outputTone().on ? outputTone().preset : "Tone EQ off"}
             closeId="close-equalizer"
             close={() => eqOpen.set(false)}
-            actions={
-              <View style={row}>
-                <Button
-                  small
-                  quiet
-                  id="equalizer-reset"
-                  label="Reset"
-                  disabled={outputTone().gains.every((gain) => !gain)}
-                  press={() =>
-                    setOutputTone({ ...outputTone(), preset: "Flat", gains: presets.Flat })}
-                />
-                <Button
-                  small
-                  id="equalizer-power"
-                  selected={outputTone().on}
-                  label={outputTone().on ? "EQ on" : "EQ off"}
-                  press={() => setOutputTone({ ...outputTone(), on: !outputTone().on })}
-                />
-              </View>
-            }
+            actions={<EqualizerActions />}
           >
             <Scroll style={{ maxHeight: Math.max(200, windowSize().height - 150) }}>
-              <View style={{ gap: 14 }}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    flexWrap: "wrap",
-                    justifyContent: "flex-start",
-                    columnGap: "2%",
-                    rowGap: 6,
-                  }}
-                >
-                  <Each of={Object.keys(presets)}>
-                    {(name) => (
-                      <Tap
-                        id={"preset-" + name()}
-                        label={name()}
-                        selected={outputTone().preset === name()}
-                        press={() =>
-                          setOutputTone({ on: true, preset: name(), gains: presets[name()] })}
-                        hover={{ backgroundColor: ink.hover }}
-                        style={[center, {
-                          width: "32%",
-                          minHeight: 36,
-                          borderRadius: radius.button,
-                          borderWidth: 1,
-                          borderColor: outputTone().preset === name() ? ink.accent : ink.rule,
-                          backgroundColor: outputTone().preset === name()
-                            ? ink.selected
-                            : ink.clear,
-                        }]}
-                      >
-                        <Text
-                          style={[type.label, {
-                            fontSize: 12.5,
-                            numberOfLines: 1,
-                            color: outputTone().preset === name() ? ink.accent : ink.text,
-                          }]}
-                        >
-                          {name()}
-                        </Text>
-                      </Tap>
-                    )}
-                  </Each>
-                </View>
-                <View style={[row, { opacity: outputTone().on ? 1 : 0.5 }]}>
-                  <Each of={bands}>{(band, i) => <ToneBand band={band()} index={i()} />}</Each>
-                </View>
-                <View style={{ gap: 10, paddingTop: 14, borderTopWidth: 1, borderColor: ink.rule }}>
-                  <Text style={[type.mono, { fontSize: 10 }]}>DEVICE PROFILE</Text>
-                  <OutputEqualizer id="player-eq" />
-                </View>
-              </View>
+              <EqualizerPanel />
             </Scroll>
           </Modal>
         )
         : null}
+      <HeadphonePicker />
     </>
   );
 }
@@ -2665,8 +2746,9 @@ function VideoTitle(p: { item: Playable }) {
         { Small: 17 / 22, Medium: 1, Large: 30 / 22 }[subtitleSize()],
       );
     });
+    effect(() => Video.setSubtitleStyle(native.id, subtitleStyle() ?? "Outline"));
   }
-  // In the subtitle menu the arrow keys walk its tracks and sizes, as the
+  // In the subtitle menu the arrow keys walk its tracks and settings, as the
   // ten-foot layout does elsewhere, instead of seeking: a remote has no Tab.
   effect(() => {
     if (menu() !== "captions") return;
@@ -2940,18 +3022,12 @@ function VideoTitle(p: { item: Playable }) {
               pointerEvents: "none",
             }]}
           >
-            <Text
+            <SubtitleText
               testID="subtitle-text"
-              style={[
-                type.section,
-                { backgroundColor: ink.darkGlass, padding: 8 },
-                { fontSize: { Small: 17, Medium: 22, Large: 30 }[subtitleSize()] },
-              ]}
-            >
-              {sampleSubtitle().startsWith("Danish")
+              text={sampleSubtitle().startsWith("Danish")
                 ? "Eksempel på undertekster"
                 : "Subtitle preview"}
-            </Text>
+            />
           </View>
         )
         : null}
@@ -3125,7 +3201,11 @@ function VideoTitle(p: { item: Playable }) {
                 )
                 : native
                 ? (
-                  <View style={{ flexDirection: compact() ? "column" : "row", gap: 18 }}>
+                  <Scroll
+                    style={{ flexShrink: 1 }}
+                    contentStyle={{ flexDirection: compact() ? "column" : "row", gap: 18 }}
+                    keyboardShouldPersistTaps="handled"
+                  >
                     {audioCount() > 1
                       ? (
                         <View style={{ flex: 1, gap: 4 }}>
@@ -3183,7 +3263,7 @@ function VideoTitle(p: { item: Playable }) {
                         )}
                       </Each>
                     </View>
-                  </View>
+                  </Scroll>
                 )
                 : web
                 ? (
@@ -3192,7 +3272,11 @@ function VideoTitle(p: { item: Playable }) {
                   </Text>
                 )
                 : (
-                  <View style={{ flexDirection: compact() ? "column" : "row", gap: 18 }}>
+                  <Scroll
+                    style={{ flexShrink: 1 }}
+                    contentStyle={{ flexDirection: compact() ? "column" : "row", gap: 18 }}
+                    keyboardShouldPersistTaps="handled"
+                  >
                     {audioOptions().length > 1
                       ? (
                         <View style={{ flex: 1, gap: 4 }}>
@@ -3233,43 +3317,21 @@ function VideoTitle(p: { item: Playable }) {
                         )}
                       </Each>
                     </View>
-                  </View>
+                  </Scroll>
                 )}
-              {
-                /* The Settings choice, here so it can be judged against the
-                  picture; choosing one leaves the menu open. */
-              }
-              <View
-                style={[row, { gap: 6, paddingTop: 12, borderTopWidth: 1, borderColor: ink.rule }]}
-              >
-                <Text style={[type.mono, { flexGrow: 1, flexShrink: 0, paddingHorizontal: 14 }]}>
-                  SIZE
-                </Text>
-                <Each of={subtitleSizes}>
-                  {(size) => (
-                    <Tap
-                      id={"subtitle-size-" + size()}
-                      label={size() + " subtitles"}
-                      selected={subtitleSize() === size()}
-                      press={() => subtitleSize.set(size())}
-                      style={{
-                        paddingVertical: 7,
-                        paddingHorizontal: 12,
-                        borderRadius: radius.button,
-                        backgroundColor: subtitleSize() === size() ? ink.selected : ink.clear,
-                      }}
-                    >
-                      <Text
-                        style={[type.label, {
-                          color: subtitleSize() === size() ? ink.accent : ink.text,
-                        }]}
-                      >
-                        {size()}
-                      </Text>
-                    </Tap>
-                  )}
-                </Each>
-              </View>
+              {/* Keep the menu open so the viewer can compare the choices. */}
+              <SubtitleChoice
+                name="size"
+                choices={subtitleSizes}
+                value={subtitleSize()}
+                choose={subtitleSize.set}
+              />
+              <SubtitleChoice
+                name="style"
+                choices={subtitleStyles}
+                value={subtitleStyle() ?? (native ? "Outline" : "Box")}
+                choose={subtitleStyle.set}
+              />
             </View>
           </Overlay>
         )

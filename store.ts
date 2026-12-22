@@ -19,6 +19,7 @@ import {
   ProfileUncertain,
   type QueueEntry,
   type SectionState,
+  type SubtitleStyle,
 } from "./api/profile";
 import {
   episodeCode,
@@ -1937,6 +1938,8 @@ async function startServerAudio(
         order: page.order,
       }
       : undefined;
+    // A shuffle puts the whole list in the queue, not only what plays soon.
+    fillingQueue.set(!!songPage?.sort?.startsWith("shuffle:"));
     return {
       op: "replace",
       items: items.slice(first, first + 500).map(trackId),
@@ -2033,6 +2036,8 @@ export function promoteAudio(items: Playable[], index: number, intent: AudioInte
   }
   beginPlayback(items, index, true, { intent, queueRevision: revision });
 }
+/** The queue asks for all pages of its list now, without waiting for its end. */
+export const fillingQueue = signal(false);
 let continuingQueuePage: QueueEntry | undefined;
 /** Adds the next page of a music queue as it nears its end. */
 export function continueQueue(revision: string, current: string) {
@@ -2537,6 +2542,8 @@ export const normalize = signal(true);
 export const bass = signal(0);
 /** Subtitle text size in the player. */
 export const subtitleSize = signal<"Small" | "Medium" | "Large">("Medium");
+/** Until a style is chosen, keep libmpv's outline and the client caption box. */
+export const subtitleStyle = signal<SubtitleStyle | undefined>(undefined);
 /** The edition a title opens with when it has several, such as "Director's Cut"; "" for the first. */
 export const preferredEdition = signal("");
 /** The interface text size relative to the system's; 0 follows the system. */

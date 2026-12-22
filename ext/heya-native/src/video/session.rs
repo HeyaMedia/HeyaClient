@@ -40,6 +40,11 @@ enum Command {
     Speed(f64),
     SubtitlePosition(u8),
     SubtitleScale(f64),
+    SubtitleStyle {
+        border: &'static str,
+        color: &'static str,
+        size: f64,
+    },
     AudioTrack(Option<i64>),
     SubtitleTrack(Option<i64>),
     Rendition(Option<usize>),
@@ -322,6 +327,22 @@ pub fn subtitle_position(id: u64, position: f64) {
 pub fn subtitle_scale(id: u64, scale: f64) {
     if let Some(s) = session(id).filter(|_| scale.is_finite()) {
         s.send(Command::SubtitleScale(scale.clamp(0.5, 2.0)));
+    }
+}
+
+pub fn subtitle_style(id: u64, style: &str) {
+    let (border, color, size) = match style {
+        "None" => ("outline-and-shadow", "#000000", 0.0),
+        "Outline" => ("outline-and-shadow", "#000000", 1.65),
+        "Box" => ("opaque-box", "#99000000", 4.0),
+        _ => return,
+    };
+    if let Some(s) = session(id) {
+        s.send(Command::SubtitleStyle {
+            border,
+            color,
+            size,
+        });
     }
 }
 
@@ -643,6 +664,17 @@ impl Player {
                 }
             }
             Command::SubtitleScale(scale) => self.set_number(c"sub-scale", scale),
+            // Plain text options apply to both renderers. Leave ASS overrides alone
+            // so libass keeps the track's own borders, colors and positioning.
+            Command::SubtitleStyle {
+                border,
+                color,
+                size,
+            } => {
+                self.set_text(c"sub-border-style", border);
+                self.set_text(c"sub-border-color", color);
+                self.set_number(c"sub-border-size", size);
+            }
             Command::AudioTrack(track) => {
                 if let Some(remote) = &mut self.remote {
                     remote.audio_stream = track.map(|t| t as f64);

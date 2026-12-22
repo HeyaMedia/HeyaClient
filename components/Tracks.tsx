@@ -17,6 +17,8 @@ import {
   openAlbum,
   openTitle,
   playing,
+  react,
+  reactions,
   rememberFocus,
   restoreFocus,
   start,
@@ -37,6 +39,7 @@ import {
   PlaylistActions,
 } from "./Cards";
 import { ArtView, Circle, Tap } from "./Controls";
+import { columnWidth, showsColumn, type TrackColumn } from "./Columns";
 import { Icon } from "./Icon";
 import { TrackDetails } from "./TrackDetails";
 import { type TrackSelection, TrackSelectionBar, useTrackSelection } from "./TrackSelection";
@@ -73,6 +76,11 @@ export type TrackSortControls = {
   picked: () => TrackSort | undefined;
   choose: (key: TrackSortKey) => void;
 };
+
+/** A cell of an optional column. */
+function Cell(p: { id: TrackColumn; children: JSX.Element }) {
+  return <View style={{ width: columnWidth(p.id), flexShrink: 0 }}>{p.children}</View>;
+}
 
 /** Column labels above a list of track rows. */
 export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: TrackSortControls }) {
@@ -139,22 +147,40 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
         {p.columns && !compact()
           ? (
             <>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                {sorting() ? column("album", "ALBUM") : label("ALBUM")}
-              </View>
-              <View style={{ width: 44 }}>
-                {sorting() ? column("year", "YEAR") : label("YEAR")}
-              </View>
+              {showsColumn("album")
+                ? (
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {sorting() ? column("album", "ALBUM") : label("ALBUM")}
+                  </View>
+                )
+                : null}
+              {showsColumn("year")
+                ? <Cell id="year">{sorting() ? column("year", "YEAR") : label("YEAR")}</Cell>
+                : null}
+              {showsColumn("added")
+                ? (
+                  <Cell id="added">
+                    {sorting() ? column("added", "DATE ADDED") : label("DATE ADDED")}
+                  </Cell>
+                )
+                : null}
+              {showsColumn("plays") ? <Cell id="plays">{label("PLAYS")}</Cell> : null}
+              {showsColumn("played") ? <Cell id="played">{label("LAST PLAYED")}</Cell> : null}
             </>
           )
           : null}
       </View>
+      {p.columns && showsColumn("rating")
+        ? <Cell id="rating">{label("RATING", { textAlign: "center" })}</Cell>
+        : null}
       <View style={{ width: tv() ? 56 : 44 }}>
         {sorting() && compact()
           ? <>{column("album", "ALBUM", "center")}{column("year", "YEAR", "center")}</>
           : null}
       </View>
-      <View style={{ width: 44 }}>{sorting() ? column("added", "ADDED", "center") : null}</View>
+      <View style={{ width: 44 }}>
+        {sorting() && !showsColumn("added") ? column("added", "ADDED", "center") : null}
+      </View>
       <View style={{ width: 48 }}>
         {sorting()
           ? column("duration", "TIME", "right")
@@ -208,7 +234,31 @@ export function TrackRow(p: {
     }, { forFocus: true });
   };
   const loved = () => isLoved(trackId(p.item));
+  const cell = (id: TrackColumn, text: string | number) => (
+    <Cell id={id}>
+      <Text style={[type.meta, { numberOfLines: 1, fontVariant: ["tabular-nums"] }]}>{text}</Text>
+    </Cell>
+  );
+  const date = (value?: string | null) => (value ? longDate(value.slice(0, 10)) : "");
+  const record = () => latest(p.item.serverAudio);
+  const rate = (value: 1 | -1) => {
+    const rated = () => reactions()[trackId(p.item)] === value;
+    return (
+      <Circle
+        id={(value > 0 ? "rate-up-" : "rate-down-") + p.item.id}
+        label={(rated() ? "Remove thumbs " : "Thumbs ") + (value > 0 ? "up: " : "down: ") +
+          p.item.title}
+        icon={value > 0 ? "thumbUp" : "thumbDown"}
+        size={15}
+        selected={rated()}
+        color={rated() ? ink.accent : ink.muted}
+        press={() => react(trackId(p.item), value)}
+      />
+    );
+  };
   const listening = () => {
+    // The columns show the same when they are on.
+    if (p.columns && (showsColumn("plays") || showsColumn("played"))) return "";
     const record = latest(p.item.serverAudio);
     if (!record?.play_count) return "";
     const plays = count(record.play_count) + (record.play_count === 1 ? " play" : " plays");
@@ -344,23 +394,37 @@ export function TrackRow(p: {
         {p.columns && !compact()
           ? (
             <>
-              <Text
-                style={[type.meta, {
-                  flex: 1,
-                  minWidth: 0,
-                  color: ink.secondary,
-                  numberOfLines: 1,
-                }]}
-              >
-                {p.item.album?.title ?? ""}
-              </Text>
-              <Text style={[type.meta, { width: 44, fontVariant: ["tabular-nums"] }]}>
-                {p.item.album?.year ?? ""}
-              </Text>
+              {showsColumn("album")
+                ? (
+                  <Text
+                    style={[type.meta, {
+                      flex: 1,
+                      minWidth: 0,
+                      color: ink.secondary,
+                      numberOfLines: 1,
+                    }]}
+                  >
+                    {p.item.album?.title ?? ""}
+                  </Text>
+                )
+                : null}
+              {showsColumn("year") ? cell("year", p.item.album?.year ?? "") : null}
+              {showsColumn("added") ? cell("added", date(record()?.added_at)) : null}
+              {showsColumn("plays") ? cell("plays", record()?.play_count || "") : null}
+              {showsColumn("played") ? cell("played", date(record()?.last_played_at)) : null}
             </>
           )
           : null}
       </View>
+      {p.columns && !p.bare && showsColumn("rating")
+        ? (
+          <Cell id="rating">
+            {song()
+              ? <View style={[row, { justifyContent: "center" }]}>{rate(1)}{rate(-1)}</View>
+              : null}
+          </Cell>
+        )
+        : null}
       {song() && !p.bare
         ? (
           <Circle

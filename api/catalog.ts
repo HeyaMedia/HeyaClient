@@ -609,6 +609,24 @@ export async function songQueue(query: BrowseQuery) {
 }
 export const nextSongs = (last: samples.Playable) => moreSongs.get(last);
 
+/** The first hundred songs of a playlist, an artist or the library in random
+ * order. The seed lets the server continue the same order in the queue. */
+export async function shuffledSongs(query: BrowseQuery) {
+  const seed = Math.floor(Math.random() * 2 ** 31);
+  const { view: _view, sort: _sort, order: _order, ...scope } = query;
+  const asked = { ...scope, group: "songs", limit: 100, offset: 0 } as const;
+  const model = await browse(
+    query.list
+      ? { ...asked, view: "playlist", sort: "shuffle", seed }
+      : { ...asked, view: "shuffle", seed },
+  );
+  return songPage(model, {
+    ...asked,
+    view: query.list ? "playlist" : "library",
+    sort: "shuffle:" + seed,
+  });
+}
+
 export async function hydrate(ids: string[]) {
   const asked = answers;
   const page = browsePage(await request("POST", "/v1/browse/resolve", { body: { ids } }));

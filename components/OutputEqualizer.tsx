@@ -18,8 +18,11 @@ export function OutputDeviceEvents() {
   return <AudioEvents onOutput={(event) => audioOutput.set(event.device ?? null)} />;
 }
 
-export function OutputEqualizer(p: { id: string }) {
-  const picker = signal<string | null>(null);
+// The search for headphones is a dialog. It stands outside the equalizer, which
+// can close under it.
+const picker = signal<string | null>(null);
+/** The dialog that OutputEqualizer opens. A view that shows one renders this beside it. */
+export function HeadphonePicker() {
   effect(() => {
     const id = profileOutputId();
     const opened = untracked(picker);
@@ -29,6 +32,16 @@ export function OutputEqualizer(p: { id: string }) {
       });
     }
   });
+  const pickerOpen = computed(() => !!picker() && picker() === profileOutputId());
+  cleanup(() => picker.set(null));
+  return (
+    <>
+      {pickerOpen() ? <CorrectionPicker id={picker()!} close={() => picker.set(null)} /> : null}
+    </>
+  );
+}
+
+export function OutputEqualizer(p: { id: string; choosing?: () => void }) {
   const headline = computed(() => {
     const device = audioOutput();
     if (!device) return "No native output detected";
@@ -42,7 +55,6 @@ export function OutputEqualizer(p: { id: string }) {
     return correction ? `${correction.name} · ${correction.target}` : "Off";
   });
   const hasCorrection = computed(() => !!outputCorrection());
-  const pickerOpen = computed(() => !!picker() && picker() === profileOutputId());
   return (
     <View style={{ gap: 8 }}>
       <View style={[row, { flexWrap: "wrap", gap: 8, justifyContent: "space-between" }]}>
@@ -101,7 +113,10 @@ export function OutputEqualizer(p: { id: string }) {
               small
               id={p.id + "-choose"}
               label={hasCorrection() ? "Change model" : "Find headphones"}
-              press={() => picker.set(profileOutputId())}
+              press={() => {
+                picker.set(profileOutputId());
+                p.choosing?.();
+              }}
             />
           </View>
         )
@@ -110,14 +125,6 @@ export function OutputEqualizer(p: { id: string }) {
           <Text style={[type.meta, { color: ink.secondary }]}>
             The system does not identify hardware on this output.
           </Text>
-        )
-        : null}
-      {pickerOpen()
-        ? (
-          <CorrectionPicker
-            id={picker()!}
-            close={() => picker.set(null)}
-          />
         )
         : null}
     </View>

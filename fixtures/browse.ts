@@ -12,6 +12,7 @@
 // many titles match (`total`), where each first letter starts (`letters`,
 // in title order) and what the library offers (`options`). `view=facets`
 // lists one field's values. Test values only.
+import type { Schema } from "../api/client";
 import type { Library } from "../api/types";
 import type {
   BrowsePage,
@@ -89,6 +90,7 @@ interface Page {
   dashboard?: DashboardBrowse;
   search?: BrowsePage["search"];
   music?: BrowsePage["music"];
+  reading?: BrowsePage["reading"];
   people?: BrowsePage["people"];
   items: ServerItem[];
   shelves: Record<string, string[]>;
@@ -159,7 +161,7 @@ function homeRows(c: Catalog): Record<string, string[]> {
   };
 }
 
-/** GET /v1/browse?view=music (media.rs): totals and shelves of 16, or one page of a shelf. No plays, radio or shuffle. */
+/** GET /v1/browse?view=music (media.rs): totals and shelves of 16, or one page of a shelf. */
 function music(c: Catalog, page: Page, q: URLSearchParams) {
   const library_id = q.get("library_id");
   const of = (kind: string) =>
@@ -179,11 +181,17 @@ function music(c: Catalog, page: Page, q: URLSearchParams) {
   const shown = Object.keys(rows).filter((shelf) => rows[shelf].length);
   for (const shelf of shown) page.shelves[shelf] = rows[shelf].slice(0, 16);
   page.shelves.sidebar_artists = rows.artists.slice(0, 4);
+  const tracks = of("track");
+  const latest =
+    tracks.filter((t) => t.progress_at).sort((a, b) =>
+      b.progress_at!.localeCompare(a.progress_at!)
+    )[0];
   page.music = {
     artists: rows.artists.length,
     albums: rows.releases.length,
-    songs: of("track").length,
-    shuffle: false,
+    songs: tracks.length,
+    shuffle: tracks.length > 0,
+    radio_seed: latest?.id,
     genre_artists: 0,
     sections: shown.map((shelf) => {
       const [title, group, sort] = titles[shelf];
@@ -821,6 +829,8 @@ function results(c: Catalog, page: Page, view: string, q: URLSearchParams) {
       const item = c.items.find((i) => i.id === id);
       return words.every((w) => item && terms(item).includes(w));
     });
+    if (q.get("sort") === "shuffle") list.reverse();
+    page.total = list.length;
     page.duration_ms = list.reduce(
       (sum, id) => sum + (c.items.find((i) => i.id === id)?.duration_ms ?? 0),
       0,
@@ -924,6 +934,15 @@ function detail(c: Catalog, page: Page, q: URLSearchParams) {
   const item = c.items.find((i) => i.id === q.get("id"));
   if (!item) return false;
   page.shelves.detail = [item.id];
+  if (item.kind === "book" || item.kind === "audiobook") {
+    page.reading = {
+      item_id: item.id,
+      library_total: c.items.filter((i) => i.library_id === item.library_id).length,
+      primary: item.reader ? "read" : item.next ? "start" : null,
+      restart: false,
+      sections: [],
+    };
+  }
   if (!["artist", "album", "tv", "anime", "season", "episode"].includes(item.kind)) return true;
   const parent = item.kind === "episode" ? item.parent_id! : item.id;
   const offset = Number(q.get("offset") ?? 0);
@@ -1154,10 +1173,20 @@ function operationsPage(c: Catalog, section: string) {
   return { revision, entries: mapped, next: null };
 }
 
+// The cursor stays on the server. Only has_more_songs reaches the client.
+const songPages = new WeakMap<Catalog, Schema["SongPage"]>();
+
 // The account's queue, with the operations' effects and none of their guards.
 function queueOperation(
   c: Catalog,
-  op: { op: string; items?: string[]; item?: string; index?: number; before?: string | null },
+  op: {
+    op: string;
+    items?: string[];
+    item?: string;
+    index?: number;
+    before?: string | null;
+    song_page?: Schema["SongPage"] | null;
+  },
 ) {
   const profile = (c.profile ??= {});
   const revisions = (c.profileRevisions ??= {});
@@ -1173,7 +1202,27 @@ function queueOperation(
     case "replace":
       items = [...new Set(op.items ?? [])];
       index = Math.min(op.index ?? 0, Math.max(0, items.length - 1));
+      if (op.song_page) songPages.set(c, op.song_page);
+      else songPages.delete(c);
       break;
+    case "continue_queue": {
+      const cursor = songPages.get(c);
+      if (!cursor) return { status: 409, body: { code: "conflict" } };
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(cursor)) {
+        if (value != null) query.set(key, String(value));
+      }
+      if (cursor.sort?.startsWith("shuffle:")) {
+        query.set("sort", "shuffle");
+        query.set("seed", cursor.sort.slice(8));
+      }
+      const page = blank();
+      if (!results(c, page, cursor.view, query)) return { status: 400 };
+      items = [...items, ...fresh(page.shelves.results)];
+      if (page.next_offset == null) songPages.delete(c);
+      else songPages.set(c, { ...cursor, offset: page.next_offset });
+      break;
+    }
     case "select":
       if (items.includes(op.item!)) index = items.indexOf(op.item!);
       break;
@@ -1199,9 +1248,10 @@ function queueOperation(
     }
     case "clear_upcoming":
       items = items.slice(0, index + 1);
+      songPages.delete(c);
       break;
   }
-  profile.queue = { active: { ...active, items, index } };
+  profile.queue = { active: { ...active, items, index, has_more_songs: songPages.has(c) } };
   revisions.queue = (revisions.queue ?? 0) + 1;
   const state = operationsPage(c, "queue");
   return {
@@ -1245,7 +1295,7 @@ export function browseAnswer(
   if (path === "/v1/music/queue") {
     if (c.status) return no(c.status, "server_error");
     const mix = url.searchParams.get("mix") ?? "";
-    const key = mix === "radio" ? "radio:" + url.searchParams.get("seed_id") : mix;
+    const key = mix === "radio" ? "radio:" + (url.searchParams.get("seed_id") ?? "list") : mix;
     const queue = c.queues?.[key];
     return queue
       ? { body: queue.slice(0, Number(url.searchParams.get("limit") ?? 50)) }

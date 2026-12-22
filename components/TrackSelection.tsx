@@ -2,6 +2,7 @@ import {
   cleanup,
   computed,
   effect,
+  type JSX,
   platform,
   type PressEvent,
   signal,
@@ -127,7 +128,13 @@ export function useTrackSelection(
 }
 
 export function TrackSelectionBar(
-  p: { selection: TrackSelection; inset?: number; empty?: boolean },
+  p: {
+    selection: TrackSelection;
+    inset?: number;
+    empty?: boolean;
+    /** Controls of the list at the end of the row. */
+    extra?: JSX.Element;
+  },
 ) {
   const selection = p.selection;
   const total = computed(() => selection.selected().length);
@@ -223,6 +230,14 @@ export function TrackSelectionBar(
               )}
             {selection.pending()
               ? <Text role="status" style={type.meta}>Selecting all tracks…</Text>
+              : null}
+            {p.extra && !hasSelection()
+              ? (
+                <>
+                  <View style={{ flex: 1 }} />
+                  {p.extra}
+                </>
+              )
               : null}
           </View>
         )

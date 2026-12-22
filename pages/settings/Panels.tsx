@@ -5,6 +5,7 @@ import { appInfo, platform, signal, Text, View } from "nsh";
 import { Slider } from "nsh/base";
 import { Audio, BookFile, Video } from "heya-native";
 import { videos } from "../../library";
+import { isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
   ambient,
   audioLanguage,
@@ -24,6 +25,7 @@ import {
   setOutputToneBand,
   subtitles,
   subtitleSize,
+  subtitleStyle,
   textScale,
 } from "../../store";
 import {
@@ -59,7 +61,7 @@ import {
 } from "../../theme";
 import { ArtView, Button, Circle, Progress } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { OutputEqualizer } from "../../components/OutputEqualizer";
+import { HeadphonePicker, OutputEqualizer } from "../../components/OutputEqualizer";
 import { fixtures, server } from "../../api/client";
 import {
   fallbackLanguages,
@@ -361,6 +363,7 @@ function Equalizer() {
         )}
     >
       <OutputEqualizer id="settings-eq" />
+      <HeadphonePicker />
       <View style={{ gap: 2, opacity: outputTone().on ? 1 : 0.5, paddingTop: 4 }}>
         <Each of={bands}>
           {(band, i) => (
@@ -401,6 +404,8 @@ const codeOf = (list: Language[], label: string) =>
 
 export function PlaybackSettings() {
   const engine = Audio.unavailableReason();
+  const nativeVideo = platform.os !== "web" && Video.available() &&
+    (!fixtures() || Video.samplePath());
   if (!fixtures()) {
     void languageChoices()
       .then((list) => languageList.set(list))
@@ -430,6 +435,16 @@ export function PlaybackSettings() {
           options={["Small", "Medium", "Large"]}
           value={subtitleSize()}
           choose={(v) => subtitleSize.set(v as "Small" | "Medium" | "Large")}
+        />
+        <Choice
+          id="subtitle-style"
+          name="Subtitle style"
+          description="Choose plain text, a dark outline or a translucent box. Image subtitles (PGS and VobSub) and styled ASS subtitles keep their appearance."
+          options={[...subtitleStyles]}
+          value={subtitleStyle() ?? (nativeVideo ? "Outline" : "Box")}
+          choose={(v) => {
+            if (isSubtitleStyle(v)) subtitleStyle.set(v);
+          }}
         />
         <Setting
           name="Play the next episode"

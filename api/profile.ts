@@ -4,6 +4,10 @@ import type { Schema } from "./client";
 import { hydrate, type PageModel } from "./catalog";
 import type { Album, Artist } from "../model";
 
+export const subtitleStyles = ["None", "Outline", "Box"] as const;
+export type SubtitleStyle = typeof subtitleStyles[number];
+export const isSubtitleStyle = (v: unknown): v is SubtitleStyle => oneOf(v, ...subtitleStyles);
+
 export interface ProfilePreferences {
   compactGrid: boolean;
   accent: "violet" | "blue" | "teal" | "green" | "amber" | "rose" | "red";
@@ -17,6 +21,7 @@ export interface ProfilePreferences {
   audioLanguage: string;
   subtitles: string;
   subtitleSize: "Small" | "Medium" | "Large";
+  subtitleStyle: SubtitleStyle;
   autoplay: boolean;
   radioStreams: boolean;
   preferredEdition: string;
@@ -101,6 +106,7 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   audioLanguage: isString,
   subtitles: isString,
   subtitleSize: (v) => oneOf(v, "Small", "Medium", "Large"),
+  subtitleStyle: isSubtitleStyle,
   autoplay: isBoolean,
   radioStreams: isBoolean,
   preferredEdition: isString,

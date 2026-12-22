@@ -2365,10 +2365,6 @@ export interface components {
             offset?: number | null;
         };
         Choice: {
-            /** @description The DJ to turn on, or null to turn it off. */
-            dj?: components["schemas"]["GuestDj"] | null;
-        };
-        Choice2: {
             /**
              * Format: uuid
              * @description Use the provider candidate token when present, otherwise the catalog ID.
@@ -2804,6 +2800,10 @@ export interface components {
             padding_samples?: number | null;
         };
         GuestDj: "echo" | "flow" | "voyage" | "encore" | "spotlight" | "timewarp";
+        GuestDjChoice: {
+            /** @description The DJ to turn on, or null to turn it off. */
+            dj?: components["schemas"]["GuestDj"] | null;
+        };
         Health: {
             status: string;
         };
@@ -4224,6 +4224,8 @@ export interface components {
             mix: components["schemas"]["Mix"];
             /** Format: uuid */
             seed_id?: string | null;
+            /** @description Up to eight songs, albums or artists that share one radio, separated by commas. */
+            seed_ids?: string | null;
         };
         QueueStatus: {
             /** Format: int64 */
@@ -6462,7 +6464,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice"];
+                "application/json": components["schemas"]["GuestDjChoice"];
             };
         };
         responses: {
@@ -6471,7 +6473,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Choice"];
+                    "application/json": components["schemas"]["GuestDjChoice"];
                 };
             };
             /** @description Invalid request parameters or body */
@@ -10939,7 +10941,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice2"];
+                "application/json": components["schemas"]["Choice"];
             };
         };
         responses: {
@@ -11552,6 +11554,8 @@ export interface operations {
                 limit?: number;
                 mix: components["schemas"]["Mix"];
                 seed_id?: string;
+                /** @description Up to eight songs, albums or artists that share one radio, separated by commas. */
+                seed_ids?: string;
             };
             header?: never;
             path?: never;

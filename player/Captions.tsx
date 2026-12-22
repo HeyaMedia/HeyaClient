@@ -1,6 +1,50 @@
-import { type Accessor, computed, effect, linkedSignal, Text, View } from "nsh";
-import { subtitleSize } from "../store";
+import { type Accessor, computed, effect, linkedSignal, Text, type TextStyle, View } from "nsh";
+import { subtitleSize, subtitleStyle } from "../store";
 import { ink, type } from "../theme";
+
+// NSH draws only one text shadow. Offset copies give each glyph an even outline.
+const outline = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+export function SubtitleText(p: { text: string; height?: number; testID?: string }) {
+  const size = () =>
+    Math.round(
+      { Small: 17, Medium: 22, Large: 30 }[subtitleSize()] *
+        Math.max(0.65, (p.height || 720) / 720),
+    );
+  const style = () => subtitleStyle() ?? "Box";
+  const stroke = () => Math.max(1, size() / 20);
+  const font = (): TextStyle => ({
+    fontSize: size(),
+    lineHeight: Math.round(size() * 1.24),
+    textAlign: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  });
+  return (
+    <View
+      style={{ maxWidth: "100%", backgroundColor: style() === "Box" ? ink.darkGlass : ink.clear }}
+    >
+      <Each of={style() === "Outline" ? outline : []}>
+        {(offset) => (
+          <Text
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[type.section, font(), {
+              position: "absolute",
+              width: "100%",
+              left: offset()[0] * stroke(),
+              top: offset()[1] * stroke(),
+              color: ink.stage,
+            }]}
+          >
+            {p.text}
+          </Text>
+        )}
+      </Each>
+      <Text testID={p.testID} style={[type.section, font(), { color: ink.onArt }]}>{p.text}</Text>
+    </View>
+  );
+}
 
 interface Cue {
   start_ms: number;
@@ -56,10 +100,6 @@ export function Captions(p: {
     const time = p.fileTime();
     return data && data.url === p.url() && time != null ? captionText(data.cues, time * 1000) : "";
   });
-  const size = () => {
-    const scale = Math.max(0.65, (p.height() || 720) / 720);
-    return Math.round({ Small: 17, Medium: 22, Large: 30 }[subtitleSize()] * scale);
-  };
   return (
     <>
       {text()
@@ -77,19 +117,7 @@ export function Captions(p: {
               pointerEvents: "none",
             }}
           >
-            <Text
-              style={[type.section, {
-                fontSize: size(),
-                lineHeight: Math.round(size() * 1.24),
-                color: ink.onArt,
-                backgroundColor: ink.darkGlass,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                textAlign: "center",
-              }]}
-            >
-              {text()}
-            </Text>
+            <SubtitleText text={text()} height={p.height()} />
           </View>
         )
         : null}

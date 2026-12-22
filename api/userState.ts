@@ -23,6 +23,7 @@ import {
   audioBookmarks,
   bookmarks,
   continueQueue,
+  fillingQueue,
   lovedAlbumsSection,
   lovedArtistsSection,
   lovedSection,
@@ -376,7 +377,8 @@ export function keepProfile() {
     }
     if (selectingAudio() || !saved || saved.items[saved.index] !== trackId(current)) return;
     if (current.serverAudio.kind === "track") shuffled.set(!!saved.shuffled);
-    if (repeat() === "one" || !saved.has_more_songs || saved.items.length - saved.index > 6) return;
+    if (!saved.has_more_songs || (repeat() === "one" && !fillingQueue())) return;
+    if (!fillingQueue() && saved.items.length - saved.index > 6) return;
     const revision = queueSection.revision();
     const version = sessionVersion();
     // Let queue selection finish before requesting the next server page.
@@ -387,7 +389,7 @@ export function keepProfile() {
         items === untracked(queue) &&
         saved === untracked(serverQueue) && index === untracked(queueIndex) &&
         !queueSection.busy() &&
-        !untracked(selectingAudio) && untracked(repeat) !== "one"
+        !untracked(selectingAudio) && (untracked(repeat) !== "one" || untracked(fillingQueue))
       ) {
         requestedPage = key;
         continueQueue(revision, trackId(current));

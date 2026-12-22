@@ -19,11 +19,11 @@ import { describe, fixtures, request, type Schema, sessionVersion } from "../api
 import {
   albums,
   artists,
-  browse,
   type BrowseQuery,
   home,
   hydrate,
   type PageModel,
+  shuffledSongs,
   songPage,
   songQueue,
   songs as libraryTracks,
@@ -39,6 +39,7 @@ import {
   loadAutoLists,
   sampleAuto,
 } from "../api/smart";
+import { ColumnsButton } from "../components/Columns";
 import { collectTracks } from "../components/MusicTracks";
 import { Rows, useBrowseList, useBrowseRecords } from "../api/browseList";
 import type { Album, Art, Artist } from "../model";
@@ -154,16 +155,15 @@ export const tracksIn = (
 ) => (fixtures() ? album.tracks.length : (album.server?.children ?? album.tracks.length));
 
 const tracksOf = (model: { tracksOn: (key: string) => Playable[] }) => model.tracksOn("results");
-/** Up to a hundred songs in random order, from one artist or the whole library. */
+/** The songs of one artist or the whole library in random order. */
 export const serverShuffle = (artist?: string, library_id?: string) =>
-  browse({ view: "shuffle", group: "songs", id: artist, library_id, limit: 100 }).then(tracksOf);
+  shuffledSongs({ view: "library", id: artist, library_id });
 /** An artist's or album's songs in release and track order. */
 export const artistSongs = (artist: string) =>
   songQueue({ view: "library", group: "songs", sort: "sequence", id: artist, limit: 100 });
-async function mixQueue(mix: Schema["Mix"], seed?: string) {
-  const ids = await request("GET", "/v1/music/queue", {
-    query: { mix, ...(seed ? { seed_id: seed } : {}), limit: 50 },
-  });
+async function mixQueue(mix: Schema["Mix"], seed?: string | string[]) {
+  const seeds = Array.isArray(seed) ? { seed_ids: seed.join(",") } : seed ? { seed_id: seed } : {};
+  const ids = await request("GET", "/v1/music/queue", { query: { mix, ...seeds, limit: 50 } });
   return ids.length ? tracksOf(await hydrate(ids)) : [];
 }
 
@@ -176,6 +176,17 @@ export function seedRadio(id: string, source?: QueueSource) {
       open: () => openSection("Music", "Stations"),
     },
   );
+}
+
+/** Radio that follows a whole playlist. Songs drawn from all over it take
+ * turns as the seed, and each start draws new ones. */
+function playlistRadio(songs: readonly string[], source: QueueSource) {
+  const left = songs.slice();
+  const seeds = Array.from(
+    { length: Math.min(6, left.length) },
+    () => left.splice(Math.floor(Math.random() * left.length), 1)[0],
+  );
+  void playFrom("radio", () => mixQueue("radio", seeds), source);
 }
 
 // A play action that needs the server: one at a time, with its state and
@@ -1998,9 +2009,7 @@ function ServerTracks(p: {
                               : void playFrom(
                                 "shuffle",
                                 () =>
-                                  browse({ ...p.query, sort: "shuffle", limit: 100 }).then(
-                                    tracksOf,
-                                  ),
+                                  shuffledSongs(p.query),
                                 source(),
                               )}
                         />
@@ -2008,9 +2017,9 @@ function ServerTracks(p: {
                           id="playlist-radio"
                           icon="radio"
                           label="Radio"
-                          disabled={!!busy() || !chosen().length}
+                          disabled={!!busy() || !songIds().length}
                           press={() =>
-                            seedRadio(chosen()[0], {
+                            playlistRadio(songIds(), {
                               name: p.title + " radio",
                               open: source().open,
                             })}
@@ -2018,13 +2027,16 @@ function ServerTracks(p: {
                       </>
                     )
                     : null}
-                  {mine()
-                    ? <PlaylistMenu list={() => own()!} />
-                    : null}
+                  {mine() ? <PlaylistMenu list={() => own()!} /> : null}
                 </>
               }
             />
-            <TrackSelectionBar selection={selection} inset={inset()} empty={!items().length} />
+            <TrackSelectionBar
+              selection={selection}
+              inset={inset()}
+              empty={!items().length}
+              extra={<ColumnsButton />}
+            />
             <PlaylistHeader own={mine()} sort={sort} />
           </View>
         }
@@ -2132,10 +2144,11 @@ function ServerTracks(p: {
                     label="Shuffle"
                     disabled={!!busy()}
                     press={() =>
-                      void playFrom("shuffle", () =>
-                        browse({ ...p.query, view: "shuffle", sort: undefined, limit: 100 }).then(
-                          tracksOf,
-                        ), queueSourceForPage(p.title))}
+                      void playFrom(
+                        "shuffle",
+                        () => shuffledSongs(p.query),
+                        queueSourceForPage(p.title),
+                      )}
                   />
                 </>
               )
@@ -2144,7 +2157,14 @@ function ServerTracks(p: {
         </View>
       </View>
       {ready()
-        ? <TrackSelectionBar selection={selection} inset={inset()} empty={!items().length} />
+        ? (
+          <TrackSelectionBar
+            selection={selection}
+            inset={inset()}
+            empty={!items().length}
+            extra={<ColumnsButton />}
+          />
+        )
         : null}
       {sort || ready() ? <PlaylistHeader own={false} sort={sort} /> : null}
       {ready()
@@ -2548,6 +2568,7 @@ function SampleMusic(p: { active: string; genre?: string }) {
                     selection={selection}
                     inset={inset()}
                     empty={!songs().length}
+                    extra={<ColumnsButton />}
                   />
                   <PlaylistHeader own={mine()} sort={sort} />
                 </View>

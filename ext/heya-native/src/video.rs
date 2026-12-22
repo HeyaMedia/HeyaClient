@@ -95,6 +95,7 @@ mod session {
     pub fn speed(_: u64, _: f64) {}
     pub fn subtitle_position(_: u64, _: f64) {}
     pub fn subtitle_scale(_: u64, _: f64) {}
+    pub fn subtitle_style(_: u64, _: &str) {}
     pub fn audio_track(_: u64, _: Option<i64>) {}
     pub fn subtitle_track(_: u64, _: Option<i64>) {}
     pub fn rendition(_: u64, _: Option<usize>) {}
@@ -410,6 +411,11 @@ impl Video {
     /// Scales subtitles, 1 being libmpv's size (0.5 to 2).
     pub fn set_subtitle_scale(session: f64, scale: f64) {
         session::subtitle_scale(session as u64, scale);
+    }
+
+    /// Sets the plain text subtitle style to None, Outline or Box.
+    pub fn set_subtitle_style(session: f64, style: String) {
+        session::subtitle_style(session as u64, &style);
     }
 
     /// Plays audio track `track` (a `VideoTrack` ID), or none for null.

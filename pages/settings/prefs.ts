@@ -24,6 +24,7 @@ import {
   radioStreams,
   subtitles,
   subtitleSize,
+  subtitleStyle,
   textScale,
 } from "../../store";
 import {
@@ -36,6 +37,7 @@ import {
   typeface,
 } from "../../components/reader/settings";
 import { mode, restore, sessionVersion, signedIn } from "../../api/client";
+import { isSubtitleStyle } from "../../api/profile";
 import { keepProfile, syncSection } from "../../api/userState";
 import {
   accent,
@@ -92,6 +94,7 @@ const kept: Record<string, Signal<any>> = {
   audioLanguage,
   subtitles,
   subtitleSize,
+  subtitleStyle,
   autoplay,
   radioStreams,
   preferredEdition,
@@ -113,6 +116,7 @@ const defaults: Record<string, unknown> = Object.fromEntries(
 
 /** A saved value of the same kind as the default, or undefined. */
 function valid(name: string, value: unknown) {
+  if (name === "subtitleStyle") return isSubtitleStyle(value) ? value : undefined;
   const base = defaults[name];
   if (Object.hasOwn(appearanceChoices, name)) {
     const options: readonly string[] = appearanceChoices[name as keyof typeof appearanceChoices];
@@ -169,7 +173,10 @@ export function SettingsKeeper() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let scaled = false;
   void restore();
-  const settings = () => Object.fromEntries(Object.entries(kept).map(([k, s]) => [k, s()]));
+  const settings = () =>
+    Object.fromEntries(
+      Object.entries(kept).map(([k, s]) => [k, s()]).filter(([, v]) => v !== undefined),
+    );
   effect(() => {
     const source = mode();
     sessionVersion();
