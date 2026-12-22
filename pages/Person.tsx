@@ -1,8 +1,9 @@
-import { Text, untracked, View } from "nsh";
+import { computed, signal, Text, untracked, View } from "nsh";
 import { creditsOf, person } from "../api/catalog";
 import { age, castIndex, cover, creditPerson, longDate } from "../library";
 import { fixtures } from "../api/client";
 import { useBrowseRecords } from "../api/browseList";
+import { usePersonDetails } from "../api/person";
 import { PageEnd } from "../components/BrowseControls";
 import type { ScreenTitle } from "../model";
 import { current, openSection, openTitle, selectFilter } from "../store";
@@ -20,10 +21,11 @@ import {
   type,
   width,
 } from "../theme";
-import { ArtView, Empty } from "../components/Controls";
+import { ArtView, Empty, Tap } from "../components/Controls";
+import { KnownFor } from "../components/KnownFor";
 import { Card } from "../components/Cards";
 import { Cinema } from "../components/Hero";
-import { type Cell, initials, Ledger, Section } from "../components/Details";
+import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
 import { FilterBar, onPageEnd, Page } from "../components/Layout";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 
@@ -38,21 +40,68 @@ export function PersonPage(p: { id: string }) {
     page,
   );
   onPageEnd(page, remote.loadMore);
+  const details = usePersonDetails(p.id);
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       {remote.model()
-        ? <Credits id={p.id} titles={remote.model()!.screens} />
+        ? <Credits id={p.id} titles={remote.model()!.screens} details={details} />
         : <BrowseLoadState state={remote} kind="hero" />}
       <PageEnd state={remote} />
     </View>
   );
 }
-function Credits(p: { id: string; titles?: ScreenTitle[] }) {
+/** Text that starts at `lines` lines, with a button for the rest. */
+function LongText(p: { text: string; lines: number }) {
+  const open = signal(false);
+  const long = () => p.text.length > p.lines * 85;
+  return (
+    <View style={{ gap: 6, alignItems: "flex-start" }}>
+      <Text
+        style={[type.body, {
+          fontSize: 16,
+          lineHeight: 25,
+          color: ink.text,
+          opacity: 0.88,
+          numberOfLines: long() && !open() ? p.lines : undefined,
+        }]}
+      >
+        {p.text}
+      </Text>
+      {long()
+        ? (
+          <Tap
+            id="person-bio-more"
+            label={open() ? "Show less" : "Read more"}
+            press={() => open.update((v) => !v)}
+          >
+            <Text style={[type.label, { color: ink.accent }]}>
+              {open() ? "Show less" : "Read more"}
+            </Text>
+          </Tap>
+        )
+        : null}
+    </View>
+  );
+}
+
+function Credits(p: {
+  id: string;
+  titles?: ScreenTitle[];
+  details?: ReturnType<typeof usePersonDetails>;
+}) {
   const page = untracked(current);
   const credits = p.titles
     ? castIndex(p.titles).get(p.id) ?? []
     : creditsOf(p.id).slice().sort((a, b) => b.title.year - a.title.year);
-  const who = p.titles ? creditPerson(p.id, credits) : person(p.id);
+  const base = p.titles ? creditPerson(p.id, credits) : person(p.id);
+  const more = () => p.details?.answer();
+  const photo = computed(() => base.photo ?? more()?.photo ?? undefined);
+  const bio = computed(() => more()?.biography || base.bio || "");
+  const department = computed(() => more()?.department || base.department);
+  const birthplace = computed(() => more()?.birthplace || base.birthplace);
+  const names = computed(() => (more()?.also_known_as ?? base.aka ?? []).join("  ·  "));
+  const known = computed(() => more()?.known_for ?? []);
+  const links = computed(() => more()?.links ?? []);
   const roleOf = (
     c: (typeof credits)[number],
   ) => (c.credit.character ? "Acting" : c.credit.job ?? "Acting");
@@ -60,30 +109,38 @@ function Credits(p: { id: string; titles?: ScreenTitle[] }) {
   // Filter by role when someone both acts and works behind the camera.
   const groups = ["All", ...roles];
   const role = () => groups.includes(page.filter) ? page.filter : "All";
-  const cells: Cell[] = [
-    { label: "Known for", value: who.department ?? roles[0] ?? "Acting" },
-    {
-      label: "In library",
-      value: String(credits.length),
-      note: credits.length === 1 ? "title" : "titles",
-    },
-  ];
-  const years = credits.map((c) => c.title.year).filter((y) => !!y);
-  if (years.length) {
-    const first = Math.min(...years);
-    const last = Math.max(...years);
-    cells.push({
-      label: "Active",
-      value: first === last ? String(first) : first + "–" + last,
-      note: "in library",
-    });
-  }
-  if (who.born) {
-    cells.push(
-      { label: "Born", value: longDate(who.born), note: who.birthplace },
-      { label: "Age", value: String(age(who.born)), note: who.died ? "at death" : undefined },
-    );
-  }
+  const cells = () => {
+    const cells: Cell[] = [
+      { label: "Profession", value: department() ?? roles[0] ?? "Acting" },
+      {
+        label: "In library",
+        value: String(credits.length),
+        note: credits.length === 1 ? "title" : "titles",
+      },
+    ];
+    const years = credits.map((c) => c.title.year).filter((y) => !!y);
+    if (years.length) {
+      const first = Math.min(...years);
+      const last = Math.max(...years);
+      cells.push({
+        label: "Active",
+        value: first === last ? String(first) : first + "–" + last,
+        note: "in library",
+      });
+    }
+    const born = more()?.born ?? base.born;
+    const died = more()?.died ?? base.died;
+    if (born) cells.push({ label: "Born", value: longDate(born), note: birthplace() });
+    if (died) cells.push({ label: "Died", value: longDate(died) });
+    if (born) {
+      cells.push({
+        label: "Age",
+        value: String(age(born, died)),
+        note: died ? "at death" : undefined,
+      });
+    }
+    return cells;
+  };
   const size = () => {
     const n = columns(width() - inset() * 2, compact() ? 136 : 164);
     return tileWidth(width() - inset() * 2, n);
@@ -96,7 +153,7 @@ function Credits(p: { id: string; titles?: ScreenTitle[] }) {
           paddingTop: compact() ? 40 : 120,
           paddingBottom: 28,
           flexDirection: compact() ? "column" : "row",
-          alignItems: compact() ? "flex-start" : "flex-end",
+          alignItems: "flex-start",
           gap: compact() ? 20 : 36,
         }}
       >
@@ -111,43 +168,45 @@ function Credits(p: { id: string; titles?: ScreenTitle[] }) {
             },
           ]}
         >
-          {who.photo
-            ? <ArtView src={who.photo} position="50% 22%" />
+          {photo()
+            ? <ArtView src={photo()} position="50% 22%" />
             : (
               <View style={[fill, center, { backgroundColor: ink.raised }]}>
-                <Text style={[type.display, { color: ink.muted }]}>{initials(who.name)}</Text>
+                <Text style={[type.display, { color: ink.muted }]}>{initials(base.name)}</Text>
               </View>
             )}
         </View>
         <View style={{ flex: 1, gap: 14, maxWidth: 720 }}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            {["Person", who.department, who.birthplace].filter(Boolean).join("  ·  ").toUpperCase()}
+            {["Person", department(), birthplace()].filter(Boolean).join("  ·  ").toUpperCase()}
           </Text>
           <Text role="header" style={compact() ? type.page : type.display}>
-            {who.name}
+            {base.name}
           </Text>
-          {who.bio
+          {bio() ? <LongText text={bio()} lines={5} /> : (
+            <Text style={type.body}>
+              {p.details?.waiting()
+                ? "Looking up a biography…"
+                : "There is no biography for " + base.name + "."}
+            </Text>
+          )}
+          {names()
+            ? <Text style={[type.meta, { numberOfLines: 2 }]}>{"Also known as  " + names()}</Text>
+            : null}
+          {links().length
             ? (
-              <Text
-                style={[type.body, {
-                  fontSize: 16,
-                  lineHeight: 25,
-                  color: ink.text,
-                  opacity: 0.88,
-                }]}
-              >
-                {who.bio}
-              </Text>
+              <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                <Each of={links()} key={(l) => l.kind}>
+                  {(l) => <LinkChip name={l().label} url={l().url} />}
+                </Each>
+              </View>
             )
-            : (
-              <Text style={type.body}>
-                No biography available for {who.name} yet. Credits come from your library.
-              </Text>
-            )}
+            : null}
         </View>
       </View>
-      <Ledger cells={cells} />
-      <View style={{ paddingTop: 30 }}>
+      <Ledger cells={cells()} />
+      <View style={{ paddingTop: 30, gap: 30 }}>
+        {known().length ? <KnownFor items={known()} /> : null}
         <Section title="In your library" count={credits.length}>
           {groups.length > 2
             ? (
@@ -164,7 +223,7 @@ function Credits(p: { id: string; titles?: ScreenTitle[] }) {
             ? (
               <Empty
                 title="No titles in your library"
-                text={who.name + " is not credited on any titles here yet."}
+                text={base.name + " is not credited on any titles here yet."}
                 action="Search library"
                 press={() => openSection("Search")}
               />

@@ -1,0 +1,85 @@
+// The titles a person is best known for, with those outside the library.
+import { signal, Text, untracked, View } from "nsh";
+import { hydrate } from "../api/catalog";
+import { describe } from "../api/client";
+import type { KnownForTitle } from "../api/person";
+import { openTitle } from "../store";
+import { compact, ink, radius, type } from "../theme";
+import { ArtView, Tap } from "./Controls";
+import { Rail } from "./Layout";
+import { notify } from "./Toast";
+
+const opening = signal("");
+async function open(id: string) {
+  if (untracked(opening)) return;
+  opening.set(id);
+  try {
+    const title = (await hydrate([id])).titlesOn("results")[0];
+    if (title) openTitle(title);
+  } catch (e) {
+    notify(describe(e));
+  } finally {
+    opening.set("");
+  }
+}
+
+function Known(p: { item: KnownForTitle; width: number }) {
+  const owned = !!p.item.item_id;
+  const part = p.item.character || p.item.job || "";
+  const label = [p.item.title, p.item.year, part, owned ? "" : "not in your library"]
+    .filter(Boolean).join(", ");
+  const body = (
+    <View style={{ width: p.width, gap: 8 }}>
+      <View
+        style={{
+          height: Math.round(p.width * 1.5),
+          borderRadius: radius.art,
+          overflow: "hidden",
+          opacity: owned ? 1 : 0.55,
+        }}
+      >
+        <ArtView
+          src={p.item.image ?? undefined}
+          radius={radius.art}
+          fallback={p.item.title}
+        />
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text style={[type.label, { numberOfLines: 1, color: owned ? ink.text : ink.secondary }]}>
+          {p.item.title}
+        </Text>
+        <Text style={[type.meta, { numberOfLines: 1 }]}>
+          {[p.item.year, part].filter(Boolean).join("  ·  ")}
+        </Text>
+      </View>
+    </View>
+  );
+  return owned
+    ? (
+      <Tap
+        id={"known-" + p.item.tmdb_id}
+        label={label}
+        press={() => void open(p.item.item_id!)}
+        style={{ borderRadius: radius.art }}
+      >
+        {body}
+      </Tap>
+    )
+    : <View testID={"known-" + p.item.tmdb_id} accessible accessibilityLabel={label}>{body}</View>;
+}
+
+export function KnownFor(p: { items: KnownForTitle[] }) {
+  const width = () => compact() ? 112 : 140;
+  const here = () => p.items.filter((i) => i.item_id).length;
+  return (
+    <Rail
+      title="Known for"
+      id="known-for"
+      note={here() + " of " + p.items.length + " in your library"}
+      items={p.items}
+      itemWidth={width()}
+      keyOf={(i) => i.kind + i.tmdb_id}
+      cell={(i) => <Known item={i} width={width()} />}
+    />
+  );
+}

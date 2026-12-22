@@ -90,7 +90,8 @@ export function longDate(iso: string) {
   if (!m) return String(y);
   return d ? `${months[m - 1]} ${d}, ${y}` : `${months[m - 1]} ${y}`;
 }
-export function age(born: string, at = new Date()) {
+export function age(born: string, died?: string | null) {
+  const at = died ? new Date(died + "T12:00:00") : new Date();
   const [y, m, d] = born.split("-").map(Number);
   const before = at.getMonth() + 1 < m || (at.getMonth() + 1 === m && at.getDate() < d);
   return at.getFullYear() - y - (before ? 1 : 0);

@@ -91,7 +91,7 @@ export function artPalette(path: Art | null | undefined): Promise<string[]> {
 }
 
 /** Artwork that the server resizes on request. */
-const served = /^\/v1\/(?:items|collections|playlists)\//;
+const served = /^\/v1\/(?:items|collections|playlists|people)\//;
 
 /** Use the nearest server preview width, with smaller widths winning ties. */
 export function sized(path: string, width: number): string;

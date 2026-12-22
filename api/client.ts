@@ -471,9 +471,11 @@ export function readArtwork(path: string, signal?: AbortSignal) {
   const playlist = /^\/v1\/playlists\/[A-Za-z0-9_-]{1,128}\/cover\?w=[0-9]+&v=[a-f0-9]{12}$/;
   const missing =
     /^\/v1\/collections\/[A-Za-z0-9:%._-]{1,128}\/missing\/[0-9]+\/poster\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
+  const known =
+    /^\/v1\/people\/[a-f0-9-]{36}\/known-for\/(?:movie|series)\/[0-9]+\/poster\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
   if (
     path.trim() !== path || (!file.test(path) && !item.test(path) && !missing.test(path) &&
-      !playlist.test(path))
+      !playlist.test(path) && !known.test(path))
   ) {
     throw new Error("Invalid artwork path");
   }
