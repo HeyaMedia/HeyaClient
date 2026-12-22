@@ -205,6 +205,7 @@ const actions: Record<string, string> = {
   "job.retried": "Job retried",
   "job.cancel_requested": "Job cancellation requested",
   "schedule.configured": "Schedule changed",
+  "logging.configured": "Log level changed",
   "metadata.retried": "Metadata lookup retried",
   "metadata.selected": "Metadata match chosen",
   "metadata.rejected": "Metadata match rejected",

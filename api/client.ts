@@ -211,7 +211,7 @@ async function send(
   body: unknown,
   secret: string,
   timeout = 15000,
-  plain = false,
+  plain: boolean | "bytes" = false,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const raw = body instanceof Blob;
@@ -229,6 +229,13 @@ async function send(
   } catch (e) {
     const late = (e as { name?: string } | undefined)?.name === "TimeoutError";
     throw new ApiError(late ? "timeout" : "offline", 0, late ? "timeout" : "offline");
+  }
+  if (res.ok && plain === "bytes") {
+    try {
+      return new Uint8Array(await res.arrayBuffer());
+    } catch {
+      throw new ApiError("offline", 0, "offline");
+    }
   }
   const text = await res.text().catch(() => "");
   if (res.ok) {
@@ -333,6 +340,14 @@ export async function requestText(path: string): Promise<string> {
   const secret = untracked(token);
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   return await send(base, "GET", path, undefined, secret, undefined, true) as string;
+}
+
+/** Reads a file the server writes as bytes, such as the support file. */
+export async function requestBytes(path: string): Promise<Uint8Array> {
+  const base = untracked(server);
+  const secret = untracked(token);
+  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  return await send(base, "GET", path, undefined, secret, 60000, "bytes") as Uint8Array;
 }
 
 /** Sends a file as it is, such as a picture for a poster. */

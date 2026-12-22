@@ -1,8 +1,7 @@
 import { Clipboard, Picker, untracked } from "nsh";
-import { exists, writeFile } from "fs/promises";
-import { homedir } from "os";
 import { describe, request, requestText, upload } from "../../api/client";
 import { opId } from "../../api/profile";
+import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
 import { newPlaylistName, openPlaylist, type Playlist, playlistSection } from "../../store";
 
@@ -20,10 +19,7 @@ export async function exportPlaylist(list: Playlist) {
   const base = list.name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+/, "").slice(0, 80)
     .trim() || "Playlist";
   try {
-    const folder = homedir() + "/Downloads/";
-    let name = base + ".m3u8";
-    for (let n = 2; await exists(folder + name); n++) name = base + " " + n + ".m3u8";
-    await writeFile(folder + name, text);
+    const name = await saveDownload(base, ".m3u8", text);
     notify("Saved " + name + " in Downloads", { tone: "good" });
   } catch {
     const copied = await Clipboard.writeText(text).catch(() => "failed");

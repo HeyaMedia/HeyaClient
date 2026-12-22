@@ -43,6 +43,11 @@ export const sendLoves = (service: Service, loves: boolean) =>
   service === "lastfm"
     ? request("PATCH", "/v1/account/scrobbling/lastfm", { body: { loves } })
     : request("PATCH", "/v1/account/scrobbling/listenbrainz", { body: { loves } });
+/** Queues every song that the account loves now. */
+export const sendAllLoves = (service: Service) =>
+  service === "lastfm"
+    ? request("POST", "/v1/account/scrobbling/lastfm/loves")
+    : request("POST", "/v1/account/scrobbling/listenbrainz/loves");
 /** Starts a Last.fm connection: a page to open, and the token to send back afterwards. */
 export const authorizeLastFm = () => request("POST", "/v1/account/scrobbling/lastfm/authorize");
 export const connectLastFm = (token: string) =>

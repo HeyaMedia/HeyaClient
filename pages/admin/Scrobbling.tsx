@@ -13,6 +13,7 @@ import {
   readLastFmKeys,
   removeLastFmKeys,
   scrobbling,
+  sendAllLoves,
   sendLoves,
   type Service,
   setLastFmKeys,
@@ -322,6 +323,55 @@ function ImportHistory(p: { service: Service }) {
   );
 }
 
+const lovedSongs = (n: number) => n.toLocaleString("en") + (n === 1 ? " song" : " songs");
+
+/** Sends the songs that were loved before the connection. */
+function EarlierLoves(p: { service: Service }) {
+  const service = untracked(() => p.service);
+  const name = names[service];
+  const sending = signal(false);
+  const result = signal("");
+  async function start() {
+    if (untracked(sending)) return;
+    sending.set(true);
+    try {
+      const sent = await sendAllLoves(service);
+      const waiting = sent.queued + sent.already_waiting;
+      result.set(
+        [
+          waiting
+            ? lovedSongs(waiting) + (waiting === 1 ? " is" : " are") + " on the way to " + name
+            : sent.skipped
+            ? "Nothing to send"
+            : "You have no loved songs yet",
+          sent.skipped ? lovedSongs(sent.skipped) + " can't be identified there" : "",
+        ].filter(Boolean).join(" · "),
+      );
+    } catch (e) {
+      notify(failure(e).message, { tone: "poor" });
+    } finally {
+      sending.set(false);
+    }
+  }
+  return (
+    <Row
+      id={service + "-loved"}
+      name="Songs you already love"
+      description={result() ||
+        "Loves them on " + name + " too." +
+          (service === "listenbrainz" ? " New plays wait until they are sent." : "")}
+    >
+      <Button
+        small
+        id={service + "-loved-send"}
+        label={sending() ? "Sending…" : "Send"}
+        disabled={sending()}
+        press={() => void start()}
+      />
+    </Row>
+  );
+}
+
 /** One service: its connection, and what the account may change about it. */
 function ServiceRows(p: {
   service: Service;
@@ -391,6 +441,7 @@ function ServiceRows(p: {
           />
         )
         : null}
+      {p.connection?.loves && !p.connection.refused ? <EarlierLoves service={service} /> : null}
       {p.connection && !p.connection.refused ? <ImportHistory service={service} /> : null}
     </>
   );

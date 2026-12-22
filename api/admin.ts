@@ -1,5 +1,5 @@
 // Server administration (/v1/admin). The server checks the account's role on each request.
-import { failure, request, type Schema } from "./client";
+import { failure, request, requestBytes, type Schema } from "./client";
 import type { operations } from "./openapi";
 
 export type AdminLibrary = Schema["AdminLibrary"];
@@ -145,6 +145,12 @@ export const traffic = () => request("GET", "/v1/admin/traffic");
 export const storage = () => request("GET", "/v1/admin/storage");
 export const logs = (query: NonNullable<operations["adminLogs"]["parameters"]["query"]>) =>
   request("GET", "/v1/admin/logs", { query });
+export const logVerbosity = () => request("GET", "/v1/admin/log-level");
+/** Null returns to the configured level. */
+export const setLogVerbosity = (level: Schema["LogVerbosity"] | null) =>
+  request("PUT", "/v1/admin/log-level", { body: { level } });
+/** A zip with the diagnostics report, settings and the recent log, without secrets. */
+export const supportBundle = () => requestBytes("/v1/admin/support-bundle");
 
 export const videoCache = () => request("GET", "/v1/admin/video-cache");
 /** Null returns to the server's own limit. */

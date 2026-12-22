@@ -1,13 +1,25 @@
 // Administration › Diagnostics: the support report, which leaves out account
 // names, paths, tokens, titles and raw errors. Resources shows the latest
 // sample from each online process.
-import { Clipboard, network, perfStats, platform, signal, Text, View, windowSize } from "nsh";
+import {
+  Clipboard,
+  network,
+  perfStats,
+  platform,
+  signal,
+  Text,
+  untracked,
+  View,
+  windowSize,
+} from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Facts } from "../../components/Details";
+import { saveDownload } from "../../components/download";
+import { notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
-import { fixtures } from "../../api/client";
+import { describe, fixtures } from "../../api/client";
 import type { Process, SupportReport } from "../../api/types";
 import {
   Badge,
@@ -252,6 +264,24 @@ function Report() {
         : { text: "The report is on the clipboard.", ok: true },
     );
   }
+  const saving = signal(false);
+  async function save() {
+    if (untracked(saving)) return;
+    saving.set(true);
+    try {
+      const file = await admin.supportBundle();
+      const now = new Date();
+      const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((n) => String(n).padStart(2, "0")).join("-");
+      const name = await saveDownload("Heya support " + day, ".zip", file).catch(() => "");
+      if (name) notify("Saved " + name + " in Downloads", { tone: "good" });
+      else notify("Could not write the support file to Downloads.", { tone: "poor" });
+    } catch (e) {
+      notify("Could not make the support file. " + describe(e), { tone: "poor" });
+    } finally {
+      saving.set(false);
+    }
+  }
   const s = () => report.data()!.services;
   return (
     <Part
@@ -266,6 +296,15 @@ function Report() {
             disabled={!report.data()}
             press={() => void copy()}
           />
+          {platform.os === "web" ? null : (
+            <Button
+              small
+              id="report-save"
+              label={saving() ? "Saving…" : "Save support file"}
+              disabled={saving()}
+              press={() => void save()}
+            />
+          )}
           <Button
             small
             id="report-refresh"
@@ -276,6 +315,13 @@ function Report() {
         </View>
       }
     >
+      {platform.os === "web" ? null : (
+        <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
+          The support file adds settings, library names, job counts and the recent log. Secrets are
+          taken out, but the log can name files, titles, servers and accounts. Read it before you
+          share it.
+        </Text>
+      )}
       <Systems report={report.data()} />
       <Pending live={report} id="report" what="the support report" />
       {report.data()?.database

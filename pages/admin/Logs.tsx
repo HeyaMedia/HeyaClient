@@ -12,9 +12,17 @@ import { Choices, Field, Freshness, More, narrow, Notice, Panel, Pending } from 
 import { stamp } from "./format";
 
 const levels = [
+  { id: "debug", label: "With debug lines" },
   { id: "info", label: "Everything" },
   { id: "warn", label: "Warnings and errors" },
   { id: "error", label: "Errors" },
+];
+const verbosity = [
+  { id: "error", label: "Errors" },
+  { id: "warn", label: "Warnings" },
+  { id: "info", label: "Normal" },
+  { id: "debug", label: "Debug" },
+  { id: "trace", label: "Trace" },
 ];
 const page = 100;
 const tone = (level: LogLine["level"]) =>
@@ -102,6 +110,20 @@ export function LogsPanel() {
     for (const l of [...(lines.data() ?? []), ...older()]) seen.set(l.sequence, l);
     return [...seen.values()].sort((a, b) => b.sequence - a.sequence);
   });
+  const written = live(admin.logVerbosity);
+  async function write(next: NonNullable<ReturnType<typeof written.data>>["level"]) {
+    try {
+      const now = await admin.setLogVerbosity(next ?? null);
+      written.set(now);
+      // New debug lines would stay hidden behind the filter.
+      if ((now.level === "debug" || now.level === "trace") && untracked(level) === "info") {
+        level.set("debug");
+      }
+      restart();
+    } catch (e) {
+      notify("Could not change the log level. " + describe(e), { tone: "poor" });
+    }
+  }
   let typing: ReturnType<typeof setTimeout> | undefined;
   function restart() {
     older.set([]);
@@ -179,6 +201,22 @@ export function LogsPanel() {
           }}
         />
       </View>
+      {written.data()
+        ? (
+          <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-end" }]}>
+            <Choices
+              id="log-written"
+              label="Server writes"
+              items={verbosity}
+              value={written.data()!.level ?? ""}
+              choose={(id) => void write(id as "error" | "warn" | "info" | "debug" | "trace")}
+            />
+            {written.data()!.overridden
+              ? <Button small id="log-written-reset" label="Reset" press={() => void write(null)} />
+              : null}
+          </View>
+        )
+        : null}
       <Pending live={lines} id="logs" what="log lines" />
       <Freshness live={lines} id="logs" />
       {lines.data()
@@ -230,7 +268,8 @@ export function LogsPanel() {
         : null}
       <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
         The server keeps its latest 2,000 lines in memory and clears them on a restart. A worker
-        that runs as its own process writes its own log.
+        that runs as its own process writes its own log. What the server writes also returns to its
+        configured level on a restart.
       </Text>
     </Panel>
   );
