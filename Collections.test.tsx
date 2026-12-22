@@ -11,6 +11,7 @@ const film = (id: string, title: string, year: number): Catalog["items"][number]
   kind: "movie" as const,
   library_id: "films",
   collection: "James Bond Collection",
+  children: 0,
   playable: true,
 });
 const catalog: Catalog = {
