@@ -71,6 +71,79 @@ function loadSamples(): Schema["LoadSample"][] {
   }));
 }
 
+function trafficReport(): Schema["TrafficReport"] {
+  const end = Date.parse("2026-12-19T21:52:00Z");
+  const route = (
+    method: string,
+    route: string,
+    requests: number,
+    median_ms: number,
+    slow_ms: number,
+    client_errors = 0,
+    server_errors = 0,
+  ) => ({ method, route, requests, median_ms, slow_ms, client_errors, server_errors });
+  return {
+    totals: {
+      requests: 48_211,
+      client_errors: 312,
+      server_errors: 3,
+      active_transfers: 2,
+      transfers: 5120,
+      media_bytes_read: 412e9,
+    },
+    requests: {
+      waiting: 3,
+      median_ms: 8,
+      slow_ms: 181,
+      minutes: Array.from({ length: 60 }, (_, i) => ({
+        at: new Date(end - (59 - i) * 60_000).toISOString(),
+        requests: Math.round(60 + 42 * Math.sin(i / 5) + (i > 40 ? 90 : 0)),
+        client_errors: i % 17 ? 0 : 2,
+        server_errors: i === 44 ? 3 : 0,
+        median_ms: 8,
+        slow_ms: 120 + 70 * Math.sin(i / 4) + (i === 44 ? 900 : 0),
+      })),
+      routes: [
+        route("GET", "/v1/items/{id}/artwork/{role}", 31_402, 2.8, 22.6, 118),
+        route("GET", "/v1/files/{id}/content", 5120, 5.7, 45.3),
+        route("PUT", "/v1/players/current", 4210, 4, 11.3),
+        route("GET", "/v1/browse", 1903, 32, 181),
+        route("POST", "/v1/browse/resolve", 1204, 22.6, 90.5),
+        route("GET", "/v1/items/{id}", 960, 45.3, 256, 12),
+        route("GET", "/v1/search", 311, 128, 1024),
+        route("POST", "/v1/sonic/mixes", 44, 724, 2896, 0, 3),
+        route("POST", "/v1/sessions", 21, 90.5, 128, 9),
+        route("", "", 173, 0.25, 0.35, 173),
+      ],
+    },
+    listeners: [
+      { account_id: owner, username: "owner", streams: 3 },
+      { account_id: viewer, username: "viewer", streams: 1 },
+    ],
+    sign_ins: {
+      accepted: 12,
+      failed: 11,
+      limited: 2,
+      recent: [
+        {
+          at: "2026-12-19T21:40:00Z",
+          username: "viewer",
+          address: "192.168.1.42",
+          client_name: "Living room",
+          limited: true,
+        },
+        {
+          at: "2026-12-19T21:39:00Z",
+          username: null,
+          address: "203.0.113.9",
+          client_name: null,
+          limited: false,
+        },
+      ],
+    },
+  };
+}
+
 function storageReport(): Schema["StorageReport"] {
   const library = (n: number, name: string, kind: string, files: number, size: number) => ({
     id: "70000000-0000-4000-8000-00000000000" + n,
@@ -871,6 +944,7 @@ export function serverState() {
     nextId: 1000,
     load: loadSamples(),
     storage: storageReport(),
+    traffic: trafficReport(),
     logs: logLines(),
     engine: engineState(),
     password: "owner password",
@@ -1393,6 +1467,8 @@ function answer(s: ServerState, r: Request): Response {
       return { body: s.load };
     case "storage":
       return { body: s.storage };
+    case "traffic":
+      return { body: s.traffic };
     case "logs": {
       const least = ["debug", "info", "warn", "error"].indexOf(q.get("level") ?? "info");
       const text = (q.get("q") ?? "").toLowerCase();

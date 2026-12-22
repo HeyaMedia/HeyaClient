@@ -81,6 +81,8 @@ const messages: Record<string, string> = {
     "The server refused this request (HTTP 403): this account is not a server administrator.",
   invalid_credentials:
     "Check your username and password or ask the administrator to check your access.",
+  too_many_attempts:
+    "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).",
   scan_active: "A scan is running. Wait for it to finish or cancel it first.",
   episode_library_required: "Choose a TV or anime library to compare episodes.",
   music_library_required: "Choose a music library for audio analysis.",

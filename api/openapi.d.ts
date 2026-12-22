@@ -1733,6 +1733,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read request times, open event streams and refused sign-ins */
+        get: operations["adminTraffic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storage": {
         parameters: {
             query?: never;
@@ -3179,6 +3196,16 @@ export interface components {
             stream_url: string;
             title: string;
         };
+        DirectoryStationQuery: {
+            /** @description A two-letter country code. */
+            country?: string | null;
+            /** Format: uint */
+            offset?: number | null;
+            /** @description Part of a station's name. */
+            q?: string | null;
+            /** @description A genre or another tag, such as "jazz". */
+            tag?: string | null;
+        };
         Discovery: {
             languages: components["schemas"]["PlaybackLanguage"][];
             preferred: string;
@@ -3260,7 +3287,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "playback.stopped";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -3833,6 +3860,16 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        Listener: {
+            /** Format: uuid */
+            account_id: string;
+            /**
+             * Format: int64
+             * @description Clients of this account that receive live changes now.
+             */
+            streams: number;
+            username: string;
+        };
         ListeningProgress: {
             finished: boolean;
             /** Format: uuid */
@@ -4023,6 +4060,20 @@ export interface components {
             title: string;
             /** Format: int64 */
             total: number;
+        };
+        MinuteTraffic: {
+            /** Format: date-time */
+            at: string;
+            /** Format: uint64 */
+            client_errors: number;
+            /** Format: double */
+            median_ms?: number | null;
+            /** Format: uint64 */
+            requests: number;
+            /** Format: uint64 */
+            server_errors: number;
+            /** Format: double */
+            slow_ms?: number | null;
         };
         MissingFiles: {
             /**
@@ -5146,6 +5197,17 @@ export interface components {
             performers: string[];
             release_date?: string | null;
         };
+        Refused: {
+            address?: string | null;
+            /** Format: date-time */
+            at: string;
+            /** @description The device name that the client sent. */
+            client_name?: string | null;
+            /** @description True when the server refused without checking the password. */
+            limited: boolean;
+            /** @description The account's name. Null when no account has the name that was typed. */
+            username?: string | null;
+        };
         Registered: {
             /** Format: uuid */
             id: string;
@@ -5186,6 +5248,24 @@ export interface components {
         };
         /** @enum {string} */
         Repeat: "off" | "one" | "all";
+        RequestTraffic: {
+            /**
+             * Format: double
+             * @description Answer times of the last hour.
+             */
+            median_ms?: number | null;
+            /** @description Every minute of the last hour, oldest first. */
+            minutes: components["schemas"]["MinuteTraffic"][];
+            /** @description Counts since the server started, the most requested first. */
+            routes: components["schemas"]["RouteTraffic"][];
+            /** Format: double */
+            slow_ms?: number | null;
+            /**
+             * Format: uint64
+             * @description Requests without an answer yet, this one included.
+             */
+            waiting: number;
+        };
         Resolve: {
             ids: string[];
         };
@@ -5371,6 +5451,27 @@ export interface components {
             limit: number;
             /** @constant */
             view: "shuffle";
+        };
+        RouteTraffic: {
+            /** Format: uint64 */
+            client_errors: number;
+            /**
+             * Format: double
+             * @description Half of the requests got an answer within this time.
+             */
+            median_ms: number;
+            /** @description Empty for requests that match no route. */
+            method: string;
+            /** Format: uint64 */
+            requests: number;
+            route: string;
+            /** Format: uint64 */
+            server_errors: number;
+            /**
+             * Format: double
+             * @description 95 of 100 requests got an answer within this time.
+             */
+            slow_ms: number;
         };
         Run: {
             /** Format: int64 */
@@ -5583,6 +5684,25 @@ export interface components {
             /** Format: int64 */
             valid_tickets: number;
         };
+        SignIns: {
+            /**
+             * Format: uint64
+             * @description Successful sign-ins since the server started.
+             */
+            accepted: number;
+            /**
+             * Format: uint64
+             * @description Wrong names or passwords since the server started.
+             */
+            failed: number;
+            /**
+             * Format: uint64
+             * @description Attempts refused after too many failures.
+             */
+            limited: number;
+            /** @description The latest failures, newest first. Up to 50. */
+            recent: components["schemas"]["Refused"][];
+        };
         SignedOut: {
             /** Format: int64 */
             revoked: number;
@@ -5746,16 +5866,6 @@ export interface components {
             title: string;
         };
         StationQuery: {
-            /** @description A two-letter country code. */
-            country?: string | null;
-            /** Format: uint */
-            offset?: number | null;
-            /** @description Part of a station's name. */
-            q?: string | null;
-            /** @description A genre or another tag, such as "jazz". */
-            tag?: string | null;
-        };
-        StationQuery2: {
             /**
              * Format: int32
              * @description A decade start such as 1980. Only accepted for Time Travel.
@@ -6008,6 +6118,12 @@ export interface components {
             server_errors: number;
             /** Format: uint64 */
             transfers: number;
+        };
+        TrafficReport: {
+            listeners: components["schemas"]["Listener"][];
+            requests: components["schemas"]["RequestTraffic"];
+            sign_ins: components["schemas"]["SignIns"];
+            totals: components["schemas"]["Traffic"];
         };
         /** @enum {string} */
         Transition: "none" | "next_part" | "next_episode";
@@ -6961,7 +7077,7 @@ export interface operations {
                     "text/plain": string;
                 };
             };
-            /** @description Problem codes include busy. */
+            /** @description Problem codes include busy, too_many_attempts. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -13589,6 +13705,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoadSample"][];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminTraffic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrafficReport"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include invalid_session. */

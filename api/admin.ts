@@ -115,6 +115,7 @@ export const startSonic = (id: string, body: Schema["SonicOptions"]) =>
 export const resources = () => request("GET", "/v1/admin/resources");
 export const diagnostics = () => request("GET", "/v1/admin/diagnostics");
 export const load = () => request("GET", "/v1/admin/load");
+export const traffic = () => request("GET", "/v1/admin/traffic");
 export const storage = () => request("GET", "/v1/admin/storage");
 export const logs = (query: NonNullable<operations["adminLogs"]["parameters"]["query"]>) =>
   request("GET", "/v1/admin/logs", { query });

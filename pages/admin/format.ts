@@ -185,6 +185,7 @@ const actions: Record<string, string> = {
   "queue.paused": "Queue paused",
   "queue.resumed": "Queue resumed",
   "account.password_changed": "Own password changed",
+  "account.sign_in_failed": "Wrong password at sign-in",
   "account.sessions_revoked": "Other devices signed out",
   "conversions.configured": "Conversion settings changed",
   "database.vacuum_requested": "Database tidy-up requested",

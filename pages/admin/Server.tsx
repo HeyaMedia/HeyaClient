@@ -45,7 +45,7 @@ function signInMessage(e: ApiError, address: string) {
   if (e.kind === "unauthorized") {
     return "The username or password is wrong, or the account is disabled (HTTP 401).";
   }
-  if (e.kind === "busy") {
+  if (e.kind === "busy" && e.code !== "too_many_attempts") {
     return "The server is busy with other sign-ins. Try again in a moment (HTTP 429).";
   }
   if (e.kind === "missing") {

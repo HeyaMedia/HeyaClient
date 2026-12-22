@@ -419,6 +419,17 @@ async function admin(page: string) {
   return { app, state };
 }
 
+test("traffic orders requests by speed and failures and lists refused sign-ins", async () => {
+  const { app } = await admin("Traffic");
+  await app.waitFor("id:route-GET /v1/browse");
+  await press(app, "traffic-order-failing");
+  expect(app.shows("id:route-GET /v1/browse")).toBe(false);
+  expect(app.shows("id:route-POST /v1/sonic/mixes")).toBe(true);
+  for (const text of ["Unknown name", "203.0.113.9", "Too many attempts", "Living room"]) {
+    expect(shown(app, text)).toBe(true);
+  }
+});
+
 test("conversions, converted video and previews change from Streaming", async () => {
   const { app } = await admin("Streaming");
   await press(app, "video-jobs-3");
