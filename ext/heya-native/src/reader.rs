@@ -239,24 +239,48 @@ mod tests {
 
     #[test]
     fn opens_the_sample_epub() {
-        let Some(bytes) = sample("alice-in-wonderland.epub") else { return };
+        let Some(bytes) = sample("alice-in-wonderland.epub") else {
+            return;
+        };
         let (doc, book) = Doc::open(bytes, "epub").unwrap();
         assert_eq!(book.title, "Alice's Adventures in Wonderland");
         assert_eq!(book.author, "Lewis Carroll");
-        assert!(book.toc.iter().any(|e| e.title == "CHAPTER I. Down the Rabbit-Hole"));
+        assert!(
+            book.toc
+                .iter()
+                .any(|e| e.title == "CHAPTER I. Down the Rabbit-Hole")
+        );
         let Doc::Epub(epub) = doc else { panic!() };
-        let first = book.toc.iter().find(|e| e.title.starts_with("CHAPTER I.")).unwrap();
+        let first = book
+            .toc
+            .iter()
+            .find(|e| e.title.starts_with("CHAPTER I."))
+            .unwrap();
         let html = epub.chapter(first.chapter as usize).unwrap();
-        assert!(html.contains("Alice was beginning to get very tired"), "{}", &html[..400]);
-        assert!(epub.chapter(0).unwrap().contains("<img src=\"data:image/jpeg;base64,"));
+        assert!(
+            html.contains("Alice was beginning to get very tired"),
+            "{}",
+            &html[..400]
+        );
+        assert!(
+            epub.chapter(0)
+                .unwrap()
+                .contains("<img src=\"data:image/jpeg;base64,")
+        );
     }
 
     #[test]
     fn opens_the_sample_comic() {
-        let Some(bytes) = sample("little-nemo-1905.cbz") else { return };
+        let Some(bytes) = sample("little-nemo-1905.cbz") else {
+            return;
+        };
         let (doc, book) = Doc::open(bytes, "cbz").unwrap();
         assert_eq!(book.pages.len(), 8);
-        assert!(book.pages.iter().all(|p| p.width > 0.0 && p.height > p.width));
+        assert!(
+            book.pages
+                .iter()
+                .all(|p| p.width > 0.0 && p.height > p.width)
+        );
         let Doc::Comic(comic) = doc else { panic!() };
         assert!(comic.page(0).unwrap().starts_with(&[0xff, 0xd8]));
     }
@@ -264,7 +288,9 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn draws_the_sample_pdf() {
-        let Some(bytes) = sample("gift-of-the-magi.pdf") else { return };
+        let Some(bytes) = sample("gift-of-the-magi.pdf") else {
+            return;
+        };
         let (_, book) = Doc::open(bytes.clone(), "pdf").unwrap();
         assert_eq!(book.pages.len(), 9);
         let png = pdf::render(&bytes, 1, 300).unwrap();

@@ -1,4 +1,4 @@
-import { List, Scroll, Text, View, computed, openUrl, signal, type ScrollRef } from "nsh";
+import { computed, List, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
 import { TextView } from "nsh/base";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../store";
@@ -8,7 +8,16 @@ import { Ledger } from "../Details";
 import { Heading } from "../Layout";
 import { Icon } from "../Icon";
 import { chapterHtml, epubStart, type OpenedBook, type ReaderPlace } from "./file";
-import { Frame, PanelNote, PanelRow, Segments, Setting, TurnZones, pageKeys } from "./Frame";
+import {
+  Frame,
+  pageKeys,
+  PanelNote,
+  PanelRow,
+  readerPanel,
+  Segments,
+  Setting,
+  TurnZones,
+} from "./Frame";
 import { flow, leading, leadings, paperName, textSize, textSizes, typeface } from "./settings";
 
 /**
@@ -16,7 +25,9 @@ import { flow, leading, leadings, paperName, textSize, textSizes, typeface } fro
  * simple HTML, which a `TextView` lays out in the chosen type and theme. Pages
  * are screens of the chapter; scroll mode moves freely through it.
  */
-export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: ReaderPlace) => void }) {
+export function EpubReader(
+  p: { book: Book; file: OpenedBook; save: (place: ReaderPlace) => void },
+) {
   const file = p.file;
   const chapters = file.chapters;
   const count = chapters.length;
@@ -33,7 +44,7 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
   const offset = signal(0);
   const viewport = signal(0);
   const height = signal(0);
-  const tab = signal<string | undefined>();
+  const { tab, choose, scroll: panelScroll } = readerPanel();
   let scroll: ScrollRef | undefined;
 
   const colors = () => paper[paperName()];
@@ -41,10 +52,14 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
   const range = () => Math.max(0, height() - viewport());
   const step = () => Math.max(120, viewport() - line() * 2);
   const pages = () => 1 + Math.ceil(range() / step() - 0.02);
-  const page = () => (offset() >= range() - 2 ? pages() : Math.min(pages(), 1 + Math.floor((offset() + 2) / step())));
-  const fraction = () => p.book.server
-    ? readingPlace(p.book).fraction
-    : Math.min(1, (before[chapter()] + within() * chapters[chapter()].chars) / total);
+  const page =
+    () => (offset() >= range() - 2
+      ? pages()
+      : Math.min(pages(), 1 + Math.floor((offset() + 2) / step())));
+  const fraction = () =>
+    p.book.server
+      ? readingPlace(p.book).fraction
+      : Math.min(1, (before[chapter()] + within() * chapters[chapter()].chars) / total);
   const percent = () => Math.round(fraction() * 100);
 
   function show(y: number, animated = false) {
@@ -99,14 +114,18 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
       at,
       fraction: fraction(),
       label: `${percent()}% · Chapter ${chapter() + 1} of ${count}`,
-      locator: p.book.server ? { href: chapters[chapter()].href, progression: within() } : undefined,
+      locator: p.book.server
+        ? { href: chapters[chapter()].href, progression: within() }
+        : undefined,
     });
   }
 
   const marks = () => bookmarks()[p.book.id] ?? [];
   const here = () =>
     marks().find(
-      (m) => Math.floor(m.at) === chapter() && Math.abs((m.at % 1) - within()) * range() < viewport() / 2 + 1,
+      (m) =>
+        Math.floor(m.at) === chapter() &&
+        Math.abs((m.at % 1) - within()) * range() < viewport() / 2 + 1,
     );
   function mark() {
     const existing = here();
@@ -159,7 +178,10 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
               <Heading mono title="Contents" count={file.toc.length || count} />
             </View>
             <List
-              each={file.toc.length ? file.toc : chapters.map((_, i) => ({ title: name(i), chapter: i, depth: 0 }))}
+              {...panelScroll()}
+              each={file.toc.length
+                ? file.toc
+                : chapters.map((_, i) => ({ title: name(i), chapter: i, depth: 0 }))}
               style={{ flex: 1 }}
               estimatedItemSize={48}
               contentStyle={{ paddingHorizontal: 6, paddingBottom: 20 }}
@@ -172,7 +194,7 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
                   current={entry().chapter === chapter()}
                   press={() => {
                     go(entry().chapter, 0);
-                    if (compact()) tab.set(undefined);
+                    if (compact()) choose(undefined);
                   }}
                 />
               )}
@@ -185,29 +207,33 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
             <View style={{ paddingHorizontal: 8 }}>
               <Heading mono title="Bookmarks" count={marks().length} />
             </View>
-            {marks().length ? (
-              <Each of={marks()} key={(m) => String(m.at)}>
-                {(m) => (
-                  <PanelRow
-                    id={"mark-" + m().at}
-                    label={m().label}
-                    current={m() === here()}
-                    press={() => {
-                      pending = m().at % 1;
-                      if (Math.floor(m().at) === chapter()) settle();
-                      else chapter.set(Math.floor(m().at));
-                    }}
-                  />
-                )}
-              </Each>
-            ) : (
-              <PanelNote text="Add a bookmark with the bookmark button to return to a page." />
-            )}
+            {marks().length
+              ? (
+                <Each of={marks()} key={(m) => String(m.at)}>
+                  {(m) => (
+                    <PanelRow
+                      id={"mark-" + m().at}
+                      label={m().label}
+                      current={m() === here()}
+                      press={() => {
+                        pending = m().at % 1;
+                        if (Math.floor(m().at) === chapter()) settle();
+                        else chapter.set(Math.floor(m().at));
+                      }}
+                    />
+                  )}
+                </Each>
+              )
+              : <PanelNote text="Add a bookmark with the bookmark button to return to a page." />}
           </View>
         );
       default:
         return (
-          <Scroll style={{ flex: 1 }} contentStyle={{ gap: 18, paddingVertical: 16 }}>
+          <Scroll
+            {...panelScroll()}
+            style={{ flex: 1 }}
+            contentStyle={{ gap: 18, paddingVertical: 16 }}
+          >
             <Setting label="Theme">
               <Segments
                 id="theme"
@@ -271,17 +297,15 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
     <Frame
       book={p.book}
       kind="EPUB"
-      place={
-        paged()
-          ? `${name(chapter())}  ·  page ${page()} of ${pages()}`
-          : `${name(chapter())}  ·  chapter ${chapter() + 1} of ${count}`
-      }
+      place={paged()
+        ? `${name(chapter())}  ·  page ${page()} of ${pages()}`
+        : `${name(chapter())}  ·  chapter ${chapter() + 1} of ${count}`}
       fraction={fraction()}
       marked={!!here()}
       mark={mark}
       tabs={["Contents", "Bookmarks", "Display"]}
       tab={tab()}
-      choose={(t) => tab.set(t)}
+      choose={choose}
       panel={panel()}
       previous={backward}
       next={forward}
@@ -316,54 +340,82 @@ export function EpubReader(p: { book: Book; file: OpenedBook; save: (place: Read
                 height.set(e.bounds.size.height);
                 settle();
               }}
-              style={{ alignItems: "center", paddingHorizontal: compact() ? 22 : 48, paddingVertical: compact() ? 26 : 44 }}
+              style={{
+                alignItems: "center",
+                paddingHorizontal: compact() ? 22 : 48,
+                paddingVertical: compact() ? 26 : 44,
+              }}
             >
               <View style={{ width: "100%", maxWidth: Math.round(textSize() * 34) }}>
-                {html.state() === "errored" ? (
-                  <View style={{ gap: 14, alignItems: "flex-start" }}>
-                    <Text style={[type.section, { color: colors().text }]}>This chapter could not be opened.</Text>
-                    <Text style={[type.body, { color: colors().muted }]}>{String(html.error())}</Text>
-                    <Button label="Try again" press={() => html.refetch()} />
-                  </View>
-                ) : text() ? (
-                  <TextView
-                    testID="epub-text"
-                    html={text()}
-                    styles={styles()}
-                    onLinkPress={(e) => {
-                      const target = /^heya-chapter:(\d+)/.exec(e.url);
-                      if (target) go(Number(target[1]), 0);
-                      else if (/^(https?|mailto):/.test(e.url)) void openUrl(e.url);
-                    }}
-                  />
-                ) : (
-                  <Text style={[type.mono, { color: colors().muted }]}>OPENING CHAPTER…</Text>
-                )}
-                {text() && chapter() < count - 1 ? (
-                  <View style={[row, { marginTop: 36, paddingTop: 18, borderTopWidth: 1, borderColor: colors().rule }]}>
-                    <Tap
-                      id="next-chapter"
-                      label={"Next: " + name(chapter() + 1)}
-                      press={() => go(chapter() + 1, 0)}
-                      hover={{ backgroundColor: colors().hover }}
-                      style={[row, { gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.button }]}
+                {html.state() === "errored"
+                  ? (
+                    <View style={{ gap: 14, alignItems: "flex-start" }}>
+                      <Text style={[type.section, { color: colors().text }]}>
+                        This chapter could not be opened.
+                      </Text>
+                      <Text style={[type.body, { color: colors().muted }]}>
+                        {String(html.error())}
+                      </Text>
+                      <Button label="Try again" press={() => html.refetch()} />
+                    </View>
+                  )
+                  : text()
+                  ? (
+                    <TextView
+                      testID="epub-text"
+                      html={text()}
+                      styles={styles()}
+                      onLinkPress={(e) => {
+                        const target = /^heya-chapter:(\d+)/.exec(e.url);
+                        if (target) go(Number(target[1]), 0);
+                        else if (/^(https?|mailto):/.test(e.url)) void openUrl(e.url);
+                      }}
+                    />
+                  )
+                  : <Text style={[type.mono, { color: colors().muted }]}>OPENING CHAPTER…</Text>}
+                {text() && chapter() < count - 1
+                  ? (
+                    <View
+                      style={[row, {
+                        marginTop: 36,
+                        paddingTop: 18,
+                        borderTopWidth: 1,
+                        borderColor: colors().rule,
+                      }]}
                     >
-                      <Text style={[type.label, { color: colors().link }]}>Next: {name(chapter() + 1)}</Text>
-                      <Icon name="right" size={15} color={colors().link} />
-                    </Tap>
-                  </View>
-                ) : null}
+                      <Tap
+                        id="next-chapter"
+                        label={"Next: " + name(chapter() + 1)}
+                        press={() => go(chapter() + 1, 0)}
+                        hover={{ backgroundColor: colors().hover }}
+                        style={[row, {
+                          gap: 8,
+                          minHeight: 44,
+                          paddingHorizontal: 12,
+                          borderRadius: radius.button,
+                        }]}
+                      >
+                        <Text style={[type.label, { color: colors().link }]}>
+                          Next: {name(chapter() + 1)}
+                        </Text>
+                        <Icon name="right" size={15} color={colors().link} />
+                      </Tap>
+                    </View>
+                  )
+                  : null}
               </View>
             </View>
           )}
         </Each>
       </Scroll>
-      {paged() ? (
-        <TurnZones
-          left={() => (file.rtl ? turn(1) : turn(-1))}
-          right={() => (file.rtl ? turn(-1) : turn(1))}
-        />
-      ) : null}
+      {paged()
+        ? (
+          <TurnZones
+            left={() => (file.rtl ? turn(1) : turn(-1))}
+            right={() => (file.rtl ? turn(-1) : turn(1))}
+          />
+        )
+        : null}
     </Frame>
   );
 }

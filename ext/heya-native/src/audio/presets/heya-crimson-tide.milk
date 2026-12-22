@@ -100,6 +100,10 @@ comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
 comp_4=`    float heat = dot(c, float3(0.6, 0.3, 0.1));
-comp_5=`    ret = c + float3(0.4, 0.03, 0.12)*heat*q1;
-comp_6=`    ret = pow(saturate(ret), 0.92);
-comp_7=`}
+comp_5=`    float beat = saturate((bass - 0.75) * 0.65);
+comp_6=`    float drift = uv.y + 0.16*sin(uv.x*5.8 - time*0.75) + 0.037*sin(uv.x*16.0 + time*1.1);
+comp_7=`    float tide = pow(0.5 + 0.5*cos(drift*29.0 - time*2.4 - beat), 5.0);
+comp_8=`    float surf = exp(-3.2*abs(drift - 0.51)) * tide;
+comp_9=`    float3 wash = float3(0.37, 0.037, 0.085)*(0.45 + 0.44*beat) + float3(0.12, 0.025, 0.015)*q1;
+comp_10=`    ret = c*0.83 + float3(0.12, 0.008, 0.02)*heat + wash*surf + float3(0.031, 0.012, 0.023);
+comp_11=`}

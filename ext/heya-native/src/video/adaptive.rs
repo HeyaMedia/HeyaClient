@@ -13,21 +13,33 @@ pub(super) struct Transfer {
 
 impl Transfer {
     pub fn rate(&self) -> Option<f64> {
-        self.measured.filter(|at| at.elapsed() < Duration::from_secs(4)).and(self.smoothed)
+        self.measured
+            .filter(|at| at.elapsed() < Duration::from_secs(4))
+            .and(self.smoothed)
     }
 
-    pub fn sample(&mut self, now: Instant, position: Option<f64>, input: Option<f64>, idle: bool) -> f64 {
+    pub fn sample(
+        &mut self,
+        now: Instant,
+        position: Option<f64>,
+        input: Option<f64>,
+        idle: bool,
+    ) -> f64 {
         if idle {
             self.previous = None;
             return 0.0;
         }
         let last = self.previous.take();
-        self.previous = position.filter(|p| p.is_finite() && *p >= 0.0).map(|p| (now, p));
-        let timed = last.zip(self.previous).and_then(|((at, before), (_, after))| {
-            let seconds = now.duration_since(at).as_secs_f64();
-            ((0.4..=3.0).contains(&seconds) && after > before)
-                .then_some((after - before) / seconds)
-        });
+        self.previous = position
+            .filter(|p| p.is_finite() && *p >= 0.0)
+            .map(|p| (now, p));
+        let timed = last
+            .zip(self.previous)
+            .and_then(|((at, before), (_, after))| {
+                let seconds = now.duration_since(at).as_secs_f64();
+                ((0.4..=3.0).contains(&seconds) && after > before)
+                    .then_some((after - before) / seconds)
+            });
         let Some(rate) = timed.or(input).filter(|v| v.is_finite() && *v > 0.0) else {
             return 0.0;
         };
@@ -65,7 +77,11 @@ impl Adaptive {
             fast_samples: 0,
             slow_samples: 0,
             previous_buffer: None,
-            reason: if fixed.is_some() { "Manual" } else { "Automatic" },
+            reason: if fixed.is_some() {
+                "Manual"
+            } else {
+                "Automatic"
+            },
         }
     }
 
@@ -124,14 +140,18 @@ impl Adaptive {
             self.fast_samples = 0;
             self.slow_samples = 0;
             let since = *self.stalled.get_or_insert(now);
-            if age >= Duration::from_secs(5) && now.duration_since(since) >= Duration::from_secs(2) {
+            if age >= Duration::from_secs(5) && now.duration_since(since) >= Duration::from_secs(2)
+            {
                 self.reason = "Buffer stalled";
                 return self.lower(renditions);
             }
             return None;
         }
         self.stalled = None;
-        let draining = self.previous_buffer.replace(buffered).is_some_and(|last| buffered < last);
+        let draining = self
+            .previous_buffer
+            .replace(buffered)
+            .is_some_and(|last| buffered < last);
         let target = renditions.get(self.index)?.kbps * 125.0;
         if draining && buffered < 5.0 && bytes_per_second > 0.0 && bytes_per_second < target * 1.1 {
             self.slow_samples = self.slow_samples.saturating_add(1);

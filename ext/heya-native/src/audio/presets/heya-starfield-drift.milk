@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.180000
 fWaveScale=1.600000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -71,7 +71,7 @@ shapecode_0_ang=0.000000
 shapecode_0_r=0.900000
 shapecode_0_g=0.940000
 shapecode_0_b=1.000000
-shapecode_0_a=0.100000
+shapecode_0_a=0.014000
 shapecode_0_r2=0.200000
 shapecode_0_g2=0.100000
 shapecode_0_b2=0.000000
@@ -93,11 +93,22 @@ warp_1=`shader_body
 warp_2=`{
 warp_3=`    float2 d = uv - 0.5;
 warp_4=`    float2 w = uv - d * 0.02;
-warp_5=`    ret = tex2D(sampler_main, w).xyz * 0.98 - 0.002;
+warp_5=`    ret = tex2D(sampler_main, w).xyz * 0.942 - 0.005;
 warp_6=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float3 g = tex2D(sampler_main, uv + float2(0.002, 0.0)).xyz + tex2D(sampler_main, uv - float2(0.002, 0.0)).xyz;
-comp_5=`    ret = saturate(c + g * 0.22);
-comp_6=`}
+comp_4=`    float beat = saturate((bass - 0.75)*0.65);
+comp_5=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_6=`    float r = length(p);
+comp_7=`    float wedge = frac(atan2(p.y, p.x)*0.159155 + 0.5 + time*0.017)*144.0;
+comp_8=`    float seed = frac(sin(floor(wedge)*73.13)*34852.1);
+comp_9=`    float lane = frac(wedge) - (0.21 + 0.58*seed);
+comp_10=`    float path = frac(r*(2.45 + seed*3.2) - time*(0.59 + seed*0.53) + seed*23.75 - beat*0.11);
+comp_11=`    float tail = smoothstep(0.87 - 0.12*beat, 0.986, path) * (1.0 - smoothstep(0.986, 1.0, path));
+comp_12=`    float point = exp(-abs(lane)*(9.0 + 7.0*r)) * tail * smoothstep(0.045, 0.2, r);
+comp_13=`    float3 starlight = lerp(float3(0.38, 0.64, 0.99), float3(0.98, 0.76, 0.53), seed);
+comp_14=`    float cloud = exp(-abs(p.y - p.x*0.55 - 0.05*sin(p.x*19.0 - time*0.6))*9.0);
+comp_15=`    ret = c*float3(0.15, 0.24, 0.37) + starlight*point*(0.64 + 0.36*beat) + float3(0.015, 0.022, 0.048);
+comp_16=`    ret += float3(0.058, 0.063, 0.14)*cloud*(0.68 + 0.32*cos(p.x*21.0 + time));
+comp_17=`}

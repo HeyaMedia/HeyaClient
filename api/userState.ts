@@ -7,20 +7,24 @@ import { describe, failure, fixtures, sessionVersion, signedIn } from "./client"
 import { keepEvents, onRevision } from "./events";
 import {
   accountProfile,
-  profile,
-  profileScope,
-  readChanges,
-  readSection,
+  newer,
   type OwnedSection,
   type OwnedSectionStore,
+  profile,
   type ProfileEntries,
+  profileScope,
   type ProfileSection,
   type ProfileSnapshot,
+  readChanges,
+  readSection,
+  type SectionPage,
 } from "./profile";
 import {
   audioBookmarks,
   bookmarks,
   continueQueue,
+  lovedAlbumsSection,
+  lovedArtistsSection,
   lovedSection,
   playbackError,
   playlistSection,
@@ -28,14 +32,14 @@ import {
   queueIndex,
   queueSection,
   reactions,
+  repeat,
   resumeServerQueue,
   saved,
-  serverQueue,
-  repeat,
   selectingAudio,
+  serverQueue,
   shuffled,
-  trackId,
   subscriptions,
+  trackId,
 } from "../store";
 import { listsSection } from "./lists";
 import { refresh as refreshHome } from "./catalog";
@@ -45,7 +49,9 @@ export { rereadProfile } from "./profile";
 type Values = Record<string, unknown>;
 const snapshot = (values: Values) => JSON.stringify(values);
 const changes = (base: Values, values: Values) => ({
-  set: Object.fromEntries(Object.entries(values).filter(([k, v]) => JSON.stringify(base[k]) !== JSON.stringify(v))),
+  set: Object.fromEntries(
+    Object.entries(values).filter(([k, v]) => JSON.stringify(base[k]) !== JSON.stringify(v)),
+  ),
   remove: Object.keys(base).filter((k) => !(k in values)),
 });
 const applyChanges = (base: Values, delta: ReturnType<typeof changes>) => {
@@ -53,7 +59,8 @@ const applyChanges = (base: Values, delta: ReturnType<typeof changes>) => {
   for (const k of delta.remove) delete result[k];
   return result;
 };
-const dirty = (delta: ReturnType<typeof changes>) => !!(Object.keys(delta.set).length || delta.remove.length);
+const dirty = (delta: ReturnType<typeof changes>) =>
+  !!(Object.keys(delta.set).length || delta.remove.length);
 
 export function syncSection<K extends ProfileSection>(
   key: K,
@@ -64,7 +71,9 @@ export function syncSection<K extends ProfileSection>(
   const sync = preferences ? accountProfile : profile;
   // Preferences belong to the account. Media entries depend on its grants.
   const owner = preferences ? sessionVersion : profileScope;
-  const current = signal<{ refresh: () => void; edited: (value: Values) => void; known: () => string | undefined } | null>(
+  const current = signal<
+    { refresh: (first?: SectionPage) => Promise<void>; edited: (value: Values) => void } | null
+  >(
     null,
   );
   effect(() => {
@@ -74,6 +83,7 @@ export function syncSection<K extends ProfileSection>(
     const valid = () => active && version === untracked(() => owner());
     let timer: ReturnType<typeof setTimeout> | undefined;
     let busy = false;
+    let pendingPage: SectionPage | undefined;
     let revision: string | undefined;
     let base: Values;
     let rejected: string | undefined;
@@ -82,8 +92,11 @@ export function syncSection<K extends ProfileSection>(
     // Apply the server's normalized values and keep edits made while the
     // request was running. Only a successful read or write moves the base.
     function accept(result: ProfileSnapshot<K>, before: Values) {
-      const newHomeRows = preferences ? JSON.stringify((result.entries as Values).homeRows) : undefined;
-      const homeChanged = preferences && revision !== undefined && newHomeRows !== acknowledgedHomeRows;
+      const newHomeRows = preferences
+        ? JSON.stringify((result.entries as Values).homeRows)
+        : undefined;
+      const homeChanged = preferences && revision !== undefined &&
+        newHomeRows !== acknowledgedHomeRows;
       acknowledgedHomeRows = newHomeRows;
       const displayed = untracked(read);
       const keepRejected = rejected !== undefined && rejected === snapshot(displayed);
@@ -107,20 +120,36 @@ export function syncSection<K extends ProfileSection>(
       if (dirty(changes(base, value))) timer = setTimeout(save, preferences ? 150 : 20);
     }
 
-    async function refresh() {
-      if (!valid() || busy || timer !== undefined) return;
+    const needsPage = (page: SectionPage) =>
+      revision === undefined || newer(page.revision, revision);
+
+    function settled() {
+      busy = false;
+      if (!valid()) return;
+      const first = pendingPage;
+      pendingPage = undefined;
+      if (first && needsPage(first)) void refresh(first);
+      else edited(untracked(read));
+    }
+
+    async function refresh(first?: SectionPage) {
+      if (!valid() || (first && !needsPage(first))) return;
+      if (busy || timer !== undefined) {
+        if (first && (!pendingPage || newer(first.revision, pendingPage.revision))) {
+          pendingPage = first;
+        }
+        return;
+      }
       busy = true;
       try {
-        const result = await sync.read(key);
-        // Skip unchanged polls. A write still needs its acknowledgement
-        // applied when the server normalized it to the previous revision.
+        const result = await sync.read(key, first);
         if (valid() && result.revision !== revision) accept(result, base);
       } catch (e) {
-        if (valid() && revision === undefined && ![401, 404, 0].includes(failure(e).status))
+        if (valid() && revision === undefined && ![401, 404, 0].includes(failure(e).status)) {
           playbackError.set("Could not load your profile. " + describe(e));
+        }
       } finally {
-        busy = false;
-        if (valid()) edited(untracked(read));
+        settled();
       }
     }
 
@@ -129,7 +158,7 @@ export function syncSection<K extends ProfileSection>(
       if (!valid() || busy) return;
       busy = true;
       try {
-        for (let attempt = 0; ; attempt++) {
+        for (let attempt = 0;; attempt++) {
           const value = untracked(read);
           const delta = changes(base, value);
           if (!dirty(delta)) return;
@@ -143,12 +172,17 @@ export function syncSection<K extends ProfileSection>(
             return;
           } catch (e) {
             if (!valid()) return;
-            if (!preferences || attempt > 0 || failure(e).status !== 409) throw e;
-            // Another device saved first. Rebase local keys on its revision
-            // and retry once. A second conflict must not start a write loop.
-            const latest = await sync.read(key);
-            if (!valid()) return;
-            accept(latest, base);
+            const changed = failure(e).status === 409;
+            if (changed || !preferences) {
+              const latest = await sync.read(key).catch(() => undefined);
+              if (!valid()) return;
+              if (latest) {
+                accept(latest, preferences ? base : value);
+                // Rebase changed settings once. Other edits need another user action.
+                if (preferences && changed && attempt === 0) continue;
+              }
+            }
+            throw e;
           }
         }
       } catch (e) {
@@ -159,18 +193,8 @@ export function syncSection<K extends ProfileSection>(
             ? "Could not save your settings. Change a setting to retry."
             : "Could not save your profile. " + describe(e),
         );
-        if (!preferences) {
-          // A whole playlist or queue cannot be merged as individual settings.
-          try {
-            const latest = await sync.read(key);
-            if (valid()) accept(latest, untracked(read));
-          } catch {
-            // Leave local values intact until reconnect.
-          }
-        }
       } finally {
-        busy = false;
-        if (valid()) edited(untracked(read));
+        settled();
       }
     }
 
@@ -178,7 +202,7 @@ export function syncSection<K extends ProfileSection>(
     queueMicrotask(() => {
       if (!valid()) return;
       base = untracked(read);
-      current.set({ refresh, edited, known: () => revision });
+      current.set({ refresh, edited });
       void refresh();
     });
     return () => {
@@ -189,28 +213,22 @@ export function syncSection<K extends ProfileSection>(
   });
 
   effect(() => current()?.edited(read()));
-  // The change feed reads the section again when another device changes it.
-  legacy.set(key, (changed, force) => {
-    const session = untracked(current);
-    if (session && (force || session.known() !== changed)) session.refresh();
-  });
+  patchSections.set(key, (page) => untracked(current)?.refresh(page));
 }
 
-// The account's change feed (GET /v1/profile/changes). It checks every five
-// seconds while the app shows, at once on returning to the foreground or
-// waking, and less often after failures, at a different pace on each device.
-// The first answer holds every section; later ones hold those that changed.
+// Read current account state after a profile event, on foreground or wake,
+// and every five seconds while visible. Failures back off between reads.
 const owned: Record<OwnedSection, OwnedSectionStore<any>> = {
   lists: listsSection,
   playlists: playlistSection,
   loved: lovedSection,
+  loved_albums: lovedAlbumsSection,
+  loved_artists: lovedArtistsSection,
   queue: queueSection,
 };
-const legacy = new Map<string, (revision: string, force: boolean) => void>();
+const patchSections = new Map<string, (page: SectionPage) => Promise<void> | undefined>();
 type FeedState = {
   scope: ReturnType<typeof profileScope>;
-  cursor?: string;
-  read: boolean;
   failures: number;
   /** When the last check started, to space checks on focus and wake. */
   last: number;
@@ -222,32 +240,21 @@ const settle = 2000;
 async function pull(feed: FeedState) {
   const valid = () => feed.scope === untracked(profileScope);
   feed.last = Date.now();
-  const since = feed.cursor;
-  const changes = await readChanges(since);
+  const { sections } = await readChanges();
   if (!valid()) return;
-  for (const [name, page] of Object.entries(changes.sections)) {
-    const store = owned[name as OwnedSection];
-    if (store) {
-      // A section this device already shows at that revision, after its own
-      // edit, needs no second read. A full read takes every section again.
-      if (since && store.latest()?.revision === page.revision) continue;
-      // A section is replaced only after all its pages have arrived.
+  const results = await Promise.allSettled(
+    Object.entries(sections).map(async ([name, page]) => {
+      if (!Object.hasOwn(owned, name)) return patchSections.get(name)?.(page);
+      const store = owned[name as OwnedSection];
+      const latest = store.latest();
+      if (latest && !newer(page.revision, latest.revision)) return;
       const state = await readSection(store.section, page);
-      if (!valid()) return;
-      store.adopt(state);
-    }
-    // The other sections read themselves on start. Later changes, and a full
-    // read after a stale cursor, read them again.
-    else if (feed.read) legacy.get(name)?.(page.revision, !since);
+      if (valid()) store.adopt(state);
+    }),
+  );
+  for (const result of results) {
+    if (result.status === "rejected") throw result.reason;
   }
-  feed.cursor = changes.cursor;
-  feed.read = true;
-}
-
-/** Reads every section again, whatever revision this device holds. */
-function readAll(feed: FeedState) {
-  feed.cursor = undefined;
-  for (const store of Object.values(owned)) store.forget();
 }
 
 function followChanges() {
@@ -263,8 +270,13 @@ function followChanges() {
     wakeCount();
     // The catalog clears the music profile on grant changes. Start a full
     // read in the new scope without waiting for the old poll to finish.
-    if (latest?.scope !== scope)
-      latest = { scope, read: latest?.scope.session === scope.session && latest.read, failures: 0, last: 0 };
+    if (latest?.scope !== scope) {
+      latest = {
+        scope,
+        failures: 0,
+        last: 0,
+      };
+    }
     const feed = latest;
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -286,25 +298,23 @@ function followChanges() {
       checking = true;
       pending = false;
       let delay = feedInterval;
-      const turn = (feed.running ?? Promise.resolve()).then(() => (valid() ? pull(feed) : undefined));
+      const turn = (feed.running ?? Promise.resolve()).then(
+        () => (valid() ? pull(feed) : undefined),
+      );
       feed.running = turn.catch(() => undefined);
       try {
         await turn;
         feed.failures = 0;
       } catch (e) {
         if (!valid() || failure(e).status === 401) return;
-        if (failure(e).status === 410) {
-          // The cursor expired or the scope changed: discard what this
-          // device holds and read every section again.
-          readAll(feed);
-          delay = 0;
-        } else {
-          feed.failures = Math.min(feed.failures + 1, 6);
-          delay = Math.min(60_000, feedInterval * 2 ** feed.failures) * (0.75 + Math.random() * 0.5);
-        }
+        feed.failures = Math.min(feed.failures + 1, 6);
+        delay = Math.min(60_000, feedInterval * 2 ** feed.failures) *
+          (0.75 + Math.random() * 0.5);
       }
       checking = false;
-      if (valid()) timer = setTimeout(check, pending && !feed.failures ? Math.min(delay, 250) : delay);
+      if (valid()) {
+        timer = setTimeout(check, pending && !feed.failures ? Math.min(delay, 250) : delay);
+      }
     }
     // Returning or waking checks at once, unless a check just ran.
     const wait = settle - (Date.now() - feed.last);
@@ -318,7 +328,8 @@ function followChanges() {
   });
 }
 
-const flags = (ids: string[]): Record<string, true> => Object.fromEntries(ids.map((id) => [id, true]));
+const flags = (ids: string[]): Record<string, true> =>
+  Object.fromEntries(ids.map((id) => [id, true]));
 export const hasQueue = () => !!serverQueue()?.items.length;
 export async function resumeQueue() {
   const version = untracked(sessionVersion);
@@ -359,7 +370,11 @@ export function keepProfile() {
     const index = queueIndex();
     const saved = serverQueue();
     const current = items[index];
-    if (!signedIn() || selectingAudio() || !saved || !current?.serverAudio || saved.items[saved.index] !== trackId(current)) return;
+    if (!signedIn() || !current?.serverAudio) {
+      requestedPage = "";
+      return;
+    }
+    if (selectingAudio() || !saved || saved.items[saved.index] !== trackId(current)) return;
     if (current.serverAudio.kind === "track") shuffled.set(!!saved.shuffled);
     if (repeat() === "one" || !saved.has_more_songs || saved.items.length - saved.index > 6) return;
     const revision = queueSection.revision();
@@ -367,9 +382,13 @@ export function keepProfile() {
     // Let queue selection finish before requesting the next server page.
     queueMicrotask(() => {
       const key = version + "/" + revision;
-      if (requestedPage !== key && version === untracked(sessionVersion) && items === untracked(queue)
-          && saved === untracked(serverQueue) && index === untracked(queueIndex) && !queueSection.busy()
-          && !untracked(selectingAudio) && untracked(repeat) !== "one") {
+      if (
+        requestedPage !== key && version === untracked(sessionVersion) &&
+        items === untracked(queue) &&
+        saved === untracked(serverQueue) && index === untracked(queueIndex) &&
+        !queueSection.busy() &&
+        !untracked(selectingAudio) && untracked(repeat) !== "one"
+      ) {
         requestedPage = key;
         continueQueue(revision, trackId(current));
       }

@@ -98,5 +98,11 @@ warp_6=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    ret = pow(saturate(c + float3(0.12, 0.04, 0.24)*dot(c, float3(0.33, 0.33, 0.33))*q1), 0.92);
-comp_5=`}
+comp_4=`    float hit = saturate((bass - 0.75)*0.65);
+comp_5=`    float bend = (uv.x - 0.5) + 0.17*sin(uv.y*5.5 + time*0.67) + (0.04 + hit*0.04)*cos(uv.y*10.0 - time*0.93);
+comp_6=`    float light = 0.5 + 0.5*cos(bend*28.0 + sin(uv.y*7.0 + time*0.7));
+comp_7=`    float pile = 0.86 + 0.14*cos(uv.y*134.0 - bend*37.0);
+comp_8=`    float folds = pow(light, 2.4)*pile*(0.45 + 0.55*exp(-abs(bend)*2.5));
+comp_9=`    float3 tint = lerp(float3(0.34, 0.058, 0.21), float3(0.31, 0.08, 0.40), q1);
+comp_10=`    ret = c*float3(0.79, 0.58, 0.79) + folds*tint*(0.59 + 0.41*hit) + float3(0.029, 0.015, 0.036);
+comp_11=`}

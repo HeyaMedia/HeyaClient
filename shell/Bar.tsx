@@ -1,9 +1,8 @@
 import { Image, Scroll, Text, View } from "nsh";
 import { MenuBar, TitleBar } from "nsh/base";
-import { Menu, currentWindow, isAvailable, titleBar } from "nsh/desktop";
+import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
 import mark from "../assets/mark.svg";
 import {
-  splitBar,
   barHeight,
   center,
   ink,
@@ -12,16 +11,18 @@ import {
   radius,
   row,
   sidebarHidden,
+  splitBar,
   tv,
   type,
   width,
 } from "../theme";
-import { activeSection, back, forward, nav, openSection, tabs, type Tab } from "../store";
+import { activeSection, back, forward, nav, openSection, type Tab, tabs } from "../store";
 import { Circle, Tap } from "../components/Controls";
-import { fixtures, signedIn, username, selectMode } from "../api/client";
+import { fixtures, selectMode, signedIn, username } from "../api/client";
 import { scrollGuard } from "../components/Layout";
 import { appMenu, sidebarToggles } from "./menus";
 import { enterPage, topBar } from "./focus";
+import { ServerActivity } from "./ServerActivity";
 
 import { Icon, type SymbolName } from "../components/Icon";
 const symbols: Record<Tab, SymbolName> = {
@@ -52,7 +53,13 @@ function Links() {
               {
                 gap: width() < 650 ? 3 : 7,
                 flexDirection: width() < 650 ? "column" : "row",
-                paddingHorizontal: width() < 650 ? 4 : width() < 1250 ? 7 : width() < 1300 ? 10 : 14,
+                paddingHorizontal: width() < 650
+                  ? 4
+                  : width() < 1250
+                  ? 7
+                  : width() < 1300
+                  ? 10
+                  : 14,
                 minWidth: width() < 650 ? 48 : 0,
                 minHeight: tv() ? 56 : 44,
                 borderRadius: radius.button,
@@ -67,23 +74,28 @@ function Links() {
             <Text
               style={[
                 type.label,
-                { fontSize: width() < 650 ? 11 : 14, color: active(tab()) ? ink.text : ink.secondary },
+                {
+                  fontSize: width() < 650 ? 11 : 14,
+                  color: active(tab()) ? ink.text : ink.secondary,
+                },
               ]}
             >
               {tab()}
             </Text>
-            {active(tab()) ? (
-              <View
-                style={{
-                  position: "absolute",
-                  bottom: width() < 650 ? 0 : 2,
-                  height: 2,
-                  width: 21,
-                  borderRadius: 3,
-                  backgroundColor: ink.accent,
-                }}
-              />
-            ) : null}
+            {active(tab())
+              ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    bottom: width() < 650 ? 0 : 2,
+                    height: 2,
+                    width: 21,
+                    borderRadius: 3,
+                    backgroundColor: ink.accent,
+                  }}
+                />
+              )
+              : null}
           </Tap>
         )}
       </Each>
@@ -111,13 +123,27 @@ export function TabBar() {
               id={"tab-" + tab()}
               press={() => go(tab())}
               selected={active(tab())}
-              style={[center, { flex: 1, minWidth: 0, height: 52, gap: 3, borderRadius: radius.button }]}
+              style={[center, {
+                flex: 1,
+                minWidth: 0,
+                height: 52,
+                gap: 3,
+                borderRadius: radius.button,
+              }]}
             >
-              <Icon name={symbols[tab()]} size={20} color={active(tab()) ? ink.accent : ink.secondary} />
+              <Icon
+                name={symbols[tab()]}
+                size={20}
+                color={active(tab()) ? ink.accent : ink.secondary}
+              />
               <Text
                 style={[
                   type.label,
-                  { fontSize: 10.5, numberOfLines: 1, color: active(tab()) ? ink.text : ink.secondary },
+                  {
+                    fontSize: 10.5,
+                    numberOfLines: 1,
+                    color: active(tab()) ? ink.text : ink.secondary,
+                  },
                 ]}
               >
                 {tab()}
@@ -125,6 +151,7 @@ export function TabBar() {
             </Tap>
           )}
         </Each>
+        {isAvailable ? <ServerActivity above /> : null}
       </View>
     </View>
   );
@@ -133,7 +160,16 @@ export function TabBar() {
 // A sidebar outline drawn with the theme's ink: a frame with a column at its left.
 function SidebarGlyph(p: { color: string }) {
   return (
-    <View style={{ width: 20, height: 16, borderRadius: 4, borderWidth: 1.6, borderColor: p.color, flexDirection: "row" }}>
+    <View
+      style={{
+        width: 20,
+        height: 16,
+        borderRadius: 4,
+        borderWidth: 1.6,
+        borderColor: p.color,
+        flexDirection: "row",
+      }}
+    >
       <View style={{ width: 6, borderRightWidth: 1.6, borderRightColor: p.color }} />
     </View>
   );
@@ -153,19 +189,19 @@ function Menus() {
   // A fragment, so a resize switches between the menu bar and its button.
   return (
     <>
-      {menuRoom() ? (
-        <MenuBar
-          testID="menu-bar"
-          titleClass={`px-[10px] h-[32px] rounded-[${radius.button}px] text-[13px] text-[${ink.secondary}] hover:bg-[${ink.hover}] aria-expanded:bg-[${ink.hover}] aria-expanded:text-[${ink.text}]`}
-          popupClass={`bg-[${ink.raised}] rounded-[${radius.button}px] p-[5px] border border-[${ink.rule}] min-w-[220px]`}
-          itemClass={`px-[10px] h-[30px] gap-[12px] rounded-[6px] text-[13px] text-[${ink.text}] hover:bg-[${ink.hover}] focus:bg-[${ink.selected}] disabled:opacity-40`}
-          shortcutClass={`text-[12px] text-[${ink.muted}]`}
-          checkClass={`text-[${ink.accent}]`}
-          separatorClass={`h-px my-[4px] bg-[${ink.rule}]`}
-        />
-      ) : (
-        <Circle id="app-menu" icon="more" label="Menu" size={19} press={popup} />
-      )}
+      {menuRoom()
+        ? (
+          <MenuBar
+            testID="menu-bar"
+            titleClass={`px-[10px] h-[32px] rounded-[${radius.button}px] text-[13px] text-[${ink.secondary}] hover:bg-[${ink.hover}] aria-expanded:bg-[${ink.hover}] aria-expanded:text-[${ink.text}]`}
+            popupClass={`bg-[${ink.raised}] rounded-[${radius.button}px] p-[5px] border border-[${ink.rule}] min-w-[220px]`}
+            itemClass={`px-[10px] h-[30px] gap-[12px] rounded-[6px] text-[13px] text-[${ink.text}] hover:bg-[${ink.hover}] focus:bg-[${ink.selected}] disabled:opacity-40`}
+            shortcutClass={`text-[12px] text-[${ink.muted}]`}
+            checkClass={`text-[${ink.accent}]`}
+            separatorClass={`h-px my-[4px] bg-[${ink.rule}]`}
+          />
+        )
+        : <Circle id="app-menu" icon="more" label="Menu" size={19} press={popup} />}
     </>
   );
 }
@@ -174,17 +210,32 @@ export function Bar(p: { ambient: boolean }) {
   const adjustment = () => (isAvailable ? (titleBar().right - titleBar().left) / 2 : 0);
   const content = (
     <View
-      style={[row, { flex: 1, paddingHorizontal: width() > 630 ? 17 : 5, justifyContent: "space-between" }]}
+      style={[row, {
+        flex: 1,
+        paddingHorizontal: width() > 630 ? 17 : 5,
+        justifyContent: "space-between",
+      }]}
     >
       <View style={[row, { gap: width() > 650 ? 14 : 0 }]}>
         <View style={[row, { gap: 5, paddingHorizontal: 6 }]}>
           <Image src={mark} style={{ width: 32, height: 32 }} />
-          {width() > 500 && !crowded() ? (
-            <Text style={{ fontWeight: 810, fontSize: 23, color: ink.text, letterSpacing: -1 }}>Heya</Text>
-          ) : null}
+          {width() > 500 && !crowded()
+            ? (
+              <Text style={{ fontWeight: 810, fontSize: 23, color: ink.text, letterSpacing: -1 }}>
+                Heya
+              </Text>
+            )
+            : null}
         </View>
         <View style={row}>
-          <Circle label="Back" id="back" icon="left" disabled={!nav.canBack()} press={back} size={19} />
+          <Circle
+            label="Back"
+            id="back"
+            icon="left"
+            disabled={!nav.canBack()}
+            press={back}
+            size={19}
+          />
           <Circle
             label="Forward"
             id="forward"
@@ -193,50 +244,65 @@ export function Bar(p: { ambient: boolean }) {
             press={forward}
             size={19}
           />
-          {sidebarToggles() ? (
-            <Tap
-              id="sidebar-toggle"
-              label={sidebarHidden() ? "Show sidebar" : "Hide sidebar"}
-              press={() => sidebarHidden.update((v) => !v)}
-              tip
-              style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
-            >
-              <SidebarGlyph color={sidebarHidden() ? ink.secondary : ink.text} />
-            </Tap>
-          ) : null}
+          {sidebarToggles()
+            ? (
+              <Tap
+                id="sidebar-toggle"
+                label={sidebarHidden() ? "Show sidebar" : "Hide sidebar"}
+                press={() => sidebarHidden.update((v) => !v)}
+                tip
+                style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
+              >
+                <SidebarGlyph color={sidebarHidden() ? ink.secondary : ink.text} />
+              </Tap>
+            )
+            : null}
         </View>
         {menus ? <Menus /> : null}
       </View>
-      {!splitBar() ? (
-        <View
-          style={[
-            center,
-            { position: "absolute", left: adjustment(), right: -adjustment(), pointerEvents: "box-none" },
-          ]}
-        >
-          <Links />
-        </View>
-      ) : null}
-      <View style={[row, { gap: width() > 630 ? 4 : 0 }]}>
-        {fixtures() && width() > 900 && !crowded() ? (
-          <Tap
-            id="mode-fixtures"
-            label="Exit fixture mode"
-            press={() => void selectMode("server")}
-            style={{ padding: 10, borderRadius: radius.button, backgroundColor: ink.selected }}
+      {!splitBar()
+        ? (
+          <View
+            style={[
+              center,
+              {
+                position: "absolute",
+                left: adjustment(),
+                right: -adjustment(),
+                pointerEvents: "box-none",
+              },
+            ]}
           >
-            <Text style={type.eyebrow}>FIXTURES</Text>
-          </Tap>
-        ) : null}
-        {fixtures() || signedIn() ? (
-          <Circle
-            id="search"
-            icon="search"
-            label="Search"
-            selected={activeSection() === "Search"}
-            press={() => openSection("Search")}
-          />
-        ) : null}
+            <Links />
+          </View>
+        )
+        : null}
+      <View style={[row, { gap: width() > 630 ? 4 : 0 }]}>
+        {fixtures() && width() > 900 && !crowded()
+          ? (
+            <Tap
+              id="mode-fixtures"
+              label="Exit fixture mode"
+              press={() => void selectMode("server")}
+              style={{ padding: 10, borderRadius: radius.button, backgroundColor: ink.selected }}
+            >
+              <Text style={type.eyebrow}>FIXTURES</Text>
+            </Tap>
+          )
+          : null}
+        {fixtures() || signedIn()
+          ? (
+            <Circle
+              id="search"
+              icon="search"
+              label="Search"
+              selected={activeSection() === "Search"}
+              press={() => openSection("Search")}
+            />
+          )
+          : null}
+        {/* Native window controls take up the ends of the title bar at phone widths. */}
+        {isAvailable && phone() ? null : <ServerActivity />}
         <Circle
           id="settings"
           icon="settings"
@@ -244,41 +310,43 @@ export function Bar(p: { ambient: boolean }) {
           selected={activeSection() === "Settings"}
           press={() => go("Settings")}
         />
-        {signedIn() || fixtures() ? (
-          <Tap
-            id="profile"
-            label="Profile"
-            selected={activeSection() === "Profile"}
-            press={() => go("Profile")}
-            tip
-            style={[
-              center,
-              {
-                width: 44,
-                height: 44,
-                borderRadius: radius.round,
-                backgroundColor: activeSection() === "Profile" ? ink.selected : ink.clear,
-              },
-            ]}
-          >
-            <View
+        {signedIn() || fixtures()
+          ? (
+            <Tap
+              id="profile"
+              label="Profile"
+              selected={activeSection() === "Profile"}
+              press={() => go("Profile")}
+              tip
               style={[
                 center,
                 {
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  backgroundColor: ink.accent,
-                  backgroundImage: ink.avatar,
+                  width: 44,
+                  height: 44,
+                  borderRadius: radius.round,
+                  backgroundColor: activeSection() === "Profile" ? ink.selected : ink.clear,
                 },
               ]}
             >
-              <Text style={[type.title, { fontWeight: 750, color: ink.onPrimary }]}>
-                {fixtures() ? "K" : username().slice(0, 1).toUpperCase() || "?"}
-              </Text>
-            </View>
-          </Tap>
-        ) : null}
+              <View
+                style={[
+                  center,
+                  {
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: ink.accent,
+                    backgroundImage: ink.avatar,
+                  },
+                ]}
+              >
+                <Text style={[type.title, { fontWeight: 750, color: ink.onPrimary }]}>
+                  {fixtures() ? "K" : username().slice(0, 1).toUpperCase() || "?"}
+                </Text>
+              </View>
+            </Tap>
+          )
+          : null}
       </View>
     </View>
   );
@@ -292,27 +360,27 @@ export function Bar(p: { ambient: boolean }) {
         borderBottomColor: ink.rule,
       }}
     >
-      {isAvailable ? (
-        <TitleBar style={{ height: barHeight }}>{content}</TitleBar>
-      ) : (
-        <View style={[row, { height: barHeight }]}>{content}</View>
-      )}
-      {splitBar() && !phone() && (signedIn() || fixtures()) ? (
-        <Scroll
-          {...scrollGuard()}
-          horizontal
-          scrollbar={false}
-          style={{ height: tv() ? 60 : 48, flexShrink: 0 }}
-          contentStyle={{
-            flexGrow: 1,
-            justifyContent: width() < 389 ? "flex-start" : "center",
-            flexDirection: "row",
-            paddingHorizontal: 6,
-          }}
-        >
-          <Links />
-        </Scroll>
-      ) : null}
+      {isAvailable
+        ? <TitleBar style={{ height: barHeight }}>{content}</TitleBar>
+        : <View style={[row, { height: barHeight }]}>{content}</View>}
+      {splitBar() && !phone() && (signedIn() || fixtures())
+        ? (
+          <Scroll
+            {...scrollGuard()}
+            horizontal
+            scrollbar={false}
+            style={{ height: tv() ? 60 : 48, flexShrink: 0 }}
+            contentStyle={{
+              flexGrow: 1,
+              justifyContent: width() < 389 ? "flex-start" : "center",
+              flexDirection: "row",
+              paddingHorizontal: 6,
+            }}
+          >
+            <Links />
+          </Scroll>
+        )
+        : null}
     </View>
   );
 }

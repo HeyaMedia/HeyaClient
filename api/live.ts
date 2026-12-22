@@ -2,8 +2,8 @@
 // panel renders: it loads at once, polls while the panel is mounted and the
 // app is in front, and stops when the panel goes away. A failed refresh keeps
 // the last good data unless the record is gone or access was denied.
-import { cleanup, lifecycle, signal, untracked, type Accessor } from "nsh";
-import { failure, onLibraryChange, sessionVersion, type ApiError } from "./client";
+import { type Accessor, cleanup, lifecycle, signal, untracked } from "nsh";
+import { type ApiError, failure, onLibraryChange, sessionVersion } from "./client";
 import { onRevision } from "./events";
 
 export interface Live<T> {
@@ -45,7 +45,7 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
     loading.set(false);
   }
   const offSession = onLibraryChange(invalidate);
-  const offEvents = onRevision(({ admin, jobs, demoted }) => {
+  const offEvents = onRevision(({ admin, jobs, gap, scope, demoted }) => {
     if (!valid()) return;
     if (demoted) {
       alive = false;
@@ -53,7 +53,7 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
       return;
     }
     // Leave panels with unsaved forms and no polling interval under manual control.
-    if ((!admin && !jobs) || untracked(every) <= 0) return;
+    if ((!admin && !jobs && !gap && !scope) || untracked(every) <= 0) return;
     if (busy) {
       pending = true;
       return;

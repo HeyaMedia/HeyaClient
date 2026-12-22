@@ -1,32 +1,62 @@
-import { List, Scroll, Storage, Text, View, batch, cleanup, computed, keymap, signal, untracked, type InputRef, type JSX, type ListRef, type ReadonlyListSource, type ViewToken } from "nsh";
+import {
+  batch,
+  cleanup,
+  computed,
+  type InputRef,
+  type JSX,
+  keymap,
+  List,
+  type ListRef,
+  type ReadonlyListSource,
+  Scroll,
+  signal,
+  Storage,
+  Text,
+  untracked,
+  View,
+  type ViewToken,
+} from "nsh";
 import { Input } from "nsh/base";
 import { landscape, seriesEpisodes } from "../library";
 import { describe, fixtures, server as serverAddress, username } from "../api/client";
-import { ListEnd, PageEnd } from "../components/BrowseControls";
+import { ListEnd, PageEnd, SeeAll } from "../components/BrowseControls";
+import { BrowseLoadState } from "../components/BrowseLoadState";
 import { overlayOpen } from "../components/Escape";
-import { browse, creditsOf, find, findPeople, songs, videos, type SearchQuery, type SearchView } from "../api/catalog";
+import {
+  browse,
+  type BrowseQuery,
+  creditsOf,
+  find,
+  findPeople,
+  type SearchQuery,
+  type SearchView,
+  songs,
+  videos,
+} from "../api/catalog";
 import { useBrowseList } from "../api/browseList";
 import { pageSize, useBrowseWindow } from "../api/browseWindow";
 import { loadFacets, sampleFacets } from "../api/facets";
 import {
   applyQuery,
+  browseOptions,
   defaultLook,
   defaultQuery,
   fieldLabels,
   filterLabels,
+  type Letter,
   lettersOf,
+  type LibraryLook,
+  type LibraryQuery,
   optionsOf,
   sortLabels,
   startsDescending,
   toParams,
-  type Letter,
-  type LibraryLook,
-  type LibraryQuery,
 } from "../api/libraryQuery";
 import type { Title } from "../model";
 import {
   compactGrid,
   current,
+  type Entry,
   expanded,
   openAlbum,
   openEpisode,
@@ -34,230 +64,47 @@ import {
   openSection,
   openTitle,
   playVideo,
-  type Entry,
+  pushView,
+  selectFilter,
 } from "../store";
-import { cardWidth, center, columns, compact, gap, ink, inset, radius, row, tileWidth, type, width } from "../theme";
+import {
+  center,
+  columns,
+  compact,
+  gap,
+  ink,
+  inset,
+  radius,
+  row,
+  tileWidth,
+  type,
+  width,
+} from "../theme";
 import { TitleCard } from "../components/Cards";
-import { Button, Circle, Empty, Tap } from "../components/Controls";
+import { Circle, Empty, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { FilterBar, scrollGuard } from "../components/Layout";
 import { PersonChip } from "../components/Details";
 import { LetterRail, railWidth } from "../components/LetterRail";
 import { LibraryToolbar } from "../components/LibraryToolbar";
-import { DetailsTable, posterGeometry, rowHeight, TileSkeleton, TitleRow } from "../components/LibraryViews";
+import {
+  DetailsTable,
+  posterGeometry,
+  rowHeight,
+  TileSkeleton,
+  TitleRow,
+} from "../components/LibraryViews";
 import { notify } from "../components/Toast";
 import { ListsOverview, SavedPage } from "./Lists";
-import { Hit, openSearchHit, searchCards, SearchHeading, searchHits, SearchResult, SearchSort } from "./SearchResults";
-
-export function SeeAll(p: { id: string; label: string; press: () => void }) {
-  return (
-    <Tap
-      id={p.id}
-      label={"See all " + p.label.toLowerCase()}
-      press={p.press}
-      style={[row, center, { gap: 4, minHeight: 44, paddingHorizontal: 10, borderRadius: radius.button }]}
-    >
-      <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>See all</Text>
-      <Icon name="right" size={14} color={ink.accent} />
-    </Tap>
-  );
-}
-
-function useDelayed(ms = 150) {
-  const shown = signal(false);
-  const timer = setTimeout(() => shown.set(true), ms);
-  cleanup(() => clearTimeout(timer));
-  return shown;
-}
-
-function Block(p: { width?: number | `${number}%`; height?: number; aspectRatio?: number; radius?: number; raised?: boolean }) {
-  return (
-    <View
-      style={{
-        width: p.width,
-        height: p.height,
-        aspectRatio: p.aspectRatio,
-        borderRadius: p.radius ?? radius.button,
-        backgroundColor: p.raised ? ink.raised : ink.surface,
-      }}
-    />
-  );
-}
-
-export function PosterGridSkeleton(p: { columns?: number; tileWidth?: number; square?: boolean }) {
-  const cols = () => p.columns ?? columns(width() - inset() * 2, compact() ? 136 : 164);
-  const size = () => p.tileWidth ?? tileWidth(width() - inset() * 2, cols());
-  const count = () => Math.max(2, cols() * 2);
-  return (
-    <View
-      testID="skeleton-grid"
-      accessible
-      accessibilityLabel="Loading titles"
-      accessibilityState={{ busy: true }}
-      style={[
-        row,
-        {
-          flexWrap: "wrap",
-          columnGap: gap(),
-          rowGap: 26,
-          paddingHorizontal: inset(),
-          paddingTop: 21,
-          paddingBottom: 46,
-          alignItems: "flex-start",
-        },
-      ]}
-    >
-      <Each of={Array.from({ length: count() }, (_, i) => i)}>
-        {() => (
-          <View style={{ width: size(), gap: 10 }}>
-            <Block width="100%" aspectRatio={p.square ? 1 : 2 / 3} radius={radius.art} />
-            <Block width="78%" height={14} radius={5} raised />
-            <Block width="48%" height={11} radius={5} />
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
-
-export function RailSkeleton(p: { square?: boolean }) {
-  const size = () => cardWidth(width(), p.square);
-  return (
-    <View
-      testID="skeleton-rail"
-      accessible
-      accessibilityLabel="Loading shelf"
-      accessibilityState={{ busy: true }}
-      style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}
-    >
-      <Block width={180} height={16} radius={5} raised />
-      <View style={[row, { gap: gap(), overflow: "hidden", alignItems: "flex-start" }]}>
-        <Each of={[0, 1, 2, 3, 4, 5]}>
-          {() => (
-            <View style={{ width: size(), gap: 10, flexShrink: 0 }}>
-              <Block width="100%" aspectRatio={p.square ? 1 : 2 / 3} radius={radius.art} />
-              <Block width="74%" height={14} radius={5} raised />
-              <Block width="46%" height={11} radius={5} />
-            </View>
-          )}
-        </Each>
-      </View>
-    </View>
-  );
-}
-
-export function EpisodeRowsSkeleton() {
-  return (
-    <View
-      testID="skeleton-episodes"
-      accessible
-      accessibilityLabel="Loading episodes"
-      accessibilityState={{ busy: true }}
-      style={{ paddingHorizontal: inset(), paddingTop: 12 }}
-    >
-      <Each of={[0, 1, 2, 3, 4]}>
-        {(i) => (
-          <View
-            style={[
-              row,
-              {
-                gap: compact() ? 12 : 16,
-                paddingVertical: 14,
-                paddingHorizontal: 8,
-                borderTopWidth: i() ? 1 : 0,
-                borderColor: ink.rule,
-                alignItems: "center",
-              },
-            ]}
-          >
-            {!compact() ? <Block width={34} height={22} radius={5} /> : null}
-            <Block width={compact() ? 96 : 184} aspectRatio={16 / 9} radius={radius.art} />
-            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-              <Block width="62%" height={16} radius={5} raised />
-              <Block width="38%" height={12} radius={5} />
-              {!compact() ? <Block width="88%" height={12} radius={5} /> : null}
-            </View>
-            <Block width={44} height={44} radius={radius.round} />
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
-
-export function HeroSkeleton() {
-  return (
-    <View
-      testID="skeleton-hero"
-      accessible
-      accessibilityLabel="Loading details"
-      accessibilityState={{ busy: true }}
-      style={{ flex: 1 }}
-    >
-      <View
-        style={{
-          paddingHorizontal: inset(),
-          paddingTop: compact() ? 40 : 120,
-          paddingBottom: 28,
-          flexDirection: compact() ? "column" : "row",
-          alignItems: compact() ? "flex-start" : "flex-end",
-          gap: compact() ? 20 : 36,
-        }}
-      >
-        <Block width={compact() ? 132 : 196} aspectRatio={2 / 3} radius={radius.card} />
-        <View style={{ flex: 1, width: "100%", gap: 14, maxWidth: 640 }}>
-          <Block width={140} height={12} radius={5} />
-          <Block width="70%" height={compact() ? 32 : 44} radius={8} raised />
-          <Block width="45%" height={14} radius={5} />
-          <Block width="94%" height={14} radius={5} />
-          <Block width="80%" height={14} radius={5} />
-          <Block width={148} height={46} radius={radius.button} raised />
-        </View>
-      </View>
-      <View style={[row, { gap: 18, paddingHorizontal: inset(), paddingVertical: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: ink.rule }]}>
-        <Each of={[0, 1, 2]}>
-          {() => (
-            <View style={{ width: 120, gap: 6 }}>
-              <Block width={64} height={10} radius={4} />
-              <Block width={88} height={20} radius={5} raised />
-            </View>
-          )}
-        </Each>
-      </View>
-      <PosterGridSkeleton />
-    </View>
-  );
-}
-
-export function BrowseLoadState(p: {
-  state: { problem: () => string; retry: () => void };
-  kind: "grid" | "rail" | "hero" | "episodes";
-  columns?: number;
-  tileWidth?: number;
-  square?: boolean;
-}) {
-  const delayed = useDelayed(150);
-  return (
-    <>
-      {p.state.problem() ? (
-        <View style={[center, { flex: 1, padding: 24, gap: 14 }]}>
-          <Text style={[type.body, { textAlign: "center" }]}>{p.state.problem()}</Text>
-          <Button id="browse-retry" label="Try again" press={p.state.retry} />
-        </View>
-      ) : !delayed() ? (
-        <View style={{ flex: 1 }} />
-      ) : p.kind === "rail" ? (
-        <RailSkeleton square={p.square} />
-      ) : p.kind === "hero" ? (
-        <HeroSkeleton />
-      ) : p.kind === "episodes" ? (
-        <EpisodeRowsSkeleton />
-      ) : (
-        <PosterGridSkeleton columns={p.columns} tileWidth={p.tileWidth} square={p.square} />
-      )}
-    </>
-  );
-}
+import {
+  Hit,
+  openSearchHit,
+  searchCards,
+  SearchHeading,
+  searchHits,
+  SearchResult,
+  SearchSort,
+} from "./SearchResults";
 
 let recentKey = "heya.recentSearches";
 const recentLimit = 8;
@@ -266,8 +113,10 @@ let recentLoaded = false;
 let recentTouched = false;
 
 function loadRecentSearches() {
-  const key = "heya.recentSearches" + (untracked(fixtures) ? "" :
-    ":" + JSON.stringify([untracked(serverAddress), untracked(username)]));
+  const key = "heya.recentSearches" +
+    (untracked(fixtures)
+      ? ""
+      : ":" + JSON.stringify([untracked(serverAddress), untracked(username)]));
   if (key !== recentKey) {
     recentKey = key;
     recentLoaded = false;
@@ -301,7 +150,8 @@ function rememberSearch(raw: string) {
   if (!term) return;
   recentTouched = true;
   const foldTerm = term.toLowerCase();
-  const next = [term, ...untracked(recentSearches).filter((s) => s.toLowerCase() !== foldTerm)].slice(0, recentLimit);
+  const next = [term, ...untracked(recentSearches).filter((s) => s.toLowerCase() !== foldTerm)]
+    .slice(0, recentLimit);
   recentSearches.set(next);
   void Storage.setItem(recentKey, JSON.stringify(next)).catch(() => {});
 }
@@ -328,7 +178,9 @@ const sorts = [
   { id: "added", label: "Recently added" },
   { id: "rating", label: "Rating" },
 ];
-const imdb = (t: Title) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
+const imdb = (
+  t: Title,
+) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
 const newest = (title: Title) =>
   "year" in title ? title.year : title.kind === "artist" ? (title.albums[0]?.year ?? 0) : 0;
 // Episodes and songs match by their own titles and open directly, beside
@@ -366,28 +218,30 @@ const remembered = new Map<string, { query?: LibraryQuery; look?: LibraryLook }>
 const own = (record: object, key: unknown) => typeof key === "string" && Object.hasOwn(record, key);
 function readSettings(raw: string | null): { query?: LibraryQuery; look?: LibraryLook } {
   try {
-    const saved = JSON.parse(raw ?? "null") as { query?: Partial<LibraryQuery>; look?: Partial<LibraryLook> } | null;
+    const saved = JSON.parse(raw ?? "null") as {
+      query?: Partial<LibraryQuery>;
+      look?: Partial<LibraryLook>;
+    } | null;
     const q = saved?.query;
     const f = q?.field;
     const l = saved?.look;
     return {
-      query:
-        q && own(sortLabels, q.sort)
-          ? {
-              quick: own(filterLabels, q.quick) ? q.quick! : "all",
-              sort: q.sort!,
-              descending: q.descending === true,
-              field:
-                f && own(fieldLabels, f.field) && typeof f.value === "string" && typeof f.label === "string"
-                  ? { field: f.field, value: f.value, label: f.label }
-                  : undefined,
-              type: typeof q.type === "string" ? q.type : undefined,
-            }
-          : undefined,
-      look:
-        l && (l.mode === "posters" || l.mode === "list" || l.mode === "details") && typeof l.size === "number"
-          ? { mode: l.mode, size: Math.max(0, Math.min(1, l.size)) }
-          : undefined,
+      query: q && own(sortLabels, q.sort)
+        ? {
+          quick: own(filterLabels, q.quick) ? q.quick! : "all",
+          sort: q.sort!,
+          descending: q.descending === true,
+          field: f && own(fieldLabels, f.field) && typeof f.value === "string" &&
+              typeof f.label === "string"
+            ? { field: f.field, value: f.value, label: f.label }
+            : undefined,
+          type: typeof q.type === "string" ? q.type : undefined,
+        }
+        : undefined,
+      look: l && (l.mode === "posters" || l.mode === "list" || l.mode === "details") &&
+          typeof l.size === "number"
+        ? { mode: l.mode, size: Math.max(0, Math.min(1, l.size)) }
+        : undefined,
     };
   } catch {
     return {};
@@ -416,13 +270,13 @@ function useLibrarySettings(page: Entry, library: string) {
         page.library = q;
         batch(() => {
           query.set(q);
-          if (!page.look && stored.look) look.set((page.look = stored.look));
+          if (!page.look && stored.look) look.set(page.look = stored.look);
         });
       });
   }
-  const save = () => {
+  const save = (appearance = untracked(look)) => {
     const q = untracked(query);
-    const entry = { query: q && { ...q, seed: undefined }, look: untracked(look) };
+    const entry = { query: q && { ...q, seed: undefined }, look: appearance };
     remembered.set(library, entry);
     void Storage.setItem(settingsKey(library), JSON.stringify(entry)).catch(() => {});
   };
@@ -442,6 +296,12 @@ function useLibrarySettings(page: Entry, library: string) {
       save();
     },
     setLook(next: LibraryLook) {
+      if (next.mode !== untracked(look).mode) {
+        page.look ??= untracked(look);
+        save(next);
+        pushView(page, { look: next }, "library-view", true);
+        return;
+      }
       page.look = next;
       look.set(next);
       save();
@@ -474,13 +334,16 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   // The group and library a shelf or sidebar link chose (openLibrary), else
   // the section's own group. A library is its UUID, never its name.
   const group = page.browse?.group ?? (tab.toLowerCase() === "all" ? undefined : tab.toLowerCase());
-  const libraryId = page.browse?.library_id ?? (page.area.startsWith("library:") ? page.area.slice(8) : undefined);
+  const libraryId = page.browse?.library_id ??
+    (page.area.startsWith("library:") ? page.area.slice(8) : undefined);
   const library = untracked(() =>
-    fixtures() ? "sample:" + tab + "/" + p.name : JSON.stringify([serverAddress(), username(), libraryId, group]),
+    fixtures()
+      ? "sample:" + tab + "/" + p.name
+      : JSON.stringify([serverAddress(), username(), libraryId, group])
   );
   const settings = useLibrarySettings(page, library);
   const query = () => settings.query() ?? defaultQuery();
-  const browseQuery = (q: LibraryQuery, limit: number) => ({
+  const browseQuery = (q: LibraryQuery, limit: number): BrowseQuery => ({
     view: "library",
     group,
     library_id: libraryId,
@@ -493,10 +356,17 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     place: page,
   });
   const local = computed(() => (p.ordered ? (p.items ?? []) : applyQuery(p.items ?? [], query())));
+  const options = computed(() =>
+    fixtures() ? optionsOf(p.items ?? []) : browseOptions(server.first()?.options)
+  );
   const rows = (): ReadonlyListSource<Title | undefined> => (fixtures() ? local() : server.rows());
   const total = () => (fixtures() ? local().length : (server.first()?.total ?? 0));
   const letters = computed((): readonly Letter[] =>
-    p.ordered || query().sort !== "title" ? [] : fixtures() ? lettersOf(local()) : (server.first()?.letters ?? []),
+    p.ordered || query().sort !== "title"
+      ? []
+      : fixtures()
+      ? lettersOf(local())
+      : (server.first()?.letters ?? [])
   );
   const rail = () => letters().length >= 2;
   const mode = () => (p.ordered ? "posters" : settings.look().mode);
@@ -542,9 +412,10 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     const all = letters();
     const want = /[0-9]/.test(key) ? "#" : key.toUpperCase();
     const down = query().descending;
-    const hit =
-      all.find((l) => l.letter === want) ??
-      (want === "#" ? all[0] : all.find((l) => l.letter !== "#" && (down ? l.letter < want : l.letter > want))) ??
+    const hit = all.find((l) => l.letter === want) ??
+      (want === "#"
+        ? all[0]
+        : all.find((l) => l.letter !== "#" && (down ? l.letter < want : l.letter > want))) ??
       all.at(-1);
     if (hit) jump(hit);
   }
@@ -581,137 +452,180 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     onScroll: (e: { offset: { y: number } }) => {
       page.offsets.results = e.offset.y;
     },
-    onViewableItemsChange: (e: { viewableItems: ViewToken<Title | undefined>[] }) => seen(e.viewableItems),
+    onViewableItemsChange: (e: { viewableItems: ViewToken<Title | undefined>[] }) =>
+      seen(e.viewableItems),
     onLoadMore: server.loadMore,
   };
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 6, gap: 16 }}>
         <View style={{ gap: 6 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>{(tab + "  ·  " + p.name).toUpperCase()}</Text>
-          <Text style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>{p.name}</Text>
+          <Text style={[type.mono, { color: ink.accent }]}>
+            {(tab + "  ·  " + p.name).toUpperCase()}
+          </Text>
+          <Text style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>
+            {p.name}
+          </Text>
         </View>
-        {p.ordered ? (
-          <Text style={type.mono}>{total() + (total() === 1 ? " TITLE" : " TITLES")}</Text>
-        ) : (
-          <LibraryToolbar
-            query={query}
-            setQuery={settings.setQuery}
-            look={settings.look}
-            setLook={settings.setLook}
-            options={() => (fixtures() ? optionsOf(p.items ?? []) : server.first()?.options)}
-            total={() => (fixtures() || server.first() ? total() : undefined)}
-            facets={(field, q, offset) =>
-              fixtures() ? sampleFacets(p.items ?? [], field, q, offset) : loadFacets(group, libraryId, field, q, offset)
-            }
-            play={total() ? play : undefined}
-            shuffle={total() > 1 ? shuffle : undefined}
+        {p.ordered
+          ? <Text style={type.mono}>{total() + (total() === 1 ? " TITLE" : " TITLES")}</Text>
+          : (
+            <LibraryToolbar
+              query={query}
+              setQuery={settings.setQuery}
+              look={settings.look}
+              setLook={settings.setLook}
+              options={options}
+              total={() => (fixtures() || server.first() ? total() : undefined)}
+              facets={(field, q, offset) =>
+                fixtures()
+                  ? sampleFacets(p.items ?? [], field, q, offset)
+                  : loadFacets(group, libraryId, field, q, offset)}
+              play={total() ? play : undefined}
+              shuffle={total() > 1 ? shuffle : undefined}
+            />
+          )}
+      </View>
+      {!fixtures() && !server.first()
+        ? (
+          <BrowseLoadState
+            state={server}
+            kind="grid"
+            columns={grid().columns}
+            tileWidth={grid().tileWidth}
+          />
+        )
+        : total()
+        ? (
+          <View
+            style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
+            onFocusIn={() => {
+              release();
+              if (rail()) {
+                unbind = keymap.bind(
+                  Object.fromEntries(letterKeys.map((k) => [k, () => typed(k)])),
+                  { forFocus: true },
+                );
+              }
+            }}
+            onFocusOut={release}
+          >
+            {mode() === "details"
+              ? (
+                <View
+                  style={{
+                    flex: 1,
+                    minHeight: 0,
+                    paddingLeft: inset(),
+                    paddingRight: rail() ? 8 : inset(),
+                  }}
+                >
+                  <DetailsTable
+                    testID="results"
+                    listRef={listProps.ref}
+                    contentOffset={listProps.contentOffset}
+                    onScroll={listProps.onScroll}
+                    onViewableItemsChange={listProps.onViewableItemsChange}
+                    onLoadMore={listProps.onLoadMore}
+                    rows={rows()}
+                    sort={query().sort}
+                    descending={query().descending}
+                    onSort={(sort) =>
+                      settings.setQuery({
+                        ...query(),
+                        sort,
+                        descending: sort === query().sort
+                          ? !query().descending
+                          : startsDescending(sort),
+                      })}
+                    press={openTitle}
+                    added={fixtures() ? undefined : addedOn}
+                    available={space()}
+                  />
+                </View>
+              )
+              : mode() === "list"
+              ? (
+                <List
+                  {...listProps}
+                  each={rows()}
+                  keyExtractor={(_, i) => String(i)}
+                  estimatedItemSize={rowHeight()}
+                  style={{ flex: 1, minHeight: 0 }}
+                  contentStyle={{
+                    paddingLeft: inset(),
+                    paddingRight: rail() ? 8 : inset(),
+                    paddingTop: 8,
+                    paddingBottom: 46,
+                  }}
+                >
+                  {(item, index) => (
+                    <TitleRow item={item()} index={index()} press={openTitle} prefix="result" />
+                  )}
+                </List>
+              )
+              : (
+                <List
+                  {...listProps}
+                  each={rows()}
+                  keyExtractor={(_, i) => String(i)}
+                  numColumns={grid().columns}
+                  estimatedItemSize={grid().rowHeight}
+                  style={{ flex: 1, minHeight: 0 }}
+                  contentStyle={{
+                    paddingLeft: inset(),
+                    paddingRight: rail() ? 8 : inset(),
+                    paddingTop: 21,
+                    paddingBottom: 46,
+                    columnGap: grid().gap,
+                    rowGap: 26,
+                  }}
+                >
+                  {(item, index) => (
+                    <View style={{ height: grid().rowHeight }}>
+                      {item() ? <TitleCard item={item()!} prefix="result" badge /> : (
+                        <TileSkeleton
+                          width={grid().tileWidth}
+                          height={grid().rowHeight}
+                          testID={"slot-" + index()}
+                        />
+                      )}
+                    </View>
+                  )}
+                </List>
+              )}
+            {rail() ? <LetterRail letters={letters()} active={active()} jump={jump} /> : null}
+            <PageEnd state={server} />
+          </View>
+        )
+        : (
+          <Empty
+            title={filtered() ? "No matching titles" : "No titles in " + p.name}
+            text={filtered()
+              ? "Clear the filters to see the rest of this library."
+              : "Add media on the server, or ask the server owner to scan this library."}
+            action={filtered() ? "Clear filters" : "Open Settings"}
+            press={filtered()
+              ? () =>
+                settings.setQuery({ ...query(), quick: "all", field: undefined, type: undefined })
+              : () => openSection("Settings")}
           />
         )}
-      </View>
-      {!fixtures() && !server.first() ? (
-        <BrowseLoadState state={server} kind="grid" columns={grid().columns} tileWidth={grid().tileWidth} />
-      ) : total() ? (
-        <View
-          style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
-          onFocusIn={() => {
-            release();
-            if (rail()) unbind = keymap.bind(Object.fromEntries(letterKeys.map((k) => [k, () => typed(k)])), { forFocus: true });
-          }}
-          onFocusOut={release}
-        >
-          {mode() === "details" ? (
-            <View style={{ flex: 1, minHeight: 0, paddingLeft: inset(), paddingRight: rail() ? 8 : inset() }}>
-              <DetailsTable
-                testID="results"
-                listRef={listProps.ref}
-                contentOffset={listProps.contentOffset}
-                onScroll={listProps.onScroll}
-                onViewableItemsChange={listProps.onViewableItemsChange}
-                onLoadMore={listProps.onLoadMore}
-                rows={rows()}
-                sort={query().sort}
-                descending={query().descending}
-                onSort={(sort) =>
-                  settings.setQuery({
-                    ...query(),
-                    sort,
-                    descending: sort === query().sort ? !query().descending : startsDescending(sort),
-                  })
-                }
-                press={openTitle}
-                added={fixtures() ? undefined : addedOn}
-                available={space()}
-              />
-            </View>
-          ) : mode() === "list" ? (
-            <List
-              {...listProps}
-              each={rows()}
-              keyExtractor={(_, i) => String(i)}
-              estimatedItemSize={rowHeight()}
-              style={{ flex: 1, minHeight: 0 }}
-              contentStyle={{ paddingLeft: inset(), paddingRight: rail() ? 8 : inset(), paddingTop: 8, paddingBottom: 46 }}
-            >
-              {(item, index) => <TitleRow item={item()} index={index()} press={openTitle} prefix="result" />}
-            </List>
-          ) : (
-            <List
-              {...listProps}
-              each={rows()}
-              keyExtractor={(_, i) => String(i)}
-              numColumns={grid().columns}
-              estimatedItemSize={grid().rowHeight}
-              style={{ flex: 1, minHeight: 0 }}
-              contentStyle={{
-                paddingLeft: inset(),
-                paddingRight: rail() ? 8 : inset(),
-                paddingTop: 21,
-                paddingBottom: 46,
-                columnGap: grid().gap,
-                rowGap: 26,
-              }}
-            >
-              {(item, index) => (
-                <View style={{ height: grid().rowHeight }}>
-                  {item() ? (
-                    <TitleCard item={item()!} prefix="result" badge />
-                  ) : (
-                    <TileSkeleton width={grid().tileWidth} height={grid().rowHeight} testID={"slot-" + index()} />
-                  )}
-                </View>
-              )}
-            </List>
-          )}
-          {rail() ? <LetterRail letters={letters()} active={active()} jump={jump} /> : null}
-          <PageEnd state={server} />
-        </View>
-      ) : (
-        <Empty
-          title={filtered() ? "No matching titles" : "No titles in " + p.name}
-          text={
-            filtered()
-              ? "Clear the filters to see the rest of this library."
-              : "Add media on the server, or ask the server owner to scan this library."
-          }
-          action={filtered() ? "Clear filters" : "Open Settings"}
-          press={
-            filtered()
-              ? () => settings.setQuery({ ...query(), quick: "all", field: undefined, type: undefined })
-              : () => openSection("Settings")
-          }
-        />
-      )}
     </View>
   );
 }
 
-export function Library(p: { name: string; items?: Title[]; available?: number; ordered?: boolean }) {
+export function Library(
+  p: { name: string; items?: Title[]; available?: number; ordered?: boolean },
+) {
   const page = untracked(current);
   if (p.name === "My list" && page.area === ":overview") return <ListsOverview />;
   if (p.name === "My list") return <SavedPage listKey={page.area || undefined} />;
-  if (p.name !== "Search")
-    return <LibraryGrid name={p.name} items={p.items} available={p.available} ordered={p.ordered} />;
+  if (p.name !== "Search") {
+    return (
+      <LibraryGrid name={p.name} items={p.items} available={p.available} ordered={p.ordered} />
+    );
+  }
   return <SearchPage />;
 }
 
@@ -724,7 +638,7 @@ function SearchPage() {
   const destination = searchDestination.get(page);
   const all = connected ? "all" : "All";
   const query = signal(page.query);
-  const filter = signal(page.filter || all);
+  const filter = () => page.filter || all;
   const sort = signal(page.sort);
   const term = computed(() => query().trim());
   let input: InputRef | undefined;
@@ -733,23 +647,30 @@ function SearchPage() {
     const focusSearch = () => {
       if (!expanded() && !overlayOpen()) input?.focus();
     };
-    cleanup(keymap.bind({ "/": focusSearch, "mod+f": focusSearch, "mod+k": focusSearch }, { when: "notEditing" }));
+    cleanup(
+      keymap.bind({ "/": focusSearch, "mod+f": focusSearch }, {
+        when: "notEditing",
+      }),
+    );
     cleanup(() => {
       const q = untracked(query).trim();
       if (q && untracked(current).route.page !== "section") rememberSearch(q);
     });
   }
   const hits = useBrowseList({
-    query: (): SearchQuery | undefined => connected && term() ? {
-      view: "search",
-      group: filter(),
-      q: term(),
-      sort: sort(),
-      limit: destination?.limit ?? 60,
-      library_id: destination?.library_id ?? page.libraryScope,
-      genre: destination?.genre,
-      id: destination?.id,
-    } : undefined,
+    query: (): SearchQuery | undefined =>
+      connected && term()
+        ? {
+          view: "search",
+          group: filter(),
+          q: term(),
+          sort: sort(),
+          limit: destination?.limit ?? 60,
+          library_id: destination?.library_id ?? page.libraryScope,
+          genre: destination?.genre,
+          id: destination?.id,
+        }
+        : undefined,
     pick: (model) => {
       const view = model.page?.search;
       const section = view?.sections[0];
@@ -760,7 +681,9 @@ function SearchPage() {
     resetOnClear: true,
   });
   const searchView = computed(() => hits.first()?.page?.search);
-  const filters = computed((previous: SearchView["filters"] | undefined) => searchView()?.filters ?? previous ?? allSearch);
+  const filters = computed((previous: SearchView["filters"] | undefined) =>
+    searchView()?.filters ?? previous ?? allSearch
+  );
   const previews = computed(() => {
     const model = hits.first();
     const view = searchView();
@@ -773,7 +696,7 @@ function SearchPage() {
       openSection("Search", "from:" + page.key);
       const place = current();
       place.query = next.q;
-      place.libraryScope = next.library_id;
+      place.libraryScope = next.library_id ?? undefined;
       place.filter = next.group;
       place.sort = next.sort;
       searchDestination.set(place, next);
@@ -781,7 +704,9 @@ function SearchPage() {
   }
   const result = computed(() => {
     if (!fixtures()) return [];
-    const matches = find(query()).filter((t) => filter() === "All" || groupsByKind[t.kind] === filter());
+    const matches = find(query()).filter((t) =>
+      filter() === "All" || groupsByKind[t.kind] === filter()
+    );
     switch (sort()) {
       case "title":
         return matches.sort((a, b) => a.title.localeCompare(b.title));
@@ -795,43 +720,49 @@ function SearchPage() {
         return matches.sort((a, b) => newest(b) - newest(a));
     }
   });
-  const count = computed(() => columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164));
+  const count = computed(() =>
+    columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
+  );
   const size = computed(() => tileWidth(width() - inset() * 2, count()));
   const people = computed(() =>
     fixtures() && filter() === "All"
       ? findPeople(query()).map((p) => ({ ...p, titles: creditsOf(p.id).length }))
-      : [],
+      : []
   );
   const words = computed(() => fold(query()).split(/\s+/).filter(Boolean));
   const matches = (text: string) => words().every((w) => fold(text).includes(w));
   const episodes = computed(() =>
     fixtures() && words().length
-        ? videos()
-            .flatMap((v) =>
-              v.kind !== "movie" && (filter() === "All" || groupsByKind[v.kind] === filter())
-                ? seriesEpisodes(v)
-                    .filter(({ episode }) => matches(episode.title))
-                    .map(({ season, episode }) => ({ series: v, season, episode }))
-                : [],
-            )
-            .slice(0, hitLimit)
-        : [],
+      ? videos()
+        .flatMap((v) =>
+          v.kind !== "movie" && (filter() === "All" || groupsByKind[v.kind] === filter())
+            ? seriesEpisodes(v)
+              .filter(({ episode }) => matches(episode.title))
+              .map(({ season, episode }) => ({ series: v, season, episode }))
+            : []
+        )
+        .slice(0, hitLimit)
+      : []
   );
   const tracks = computed(() =>
     fixtures() && words().length && (filter() === "All" || filter() === "Music")
-        ? songs()
-            .filter((s) => matches(s.title))
-            .slice(0, hitLimit)
-        : [],
+      ? songs()
+        .filter((s) => matches(s.title))
+        .slice(0, hitLimit)
+      : []
   );
   const grouped = computed(() =>
     groups
       .slice(1)
-      .map((name) => ({ name, items: result().slice().filter((t) => groupsByKind[t.kind] === name) }))
-      .filter((g) => g.items.length),
+      .map((name) => ({
+        name,
+        items: result().slice().filter((t) => groupsByKind[t.kind] === name),
+      }))
+      .filter((g) => g.items.length)
   );
   const showGrouped = () => !connected && !!term() && filter() === "All";
-  const counted = (one: string, many: string) => result().length + (result().length === 1 ? one : many);
+  const counted = (one: string, many: string) =>
+    result().length + (result().length === 1 ? one : many);
   const searchCount = computed(() => {
     const matches = searchView()?.total;
     if (!term() || matches == null) return "";
@@ -841,21 +772,18 @@ function SearchPage() {
   const searchGrid = () => !!section() && searchCards(section()!.layout);
   const searchRowHeight = computed(() => {
     switch (section()?.layout) {
-      case "posters": return Math.round(size() * 1.5);
-      case "artists": return size() + 52;
+      case "posters":
+        return Math.round(size() * 1.5);
+      case "artists":
+        return size() + 52;
       case "albums":
-      case "audiobooks": return size();
-      default: return 52;
+      case "audiobooks":
+        return size();
+      default:
+        return 52;
     }
   });
-  function choose(v: string) {
-    if (page.filter !== v) {
-      page.offsets.results = 0;
-      page.focus = undefined;
-    }
-    page.filter = v;
-    filter.set(v);
-  }
+  const choose = (value: string) => selectFilter(value, all, true);
   function edit(v: string) {
     if (page.query !== v) {
       page.offsets.results = 0;
@@ -873,11 +801,12 @@ function SearchPage() {
     sort.set(id);
   }
   function clear() {
-    batch(() => {
-      choose(all);
+    if (filter() !== all) {
+      pushView(page, { filter: all, query: "" }, "query", true);
+    } else {
       edit("");
-    });
-    input?.focus();
+      input?.focus();
+    }
   }
   const peopleStrip = () => (
     <View style={{ gap: 10 }}>
@@ -953,7 +882,9 @@ function SearchPage() {
           <Text style={[type.mono, { color: ink.accent }]}>
             ALL LIBRARIES
           </Text>
-          <Text style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>Search</Text>
+          <Text style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>
+            Search
+          </Text>
         </View>
         <View style={[row, { gap: 10, flexWrap: compact() ? "wrap" : "nowrap" }]}>
           <Text
@@ -970,9 +901,12 @@ function SearchPage() {
                   ? "  ·  " + people().length + (people().length === 1 ? " PERSON" : " PEOPLE")
                   : "") +
                 (episodes().length
-                  ? "  ·  " + episodes().length + (episodes().length === 1 ? " EPISODE" : " EPISODES")
+                  ? "  ·  " + episodes().length +
+                    (episodes().length === 1 ? " EPISODE" : " EPISODES")
                   : "") +
-                (tracks().length ? "  ·  " + tracks().length + (tracks().length === 1 ? " SONG" : " SONGS") : "") +
+                (tracks().length
+                  ? "  ·  " + tracks().length + (tracks().length === 1 ? " SONG" : " SONGS")
+                  : "") +
                 "  ·  “" +
                 query().toUpperCase() +
                 "”"
@@ -988,259 +922,355 @@ function SearchPage() {
             press={() => compactGrid.update((v) => !v)}
           />
         </View>
-          <View
-            style={[
-              row,
-              {
-                gap: 10,
-                paddingHorizontal: 14,
-                backgroundColor: ink.surface,
-                borderRadius: radius.button,
-                height: 52,
-              },
-            ]}
-            focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
-          >
-            <Icon name="search" color={ink.muted} />
-            <Input
-              ref={(v) => {
-                input = v;
-              }}
-              testID="query"
-              accessibilityLabel="Search library"
-              autoFocus={!page.focus}
-              value={query()}
-              onChange={(e) => edit(e.value)}
-              placeholder="Titles, artists, tracks, authors…"
-              onSubmit={() => {
-                rememberSearch(query());
-                if (connected) {
-                  const top = hits.rows().at(0) ?? previews().find((preview) => preview.rows.length)?.rows[0];
-                  if (top) openSearchHit(top);
-                  return;
-                }
-                const top = result().at(0);
-                if (top) openTitle(top);
-              }}
-              style={{
-                flex: 1,
-                height: 48,
-                fontSize: 17,
-                color: ink.text,
-                caretColor: ink.accent,
-                placeholderColor: ink.muted,
-              }}
-            />
-            {query() ? <Circle icon="close" label="Clear search" press={clear} /> : null}
-          </View>
-        {!query().trim() && recentSearches().length ? (
-          <View testID="recent-searches" style={{ gap: 10 }}>
-            <View style={[row, { gap: 10 }]}>
-              <Text style={[type.mono, { color: ink.accent }]}>RECENT SEARCHES</Text>
-              <Text style={[type.mono, { color: ink.muted }]}>{recentSearches().length}</Text>
-              <View style={{ flex: 1 }} />
-              <Tap
-                id="clear-recent-searches"
-                label="Clear recent searches"
-                press={clearRecentSearches}
-                style={[row, center, { minHeight: 44, paddingHorizontal: 10, borderRadius: radius.button }]}
-              >
-                <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>Clear recent</Text>
-              </Tap>
+        <View
+          style={[
+            row,
+            {
+              gap: 10,
+              paddingHorizontal: 14,
+              backgroundColor: ink.surface,
+              borderRadius: radius.button,
+              height: 52,
+            },
+          ]}
+          focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
+        >
+          <Icon name="search" color={ink.muted} />
+          <Input
+            ref={(v) => {
+              input = v;
+            }}
+            testID="query"
+            accessibilityLabel="Search library"
+            autoFocus={!page.focus || page.focus === "query"}
+            value={query()}
+            onChange={(e) => edit(e.value)}
+            placeholder="Titles, people, artists, tracks, authors…"
+            onSubmit={() => {
+              rememberSearch(query());
+              if (connected) {
+                const top = hits.rows().at(0) ??
+                  previews().find((preview) => preview.rows.length)?.rows[0];
+                if (top) openSearchHit(top);
+                return;
+              }
+              const top = result().at(0);
+              if (top) openTitle(top);
+            }}
+            style={{
+              flex: 1,
+              height: 48,
+              fontSize: 17,
+              color: ink.text,
+              caretColor: ink.accent,
+              placeholderColor: ink.muted,
+            }}
+          />
+          {query() ? <Circle icon="close" label="Clear search" press={clear} /> : null}
+        </View>
+        {!query().trim() && recentSearches().length
+          ? (
+            <View testID="recent-searches" style={{ gap: 10 }}>
+              <View style={[row, { gap: 10 }]}>
+                <Text style={[type.mono, { color: ink.accent }]}>RECENT SEARCHES</Text>
+                <Text style={[type.mono, { color: ink.muted }]}>{recentSearches().length}</Text>
+                <View style={{ flex: 1 }} />
+                <Tap
+                  id="clear-recent-searches"
+                  label="Clear recent searches"
+                  press={clearRecentSearches}
+                  style={[row, center, {
+                    minHeight: 44,
+                    paddingHorizontal: 10,
+                    borderRadius: radius.button,
+                  }]}
+                >
+                  <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>Clear recent</Text>
+                </Tap>
+              </View>
+              <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                <Each of={recentSearches()}>
+                  {(term, i) => (
+                    <Tap
+                      id={"recent-search-" + i()}
+                      label={"Search " + term()}
+                      press={() => edit(term())}
+                      style={[
+                        row,
+                        center,
+                        {
+                          gap: 8,
+                          minHeight: 44,
+                          paddingHorizontal: 14,
+                          borderRadius: radius.round,
+                          backgroundColor: ink.surface,
+                        },
+                      ]}
+                    >
+                      <Icon name="search" size={14} color={ink.muted} />
+                      <Text style={[type.label, { fontSize: 13, color: ink.text }]}>{term()}</Text>
+                    </Tap>
+                  )}
+                </Each>
+              </View>
             </View>
-            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-              <Each of={recentSearches()}>
-                {(term, i) => (
-                  <Tap
-                    id={"recent-search-" + i()}
-                    label={"Search " + term()}
-                    press={() => edit(term())}
-                    style={[
-                      row,
-                      center,
-                      {
-                        gap: 8,
-                        minHeight: 44,
-                        paddingHorizontal: 14,
-                        borderRadius: radius.round,
-                        backgroundColor: ink.surface,
-                      },
-                    ]}
-                  >
-                    <Icon name="search" size={14} color={ink.muted} />
-                    <Text style={[type.label, { fontSize: 13, color: ink.text }]}>{term()}</Text>
-                  </Tap>
-                )}
-              </Each>
-            </View>
-          </View>
-        ) : null}
+          )
+          : null}
         <View style={{ marginHorizontal: -5 }}>
-          {connected ? (
-            term() ? (
-              <FilterBar items={filters().map((f) => f.title)} keys={filters().map((f) => f.id)} active={filter()} choose={choose} />
-            ) : null
-          ) : <FilterBar items={groups} active={filter()} choose={choose} />}
+          {connected
+            ? (
+              term()
+                ? (
+                  <FilterBar
+                    items={filters().map((f) => f.title)}
+                    keys={filters().map((f) => f.id)}
+                    active={filter()}
+                    choose={choose}
+                  />
+                )
+                : null
+            )
+            : <FilterBar items={groups} active={filter()} choose={choose} />}
         </View>
         {!showGrouped() && people().length ? peopleStrip() : null}
         {!showGrouped() && episodes().length ? episodesStrip() : null}
         {!showGrouped() && tracks().length ? tracksStrip() : null}
       </View>
-      {connected ? (
-        !term() ? null : !hits.first() ? (
-          <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
-        ) : !section() ? (
-          <Empty
-            title="No results"
-            text={"Nothing matched “" + term() + "”."}
-            action={filter() === all ? "Clear search" : "Clear filters"}
-            press={filter() === all ? clear : () => choose(all)}
-          />
-        ) : searchView()?.group === "all" ? (
+      {connected
+        ? (
+          !term()
+            ? null
+            : !hits.first()
+            ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
+            : !section()
+            ? (
+              <Empty
+                title="No results"
+                text={"Nothing matched “" + term() + "”."}
+                action={filter() === all ? "Clear search" : "Clear filters"}
+                press={filter() === all ? clear : () => choose(all)}
+              />
+            )
+            : searchView()?.group === "all"
+            ? (
+              <Scroll
+                testID="results"
+                style={{ flex: 1, minHeight: 0 }}
+                contentOffset={{ y: page.offsets.results ?? 0 }}
+                onScroll={(e) => {
+                  page.offsets.results = e.offset.y;
+                }}
+                scrollEventThrottle={64}
+                keyboardShouldPersistTaps="handled"
+                contentStyle={{
+                  paddingHorizontal: inset(),
+                  paddingTop: 10,
+                  paddingBottom: 46,
+                  gap: 26,
+                }}
+              >
+                <Each of={previews()} key={(preview) => preview.section.id}>
+                  {(preview) => (
+                    <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>
+                      <SearchHeading
+                        title={preview().section.title}
+                        total={preview().section.total}
+                      >
+                        {preview().section.more
+                          ? (
+                            <SeeAll
+                              id={"search-more-" + preview().section.id}
+                              label={preview().section.title}
+                              press={() => showGroup(preview().section.more!)}
+                            />
+                          )
+                          : null}
+                      </SearchHeading>
+                      <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
+                      {searchCards(preview().section.layout)
+                        ? (
+                          <View
+                            style={[row, {
+                              flexWrap: "wrap",
+                              columnGap: gap(),
+                              rowGap: 26,
+                              alignItems: "flex-start",
+                            }]}
+                          >
+                            <Each
+                              of={preview().rows}
+                              key={(hit) => hit.id}
+                            >
+                              {(hit) => (
+                                <View style={{ width: size() }}>
+                                  <SearchResult hit={hit()} />
+                                </View>
+                              )}
+                            </Each>
+                          </View>
+                        )
+                        : (
+                          <View style={{ marginHorizontal: -inset() }}>
+                            <Scroll
+                              {...scrollGuard()}
+                              horizontal
+                              scrollbar={false}
+                              contentStyle={{
+                                flexDirection: "row",
+                                gap: 8,
+                                paddingHorizontal: inset(),
+                              }}
+                            >
+                              <Each
+                                of={preview().rows}
+                                key={(hit) => hit.id}
+                              >
+                                {(hit) => <SearchResult hit={hit()} />}
+                              </Each>
+                            </Scroll>
+                          </View>
+                        )}
+                    </View>
+                  )}
+                </Each>
+              </Scroll>
+            )
+            : (
+              <List
+                testID="results"
+                each={hits.rows()}
+                keyExtractor={(hit) => hit.id}
+                numColumns={searchGrid() ? count() : 1}
+                estimatedItemSize={searchRowHeight()}
+                style={{ flex: 1, minHeight: 0 }}
+                contentStyle={{
+                  paddingHorizontal: inset(),
+                  paddingTop: 10,
+                  paddingBottom: 46,
+                  columnGap: gap(),
+                  rowGap: searchGrid() ? 26 : 8,
+                }}
+                contentOffset={{ y: page.offsets.results ?? 0 }}
+                onScroll={(e) => {
+                  page.offsets.results = e.offset.y;
+                }}
+                keyboardShouldPersistTaps="handled"
+                onLoadMore={hits.loadMore}
+                footer={<ListEnd state={hits} />}
+                header={<SearchHeading title={section()!.title} total={section()!.total} />}
+              >
+                {(hit) => (
+                  <View style={{ height: searchRowHeight() }}>
+                    <SearchResult hit={hit()} />
+                  </View>
+                )}
+              </List>
+            )
+        )
+        : showGrouped() &&
+            (result().length || people().length || episodes().length || tracks().length)
+        ? (
           <Scroll
             testID="results"
             style={{ flex: 1, minHeight: 0 }}
             contentOffset={{ y: page.offsets.results ?? 0 }}
-            onScroll={(e) => { page.offsets.results = e.offset.y; }}
+            onScroll={(e) => {
+              page.offsets.results = e.offset.y;
+            }}
             scrollEventThrottle={64}
             keyboardShouldPersistTaps="handled"
-            contentStyle={{ paddingHorizontal: inset(), paddingTop: 10, paddingBottom: 46, gap: 26 }}
+            contentStyle={{
+              paddingHorizontal: inset(),
+              paddingTop: 18,
+              paddingBottom: 46,
+              gap: 26,
+            }}
           >
-            <Each of={previews()} key={(preview) => preview.section.id}>
-              {(preview) => (
-                <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>
-                  <SearchHeading title={preview().section.title} total={preview().section.total}>
-                    {preview().section.more ? (
-                      <SeeAll
-                        id={"search-more-" + preview().section.id}
-                        label={preview().section.title}
-                        press={() => showGroup(preview().section.more!)}
-                      />
-                    ) : null}
-                  </SearchHeading>
+            {people().length ? peopleStrip() : null}
+            {episodes().length ? episodesStrip() : null}
+            {tracks().length ? tracksStrip() : null}
+            <Each of={grouped()} key={(g) => g.name}>
+              {(g) => (
+                <View style={{ gap: 14 }}>
+                  <View style={[row, { gap: 10 }]}>
+                    <Text
+                      role="header"
+                      style={[type.mono, {
+                        fontSize: 12.5,
+                        letterSpacing: 2.4,
+                        fontWeight: 650,
+                        color: ink.text,
+                      }]}
+                    >
+                      {g().name.toUpperCase()}
+                    </Text>
+                    <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>
+                      {g().items.length}
+                    </Text>
+                  </View>
                   <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
-                  {searchCards(preview().section.layout) ? (
-                    <View style={[row, { flexWrap: "wrap", columnGap: gap(), rowGap: 26, alignItems: "flex-start" }]}>
-                      <Each of={preview().rows} key={(hit) => hit.id}>
-                        {(hit) => <View style={{ width: size() }}><SearchResult hit={hit()} /></View>}
-                      </Each>
-                    </View>
-                  ) : (
-                    <View style={{ marginHorizontal: -inset() }}>
-                      <Scroll
-                        {...scrollGuard()}
-                        horizontal
-                        scrollbar={false}
-                        contentStyle={{ flexDirection: "row", gap: 8, paddingHorizontal: inset() }}
-                      >
-                        <Each of={preview().rows} key={(hit) => hit.id}>
-                          {(hit) => <SearchResult hit={hit()} />}
-                        </Each>
-                      </Scroll>
-                    </View>
-                  )}
+                  <View
+                    style={[row, {
+                      flexWrap: "wrap",
+                      columnGap: gap(),
+                      rowGap: 26,
+                      alignItems: "flex-start",
+                    }]}
+                  >
+                    <Each
+                      of={g().items}
+                      key={(t) => t.id}
+                    >
+                      {(item) => (
+                        <View style={{ width: size() }}>
+                          <TitleCard item={item()} prefix="result" badge />
+                        </View>
+                      )}
+                    </Each>
+                  </View>
                 </View>
               )}
             </Each>
           </Scroll>
-        ) : (
+        )
+        : result().length
+        ? (
           <List
             testID="results"
-            each={hits.rows()}
-            keyExtractor={(hit) => hit.id}
-            numColumns={searchGrid() ? count() : 1}
-            estimatedItemSize={searchRowHeight()}
+            each={result()}
+            keyExtractor={(t) => t.id}
+            numColumns={count()}
             style={{ flex: 1, minHeight: 0 }}
-            contentStyle={{ paddingHorizontal: inset(), paddingTop: 10, paddingBottom: 46, columnGap: gap(), rowGap: searchGrid() ? 26 : 8 }}
+            estimatedItemSize={size()}
+            contentStyle={{
+              paddingHorizontal: inset(),
+              paddingTop: 21,
+              paddingBottom: 46,
+              columnGap: gap(),
+              rowGap: 26,
+            }}
             contentOffset={{ y: page.offsets.results ?? 0 }}
-            onScroll={(e) => { page.offsets.results = e.offset.y; }}
-            keyboardShouldPersistTaps="handled"
-            onLoadMore={hits.loadMore}
-            footer={<ListEnd state={hits} />}
-            header={<SearchHeading title={section()!.title} total={section()!.total} />}
+            onScroll={(e) => {
+              page.offsets.results = e.offset.y;
+            }}
           >
-            {(hit) => <View style={{ height: searchRowHeight() }}><SearchResult hit={hit()} /></View>}
+            {(item) => <TitleCard item={item()} prefix="result" uniform badge />}
           </List>
         )
-      ) : showGrouped() && (result().length || people().length || episodes().length || tracks().length) ? (
-        <Scroll
-          testID="results"
-          style={{ flex: 1, minHeight: 0 }}
-          contentOffset={{ y: page.offsets.results ?? 0 }}
-          onScroll={(e) => {
-            page.offsets.results = e.offset.y;
-          }}
-          scrollEventThrottle={64}
-          keyboardShouldPersistTaps="handled"
-          contentStyle={{
-            paddingHorizontal: inset(),
-            paddingTop: 18,
-            paddingBottom: 46,
-            gap: 26,
-          }}
-        >
-          {people().length ? peopleStrip() : null}
-          {episodes().length ? episodesStrip() : null}
-          {tracks().length ? tracksStrip() : null}
-          <Each of={grouped()} key={(g) => g.name}>
-            {(g) => (
-              <View style={{ gap: 14 }}>
-                <View style={[row, { gap: 10 }]}>
-                  <Text
-                    role="header"
-                    style={[type.mono, { fontSize: 12.5, letterSpacing: 2.4, fontWeight: 650, color: ink.text }]}
-                  >
-                    {g().name.toUpperCase()}
-                  </Text>
-                  <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{g().items.length}</Text>
-                </View>
-                <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
-                <View style={[row, { flexWrap: "wrap", columnGap: gap(), rowGap: 26, alignItems: "flex-start" }]}>
-                  <Each of={g().items} key={(t) => t.id}>
-                    {(item) => (
-                      <View style={{ width: size() }}>
-                        <TitleCard item={item()} prefix="result" badge />
-                      </View>
-                    )}
-                  </Each>
-                </View>
-              </View>
-            )}
-          </Each>
-        </Scroll>
-      ) : result().length ? (
-        <List
-          testID="results"
-          each={result()}
-          keyExtractor={(t) => t.id}
-          numColumns={count()}
-          style={{ flex: 1, minHeight: 0 }}
-          estimatedItemSize={size()}
-          contentStyle={{
-            paddingHorizontal: inset(),
-            paddingTop: 21,
-            paddingBottom: 46,
-            columnGap: gap(),
-            rowGap: 26,
-          }}
-          contentOffset={{ y: page.offsets.results ?? 0 }}
-          onScroll={(e) => {
-            page.offsets.results = e.offset.y;
-          }}
-        >
-          {(item) => <TitleCard item={item()} prefix="result" uniform badge />}
-        </List>
-      ) : episodes().length || tracks().length || people().length ? null : (
-        <Empty
-          title="No results"
-          text={filter() !== "All" && query().trim()
-            ? "Nothing in " + filter() + " matched “" + query().trim() + "”."
-            : query().trim() ? "Nothing matched “" + query().trim() + "”. Try another search or clear filters."
-            : "Try a different title or filter."}
-          action="Clear filters"
-          press={filter() !== "All" ? () => choose("All") : clear}
-        />
-      )}
+        : episodes().length || tracks().length || people().length
+        ? null
+        : (
+          <Empty
+            title="No results"
+            text={filter() !== "All" && query().trim()
+              ? "Nothing in " + filter() + " matched “" + query().trim() + "”."
+              : query().trim()
+              ? "Nothing matched “" + query().trim() + "”. Try another search or clear filters."
+              : "Try a different title or filter."}
+            action="Clear filters"
+            press={filter() !== "All" ? () => choose("All") : clear}
+          />
+        )}
     </View>
   );
 }

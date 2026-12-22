@@ -15,11 +15,11 @@ function seasons(title: Series) {
     if (!match) return season;
     const episodes: Episode[] = match.episodes?.length
       ? match.episodes.map((e) => ({
-          summary: "",
-          ...e,
-          id: `${season.id}-e${e.number}`,
-          minutes: e.minutes ?? season.episodes[0]?.minutes ?? 24,
-        }))
+        summary: "",
+        ...e,
+        id: `${season.id}-e${e.number}`,
+        minutes: e.minutes ?? season.episodes[0]?.minutes ?? 24,
+      }))
       : season.episodes;
     return { ...season, ...match, id: season.id, episodes };
   });

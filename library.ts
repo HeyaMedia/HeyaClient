@@ -21,7 +21,7 @@ import type {
 } from "./model";
 import type { Audiobook, Chapter, Podcast, PodcastEpisode, Station } from "./model";
 
-export { videos, artists, books, podcasts, stations, audiobooks };
+export { artists, audiobooks, books, podcasts, stations, videos };
 export const movies = videos.filter((v) => v.kind === "movie");
 export const shows = videos.filter((v): v is Series => v.kind !== "movie");
 export const titles: Title[] = [...videos, ...artists, ...books, ...podcasts];
@@ -55,11 +55,14 @@ export function caption(t: Title) {
       return [t.year, t.kind === "anime" ? "Anime" : t.genres[0]].filter(Boolean).join("  ·  ");
   }
 }
-export const minutes = (m: number) => (m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m");
+export const minutes = (
+  m: number,
+) => (m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m");
 export function time(seconds: number) {
   const pad = (v: number) => String(Math.floor(v)).padStart(2, "0");
   const h = Math.floor(seconds / 3600);
-  return (h ? h + ":" + pad((seconds / 60) % 60) : String(Math.floor(seconds / 60))) + ":" + pad(seconds % 60);
+  return (h ? h + ":" + pad((seconds / 60) % 60) : String(Math.floor(seconds / 60))) + ":" +
+    pad(seconds % 60);
 }
 const months = [
   "January",
@@ -88,8 +91,13 @@ export function age(born: string, at = new Date()) {
   return at.getFullYear() - y - (before ? 1 : 0);
 }
 export const count = (n: number) =>
-  n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
-export const money = (n: number) => "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : Math.round(n / 1e6) + "M");
+  n >= 1e6
+    ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
+    : n >= 1e3
+    ? Math.round(n / 1e3) + "K"
+    : String(n);
+export const money = (n: number) =>
+  "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : Math.round(n / 1e6) + "M");
 export function score(r: Rating) {
   if (r.scale === 100) return r.source === "Rotten Tomatoes" ? r.value + "%" : String(r.value);
   return r.value.toFixed(1);
@@ -119,7 +127,8 @@ const languageNames: Record<string, string> = {
   de: "German",
   es: "Spanish",
 };
-export const languageName = (code: string) => languageNames[code.toLowerCase()] ?? code.toUpperCase();
+export const languageName = (code: string) =>
+  languageNames[code.toLowerCase()] ?? code.toUpperCase();
 
 export function seriesEpisodes(title: Series) {
   return title.seasons.flatMap((season) => season.episodes.map((episode) => ({ season, episode })));
@@ -163,25 +172,23 @@ export function movieItem(
   episode?: Episode,
   file = title.files?.find((f) => f.available !== false) ?? title.files?.[0],
 ): Playable {
-  const e =
-    title.kind === "movie"
-      ? undefined
-      : (episode ??
-        seriesEpisodes(title).find((s) => s.episode.server?.playable !== false)?.episode ??
-        title.seasons[0]?.episodes[0]);
+  const e = title.kind === "movie" ? undefined : (episode ??
+    seriesEpisodes(title).find((s) => s.episode.server?.playable !== false)?.episode ??
+    title.seasons[0]?.episodes[0]);
   const server = e?.server ?? title.server;
   const source = e?.files?.find((f) => f.available !== false) ?? file;
-  const edition = title.kind === "movie" && (title.files?.length ?? 0) > 1 ? file?.edition : undefined;
+  const edition = title.kind === "movie" && (title.files?.length ?? 0) > 1
+    ? file?.edition
+    : undefined;
   return {
     id: e ? title.id + "/" + e.id : title.id,
     title: title.title,
     video: title,
     episode: e,
     file: source,
-    subtitle:
-      title.kind !== "movie" && e
-        ? episodeName(title, e)
-        : [caption(title), edition].filter(Boolean).join("  ·  "),
+    subtitle: title.kind !== "movie" && e
+      ? episodeName(title, e)
+      : [caption(title), edition].filter(Boolean).join("  ·  "),
     image: e?.still ?? landscape(title),
     duration: server?.duration_ms
       ? server.duration_ms / 1000
@@ -189,10 +196,12 @@ export function movieItem(
   };
 }
 /** Server tracks carry their own quality, including on mixed-format releases. */
-export const trackQuality = (item: Playable) => item.serverAudio ? item.serverAudio.quality : item.album?.quality;
+export const trackQuality = (item: Playable) =>
+  item.serverAudio ? item.serverAudio.quality : item.album?.quality;
 
 /** Every music track in the library, album by album. */
-export const songs = (): Playable[] => albums.flatMap(({ artist, album }) => albumQueue(artist, album));
+export const songs = (): Playable[] =>
+  albums.flatMap(({ artist, album }) => albumQueue(artist, album));
 export function albumQueue(artist: Artist, album: Album): Playable[] {
   return album.tracks.map((track) => ({
     id: [artist.id, album.id, track.id].join("/"),
@@ -218,7 +227,8 @@ export function episodeItem(podcast: Podcast, episode: PodcastEpisode): Playable
   };
 }
 /** A show's episodes in the order they aired. */
-export const episodeQueue = (podcast: Podcast) => podcast.episodes.map((e) => episodeItem(podcast, e));
+export const episodeQueue = (podcast: Podcast) =>
+  podcast.episodes.map((e) => episodeItem(podcast, e));
 export function chapterQueue(book: Audiobook): Playable[] {
   return book.chapters.map((c) => ({
     id: c.id,
@@ -229,7 +239,11 @@ export function chapterQueue(book: Audiobook): Playable[] {
     audiobook: book,
   }));
 }
-export function audiobookChapter(book: Audiobook, record: ServerItem, chapter: ChapterRecord): Playable {
+export function audiobookChapter(
+  book: Audiobook,
+  record: ServerItem,
+  chapter: ChapterRecord,
+): Playable {
   return {
     id: chapter.id,
     title: chapter.title,
@@ -280,7 +294,7 @@ export interface Appearance {
 }
 export function castIndex(items: ScreenTitle[]) {
   const appearances = new Map<string, Appearance[]>();
-  for (const title of items)
+  for (const title of items) {
     for (const credit of [...(title.cast ?? []), ...(title.crew ?? [])]) {
       const list = appearances.get(credit.person) ?? [];
       const role = credit.character ?? credit.job ?? "";
@@ -290,6 +304,7 @@ export function castIndex(items: ScreenTitle[]) {
       } else list.push({ title, credit, roles: role ? [role] : [] });
       appearances.set(credit.person, list);
     }
+  }
   return appearances;
 }
 const appearances = castIndex(videos);
@@ -323,10 +338,12 @@ const index = titles.map((title) => ({
       ...(title.kind === "artist"
         ? title.albums.flatMap((a) => [a.title, ...a.tracks.map((t) => t.title)])
         : title.kind === "book"
-          ? [title.author]
-          : title.kind === "podcast"
-            ? [title.publisher, ...title.episodes.map((e) => e.title)]
-            : [...(title.cast ?? []), ...(title.crew ?? [])].flatMap((c) => [c.name, c.character ?? ""])),
+        ? [title.author]
+        : title.kind === "podcast"
+        ? [title.publisher, ...title.episodes.map((e) => e.title)]
+        : [...(title.cast ?? []), ...(title.crew ?? [])].flatMap((
+          c,
+        ) => [c.name, c.character ?? ""])),
     ].join(" "),
   ),
 }));

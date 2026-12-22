@@ -65,7 +65,8 @@ function frames(n: LayoutTreeNode, out: Box[] = []) {
   return out;
 }
 const meets = (a: Box, b: Box) =>
-  a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+  a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 &&
+  b.y < a.y + a.height - 0.5;
 /** No part of the heading `id`, its text included, overlaps the controls beside it. */
 function clear(app: App, rail: string, controls: string[]) {
   const heading = find(app.layoutTree(), rail + "-heading");
@@ -80,8 +81,15 @@ function clear(app: App, rail: string, controls: string[]) {
 
 test("the menus list their items, reflect playback, and run their actions", async () => {
   const app = await open("./App.tsx", linux);
-  if (await skipDrawn(app, "in-window Linux menu checks because AppKit ignores the simulated Linux platform.")) return;
-  for (const title of ["File", "Edit", "View", "Playback", "Go", "Window", "Help"]) expect(app.texts()).toContain(title);
+  if (
+    await skipDrawn(
+      app,
+      "in-window Linux menu checks because AppKit ignores the simulated Linux platform.",
+    )
+  ) return;
+  for (const title of ["File", "Edit", "View", "Playback", "Go", "Window", "Help"]) {
+    expect(app.texts()).toContain(title);
+  }
   await choose(app, "Go", "Music");
   expect(selected(app, "tab-Music")).toBe(true);
   await choose(app, "File", "Search");
@@ -96,7 +104,9 @@ test("the menus list their items, reflect playback, and run their actions", asyn
   expect(pause.disabled).toBe(false);
   const shuffle = await peek(app, "Playback", "Shuffle");
   await choose(app, "Playback", "Shuffle");
-  expect((await peek(app, "Playback", "Shuffle")).checked).toBe(shuffle.checked === "true" ? "false" : "true");
+  expect((await peek(app, "Playback", "Shuffle")).checked).toBe(
+    shuffle.checked === "true" ? "false" : "true",
+  );
   await choose(app, "Playback", "Repeat", "All");
   await app.press("Playback");
   await app.press(`role:${item(app, "Repeat").role}[${item(app, "Repeat").name}]`);
@@ -136,10 +146,25 @@ test("the menus list their items, reflect playback, and run their actions", asyn
 
 test("Windows and Linux keep the section tabs in the bar's top row down to 1150 points", async () => {
   const app = await open("./App.tsx", linux);
-  if (await skipDrawn(app, "Windows and Linux bar geometry because AppKit lacks their in-window menus.")) return;
+  if (
+    await skipDrawn(
+      app,
+      "Windows and Linux bar geometry because AppKit lacks their in-window menus.",
+    )
+  ) return;
   // Music shows a sidebar, so the bar has its sidebar button too.
   await app.press("id:tab-Music");
-  const controls = ["back", "forward", "sidebar-toggle", "app-menu", "menu-bar", "mode-fixtures", "search", "settings", "profile"];
+  const controls = [
+    "back",
+    "forward",
+    "sidebar-toggle",
+    "app-menu",
+    "menu-bar",
+    "mode-fixtures",
+    "search",
+    "settings",
+    "profile",
+  ];
   const steps = [
     [2100, "menu-bar", true],
     [1920, "menu-bar", true],
@@ -155,7 +180,9 @@ test("Windows and Linux keep the section tabs in the bar's top row down to 1150 
     expect({ width, oneRow: app.layout("id:tab-Home")!.y < 62 }).toEqual({ width, oneRow });
     for (const tab of ["Home", "Radio"]) {
       const box = app.layout("id:tab-" + tab)!;
-      const hits = controls.filter((id) => app.layout("id:" + id) && meets(box, app.layout("id:" + id)!));
+      const hits = controls.filter((id) =>
+        app.layout("id:" + id) && meets(box, app.layout("id:" + id)!)
+      );
       expect({ width, tab, hits }).toEqual({ width, tab, hits: [] });
     }
   }
@@ -204,8 +231,15 @@ test("macOS menu shortcuts reach the same actions without the keymap repeating t
 });
 
 test("a phone-width window keeps the sections in a bottom tab bar above the home indicator", async () => {
-  const app = await open("./App.tsx", { width: 390, height: 844, safeArea: { top: 47, bottom: 34 } });
-  const drawn = await skipDrawn(app, "phone home-indicator clearance because AppKit uses the Mac safe area.");
+  const app = await open("./App.tsx", {
+    width: 390,
+    height: 844,
+    safeArea: { top: 47, bottom: 34 },
+  });
+  const drawn = await skipDrawn(
+    app,
+    "phone home-indicator clearance because AppKit uses the Mac safe area.",
+  );
   if (drawn) await app.setViewport(390, 844);
   const bar = app.layout("id:tab-bar")!;
   expect(bar).not.toBeNull();
@@ -270,7 +304,12 @@ test("the arrow keys pick the next box along a row and the aligned box in the ne
 
 test("in the TV layout the arrow keys move the focus along a rail and between rails", async () => {
   const app = await open("./App.tsx", linux);
-  if (await skipDrawn(app, "TV layout menu and focus checks because AppKit lacks Linux menus and layoutTree().")) return;
+  if (
+    await skipDrawn(
+      app,
+      "TV layout menu and focus checks because AppKit lacks Linux menus and layoutTree().",
+    )
+  ) return;
   await choose(app, "View", "TV layout");
   expect((await peek(app, "View", "TV layout")).checked).toBe("true");
   const cards = (rail: string, prefix = rail) =>
@@ -319,7 +358,12 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
 
 test("narrow rail headings wrap instead of running under their controls", async () => {
   const app = await open("./App.tsx", { width: 400, height: 844, platform: "macos" });
-  if (await skipDrawn(app, "rail heading overlap checks because layoutTree() requires the headless harness.")) return;
+  if (
+    await skipDrawn(
+      app,
+      "rail heading overlap checks because layoutTree() requires the headless harness.",
+    )
+  ) return;
   await app.waitFor("id:movies");
   clear(app, "movies", ["see-all-movies", "movies-prev", "movies-next"]);
   clear(app, "top-rated", ["top-rated-prev", "top-rated-next"]);

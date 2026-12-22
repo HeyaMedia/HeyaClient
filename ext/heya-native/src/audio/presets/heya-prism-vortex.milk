@@ -94,13 +94,18 @@ warp_3=`    float2 d = uv - 0.5;
 warp_4=`    float a = atan2(d.y, d.x) + 0.018;
 warp_5=`    float r = length(d) * 0.986;
 warp_6=`    float2 w = float2(0.5 + cos(a)*r, 0.5 + sin(a)*r);
-warp_7=`    ret = tex2D(sampler_main, w).xyz * 0.982 - 0.003;
+warp_7=`    ret = tex2D(sampler_main, w).xyz * 0.955 - 0.004;
 warp_8=`}
 comp_1=`shader_body
 comp_2=`{
-comp_3=`    float2 d = (uv - 0.5) * 0.012;
-comp_4=`    float r = tex2D(sampler_main, uv + d).x;
-comp_5=`    float g = tex2D(sampler_main, uv).y;
-comp_6=`    float b = tex2D(sampler_main, uv - d).z;
-comp_7=`    ret = saturate(float3(r, g, b) * 1.12);
-comp_8=`}
+comp_3=`    float hit = saturate((bass - 0.75)*0.65);
+comp_4=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_5=`    float r = length(p);
+comp_6=`    float a = atan2(p.y, p.x);
+comp_7=`    float2 spread = float2(-p.y, p.x)*aspect.zw*(0.036 + 0.065*hit);
+comp_8=`    float3 split = float3(tex2D(sampler_main, uv + spread).x, tex2D(sampler_main, uv).y, tex2D(sampler_main, uv - spread).z);
+comp_9=`    float phase = a*3.0 - 11.0*r + time*1.6;
+comp_10=`    float twist = pow(0.5 + 0.5*cos(phase), 6.0)*smoothstep(0.028, 0.16, r);
+comp_11=`    float3 spectrum = 0.53 + 0.47*cos(float3(0.0, 2.094, 4.189) + a + 8.0*r - time);
+comp_12=`    ret = split*lerp(float3(0.51, 0.47, 0.51), spectrum, 0.43) + spectrum*twist*(0.20 + 0.14*hit);
+comp_13=`}

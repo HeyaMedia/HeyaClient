@@ -1,11 +1,12 @@
-import { AudioPlayer, Text, View, computed, effect, signal, untracked } from "nsh";
+import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
-import { minutes, time, type Playable } from "../library";
+import { minutes, type Playable, time } from "../library";
 import { fixtures } from "../api/client";
 import { latest } from "../api/catalog";
 import type { Chapter, Station } from "../model";
 import {
   addAudioBookmark,
+  chooseRate,
   favorites,
   length,
   openAudiobook,
@@ -48,7 +49,9 @@ export function onAir(station: Station, seconds: number) {
   const total = list.reduce((sum, b) => sum + b.seconds, 0);
   let at = Math.floor(seconds) % total;
   for (let index = 0; index < list.length; index++) {
-    if (at < list[index].seconds) return { index, track: list[index], left: list[index].seconds - at };
+    if (at < list[index].seconds) {
+      return { index, track: list[index], left: list[index].seconds - at };
+    }
     at -= list[index].seconds;
   }
   return undefined;
@@ -98,7 +101,10 @@ function useStream() {
       queueMicrotask(() => report.set({ src: url, state: "failed" }));
       return;
     }
-    made.on("buffer", (b) => report.set({ src: url, state: b.buffering ? "connecting" : "playing" }));
+    made.on(
+      "buffer",
+      (b) => report.set({ src: url, state: b.buffering ? "connecting" : "playing" }),
+    );
     made.on("error", () => report.set({ src: url, state: "failed" }));
     player = made;
     if (!untracked(paused)) play(url, made);
@@ -143,7 +149,14 @@ function Skip(p: { by: number }) {
       <Text
         style={[
           type.mono,
-          { position: "absolute", top: 15, fontSize: 8.5, letterSpacing: 0, fontWeight: 700, color: ink.secondary },
+          {
+            position: "absolute",
+            top: 15,
+            fontSize: 8.5,
+            letterSpacing: 0,
+            fontWeight: 700,
+            color: ink.secondary,
+          },
         ]}
       >
         {String(Math.abs(p.by))}
@@ -155,9 +168,13 @@ function Skip(p: { by: number }) {
 const pill = {
   height: 30,
   paddingHorizontal: 10,
-  get borderRadius() { return radius.round; },
+  get borderRadius() {
+    return radius.round;
+  },
   borderWidth: 1,
-  get borderColor() { return ink.rule; },
+  get borderColor() {
+    return ink.rule;
+  },
 } as const;
 
 function SpeedMenu() {
@@ -175,8 +192,17 @@ function SpeedMenu() {
       }}
       focusVisibleStyle={ring()}
       trigger={
-        <View testID="speed" style={[row, center, pill, { backgroundColor: rate() === 1 ? ink.clear : ink.selected }]}>
-          <Text style={[type.mono, { fontSize: 11, color: rate() === 1 ? ink.secondary : ink.accent, letterSpacing: 0.5 }]}>
+        <View
+          testID="speed"
+          style={[row, center, pill, { backgroundColor: rate() === 1 ? ink.clear : ink.selected }]}
+        >
+          <Text
+            style={[type.mono, {
+              fontSize: 11,
+              color: rate() === 1 ? ink.secondary : ink.accent,
+              letterSpacing: 0.5,
+            }]}
+          >
             {speedLabel(rate())}
           </Text>
         </View>
@@ -188,12 +214,19 @@ function SpeedMenu() {
             testID={"speed-" + r()}
             role="menuitemradio"
             checked={rate() === r()}
-            onSelect={() => rate.set(r())}
-            style={[row, { gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderRadius: radius.button }]}
+            onSelect={() => chooseRate(r())}
+            style={[row, {
+              gap: 10,
+              paddingVertical: 9,
+              paddingHorizontal: 12,
+              borderRadius: radius.button,
+            }]}
             hoverStyle={{ backgroundColor: ink.hover }}
             focusStyle={{ backgroundColor: ink.hover }}
           >
-            <Text style={[type.label, { flex: 1, color: rate() === r() ? ink.accent : ink.text }]}>{speedLabel(r())}</Text>
+            <Text style={[type.label, { flex: 1, color: rate() === r() ? ink.accent : ink.text }]}>
+              {speedLabel(r())}
+            </Text>
             {rate() === r() ? <Icon name="check" size={14} color={ink.accent} /> : null}
           </MenuItem>
         )}
@@ -207,7 +240,8 @@ function Chapters(p: { item: Playable }) {
   const at = () => chapterAt(p.item.chapters, position());
   return (
     <Menu
-      accessibilityLabel={"Chapter " + ((at()?.index ?? 0) + 1) + ", " + (at()?.chapter.title ?? "")}
+      accessibilityLabel={"Chapter " + ((at()?.index ?? 0) + 1) + ", " +
+        (at()?.chapter.title ?? "")}
       placement="top"
       popupStyle={{
         backgroundColor: ink.raised,
@@ -220,11 +254,22 @@ function Chapters(p: { item: Playable }) {
       focusVisibleStyle={ring()}
       style={{ flexShrink: 1, minWidth: 0 }}
       trigger={
-        <View testID="chapters" style={[row, { gap: 8, minWidth: 0, height: 30, paddingHorizontal: 6, borderRadius: radius.button }]}>
+        <View
+          testID="chapters"
+          style={[row, {
+            gap: 8,
+            minWidth: 0,
+            height: 30,
+            paddingHorizontal: 6,
+            borderRadius: radius.button,
+          }]}
+        >
           <Text style={[type.mono, { color: ink.accent }]}>
             CH {(at()?.index ?? 0) + 1}/{p.item.chapters!.length}
           </Text>
-          <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>{at()?.chapter.title}</Text>
+          <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>
+            {at()?.chapter.title}
+          </Text>
         </View>
       }
     >
@@ -235,12 +280,21 @@ function Chapters(p: { item: Playable }) {
             role="menuitemradio"
             checked={at()?.index === i()}
             onSelect={() => seek(c().start)}
-            style={[row, { gap: 12, paddingVertical: 9, paddingHorizontal: 12, borderRadius: radius.button }]}
+            style={[row, {
+              gap: 12,
+              paddingVertical: 9,
+              paddingHorizontal: 12,
+              borderRadius: radius.button,
+            }]}
             hoverStyle={{ backgroundColor: ink.hover }}
             focusStyle={{ backgroundColor: ink.hover }}
           >
             <Text style={[type.time, { width: 42, color: ink.muted }]}>{time(c().start)}</Text>
-            <Text style={[type.label, { flex: 1, color: at()?.index === i() ? ink.accent : ink.text }]}>{c().title}</Text>
+            <Text
+              style={[type.label, { flex: 1, color: at()?.index === i() ? ink.accent : ink.text }]}
+            >
+              {c().title}
+            </Text>
           </MenuItem>
         )}
       </Each>
@@ -258,14 +312,24 @@ function Place(p: { item: Playable }) {
     const chapter = p.item.serverChapter;
     const index = book.chapters.findIndex((c) => c.id === p.item.id);
     const count = () => chapter ? latest(book.server)?.total_count : book.chapters.length;
-    const rest = () => chapter ? Math.max(0, length() - position()) / rate()
-      : (book.chapters.slice(index + 1).reduce((s, c) => s + c.seconds, 0) + p.item.duration - position()) / rate();
+    const rest = () =>
+      chapter
+        ? Math.max(0, length() - position()) / rate()
+        : (book.chapters.slice(index + 1).reduce((s, c) => s + c.seconds, 0) + p.item.duration -
+          position()) / rate();
     return (
       <Tap
         id="open-audiobook"
         label={"Open " + book.title}
         press={() => openAudiobook(book)}
-        style={[row, { gap: 8, flexShrink: 1, minWidth: 0, height: 30, paddingHorizontal: 6, borderRadius: radius.button }]}
+        style={[row, {
+          gap: 8,
+          flexShrink: 1,
+          minWidth: 0,
+          height: 30,
+          paddingHorizontal: 6,
+          borderRadius: radius.button,
+        }]}
       >
         <Text style={[type.mono, { color: ink.accent }]}>
           {"CHAPTER " + (chapter?.number ?? index + 1) + (count() ? " OF " + count() : "")}
@@ -304,20 +368,24 @@ function SpokenControls(p: { item: Playable }) {
       <Skip by={-15} />
       <SpeedMenu />
       <Skip by={30} />
-      {!compact() ? (
-        <>
-          <View style={{ width: 1, height: 18, backgroundColor: ink.rule, marginHorizontal: 4 }} />
-          <Place item={p.item} />
-          <Circle
-            id="add-bookmark"
-            label={"Add bookmark at " + time(position())}
-            icon="bookmark"
-            size={16}
-            color={ink.secondary}
-            press={() => addAudioBookmark(p.item, position())}
-          />
-        </>
-      ) : null}
+      {!compact()
+        ? (
+          <>
+            <View
+              style={{ width: 1, height: 18, backgroundColor: ink.rule, marginHorizontal: 4 }}
+            />
+            <Place item={p.item} />
+            <Circle
+              id="add-bookmark"
+              label={"Add bookmark at " + time(position())}
+              icon="bookmark"
+              size={16}
+              color={ink.secondary}
+              press={() => addAudioBookmark(p.item, position())}
+            />
+          </>
+        )
+        : null}
     </View>
   );
 }
@@ -332,12 +400,10 @@ function LiveControls(p: { item: Playable }) {
     streamState() === "connecting"
       ? "CONNECTING"
       : failed()
-        ? fixtures()
-          ? "STREAM UNAVAILABLE · PREVIEW"
-          : "Stream unavailable"
-        : streamState() === "playing"
-          ? "STREAMING"
-          : "";
+      ? fixtures() ? "STREAM UNAVAILABLE · PREVIEW" : "Stream unavailable"
+      : streamState() === "playing"
+      ? "STREAMING"
+      : "";
   const retryButton = () => (
     <Tap
       id="stream-retry"
@@ -351,55 +417,80 @@ function LiveControls(p: { item: Playable }) {
   );
   return (
     <View style={[row, { gap: 8, justifyContent: "center", minWidth: 0, height: 36 }]}>
-      {compact() ? (
-        serverFailed() ? (
-          <>
-            <Text style={[type.meta, { color: ink.poor }]}>Stream unavailable</Text>
-            {retryButton()}
-          </>
-        ) : (
-          <View accessible accessibilityLabel="Live" style={[row, pill, { gap: 5, borderColor: ink.poor }]}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ink.poor }} />
-            <Text style={[type.mono, { color: ink.poor, fontSize: 10 }]}>LIVE</Text>
-          </View>
+      {compact()
+        ? (
+          serverFailed()
+            ? (
+              <>
+                <Text style={[type.meta, { color: ink.poor }]}>Stream unavailable</Text>
+                {retryButton()}
+              </>
+            )
+            : (
+              <View
+                accessible
+                accessibilityLabel="Live"
+                style={[row, pill, { gap: 5, borderColor: ink.poor }]}
+              >
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ink.poor }} />
+                <Text style={[type.mono, { color: ink.poor, fontSize: 10 }]}>LIVE</Text>
+              </View>
+            )
         )
-      ) : (
-        <Text style={[type.time, { color: ink.muted }]}>{time(position())}</Text>
-      )}
-      {!compact() && station ? (
-        <Tap
-          id="open-station"
-          label={"Open " + station.title}
-          press={() => openStation(station)}
-          style={[row, { gap: 8, flexShrink: 1, minWidth: 0, height: 30, paddingHorizontal: 6, borderRadius: radius.button }]}
-        >
-          <Text style={[type.mono, { color: ink.accent }]}>NOW</Text>
-          <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>
-            {now() ? now()!.track.title + "  ·  " + now()!.track.artist : station.now}
-          </Text>
-        </Tap>
-      ) : null}
-      {state() && !compact() ? (
-        serverFailed() ? (
-          <>
-            <Text style={[type.meta, { color: ink.poor }]}>Stream unavailable</Text>
-            {retryButton()}
-          </>
-        ) : (
-          <Text style={[type.mono, { fontSize: 10, color: failed() ? ink.poor : ink.muted }]}>{state()}</Text>
+        : <Text style={[type.time, { color: ink.muted }]}>{time(position())}</Text>}
+      {!compact() && station
+        ? (
+          <Tap
+            id="open-station"
+            label={"Open " + station.title}
+            press={() => openStation(station)}
+            style={[row, {
+              gap: 8,
+              flexShrink: 1,
+              minWidth: 0,
+              height: 30,
+              paddingHorizontal: 6,
+              borderRadius: radius.button,
+            }]}
+          >
+            <Text style={[type.mono, { color: ink.accent }]}>NOW</Text>
+            <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>
+              {now() ? now()!.track.title + "  ·  " + now()!.track.artist : station.now}
+            </Text>
+          </Tap>
         )
-      ) : null}
-      {station && !compact() ? (
-        <Circle
-          id="favorite-playing"
-          label={liked() ? "Remove " + station.title + " from favorites" : "Add " + station.title + " to favorites"}
-          icon={liked() ? "heartFilled" : "heart"}
-          size={16}
-          selected={liked()}
-          color={liked() ? ink.accent : ink.secondary}
-          press={() => toggleFavorite(station.id)}
-        />
-      ) : null}
+        : null}
+      {state() && !compact()
+        ? (
+          serverFailed()
+            ? (
+              <>
+                <Text style={[type.meta, { color: ink.poor }]}>Stream unavailable</Text>
+                {retryButton()}
+              </>
+            )
+            : (
+              <Text style={[type.mono, { fontSize: 10, color: failed() ? ink.poor : ink.muted }]}>
+                {state()}
+              </Text>
+            )
+        )
+        : null}
+      {station && !compact()
+        ? (
+          <Circle
+            id="favorite-playing"
+            label={liked()
+              ? "Remove " + station.title + " from favorites"
+              : "Add " + station.title + " to favorites"}
+            icon={liked() ? "heartFilled" : "heart"}
+            size={16}
+            selected={liked()}
+            color={liked() ? ink.accent : ink.secondary}
+            press={() => toggleFavorite(station.id)}
+          />
+        )
+        : null}
     </View>
   );
 }
@@ -415,11 +506,11 @@ export function ListeningControls() {
   useStream();
   return (
     <>
-      {playing() && spoken(playing()) ? (
-        <SpokenControls item={playing()} />
-      ) : playing()?.live ? (
-        <LiveControls item={playing()} />
-      ) : null}
+      {playing() && spoken(playing())
+        ? <SpokenControls item={playing()} />
+        : playing()?.live
+        ? <LiveControls item={playing()} />
+        : null}
     </>
   );
 }

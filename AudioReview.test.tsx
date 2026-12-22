@@ -9,10 +9,17 @@ const ops = "/v1/profile/queue/ops";
 const slow = { timeout: 15000 };
 type Request = { method: string; url: string; body?: string | null };
 type Response = { status?: number; body?: unknown };
-const item = (id: string, kind: string, title: string, parent_id?: string): ServerItem =>
-  ({ id, kind, title, parent_id, library_id: "records", children: kind === "track" ? 0 : 1 });
+const item = (id: string, kind: string, title: string, parent_id?: string): ServerItem => ({
+  id,
+  kind,
+  title,
+  parent_id,
+  library_id: "records",
+  children: kind === "track" ? 0 : 1,
+});
 const rows = [
-  item("artist", "artist", "The Band"), item("album", "album", "The Album", "artist"),
+  item("artist", "artist", "The Band"),
+  item("album", "album", "The Album", "artist"),
   { ...item("first", "track", "First", "album"), number: 1, duration_ms: 240_000 },
   { ...item("second", "track", "Second", "album"), number: 2, duration_ms: 240_000 },
 ];
@@ -22,32 +29,69 @@ function play(input: AudioIntent): AudioPlay {
   const first = member === "first";
   const file = member + "-file";
   return {
-    item: rows.find((row) => row.id === member)!, file_id: file, chapter: null,
+    item: rows.find((row) => row.id === member)!,
+    file_id: file,
+    chapter: null,
     playback: {
-      id: member + "-session", url: "/v1/files/" + file + "/content?ticket=" + "a".repeat(64),
-      expires_in_seconds: 14400, markers: [],
-      plan: { action: "direct", container: "flac", video_codec: "", audio_codec: "flac", copy_audio: true,
-        channels: 2, height: 0, kbps: 900, duration_ms: 240_000, tone_map: false, deinterlace: false, reasons: [], workload: "none" },
+      id: member + "-session",
+      url: "/v1/files/" + file + "/content?ticket=" + "a".repeat(64),
+      expires_in_seconds: 14400,
+      markers: [],
+      plan: {
+        action: "direct",
+        container: "flac",
+        video_codec: "",
+        audio_codec: "flac",
+        copy_audio: true,
+        channels: 2,
+        height: 0,
+        kbps: 900,
+        duration_ms: 240_000,
+        tone_map: false,
+        deinterlace: false,
+        reasons: [],
+        workload: "none",
+      },
     },
-    position_ms: 0, file_position_ms: 0,
+    position_ms: 0,
+    file_position_ms: 0,
     context: { kind: "queue", id: null, purpose: null, revision: null },
-    index: first ? 0 : 1, total: 2, previous_id: first ? null : "first", next_id: first ? "second" : null,
+    index: first ? 0 : 1,
+    total: 2,
+    previous_id: first ? null : "first",
+    next_id: first ? "second" : null,
   };
 }
 
-async function player(handle: (r: Request, path: string, catalog: Catalog) => Response | undefined) {
-  const catalog: Catalog = { libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }], items: rows };
+async function player(
+  handle: (r: Request, path: string, catalog: Catalog) => Response | undefined,
+) {
+  const catalog: Catalog = {
+    libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+    items: rows,
+  };
   const route = (r: Request) => {
     const path = new URL(r.url).pathname;
     return handle(r, path, catalog) ?? browseAnswer(catalog, r) ?? (
-      path === opening ? { status: 201, body: play(JSON.parse(r.body!)) } :
-      path === opening + "/order" ? { body: play(JSON.parse(r.body!)) } :
-      path.startsWith("/v1/playback/") ? { status: 204 } : { status: 404 }
+      path === opening
+        ? { status: 201, body: play(JSON.parse(r.body!)) }
+        : path === opening + "/order"
+        ? { body: play(JSON.parse(r.body!)) }
+        : path.startsWith("/v1/playback/")
+        ? { status: 204 }
+        : { status: 404 }
     );
   };
   const app = await open("./App.tsx", {
-    width: 1440, height: 900, platform: "macos", storage: signedInStorage,
-    network: Object.fromEntries(["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) => [method + " " + origin + "/*", route])),
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network: Object.fromEntries(
+      ["GET", "POST", "PUT", "PATCH", "DELETE"].map((
+        method,
+      ) => [method + " " + origin + "/*", route]),
+    ),
   });
   await app.waitFor("id:tab-Music", slow);
   await app.press("id:tab-Music");
@@ -58,25 +102,41 @@ async function player(handle: (r: Request, path: string, catalog: Catalog) => Re
   return app;
 }
 
-test("changed audio files and unavailable transcodes offer a retry of the original request", async () => {
-  for (const [status, code, message] of [
-    [409, "rescan_required", "The audio file changed on the server. Try again once the library has been scanned."],
-    [503, "transcoder_unavailable", "The server cannot convert this audio right now. Try again in a moment."],
-  ] as const) {
-    const inputs: unknown[] = [];
-    const app = await player((r, path) => {
-      if (path !== opening) return;
-      inputs.push(JSON.parse(r.body!));
-      return inputs.length === 1 ? { status, body: { code } } : { status: 422, body: { code: "encrypted" } };
-    });
-    await app.waitFor("text:" + message, slow);
-    await app.press("id:retry-audio");
-    await app.waitFor("text:This audio file is encrypted.", slow);
-    expect(inputs).toEqual([inputs[0], inputs[0]]);
-    expect(app.shows("id:retry-audio")).toBe(false);
-    app.dispose();
-  }
-}, 60000);
+test(
+  "changed audio files and unavailable transcodes offer a retry of the original request",
+  async () => {
+    for (
+      const [status, code, message] of [
+        [
+          409,
+          "rescan_required",
+          "The audio file changed on the server. Try again once the library has been scanned.",
+        ],
+        [
+          503,
+          "transcoder_unavailable",
+          "The server cannot convert this audio right now. Try again in a moment.",
+        ],
+      ] as const
+    ) {
+      const inputs: unknown[] = [];
+      const app = await player((r, path) => {
+        if (path !== opening) return;
+        inputs.push(JSON.parse(r.body!));
+        return inputs.length === 1
+          ? { status, body: { code } }
+          : { status: 422, body: { code: "encrypted" } };
+      });
+      await app.waitFor("text:" + message, slow);
+      await app.press("id:retry-audio");
+      await app.waitFor("text:This audio file is encrypted.", slow);
+      expect(inputs).toEqual([inputs[0], inputs[0]]);
+      expect(app.shows("id:retry-audio")).toBe(false);
+      app.dispose();
+    }
+  },
+  60000,
+);
 
 test("a failed ticket DELETE does not block the next audio request", async () => {
   let deletes = 0;
@@ -95,29 +155,33 @@ test("a failed ticket DELETE does not block the next audio request", async () =>
   expect(deletes).toBe(1);
 });
 
-test("retrying a queue selection handles a failed resolve without resending the confirmed edit", async () => {
-  let selects = 0;
-  let resolves = 0;
-  const members: string[] = [];
-  const app = await player((r, path, catalog) => {
-    if (path === opening) members.push(JSON.parse(r.body!).member);
-    if (path === "/v1/browse/resolve" && JSON.parse(r.body!).ids.includes("missing")) {
-      if (++resolves === 1) return { status: 503, body: { code: "server_error" } };
-    }
-    if (path === ops && JSON.parse(r.body!).op === "select") {
-      if (++selects <= 4) return { status: 503, body: { code: "server_error" } };
-      const state = catalog.profile!.queue.active as { items: string[] };
-      state.items.push("missing");
-    }
-  });
-  await app.waitFor("text:Audio playback needs a desktop audio output.", slow);
-  await app.press("id:next-item");
-  await app.waitFor("label:Try again", slow);
-  await app.press("label:Try again");
-  await app.waitUntil(() => resolves === 1, slow);
-  await app.waitFor("label:Try again", slow);
-  await app.press("label:Try again");
-  await app.waitUntil(() => members.includes("second"), slow);
-  expect(selects).toBe(5);
-  expect(resolves).toBe(2);
-}, 60000);
+test(
+  "retrying a queue selection handles a failed resolve without resending the confirmed edit",
+  async () => {
+    let selects = 0;
+    let resolves = 0;
+    const members: string[] = [];
+    const app = await player((r, path, catalog) => {
+      if (path === opening) members.push(JSON.parse(r.body!).member);
+      if (path === "/v1/browse/resolve" && JSON.parse(r.body!).ids.includes("missing")) {
+        if (++resolves === 1) return { status: 503, body: { code: "server_error" } };
+      }
+      if (path === ops && JSON.parse(r.body!).op === "select") {
+        if (++selects <= 4) return { status: 503, body: { code: "server_error" } };
+        const state = catalog.profile!.queue.active as { items: string[] };
+        state.items.push("missing");
+      }
+    });
+    await app.waitFor("text:Audio playback needs a desktop audio output.", slow);
+    await app.press("id:next-item");
+    await app.waitFor("label:Try again", slow);
+    await app.press("label:Try again");
+    await app.waitUntil(() => resolves === 1, slow);
+    await app.waitFor("label:Try again", slow);
+    await app.press("label:Try again");
+    await app.waitUntil(() => members.includes("second"), slow);
+    expect(selects).toBe(5);
+    expect(resolves).toBe(2);
+  },
+  60000,
+);

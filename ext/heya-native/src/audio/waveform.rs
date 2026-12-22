@@ -29,11 +29,24 @@ pub struct Envelope {
 
 impl Envelope {
     pub fn new(rate: u32) -> Self {
-        Self { bins: Vec::with_capacity(POINTS * 2), pending: Bin::default(), width: (rate as u64 / 20).max(1) }
+        Self {
+            bins: Vec::with_capacity(POINTS * 2),
+            pending: Bin::default(),
+            width: (rate as u64 / 20).max(1),
+        }
     }
 
     pub fn push(&mut self, frame: &[f32]) {
-        let energy: f64 = frame.iter().map(|s| if s.is_finite() { f64::from(*s).powi(2) } else { 0.0 }).sum();
+        let energy: f64 = frame
+            .iter()
+            .map(|s| {
+                if s.is_finite() {
+                    f64::from(*s).powi(2)
+                } else {
+                    0.0
+                }
+            })
+            .sum();
         self.pending.energy += energy / frame.len().max(1) as f64;
         self.pending.frames += 1;
         if self.pending.frames == self.width {
@@ -86,7 +99,11 @@ impl Envelope {
                     available -= take;
                 }
                 let power = energy / (end - start).max(1) as f64;
-                if power > 0.0 { (10.0 * power.log10()).clamp(-96.0, 0.0) as f32 } else { -96.0 }
+                if power > 0.0 {
+                    (10.0 * power.log10()).clamp(-96.0, 0.0) as f32
+                } else {
+                    -96.0
+                }
             })
             .collect()
     }
@@ -97,13 +114,24 @@ impl Envelope {
 /// show their shape.
 pub fn display_levels(levels_db: &[f32]) -> Vec<f32> {
     let hi = levels_db.iter().copied().fold(-96.0_f32, f32::max);
-    let lo = levels_db.iter().copied().fold(0.0_f32, f32::min).max(hi - 36.0);
+    let lo = levels_db
+        .iter()
+        .copied()
+        .fold(0.0_f32, f32::min)
+        .max(hi - 36.0);
     let span = (hi - lo).max(1.0);
-    levels_db.iter().map(|db| 0.08 + 0.92 * ((db - lo) / span).clamp(0.0, 1.0)).collect()
+    levels_db
+        .iter()
+        .map(|db| 0.08 + 0.92 * ((db - lo) / span).clamp(0.0, 1.0))
+        .collect()
 }
 
 /// The waveform of a file: `points` bar heights from 0 to 1.
-pub fn analyze(path: &Path, points: usize, is_current: impl Fn() -> bool) -> Result<Vec<f32>, String> {
+pub fn analyze(
+    path: &Path,
+    points: usize,
+    is_current: impl Fn() -> bool,
+) -> Result<Vec<f32>, String> {
     let mut decoder = decode::probe_file(path)?;
     let mut envelope: Option<Envelope> = None;
     while !decoder.finished {
@@ -120,7 +148,9 @@ pub fn analyze(path: &Path, points: usize, is_current: impl Fn() -> bool) -> Res
             envelope.push(frame);
         }
     }
-    let levels = envelope.ok_or("The file has no audio")?.finish(points.clamp(1, POINTS));
+    let levels = envelope
+        .ok_or("The file has no audio")?
+        .finish(points.clamp(1, POINTS));
     if levels.is_empty() {
         return Err("The file has no audio".into());
     }

@@ -1,9 +1,18 @@
 /** Server lists that grow as they scroll. Each /v1/browse page appends to
  * one list in the server's order. The server keeps membership and order,
  * so a list never reads more of a library than someone scrolled to. */
-import { batch, cleanup, computed, effect, signal, untracked, type ReadonlyListSource } from "nsh";
-import { describe, fixtures, sessionVersion } from "./client";
-import { browse, build, home, noteProgress, type BrowsePage, type BrowseQuery, type PageModel } from "./catalog";
+import { batch, cleanup, computed, effect, type ReadonlyListSource, signal, untracked } from "nsh";
+import { describe, failure, fixtures, sessionVersion } from "./client";
+import {
+  browse,
+  browseGeneration,
+  type BrowsePage,
+  type BrowseQuery,
+  browseRevision,
+  build,
+  noteProgress,
+  type PageModel,
+} from "./catalog";
 
 /** Loaded rows as an append-only snapshot. A page adds rows without copying
  * the earlier ones, and a List reads only the rows it shows. */
@@ -17,7 +26,9 @@ export class Rows<T> implements ReadonlyListSource<T> {
   at(index: number) {
     return this.all[index];
   }
-  spliceFrom(previous: readonly T[] | ReadonlyListSource<T>): readonly [number, number, number] | undefined {
+  spliceFrom(
+    previous: readonly T[] | ReadonlyListSource<T>,
+  ): readonly [number, number, number] | undefined {
     return previous instanceof Rows && previous.all === this.all && previous.length <= this.length
       ? [previous.length, 0, this.length - previous.length]
       : undefined;
@@ -38,7 +49,7 @@ interface Run<T> {
   next: number | null;
   first?: PageModel;
   /** The catalog revision the rows came from. */
-  content?: string;
+  content: number;
   busy: boolean;
   /** Ignores an answer that arrives after its request was abandoned. */
   token: number;
@@ -46,7 +57,7 @@ interface Run<T> {
   /** Reloads up to this offset before it shows, to return to a place whose rows were let go. */
   until?: number;
 }
-const blank = <T>(key: string, version: number, query: BrowseQuery, content?: string): Run<T> => ({
+const blank = <T>(key: string, version: number, query: BrowseQuery, content: number): Run<T> => ({
   key,
   version,
   query,
@@ -98,8 +109,8 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
   const failed = signal("");
   const done = signal(false);
   const criteria = computed(() => (fixtures() ? undefined : p.query()));
-  const content = computed(() => home().page?.revision?.content);
   let run: Run<T> | undefined;
+  const content = () => browseRevision(run?.query, run?.first?.page);
   let alive = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let shown: T[] | undefined;
@@ -133,10 +144,13 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
     }
     const next = model.page?.next_offset;
     r.next = next != null && next > at ? next : null;
-    if (!at) r.first = model;
+    if (!at) {
+      r.first = model;
+      r.content = browseGeneration(model.page, r.query) ?? r.content;
+    }
   }
   function load(r: Run<T>) {
-    if (r.busy || r.next == null) return;
+    if (r.busy || reloads.run === r || r.next == null) return;
     const at = r.next;
     const token = r.token;
     r.busy = true;
@@ -158,54 +172,55 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
         if (!live(r, token)) return;
         publish(r);
         if (reloading(r)) load(r);
-        else if (reloads.again && !reloads.running) reload();
+        else if (!reloads.run && (reloads.again || untracked(content) > r.content)) reload();
       });
   }
-  // A changed catalog reloads a short list up to the rows already shown and
-  // swaps it in at once. A long list keeps its rows until it opens again.
-  // `force` (an edit) reads up to twenty pages, and a longer list continues
-  // from there. Resolves to true when a page load in the meantime dropped it.
-  async function refresh(r: Run<T>, now?: string, force = false) {
-    const limit = Number(r.query.limit) || 60;
-    const shown = r.next ?? r.all.length;
-    r.content = now;
-    if (!force && shown > limit * 5) return false;
-    const until = Math.min(shown, limit * 20);
+  // Read back to the loaded offset before swapping the rows. A request to
+  // append or refresh while this runs shares the same reload turn.
+  async function refresh(r: Run<T>, now: number) {
+    const until = r.next ?? r.all.length;
     const token = r.token;
     const fresh = blank<T>(r.key, r.version, r.query, now);
     try {
       do {
         const at = fresh.next!;
         const model = await browse({ ...r.query, offset: at });
-        if (!live(r, token)) return false;
+        if (!live(r, token)) return;
         append(fresh, model, at);
       } while (fresh.next != null && fresh.next < until);
-    } catch {
-      return false; // A failed refresh keeps the rows shown.
+    } catch (e) {
+      if (!live(r, token)) return;
+      if (![401, 403, 404].includes(failure(e).status)) return;
+      fresh.all = [];
+      fresh.ids.clear();
+      fresh.first = undefined;
+      fresh.next = 0;
+      fresh.problem = describe(e);
     }
-    if (!live(r, token)) return false;
-    if (r.busy) return true;
+    if (!live(r, token)) return;
     run = fresh;
     if (p.place) keep(p.place, fresh);
     publish(fresh);
-    return false;
   }
-  // One reload at a time. A reload asked for meanwhile, or dropped by a
-  // page load, runs once the current one ends, so the latest edit shows.
-  const reloads = { running: false, again: false };
+  const reloads: { run?: Run<T>; target: number; again: boolean } = { target: 0, again: false };
   function reload() {
     const r = run;
-    if (!r?.first || !alive) return;
-    if (reloads.running || r.busy) {
+    if (!r || !alive) return;
+    if (reloads.run || r.busy) {
       reloads.again = true;
       return;
     }
     reloads.again = false;
-    reloads.running = true;
-    void refresh(r, r.content, true).then((dropped) => {
-      reloads.running = false;
-      if (dropped) reloads.again = true;
-      if (reloads.again && run && !run.busy) reload();
+    const now = untracked(content);
+    if (!r.first) {
+      r.content = now;
+      return;
+    }
+    reloads.run = r;
+    reloads.target = now;
+    void refresh(r, now).finally(() => {
+      reloads.run = undefined;
+      if (reloads.again) reload();
     });
   }
   function abandon(r: Run<T>) {
@@ -222,12 +237,14 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
       run = saved;
       publish(saved);
       if (reloading(saved)) load(saved);
-      else if (saved.content !== untracked(content)) void refresh(saved, untracked(content));
+      else if (untracked(content) > saved.content) reload();
       return;
     }
-    const r = blank<T>(key, version, input, untracked(content));
+    const r = blank<T>(key, version, input, untracked(() => browseRevision(input)));
     const mark = p.place ? reached.get(p.place) : undefined;
-    if (mark?.key === key && mark.until > 0) r.until = Math.min(mark.until, (Number(input.limit) || 60) * 10);
+    if (mark?.key === key && mark.until > 0) {
+      r.until = Math.min(mark.until, (Number(input.limit) || 60) * 10);
+    }
     run = r;
     if (p.place) keep(p.place, r);
     publish(r);
@@ -270,7 +287,9 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
   effect(() => {
     const now = content();
     untracked(() => {
-      if (run?.first && !run.busy && now !== run.content) void refresh(run, now);
+      if (!run?.first || now <= run.content) return;
+      if (reloads.run === run && now <= reloads.target) return;
+      reload();
     });
   });
   cleanup(() => {
@@ -310,7 +329,7 @@ export function useBrowseRecords(query: () => BrowseQuery | undefined, place?: o
   const list = useBrowseList({
     query,
     pick: ({ page }) => {
-      if (page?.detail) for (const item of page.items) detailPages.set(item, page);
+      if (page?.detail) { for (const item of page.items) detailPages.set(item, page); }
       return page?.items ?? [];
     },
     key: (item) => item.id,
@@ -347,7 +366,9 @@ export function useBrowseRecords(query: () => BrowseQuery | undefined, place?: o
       shelves: { ...page.shelves, [shelf]: [...ids] },
       detail: {
         ...detail,
-        sections: detail.sections.map((section) => (section.id === children.id ? { ...section, more } : section)),
+        sections: detail.sections.map((
+          section,
+        ) => (section.id === children.id ? { ...section, more } : section)),
       },
       next_offset: nextOffset,
     });

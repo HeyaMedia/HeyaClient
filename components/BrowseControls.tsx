@@ -1,6 +1,26 @@
 import { Text, View } from "nsh";
-import { Button } from "./Controls";
+import { Button, Tap } from "./Controls";
+import { Icon } from "./Icon";
 import { center, ink, inset, radius, row, type } from "../theme";
+
+export function SeeAll(p: { id: string; label: string; press: () => void }) {
+  return (
+    <Tap
+      id={p.id}
+      label={"See all " + p.label.toLowerCase()}
+      press={p.press}
+      style={[row, center, {
+        gap: 4,
+        minHeight: 44,
+        paddingHorizontal: 10,
+        borderRadius: radius.button,
+      }]}
+    >
+      <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>See all</Text>
+      <Icon name="right" size={14} color={ink.accent} />
+    </Tap>
+  );
+}
 
 /** A list that loads as it scrolls: whether its next page is loading, why it failed, and how to try again. */
 export interface Growing {
@@ -12,22 +32,29 @@ export interface Growing {
 export function ListEnd(p: { state: Growing }) {
   return (
     <>
-      {p.state.failed() ? (
-        <View testID="list-failed" style={[row, center, { gap: 14, paddingVertical: 18, flexWrap: "wrap" }]}>
-          <Text style={[type.body, { textAlign: "center" }]}>{p.state.failed()}</Text>
-          <Button id="list-retry" small icon="restart" label="Try again" press={p.state.retry} />
-        </View>
-      ) : p.state.more() ? (
-        <View
-          testID="list-loading"
-          accessible
-          accessibilityLabel="Loading more"
-          accessibilityState={{ busy: true }}
-          style={[row, center, { paddingVertical: 18 }]}
-        >
-          <Text style={[type.mono, { color: ink.muted }]}>LOADING MORE…</Text>
-        </View>
-      ) : null}
+      {p.state.failed()
+        ? (
+          <View
+            testID="list-failed"
+            style={[row, center, { gap: 14, paddingVertical: 18, flexWrap: "wrap" }]}
+          >
+            <Text style={[type.body, { textAlign: "center" }]}>{p.state.failed()}</Text>
+            <Button id="list-retry" small icon="restart" label="Try again" press={p.state.retry} />
+          </View>
+        )
+        : p.state.more()
+        ? (
+          <View
+            testID="list-loading"
+            accessible
+            accessibilityLabel="Loading more"
+            accessibilityState={{ busy: true }}
+            style={[row, center, { paddingVertical: 18 }]}
+          >
+            <Text style={[type.mono, { color: ink.muted }]}>LOADING MORE…</Text>
+          </View>
+        )
+        : null}
     </>
   );
 }
@@ -36,20 +63,22 @@ export function ListEnd(p: { state: Growing }) {
 export function PageEnd(p: { state: Growing }) {
   return (
     <>
-      {p.state.more() || p.state.failed() ? (
-        <View
-          style={{
-            position: "absolute",
-            left: inset(),
-            right: inset(),
-            bottom: 20,
-            borderRadius: radius.button,
-            backgroundColor: ink.raised,
-          }}
-        >
-          <ListEnd state={p.state} />
-        </View>
-      ) : null}
+      {p.state.more() || p.state.failed()
+        ? (
+          <View
+            style={{
+              position: "absolute",
+              left: inset(),
+              right: inset(),
+              bottom: 20,
+              borderRadius: radius.button,
+              backgroundColor: ink.raised,
+            }}
+          >
+            <ListEnd state={p.state} />
+          </View>
+        )
+        : null}
     </>
   );
 }

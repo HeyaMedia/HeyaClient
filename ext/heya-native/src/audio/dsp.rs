@@ -1,7 +1,5 @@
-//! The DSP chain: equalizer → headroom → bass → limiter, then the volume,
-//! on interleaved PCM in place. Ported from Hibiki's `audio_engine/dsp/`
-//! (biquad, equalizer, limiter, gain stages and prepared scenes) without
-//! the AutoEQ headphone correction.
+//! The DSP chain: device correction, tone equalizer, headroom, bass, limiter,
+//! then volume. Ported from Hibiki's `audio_engine/dsp/`.
 //!
 //! Filters are prepared off the callback ([`EqScene::prepare`]); the
 //! callback adopts a scene and blends from the old one over 25 ms, so a
@@ -15,10 +13,18 @@ pub const NUM_BANDS: usize = 10;
 pub const MAX_CHANNELS: usize = 32;
 
 /// The bands' centers in hertz, as the client's equalizer labels them.
-pub const EQ_FREQS: [f64; NUM_BANDS] = [31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
+pub const EQ_FREQS: [f64; NUM_BANDS] = [
+    31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0,
+];
 
 fn gain_from_db(db: f32) -> f32 {
-    10.0_f32.powf(if db.is_finite() { db.clamp(-24.0, 24.0) } else { 0.0 } / 20.0)
+    10.0_f32.powf(
+        if db.is_finite() {
+            db.clamp(-24.0, 24.0)
+        } else {
+            0.0
+        } / 20.0,
+    )
 }
 
 fn apply_gain(samples: &mut [f32], gain: f32) {
@@ -48,7 +54,13 @@ struct Coefficients {
     a2: f64,
 }
 
-const IDENTITY: Coefficients = Coefficients { b0: 1.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0 };
+const IDENTITY: Coefficients = Coefficients {
+    b0: 1.0,
+    b1: 0.0,
+    b2: 0.0,
+    a1: 0.0,
+    a2: 0.0,
+};
 
 #[derive(Debug, Clone, Copy, Default)]
 struct ChannelState {
@@ -83,7 +95,13 @@ impl BiquadFilter {
     }
 
     /// A filter with a validated gain outside the sliders' ±12 dB (bass voicing).
-    pub fn parametric(filter_type: BiquadType, frequency: f64, q: f64, gain_db: f64, sample_rate: u32) -> Self {
+    pub fn parametric(
+        filter_type: BiquadType,
+        frequency: f64,
+        q: f64,
+        gain_db: f64,
+        sample_rate: u32,
+    ) -> Self {
         let mut filter = Self::new(filter_type, frequency, q, sample_rate);
         filter.gain_db = gain_db;
         filter.compute_coefficients();
@@ -103,7 +121,11 @@ impl BiquadFilter {
     }
 
     pub fn set_gain_db(&mut self, db: f64) {
-        let db = if db.is_finite() { db.clamp(-12.0, 12.0) } else { 0.0 };
+        let db = if db.is_finite() {
+            db.clamp(-12.0, 12.0)
+        } else {
+            0.0
+        };
         if (self.gain_db - db).abs() < 1e-9 {
             return;
         }
@@ -209,7 +231,13 @@ impl BiquadFilter {
                 )
             }
         };
-        self.coeffs = Coefficients { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+        self.coeffs = Coefficients {
+            b0: b0 / a0,
+            b1: b1 / a0,
+            b2: b2 / a0,
+            a1: a1 / a0,
+            a2: a2 / a0,
+        };
     }
 }
 
@@ -235,7 +263,11 @@ impl Equalizer {
             };
             BiquadFilter::new(kind, EQ_FREQS[i], q, sample_rate)
         });
-        Self { enabled: false, filters, gains_db: [0.0; NUM_BANDS] }
+        Self {
+            enabled: false,
+            filters,
+            gains_db: [0.0; NUM_BANDS],
+        }
     }
 
     pub fn set_enabled(&mut self, enabled: bool) {
@@ -248,7 +280,13 @@ impl Equalizer {
     }
 
     pub fn set_gains(&mut self, gains_db: &[f32; NUM_BANDS]) {
-        self.gains_db = gains_db.map(|db| if db.is_finite() { db.clamp(-12.0, 12.0) } else { 0.0 });
+        self.gains_db = gains_db.map(|db| {
+            if db.is_finite() {
+                db.clamp(-12.0, 12.0)
+            } else {
+                0.0
+            }
+        });
         self.apply_gains();
     }
 
@@ -293,7 +331,11 @@ impl Equalizer {
         let response = |frequency: f64| {
             let omega = 2.0 * PI * frequency / f64::from(sample_rate.max(1));
             let (sin, cos) = omega.sin_cos();
-            let power: f64 = eq.filters.iter().map(|f| f.response_power(cos, sin)).product();
+            let power: f64 = eq
+                .filters
+                .iter()
+                .map(|f| f.response_power(cos, sin))
+                .product();
             10.0 * power.log10()
         };
         let nyquist = f64::from(sample_rate) / 2.0;
@@ -308,7 +350,11 @@ impl Equalizer {
                 peak = peak.max(response(frequency));
             }
         }
-        if peak <= 0.001 { 0.0 } else { -(peak as f32 + 0.05) }
+        if peak <= 0.001 {
+            0.0
+        } else {
+            -(peak as f32 + 0.05)
+        }
     }
 }
 
@@ -325,7 +371,10 @@ pub struct Limiter {
 
 impl Limiter {
     pub fn new(sample_rate: u32) -> Self {
-        Self { gain: 1.0, release_step: 10.0 / f64::from(sample_rate.max(1)) }
+        Self {
+            gain: 1.0,
+            release_step: 10.0 / f64::from(sample_rate.max(1)),
+        }
     }
 
     pub fn reset(&mut self) {
@@ -360,9 +409,81 @@ impl Limiter {
 // Prepared scenes and the chain
 // ---------------------------------------------------------------------------
 
-/// Equalizer, bass and headroom prepared together off the callback.
+const MAX_CORRECTION_FILTERS: usize = 20;
+
+#[derive(Debug, Clone)]
+struct PreparedCorrection {
+    filters: [BiquadFilter; MAX_CORRECTION_FILTERS],
+    count: usize,
+    preamp: f32,
+}
+
+impl super::AudioCorrection {
+    pub fn valid(&self) -> bool {
+        (-60.0..=12.0).contains(&self.preamp_db)
+            && (1..=MAX_CORRECTION_FILTERS).contains(&self.filters.len())
+            && self.filters.iter().all(|filter| {
+                matches!(filter.kind.as_str(), "PK" | "LSC" | "HSC")
+                    && (10.0..=24000.0).contains(&filter.frequency)
+                    && (-30.0..=30.0).contains(&filter.gain_db)
+                    && (0.1..=30.0).contains(&filter.q)
+            })
+    }
+}
+
+impl PreparedCorrection {
+    fn prepare(profile: &super::AudioCorrection, rate: u32) -> Self {
+        let mut prepared = Self {
+            filters: std::array::from_fn(|_| {
+                BiquadFilter::new(BiquadType::Peaking, 1000.0, 1.0, rate)
+            }),
+            count: 0,
+            preamp: 10.0_f64.powf(profile.preamp_db / 20.0) as f32,
+        };
+        for filter in profile
+            .filters
+            .iter()
+            .filter(|f| f.frequency < f64::from(rate) / 2.0)
+        {
+            let kind = match filter.kind.as_str() {
+                "LSC" => BiquadType::Lowshelf,
+                "HSC" => BiquadType::Highshelf,
+                _ => BiquadType::Peaking,
+            };
+            prepared.filters[prepared.count] =
+                BiquadFilter::parametric(kind, filter.frequency, filter.q, filter.gain_db, rate);
+            prepared.count += 1;
+        }
+        prepared
+    }
+
+    fn process(&mut self, samples: &mut [f32], channels: u16) {
+        apply_gain(samples, self.preamp);
+        for filter in &mut self.filters[..self.count] {
+            filter.process(samples, channels);
+        }
+    }
+
+    fn reset(&mut self) {
+        for filter in &mut self.filters[..self.count] {
+            filter.reset();
+        }
+    }
+
+    fn inherit_state(&mut self, previous: &Self) {
+        for (filter, old) in self.filters[..self.count]
+            .iter_mut()
+            .zip(&previous.filters[..previous.count])
+        {
+            filter.inherit_state(old);
+        }
+    }
+}
+
+/// Device correction, equalizer, bass and headroom prepared off the callback.
 #[derive(Debug, Clone)]
 pub struct EqScene {
+    correction: Option<PreparedCorrection>,
     pub tone: Equalizer,
     pub bass: BassEnhancer,
     /// Linear headroom gain after the equalizer.
@@ -372,15 +493,39 @@ pub struct EqScene {
 impl EqScene {
     /// The scene for `gains_db` (±12 dB each), on or off, with the bass
     /// enhancer at `bass` (0 to 1), at the mixing rate.
-    pub fn prepare(gains_db: [f32; NUM_BANDS], enabled: bool, bass: f32, rate: u32) -> Result<Self, String> {
+    pub fn prepare(
+        gains_db: [f32; NUM_BANDS],
+        enabled: bool,
+        bass: f32,
+        rate: u32,
+    ) -> Result<Self, String> {
         let mut tone = Equalizer::new(rate);
         tone.set_gains(&gains_db);
         tone.set_enabled(enabled);
-        let gain = if enabled { gain_from_db(Equalizer::auto_postgain_db(&gains_db, rate)) } else { 1.0 };
-        Ok(Self { tone, bass: BassEnhancer::prepare(bass, rate)?, gain })
+        let gain = if enabled {
+            gain_from_db(Equalizer::auto_postgain_db(&gains_db, rate))
+        } else {
+            1.0
+        };
+        Ok(Self {
+            correction: None,
+            tone,
+            bass: BassEnhancer::prepare(bass, rate)?,
+            gain,
+        })
+    }
+
+    pub fn with_correction(mut self, profile: &super::AudioCorrection, rate: u32) -> Self {
+        if profile.valid() {
+            self.correction = Some(PreparedCorrection::prepare(profile, rate));
+        }
+        self
     }
 
     fn process(&mut self, samples: &mut [f32], channels: u16) {
+        if let Some(correction) = &mut self.correction {
+            correction.process(samples, channels);
+        }
         self.tone.process(samples, channels);
         if (self.gain - 1.0).abs() > 1e-7 {
             apply_gain(samples, self.gain);
@@ -402,7 +547,12 @@ pub struct DspChain {
 impl DspChain {
     pub fn new(sample_rate: u32) -> Self {
         Self {
-            scene: EqScene { tone: Equalizer::new(sample_rate), bass: BassEnhancer::bypassed(), gain: 1.0 },
+            scene: EqScene {
+                correction: None,
+                tone: Equalizer::new(sample_rate),
+                bass: BassEnhancer::bypassed(),
+                gain: 1.0,
+            },
             previous: None,
             pending: None,
             transition_frames: 0,
@@ -438,7 +588,9 @@ impl DspChain {
                 if self.transition_remaining > 0 {
                     if let Some(previous) = &mut self.previous {
                         previous.process(&mut before[..ch], channels);
-                        let blend = 1.0 - self.transition_remaining as f32 / self.transition_frames.max(1) as f32;
+                        let blend = 1.0
+                            - self.transition_remaining as f32
+                                / self.transition_frames.max(1) as f32;
                         for (sample, old) in frame.iter_mut().zip(before) {
                             *sample = old + (*sample - old) * blend;
                         }
@@ -470,16 +622,33 @@ impl DspChain {
             return;
         }
         self.pending = None;
+        if let (Some(next), Some(old)) = (&mut scene.correction, &self.scene.correction) {
+            next.inherit_state(old);
+        }
         scene.tone.inherit_state(&self.scene.tone);
         scene.bass.inherit_state(&self.scene.bass);
         let previous = std::mem::replace(&mut self.scene, scene);
         self.previous = (transition_frames > 0).then_some(previous);
         self.transition_frames = transition_frames;
-        self.transition_remaining = if self.previous.is_some() { transition_frames } else { 0 };
+        self.transition_remaining = if self.previous.is_some() {
+            transition_frames
+        } else {
+            0
+        };
+    }
+
+    /// Installs the next output's scene without mixing in the old output's correction.
+    pub fn replace_output_scene(&mut self, scene: EqScene) {
+        self.scene = scene;
+        self.pending = None;
+        self.reset();
     }
 
     /// Clears filter history (a seek or a new track).
     pub fn reset(&mut self) {
+        if let Some(correction) = &mut self.scene.correction {
+            correction.reset();
+        }
         self.scene.tone.reset();
         self.scene.bass.reset();
         self.limiter.reset();
@@ -488,7 +657,11 @@ impl DspChain {
     }
 
     pub fn set_volume(&mut self, gain: f32) {
-        self.volume = if gain.is_finite() { gain.clamp(0.0, 1.0) } else { 0.0 };
+        self.volume = if gain.is_finite() {
+            gain.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
     }
 }
 
@@ -504,6 +677,43 @@ mod tests {
 
     fn rms(s: &[f32]) -> f64 {
         (s.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / s.len() as f64).sqrt()
+    }
+
+    #[test]
+    fn autoeq_preamp_and_biquads_preserve_the_authored_response() {
+        use super::super::{AudioCorrection, AudioCorrectionFilter};
+        let rate = 48000;
+        let measure = |kind: &str, frequency, gain_db, at| {
+            let profile = AudioCorrection {
+                preamp_db: -6.0,
+                filters: vec![AudioCorrectionFilter {
+                    kind: kind.into(),
+                    frequency,
+                    gain_db,
+                    q: 0.7,
+                }],
+            };
+            let mut audio = sine(rate, at, 1.0, 0.1);
+            let before = rms(&audio[24000..]);
+            let mut chain = DspChain::new(rate);
+            chain.replace_output_scene(
+                EqScene::prepare([0.0; NUM_BANDS], false, 0.0, rate)
+                    .unwrap()
+                    .with_correction(&profile, rate),
+            );
+            chain.process(&mut audio, 1);
+            20.0 * (rms(&audio[24000..]) / before).log10()
+        };
+        for (kind, frequency, boost, at, expected) in [
+            ("PK", 3169.0, 5.0, 3169.0, -1.0),
+            ("PK", 3169.0, 0.0, 3169.0, -6.0),
+            ("LSC", 105.0, 4.0, 10.0, -2.0),
+            ("HSC", 10000.0, -3.0, 20000.0, -9.0),
+            ("PK", 24000.0, 5.0, 12000.0, -6.0),
+        ] {
+            let actual = measure(kind, frequency, boost, at);
+            assert!((actual - expected).abs() < 0.1, "{kind} at {at}: {actual}");
+        }
     }
 
     #[test]
@@ -577,7 +787,10 @@ mod tests {
         let mut audio = vec![0.2f32; 4800];
         chain.process(&mut audio, 1);
         assert!((audio[0] - 0.2).abs() < 0.01, "starts from the old scene");
-        assert!(audio.windows(2).all(|w| (w[1] - w[0]).abs() < 0.02), "no step");
+        assert!(
+            audio.windows(2).all(|w| (w[1] - w[0]).abs() < 0.02),
+            "no step"
+        );
     }
 
     #[test]

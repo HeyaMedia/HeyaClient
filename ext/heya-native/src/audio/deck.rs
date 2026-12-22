@@ -21,7 +21,13 @@ pub struct FadeCurve {
 impl FadeCurve {
     pub fn new(values: GainCurve, total_frames: usize) -> Self {
         let frames_per_step = (total_frames as f32 / values.len() as f32).max(f32::EPSILON);
-        Self { gain: values.value(0), values, index: 0, frames_per_step, frame_accum: 0.0 }
+        Self {
+            gain: values.value(0),
+            values,
+            index: 0,
+            frames_per_step,
+            frame_accum: 0.0,
+        }
     }
 
     pub fn current_gain(&self) -> Option<f32> {
@@ -161,8 +167,14 @@ impl DeckState {
         if !self.loaded || self.channels == 0 {
             return 0;
         }
-        let available = self.samples.len().saturating_sub(self.position) / usize::from(self.channels);
-        self.stretch.renderable(available, self.sample_rate, rate, self.fully_decoded || self.decode_error.is_some())
+        let available =
+            self.samples.len().saturating_sub(self.position) / usize::from(self.channels);
+        self.stretch.renderable(
+            available,
+            self.sample_rate,
+            rate,
+            self.fully_decoded || self.decode_error.is_some(),
+        )
     }
 
     pub fn duration_secs(&self) -> f32 {
@@ -174,7 +186,8 @@ impl DeckState {
         if !self.fully_decoded || self.channels == 0 || self.sample_rate == 0 {
             return 0.0;
         }
-        (self.sample_offset + self.samples.len()) as f32 / (self.sample_rate as f32 * self.channels as f32)
+        (self.sample_offset + self.samples.len()) as f32
+            / (self.sample_rate as f32 * self.channels as f32)
     }
 
     /// Keeps about two seconds behind the play position of a streamed deck:
@@ -220,7 +233,11 @@ impl Default for DeckManager {
 
 impl DeckManager {
     pub fn new() -> Self {
-        Self { deck_a: DeckState::new(), deck_b: DeckState::new(), active: DeckId::A }
+        Self {
+            deck_a: DeckState::new(),
+            deck_b: DeckState::new(),
+            active: DeckId::A,
+        }
     }
 
     pub fn active_deck(&self) -> &DeckState {

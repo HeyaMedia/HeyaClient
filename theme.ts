@@ -4,20 +4,62 @@ import {
   platform,
   reduceMotion as systemReduceMotion,
   signal,
-  untracked,
-  windowSize,
   type TextStyle,
+  untracked,
   type ViewStyle,
+  windowSize,
 } from "nsh";
 
 export const accentPresets = {
-  violet: { accent: "#c3aeff", primary: "#a888ff", onPrimary: "#18102e", selected: "#b599ff22", avatar: "#ecc7ff, #aa90f5" },
-  blue: { accent: "#8fc7ff", primary: "#69afff", onPrimary: "#071b31", selected: "#69afff22", avatar: "#d0e7ff, #6aa9f1" },
-  teal: { accent: "#8ce2d2", primary: "#56cbb7", onPrimary: "#062820", selected: "#56cbb722", avatar: "#b7f4e3, #57c8b3" },
-  green: { accent: "#afe59d", primary: "#83cf70", onPrimary: "#10250d", selected: "#83cf7022", avatar: "#d0f4bd, #86cc72" },
-  amber: { accent: "#ffd387", primary: "#f1b859", onPrimary: "#322000", selected: "#f1b85922", avatar: "#ffe6b7, #eab759" },
-  rose: { accent: "#ffb6d2", primary: "#f48fb7", onPrimary: "#341224", selected: "#f48fb722", avatar: "#ffdaea, #ed90b7" },
-  red: { accent: "#ffb4ad", primary: "#f58b82", onPrimary: "#34130f", selected: "#f58b8222", avatar: "#ffdbd3, #f58880" },
+  violet: {
+    accent: "#c3aeff",
+    primary: "#a888ff",
+    onPrimary: "#18102e",
+    selected: "#b599ff22",
+    avatar: "#ecc7ff, #aa90f5",
+  },
+  blue: {
+    accent: "#8fc7ff",
+    primary: "#69afff",
+    onPrimary: "#071b31",
+    selected: "#69afff22",
+    avatar: "#d0e7ff, #6aa9f1",
+  },
+  teal: {
+    accent: "#8ce2d2",
+    primary: "#56cbb7",
+    onPrimary: "#062820",
+    selected: "#56cbb722",
+    avatar: "#b7f4e3, #57c8b3",
+  },
+  green: {
+    accent: "#afe59d",
+    primary: "#83cf70",
+    onPrimary: "#10250d",
+    selected: "#83cf7022",
+    avatar: "#d0f4bd, #86cc72",
+  },
+  amber: {
+    accent: "#ffd387",
+    primary: "#f1b859",
+    onPrimary: "#322000",
+    selected: "#f1b85922",
+    avatar: "#ffe6b7, #eab759",
+  },
+  rose: {
+    accent: "#ffb6d2",
+    primary: "#f48fb7",
+    onPrimary: "#341224",
+    selected: "#f48fb722",
+    avatar: "#ffdaea, #ed90b7",
+  },
+  red: {
+    accent: "#ffb4ad",
+    primary: "#f58b82",
+    onPrimary: "#34130f",
+    selected: "#f58b8222",
+    avatar: "#ffdbd3, #f58880",
+  },
 };
 
 const surfaces = {
@@ -112,13 +154,16 @@ const palette = computed(() => {
     avatar: `linear-gradient(145deg, ${tint.avatar})`,
     shade: `linear-gradient(to right, ${page} 16%, ${page}bf 30%, ${page}40 53%, ${page}00 78%)`,
     fade: `linear-gradient(to bottom, ${page}00 45%, ${page}52 70%, ${page} 100%)`,
-    narrowFade: `linear-gradient(to bottom, ${page}00 10%, ${page}9c 35%, ${page}de 54%, ${page} 78%)`,
+    narrowFade:
+      `linear-gradient(to bottom, ${page}00 10%, ${page}9c 35%, ${page}de 54%, ${page} 78%)`,
     wash: `linear-gradient(to bottom, ${page}a3, ${page}e0 66%, ${page}f7)`,
     mix: toneName === "dark"
       ? "linear-gradient(155deg,#15112412 8%,#13121f66 50%,#101019c7)"
       : `linear-gradient(155deg,${page}12 8%,${page}66 50%,${nav}c7)`,
-    ambientDim: `linear-gradient(to bottom, ${page}a3 0%, ${page}00 22%, ${page}26 39%, ${page}99 55%, ${page}c9 72%, ${page}e8 100%)`,
-    ambientSide: `linear-gradient(to right, ${page}eb 0%, ${page}c9 32%, ${page}a1 48%, ${page}20 68%, ${page}00 80%)`,
+    ambientDim:
+      `linear-gradient(to bottom, ${page}a3 0%, ${page}00 22%, ${page}26 39%, ${page}99 55%, ${page}c9 72%, ${page}e8 100%)`,
+    ambientSide:
+      `linear-gradient(to right, ${page}eb 0%, ${page}c9 32%, ${page}a1 48%, ${page}20 68%, ${page}00 80%)`,
     logoContrast: "drop-shadow(0px 0px 1.3px #ffffffaa) drop-shadow(0px 2px 6px #000000a0)",
     ambientNav: solid ? nav : page + "70",
     glass: opacity(tone.glass, "da"),
@@ -136,6 +181,12 @@ export const ink = Object.assign(live(palette), {
   stage: "#07070a",
   clear: "#00000000",
   bottom: "linear-gradient(to bottom, #08080b00 34%, #08080bc9 100%)",
+  /** Under a card's caption: darker where the title sits, so light covers and
+   * printed cover text stay behind it. */
+  caption: "linear-gradient(to bottom, #08080b00 36%, #08080b99 64%, #08080bf2 100%)",
+  /** Behind a label on a card's art, such as "3 new": nearly solid, so the
+   * cover's own printed title doesn't read through it. */
+  badge: "#08080be0",
   /** Over playing video: dark only behind the controls, so subtitles stay clear. */
   videoScrim: "linear-gradient(to bottom, #08080b00 74%, #08080ba8 100%)",
   gold: "#ffd58d",
@@ -169,7 +220,9 @@ export const paper = {
     text: "#e8e6ef",
     muted: "#a1a2b1",
     rule: "#ffffff15",
-    get link() { return ink.accent; },
+    get link() {
+      return ink.accent;
+    },
     hover: "#ffffff10",
   },
   sepia: {
@@ -213,7 +266,13 @@ export const type = live(computed(() => ({
     letterSpacing: 1.3,
     color: ink.muted,
   },
-  figure: { fontSize: 19, fontWeight: 700, letterSpacing: -0.4, color: ink.text, fontVariant: ["tabular-nums"] },
+  figure: {
+    fontSize: 19,
+    fontWeight: 700,
+    letterSpacing: -0.4,
+    color: ink.text,
+    fontVariant: ["tabular-nums"],
+  },
 } satisfies Record<string, TextStyle>)));
 
 export const radius = Object.assign(live(() => cornersByStyle[corners()]), { swatch: 100 });
@@ -245,13 +304,16 @@ export const menuInBar = platform.os === "windows" || platform.os === "linux";
 /** Someone hid the sidebar (View › Hide Sidebar or the bar's sidebar button). */
 export const sidebarHidden = signal(false);
 export const inset = computed(() =>
-  tv() ? Math.max(48, Math.round(width() * 0.05)) : Math.min(76, Math.max(18, Math.round(width() * 0.039))),
+  tv()
+    ? Math.max(48, Math.round(width() * 0.05))
+    : Math.min(76, Math.max(18, Math.round(width() * 0.039)))
 );
 export const gap = computed(() => (tv() ? 26 : compact() ? 13 : 18));
 export const barHeight = 62;
 /** The section tabs leave the top row for a row of their own. On Windows and Linux the menus fold into one button beside the tabs (shell/Bar.tsx). */
 export const splitBar = computed(() => width() < scaled(menuInBar ? 1150 : 1210));
-export const sideWidth = () => (compact() || sidebarHidden() ? 0 : tv() ? 290 : width() > 1100 ? 224 : 185);
+export const sideWidth =
+  () => (compact() || sidebarHidden() ? 0 : tv() ? 290 : width() > 1100 ? 224 : 185);
 export const mainWidth = () => width() - sideWidth();
 /** Cards and grid tiles grow in the TV layout, so a row holds fewer. */
 const tileScale = () => (tv() ? 1.45 : 1);

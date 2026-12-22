@@ -29,7 +29,9 @@ test("a Continue watching card opens its episode; only its play button resumes",
 
   await app.hover("id:resume-breaking-bad");
   expect(app.viewStyle("id:resume-play-breaking-bad")?.effectiveOpacity).toBe(1);
-  expect(app.accessibility("id:resume-play-breaking-bad")?.name).toMatch(/^Resume Breaking Bad at \d+:\d\d$/);
+  expect(app.accessibility("id:resume-play-breaking-bad")?.name).toMatch(
+    /^Resume Breaking Bad at \d+:\d\d$/,
+  );
   await app.press("id:resume-play-breaking-bad");
   expect(app.shows("id:close-player")).toBe(true);
 });
@@ -37,8 +39,17 @@ test("a Continue watching card opens its episode; only its play button resumes",
 test("a Continue watching card's menu goes to the series and marks the episode watched", async () => {
   const app = await open("./App.tsx", wide);
   await app.rightClick("id:resume-breaking-bad");
-  for (const label of ["Play from start", "Open episode", "Go to series", "Mark as watched", "Clear progress"])
+  for (
+    const label of [
+      "Play from start",
+      "Open episode",
+      "Go to series",
+      "Mark as watched",
+      "Clear progress",
+    ]
+  ) {
     expect(app.shows("id:action-" + label)).toBe(true);
+  }
   expect(app.texts().some((t) => /^Resume at \d+:\d\d$/.test(t))).toBe(true);
   await app.press("id:action-Go to series");
   expect(app.accessibility("id:save")?.name).toBe("Add to my list");
@@ -49,7 +60,9 @@ test("a Continue watching card's menu goes to the series and marks the episode w
   expect(app.shows("id:resume-breaking-bad")).toBe(false);
   expect(app.texts()).toContain("Marked Breaking Bad as watched");
   // The series poster shows how far through the series the viewer is.
-  expect(app.accessibility("id:series-breaking-bad")?.name).toMatch(/^Breaking Bad, 1 of \d+ episodes watched$/);
+  expect(app.accessibility("id:series-breaking-bad")?.name).toMatch(
+    /^Breaking Bad, 1 of \d+ episodes watched$/,
+  );
 });
 
 test("Clear progress takes a card out of Continue watching, and Undo puts it back", async () => {
@@ -72,8 +85,9 @@ test("a title card's menu plays, marks watched and saves", async () => {
   }
   await app.waitFor("id:movies-inception");
   await app.rightClick("id:movies-inception");
-  for (const label of ["Resume", "Play from start", "Open", "Mark as watched", "Add to my list"])
+  for (const label of ["Resume", "Play from start", "Open", "Mark as watched", "Add to my list"]) {
     expect(app.shows("id:action-" + label)).toBe(true);
+  }
   await app.press("id:action-Add to my list");
   expect(app.texts()).toContain("Added to my list");
   await app.rightClick("id:movies-inception");
@@ -99,8 +113,19 @@ test("an album card's menu queues the album and goes to its artist", async () =>
   await app.press("id:tab-Music");
   const album = "id:album-taylor-swift-the-life-of-a-showgirl";
   await app.rightClick(album);
-  for (const label of ["Play", "Shuffle", "Play next", "Add to queue", "Add to playlist", "Open", "Go to artist"])
+  for (
+    const label of [
+      "Play",
+      "Shuffle",
+      "Play next",
+      "Add to queue",
+      "Add to playlist",
+      "Open",
+      "Go to artist",
+    ]
+  ) {
     expect(app.shows("id:action-" + label)).toBe(true);
+  }
   await app.press("id:action-Play");
   const upNext = () => Number(app.texts().find((t) => t.startsWith("UP NEXT · "))?.slice(10));
   await app.press("id:open-queue");
@@ -117,7 +142,9 @@ test("an album card's menu queues the album and goes to its artist", async () =>
 
   await app.rightClick("id:artist-ado >> nth=0");
   await app.waitFor("id:action-Open");
-  for (const label of ["Play", "Shuffle", "Play next", "Add to queue", "Open"]) expect(app.shows("id:action-" + label)).toBe(true);
+  for (const label of ["Play", "Shuffle", "Play next", "Add to queue", "Open"]) {
+    expect(app.shows("id:action-" + label)).toBe(true);
+  }
   await app.keyboard.press("escape");
   expect(app.shows("id:action-Open")).toBe(false);
   await app.rightClick(album);
@@ -129,18 +156,24 @@ test("an album card's menu queues the album and goes to its artist", async () =>
 test("a track row's Play next puts the song after the current one", async () => {
   const app = await open("./App.tsx", wide);
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await app.press("id:album-play");
   await app.rightClick("id:track-ado/ado-zanmu/ado-zanmu-10");
-  for (const label of ["Play", "Play next", "Add to queue", "Add to playlist", "Love", "Go to artist"])
+  for (
+    const label of ["Play", "Play next", "Add to queue", "Add to playlist", "Love", "Go to artist"]
+  ) {
     expect(app.shows("id:action-" + label)).toBe(true);
+  }
   // The album page leaves out a link to itself.
   expect(app.shows("id:action-Go to album")).toBe(false);
   await app.press("id:action-Play next");
   expect(app.texts()).toContain("Queued to play next");
   await app.press("id:next-item");
-  expect(app.spanStyle("id:track-ado/ado-zanmu/ado-zanmu-10 >> text:Eien No Akuruhi").color).toBe(ink.accent + "ff");
+  expect(app.spanStyle("id:track-ado/ado-zanmu/ado-zanmu-10 >> text:Eien No Akuruhi").color).toBe(
+    ink.accent + "ff",
+  );
 
   // The More button opens the same actions.
   await app.press("id:track-more-ado/ado-zanmu/ado-zanmu-03");
@@ -152,10 +185,12 @@ test("Shift+F10 opens the menu of a focused album card or artist tile", async ()
   const app = await open("./App.tsx", wide);
   await app.press("id:tab-Music");
   // Focus returns to the card after its page closes.
-  for (const [card, label] of [
-    ["id:album-taylor-swift-the-life-of-a-showgirl", "Go to artist"],
-    ["id:artist-ado >> nth=0", "Shuffle"],
-  ]) {
+  for (
+    const [card, label] of [
+      ["id:album-taylor-swift-the-life-of-a-showgirl", "Go to artist"],
+      ["id:artist-ado >> nth=0", "Shuffle"],
+    ]
+  ) {
     await app.press(card);
     await app.press("id:back");
     expect(app.shows("id:action-" + label)).toBe(false);

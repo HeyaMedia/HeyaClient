@@ -220,9 +220,11 @@ mod tests {
             .unwrap();
         assert_eq!(output.len(), 960);
         assert!(output.iter().all(|x| x.is_finite()));
-        assert!(output[400..600]
-            .chunks_exact(2)
-            .all(|frame| (frame[0] - 0.5).abs() < 0.001 && (frame[1] + 0.25).abs() < 0.001));
+        assert!(
+            output[400..600]
+                .chunks_exact(2)
+                .all(|frame| (frame[0] - 0.5).abs() < 0.001 && (frame[1] + 0.25).abs() < 0.001)
+        );
         assert!(StreamingResampler::new(0, 44100, 48000).is_err());
         assert!(StreamingResampler::new(2, 0, 48000).is_err());
     }

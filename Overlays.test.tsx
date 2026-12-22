@@ -75,7 +75,11 @@ test("a form modal ignores the backdrop, focuses its field, and asks before esca
 });
 
 test("an admin form focuses its first field and asks before escape discards it", async () => {
-  const app = await signedIn("./App.tsx", { ...wide, network: network(serverState()), storage: signedInStorage });
+  const app = await signedIn("./App.tsx", {
+    ...wide,
+    network: network(serverState()),
+    storage: signedInStorage,
+  });
   await app.press("id:settings");
   await app.press("id:side-Accounts");
   await app.waitFor("id:create-user");
@@ -96,7 +100,8 @@ test("an admin form focuses its first field and asks before escape discards it",
 test("escape closes now playing without leaving the album", async () => {
   const app = await open("./App.tsx", wide);
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await app.press("id:album-play");
   await app.press("id:open-now-playing");
@@ -117,7 +122,9 @@ test("shortcuts open Settings, Search and the keyboard reference, and wait while
   await app.keyboard.press("shift+/");
   expect(selected(app, "side-Keyboard")).toBe(true);
   expect(app.shows("id:shortcut-Open Settings")).toBe(true);
-  expect(app.accessibility("id:shortcut-Go to the action of the latest message, such as Undo")?.name).toBe(
+  expect(
+    app.accessibility("id:shortcut-Go to the action of the latest message, such as Undo")?.name,
+  ).toBe(
     "Go to the action of the latest message, such as Undo: F6",
   );
   expect(app.accessibility("id:shortcut-Find")?.name).toBe("Find: / or ⌘ F");
@@ -137,7 +144,8 @@ test("shortcuts open Settings, Search and the keyboard reference, and wait while
 test("space plays and pauses music while no control has the focus", async () => {
   const app = await open("./App.tsx", { ...wide, clock: {} });
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await app.press("id:album-play");
   expect(app.accessibility("id:play-pause")?.name).toBe("Pause");

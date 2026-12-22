@@ -24,12 +24,17 @@ use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TrySendError, bounde
 use super::callback::{AudioCallbackState, SharedAtomics};
 use super::crossfade::CrossfadeSettings;
 use super::decode::{self, DecoderSetup, StereoDownmix};
-use super::dsp::{EqScene, NUM_BANDS};
+use super::device_eq::DeviceEq;
+use super::dsp::NUM_BANDS;
 use super::loudness;
 use super::output::{self, Output};
 use super::resample::StreamingResampler;
 use super::spectrum::{self, Visualizer};
-use super::types::{AudioCommand, DeckId, EngineEvent, EngineState, SampleBatch, SeekRequest, SourceFormat, TrackMeta};
+use super::types::{
+    AudioCommand, DeckId, EngineEvent, EngineState, SampleBatch, SeekRequest, SourceFormat,
+    TrackMeta,
+};
+use super::{AudioDeviceEq, AudioOutputDevice, AudioToneEq};
 
 /// How far a decoder runs ahead of its deck's play position.
 const AHEAD_SECONDS: u64 = 20;
@@ -56,17 +61,35 @@ pub struct Track {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Update {
     State(EngineState),
+    Output(Option<AudioOutputDevice>),
     /// The position in seconds.
-    Time { seconds: f64, id: String },
+    Time {
+        seconds: f64,
+        id: String,
+    },
     /// The playing track's duration in seconds.
     Duration(f64),
     /// A track started sounding: one the app played, or the queued one.
-    Track { id: String, duration: f64 },
+    Track {
+        id: String,
+        duration: f64,
+    },
     /// The track ended and nothing followed it.
-    Ended { id: String },
-    Retired { id: String, seconds: f64, finished: bool },
-    PreloadFailed { id: String },
-    Error { message: String, id: Option<String> },
+    Ended {
+        id: String,
+    },
+    Retired {
+        id: String,
+        seconds: f64,
+        finished: bool,
+    },
+    PreloadFailed {
+        id: String,
+    },
+    Error {
+        message: String,
+        id: Option<String>,
+    },
 }
 
 type Listener = Box<dyn Fn(&Update) -> bool + Send>;
@@ -75,6 +98,7 @@ type Listener = Box<dyn Fn(&Update) -> bool + Send>;
 #[derive(Default, Clone)]
 struct Known {
     state: Option<EngineState>,
+    output: Option<AudioOutputDevice>,
     track: Option<(String, f64)>,
     time: Option<(f64, String)>,
 }
@@ -96,10 +120,12 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Shared {
     fn emit(&self, update: Update) {
+        let mut listeners = lock(&self.listeners);
         {
             let mut known = lock(&self.known);
             match &update {
                 Update::State(s) => known.state = Some(*s),
+                Update::Output(device) => known.output = device.clone(),
                 Update::Time { seconds, id } => known.time = Some((*seconds, id.clone())),
                 Update::Track { id, duration } => {
                     known.time = None;
@@ -110,10 +136,13 @@ impl Shared {
                         track.1 = *d;
                     }
                 }
-                Update::Ended { .. } | Update::Retired { .. } | Update::PreloadFailed { .. } | Update::Error { .. } => {}
+                Update::Ended { .. }
+                | Update::Retired { .. }
+                | Update::PreloadFailed { .. }
+                | Update::Error { .. } => {}
             }
         }
-        lock(&self.listeners).retain(|listener| listener(&update));
+        listeners.retain(|listener| listener(&update));
     }
 
     fn id_of(&self, key: u64) -> Option<String> {
@@ -136,8 +165,16 @@ impl Shared {
 }
 
 enum Control {
-    Play { track: Track, start_ms: u64, epoch: u64 },
-    Queue { track: Track, epoch: u64, revision: u64 },
+    Play {
+        track: Track,
+        start_ms: u64,
+        epoch: u64,
+    },
+    Queue {
+        track: Track,
+        epoch: u64,
+        revision: u64,
+    },
     Shutdown,
 }
 
@@ -150,7 +187,7 @@ pub struct Engine {
     visualizer: Mutex<Visualizer>,
     state: Arc<Mutex<AudioCallbackState>>,
     rate: u32,
-    eq: Mutex<([f32; NUM_BANDS], bool, f32)>,
+    eq: Arc<Mutex<DeviceEq>>,
     output: Mutex<Option<Output>>,
     threads: Mutex<Vec<JoinHandle<()>>>,
 }
@@ -160,7 +197,30 @@ impl Engine {
     pub fn start() -> Result<Arc<Self>, String> {
         let rate = output::mix_rate();
         let engine = Self::build(rate)?;
-        let out = output::start(engine.state.clone(), engine.atomics.clone(), rate)?;
+        let (eq, state, shared) = (
+            engine.eq.clone(),
+            engine.state.clone(),
+            engine.shared.clone(),
+        );
+        let out = output::start(
+            engine.state.clone(),
+            engine.atomics.clone(),
+            rate,
+            move |device| {
+                let mut eq = lock(&eq);
+                let changed = eq.output != device;
+                if changed || device.is_some() {
+                    eq.output = device.clone();
+                    if let Ok(scene) = eq.scene(rate) {
+                        lock(&state).set_output_eq(scene, true);
+                    }
+                }
+                drop(eq);
+                if changed {
+                    shared.emit(Update::Output(device));
+                }
+            },
+        )?;
         *lock(&engine.output) = Some(out);
         Ok(engine)
     }
@@ -196,16 +256,28 @@ impl Engine {
             rate,
         };
         let spawn = |name: &str, f: Box<dyn FnOnce() + Send>| {
-            std::thread::Builder::new().name(name.into()).spawn(f).map_err(|e| format!("audio thread: {e}"))
+            std::thread::Builder::new()
+                .name(name.into())
+                .spawn(f)
+                .map_err(|e| format!("audio thread: {e}"))
         };
-        threads.push(spawn("heya-audio-control", Box::new(move || worker.run(control_rx)))?);
+        threads.push(spawn(
+            "heya-audio-control",
+            Box::new(move || worker.run(control_rx)),
+        )?);
         {
             let (shared, atomics) = (shared.clone(), atomics.clone());
-            threads.push(spawn("heya-audio-events", Box::new(move || dispatch(event_rx, shared, atomics)))?);
+            threads.push(spawn(
+                "heya-audio-events",
+                Box::new(move || dispatch(event_rx, shared, atomics)),
+            )?);
         }
         {
             let (shared, commands) = (shared.clone(), cmd_tx.clone());
-            threads.push(spawn("heya-audio-loudness", Box::new(move || measure(gain_rx, shared, commands)))?);
+            threads.push(spawn(
+                "heya-audio-loudness",
+                Box::new(move || measure(gain_rx, shared, commands)),
+            )?);
         }
         Ok(Arc::new(Self {
             control: control_tx,
@@ -215,7 +287,7 @@ impl Engine {
             visualizer: Mutex::new(Visualizer::new(vis_rx, 2, rate)),
             state: Arc::new(Mutex::new(state)),
             rate,
-            eq: Mutex::new(([0.0; NUM_BANDS], false, 0.0)),
+            eq: Arc::new(Mutex::new(DeviceEq::default())),
             output: Mutex::new(None),
             threads: Mutex::new(threads),
         }))
@@ -234,8 +306,16 @@ impl Engine {
         self.atomics.preload_revision.fetch_add(1, Ordering::SeqCst);
         // Sent here, before the load, so a pause right after a play holds.
         self.command(AudioCommand::BeginPlay);
-        let start_ms = if start.is_finite() && start > 0.0 { (start * 1000.0) as u64 } else { 0 };
-        let _ = self.control.send(Control::Play { track, start_ms, epoch });
+        let start_ms = if start.is_finite() && start > 0.0 {
+            (start * 1000.0) as u64
+        } else {
+            0
+        };
+        let _ = self.control.send(Control::Play {
+            track,
+            start_ms,
+            epoch,
+        });
     }
 
     /// Queues the track that follows the playing one (gapless or
@@ -245,7 +325,11 @@ impl Engine {
         match track {
             Some(track) => {
                 let epoch = self.atomics.request_epoch.load(Ordering::SeqCst);
-                let _ = self.control.send(Control::Queue { track, epoch, revision });
+                let _ = self.control.send(Control::Queue {
+                    track,
+                    epoch,
+                    revision,
+                });
             }
             None => self.command(AudioCommand::ClearPreload),
         }
@@ -260,7 +344,11 @@ impl Engine {
     }
 
     pub fn seek(&self, seconds: f64) {
-        let position_ms = if seconds.is_finite() && seconds > 0.0 { (seconds * 1000.0) as u64 } else { 0 };
+        let position_ms = if seconds.is_finite() && seconds > 0.0 {
+            (seconds * 1000.0) as u64
+        } else {
+            0
+        };
         self.command(AudioCommand::Seek { position_ms });
     }
 
@@ -280,30 +368,54 @@ impl Engine {
         self.command(AudioCommand::SetRate(super::stretch::playback_rate(rate)));
     }
 
-    /// The ten band gains in dB (±12) and whether the equalizer is on.
+    /// The default ten-band EQ in dB (±12).
     pub fn set_equalizer(&self, gains: [f32; NUM_BANDS], on: bool) {
-        let bass = {
-            let mut eq = lock(&self.eq);
-            eq.0 = gains;
-            eq.1 = on;
-            eq.2
+        let tone = AudioToneEq {
+            gains: gains.into_iter().map(f64::from).collect(),
+            on,
         };
-        self.apply_eq(gains, on, bass);
+        let mut eq = lock(&self.eq);
+        if eq.default_tone != tone {
+            eq.default_tone = tone;
+            self.apply_eq(&eq);
+        }
+    }
+
+    pub fn set_device_equalizers(&self, default_tone: AudioToneEq, profiles: Vec<AudioDeviceEq>) {
+        let profiles = profiles
+            .into_iter()
+            .filter(|profile| !profile.id.is_empty())
+            .map(|profile| (profile.id.clone(), profile))
+            .collect();
+        let mut eq = lock(&self.eq);
+        if eq.default_tone != default_tone || eq.profiles != profiles {
+            eq.default_tone = default_tone;
+            eq.profiles = profiles;
+            self.apply_eq(&eq);
+        }
+    }
+
+    pub fn output_device(&self) -> Option<AudioOutputDevice> {
+        lock(&self.eq).output.clone()
     }
 
     /// The bass enhancer's amount, 0 (off) to 1.
     pub fn set_bass(&self, amount: f64) {
-        let (gains, on, bass) = {
-            let mut eq = lock(&self.eq);
-            eq.2 = if amount.is_finite() { amount.clamp(0.0, 1.0) as f32 } else { 0.0 };
-            *eq
+        let bass = if amount.is_finite() {
+            amount.clamp(0.0, 1.0) as f32
+        } else {
+            0.0
         };
-        self.apply_eq(gains, on, bass);
+        let mut eq = lock(&self.eq);
+        if eq.bass != bass {
+            eq.bass = bass;
+            self.apply_eq(&eq);
+        }
     }
 
-    fn apply_eq(&self, gains: [f32; NUM_BANDS], on: bool, bass: f32) {
-        if let Ok(scene) = EqScene::prepare(gains, on, bass, self.rate) {
-            self.command(AudioCommand::ApplyEq(Box::new(scene)));
+    fn apply_eq(&self, eq: &DeviceEq) {
+        if let Ok(scene) = eq.scene(self.rate) {
+            lock(&self.state).set_output_eq(scene, false);
         }
     }
 
@@ -315,8 +427,15 @@ impl Engine {
     /// The crossfade length in seconds (0: gapless), and whether tracks of
     /// one album crossfade during album playback.
     pub fn set_crossfade(&self, seconds: f64, same_album: bool) {
-        let window_ms = if seconds.is_finite() { (seconds.clamp(0.0, 12.0) * 1000.0) as u32 } else { 0 };
-        self.command(AudioCommand::UpdateCrossfade(CrossfadeSettings { window_ms, same_album }));
+        let window_ms = if seconds.is_finite() {
+            (seconds.clamp(0.0, 12.0) * 1000.0) as u32
+        } else {
+            0
+        };
+        self.command(AudioCommand::UpdateCrossfade(CrossfadeSettings {
+            window_ms,
+            same_album,
+        }));
     }
 
     pub fn state(&self) -> EngineState {
@@ -326,12 +445,18 @@ impl Engine {
     /// The position and duration of the playing track in seconds, and its ID.
     pub fn status(&self) -> (f64, f64, Option<String>) {
         let (key, position, duration) = self.atomics.clock().unwrap_or_default();
-        (position as f64 / 1000.0, duration as f64 / 1000.0, self.shared.id_of(key))
+        (
+            position as f64 / 1000.0,
+            duration as f64 / 1000.0,
+            self.shared.id_of(key),
+        )
     }
 
     /// The playing file's format, as "Vorbis · 44.1 kHz · Stereo".
     pub fn format(&self) -> Option<String> {
-        let f = self.shared.format_of(self.atomics.active_key.load(Ordering::Relaxed))?;
+        let f = self
+            .shared
+            .format_of(self.atomics.active_key.load(Ordering::Relaxed))?;
         let khz = f.sample_rate as f64 / 1000.0;
         let rate = format!("{khz} kHz");
         let layout = match f.channels {
@@ -341,14 +466,37 @@ impl Engine {
         };
         let bits = f.bits.map(|b| format!("{b}-bit"));
         let decoded = [Some(f.codec.to_string()), bits, Some(rate), Some(layout)]
-            .into_iter().flatten().collect::<Vec<_>>().join(" · ");
-        let output = self.atomics.output_format.lock().ok().and_then(|v| v.clone())
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let output = self
+            .atomics
+            .output_format
+            .lock()
+            .ok()
+            .and_then(|v| v.clone())
             .unwrap_or_else(|| "No open output stream".to_owned());
-        let conversion = if f.sample_rate != self.rate { "resampled to " } else { "" };
+        let conversion = if f.sample_rate != self.rate {
+            "resampled to "
+        } else {
+            ""
+        };
         let gain = f32::from_bits(self.atomics.normalization_gain.load(Ordering::Relaxed));
-        let level = if gain > 0.0 { format!("{:+.1} dB", 20.0 * gain.log10()) } else { "muted".into() };
-        let overlap = if self.atomics.crossfading.load(Ordering::Relaxed) { " · crossfading" } else { "" };
-        Some(format!("{decoded} → {conversion}{} Hz · f32 stereo · gain {level}{overlap} → {output}", self.rate))
+        let level = if gain > 0.0 {
+            format!("{:+.1} dB", 20.0 * gain.log10())
+        } else {
+            "muted".into()
+        };
+        let overlap = if self.atomics.crossfading.load(Ordering::Relaxed) {
+            " · crossfading"
+        } else {
+            ""
+        };
+        Some(format!(
+            "{decoded} → {conversion}{} Hz · f32 stereo · gain {level}{overlap} → {output}",
+            self.rate
+        ))
     }
 
     /// The app ID of the queued track, if one is loaded.
@@ -369,6 +517,11 @@ impl Engine {
         lock(&self.visualizer).wave(points)
     }
 
+    /// The RMS and peak amplitudes of the latest stereo PCM.
+    pub fn levels(&self) -> super::AudioLevels {
+        lock(&self.visualizer).levels()
+    }
+
     /// The stereo samples that sounded since `cursor` (before the volume).
     pub fn pcm_since(&self, cursor: &mut u64) -> Vec<f32> {
         lock(&self.visualizer).pcm_since(cursor)
@@ -382,8 +535,9 @@ impl Engine {
     /// Adds a listener; it hears what the engine knows now, then every
     /// update until it returns false.
     pub fn listen(&self, listener: impl Fn(&Update) -> bool + Send + 'static) {
+        let mut listeners = lock(&self.shared.listeners);
         let known = lock(&self.shared.known).clone();
-        let mut alive = true;
+        let mut alive = listener(&Update::Output(known.output));
         if let Some((id, duration)) = known.track {
             alive &= listener(&Update::Track { id, duration });
             alive &= listener(&Update::Duration(duration));
@@ -395,7 +549,7 @@ impl Engine {
             alive &= listener(&Update::Time { seconds, id });
         }
         if alive {
-            lock(&self.shared.listeners).push(Box::new(listener));
+            listeners.push(Box::new(listener));
         }
     }
 
@@ -453,8 +607,16 @@ impl Worker {
         while let Ok(message) = control.recv() {
             match message {
                 Control::Shutdown => break,
-                Control::Play { track, start_ms, epoch } => self.play(track, start_ms, epoch),
-                Control::Queue { track, epoch, revision } => self.queue(track, epoch, revision),
+                Control::Play {
+                    track,
+                    start_ms,
+                    epoch,
+                } => self.play(track, start_ms, epoch),
+                Control::Queue {
+                    track,
+                    epoch,
+                    revision,
+                } => self.queue(track, epoch, revision),
             }
         }
     }
@@ -466,7 +628,10 @@ impl Worker {
     fn play(&self, track: Track, start_ms: u64, epoch: u64) {
         // BeginPlay ends an overlap; wait for the callback to take it.
         let deadline = Instant::now() + Duration::from_secs(2);
-        while self.atomics.crossfading.load(Ordering::SeqCst) && self.epoch_is(epoch) && Instant::now() < deadline {
+        while self.atomics.crossfading.load(Ordering::SeqCst)
+            && self.epoch_is(epoch)
+            && Instant::now() < deadline
+        {
             std::thread::sleep(Duration::from_millis(5));
         }
         if !self.epoch_is(epoch) {
@@ -480,7 +645,9 @@ impl Worker {
                 }
                 let key = prepared.meta.key;
                 self.load(deck, prepared, load_id, generation, start_ms, None);
-                let _ = self.commands.send(AudioCommand::TransitionToActive { user_skip: true });
+                let _ = self
+                    .commands
+                    .send(AudioCommand::TransitionToActive { user_skip: true });
                 // The next queued track needs the swapped decks.
                 let deadline = Instant::now() + Duration::from_secs(1);
                 while self.atomics.active_key.load(Ordering::SeqCst) != key
@@ -492,7 +659,11 @@ impl Worker {
             }
             Err(message) => {
                 if self.epoch_is(epoch) {
-                    let _ = self.commands.send(AudioCommand::FailPlay { message, epoch, id: Some(track.id) });
+                    let _ = self.commands.send(AudioCommand::FailPlay {
+                        message,
+                        epoch,
+                        id: Some(track.id),
+                    });
                 }
             }
         }
@@ -524,7 +695,15 @@ impl Worker {
         }
     }
 
-    fn load(&self, deck: DeckId, mut p: Prepared, load_id: u64, generation: u64, start_ms: u64, preload_revision: Option<u64>) {
+    fn load(
+        &self,
+        deck: DeckId,
+        mut p: Prepared,
+        load_id: u64,
+        generation: u64,
+        start_ms: u64,
+        preload_revision: Option<u64>,
+    ) {
         p.meta.preload_revision = preload_revision;
         let _ = self.commands.send(AudioCommand::LoadDeck {
             deck,
@@ -544,7 +723,12 @@ impl Worker {
 
     /// Opens `track` for `deck`, decodes its first half second and starts
     /// its background decoder.
-    fn prepare(&self, track: &Track, start_ms: u64, deck: DeckId) -> Result<(Prepared, u64, u64), String> {
+    fn prepare(
+        &self,
+        track: &Track,
+        start_ms: u64,
+        deck: DeckId,
+    ) -> Result<(Prepared, u64, u64), String> {
         let load_id = self.atomics.load_id(deck).fetch_add(1, Ordering::SeqCst) + 1;
         let generation = self.atomics.generation(deck).fetch_add(1, Ordering::SeqCst) + 1;
         let mut decoder = decode::probe_file(&track.path)?;
@@ -570,10 +754,16 @@ impl Worker {
         }
         let key = self.shared.new_key(&track.id, decoder.source_format());
         let gain_db = if track.server_gain {
-            track.gain_db.filter(|db| (-96.0..=60.0).contains(db)).map(|db| db as f32)
+            track
+                .gain_db
+                .filter(|db| (-96.0..=60.0).contains(db))
+                .map(|db| db as f32)
         } else {
             let measured = lock(&self.shared.gains).get(&track.path).copied();
-            let gain_db = decoder.gains.for_playback(track.album_playback).or(measured);
+            let gain_db = decoder
+                .gains
+                .for_playback(track.album_playback)
+                .or(measured);
             // Never start a second, full-track analysis download or cache ticket URLs.
             if gain_db.is_none() && super::remote::url(&track.path).is_none() {
                 let _ = self.gain_jobs.send((track.path.clone(), key));
@@ -615,7 +805,18 @@ impl Worker {
             .name(format!("heya-audio-decode-{key}"))
             .spawn(move || worker.run())
             .map_err(|e| format!("audio decoder thread: {e}"))?;
-        Ok((Prepared { meta, initial, batches, finished, norm_gain: loudness::replay_gain(gain_db), seek_tx }, load_id, generation))
+        Ok((
+            Prepared {
+                meta,
+                initial,
+                batches,
+                finished,
+                norm_gain: loudness::replay_gain(gain_db),
+                seek_tx,
+            },
+            load_id,
+            generation,
+        ))
     }
 }
 
@@ -700,7 +901,10 @@ impl Decoder {
             }
             if self.decoder.finished {
                 if !finished_reported {
-                    let error = self.decoder.aborted.then(|| "The audio file ended early".to_string());
+                    let error = self
+                        .decoder
+                        .aborted
+                        .then(|| "The audio file ended early".to_string());
                     let aborted = self.decoder.aborted;
                     let _ = self.send(SampleBatch {
                         key: self.key,
@@ -723,9 +927,15 @@ impl Decoder {
                 std::thread::sleep(Duration::from_millis(10));
                 continue;
             }
-            let interrupt = (self.atomics.clone(), self.deck, self.load_id, self.seek_rx.clone());
+            let interrupt = (
+                self.atomics.clone(),
+                self.deck,
+                self.load_id,
+                self.seek_rx.clone(),
+            );
             let batch = decode::decode_batch_interruptible(&mut self.decoder, size, || {
-                interrupt.0.load_id(interrupt.1).load(Ordering::SeqCst) != interrupt.2 || !interrupt.3.is_empty()
+                interrupt.0.load_id(interrupt.1).load(Ordering::SeqCst) != interrupt.2
+                    || !interrupt.3.is_empty()
             });
             let batch = match batch {
                 Ok(batch) => batch,
@@ -751,8 +961,13 @@ impl Decoder {
                 continue;
             }
             self.produced += (samples.len() / 2) as u64;
-            let batch =
-                SampleBatch { key: self.key, generation: self.generation, samples, fully_decoded: false, error: None };
+            let batch = SampleBatch {
+                key: self.key,
+                generation: self.generation,
+                samples,
+                fully_decoded: false,
+                error: None,
+            };
             if self.send(batch).is_err() {
                 return;
             }
@@ -811,8 +1026,13 @@ fn dispatch(events: Receiver<EngineEvent>, shared: Arc<Shared>, atomics: Arc<Sha
                 }
                 EngineEvent::Finished { key } => {
                     if let Some(id) = shared.id_of(key) {
-                        if let Some((active, position, _)) = atomics.clock() && active == key {
-                            shared.emit(Update::Time { seconds: position as f64 / 1000.0, id: id.clone() });
+                        if let Some((active, position, _)) = atomics.clock()
+                            && active == key
+                        {
+                            shared.emit(Update::Time {
+                                seconds: position as f64 / 1000.0,
+                                id: id.clone(),
+                            });
                         }
                         shared.emit(Update::Ended { id });
                     }
@@ -821,7 +1041,11 @@ fn dispatch(events: Receiver<EngineEvent>, shared: Arc<Shared>, atomics: Arc<Sha
                     message,
                     id: id.or_else(|| shared.id_of(key)),
                 }),
-                EngineEvent::TrackEnded { key, position_ms, reason } => {
+                EngineEvent::TrackEnded {
+                    key,
+                    position_ms,
+                    reason,
+                } => {
                     if let Some(id) = shared.id_of(key) {
                         shared.emit(Update::Retired {
                             id,
@@ -847,7 +1071,10 @@ fn dispatch(events: Receiver<EngineEvent>, shared: Arc<Shared>, atomics: Arc<Sha
                 && last_time != Some((key, position))
                 && let Some(id) = shared.id_of(key)
             {
-                shared.emit(Update::Time { seconds: position as f64 / 1000.0, id });
+                shared.emit(Update::Time {
+                    seconds: position as f64 / 1000.0,
+                    id,
+                });
                 last_time = Some((key, position));
             }
             last_report = Instant::now();
@@ -876,7 +1103,11 @@ mod tests {
             gain_jobs,
             rate,
         };
-        let mut track = Track { path: path.clone(), server_gain: true, ..Track::default() };
+        let mut track = Track {
+            path: path.clone(),
+            server_gain: true,
+            ..Track::default()
+        };
         let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
         assert_eq!(prepared.meta.gain_db, None);
         assert!(pending_jobs.is_empty());
@@ -896,6 +1127,9 @@ mod tests {
 
         lock(&worker.shared.gains).clear();
         let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
-        assert_eq!(pending_jobs.try_recv().unwrap(), (track.path, prepared.meta.key));
+        assert_eq!(
+            pending_jobs.try_recv().unwrap(),
+            (track.path, prepared.meta.key)
+        );
     }
 }

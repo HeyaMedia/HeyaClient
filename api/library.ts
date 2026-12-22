@@ -1,6 +1,20 @@
-import { beforeSignOut, failure, request, server, sessionVersion } from "./client";
+import { beforeSignOut, failure, request, type Schema, server, sessionVersion } from "./client";
 import { noteItem, refresh } from "./catalog";
-import { checkPlayback, endPlayback, playbackUrls, type PlayProfile, type TicketedRendition } from "./files";
+import {
+  checkPlayback,
+  endPlayback,
+  playbackUrls,
+  type PlayProfile,
+  type TicketedRendition,
+} from "./files";
+import {
+  type ChapterRecord,
+  chapterRecord,
+  type MediaSource,
+  mediaSource,
+  type ServerItem,
+  serverItem,
+} from "./itemRecords";
 import {
   changeQuality,
   changeTracks,
@@ -8,167 +22,46 @@ import {
   play,
   playNext,
   playProblem,
-  renewPlay,
-  trackLabel,
   type PlayRequest,
   type PlayResponse,
+  renewPlay,
+  trackLabel,
   type UpNext,
 } from "./play";
-import type { PlaybackQuality, SkipMarker } from "./types";
-import { batch, signal, untracked, type Accessor } from "nsh";
+import type { PlaybackQuality } from "./types";
+import { type Accessor, batch, signal, untracked } from "nsh";
 
-export interface ServerItem {
-  id: string;
-  library_id: string;
-  metadata_state?: string | null;
-  artwork?: Partial<Record<"poster"|"cover"|"portrait"|"logo"|"backdrop"|"still",string>>;
-  poster?: string | null;
-  backdrop?: string | null;
-  logo?: string | null;
-  overview?: string | null;
-  original_title?: string | null;
-  tagline?: string | null;
-  release_date?: string | null;
-  runtime_minutes?: number | null;
-  release_type?: "Album" | "EP" | "Single";
-  quality?: string;
-  pages?: number;
-  rating?: number | null;
-  ratings?: import("../model").Rating[];
-  genres?: string[];
-  details?: import("../model").Details & Pick<import("../model").ArtistDetails, "area" | "category"> & {
-    collection?: { id: string; label: string } | string;
-  };
-  files?: MediaSource[];
-  progress_at?: string | null;
-  locator?: ReadingLocator | null;
-  reader?: { file_id: string; format: "epub" | "pdf" | "cbz" } | null;
-  continue_hidden?: boolean;
-  parent_id?: string | null;
-  /** Only tracks returned as an ordered album use album gain and gapless transitions. */
-  album_playback?: boolean;
-  parent_title?: string | null;
-  series_title?: string | null;
-  creator?: string | null;
-  unit?: string | null;
-  disc?: number | null;
-  duration_ms?: number | null;
-  playable?: boolean | null;
-  has_lyrics?: boolean;
-  play_count?: number;
-  last_played_at?: string | null;
-  kind: string;
-  title: string;
-  year?: number | null;
-  number?: number | null;
-  children: number;
-  position?: number | null;
-  finished?: boolean | null;
-  /** When the item joined its library and when it was last watched, ISO 8601. */
-  added_at?: string | null;
-  viewed_at?: string | null;
-  /** Such as "PG-13". */
-  content_rating?: string | null;
-  /** The best file's height, such as "2160p". */
-  resolution?: string | null;
-  /** Present only when true. */
-  hdr?: boolean;
-  dolby_vision?: boolean;
-  hdr10_plus?: boolean;
-  atmos?: boolean;
-  /** The account's progress as the server decides it. Render these; never derive them. */
-  watch_state?: "unwatched" | "in_progress" | "watched" | null;
-  /** From 0 to 1. Null when the total is unknown. */
-  progress_fraction?: number | null;
-  /** Where Play resumes, in `unit`: zero for a finished item or a video below one second. */
-  resume_position?: number | null;
-  /** An episode's season number, beside its own `number`. */
-  season?: number | null;
-  /** A series or season: its available, finished and started episodes. */
-  total_count?: number;
-  watched_count?: number;
-  started_count?: number;
-  /** What Play starts for a series or season, even outside the loaded page. */
-  next?: NextEpisode | null;
-  /** An episode's neighbors in season and episode order, across seasons. */
-  previous_id?: string | null;
-  next_id?: string | null;
-}
+export {
+  type ChapterRecord,
+  chapterRecord,
+  type MediaSource,
+  type NextEpisode,
+  type ServerItem,
+  serverItem,
+} from "./itemRecords";
 
-/** The server's pick for a series or season. `position` is the resume point. */
-export interface NextEpisode {
-  id: string;
-  kind: string;
-  title: string;
-  season?: number | null;
-  number?: number | null;
-  position: number;
-  unit: string;
-  duration_ms?: number | null;
-  file_id?: string | null;
-  start_ms?: number | null;
-  /** The server found a usable file for it. */
-  playable?: boolean | null;
-}
+export type ReadingLocator = Schema["Locator"];
 
-export interface ReadingLocator {
-  href: string;
-  progression: number;
-}
-
-export interface ChapterRecord {
-  id: string;
-  file_id: string;
-  title: string;
-  number: number;
-  start_ms: number;
-  duration_ms: number | null;
-  resume_position: number;
-  finished: boolean;
-  progress_fraction: number | null;
-}
-
-export interface ChapterPage {
+export type ChapterPage = Omit<Schema["ChapterPage"], "items"> & {
   items: ChapterRecord[];
-  total: number;
   next_offset: number | null;
-}
+};
 
-export function readChapters(id: string, offset: number, limit: number) {
-  return request<ChapterPage>("GET", `/v1/items/${encodeURIComponent(id)}/chapters?offset=${offset}&limit=${limit}`);
+export async function readChapters(
+  id: string,
+  offset: number,
+  limit: number,
+): Promise<ChapterPage> {
+  const page = await request("GET", "/v1/items/{id}/chapters", {
+    path: { id },
+    query: { offset, limit },
+  });
+  return { ...page, items: page.items.map(chapterRecord), next_offset: page.next_offset ?? null };
 }
 
 /** "S1 E2" from the server's numbers, or "" when either is unknown. */
 export const episodeCode = (r?: { season?: number | null; number?: number | null } | null) =>
   r?.season != null && r.number != null ? "S" + r.season + " E" + r.number : "";
-
-export interface MediaSource {
-  id: string;
-  position: number;
-  size_bytes: number;
-  extension: string;
-  available: boolean;
-  markers: SkipMarker[];
-  probe?: {
-    format?: { duration?: string; bit_rate?: string };
-    music?: { has_lyrics?: boolean; formats: string[]; tags: Record<string, string[]>; truncated: boolean };
-    streams?: {
-      index?: number;
-      codec_type: string;
-      codec_name: string;
-      height?: number;
-      channels?: number;
-      channel_layout?: string;
-      sample_rate?: string;
-      sample_fmt?: string;
-      bits_per_sample?: number;
-      bits_per_raw_sample?: string;
-      bit_rate?: string;
-      tags?: { language?: string; title?: string };
-      disposition?: { attached_pic?: number };
-    }[];
-  };
-}
 
 export interface ServerDetail {
   item: ServerItem;
@@ -184,20 +77,14 @@ export function playbackNotice(id: string) {
 }
 /** Saves a progress observation and returns the item as the server now sees it. Send the
  * original `observed_at` on a retry: the server ignores an observation older than its own. */
-export function saveProgress(id: string, body: {
-  unit?: string;
-  position: number;
-  observed_at: string;
-  file_id?: string;
-  finished?: boolean;
-  locator?: ReadingLocator;
-  chapter_id?: string;
-  /** Video: the play session that observed the position, which is relative to `file_id`. */
-  playback_id?: string;
-  /** Cumulative audible milliseconds on this track's session. */
-  listened_ms?: number;
-}) {
-  return request<ServerItem>("PUT", "/v1/items/" + encodeURIComponent(id) + "/progress?return_item=true", body);
+export async function saveProgress(id: string, body: Schema["Progress"] & { observed_at: string }) {
+  const item = await request("PUT", "/v1/items/{id}/progress", {
+    path: { id },
+    query: { return_item: true },
+    body,
+  });
+  if (!item) throw new Error("Missing progress response");
+  return serverItem(item);
 }
 export type ReadingObservation = {
   unit: "chapter" | "page";
@@ -217,7 +104,9 @@ export function saveReading(id: string, observation: ReadingObservation) {
       noteItem(item);
       notice.set({ session: version, id, message: "" });
     } catch {
-      if (version === untracked(sessionVersion)) notice.set({ session: version, id, message: "Could not save your reading position." });
+      if (version === untracked(sessionVersion)) {
+        notice.set({ session: version, id, message: "Could not save your reading position." });
+      }
     }
   });
   pending.set(key, write);
@@ -232,7 +121,12 @@ export async function serverDetail(id: string) {
   await Promise.resolve();
   await Promise.all([pending.get(id), pending.get(version + "/" + id)]);
   if (version !== untracked(sessionVersion)) throw new Error("Session changed");
-  return request<ServerDetail>("GET", "/v1/items/" + encodeURIComponent(id));
+  const detail = await request("GET", "/v1/items/{id}", { path: { id } });
+  return {
+    ...detail,
+    item: serverItem(detail.item),
+    sources: detail.sources.map(mediaSource),
+  } satisfies ServerDetail;
 }
 
 const chapterRevisions = signal<Record<string, number>>({});
@@ -242,7 +136,13 @@ function chaptersChanged(id: string, version: number) {
   chapterRevisions.update((all) => ({ ...all, [key]: (all[key] ?? 0) + 1 }));
 }
 
-export async function saveChapterProgress(id: string, chapter_id: string, position: number, finished: boolean, observed_at: string) {
+export async function saveChapterProgress(
+  id: string,
+  chapter_id: string,
+  position: number,
+  finished: boolean,
+  observed_at: string,
+) {
   const version = untracked(sessionVersion);
   const book = await saveProgress(id, { unit: "ms", chapter_id, position, finished, observed_at });
   if (version !== untracked(sessionVersion)) return;
@@ -252,10 +152,14 @@ export async function saveChapterProgress(id: string, chapter_id: string, positi
 
 export async function markAudiobook(id: string, finished: boolean, chapter_id?: string) {
   const version = untracked(sessionVersion);
-  const item = await request<ServerItem & { changed?: number; undo?: string | null }>(
-    "PUT", `/v1/items/${encodeURIComponent(id)}/watched?return_item=true`, { finished, chapter_id },
-  );
+  const result = await request("PUT", "/v1/items/{id}/watched", {
+    path: { id },
+    query: { return_item: true },
+    body: { finished, chapter_id },
+  });
   if (version !== untracked(sessionVersion)) return;
+  if (!result) throw new Error("Missing watched response");
+  const item = { ...serverItem(result), changed: result.changed, undo: result.undo };
   noteItem(item);
   chaptersChanged(id, version);
   return item;
@@ -263,7 +167,10 @@ export async function markAudiobook(id: string, finished: boolean, chapter_id?: 
 
 export async function undoAudiobook(id: string, undo: string) {
   const version = untracked(sessionVersion);
-  const result = await request<{ restored: number; skipped: number }>("POST", `/v1/items/${encodeURIComponent(id)}/watched/undo`, { undo });
+  const result = await request("POST", "/v1/items/{id}/watched/undo", {
+    path: { id },
+    body: { undo },
+  });
   if (version !== untracked(sessionVersion)) return;
   chaptersChanged(id, version);
   return result;
@@ -295,14 +202,18 @@ export interface ServerPlayback {
   cancelNext: () => void;
   /** Reports the position in the playing file. `end` is true when the player reached the file's end. */
   update: (seconds: number, end?: boolean) => void;
-  /** At the file's end: moves on to the next part, or to the next episode when the server allows it. False stops. */
+  /** The current episode reached its end and has a next episode. */
+  episodeEnded?: Accessor<boolean>;
+  /** Clears episode completion when the viewer resumes or seeks. */
+  resumeEpisode?: () => void;
+  /** Advances to the next part at EOF. False leaves the player on the current item. */
   ended: () => boolean;
   /** Plays what the server offers next. `automatic` only when the player moves on by itself. */
   next: (automatic: boolean) => Promise<void>;
   /** Selects tracks by FFprobe index; -1 turns subtitles off. */
   setTracks: (audio: number | null, subtitle: number) => Promise<void>;
   /** A pending quality change keeps the accepted ticket alive until the candidate loads. */
-  qualitySwitch?: Accessor<{ start: number; candidate?: PlaySource } | null>;
+  qualitySwitch?: Accessor<{ candidate?: PlaySource } | null>;
   setQuality?: (quality: PlaybackQuality, readPosition: () => number) => Promise<void>;
   qualityReady?: (id: string, error?: string) => void;
   /** Restarts a fragmented MP4 stream at `seconds` of the file, for a seek outside what it delivered. */
@@ -318,7 +229,9 @@ const sourceOf = (origin: string, r: PlayResponse, hls: boolean): PlaySource | u
   const urls = playbackUrls(origin, r.file_id, r.playback, hls);
   if (!urls) return;
   const part = r.parts.find((p) => p.index === r.part_index);
-  const subtitle = urls.subtitleUrl ? r.subtitle_tracks.find((t) => t.id === r.playback.plan.subtitle) : undefined;
+  const subtitle = urls.subtitleUrl
+    ? r.subtitle_tracks.find((t) => t.id === r.playback.plan.subtitle)
+    : undefined;
   const duration = (part?.duration_ms ?? r.playback.plan.duration_ms) / 1000;
   return {
     ...r,
@@ -332,7 +245,8 @@ const sourceOf = (origin: string, r: PlayResponse, hls: boolean): PlaySource | u
   };
 };
 const asksToConfirm = (u: UpNext) =>
-  !!u.requires_confirmation || (u.still_watching_after != null && (u.consecutive ?? 0) >= u.still_watching_after);
+  !!u.requires_confirmation ||
+  (u.still_watching_after != null && (u.consecutive ?? 0) >= u.still_watching_after);
 
 /** Starts a server playback through POST /v1/play. The server picks the file, the tracks and the start. */
 export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promise<ServerPlayback> {
@@ -361,16 +275,18 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
   const source = signal(first);
   const warning = signal("");
   const busy = signal(false);
-  const qualitySwitch = signal<{ start: number; candidate?: PlaySource } | null>(null);
+  const qualitySwitch = signal<{ candidate?: PlaySource } | null>(null);
   let finishQuality: ((error?: string) => void) | undefined;
   const asked = signal<"confirm" | "manual" | null>(null);
+  const endedEpisode = signal<string | null>(null);
   const seekTarget = signal<number | undefined>(undefined);
   const listeners: ((s: PlaySource) => void)[] = [];
   const retired = new Set<string>();
   const ending = new Set<Promise<void>>();
   const shown = () => untracked(source);
   const owns = (s: PlaySource) => shown().playback.id === s.playback.id;
-  const sameFile = (s: PlaySource) => shown().file_id === s.file_id && shown().item.id === s.item.id;
+  const sameFile = (s: PlaySource) =>
+    shown().file_id === s.file_id && shown().item.id === s.item.id;
   const active = () => !closed && !revoked && current();
   let lastSave = Date.now();
   let time: number | undefined;
@@ -430,6 +346,7 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
     return operations;
   }
 
+  const saveWarning = "Could not save your place. Check the server connection.";
   function save() {
     const s = shown();
     if (!dirty || time === undefined || revoked || !current() || retired.has(s.playback.id)) {
@@ -451,12 +368,15 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
       try {
         const answer = await saveProgress(id, body);
         if (current()) noteItem(answer);
+        if (active() && owns(s) && untracked(warning) === saveWarning) notify("");
       } catch (e) {
         if (!owns(s) || retired.has(body.playback_id)) return;
         const status = failure(e).status;
-        if (!closed && !changing && (status === 403 || status === 404) && Date.now() < expiresAt) return revoke();
+        if (!closed && !changing && (status === 403 || status === 404) && Date.now() < expiresAt) {
+          return revoke();
+        }
         dirty = true;
-        notify("Could not save your place. Check the server connection.");
+        notify(saveWarning);
       }
     });
     pending.set(id, write);
@@ -510,7 +430,9 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
       if (!active() || !owns(s)) return;
       const status = failure(e).status;
       if (status === 401) throw e;
-      if (status === 403 || (status === 404 && Date.now() < expiresAt && !retired.has(s.playback.id))) {
+      if (
+        status === 403 || (status === 404 && Date.now() < expiresAt && !retired.has(s.playback.id))
+      ) {
         return revoke();
       }
       const selected = again(s, s.file_id);
@@ -547,12 +469,16 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
   function schedule(s: PlaySource) {
     clearTimeout(renewal);
     const seconds = s.playback.expires_in_seconds;
-    const delay = seconds > 0 && Number.isFinite(seconds) ? Math.max(1, Math.min(seconds - 60, seconds * 0.8)) * 1000 : Infinity;
+    const delay = seconds > 0 && Number.isFinite(seconds)
+      ? Math.max(1, Math.min(seconds - 60, seconds * 0.8)) * 1000
+      : Infinity;
     expiresAt = Number.isFinite(delay) ? Date.now() + seconds * 1000 : Infinity;
     renewalDue = Date.now() + delay;
-    if (Number.isFinite(delay)) renewal = setTimeout(() => {
-      if (!untracked(busy)) void maintain(s);
-    }, delay);
+    if (Number.isFinite(delay)) {
+      renewal = setTimeout(() => {
+        if (!untracked(busy)) void maintain(s);
+      }, delay);
+    }
   }
   async function check() {
     if (!active()) return;
@@ -592,6 +518,8 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
     seekTarget,
     qualitySwitch,
     cancelNext,
+    episodeEnded: () => endedEpisode() === source().item.id,
+    resumeEpisode: () => endedEpisode.set(null),
     onSource: (listener) => listeners.push(listener),
     monitor(stop) {
       stopPlayer = stop;
@@ -601,6 +529,8 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
       if (!active() || changing || !Number.isFinite(seconds)) return;
       if (time === undefined && seconds === 0 && !end) return;
       const s = shown();
+      // The renderer can report a last position after Skip credits paused it.
+      if (!end && untracked(endedEpisode) === s.item.id) return;
       if (finished && seconds >= s.duration - 1) return;
       time = seconds;
       observed = new Date().toISOString();
@@ -609,9 +539,11 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
       if ((end || Date.now() - lastSave >= 15000) && !retired.has(s.playback.id)) void save();
     },
     ended() {
-      const go = autoplay();
-      if (go) void playback.next(true);
-      return go;
+      const s = shown();
+      if (s.up_next.action === "next_episode") endedEpisode.set(s.item.id);
+      if (s.up_next.action !== "next_part") return false;
+      void playback.next(true);
+      return true;
     },
     next(automatic) {
       if (nextPending || !active()) return Promise.resolve();
@@ -645,7 +577,9 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
             if (code !== "autoplay_disabled") throw e;
           }
         }
-      }).finally(() => { nextPending = false; });
+      }).finally(() => {
+        nextPending = false;
+      });
     },
     setTracks(audio, subtitle) {
       const selected = shown();
@@ -673,8 +607,10 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
     },
     setQuality(quality, readPosition) {
       const offered = shown();
-      if (untracked(busy) || quality === (offered.playback.plan.quality ?? "auto") ||
-        !offered.playback.plan.quality_options?.some((option) => option.id === quality)) return Promise.resolve();
+      if (
+        untracked(busy) || quality === (offered.playback.plan.quality ?? "auto") ||
+        !offered.playback.plan.quality_options?.some((option) => option.id === quality)
+      ) return Promise.resolve();
       return enqueue(async () => {
         if (!owns(offered)) return;
         await save();
@@ -682,27 +618,41 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
         discardNext(offered.playback.id);
         const position = readPosition();
         const lastFrame = offered.duration > 0 ? Math.max(0, offered.duration - 0.1) : Infinity;
-        const start = Math.max(0, Math.min(lastFrame, Number.isFinite(position) ? position : offered.start));
+        const start = Math.max(
+          0,
+          Math.min(lastFrame, Number.isFinite(position) ? position : offered.start),
+        );
         changing = true;
-        qualitySwitch.set({ start });
+        qualitySwitch.set({});
         notify("");
         let candidateId: string | undefined;
         let committed = false;
         let timeout: ReturnType<typeof setTimeout> | undefined;
         try {
-          const answer = await changeQuality(offered.playback.id, quality, Math.round(start * 1000));
+          const answer = await changeQuality(
+            offered.playback.id,
+            quality,
+            Math.round(start * 1000),
+          );
           const id = answer.playback?.id;
           if (id && id !== offered.playback.id) candidateId = id;
           if (!active() || !owns(offered)) return;
           const candidate = checkedSource(answer);
-          if (!candidateId || candidate.item.id !== offered.item.id || candidate.file_id !== offered.file_id ||
-            candidate.part_index !== offered.part_index || candidate.playback.plan.quality !== quality) {
+          if (
+            !candidateId || candidate.item.id !== offered.item.id ||
+            candidate.file_id !== offered.file_id ||
+            candidate.part_index !== offered.part_index ||
+            candidate.playback.plan.quality !== quality
+          ) {
             throw new Error("The server returned a different playback or quality.");
           }
           await new Promise<void>((resolve, reject) => {
             finishQuality = (error) => error ? reject(new Error(error)) : resolve();
-            timeout = setTimeout(() => finishQuality?.("The new stream took too long to start."), 20_000);
-            qualitySwitch.set({ start, candidate });
+            timeout = setTimeout(
+              () => finishQuality?.("The new stream took too long to start."),
+              20_000,
+            );
+            qualitySwitch.set({ candidate });
           });
           if (!active() || !owns(offered)) return;
           await accept(offered, answer, false);
@@ -754,7 +704,9 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
       });
       seekTask = task;
       // The queue skips work after close or a revoked login.
-      void task.then(() => { if (seekTask === task) clearSeek(); });
+      void task.then(() => {
+        if (seekTask === task) clearSeek();
+      });
       return task;
     },
     playVersion(file) {

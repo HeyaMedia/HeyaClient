@@ -1,34 +1,109 @@
-import { failure, request, server, sessionVersion } from "./client";
-import { noteItem, refresh } from "./catalog";
+import { failure, fixtures, request, type Schema, server, sessionVersion } from "./client";
+import { artists, noteItem, type PageModel, refresh } from "./catalog";
+import { type FacetPage, loadFacets, sampleFacets } from "./facets";
+import type { FacetValue } from "./libraryQuery";
+import type { Playable } from "../library";
+import type { Album, Art, Artist } from "../model";
 import { checkPlayback, endPlayback, playbackUrls } from "./files";
-import { saveChapterProgress, saveProgress, type ChapterRecord, type ServerItem } from "./library";
+import { type ChapterRecord, chapterRecord, type ServerItem, serverItem } from "./itemRecords";
+import { saveChapterProgress, saveProgress } from "./library";
 import type { PlaybackProfile, PlaybackSession } from "./types";
 import { signal, untracked } from "nsh";
 
-export interface Analysis {
-  bpm?: number | null;
-  key?: string | null;
-  waveform: number[];
-  inference: { styles: { name: string; score: number }[] };
-}
-export const analysis = (id: string) => request<Analysis>("GET", "/v1/items/" + encodeURIComponent(id) + "/sonic");
-export interface SonicMatch {
-  id: string;
-  title: string;
-  score: number;
-  reason?: string;
-  approximate?: boolean;
-}
-export interface ArtistCredit { id: string; title: string; album: string; role: string }
+export type Analysis = Schema["TrackAnalysis"];
+export const analysis = (id: string) => request("GET", "/v1/items/{id}/sonic", { path: { id } });
+export type SonicMatch = Schema["SimilarItem"];
+export type ArtistCredit = Schema["Credit"];
 export const artistCredits = (id: string) =>
-  request<ArtistCredit[]>("GET", "/v1/items/" + encodeURIComponent(id) + "/music-credits");
-export const findMusic = (text: string) =>
-  request<{ ids: string[]; reason: string; approximate: boolean }>("POST", "/v1/music/query", { text });
-export const similar = (id: string) =>
-  request<SonicMatch[]>(
-    "GET",
-    "/v1/items/" + encodeURIComponent(id) + "/similar",
+  request("GET", "/v1/items/{id}/music-credits", { path: { id } });
+export const findMusic = (text: string) => request("POST", "/v1/music/query", { body: { text } });
+export const similar = (id: string) => request("GET", "/v1/items/{id}/similar", { path: { id } });
+
+export const musicMixes = () => request("GET", "/v1/music/mixes");
+export const mixQueue = (mix: Schema["Mix"], seed?: string, limit?: number) =>
+  request("GET", "/v1/music/queue", { query: { mix, seed_id: seed, limit } });
+
+export type LibraryStation = Schema["LibraryStation"];
+export const libraryStationQueue = (
+  station: LibraryStation,
+  options: { decade?: number; limit?: number } = {},
+) => request("GET", "/v1/music/stations/queue", { query: { station, ...options } });
+
+export type MusicMixSeed = Schema["MusicMixSeed"];
+export const buildMixQueue = (seed: MusicMixSeed, limit?: number) =>
+  request("POST", "/v1/music/mix", { body: { seed, limit } });
+
+export type MusicLabelKind = Schema["MusicLabelKind"];
+export const musicSeedOptions = (kind: MusicLabelKind, q?: string, limit?: number) =>
+  request("GET", "/v1/music/seeds", { query: { kind, q, limit } });
+
+export type MusicSearchGroup = "songs" | "albums" | "music" | "playlists";
+export type MusicPlaylistHit = { id: string; name: string; count: number; cover?: Art };
+export type MusicHit =
+  & { id: string }
+  & (
+    | { kind: "songs"; song: Playable }
+    | { kind: "albums"; artist: Artist; album: Album }
+    | { kind: "music"; artist: Artist }
+    | { kind: "playlists"; playlist: MusicPlaylistHit }
   );
+
+export function musicHits(model: PageModel, group: MusicSearchGroup): MusicHit[] {
+  const shelf = model.page?.search?.sections.find((section) => section.id === group)?.shelf;
+  if (group === "playlists") {
+    return (model.page?.search?.playlists?.items ?? []).map((
+      { id, name, count, cover_item_id },
+    ) => ({
+      kind: "playlists",
+      id,
+      playlist: {
+        id,
+        name,
+        count,
+        cover: cover_item_id ? "/v1/items/" + cover_item_id + "/artwork/cover?w=320" : undefined,
+      },
+    }));
+  }
+  if (!shelf) return [];
+  if (group === "songs") {
+    return model.tracksOn(shelf).map((song) => ({ kind: "songs", id: song.id, song }));
+  }
+  if (group === "albums") {
+    return model.albumsOn(shelf).map(({ artist, album }) => ({
+      kind: "albums",
+      id: album.id,
+      artist,
+      album,
+    }));
+  }
+  return model.titlesOn(shelf).flatMap((artist) =>
+    artist.kind === "artist" ? [{ kind: "music", id: artist.id, artist }] : []
+  );
+}
+
+/** Include album tags that the catalog does not also attach to an artist. */
+export async function musicGenres(libraryId?: string): Promise<FacetValue[]> {
+  const sample = fixtures();
+  async function all(group: "music" | "albums") {
+    const values: FacetValue[] = [];
+    let next: number | null = 0;
+    while (next !== null) {
+      const page: FacetPage = sample
+        ? await sampleFacets(artists(), "genre", "", next)
+        : await loadFacets(group, libraryId, "genre", "", next);
+      values.push(...page.values);
+      next = page.next;
+    }
+    return values;
+  }
+  const [artistGenres, albumGenres] = await Promise.all([
+    all("music"),
+    sample ? [] : all("albums"),
+  ]);
+  const values = new Map(albumGenres.map((value) => [value.id, value]));
+  for (const value of artistGenres) values.set(value.id, value);
+  return [...values.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
 
 // Match the Symphonia features compiled into the native engine. It consumes
 // a seekable byte stream and cannot open HLS playlists.
@@ -68,50 +143,27 @@ export interface AudioIntent {
   repeat?: "off" | "all" | "one";
 }
 
-interface AudioFormat {
-  codec: string | null;
-  sample_rate: number | null;
-  bit_depth: number | null;
-  channels: number | null;
-  channel_layout?: string | null;
-  bit_rate?: number | null;
-  label: string | null;
-}
-
-interface AudioGain {
-  replay_gain_db: number | null;
-  r128_gain_db: number | null;
-  peak: number | null;
-}
-
-export interface AudioPlay {
-  item: ServerItem;
-  file_id: string;
-  playback: PlaybackSession;
-  chapter: ChapterRecord | null;
-  position_ms: number;
-  file_position_ms: number;
+interface AudioSelection extends Pick<Schema["AudioOrder"], "index" | "total"> {
   context: {
     kind: "album" | "audiobook" | "track" | "queue";
     id: string | null;
     purpose: "album_playback" | null;
     revision: string | null;
   };
-  index: number;
-  total: number;
   previous_id: string | null;
   next_id: string | null;
-  loudness?: {
-    mode: "album" | "track";
-    gain_db: number | null;
-    gain_source?: "original_mix" | "replay_gain" | "r128" | null;
-    peak_limited?: boolean;
-    measured?: { integrated_lufs: number; true_peak_dbtp: number };
-    track: AudioGain;
-    album: AudioGain;
-  } | null;
-  gapless?: { delay_samples: number | null; padding_samples: number | null } | null;
-  quality?: { source: AudioFormat; delivered: AudioFormat; original_audio: boolean } | null;
+}
+
+export interface AudioPlay
+  extends
+    AudioSelection,
+    Pick<Schema["AudioPlay"], "file_id" | "position_ms" | "file_position_ms"> {
+  item: ServerItem;
+  playback: PlaybackSession;
+  chapter: ChapterRecord | null;
+  loudness?: Schema["Loudness"] | null;
+  gapless?: Schema["Gapless"] | null;
+  quality?: Schema["AudioQuality"] | null;
 }
 
 export interface ActiveAudio extends AudioPlay {
@@ -121,19 +173,47 @@ export interface ActiveAudio extends AudioPlay {
 
 export const activeAudio = signal<ActiveAudio | null>(null);
 
+function audioOrder(
+  order: Schema["AudioOrder"],
+): AudioSelection & Pick<Schema["AudioOrder"], "member"> {
+  const { kind, id, purpose, revision } = order.context;
+  if (kind !== "album" && kind !== "audiobook" && kind !== "track" && kind !== "queue") {
+    throw new Error("The server returned an unknown audio playback order.");
+  }
+  return {
+    context: {
+      kind,
+      id: id ?? null,
+      purpose: purpose === "album_playback" ? purpose : null,
+      revision: revision ?? null,
+    },
+    member: order.member,
+    index: order.index,
+    total: order.total,
+    previous_id: order.previous_id ?? null,
+    next_id: order.next_id ?? null,
+  };
+}
+
 export function readAudioOrder(input: AudioIntent) {
-  return request<Pick<AudioPlay, "context" | "index" | "total" | "previous_id" | "next_id"> & { member: string }>(
-    "POST", "/v1/play/audio/order", input,
-  );
+  return request("POST", "/v1/play/audio/order", { body: input }).then(audioOrder);
 }
 
 /** An audio start can fail before the desktop engine receives a stream. */
 export function audioPlayProblem(error: unknown): { message: string; retry: boolean } {
   const { status, code, message } = failure(error);
-  if (status === 409 && code === "rescan_required")
-    return { message: "The audio file changed on the server. Try again once the library has been scanned.", retry: true };
-  if (status === 503 && code === "transcoder_unavailable")
-    return { message: "The server cannot convert this audio right now. Try again in a moment.", retry: true };
+  if (status === 409 && code === "rescan_required") {
+    return {
+      message: "The audio file changed on the server. Try again once the library has been scanned.",
+      retry: true,
+    };
+  }
+  if (status === 503 && code === "transcoder_unavailable") {
+    return {
+      message: "The server cannot convert this audio right now. Try again in a moment.",
+      retry: true,
+    };
+  }
   if (status === 404) return { message: "This audio is unavailable.", retry: false };
   if (status === 422) {
     const reasons: Record<string, string> = {
@@ -142,12 +222,18 @@ export function audioPlayProblem(error: unknown): { message: string; retry: bool
       not_playable: "No audio file for this title passed inspection.",
       invalid_stream: "The selected audio cannot play from this file.",
     };
-    return { message: reasons[code] ?? "This audio format cannot play on this device.", retry: false };
+    return {
+      message: reasons[code] ?? "This audio format cannot play on this device.",
+      retry: false,
+    };
   }
   return { message, retry: status === 0 || status >= 500 };
 }
 
-export function audioContext(item: Pick<ServerItem, "kind" | "parent_id" | "album_playback">, gainDb?: number | null) {
+export function audioContext(
+  item: Pick<ServerItem, "kind" | "parent_id" | "album_playback">,
+  gainDb?: number | null,
+) {
   return {
     album: item.parent_id ?? undefined,
     albumPlayback: item.kind === "track" && item.album_playback === true,
@@ -159,29 +245,44 @@ export function audioContext(item: Pick<ServerItem, "kind" | "parent_id" | "albu
 export function audioQuality(quality: AudioPlay["quality"]) {
   const source = quality?.source.label;
   const delivered = quality?.delivered.label;
-  return source && delivered && source !== delivered ? source + " → " + delivered : source ?? delivered ?? "";
+  return source && delivered && source !== delivered
+    ? source + " → " + delivered
+    : source ?? delivered ?? "";
 }
 
 export function sourceQuality(play: AudioPlay) {
   const quality = play.quality;
   if (!quality) return "Source format unavailable";
-  const format = (f: AudioFormat) => [f.codec?.toUpperCase(), f.bit_depth && `${f.bit_depth}-bit`,
-    f.sample_rate && `${f.sample_rate} Hz`, f.channel_layout || (f.channels && `${f.channels} ch`),
-    f.bit_rate && `${Math.round(f.bit_rate / 1000)} kbps`].filter(Boolean).join(" · ");
+  const format = (f: Schema["AudioFormat"]) =>
+    [
+      f.codec?.toUpperCase(),
+      f.bit_depth && `${f.bit_depth}-bit`,
+      f.sample_rate && `${f.sample_rate} Hz`,
+      f.channel_layout || (f.channels && `${f.channels} ch`),
+      f.bit_rate && `${Math.round(f.bit_rate / 1000)} kbps`,
+    ].filter(Boolean).join(" · ");
   const original = format(quality.source);
-  return quality.original_audio ? `Original stream · ${original}` : `Server conversion · ${original} → ${format(quality.delivered)}`;
+  return quality.original_audio
+    ? `Original stream · ${original}`
+    : `Server conversion · ${original} → ${format(quality.delivered)}`;
 }
 
 /** Counts rendered time from the native deck's position samples. */
 export class ListenedTime {
   private last?: number;
   private total = 0;
-  get sampling() { return this.last != null; }
-  get ms() { return this.total; }
+  get sampling() {
+    return this.last != null;
+  }
+  get ms() {
+    return this.total;
+  }
 
   sample(seconds: number, speed: number) {
     if (!Number.isFinite(seconds)) return;
-    if (this.last != null && seconds > this.last) this.total += (seconds - this.last) * 1000 / speed;
+    if (this.last != null && seconds > this.last) {
+      this.total += (seconds - this.last) * 1000 / speed;
+    }
     this.last = seconds;
   }
 
@@ -212,20 +313,36 @@ export interface AudioPlayback {
 
 export async function playAudio(
   input: AudioIntent,
-  options: { version: number; progressId: string; wanted: () => boolean; warn: (message: string) => void },
+  options: {
+    version: number;
+    progressId: string;
+    wanted: () => boolean;
+    warn: (message: string) => void;
+  },
 ): Promise<AudioPlayback | undefined> {
   const { version, progressId, wanted, warn } = options;
   await progressWrites.get(version + "/" + progressId);
   if (version !== untracked(sessionVersion) || !wanted()) return;
   const origin = untracked(server);
-  const resolved = await request<AudioPlay>("POST", "/v1/play/audio", {
-    ...input,
-    profile: { ...profile, max_opus_channels: 2 },
+  const reply = await request("POST", "/v1/play/audio", {
+    body: { ...input, profile: { ...profile, max_opus_channels: 2 } },
   });
-  const { file_id: fileId, playback: session } = resolved;
-  const id = resolved.item.id;
-  const chapter = resolved.chapter ?? undefined;
+  const { file_id: fileId, playback: session } = reply;
   const current = () => version === untracked(sessionVersion);
+  const chapter = reply.chapter ? chapterRecord(reply.chapter) : undefined;
+  let resolved: AudioPlay;
+  try {
+    resolved = {
+      ...reply,
+      ...audioOrder(reply),
+      item: serverItem(reply.item),
+      chapter: chapter ?? null,
+    };
+  } catch (error) {
+    if (current()) void endPlayback(session.id).catch(() => {});
+    throw error;
+  }
+  const id = resolved.item.id;
   const progressKey = version + "/" + id;
   const urls = playbackUrls(origin, fileId, session, false);
   const duration = session.plan.duration_ms / 1000;
@@ -235,8 +352,13 @@ export async function playAudio(
   let lastSave = Date.now();
   let lastPlayedAt = resolved.item.last_played_at;
   let place: {
-    unit: "ms"; position: number; finished: boolean; observed_at: string;
-    file_id?: string; playback_id?: string; listened_ms?: number;
+    unit: "ms";
+    position: number;
+    finished: boolean;
+    observed_at: string;
+    file_id?: string;
+    playback_id?: string;
+    listened_ms?: number;
   } | undefined;
   function save() {
     if (!place || revoked || !current()) return;
@@ -246,8 +368,9 @@ export async function playAudio(
     const write = (progressWrites.get(progressKey) ?? Promise.resolve()).then(async () => {
       if (!current() || revoked) return;
       try {
-        if (chapter) await saveChapterProgress(id, chapter.id, body.position, body.finished, body.observed_at);
-        else {
+        if (chapter) {
+          await saveChapterProgress(id, chapter.id, body.position, body.finished, body.observed_at);
+        } else {
           const item = await saveProgress(id, body);
           if (current() && item) {
             noteItem(item);
@@ -258,7 +381,9 @@ export async function playAudio(
         if (!closed) warn("");
       } catch {
         place ??= body;
-        if (!closed && current() && !revoked) warn("Could not save your place. Check the server connection.");
+        if (!closed && current() && !revoked) {
+          warn("Could not save your place. Check the server connection.");
+        }
       }
     });
     progressWrites.set(progressKey, write);
@@ -290,7 +415,9 @@ export async function playAudio(
   }
   let trackedProgress = false;
   let finishedLast = false;
-  const chapterEnd = chapter ? (chapter.duration_ms ?? Math.max(0, duration * 1000 - chapter.start_ms)) / 1000 : duration;
+  const chapterEnd = chapter
+    ? (chapter.duration_ms ?? Math.max(0, duration * 1000 - chapter.start_ms)) / 1000
+    : duration;
   return {
     url: urls.url,
     duration,
@@ -315,14 +442,19 @@ export async function playAudio(
       finishedLast = finished;
       place = {
         unit: "ms",
-        position: Math.max(0, Math.round((chapter && chapterEnd > 0 ? Math.min(chapterEnd, seconds) : seconds) * 1000)),
+        position: Math.max(
+          0,
+          Math.round((chapter && chapterEnd > 0 ? Math.min(chapterEnd, seconds) : seconds) * 1000),
+        ),
         finished,
         observed_at: new Date().toISOString(),
-        ...(!chapter ? {
-          file_id: fileId,
-          playback_id: session.id,
-          listened_ms: Math.round(listenedMs),
-        } : {}),
+        ...(!chapter
+          ? {
+            file_id: fileId,
+            playback_id: session.id,
+            listened_ms: Math.round(listenedMs),
+          }
+          : {}),
       };
       if (finished || Date.now() - lastSave >= 15000) save();
     },

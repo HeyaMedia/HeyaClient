@@ -25,7 +25,8 @@ export function Connect() {
           <Image src={mark} style={{ width: 62, height: 54 }} />
           <Text style={[type.display, { fontSize: narrow() ? 32 : 46 }]}>Connect to Heya</Text>
           <Text style={[type.body, { color: ink.secondary, maxWidth: 410, lineHeight: 24 }]}>
-            Sign in with your server account to browse your libraries and pick up where you left off.
+            Sign in with your server account to browse your libraries and pick up where you left
+            off.
           </Text>
         </View>
         <View

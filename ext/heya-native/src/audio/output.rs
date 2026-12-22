@@ -6,6 +6,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use super::AudioOutputDevice;
 use super::callback::{AudioCallbackState, SharedAtomics};
 
 /// The running output. Dropping it stops the stream and its thread.
@@ -34,10 +35,13 @@ mod device {
     };
 
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-    use cpal::{Device, FromSample, SampleFormat, SizedSample, Stream, StreamConfig, SupportedStreamConfig};
+    use cpal::{
+        Device, FromSample, SampleFormat, SizedSample, Stream, StreamConfig, SupportedStreamConfig,
+    };
 
     use super::super::callback::{AudioCallbackState, SharedAtomics};
     use super::super::device_rate::DeviceRate;
+    use super::AudioOutputDevice;
 
     /// Stereo frames rendered per callback chunk.
     const CHUNK_FRAMES: usize = 2048;
@@ -58,7 +62,9 @@ mod device {
         let host = cpal::default_host();
         let default = host.default_output_device().ok_or("no audio output device");
         let configured = |device: Device| {
-            let config = device.default_output_config().map_err(|e| format!("audio output: {e}"))?;
+            let config = device
+                .default_output_config()
+                .map_err(|e| format!("audio output: {e}"))?;
             if !(8000..=768000).contains(&config.sample_rate()) || config.channels() == 0 {
                 return Err("unsupported device audio rate or channels".into());
             }
@@ -79,6 +85,56 @@ mod device {
             }
         }
         result
+    }
+
+    fn identity(device: &Device) -> AudioOutputDevice {
+        let native_id = device.id().ok();
+        let description = device.description().ok();
+        let name = description
+            .as_ref()
+            .map(|d| d.name())
+            .unwrap_or("System default");
+        let mut output = AudioOutputDevice {
+            id: native_id
+                .as_ref()
+                .map(ToString::to_string)
+                .unwrap_or_else(|| "system-default".into()),
+            name: name.into(),
+            stable: native_id.as_ref().is_some_and(|id| !id.id().is_empty()),
+            transport: description
+                .as_ref()
+                .and_then(|d| match d.interface_type() {
+                    cpal::InterfaceType::BuiltIn => Some("Built-in"),
+                    cpal::InterfaceType::Usb => Some("USB"),
+                    cpal::InterfaceType::Bluetooth => Some("Bluetooth"),
+                    cpal::InterfaceType::Line => Some("Analog"),
+                    cpal::InterfaceType::Hdmi => Some("HDMI"),
+                    cpal::InterfaceType::Network => Some("Network"),
+                    _ => None,
+                })
+                .map(str::to_owned),
+        };
+        #[cfg(target_os = "macos")]
+        if let Some(id) = &native_id {
+            let (transport, headphones) = super::super::coreaudio_route::metadata(id.id());
+            if let Some(transport) = transport {
+                output.transport = Some(transport.into());
+            }
+            if headphones {
+                output.id.push_str(":headphone-jack");
+                output.name = "Headphones".into();
+            }
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(id) = &native_id {
+            let pcm = id.id();
+            // Sound-server aliases and numeric ALSA card positions do not identify hardware.
+            output.stable = pcm
+                .split(':')
+                .nth(1)
+                .is_some_and(|params| params.starts_with("CARD="));
+        }
+        output
     }
 
     /// The default device's rate, at least 44.1 kHz; 48 kHz when unknown.
@@ -114,7 +170,6 @@ mod device {
             other => return Err(format!("unsupported output sample format {other}")),
         }
         .map_err(|e| format!("audio output stream: {e}"))?;
-        stream.play().map_err(|e| format!("audio output play: {e}"))?;
         Ok(stream)
     }
 
@@ -127,7 +182,8 @@ mod device {
     ) -> Result<Stream, cpal::Error> {
         let channels = usize::from(config.channels.max(1));
         let device_rate = config.sample_rate;
-        let mut adapter = (mix_rate != device_rate).then(|| DeviceRate::new(mix_rate, device_rate, CHUNK_FRAMES));
+        let mut adapter =
+            (mix_rate != device_rate).then(|| DeviceRate::new(mix_rate, device_rate, CHUNK_FRAMES));
         let fade_frames = (device_rate / 200).max(1) as usize;
         let mut fade = 0_usize;
         let mut stereo = vec![0.0_f32; CHUNK_FRAMES * 2];
@@ -174,7 +230,13 @@ mod device {
                             fade = (fade + 1).min(fade_frames);
                             gain
                         };
-                        let safe = |v: f32| if v.is_finite() { (v * gain).clamp(-1.0, 1.0) } else { 0.0 };
+                        let safe = |v: f32| {
+                            if v.is_finite() {
+                                (v * gain).clamp(-1.0, 1.0)
+                            } else {
+                                0.0
+                            }
+                        };
                         if channels == 1 {
                             frame[0] = T::from_sample(safe((lr[0] + lr[1]) * 0.5));
                         } else {
@@ -187,7 +249,12 @@ mod device {
                     }
                     done += n;
                     if fade_out && fade == 0 {
-                        let _ = signal.compare_exchange(FADING_OUT, SILENT, Ordering::Release, Ordering::Relaxed);
+                        let _ = signal.compare_exchange(
+                            FADING_OUT,
+                            SILENT,
+                            Ordering::Release,
+                            Ordering::Relaxed,
+                        );
                         break;
                     }
                 }
@@ -202,7 +269,13 @@ mod device {
 
     /// Runs the output until `stop`: opens the stream, pauses it when idle,
     /// takes commands while paused, and reopens it after a failure.
-    pub fn run(state: Arc<Mutex<AudioCallbackState>>, atomics: Arc<SharedAtomics>, rate: u32, stop: Arc<AtomicBool>) {
+    pub fn run(
+        state: Arc<Mutex<AudioCallbackState>>,
+        atomics: Arc<SharedAtomics>,
+        rate: u32,
+        stop: Arc<AtomicBool>,
+        route: impl Fn(Option<AudioOutputDevice>),
+    ) {
         let poll = |disconnected| {
             if let Ok(mut s) = state.try_lock() {
                 s.poll_without_output();
@@ -214,12 +287,26 @@ mod device {
         while !stop.load(Ordering::Acquire) {
             let signal = Arc::new(AtomicU8::new(STREAMING));
             let opened = preferred_device().and_then(|(device, config)| {
+                let id = identity(&device);
+                #[cfg(target_os = "macos")]
+                let stream = device
+                    .id()
+                    .ok()
+                    .and_then(|uid| cpal::default_host().device_by_id(&uid))
+                    .and_then(|pinned| open(&pinned, config, &state, rate, signal.clone()).ok())
+                    .map_or_else(|| open(&device, config, &state, rate, signal.clone()), Ok)?;
+                #[cfg(not(target_os = "macos"))]
                 let stream = open(&device, config, &state, rate, signal.clone())?;
-                Ok((stream, device.id().ok(), config))
+                route(Some(id.clone()));
+                stream
+                    .play()
+                    .map_err(|err| format!("audio output play: {err}"))?;
+                Ok((stream, id, config))
             });
             let (stream, id, config) = match opened {
                 Ok(opened) => opened,
                 Err(_) => {
+                    route(None);
                     let until = Instant::now() + Duration::from_secs(1);
                     while Instant::now() < until && !stop.load(Ordering::Acquire) {
                         poll(true);
@@ -229,9 +316,17 @@ mod device {
                 }
             };
             if let Ok(mut info) = atomics.output_format.lock() {
-                let conversion = if config.sample_rate() != rate { "resampled to " } else { "" };
-                *info = Some(format!("Device · {conversion}{} Hz · {} · {} ch",
-                    config.sample_rate(), config.sample_format(), config.channels()));
+                let conversion = if config.sample_rate() != rate {
+                    "resampled to "
+                } else {
+                    ""
+                };
+                *info = Some(format!(
+                    "Device · {conversion}{} Hz · {} · {} ch",
+                    config.sample_rate(),
+                    config.sample_format(),
+                    config.channels()
+                ));
             }
             let mut running = true;
             let mut can_pause = true;
@@ -243,19 +338,27 @@ mod device {
                     next_device_poll = Instant::now() + DEVICE_POLL;
                     let host = cpal::default_host();
                     if let Some(device) = host.default_output_device() {
-                        let default_id = device.id().ok();
-                        // Opening a second ALSA PCM to probe its rate can fail
-                        // while a healthy exclusive stream is running.
-                        if let Ok(current) = device.default_output_config()
-                            && (id != default_id
+                        let current_device = identity(&device);
+                        // Opening a second ALSA PCM to probe its rate can fail.
+                        let current_config = device.default_output_config();
+                        if current_config.as_ref().is_ok_and(|current| {
+                            id != current_device
                                 || config.sample_rate() != current.sample_rate()
                                 || config.sample_format() != current.sample_format()
-                                || config.channels() != current.channels())
+                                || config.channels() != current.channels()
+                        }) || (cfg!(target_os = "macos") && id != current_device)
                         {
                             if running && !atomics.output_idle.load(Ordering::Relaxed) {
-                                let _ = signal.compare_exchange(STREAMING, FADING_OUT, Ordering::Release, Ordering::Relaxed);
+                                let _ = signal.compare_exchange(
+                                    STREAMING,
+                                    FADING_OUT,
+                                    Ordering::Release,
+                                    Ordering::Relaxed,
+                                );
                                 let deadline = Instant::now() + Duration::from_millis(80);
-                                while Instant::now() < deadline && signal.load(Ordering::Acquire) == FADING_OUT {
+                                while Instant::now() < deadline
+                                    && signal.load(Ordering::Acquire) == FADING_OUT
+                                {
                                     std::thread::sleep(Duration::from_millis(2));
                                 }
                             }
@@ -267,7 +370,9 @@ mod device {
                 if running {
                     if !idle {
                         idle_since = None;
-                    } else if can_pause && idle_since.get_or_insert_with(Instant::now).elapsed() >= IDLE_PAUSE {
+                    } else if can_pause
+                        && idle_since.get_or_insert_with(Instant::now).elapsed() >= IDLE_PAUSE
+                    {
                         if stream.pause().is_ok() {
                             running = false;
                         } else {
@@ -321,20 +426,28 @@ pub fn mix_rate() -> u32 {
 }
 
 /// Starts the output thread for `state`.
-pub fn start(state: Arc<Mutex<AudioCallbackState>>, atomics: Arc<SharedAtomics>, rate: u32) -> Result<Output, String> {
+pub fn start(
+    state: Arc<Mutex<AudioCallbackState>>,
+    atomics: Arc<SharedAtomics>,
+    rate: u32,
+    route: impl Fn(Option<AudioOutputDevice>) + Send + 'static,
+) -> Result<Output, String> {
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     {
         let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let flag = stop.clone();
         let thread = std::thread::Builder::new()
             .name("heya-audio-output".into())
-            .spawn(move || device::run(state, atomics, rate, flag))
+            .spawn(move || device::run(state, atomics, rate, flag, route))
             .map_err(|e| format!("audio output thread: {e}"))?;
-        Ok(Output { stop, thread: Some(thread) })
+        Ok(Output {
+            stop,
+            thread: Some(thread),
+        })
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
-        let _ = (state, atomics, rate);
+        let _ = (state, atomics, rate, route);
         Err("native audio output is built for macOS, Windows, and Linux".into())
     }
 }

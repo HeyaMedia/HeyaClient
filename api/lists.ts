@@ -4,11 +4,28 @@
 // replaces the local copy. The server makes IDs and applies the name rules,
 // duplicates, order, counts and limits. Fixture mode keeps sample lists on
 // this device. The legacy single "My list" stays in the `saved` section.
-import { Storage, computed, effect, signal, untracked } from "nsh";
-import { describe, failure, fixtures, onLibraryChange, server, sessionVersion, signedIn, username } from "./client";
-import { audiobooks, titles, type HomeItem } from "./catalog";
+import { computed, effect, signal, Storage, untracked } from "nsh";
+import {
+  describe,
+  failure,
+  fixtures,
+  onLibraryChange,
+  server,
+  sessionVersion,
+  signedIn,
+  username,
+} from "./client";
+import { audiobooks, type HomeItem, titles } from "./catalog";
 import { useBrowseList } from "./browseList";
-import { ProfileConflict, ProfileExpired, ProfileUncertain, ownedSection, type ListEntry, type OpReply } from "./profile";
+import {
+  type ListEntry,
+  type OpReply,
+  ownedSection,
+  ProfileConflict,
+  ProfileExpired,
+  type ProfileOperation,
+  ProfileUncertain,
+} from "./profile";
 import { cover } from "../library";
 import type { Art } from "../model";
 import { notify } from "../components/Toast";
@@ -36,7 +53,11 @@ export const savedArt = (row?: SavedRow): Art | undefined =>
 // Keep only presentation choices. A change of account never reuses media or profile data.
 const choices = new Map<string, { group: string; sort: string }>();
 export function savedChoices(list?: string, library?: string) {
-  const key = JSON.stringify(untracked(fixtures) ? ["samples", list] : [untracked(server), untracked(username), list, library]);
+  const key = JSON.stringify(
+    untracked(fixtures)
+      ? ["samples", list]
+      : [untracked(server), untracked(username), list, library],
+  );
   return {
     previous: choices.get(key),
     save: (group: string, sort: string) => choices.set(key, { group, sort }),
@@ -66,7 +87,9 @@ const toList = (id: string, e: ListEntry): NamedList => ({
   items: e.items,
   count: e.count ?? e.items.length,
 });
-export const namedLists = computed<NamedList[]>(() => Object.entries(entries()).map(([id, e]) => toList(id, e)));
+export const namedLists = computed<NamedList[]>(() =>
+  Object.entries(entries()).map(([id, e]) => toList(id, e))
+);
 export const listsStatus = computed(() => {
   const session = sessionVersion();
   if (fixtures()) return { session, loading: false, loaded: true, error: "" };
@@ -75,8 +98,10 @@ export const listsStatus = computed(() => {
   return { session, loading: !loaded && !error, loaded, error };
 });
 export const findList = (id: string) => namedLists().find((l) => l.id === id);
-export const isInList = (listId: string, titleId: string) => !!entries()[listId]?.items.includes(titleId);
-export const listsContaining = (titleId: string) => namedLists().filter((l) => l.items.includes(titleId));
+export const isInList = (listId: string, titleId: string) =>
+  !!entries()[listId]?.items.includes(titleId);
+export const listsContaining = (titleId: string) =>
+  namedLists().filter((l) => l.items.includes(titleId));
 
 /** Reads the lists when this session has none yet. */
 export function ensureLists(): Promise<void> {
@@ -103,11 +128,14 @@ function editError(e: unknown, name?: string) {
   const f = failure(e);
   if (e instanceof ProfileUncertain || e instanceof ProfileExpired) return e.message;
   if (f.code === "name_taken") return "A list named “" + (name ?? "").trim() + "” already exists.";
-  if (f.code === "invalid_name")
+  if (f.code === "invalid_name") {
     return "The server refused this name. Use 1 to 80 characters with no control characters, other than “My list”.";
+  }
   if (f.code === "not_found") return "This list or title is no longer available.";
   if (f.status === 400) return "The server refused the change. A list holds up to 500 titles.";
-  if (e instanceof ProfileConflict) return "This list changed on another device. Check it and try again.";
+  if (e instanceof ProfileConflict) {
+    return "This list changed on another device. Check it and try again.";
+  }
   return describe(e);
 }
 const unchanged = (a: ListEntry | undefined, b: ListEntry | undefined) =>
@@ -132,14 +160,17 @@ async function edit<T>(
   try {
     return ok(await send());
   } catch (e) {
-    const resend = e instanceof ProfileUncertain ? (e.again as (() => Promise<OpReply<"lists">>) | undefined) : undefined;
+    const resend = e instanceof ProfileUncertain
+      ? (e.again as (() => Promise<OpReply<"lists">>) | undefined)
+      : undefined;
     const again = resend ? () => edit(resend, ok, words, tell) : undefined;
     const result: ListResult<T> = { ok: false, error: words(e), again };
-    if (tell)
+    if (tell) {
       notify(result.error!, {
         tone: e instanceof ProfileConflict ? "fair" : "poor",
         action: again ? { label: "Try again", run: () => void again() } : undefined,
       });
+    }
     return result;
   }
 }
@@ -153,17 +184,30 @@ export async function createList(
   return edit(
     () => listsSection.run({ op: "create", name: rawName, items: initialItems }),
     (reply) => {
-      const list = answered(reply, reply.id!, { name: rawName.trim(), items: initialItems, count: initialItems.length });
-      notify(itemTitle ? "Created “" + list.name + "” and added " + itemTitle : "Created list “" + list.name + "”", {
-        tone: "good",
+      const list = answered(reply, reply.id!, {
+        name: rawName.trim(),
+        items: initialItems,
+        count: initialItems.length,
       });
+      notify(
+        itemTitle
+          ? "Created “" + list.name + "” and added " + itemTitle
+          : "Created list “" + list.name + "”",
+        {
+          tone: "good",
+        },
+      );
       return { ok: true, list };
     },
     (e) => editError(e, rawName),
   );
 }
 
-export async function renameList(id: string, rawName: string, opts?: { quiet?: boolean }): Promise<ListResult> {
+export async function renameList(
+  id: string,
+  rawName: string,
+  opts?: { quiet?: boolean },
+): Promise<ListResult> {
   if (untracked(fixtures)) return fixtureRename(id, rawName, opts);
   const before = untracked(entries)[id];
   if (!before) return { ok: false, error: "This list no longer exists." };
@@ -171,10 +215,11 @@ export async function renameList(id: string, rawName: string, opts?: { quiet?: b
     () => listsSection.run({ op: "rename", id, name: rawName }),
     (reply) => {
       const list = answered(reply, id, { ...before, name: rawName.trim() });
-      if (!opts?.quiet && list.name !== before.name)
+      if (!opts?.quiet && list.name !== before.name) {
         notify("Renamed list to “" + list.name + "”", {
           action: { label: "Undo", run: () => void renameList(id, before.name, { quiet: true }) },
         });
+      }
       return { ok: true, list };
     },
     (e) => editError(e, rawName),
@@ -185,11 +230,12 @@ export async function renameList(id: string, rawName: string, opts?: { quiet?: b
 /** Undo for Delete: a new list with the same name and titles. */
 async function restoreList(entry: ListEntry) {
   const result = await createList(entry.name, entry.items);
-  if (!result.ok)
+  if (!result.ok) {
     notify("Could not restore “" + entry.name + "”. " + result.error, {
       tone: "poor",
       action: result.again ? { label: "Try again", run: () => void result.again!() } : undefined,
     });
+  }
 }
 
 /** Deletes a list as the person saw it. After another device changed it,
@@ -205,7 +251,7 @@ export async function deleteList(id: string): Promise<ListResult<void>> {
     op: "delete",
     id,
     expected_revision: unchanged(seen, now) ? revision : clicked,
-  });
+  } satisfies ProfileOperation);
   return edit(
     () =>
       listsSection.run(
@@ -214,10 +260,14 @@ export async function deleteList(id: string): Promise<ListResult<void>> {
           return guard(now?.revision ?? clicked, now?.entries[id]);
         },
         () => entries.set(without(id)),
-        (state) => (unchanged(seen, state.entries[id]) ? guard(state.revision, state.entries[id]) : undefined),
+        (state) => (unchanged(seen, state.entries[id])
+          ? guard(state.revision, state.entries[id])
+          : undefined),
       ),
     () => {
-      notify("Deleted list “" + seen.name + "”", { action: { label: "Undo", run: () => void restoreList(seen) } });
+      notify("Deleted list “" + seen.name + "”", {
+        action: { label: "Undo", run: () => void restoreList(seen) },
+      });
       return { ok: true };
     },
     (e) => editError(e),
@@ -242,20 +292,28 @@ export async function addToList(
           const items = seen.items.filter((x) => x !== titleId);
           const at = before ? items.indexOf(before) : -1;
           items.splice(at >= 0 ? at : items.length, 0, titleId);
-          entries.set({ ...untracked(entries), [listId]: { ...seen, items, count: seen.count + 1 } });
+          entries.set({
+            ...untracked(entries),
+            [listId]: { ...seen, items, count: seen.count + 1 },
+          });
         },
         // The title that followed it is gone: an Undo still adds it, at the end.
         () => (before ? { op: "add", id: listId, items: [titleId], before: null } : undefined),
       ),
     (reply) => {
       const list = answered(reply, listId, seen);
-      if (!opts?.quiet)
+      if (!opts?.quiet) {
         notify((titleName ? "Added " + titleName + " to " : "Added to ") + list.name, {
-          action: { label: "Undo", run: () => void removeFromList(listId, titleId, titleName, { quiet: true }) },
+          action: {
+            label: "Undo",
+            run: () => void removeFromList(listId, titleId, titleName, { quiet: true }),
+          },
         });
+      }
       return { ok: true, list };
     },
-    (e) => "Could not add " + (titleName ?? "this title") + " to " + seen.name + ". " + editError(e),
+    (e) =>
+      "Could not add " + (titleName ?? "this title") + " to " + seen.name + ". " + editError(e),
     true,
   );
 }
@@ -276,15 +334,22 @@ export async function removeFromList(
       listsSection.run({ op: "remove", id: listId, item: titleId }, () =>
         entries.set({
           ...untracked(entries),
-          [listId]: { ...seen, items: seen.items.filter((x) => x !== titleId), count: Math.max(0, seen.count - 1) },
-        }),
-      ),
+          [listId]: {
+            ...seen,
+            items: seen.items.filter((x) => x !== titleId),
+            count: Math.max(0, seen.count - 1),
+          },
+        })),
     (reply) => {
       const list = answered(reply, listId, seen);
-      if (!opts?.quiet)
+      if (!opts?.quiet) {
         notify((titleName ? "Removed " + titleName + " from " : "Removed from ") + list.name, {
-          action: { label: "Undo", run: () => void addToList(listId, titleId, titleName, { quiet: true, before }) },
+          action: {
+            label: "Undo",
+            run: () => void addToList(listId, titleId, titleName, { quiet: true, before }),
+          },
         });
+      }
       return { ok: true, list };
     },
     (e) => "Could not remove " + (titleName ?? "this title") + ". " + editError(e),
@@ -292,7 +357,11 @@ export async function removeFromList(
   );
 }
 
-export function toggleListItem(listId: string, titleId: string, titleName?: string): Promise<ListResult> {
+export function toggleListItem(
+  listId: string,
+  titleId: string,
+  titleName?: string,
+): Promise<ListResult> {
   return isInList(listId, titleId)
     ? removeFromList(listId, titleId, titleName)
     : addToList(listId, titleId, titleName);
@@ -308,7 +377,12 @@ export function sampleSavedRows(ids: string[]): SavedRow[] {
 const directoryState = new WeakMap<object, string>();
 
 /** Read the page's cover records with the same grants as its counts. */
-export function useListDirectory(saved: () => string[], library_id?: string, place?: object, limit = 60) {
+export function useListDirectory(
+  saved: () => string[],
+  library_id?: string,
+  place?: object,
+  limit = 60,
+) {
   const directory = useBrowseList({
     query: () => ({ view: "lists", limit, library_id }),
     place,
@@ -316,7 +390,10 @@ export function useListDirectory(saved: () => string[], library_id?: string, pla
       const byId = new Map(model.homeItemsOn("covers").map((row) => [row.id, row]));
       return (model.page?.lists ?? []).map((card) => {
         const row = card.cover_item_id ? byId.get(card.cover_item_id) : undefined;
-        return { ...card, art: row?.kind === "title" || row?.kind === "audiobook" ? savedArt(row) : undefined };
+        return {
+          ...card,
+          art: row?.kind === "title" || row?.kind === "audiobook" ? savedArt(row) : undefined,
+        };
       });
     },
     key: (card) => card.id ?? ":saved",
@@ -341,11 +418,14 @@ export function useListDirectory(saved: () => string[], library_id?: string, pla
       return list ? [{ ...list, name: card.title, count: card.total }] : [];
     });
   });
-  const art = (list?: NamedList) => fixtures()
-    ? savedArt(sampleSavedRows((list?.items ?? saved()).slice(0, 1))[0])
-    : byId().get(list?.id ?? null)?.art;
+  const art = (list?: NamedList) =>
+    fixtures()
+      ? savedArt(sampleSavedRows((list?.items ?? saved()).slice(0, 1))[0])
+      : byId().get(list?.id ?? null)?.art;
   return {
-    directory, lists, art,
+    directory,
+    lists,
+    art,
     destination: (id?: string) => byId().get(id ?? null)?.more,
     count: () => fixtures() ? namedLists().length + 1 : directory.first()?.page?.total,
     savedCount: () => fixtures() ? saved().length : byId().get(null)?.total,
@@ -367,14 +447,16 @@ export function fixtureNameProblem(raw: string, excludeId?: string): string {
   if (/[\x00-\x1f\x7f]/.test(trimmed)) return "Remove control characters from the list name.";
   if (trimmed.toLowerCase() === "my list") return "“My list” is reserved for your default list.";
   const lower = trimmed.toLowerCase();
-  if (untracked(namedLists).some((l) => l.id !== excludeId && l.name.trim().toLowerCase() === lower))
+  if (
+    untracked(namedLists).some((l) => l.id !== excludeId && l.name.trim().toLowerCase() === lower)
+  ) {
     return "A list named “" + trimmed + "” already exists.";
+  }
   return "";
 }
 
 function fixtureKey(name: string, existing: Record<string, ListEntry>): string {
-  const base =
-    "list-" +
+  const base = "list-" +
     (name
       .normalize("NFKD")
       .replace(/[̀-ͯ]/g, "")
@@ -382,7 +464,9 @@ function fixtureKey(name: string, existing: Record<string, ListEntry>): string {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 64) || "untitled");
-  if (!Object.prototype.hasOwnProperty.call(existing, base) && !RESERVED_KEYS.has(base)) return base;
+  if (!Object.prototype.hasOwnProperty.call(existing, base) && !RESERVED_KEYS.has(base)) {
+    return base;
+  }
   for (let n = 2; n < 1000; n++) {
     const candidate = base + "-" + n;
     if (!Object.prototype.hasOwnProperty.call(existing, candidate)) return candidate;
@@ -401,8 +485,12 @@ function loadFixtures() {
         const parsed = JSON.parse(raw) as Record<string, { name?: unknown; items?: unknown }>;
         const out: Record<string, ListEntry> = Object.create(null);
         for (const [key, value] of Object.entries(parsed ?? {})) {
-          if (!key || key.length > 128 || RESERVED_KEYS.has(key) || typeof value?.name !== "string") continue;
-          const items = Array.isArray(value.items) ? value.items.filter((id): id is string => typeof id === "string") : [];
+          if (
+            !key || key.length > 128 || RESERVED_KEYS.has(key) || typeof value?.name !== "string"
+          ) continue;
+          const items = Array.isArray(value.items)
+            ? value.items.filter((id): id is string => typeof id === "string")
+            : [];
           out[key] = { name: value.name, items, count: items.length };
         }
         entries.set(out);
@@ -428,7 +516,10 @@ function fixtureCreate(rawName: string, initialItems: string[], itemTitle?: stri
   const current = untracked(entries);
   const id = fixtureKey(name, current);
   fixtureSave({ ...current, [id]: sample(items, name) });
-  notify(itemTitle ? "Created “" + name + "” and added " + itemTitle : "Created list “" + name + "”", { tone: "good" });
+  notify(
+    itemTitle ? "Created “" + name + "” and added " + itemTitle : "Created list “" + name + "”",
+    { tone: "good" },
+  );
   return { ok: true, list: { id, name, items, count: items.length } };
 }
 
@@ -440,10 +531,14 @@ function fixtureRename(id: string, rawName: string, opts?: { quiet?: boolean }):
   const name = rawName.trim();
   if (name !== existing.name) {
     fixtureSave({ ...untracked(entries), [id]: { ...existing, name } });
-    if (!opts?.quiet)
+    if (!opts?.quiet) {
       notify("Renamed list to “" + name + "”", {
-        action: { label: "Undo", run: () => void fixtureRename(id, existing.name, { quiet: true }) },
+        action: {
+          label: "Undo",
+          run: () => void fixtureRename(id, existing.name, { quiet: true }),
+        },
       });
+    }
   }
   return { ok: true, list: toList(id, { ...existing, name }) };
 }
@@ -482,14 +577,23 @@ function fixtureAdd(
   const at = opts?.before ? items.indexOf(opts.before) : -1;
   items.splice(at >= 0 ? at : items.length, 0, titleId);
   fixtureSave({ ...untracked(entries), [listId]: sample(items, existing.name) });
-  if (!opts?.quiet)
+  if (!opts?.quiet) {
     notify((titleName ? "Added " + titleName + " to " : "Added to ") + existing.name, {
-      action: { label: "Undo", run: () => void fixtureRemove(listId, titleId, titleName, { quiet: true }) },
+      action: {
+        label: "Undo",
+        run: () => void fixtureRemove(listId, titleId, titleName, { quiet: true }),
+      },
     });
+  }
   return { ok: true, list: toList(listId, sample(items, existing.name)) };
 }
 
-function fixtureRemove(listId: string, titleId: string, titleName?: string, opts?: { quiet?: boolean }): ListResult {
+function fixtureRemove(
+  listId: string,
+  titleId: string,
+  titleName?: string,
+  opts?: { quiet?: boolean },
+): ListResult {
   const existing = untracked(entries)[listId];
   if (!existing) return { ok: false, error: "This list no longer exists." };
   const at = existing.items.indexOf(titleId);
@@ -497,9 +601,13 @@ function fixtureRemove(listId: string, titleId: string, titleName?: string, opts
   const before = existing.items[at + 1] ?? null;
   const items = existing.items.filter((x) => x !== titleId);
   fixtureSave({ ...untracked(entries), [listId]: sample(items, existing.name) });
-  if (!opts?.quiet)
+  if (!opts?.quiet) {
     notify((titleName ? "Removed " + titleName + " from " : "Removed from ") + existing.name, {
-      action: { label: "Undo", run: () => void fixtureAdd(listId, titleId, titleName, { quiet: true, before }) },
+      action: {
+        label: "Undo",
+        run: () => void fixtureAdd(listId, titleId, titleName, { quiet: true, before }),
+      },
     });
+  }
   return { ok: true, list: toList(listId, sample(items, existing.name)) };
 }

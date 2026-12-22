@@ -1,31 +1,82 @@
-// Local settings are confined to offline mode. Signed-in sessions hydrate
-// preferences by account and write only the keys the viewer changes.
-import { signal, batch, Storage, cleanup, effect, setFontScale, untracked, type Signal } from "nsh";
+// Signed-in sessions hydrate preferences by account. Hardware profiles
+// and the TV layout belong to this client in both modes.
+import { batch, cleanup, effect, setFontScale, type Signal, signal, Storage, untracked } from "nsh";
+import { Audio } from "heya-native";
+import { validCorrection } from "../../api/autoEq";
+import { OutputDeviceEvents } from "../../components/OutputEqualizer";
 import {
   ambient,
   audioLanguage,
+  audioOutput,
   autoplay,
+  bands,
   bass,
   compactGrid,
   crossfade,
   equalizer,
+  forgetChosenRates,
   homeRows,
   normalize,
+  type OutputEqualizerProfile,
+  outputProfiles,
+  outputProfilesReady,
   preferredEdition,
   radioStreams,
-  subtitleSize,
   subtitles,
+  subtitleSize,
   textScale,
 } from "../../store";
-import { fit, flow, leading, paperName, spread, textSize, typeface } from "../../components/reader/settings";
+import {
+  fit,
+  flow,
+  leading,
+  paperName,
+  spread,
+  textSize,
+  typeface,
+} from "../../components/reader/settings";
 import { mode, restore, sessionVersion, signedIn } from "../../api/client";
 import { keepProfile, syncSection } from "../../api/userState";
-import { accent, appearanceChoices, corners, motion, reduceTransparency, surface, tv, tvLayout, tvTextScale } from "../../theme";
+import {
+  accent,
+  appearanceChoices,
+  corners,
+  motion,
+  reduceTransparency,
+  surface,
+  tv,
+  tvLayout,
+  tvTextScale,
+} from "../../theme";
 
 const key = "heya.settings";
 // The TV layout belongs to this device in both modes: it never syncs, so a
 // phone does not switch to it because the living-room box did.
 const deviceKey = "heya.device";
+const outputKey = "heya.output-equalizers.v1";
+
+function readOutputProfiles(text: string | null) {
+  const saved = JSON.parse(text ?? "{}");
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+  const profiles: [string, OutputEqualizerProfile][] = [];
+  for (const [id, value] of Object.entries<OutputEqualizerProfile>(saved)) {
+    if (!value || id.length < 1 || id.length > 1024) continue;
+    const { tone, correction } = value;
+    const keepTone = tone && typeof tone.on === "boolean" && typeof tone.preset === "string" &&
+      Array.isArray(tone.gains) && tone.gains.length === bands.length &&
+      tone.gains.every((gain) => Number.isFinite(gain) && gain >= -12 && gain <= 12);
+    const keepCorrection = correction && typeof correction.enabled === "boolean" &&
+      typeof correction.name === "string" && typeof correction.target === "string" &&
+      typeof correction.measurement === "string" && validCorrection(correction.profile);
+    if (keepTone || keepCorrection) {
+      profiles.push([id, {
+        tone: keepTone ? tone : undefined,
+        correction: keepCorrection ? correction : undefined,
+      }]);
+    }
+  }
+  return Object.fromEntries(profiles);
+}
 
 // Each setting by a stable name. Renaming one forgets its saved value.
 const kept: Record<string, Signal<any>> = {
@@ -68,8 +119,11 @@ function valid(name: string, value: unknown) {
     return typeof value === "string" && options.includes(value) ? value : undefined;
   }
   if (Array.isArray(base)) return Array.isArray(value) ? value : undefined;
-  if (base && typeof base === "object")
-    return value && typeof value === "object" && !Array.isArray(value) ? { ...base, ...value } : undefined;
+  if (base && typeof base === "object") {
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? { ...base, ...value }
+      : undefined;
+  }
   return typeof value === typeof base ? value : undefined;
 }
 
@@ -104,6 +158,8 @@ export function resetSettings() {
   batch(() => {
     resetKept();
     tvLayout.set(false);
+    outputProfiles.set({});
+    forgetChosenRates();
   });
 }
 
@@ -125,16 +181,18 @@ export function SettingsKeeper() {
       if (!active) return;
       loaded.set(false);
       batch(resetKept);
-      if (!online)
+      if (!online) {
         void Storage.getItem(key)
           .catch(() => null)
           .then((text) => {
-            if (active)
+            if (active) {
               batch(() => {
                 apply(text);
                 loaded.set(true);
               });
+            }
           });
+      }
     });
     return () => {
       active = false;
@@ -165,6 +223,29 @@ export function SettingsKeeper() {
     const snapshot = JSON.stringify({ tvLayout: tvLayout() });
     void Storage.setItem(deviceKey, snapshot).catch(() => {});
   });
+  let watching = true;
+  void Storage.getItem(outputKey).then((text) => {
+    if (watching) outputProfiles.set(readOutputProfiles(text));
+  }).catch(() => {}).finally(() => {
+    if (watching) outputProfilesReady.set(true);
+  });
+  let outputWrite = Promise.resolve();
+  effect(() => {
+    if (!outputProfilesReady()) return;
+    const snapshot = JSON.stringify(outputProfiles());
+    outputWrite = outputWrite.then(() => Storage.setItem(outputKey, snapshot)).catch(() => {});
+  });
+  effect(() => {
+    if (!outputProfilesReady()) return;
+    const tone = equalizer();
+    const profiles = Object.entries(outputProfiles()).map(([id, profile]) => ({
+      id,
+      tone: profile.tone ?? null,
+      correction: profile.correction?.enabled ? profile.correction.profile : null,
+    }));
+    audioOutput(); // Try again when an output opens after startup.
+    if (Audio.available()) Audio.setDeviceEqualizers(tone, profiles);
+  });
   keepProfile();
   // Follow the system's text size until someone picks a size. The TV layout
   // enlarges the chosen size, or the default one. `setFontScale` writes
@@ -180,6 +261,10 @@ export function SettingsKeeper() {
       untracked(() => setFontScale("system"));
     }
   });
-  cleanup(() => clearTimeout(timer));
-  return null;
+  cleanup(() => {
+    watching = false;
+    outputProfilesReady.set(false);
+    clearTimeout(timer);
+  });
+  return OutputDeviceEvents();
 }

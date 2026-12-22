@@ -39,6 +39,7 @@ enum Command {
     Mute(bool),
     Speed(f64),
     SubtitlePosition(u8),
+    SubtitleScale(f64),
     AudioTrack(Option<i64>),
     SubtitleTrack(Option<i64>),
     Rendition(Option<usize>),
@@ -121,7 +122,7 @@ impl Inner {
                 Update::Buffer(b) => known.buffer = Some(b.clone()),
                 Update::Tracks(t) => known.tracks = Some(t.clone()),
                 Update::Chapters(c) => known.chapters = Some(c.clone()),
-                Update::End(..) | Update::Error(..) => {}
+                Update::Ready(_) | Update::End(..) | Update::Error(..) => {}
             }
         }
         lock(&self.listeners).retain(|l| l.unbounded_send(update.clone()).is_ok());
@@ -259,7 +260,9 @@ pub fn listen(id: u64) -> Option<UnboundedReceiver<Update>> {
         known.chapters.map(Update::Chapters),
         known.paused.map(Update::Pause),
         known.buffer.map(Update::Buffer),
-        known.time.map(|(time, generation)| Update::Time(time, generation)),
+        known
+            .time
+            .map(|(time, generation)| Update::Time(time, generation)),
     ];
     for update in catch_up.into_iter().flatten() {
         let _ = sender.unbounded_send(update);
@@ -310,7 +313,15 @@ pub fn speed(id: u64, speed: f64) {
 
 pub fn subtitle_position(id: u64, position: f64) {
     if let Some(s) = session(id).filter(|_| position.is_finite()) {
-        s.send(Command::SubtitlePosition(position.round().clamp(0.0, 100.0) as u8));
+        s.send(Command::SubtitlePosition(
+            position.round().clamp(0.0, 100.0) as u8,
+        ));
+    }
+}
+
+pub fn subtitle_scale(id: u64, scale: f64) {
+    if let Some(s) = session(id).filter(|_| scale.is_finite()) {
+        s.send(Command::SubtitleScale(scale.clamp(0.5, 2.0)));
     }
 }
 
@@ -370,6 +381,9 @@ struct Player {
     subtitle_position: u8,
     /// Whether the software renderer's HDR filter was installed for this source.
     software_tone_map: Option<bool>,
+    ready_pending: bool,
+    #[cfg(target_os = "macos")]
+    hdr_peak: Option<f32>,
 }
 
 impl Player {
@@ -407,7 +421,25 @@ impl Player {
             ended: false,
             subtitle_position: 100,
             software_tone_map: None,
+            ready_pending: false,
+            #[cfg(target_os = "macos")]
+            hdr_peak: None,
         };
+        // Keep mpv's preferred hardware paths for supported codecs. Skip failed
+        // VideoToolbox setup and copy-back retries on chips without that decoder.
+        #[cfg(target_os = "macos")]
+        if let Some(value) = player.get(c"options/hwdec-codecs")
+            && let Some(codecs) = value.text()
+        {
+            let available = codecs
+                .split(',')
+                .filter(|codec| hardware_decode_supported(codec) != Some(false))
+                .collect::<Vec<_>>()
+                .join(",");
+            if available != codecs {
+                player.set_text(c"options/hwdec-codecs", &available);
+            }
+        }
         match Producer::start(api, handle, &inner.source) {
             Ok(renderer) => player.renderer = Some(renderer),
             Err(message) => {
@@ -429,12 +461,20 @@ impl Player {
                     Err(mpsc::TryRecvError::Empty) => break,
                 }
             }
+            #[cfg(target_os = "macos")]
+            player.update_output();
             player.refresh_stats();
             player.adapt();
             let timeout = if player.stats_until.is_some() || player.adaptive.is_some() {
                 0.5
             } else {
                 5.0
+            };
+            #[cfg(target_os = "macos")]
+            let timeout = if player.hdr_peak.is_some() {
+                0.5
+            } else {
+                timeout
             };
             // SAFETY: the handle is live until `close` below.
             let mut event = unsafe { (api.wait_event)(handle, timeout) };
@@ -526,8 +566,11 @@ impl Player {
                 };
                 // SAFETY: a live handle and a static NUL-terminated level.
                 unsafe { (self.api.request_log_messages)(self.handle, level.as_ptr()) };
-                let previous_target = self.adaptive.as_ref()
-                    .and_then(|a| self.remote.as_ref()?.renditions.get(a.index)).map(|r| r.kbps);
+                let previous_target = self
+                    .adaptive
+                    .as_ref()
+                    .and_then(|a| self.remote.as_ref()?.renditions.get(a.index))
+                    .map(|r| r.kbps);
                 self.adaptive = options
                     .as_ref()
                     .filter(|o| o.renditions.len() > 1)
@@ -538,8 +581,10 @@ impl Player {
                             .filter(|n| *n < o.renditions.len());
                         let now = Instant::now();
                         let mut adaptive = Adaptive::new(fixed, now);
-                        if fixed.is_none() && let Some(previous) = previous_target
-                            && let Some(index) = o.renditions.iter().position(|r| r.kbps <= previous)
+                        if fixed.is_none()
+                            && let Some(previous) = previous_target
+                            && let Some(index) =
+                                o.renditions.iter().position(|r| r.kbps <= previous)
                         {
                             adaptive.switched(index, now);
                         }
@@ -597,6 +642,7 @@ impl Player {
                     self.set_text(c"sub-pos", &position.to_string());
                 }
             }
+            Command::SubtitleScale(scale) => self.set_number(c"sub-scale", scale),
             Command::AudioTrack(track) => {
                 if let Some(remote) = &mut self.remote {
                     remote.audio_stream = track.map(|t| t as f64);
@@ -634,6 +680,7 @@ impl Player {
     }
 
     fn open_path(&mut self, path: &str, start: Option<f64>) {
+        self.ready_pending = false;
         self.transfer = Transfer::default();
         self.transfer_at = None;
         self.last_buffer = None;
@@ -650,15 +697,16 @@ impl Player {
             self.loading = false;
             self.ended = true;
             self.inner.emit(Update::Error(
-                format!("The video could not load: {}", self.api.error(status)), self.generation(),
+                format!("The video could not load: {}", self.api.error(status)),
+                self.generation(),
             ));
         } else {
-            self.expected_entry = self.get(c"playlist").and_then(|list| {
-                match list.items().last()?.get("id")? {
-                    Value::Int(id) => Some(*id),
-                    _ => None,
-                }
-            });
+            self.expected_entry =
+                self.get(c"playlist")
+                    .and_then(|list| match list.items().last()?.get("id")? {
+                        Value::Int(id) => Some(*id),
+                        _ => None,
+                    });
         }
     }
 
@@ -693,23 +741,30 @@ impl Player {
         }
         // A failed HLS segment can make the demuxer report EOF before the
         // session's end. Keep the saved position and try a smaller rendition.
-        if self.remote
-                .as_ref()
-                .is_some_and(|o| self.time + 1.5 < o.duration)
+        if self
+            .remote
+            .as_ref()
+            .is_some_and(|o| self.time + 1.5 < o.duration)
         {
             if !self.try_lower_rendition() {
                 self.ended = true;
-                self.inner
-                    .emit(Update::Error("The stream ended early.".into(), self.generation()));
+                self.inner.emit(Update::Error(
+                    "The stream ended early.".into(),
+                    self.generation(),
+                ));
             }
         } else {
             self.ended = true;
-            self.inner.emit(Update::End("eof".into(), self.generation()));
+            self.inner
+                .emit(Update::End("eof".into(), self.generation()));
         }
     }
 
     fn generation(&self) -> f64 {
-        self.remote.as_ref().and_then(|load| load.generation).unwrap_or_default()
+        self.remote
+            .as_ref()
+            .and_then(|load| load.generation)
+            .unwrap_or_default()
     }
 
     fn adapt(&mut self) {
@@ -724,7 +779,12 @@ impl Player {
         }
         let Some(remote) = &self.remote else { return };
         let ready = self.adaptive.as_ref().is_some_and(|a| a.ready(now));
-        if !ready && (self.stats_until.is_none() || self.transfer_at.is_some_and(|at| at.elapsed() < Duration::from_secs(1))) {
+        if !ready
+            && (self.stats_until.is_none()
+                || self
+                    .transfer_at
+                    .is_some_and(|at| at.elapsed() < Duration::from_secs(1)))
+        {
             return;
         }
         let waiting = self
@@ -741,14 +801,22 @@ impl Player {
             .and_then(|v| v.flag())
             .unwrap_or(false);
         let cursor = self.get(c"stream-pos").and_then(|v| v.number());
-        let input = self.get(c"demuxer-cache-state").and_then(|v| v.get("raw-input-rate")?.number())
+        let input = self
+            .get(c"demuxer-cache-state")
+            .and_then(|v| v.get("raw-input-rate")?.number())
             .or_else(|| self.get(c"cache-speed").and_then(|v| v.number()));
         self.transfer_at = Some(now);
-        let speed = self.transfer.sample(now, cursor, input, idle || self.loading);
+        let speed = self
+            .transfer
+            .sample(now, cursor, input, idle || self.loading);
         if !ready || remote.duration > 0.0 && remote.duration - self.time < 5.0 {
             return;
         }
-        let pace = self.get(c"speed").and_then(|v| v.number()).unwrap_or(1.0).clamp(0.25, 4.0);
+        let pace = self
+            .get(c"speed")
+            .and_then(|v| v.number())
+            .unwrap_or(1.0)
+            .clamp(0.25, 4.0);
         let Some(a) = &mut self.adaptive else { return };
         if let Some(index) = a.sample(
             now,
@@ -767,10 +835,16 @@ impl Player {
             self.set_text(property, "no");
             return;
         };
-        if let Some(id) = self.get(c"track-list").and_then(|list| stream_track(&list, kind, index)) {
+        if let Some(id) = self
+            .get(c"track-list")
+            .and_then(|list| stream_track(&list, kind, index))
+        {
             self.set_text(property, &id.to_string());
         } else if !self.loading {
-            self.inner.emit(Update::Error("The selected track is unavailable.".into(), self.generation()));
+            self.inner.emit(Update::Error(
+                "The selected track is unavailable.".into(),
+                self.generation(),
+            ));
         }
     }
 
@@ -818,7 +892,15 @@ impl Player {
                 let property = unsafe { &*(event.data as *const mpv::EventProperty) };
                 self.property(event.reply_userdata, property);
             }
-            mpv::EVENT_PLAYBACK_RESTART if self.start.is_none() => {
+            mpv::EVENT_PLAYBACK_RESTART
+                if self.start.is_none()
+                    && !self.ended
+                    && (self.expected_entry.is_none()
+                        || self.started_entry == self.expected_entry) =>
+            {
+                if std::mem::take(&mut self.ready_pending) {
+                    self.inner.emit(Update::Ready(self.generation()));
+                }
                 // After a seek or a load: report the new position at once.
                 self.loading = false;
                 self.last_time = None;
@@ -839,7 +921,10 @@ impl Player {
                     self.run_command(&["vf", "remove", "@heya-tonemap"]);
                 }
             }
-            mpv::EVENT_FILE_LOADED if self.expected_entry.is_none() || self.started_entry == self.expected_entry => {
+            mpv::EVENT_FILE_LOADED
+                if self.expected_entry.is_none() || self.started_entry == self.expected_entry =>
+            {
+                self.ready_pending = true;
                 self.select_remote_tracks();
                 // A resume position inside the file; past its end it starts over.
                 let duration = self
@@ -855,11 +940,33 @@ impl Player {
                     self.run_command(&["seek", &target, "absolute", "exact"]);
                 }
             }
-            mpv::EVENT_VIDEO_RECONFIG => self.configure_software_hdr(),
+            mpv::EVENT_VIDEO_RECONFIG => {
+                self.configure_software_hdr();
+                #[cfg(target_os = "macos")]
+                if matches!(self.inner.source, Source::Surfaces(_)) {
+                    let params = self.get(c"video-params");
+                    let source = params
+                        .as_ref()
+                        .and_then(|v| v.get("gamma"))
+                        .and_then(Value::text);
+                    self.hdr_peak = matches!(source, Some("pq" | "hlg")).then(|| {
+                        params
+                            .as_ref()
+                            .and_then(|v| v.get("sig-peak"))
+                            .and_then(Value::number)
+                            .filter(|peak| peak.is_finite() && *peak > 1.0)
+                            .map_or(1000.0, |peak| (peak * 203.0).clamp(203.0, 10000.0) as f32)
+                    });
+                    self.update_output();
+                }
+            }
             mpv::EVENT_END_FILE if !event.data.is_null() => {
                 // SAFETY: an end-of-file event carries an `mpv_event_end_file`.
                 let end = unsafe { &*(event.data as *const mpv::EventEndFile) };
-                if self.expected_entry.is_some_and(|id| id != end.playlist_entry_id) {
+                if self
+                    .expected_entry
+                    .is_some_and(|id| id != end.playlist_entry_id)
+                {
                     return;
                 }
                 match end.reason {
@@ -875,7 +982,9 @@ impl Player {
                     }
                     mpv::END_FILE_REASON_EOF => self.finish(),
                     mpv::END_FILE_REASON_STOP | mpv::END_FILE_REASON_QUIT => {}
-                    _ if !self.loading => self.inner.emit(Update::End("other".into(), self.generation())),
+                    _ if !self.loading => self
+                        .inner
+                        .emit(Update::End("other".into(), self.generation())),
                     _ => {}
                 }
             }
@@ -1065,16 +1174,37 @@ impl Player {
         self.stats_at = Some(now);
         let text = |name: &CStr| self.get(name).and_then(|v| v.text().map(str::to_owned));
         let number = |name: &CStr| self.get(name).and_then(|v| v.number());
-        let video = self.get(c"video-dec-params").or_else(|| self.get(c"video-params"));
+        let video = self
+            .get(c"video-dec-params")
+            .or_else(|| self.get(c"video-params"));
         let field = |key: &str| video.as_ref().and_then(|v| v.get(key));
         let audio = self.get(c"audio-params");
         let audio_field = |key: &str| audio.as_ref().and_then(|v| v.get(key));
         let (rendered, size) = self.inner.source.drawn();
         let surface = size.map(|(w, h)| format!("{w}×{h}"));
+        let (hdr, display_headroom, sampled_peak) = match &self.inner.source {
+            #[cfg(target_os = "macos")]
+            Source::Surfaces(frames) => {
+                let state = frames.lock();
+                let active = state.hdr.as_ref().filter(|(output, _)| output.visible());
+                (
+                    active.is_some(),
+                    state.display.as_ref().and_then(|output| output.headroom()),
+                    active.and_then(|(output, _)| output.sampled_peak()),
+                )
+            }
+            Source::Pixels(_) => (false, None, None),
+        };
+        let video_format = text(c"video-format");
         let stats = VideoStats {
             file_format: text(c"file-format"),
             video_codec: text(c"video-codec"),
-            video_format: text(c"video-format"),
+            #[cfg(target_os = "macos")]
+            hardware_decode_supported: video_format.as_deref().and_then(hardware_decode_supported),
+            #[cfg(not(target_os = "macos"))]
+            hardware_decode_supported: None,
+            video_format,
+            sampled_peak,
             width: field("w").and_then(Value::number),
             height: field("h").and_then(Value::number),
             pixel_format: field("pixelformat")
@@ -1100,16 +1230,28 @@ impl Player {
             delayed_frame_count: number(c"vo-delayed-frame-count"),
             video_bitrate: number(c"video-bitrate"),
             transfer_bps: self.transfer.rate().map(|bytes| bytes * 8.0),
-            target_kbps: self.adaptive.as_ref().and_then(|a| self.remote.as_ref()?.renditions.get(a.index)).map(|r| r.kbps),
+            target_kbps: self
+                .adaptive
+                .as_ref()
+                .and_then(|a| self.remote.as_ref()?.renditions.get(a.index))
+                .map(|r| r.kbps),
             quality_decision: self.adaptive.as_ref().map(|a| a.reason.into()),
             file_size: number(c"file-size").filter(|n| *n > 0.0),
+            output_range: Some(if hdr { "HDR (EDR)" } else { "SDR" }.into()),
+            display_headroom,
             tone_mapping: match field("gamma").and_then(Value::text) {
-                Some("pq" | "hlg") => Some(match self.software_tone_map {
-                    Some(true) => "SDR (software tone mapping)",
-                    Some(false) => "Software tone mapping unavailable",
-                    None if matches!(self.inner.source, Source::Pixels(_)) => "Software tone mapping pending",
-                    None => "SDR (OpenGL tone mapping)",
-                }.into()),
+                _ if hdr => None,
+                Some("pq" | "hlg") => Some(
+                    match self.software_tone_map {
+                        Some(true) => "SDR (software tone mapping)",
+                        Some(false) => "Software tone mapping unavailable",
+                        None if matches!(self.inner.source, Source::Pixels(_)) => {
+                            "Software tone mapping pending"
+                        }
+                        None => "SDR (OpenGL tone mapping)",
+                    }
+                    .into(),
+                ),
                 _ => None,
             },
             audio_codec_name: text(c"audio-codec-name"),
@@ -1135,12 +1277,68 @@ impl Player {
         *lock(&self.inner.stats) = Some(stats);
     }
 
+    #[cfg(target_os = "macos")]
+    fn update_output(&self) {
+        let Source::Surfaces(frames) = &self.inner.source else {
+            return;
+        };
+        let mut state = frames.lock();
+        let mut target = state
+            .display
+            .clone()
+            .filter(|display| display.capable())
+            .zip(self.hdr_peak);
+        match (&state.hdr, &target) {
+            (None, None) => return,
+            (Some((old, peak)), Some((new, next))) if Arc::ptr_eq(old, new) && peak == next => {
+                return;
+            }
+            _ => {}
+        }
+        // Never hold the frame lock during libmpv calls. Its update callback
+        // may need the same lock to signal a redraw.
+        state.switching = true;
+        drop(state);
+        let apply = |options: &[(&CStr, &CStr)]| {
+            let mut ok = true;
+            for &(name, value) in options {
+                let mut raw = value.as_ptr();
+                // SAFETY: valid constant property strings on the control thread.
+                let result = unsafe {
+                    (self.api.set_property)(
+                        self.handle,
+                        name.as_ptr(),
+                        mpv::FORMAT_STRING,
+                        (&mut raw as *mut *const c_char).cast(),
+                    )
+                };
+                ok &= result >= 0;
+            }
+            ok
+        };
+        if target.is_some() && !apply(&HDR_TARGET) {
+            if let Some((output, _)) = target.take() {
+                output.fail();
+            }
+        }
+        if target.is_none() {
+            apply(&TONE_MAPPING);
+        }
+        frames.set_hdr(target);
+    }
+
     fn configure_software_hdr(&mut self) {
         if !matches!(self.inner.source, Source::Pixels(_)) || self.software_tone_map.is_some() {
             return;
         }
         let source = self.get(c"video-dec-params");
-        if !matches!(source.as_ref().and_then(|v| v.get("gamma")).and_then(Value::text), Some("pq" | "hlg")) {
+        if !matches!(
+            source
+                .as_ref()
+                .and_then(|v| v.get("gamma"))
+                .and_then(Value::text),
+            Some("pq" | "hlg")
+        ) {
             return;
         }
         // The software render API scales and composites subtitles. Map the
@@ -1164,7 +1362,17 @@ impl Player {
     }
 }
 
-const TONE_MAPPING: [(&CStr, &CStr); 4] = [
+#[cfg(target_os = "macos")]
+const HDR_TARGET: [(&CStr, &CStr); 5] = [
+    (c"target-prim", c"bt.2020"),
+    (c"target-trc", c"pq"),
+    (c"target-peak", c"10000"),
+    (c"tone-mapping", c"auto"),
+    (c"dither-depth", c"no"),
+];
+
+const TONE_MAPPING: [(&CStr, &CStr); 5] = [
+    (c"target-peak", c"auto"),
     (c"target-prim", c"bt.709"),
     (c"target-trc", c"srgb"),
     (c"tone-mapping", c"mobius"),
@@ -1204,7 +1412,32 @@ fn numeric_locale() {
     #[cfg(not(target_os = "linux"))]
     const LC_NUMERIC: c_int = 4;
     // SAFETY: libmpv requires the C numeric locale.
-    SET.call_once(|| unsafe { setlocale(LC_NUMERIC, c"C".as_ptr()); });
+    SET.call_once(|| unsafe {
+        setlocale(LC_NUMERIC, c"C".as_ptr());
+    });
+}
+
+/// A decoder listed by FFmpeg may be unavailable on the current Mac.
+#[cfg(target_os = "macos")]
+fn hardware_decode_supported(format: &str) -> Option<bool> {
+    #[link(name = "VideoToolbox", kind = "framework")]
+    unsafe extern "C" {
+        fn VTIsHardwareDecodeSupported(codec: u32) -> u8;
+    }
+    static CAPS: OnceLock<[bool; 4]> = OnceLock::new();
+    let index = match format {
+        "h264" => 0,
+        "hevc" => 1,
+        "av1" => 2,
+        "vp9" => 3,
+        _ => return None,
+    };
+    let caps = CAPS.get_or_init(|| {
+        // SAFETY: the four constants are Core Media video codec types.
+        [*b"avc1", *b"hvc1", *b"av01", *b"vp09"]
+            .map(|code| unsafe { VTIsHardwareDecodeSupported(u32::from_be_bytes(code)) != 0 })
+    });
+    Some(caps[index])
 }
 
 /// A new player with the app's options, initialized.
@@ -1240,8 +1473,7 @@ fn open(api: &'static Api, software: bool) -> Result<*mut Handle, String> {
         unsafe { (api.set_option_string)(handle, name.as_ptr(), value.as_ptr()) };
     }
     if !software {
-        // NSH presents an 8-bit SDR target. Map HDR in libmpv before the
-        // IOSurface reaches Metal, and dither the quantized output.
+        // Start on the SDR view until both the media and display are known.
         for (name, value) in TONE_MAPPING {
             // SAFETY: NUL-terminated option names and values before init.
             unsafe { (api.set_option_string)(handle, name.as_ptr(), value.as_ptr()) };

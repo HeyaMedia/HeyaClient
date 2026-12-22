@@ -3,7 +3,6 @@
 //! callback. Ported from Hibiki's `audio_engine/{types,command,event}.rs`.
 
 use super::crossfade::CrossfadeSettings;
-use super::dsp::EqScene;
 
 /// The engine's playback state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,22 +137,31 @@ pub enum AudioCommand {
     BeginPlay,
     /// The loading deck becomes the active one: a short duck for a skip, or
     /// a hard cut.
-    TransitionToActive { user_skip: bool },
+    TransitionToActive {
+        user_skip: bool,
+    },
     /// Forget the queued track.
     ClearPreload,
     /// A play request failed before its deck loaded.
-    FailPlay { message: String, epoch: u64, id: Option<String> },
+    FailPlay {
+        message: String,
+        epoch: u64,
+        id: Option<String>,
+    },
     Pause,
     Resume,
     Stop,
-    Seek { position_ms: u64 },
+    Seek {
+        position_ms: u64,
+    },
     SetVolume(f32),
     SetRate(f64),
-    /// Adopts prepared EQ and bass filters with a short blend.
-    ApplyEq(Box<EqScene>),
     SetNormalization(bool),
     /// A loudness measurement that finished after its track loaded.
-    SetTrackGain { key: u64, gain_db: f32 },
+    SetTrackGain {
+        key: u64,
+        gain_db: f32,
+    },
     UpdateCrossfade(CrossfadeSettings),
 }
 
@@ -162,11 +170,26 @@ pub enum AudioCommand {
 pub enum EngineEvent {
     State(EngineState),
     /// A track's first frames reached the output.
-    TrackStarted { key: u64, duration_ms: u64 },
+    TrackStarted {
+        key: u64,
+        duration_ms: u64,
+    },
     /// A track stopped sounding.
-    TrackEnded { key: u64, position_ms: u64, reason: TrackEndReason },
+    TrackEnded {
+        key: u64,
+        position_ms: u64,
+        reason: TrackEndReason,
+    },
     /// The active track ended and nothing followed it.
-    Finished { key: u64 },
-    Error { message: String, id: Option<String>, key: u64 },
-    PreloadDecodeFailed { key: u64 },
+    Finished {
+        key: u64,
+    },
+    Error {
+        message: String,
+        id: Option<String>,
+        key: u64,
+    },
+    PreloadDecodeFailed {
+        key: u64,
+    },
 }

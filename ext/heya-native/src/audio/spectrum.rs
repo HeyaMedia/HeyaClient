@@ -14,6 +14,8 @@ use std::{
 use crossbeam_channel::{Receiver, Sender, bounded};
 use realfft::{RealFftPlanner, RealToComplex, num_complex::Complex};
 
+use super::AudioLevels;
+
 pub const FFT_SIZE: usize = 2048;
 /// The bands' range in hertz.
 pub const LOW_HZ: f32 = 40.0;
@@ -42,12 +44,21 @@ pub fn channel() -> (VisSender, VisReceiver) {
     for _ in 0..MAILBOXES {
         let _ = recycle.try_send(Vec::with_capacity(MAILBOX_SAMPLES));
     }
-    (VisSender { ready: ready_tx, spare, recycle: recycle.clone() }, VisReceiver { ready, recycle })
+    (
+        VisSender {
+            ready: ready_tx,
+            spare,
+            recycle: recycle.clone(),
+        },
+        VisReceiver { ready, recycle },
+    )
 }
 
 impl VisSender {
     pub fn send(&self, data: &[f32]) {
-        let Ok(mut buffer) = self.spare.try_recv() else { return };
+        let Ok(mut buffer) = self.spare.try_recv() else {
+            return;
+        };
         buffer.clear();
         buffer.extend_from_slice(&data[data.len().saturating_sub(MAILBOX_SAMPLES)..]);
         if let Err(error) = self.ready.try_send(buffer) {
@@ -75,7 +86,9 @@ impl FftProcessor {
     pub fn new() -> Self {
         let fft = RealFftPlanner::<f32>::new().plan_fft_forward(FFT_SIZE);
         Self {
-            window: (0..FFT_SIZE).map(|i| 0.5 * (1.0 - (2.0 * PI * i as f32 / (FFT_SIZE - 1) as f32).cos())).collect(),
+            window: (0..FFT_SIZE)
+                .map(|i| 0.5 * (1.0 - (2.0 * PI * i as f32 / (FFT_SIZE - 1) as f32).cos()))
+                .collect(),
             windowed: vec![0.0; FFT_SIZE],
             spectrum: fft.make_output_vec(),
             scratch: fft.make_scratch_vec(),
@@ -91,14 +104,22 @@ impl FftProcessor {
         for ((out, sample), weight) in self.windowed.iter_mut().zip(samples).zip(&self.window) {
             *out = sample * weight;
         }
-        if self.fft.process_with_scratch(&mut self.windowed, &mut self.spectrum, &mut self.scratch).is_err() {
+        if self
+            .fft
+            .process_with_scratch(&mut self.windowed, &mut self.spectrum, &mut self.scratch)
+            .is_err()
+        {
             bins.fill(-100.0);
             return;
         }
         let scale = 2.0 / FFT_SIZE as f32;
         for (bin, c) in bins.iter_mut().zip(&self.spectrum) {
             let magnitude = c.norm() * scale;
-            *bin = if magnitude > 1e-10 { 20.0 * magnitude.log10() } else { -100.0 };
+            *bin = if magnitude > 1e-10 {
+                20.0 * magnitude.log10()
+            } else {
+                -100.0
+            };
         }
     }
 }
@@ -165,7 +186,8 @@ impl Visualizer {
 
     /// Whether audio arrived recently (it plays).
     fn live(&self) -> bool {
-        self.last_input.is_some_and(|t| t.elapsed() < Duration::from_millis(150))
+        self.last_input
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(150))
     }
 
     fn compute(&mut self) {
@@ -181,7 +203,10 @@ impl Visualizer {
         let count = count.clamp(1, 512);
         self.drain();
         let now = Instant::now();
-        let dt = self.last_pull.map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f32()).clamp(0.001, 0.5);
+        let dt = self
+            .last_pull
+            .map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f32())
+            .clamp(0.001, 0.5);
         self.last_pull = Some(now);
         if self.bands.len() != count {
             self.bands = vec![0.0; count];
@@ -219,7 +244,39 @@ impl Visualizer {
         self.drain();
         let fresh = (self.written.saturating_sub(*cursor) as usize).min(self.history.len());
         *cursor = self.written;
-        self.history.range(self.history.len() - fresh..).copied().collect()
+        self.history
+            .range(self.history.len() - fresh..)
+            .copied()
+            .collect()
+    }
+
+    /// RMS and peaks over the latest 20 ms of interleaved audio.
+    pub fn levels(&mut self) -> AudioLevels {
+        self.drain();
+        let frames = (self.sample_rate as usize / 50).min(self.history.len() / self.channels);
+        if !self.live() || frames == 0 {
+            return AudioLevels::default();
+        }
+
+        let start = self.history.len() - frames * self.channels;
+        let channel = |index| {
+            let mut squares = 0.0;
+            let mut peak: f64 = 0.0;
+            for &sample in self.history.range(start + index..).step_by(self.channels) {
+                let sample = f64::from(sample);
+                squares += sample * sample;
+                peak = peak.max(sample.abs());
+            }
+            ((squares / frames as f64).sqrt().min(1.0), peak.min(1.0))
+        };
+        let (left_rms, left_peak) = channel(0);
+        let (right_rms, right_peak) = channel(usize::from(self.channels > 1));
+        AudioLevels {
+            left_rms,
+            right_rms,
+            left_peak,
+            right_peak,
+        }
     }
 
     /// The newest `points` mono samples (-1 to 1), evenly picked from the
@@ -247,8 +304,12 @@ mod tests {
     fn a_tone_peaks_in_its_band_and_silence_falls_to_zero() {
         let (sender, receiver) = channel();
         let mut vis = Visualizer::new(receiver, 2, 48000);
-        let tone: Vec<f32> =
-            (0..4096).flat_map(|n| { let s = (2.0 * PI * 1000.0 * n as f32 / 48000.0).sin() * 0.5; [s, s] }).collect();
+        let tone: Vec<f32> = (0..4096)
+            .flat_map(|n| {
+                let s = (2.0 * PI * 1000.0 * n as f32 / 48000.0).sin() * 0.5;
+                [s, s]
+            })
+            .collect();
         for chunk in tone.chunks(2048) {
             sender.send(chunk);
         }
@@ -259,9 +320,17 @@ mod tests {
                 sender.send(chunk);
             }
         }
-        let peak = bands.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+        let peak = bands
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .unwrap()
+            .0;
         let expected = ((1000.0 / LOW_HZ).ln() / (HIGH_HZ / LOW_HZ).ln() * 32.0) as usize;
-        assert!((peak as i32 - expected as i32).abs() <= 1, "peak {peak}, expected {expected}");
+        assert!(
+            (peak as i32 - expected as i32).abs() <= 1,
+            "peak {peak}, expected {expected}"
+        );
         assert!(bands[peak] > 0.5);
         assert!(vis.wave(64).iter().any(|s| s.abs() > 0.1));
         // The release is timed: about a second of display frames.
@@ -274,11 +343,41 @@ mod tests {
     }
 
     #[test]
+    fn recent_levels_keep_channels_separate_and_clear_when_stale() {
+        let (sender, receiver) = channel();
+        let mut vis = Visualizer::new(receiver, 2, 48000);
+        let samples: Vec<_> = (0..960)
+            .flat_map(|frame| [if frame % 2 == 0 { -0.5 } else { 0.5 }, 0.0])
+            .collect();
+        sender.send(&samples);
+        // MilkDrop can consume the mailbox first. Its PCM stays available for metering.
+        let mut cursor = 0;
+        assert_eq!(vis.pcm_since(&mut cursor), samples);
+        assert_eq!(
+            vis.levels(),
+            AudioLevels {
+                left_rms: 0.5,
+                left_peak: 0.5,
+                ..AudioLevels::default()
+            }
+        );
+        vis.last_input = None;
+        assert_eq!(vis.levels(), AudioLevels::default());
+    }
+
+    #[test]
     fn the_fft_of_a_sine_peaks_at_its_bin() {
-        let samples: Vec<f32> = (0..FFT_SIZE).map(|i| (2.0 * PI * 1000.0 * i as f32 / 44100.0).sin()).collect();
+        let samples: Vec<f32> = (0..FFT_SIZE)
+            .map(|i| (2.0 * PI * 1000.0 * i as f32 / 44100.0).sin())
+            .collect();
         let mut bins = [0.0; NUM_BINS];
         FftProcessor::new().compute_into(&samples, &mut bins);
-        let peak = bins.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+        let peak = bins
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .unwrap()
+            .0;
         assert!((peak as i32 - 46).abs() <= 2);
     }
 }

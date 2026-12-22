@@ -9,45 +9,52 @@ type User = { id: string; username: string; library_ids: string[] };
 /** Removes the viewer's Shows grant and returns a function that restores it. */
 async function revokeShows() {
   const admin = await device("admin");
-  const viewer = (await admin.call<User[]>("GET", "/v1/admin/users")).find((u) => u.username === "test-viewer")!;
-  const shows = (await (await device()).call<{ id: string; name: string }[]>("GET", "/v1/libraries")).find(
-    (l) => l.name === "Shows",
-  )!.id;
-  const change = (library_ids: string[]) => admin.call("PATCH", "/v1/admin/users/" + viewer.id, { library_ids });
+  const viewer = (await admin.call<User[]>("GET", "/v1/admin/users")).find((u) =>
+    u.username === "test-viewer"
+  )!;
+  const shows =
+    (await (await device()).call<{ id: string; name: string }[]>("GET", "/v1/libraries")).find(
+      (l) => l.name === "Shows",
+    )!.id;
+  const change = (library_ids: string[]) =>
+    admin.call("PATCH", "/v1/admin/users/" + viewer.id, { library_ids });
   await change(viewer.library_ids.filter((id) => id !== shows));
   return () => change(viewer.library_ids);
 }
 
-serverTest("after the TV grant is removed, its write is refused and Continue drops the series", async () => {
-  const phone = await device();
-  const series = "id:resume-" + seededItem("severance");
-  const film = "id:resume-" + seededItem("zebra");
-  await phone.progress(seededItem("severance-s1e2"), 600_000);
-  await phone.progress(seededItem("zebra"), 40_000);
-  const app = await serverApp();
-  await app.waitFor(series, { timeout: 10000 });
-  expect(app.shows(film)).toBe(true);
-
-  const restore = await revokeShows();
-  try {
-    // The card is from the last shelf. The server refuses its write, and the next shelf omits it.
-    await app.rightClick(series);
-    await app.press("id:action-Mark as watched");
-    await app.waitFor(series, { state: "gone", timeout: 10000 });
+serverTest(
+  "after the TV grant is removed, its write is refused and Continue drops the series",
+  async () => {
+    const phone = await device();
+    const series = "id:resume-" + seededItem("severance");
+    const film = "id:resume-" + seededItem("zebra");
+    await phone.progress(seededItem("severance-s1e2"), 600_000);
+    await phone.progress(seededItem("zebra"), 40_000);
+    const app = await serverApp();
+    await app.waitFor(series, { timeout: 10000 });
     expect(app.shows(film)).toBe(true);
-    expect(writes(app).map((w) => w.path)).toContain(
-      "/v1/items/" + seededItem("severance-s1e2") + "/watched?return_item=true",
-    );
-    const again = await serverApp();
-    await again.waitFor(film, { timeout: 10000 });
-    expect(again.shows(series)).toBe(false);
-    again.dispose();
-  } finally {
-    await restore();
-  }
-  // The refused write changed nothing on the server.
-  expect((await phone.item(seededItem("severance-s1e2"))).watch_state).toBe("in_progress");
-});
+
+    const restore = await revokeShows();
+    try {
+      // The card is from the last shelf. The server refuses its write, and the next shelf omits it.
+      await app.rightClick(series);
+      await app.press("id:action-Mark as watched");
+      await app.waitFor(series, { state: "gone", timeout: 10000 });
+      expect(app.shows(film)).toBe(true);
+      expect(writes(app).map((w) => w.path)).toContain(
+        "/v1/items/" + seededItem("severance-s1e2") + "/watched?return_item=true",
+      );
+      const again = await serverApp();
+      await again.waitFor(film, { timeout: 10000 });
+      expect(again.shows(series)).toBe(false);
+      again.dispose();
+    } finally {
+      await restore();
+    }
+    // The refused write changed nothing on the server.
+    expect((await phone.item(seededItem("severance-s1e2"))).watch_state).toBe("in_progress");
+  },
+);
 
 serverTest(
   "revoking the grant during playback ends the stream and keeps the server's last place",

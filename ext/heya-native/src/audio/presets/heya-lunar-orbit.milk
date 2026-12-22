@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.220000
 fWaveScale=1.150000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -100,6 +100,13 @@ warp_8=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float v = 1.0 - smoothstep(0.35, 0.8, length(uv - 0.5));
-comp_5=`    ret = saturate(c * (0.7 + 0.45*v));
-comp_6=`}
+comp_4=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_5=`    float2 orbit = float2(0.71*p.x + 0.49*p.y, p.y - 0.42*p.x);
+comp_6=`    float r = length(float2(orbit.x, orbit.y*1.95));
+comp_7=`    float hit = saturate((bass - 0.75)*0.65);
+comp_8=`    float track = exp(-abs(r - 0.23)*103.0) + 0.48*exp(-abs(r - 0.29)*102.0);
+comp_9=`    float crater = 0.75 + 0.25*sin(p.x*52.0 + cos(p.y*37.0))*cos(p.y*61.0);
+comp_10=`    float moon = (1.0 - smoothstep(0.078, 0.098, length(p)))*crater*saturate(0.67 - p.x*5.0 + p.y*3.0);
+comp_11=`    ret = c*float3(0.4, 0.57, 0.8) + float3(0.19, 0.29, 0.50)*track*(0.62 + 0.38*hit);
+comp_12=`    ret += float3(0.30, 0.38, 0.54)*moon + float3(0.012, 0.021, 0.044);
+comp_13=`}

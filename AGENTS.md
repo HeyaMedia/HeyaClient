@@ -41,7 +41,7 @@ For a requested cleanup, follow `REFACTOR-CLEANUP.md` when available.
 ## Playback
 
 Keep controls and session state separate from the renderer. Use the same transport actions across supported platforms.
-The [playback evaluation](../../V3-research/playback.md) covers the earlier macOS and browser tests.
+See [Playback boundary](README.md#playback-boundary) for the current renderer and transport responsibilities.
 Keep libmpv, native handles, and frame ownership in the native extension.
 Signal new frames with the GPU wake handle. Keep textures alive until the GPU completes each submission.
 Avoid continuous rendering while paused or hidden. Release resources when the player closes.

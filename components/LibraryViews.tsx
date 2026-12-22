@@ -1,10 +1,33 @@
-import { List, Text, View, computed, signal, type ListProps, type ListSlot, type ReadonlyListSource, type ViewRef, type ViewStyle } from "nsh";
+import {
+  computed,
+  List,
+  type ListProps,
+  type ListSlot,
+  type ReadonlyListSource,
+  signal,
+  Text,
+  View,
+  type ViewRef,
+  type ViewStyle,
+} from "nsh";
 import type { SortField } from "../api/libraryQuery";
 import { cover, minutes, movieItem, score, seriesEpisodes } from "../library";
 import type { ScreenTitle, Title } from "../model";
 import { latest } from "../api/catalog";
 import { isWatched, nextItem, places, positions, readingPlace } from "../store";
-import { center, columns, compact, gap, ink, radius, reduceMotion, row, tileWidth, type, width } from "../theme";
+import {
+  center,
+  columns,
+  compact,
+  gap,
+  ink,
+  radius,
+  reduceMotion,
+  row,
+  tileWidth,
+  type,
+  width,
+} from "../theme";
 import { BookCover } from "./BookCover";
 import { TitleActions } from "./Cards";
 import { ArtView, Progress, Tap } from "./Controls";
@@ -25,7 +48,10 @@ export const DETAILS_COLLAPSE_WIDTH = 760;
 export const rowHeight = (isCompact = compact()) => (isCompact ? ROW_HEIGHT_COMPACT : ROW_HEIGHT);
 
 /** Stable key for a virtualized library row, including unloaded holes. */
-export const rowKey = (item: Title | undefined, index: number) => (item ? item.id : "slot-" + index);
+export const rowKey = (
+  item: Title | undefined,
+  index: number,
+) => (item ? item.id : "slot-" + index);
 
 export interface PosterGeometry {
   columns: number;
@@ -40,7 +66,12 @@ export interface PosterGeometry {
  * `TitleCard` renders its caption inside the art, so `rowHeight` equals the card height
  * (`tileWidth * 1.5` for 2:3 posters, or `tileWidth` when `uniform` is true).
  */
-export function posterGeometry(available: number, size: number, compactGrid: boolean, uniform = false): PosterGeometry {
+export function posterGeometry(
+  available: number,
+  size: number,
+  compactGrid: boolean,
+  uniform = false,
+): PosterGeometry {
   const s = Math.max(0, Math.min(1, Number.isFinite(size) ? size : 0.5));
   const base = compactGrid ? 119 : compact() ? 136 : 164;
   const scale = s <= 0.5 ? 0.68 + (s / 0.5) * 0.32 : 1 + ((s - 0.5) / 0.5) * 0.66;
@@ -58,18 +89,18 @@ export function posterGeometry(available: number, size: number, compactGrid: boo
 }
 
 function shimmer(): ViewStyle {
-  return reduceMotion()
-    ? {}
-    : {
-        animationName: "pulse",
-        animationDuration: "1.6s",
-        animationTimingFunction: "ease-in-out",
-        animationIterationCount: "infinite",
-        animationFrameRate: 30,
-      };
+  return reduceMotion() ? {} : {
+    animationName: "pulse",
+    animationDuration: "1.6s",
+    animationTimingFunction: "ease-in-out",
+    animationIterationCount: "infinite",
+    animationFrameRate: 30,
+  };
 }
 
-function Block(p: { width?: number | `${number}%`; height?: number; radius?: number; raised?: boolean }) {
+function Block(
+  p: { width?: number | `${number}%`; height?: number; radius?: number; raised?: boolean },
+) {
   return (
     <View
       style={[
@@ -86,7 +117,9 @@ function Block(p: { width?: number | `${number}%`; height?: number; radius?: num
 }
 
 /** Placeholder matching the exact footprint of a poster or uniform square `TitleCard`. */
-export function TileSkeleton(p: { width: number; height: number; testID?: string; label?: string }) {
+export function TileSkeleton(
+  p: { width: number; height: number; testID?: string; label?: string },
+) {
   return (
     <View
       testID={p.testID}
@@ -148,9 +181,13 @@ function durationText(t: Title): string | undefined {
     case "book":
       return t.pages > 0 ? t.pages + " pages" : undefined;
     case "artist":
-      return t.albums.length ? (t.albums.length === 1 ? "1 release" : t.albums.length + " releases") : undefined;
+      return t.albums.length
+        ? (t.albums.length === 1 ? "1 release" : t.albums.length + " releases")
+        : undefined;
     case "podcast":
-      return t.episodes.length ? (t.episodes.length === 1 ? "1 episode" : t.episodes.length + " episodes") : undefined;
+      return t.episodes.length
+        ? (t.episodes.length === 1 ? "1 episode" : t.episodes.length + " episodes")
+        : undefined;
   }
 }
 
@@ -182,12 +219,22 @@ function progressOf(t: Title): { watched: boolean; fraction?: number; label?: st
   // A server row carries its own watch state, fraction and episode counts.
   const r = "server" in t ? latest(t.server) : undefined;
   if (r?.watch_state) {
-    if (r.watch_state === "watched") return { watched: true, label: t.kind === "book" ? "Finished" : "Watched" };
+    if (r.watch_state === "watched") {
+      return { watched: true, label: t.kind === "book" ? "Finished" : "Watched" };
+    }
     if (r.watch_state !== "in_progress") return { watched: false };
     const fraction = r.progress_fraction ?? undefined;
-    if (r.total_count != null) return { watched: false, fraction, label: (r.watched_count ?? 0) + "/" + r.total_count };
-    if (t.kind === "book") return { watched: false, fraction, label: readingPlace(t).label || undefined };
-    return { watched: false, fraction, label: fraction != null ? Math.round(fraction * 100) + "%" : undefined };
+    if (r.total_count != null) {
+      return { watched: false, fraction, label: (r.watched_count ?? 0) + "/" + r.total_count };
+    }
+    if (t.kind === "book") {
+      return { watched: false, fraction, label: readingPlace(t).label || undefined };
+    }
+    return {
+      watched: false,
+      fraction,
+      label: fraction != null ? Math.round(fraction * 100) + "%" : undefined,
+    };
   }
   const screen = screenOf(t);
   if (screen) {
@@ -202,7 +249,9 @@ function progressOf(t: Title): { watched: boolean; fraction?: number; label?: st
       return { watched: false };
     }
     const items = seriesEpisodes(screen).map(({ episode }) => movieItem(screen, episode));
-    const done = items.filter((i) => i.duration > 0 && (positions()[i.id] ?? 0) >= i.duration).length;
+    const done = items.filter((i) =>
+      i.duration > 0 && (positions()[i.id] ?? 0) >= i.duration
+    ).length;
     if (done > 0 && items.length > 0) {
       return { watched: false, fraction: done / items.length, label: done + "/" + items.length };
     }
@@ -235,9 +284,13 @@ export function titleAccessibleName(item: Title): string {
         .filter(Boolean)
         .join(", ");
     case "book":
-      return [item.title, item.author, yearText, spokenDuration(item) ?? ""].filter(Boolean).join(", ");
+      return [item.title, item.author, yearText, spokenDuration(item) ?? ""].filter(Boolean).join(
+        ", ",
+      );
     case "artist":
-      return [item.title, item.genres[0] ?? "", spokenDuration(item) ?? ""].filter(Boolean).join(", ");
+      return [item.title, item.genres[0] ?? "", spokenDuration(item) ?? ""].filter(Boolean).join(
+        ", ",
+      );
     case "podcast":
       return [item.title, item.publisher, spokenDuration(item) ?? ""].filter(Boolean).join(", ");
   }
@@ -261,16 +314,24 @@ function MiniPoster(p: { item: Title; width: number; height: number }) {
   const artRadius = () => Math.min(radius.art, 6);
   const jacket = () => p.item.kind === "book" && !p.item.cover;
   return (
-    <View style={{ width: p.width, height: p.height, borderRadius: artRadius(), overflow: "hidden", flexShrink: 0 }}>
-      {jacket() && p.item.kind === "book" ? (
-        <BookCover title={p.item.title} author={p.item.author} radius={artRadius()} />
-      ) : (
-        <ArtView
-          src={cover(p.item)}
-          radius={artRadius()}
-          fallbackIcon={p.item.kind === "artist" ? "user" : p.item.kind}
-        />
-      )}
+    <View
+      style={{
+        width: p.width,
+        height: p.height,
+        borderRadius: artRadius(),
+        overflow: "hidden",
+        flexShrink: 0,
+      }}
+    >
+      {jacket() && p.item.kind === "book"
+        ? <BookCover title={p.item.title} author={p.item.author} radius={artRadius()} />
+        : (
+          <ArtView
+            src={cover(p.item)}
+            radius={artRadius()}
+            fallbackIcon={p.item.kind === "artist" ? "user" : p.item.kind}
+          />
+        )}
     </View>
   );
 }
@@ -280,23 +341,40 @@ function StatusIndicator(p: { item: Title; compactBar?: boolean }) {
   const barWidth = () => (p.compactBar ? 48 : 68);
   return (
     <>
-      {state().watched ? (
-        <View
-          accessibilityLabel="Watched"
-          style={[center, { width: 26, height: 26, borderRadius: radius.round, backgroundColor: ink.goodWash }]}
-        >
-          <Icon name="check" size={14} color={ink.good} />
-        </View>
-      ) : state().fraction ? (
-        <View style={{ width: barWidth(), gap: 3 }}>
-          <Progress fraction={state().fraction!} />
-          {!p.compactBar && state().label ? (
-            <Text style={[type.meta, { fontSize: 10, textAlign: "right", fontVariant: ["tabular-nums"] }]}>
-              {state().label}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      {state().watched
+        ? (
+          <View
+            accessibilityLabel="Watched"
+            style={[center, {
+              width: 26,
+              height: 26,
+              borderRadius: radius.round,
+              backgroundColor: ink.goodWash,
+            }]}
+          >
+            <Icon name="check" size={14} color={ink.good} />
+          </View>
+        )
+        : state().fraction
+        ? (
+          <View style={{ width: barWidth(), gap: 3 }}>
+            <Progress fraction={state().fraction!} />
+            {!p.compactBar && state().label
+              ? (
+                <Text
+                  style={[type.meta, {
+                    fontSize: 10,
+                    textAlign: "right",
+                    fontVariant: ["tabular-nums"],
+                  }]}
+                >
+                  {state().label}
+                </Text>
+              )
+              : null}
+          </View>
+        )
+        : null}
     </>
   );
 }
@@ -313,7 +391,8 @@ function LoadedTitleRow(p: { item: Title; press: (item: Title) => void; prefix?:
       <Tap
         id={(p.prefix ?? "row") + "-" + p.item.id}
         label={titleAccessibleName(p.item)}
-        press={() => p.press(p.item)}
+        press={() =>
+          p.press(p.item)}
         node={(n) => (main = n)}
         style={[
           row,
@@ -328,26 +407,52 @@ function LoadedTitleRow(p: { item: Title; press: (item: Title) => void; prefix?:
       >
         <MiniPoster item={p.item} width={posterW()} height={posterH()} />
         <View style={{ flex: 1, minWidth: 0, gap: 3, justifyContent: "center" }}>
-          <Text style={[type.title, { fontSize: compact() ? 14 : 15, numberOfLines: 1 }]}>{p.item.title}</Text>
-          <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{listMetaLine(p.item, compact())}</Text>
-        </View>
-        {!compact() && genreText() ? (
-          <Text style={[type.meta, { fontSize: 12, color: ink.secondary, maxWidth: 200, numberOfLines: 1 }]}>
-            {genreText()}
+          <Text style={[type.title, { fontSize: compact() ? 14 : 15, numberOfLines: 1 }]}>
+            {p.item.title}
           </Text>
-        ) : null}
-        <View style={[row, { width: compact() ? 52 : 76, justifyContent: "flex-end", flexShrink: 0 }]}>
+          <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+            {listMetaLine(p.item, compact())}
+          </Text>
+        </View>
+        {!compact() && genreText()
+          ? (
+            <Text
+              style={[type.meta, {
+                fontSize: 12,
+                color: ink.secondary,
+                maxWidth: 200,
+                numberOfLines: 1,
+              }]}
+            >
+              {genreText()}
+            </Text>
+          )
+          : null}
+        <View
+          style={[row, { width: compact() ? 52 : 76, justifyContent: "flex-end", flexShrink: 0 }]}
+        >
           <StatusIndicator item={p.item} compactBar={compact()} />
         </View>
         <View style={{ width: compact() ? 42 : 52, flexShrink: 0 }}>
-          {rating() ? (
-            <Text style={[type.time, { color: ink.gold, textAlign: "right", numberOfLines: 1 }]}>{"★ " + rating()}</Text>
-          ) : null}
+          {rating()
+            ? (
+              <Text style={[type.time, { color: ink.gold, textAlign: "right", numberOfLines: 1 }]}>
+                {"★ " + rating()}
+              </Text>
+            )
+            : null}
         </View>
       </Tap>
     </View>
   );
-  return <TitleActions item={p.item} open={p.press} trigger={trigger} refocus={() => main?.focus()} />;
+  return (
+    <TitleActions
+      item={p.item}
+      open={p.press}
+      trigger={trigger}
+      refocus={() => main?.focus()}
+    />
+  );
 }
 
 function TitleRowSkeleton(p: { index: number }) {
@@ -378,10 +483,14 @@ function TitleRowSkeleton(p: { index: number }) {
         <Block width="34%" height={11} radius={5} />
       </View>
       {!compact() ? <Block width={96} height={11} radius={5} /> : null}
-      <View style={[row, { width: compact() ? 52 : 76, justifyContent: "flex-end", flexShrink: 0 }]}>
+      <View
+        style={[row, { width: compact() ? 52 : 76, justifyContent: "flex-end", flexShrink: 0 }]}
+      >
         <Block width={compact() ? 44 : 60} height={8} radius={4} />
       </View>
-      <View style={[row, { width: compact() ? 42 : 52, justifyContent: "flex-end", flexShrink: 0 }]}>
+      <View
+        style={[row, { width: compact() ? 42 : 52, justifyContent: "flex-end", flexShrink: 0 }]}
+      >
         <Block width={34} height={12} radius={4} />
       </View>
     </View>
@@ -389,12 +498,12 @@ function TitleRowSkeleton(p: { index: number }) {
 }
 
 /** Fixed-height List mode row; renders a skeleton of equal height when `item` is undefined. */
-export function TitleRow(p: { item: Title | undefined; index: number; press: (item: Title) => void; prefix?: string }) {
-  return p.item ? (
-    <LoadedTitleRow item={p.item} press={p.press} prefix={p.prefix} />
-  ) : (
-    <TitleRowSkeleton index={p.index} />
-  );
+export function TitleRow(
+  p: { item: Title | undefined; index: number; press: (item: Title) => void; prefix?: string },
+) {
+  return p.item
+    ? <LoadedTitleRow item={p.item} press={p.press} prefix={p.prefix} />
+    : <TitleRowSkeleton index={p.index} />;
 }
 
 interface ColumnDef {
@@ -407,14 +516,65 @@ interface ColumnDef {
 }
 
 const DETAIL_COLUMNS: ColumnDef[] = [
-  { field: "title", label: "Title", fullLabel: "Title", always: true, align: "left", style: { flex: 1, minWidth: 140 } },
-  { field: "year", label: "Year", fullLabel: "Year", always: true, align: "right", style: { width: 64, flexShrink: 0 } },
-  { field: "rating", label: "Rating", fullLabel: "Rating", always: true, align: "right", style: { width: 78, flexShrink: 0 } },
-  { field: "content_rating", label: "Rated", fullLabel: "Content rating", align: "left", style: { width: 82, flexShrink: 0, paddingLeft: 10 } },
-  { field: "duration", label: "Duration", fullLabel: "Duration", align: "right", style: { width: 86, flexShrink: 0 } },
-  { field: "resolution", label: "Video", fullLabel: "Video", align: "left", style: { width: 128, flexShrink: 0, paddingLeft: 10 } },
-  { field: "added", label: "Added", fullLabel: "Added", align: "right", style: { width: 96, flexShrink: 0 } },
-  { field: "progress", label: "Progress", fullLabel: "Progress", align: "right", style: { width: 92, flexShrink: 0 } },
+  {
+    field: "title",
+    label: "Title",
+    fullLabel: "Title",
+    always: true,
+    align: "left",
+    style: { flex: 1, minWidth: 140 },
+  },
+  {
+    field: "year",
+    label: "Year",
+    fullLabel: "Year",
+    always: true,
+    align: "right",
+    style: { width: 64, flexShrink: 0 },
+  },
+  {
+    field: "rating",
+    label: "Rating",
+    fullLabel: "Rating",
+    always: true,
+    align: "right",
+    style: { width: 78, flexShrink: 0 },
+  },
+  {
+    field: "content_rating",
+    label: "Rated",
+    fullLabel: "Content rating",
+    align: "left",
+    style: { width: 82, flexShrink: 0, paddingLeft: 10 },
+  },
+  {
+    field: "duration",
+    label: "Duration",
+    fullLabel: "Duration",
+    align: "right",
+    style: { width: 86, flexShrink: 0 },
+  },
+  {
+    field: "resolution",
+    label: "Video",
+    fullLabel: "Video",
+    align: "left",
+    style: { width: 128, flexShrink: 0, paddingLeft: 10 },
+  },
+  {
+    field: "added",
+    label: "Added",
+    fullLabel: "Added",
+    align: "right",
+    style: { width: 96, flexShrink: 0 },
+  },
+  {
+    field: "progress",
+    label: "Progress",
+    fullLabel: "Progress",
+    align: "right",
+    style: { width: 92, flexShrink: 0 },
+  },
 ];
 
 export interface DetailsTableProps {
@@ -449,7 +609,14 @@ function LoadedDetailsRow(p: {
   const addedText = () => (p.added ? (p.added(p.item) ?? "—") : undefined);
   let main: ViewRef | undefined;
   const trigger = (
-    <View style={{ height: DETAILS_ROW_HEIGHT, borderBottomWidth: 1, borderColor: ink.rule, overflow: "hidden" }}>
+    <View
+      style={{
+        height: DETAILS_ROW_HEIGHT,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+        overflow: "hidden",
+      }}
+    >
       <Tap
         id={"details-row-" + p.item.id}
         label={titleAccessibleName(p.item)}
@@ -468,7 +635,9 @@ function LoadedDetailsRow(p: {
       >
         <View role="cell" style={[row, { flex: 1, minWidth: 140, gap: 10, paddingHorizontal: 4 }]}>
           <MiniPoster item={p.item} width={24} height={36} />
-          <Text style={[type.title, { flex: 1, minWidth: 0, fontSize: 14, numberOfLines: 1 }]}>{p.item.title}</Text>
+          <Text style={[type.title, { flex: 1, minWidth: 0, fontSize: 14, numberOfLines: 1 }]}>
+            {p.item.title}
+          </Text>
         </View>
         <View role="cell" style={{ width: 64, flexShrink: 0, paddingHorizontal: 4 }}>
           <Text style={[type.time, { color: ink.secondary, textAlign: "right", numberOfLines: 1 }]}>
@@ -476,39 +645,88 @@ function LoadedDetailsRow(p: {
           </Text>
         </View>
         <View role="cell" style={{ width: 78, flexShrink: 0, paddingHorizontal: 4 }}>
-          <Text style={[type.time, { color: rating() ? ink.gold : ink.muted, textAlign: "right", numberOfLines: 1 }]}>
+          <Text
+            style={[type.time, {
+              color: rating() ? ink.gold : ink.muted,
+              textAlign: "right",
+              numberOfLines: 1,
+            }]}
+          >
             {rating() ? "★ " + rating() : "—"}
           </Text>
         </View>
-        {!p.narrow ? (
-          <>
-            <View role="cell" style={{ width: 82, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }}>
-              <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>{contentRating()}</Text>
-            </View>
-            <View role="cell" style={{ width: 86, flexShrink: 0, paddingHorizontal: 4 }}>
-              <Text style={[type.time, { fontSize: 12, color: ink.secondary, textAlign: "right", numberOfLines: 1 }]}>
-                {duration()}
-              </Text>
-            </View>
-            <View role="cell" style={{ width: 128, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }}>
-              <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>{video()}</Text>
-            </View>
-            {p.added ? (
-              <View role="cell" style={{ width: 96, flexShrink: 0, paddingHorizontal: 4 }}>
-                <Text style={[type.meta, { fontSize: 12, color: ink.secondary, textAlign: "right", numberOfLines: 1 }]}>
-                  {addedText()}
+        {!p.narrow
+          ? (
+            <>
+              <View
+                role="cell"
+                style={{ width: 82, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }}
+              >
+                <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
+                  {contentRating()}
                 </Text>
               </View>
-            ) : null}
-            <View role="cell" style={[row, { width: 92, justifyContent: "flex-end", flexShrink: 0, paddingHorizontal: 4 }]}>
-              <StatusIndicator item={p.item} compactBar />
-            </View>
-          </>
-        ) : null}
+              <View role="cell" style={{ width: 86, flexShrink: 0, paddingHorizontal: 4 }}>
+                <Text
+                  style={[type.time, {
+                    fontSize: 12,
+                    color: ink.secondary,
+                    textAlign: "right",
+                    numberOfLines: 1,
+                  }]}
+                >
+                  {duration()}
+                </Text>
+              </View>
+              <View
+                role="cell"
+                style={{ width: 128, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }}
+              >
+                <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
+                  {video()}
+                </Text>
+              </View>
+              {p.added
+                ? (
+                  <View role="cell" style={{ width: 96, flexShrink: 0, paddingHorizontal: 4 }}>
+                    <Text
+                      style={[type.meta, {
+                        fontSize: 12,
+                        color: ink.secondary,
+                        textAlign: "right",
+                        numberOfLines: 1,
+                      }]}
+                    >
+                      {addedText()}
+                    </Text>
+                  </View>
+                )
+                : null}
+              <View
+                role="cell"
+                style={[row, {
+                  width: 92,
+                  justifyContent: "flex-end",
+                  flexShrink: 0,
+                  paddingHorizontal: 4,
+                }]}
+              >
+                <StatusIndicator item={p.item} compactBar />
+              </View>
+            </>
+          )
+          : null}
       </Tap>
     </View>
   );
-  return <TitleActions item={p.item} open={p.press} trigger={trigger} refocus={() => main?.focus()} />;
+  return (
+    <TitleActions
+      item={p.item}
+      open={p.press}
+      trigger={trigger}
+      refocus={() => main?.focus()}
+    />
+  );
 }
 
 function DetailsRowSkeleton(p: { index: number; narrow: boolean; showAdded?: boolean }) {
@@ -534,33 +752,72 @@ function DetailsRowSkeleton(p: { index: number; narrow: boolean; showAdded?: boo
         <Block width={24} height={36} radius={4} />
         <Block width="58%" height={13} radius={5} raised />
       </View>
-      <View style={[row, { width: 64, justifyContent: "flex-end", flexShrink: 0, paddingHorizontal: 4 }]}>
+      <View
+        style={[row, {
+          width: 64,
+          justifyContent: "flex-end",
+          flexShrink: 0,
+          paddingHorizontal: 4,
+        }]}
+      >
         <Block width={36} height={11} radius={4} />
       </View>
-      <View style={[row, { width: 78, justifyContent: "flex-end", flexShrink: 0, paddingHorizontal: 4 }]}>
+      <View
+        style={[row, {
+          width: 78,
+          justifyContent: "flex-end",
+          flexShrink: 0,
+          paddingHorizontal: 4,
+        }]}
+      >
         <Block width={38} height={11} radius={4} />
       </View>
-      {!p.narrow ? (
-        <>
-          <View style={[row, { width: 82, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }]}>
-            <Block width={44} height={11} radius={4} />
-          </View>
-          <View style={[row, { width: 86, justifyContent: "flex-end", flexShrink: 0, paddingHorizontal: 4 }]}>
-            <Block width={48} height={11} radius={4} />
-          </View>
-          <View style={[row, { width: 128, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }]}>
-            <Block width={82} height={11} radius={4} />
-          </View>
-          {p.showAdded ? (
-            <View style={[row, { width: 96, justifyContent: "flex-end", flexShrink: 0, paddingHorizontal: 4 }]}>
-              <Block width={62} height={11} radius={4} />
+      {!p.narrow
+        ? (
+          <>
+            <View style={[row, { width: 82, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }]}>
+              <Block width={44} height={11} radius={4} />
             </View>
-          ) : null}
-          <View style={[row, { width: 92, justifyContent: "flex-end", flexShrink: 0, paddingHorizontal: 4 }]}>
-            <Block width={48} height={8} radius={4} />
-          </View>
-        </>
-      ) : null}
+            <View
+              style={[row, {
+                width: 86,
+                justifyContent: "flex-end",
+                flexShrink: 0,
+                paddingHorizontal: 4,
+              }]}
+            >
+              <Block width={48} height={11} radius={4} />
+            </View>
+            <View style={[row, { width: 128, flexShrink: 0, paddingLeft: 10, paddingRight: 4 }]}>
+              <Block width={82} height={11} radius={4} />
+            </View>
+            {p.showAdded
+              ? (
+                <View
+                  style={[row, {
+                    width: 96,
+                    justifyContent: "flex-end",
+                    flexShrink: 0,
+                    paddingHorizontal: 4,
+                  }]}
+                >
+                  <Block width={62} height={11} radius={4} />
+                </View>
+              )
+              : null}
+            <View
+              style={[row, {
+                width: 92,
+                justifyContent: "flex-end",
+                flexShrink: 0,
+                paddingHorizontal: 4,
+              }]}
+            >
+              <Block width={48} height={8} radius={4} />
+            </View>
+          </>
+        )
+        : null}
     </View>
   );
 }
@@ -573,8 +830,8 @@ export function DetailsTable(p: DetailsTableProps) {
     narrow()
       ? DETAIL_COLUMNS.filter((c) => c.always)
       : p.added
-        ? DETAIL_COLUMNS
-        : DETAIL_COLUMNS.filter((c) => c.field !== "added"),
+      ? DETAIL_COLUMNS
+      : DETAIL_COLUMNS.filter((c) => c.field !== "added")
   );
   return (
     <View
@@ -603,7 +860,8 @@ export function DetailsTable(p: DetailsTableProps) {
           {(col) => {
             const active = () => p.sort === col().field;
             const sortLabel = () =>
-              "Sort by " + col().fullLabel + (active() ? (p.descending ? ", descending" : ", ascending") : "");
+              "Sort by " + col().fullLabel +
+              (active() ? (p.descending ? ", descending" : ", ascending") : "");
             return (
               <Tap
                 id={"details-sort-" + col().field}
@@ -634,11 +892,13 @@ export function DetailsTable(p: DetailsTableProps) {
                 >
                   {col().label.toUpperCase()}
                 </Text>
-                {active() ? (
-                  <View style={{ transform: [{ rotate: p.descending ? "90deg" : "-90deg" }] }}>
-                    <Icon name="right" size={11} color={ink.accent} />
-                  </View>
-                ) : null}
+                {active()
+                  ? (
+                    <View style={{ transform: [{ rotate: p.descending ? "90deg" : "-90deg" }] }}>
+                      <Icon name="right" size={11} color={ink.accent} />
+                    </View>
+                  )
+                  : null}
               </Tap>
             );
           }}
@@ -658,12 +918,9 @@ export function DetailsTable(p: DetailsTableProps) {
         footer={p.footer}
       >
         {(item, index) =>
-          item() ? (
-            <LoadedDetailsRow item={item()!} narrow={narrow()} press={p.press} added={p.added} />
-          ) : (
-            <DetailsRowSkeleton index={index()} narrow={narrow()} showAdded={!!p.added} />
-          )
-        }
+          item()
+            ? <LoadedDetailsRow item={item()!} narrow={narrow()} press={p.press} added={p.added} />
+            : <DetailsRowSkeleton index={index()} narrow={narrow()} showAdded={!!p.added} />}
       </List>
     </View>
   );

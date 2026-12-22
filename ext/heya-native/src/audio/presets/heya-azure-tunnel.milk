@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.320000
 fWaveScale=1.250000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -71,7 +71,7 @@ shapecode_0_ang=0.000000
 shapecode_0_r=0.150000
 shapecode_0_g=0.550000
 shapecode_0_b=1.000000
-shapecode_0_a=0.060000
+shapecode_0_a=0.015000
 shapecode_0_r2=0.200000
 shapecode_0_g2=0.100000
 shapecode_0_b2=0.000000
@@ -98,12 +98,18 @@ warp_3=`    float2 d = uv - 0.5;
 warp_4=`    float a = atan2(d.y, d.x) + 0.012;
 warp_5=`    float r = length(d) * 0.982;
 warp_6=`    float2 w = float2(0.5 + cos(a)*r, 0.5 + sin(a)*r);
-warp_7=`    ret = tex2D(sampler_main, w).xyz * 0.986 - 0.003;
+warp_7=`    ret = tex2D(sampler_main, w).xyz * 0.943 - 0.004;
 warp_8=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float3 m = tex2D(sampler_main, float2(1.0 - uv.x, uv.y)).xyz;
-comp_5=`    ret = max(c, m*0.55) + float3(0.03, 0.14, 0.34)*dot(c, float3(0.33, 0.33, 0.33))*q1;
-comp_6=`    ret = saturate(ret);
-comp_7=`}
+comp_4=`    float2 p = (uv - 0.5) * aspect.xy;
+comp_5=`    float r = length(p);
+comp_6=`    float a = atan2(p.y, p.x);
+comp_7=`    float beat = saturate((bass - 0.75) * 0.65);
+comp_8=`    float depth = log(0.045 + r) * 4.5 - time*3.0 - 0.7*beat;
+comp_9=`    float rib = pow(0.5 + 0.5*cos(depth + 0.19*cos(a*8.0)), 9.0);
+comp_10=`    float panel = 0.32 + 0.68*pow(0.5 + 0.5*cos(a*12.0 + depth*0.4), 2.0);
+comp_11=`    float opening = smoothstep(0.045, 0.22, r);
+comp_12=`    ret = c*float3(0.25, 0.55, 0.71) + float3(0.025, 0.24, 0.53)*rib*panel*opening*(0.64 + 0.36*beat);
+comp_13=`}

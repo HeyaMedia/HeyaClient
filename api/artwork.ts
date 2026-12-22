@@ -1,7 +1,7 @@
 import { computed, effect, signal } from "nsh";
 import type { Art } from "../model";
 import { cached, keep, wipe } from "./artworkCache";
-import { onLibraryChange, readArtwork, sessionVersion } from "./client";
+import { onLibraryChange, readArtwork, request, type Schema, sessionVersion } from "./client";
 
 type ImageFile = { users: number; ready: Promise<string>; url?: string; abort: AbortController };
 const capacity = 64;
@@ -16,6 +16,7 @@ function remove(key: string, file: ImageFile) {
 }
 export function clearArtwork() {
   for (const [k, v] of files) remove(k, v);
+  palettes.clear();
   wipe();
 }
 onLibraryChange(clearArtwork);
@@ -42,14 +43,13 @@ function borrow(key: string, path: string) {
     users: 1,
     ready: load(path, abort.signal).then((bytes) => {
       if (abort.signal.aborted) return "";
-      const type =
-        bytes[0] === 137
-          ? "image/png"
-          : bytes[0] === 255
-            ? "image/jpeg"
-            : bytes[0] === 71
-              ? "image/gif"
-              : "image/webp";
+      const type = bytes[0] === 137
+        ? "image/png"
+        : bytes[0] === 255
+        ? "image/jpeg"
+        : bytes[0] === 71
+        ? "image/gif"
+        : "image/webp";
       file.url = URL.createObjectURL(new Blob([bytes], { type }));
       return file.url;
     }),
@@ -67,12 +67,36 @@ function borrow(key: string, path: string) {
 
 const widths = [96, 160, 240, 320, 480, 640, 960, 1280, 1920];
 
+const palettes = new Map<string, Promise<string[]>>();
+const artworkPath =
+  /^\/v1\/items\/([^/?]+)\/artwork\/(poster|backdrop|logo|still|cover|portrait)(?:\?.*)?$/;
+
+/** The main colors of a server artwork as `#rrggbb`, the most prominent first. Empty for
+ * other art, and when the server finds no clear color or cannot answer. */
+export function artPalette(path: Art | null | undefined): Promise<string[]> {
+  const match = typeof path === "string" ? artworkPath.exec(path) : null;
+  if (!match) return Promise.resolve([]);
+  const [, id, role] = match;
+  // One answer for every width of the same artwork revision.
+  const key = sessionVersion() + " " + match[0].replace(/w=\d+&?/, "");
+  let colors = palettes.get(key);
+  if (!colors) {
+    if (palettes.size >= capacity) palettes.delete(palettes.keys().next().value!);
+    colors = request("GET", "/v1/items/{id}/artwork/{role}/palette", {
+      path: { id, role: role as Schema["Role"] },
+    }).then((palette) => palette.colors, () => []);
+    palettes.set(key, colors);
+  }
+  return colors;
+}
+
 /** Use the nearest server preview width, with smaller widths winning ties. */
 export function sized(path: string, width: number): string;
 export function sized(path: Art | null | undefined, width: number): Art | null | undefined;
 export function sized(path: Art | null | undefined, width: number) {
-  if (typeof path !== "string" || !path.startsWith("/v1/items/") || !Number.isFinite(width))
+  if (typeof path !== "string" || !path.startsWith("/v1/items/") || !Number.isFinite(width)) {
     return path;
+  }
   const target = Math.min(width, 1920);
   const snapped = widths.reduce((a, b) => Math.abs(target - b) < Math.abs(target - a) ? b : a);
   return path.replace(
@@ -87,7 +111,7 @@ export function useArt(source: () => Art | null | undefined) {
   const local = computed(() => {
     const value = source();
     return typeof value === "string" &&
-      (value.startsWith("/v1/files/") || value.startsWith("/v1/items/"))
+        (value.startsWith("/v1/files/") || value.startsWith("/v1/items/"))
       ? value
       : undefined;
   });

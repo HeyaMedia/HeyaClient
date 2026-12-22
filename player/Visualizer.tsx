@@ -1,61 +1,78 @@
 import {
   Canvas,
-  Picker,
-  Scroll,
-  Shader,
-  Storage,
-  Text,
-  View,
   cleanup,
   computed,
   effect,
   gpuView,
   keymap,
   lifecycle,
+  List,
+  type PickedFile,
+  Picker,
+  Shader,
   shadersAvailable,
   signal,
-  untracked,
-  type PickedFile,
+  Storage,
   type StyleProp,
+  Text,
+  untracked,
+  View,
   type ViewRef,
   type ViewStyle,
 } from "nsh";
 import { Input, Slider } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Audio } from "heya-native";
+import classicManifest from "../ext/heya-presets/presets";
 import { time } from "../library";
-import { length, paused, playing, position, seek } from "../store";
+import {
+  advance,
+  canAdvance,
+  length,
+  paused,
+  playing,
+  position,
+  seek,
+  togglePause,
+} from "../store";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { center, compact, fill, ink, inset, radius, reduceMotion, ring, row, type } from "../theme";
 import { analysis } from "../api/music";
-import { engineFormat, isMusic, nativeActive, sampleFor } from "./audio";
+import { isMusic, nativeActive, sampleFor } from "./audio";
+import {
+  followCoverColors,
+  Starfield,
+  visualizerFrames,
+  visualizerPalette,
+  VuMeters,
+} from "./VisualizerModes";
 
-// Visualizers for music. The native engine (player/audio.tsx) gives the
-// spectrum and the newest samples, pulled once per display frame; a GPU
-// shader draws them. Where the engine does not play (headless tests, the
-// web, no sample files) a gentle preview pattern moves while the fixture
-// track plays, as the fixture clock moves its time.
+// The native engine provides the spectrum and waveform. Where it does not
+// play (headless tests, web, no sample files), fixture music drives a preview.
 
 const BANDS = 64;
 const POINTS = 256;
 
+const STORAGE_MODE = "heya.visualizer.mode";
 const STORAGE_FAVORITES = "heya.milkdrop.favorites";
 const STORAGE_USER_PRESETS = "heya.milkdrop.user";
 const STORAGE_CYCLE = "heya.milkdrop.cycle";
 const STORAGE_PRESET = "heya.milkdrop.preset";
+const STORAGE_SHUFFLE = "heya.milkdrop.shuffle";
 const MAX_USER_PRESET_BYTES = 2 * 1024 * 1024;
 const MAX_USER_PRESET_COUNT = 100;
 const BANNER_MS = 3000;
 
 const CYCLE_CHOICES = [0, 15, 30, 60] as const;
 type CycleSeconds = (typeof CYCLE_CHOICES)[number];
-type PresetFilter = "all" | "favorites" | "user";
+type PresetFilter = "all" | "favorites" | "heya" | "classic" | "user";
+type PresetCatalog = "heya" | "winamp" | "cream" | "user";
 
-/** Fallback preset names when the native MilkDrop extension is absent (web preview, headless). */
-const BUNDLED_PRESET_NAMES = [
+/** The stock presets in the native API's order. */
+const STOCK_PRESET_NAMES = [
   "Heya Aurora",
   "Amber Pulse",
   "Azure Tunnel",
@@ -87,11 +104,24 @@ const BUNDLED_PRESET_NAMES = [
   "Idle",
 ];
 
+const classicPresets = new Map<string, "winamp" | "cream">();
+const manifestRepositories: readonly { key: string; assets: readonly { path: string }[] }[] =
+  classicManifest.repositories;
+for (const repository of manifestRepositories) {
+  const key = repository.key;
+  if (key !== "winamp" && key !== "cream") continue;
+  for (const asset of repository.assets) {
+    const name = asset.path.slice(asset.path.lastIndexOf("/") + 1).replace(/\.milk$/i, "");
+    classicPresets.set(name, key);
+  }
+}
+
 /** A MilkDrop preset shown in the visualizer browser. */
 export interface MilkdropPreset {
   id: string;
   name: string;
   origin: "bundled" | "user";
+  catalog: PresetCatalog;
   bundledIndex?: number;
   source?: string;
 }
@@ -135,67 +165,40 @@ const zeros = (n: number) => new Array<number>(n).fill(0);
 export function audioFrames(bands = BANDS, points = 0) {
   const levels = signal(zeros(bands));
   const wave = signal(zeros(Math.max(points, 2)));
-  let frame = 0;
-  let timer: number | undefined;
-  const step = () => {
-    const live = untracked(nativeActive);
-    const p = untracked(playing);
-    let quiet: boolean;
-    if (live) {
-      const next = Audio.spectrum(bands);
-      levels.set(next);
-      if (points) wave.set(Audio.scope(points));
-      quiet = untracked(paused) && next.every((v) => v < 0.01);
-    } else if (isMusic(p) && !untracked(paused)) {
+  visualizerFrames(() => {
+    if (nativeActive()) {
+      const next = bands ? Audio.spectrum(bands) : [];
+      const samples = points ? Audio.scope(points) : [];
+      if (bands) levels.set(next);
+      if (points) wave.set(samples);
+      return !paused() || next.some((v) => v >= 0.01) || samples.some((v) => Math.abs(v) >= 0.01);
+    }
+    if (isMusic(playing()) && !paused()) {
       const t = Date.now() / 1000;
-      levels.set(preview(bands, t));
-      if (points)
+      if (bands) levels.set(preview(bands, t));
+      if (points) {
         wave.set(
-          Array.from({ length: points }, (_, i) => 0.3 * Math.sin(i * 0.19 + t * 9) * Math.sin(i * 0.031 + t)),
+          Array.from(
+            { length: points },
+            (_, i) => 0.3 * Math.sin(i * 0.19 + t * 9) * Math.sin(i * 0.031 + t),
+          ),
         );
-      quiet = false;
-    } else {
-      levels.set(zeros(bands));
-      if (points) wave.set(zeros(points));
-      quiet = true;
+      }
+      return true;
     }
-    return quiet;
-  };
-  const stop = () => {
-    if (frame) cancelAnimationFrame(frame);
-    if (timer !== undefined) clearInterval(timer);
-    frame = 0;
-    timer = undefined;
-  };
-  effect(() => {
-    // Restart when playback resumes, the item changes or motion settings change.
-    paused();
-    playing();
-    nativeActive();
-    const slow = reduceMotion();
-    stop();
-    if (slow) {
-      step();
-      timer = setInterval(() => {
-        if (step()) stop();
-      }, 250);
-      return;
-    }
-    const loop = () => {
-      frame = 0;
-      if (!step()) frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
+    if (bands) levels.set(zeros(bands));
+    if (points) wave.set(zeros(points));
+    return false;
   });
-  cleanup(stop);
   return { levels, wave };
 }
 
 /** Four values per `vec4f`, as the shaders' uniform arrays take them. */
 function packed(values: number[], count: number) {
   const out: number[][] = [];
-  for (let i = 0; i < count; i += 4)
+  for (let i = 0; i < count; i += 4) {
     out.push([values[i] ?? 0, values[i + 1] ?? 0, values[i + 2] ?? 0, values[i + 3] ?? 0]);
+  }
   return out;
 }
 
@@ -203,6 +206,7 @@ const barsShader = /* wgsl */ `
 struct Uniforms {
   levels: array<vec4f, 16>,
   low: vec4f,
+  mid: vec4f,
   high: vec4f,
   count: f32,
   mirror: f32,
@@ -228,7 +232,8 @@ fn shade(uv: vec2f) -> vec4f {
   let inside = smoothstep(gap * 0.5, gap * 0.5 + edge, f) * (1.0 - smoothstep(1.0 - gap * 0.5 - edge, 1.0 - gap * 0.5, f));
   let soft = 1.5 / max(nsh.size.y, 1.0);
   let lit = 1.0 - smoothstep(h - soft, h, y);
-  let color = mix(uniforms.low, uniforms.high, clamp(y, 0.0, 1.0));
+  let warm = mix(uniforms.low, uniforms.mid, clamp(y / 0.54, 0.0, 1.0));
+  let color = mix(warm, uniforms.high, clamp((y - 0.54) / 0.46, 0.0, 1.0));
   return vec4f(color.rgb, color.a * inside * lit);
 }
 `;
@@ -236,7 +241,8 @@ fn shade(uv: vec2f) -> vec4f {
 const scopeShader = /* wgsl */ `
 struct Uniforms {
   wave: array<vec4f, 64>,
-  color: vec4f,
+  low: vec4f,
+  high: vec4f,
 };
 
 fn sample(i: i32) -> f32 {
@@ -256,7 +262,8 @@ fn shade(uv: vec2f) -> vec4f {
   let d = abs(uv.y - y) * nsh.size.y / sqrt(1.0 + slope * slope);
   let line = 1.0 - smoothstep(1.2, 2.4, d);
   let glow = (1.0 - smoothstep(0.0, 14.0, d)) * 0.28;
-  return vec4f(uniforms.color.rgb, uniforms.color.a * max(line, glow));
+  let color = mix(uniforms.low, uniforms.high, clamp(abs(v) * 1.6, 0.0, 1.0));
+  return vec4f(color.rgb, max(line, glow));
 }
 `;
 
@@ -274,12 +281,14 @@ export function SpectrumBars(p: {
     return (
       <Shader
         source={barsShader}
+        paused
         accessible
         accessibilityLabel={label}
         uniforms={{
           levels: packed(levels(), 64),
-          low: ink.primary,
-          high: ink.accent,
+          low: visualizerPalette().low.rgb,
+          mid: visualizerPalette().mid.rgb,
+          high: visualizerPalette().high.rgb,
           count,
           mirror: p.mirror ? 1 : 0,
         }}
@@ -294,11 +303,24 @@ export function SpectrumBars(p: {
       style={[{ pointerEvents: "none" }, p.style]}
       draw={(cx, size) => {
         const values = levels();
+        if (!size.height) return;
         const w = size.width / count;
+        const colors = visualizerPalette();
+        const gradient = cx.createLinearGradient(0, 0, 0, size.height);
+        gradient.addColorStop(0, colors.high.css);
+        if (p.mirror) {
+          gradient.addColorStop(0.23, colors.mid.css);
+          gradient.addColorStop(0.5, colors.low.css);
+          gradient.addColorStop(0.77, colors.mid.css);
+          gradient.addColorStop(1, colors.high.css);
+        } else {
+          gradient.addColorStop(0.46, colors.mid.css);
+          gradient.addColorStop(1, colors.low.css);
+        }
+        cx.fillStyle = gradient;
         for (let i = 0; i < count; i++) {
           const h = Math.max(0.015, values[i]) * (p.mirror ? size.height / 2 : size.height);
           const y = p.mirror ? size.height / 2 - h : size.height - h;
-          cx.fillStyle = ink.accent;
           cx.fillRect(i * w + w * 0.12, y, w * 0.76, p.mirror ? h * 2 : h);
         }
       }}
@@ -308,14 +330,19 @@ export function SpectrumBars(p: {
 
 /** An oscilloscope of the newest samples. */
 export function Scope(p: { style?: StyleProp<ViewStyle> }) {
-  const { wave } = audioFrames(8, POINTS);
+  const { wave } = audioFrames(0, POINTS);
   if (shadersAvailable()) {
     return (
       <Shader
         source={scopeShader}
+        paused
         accessible
-        accessibilityLabel="Waveform visualizer"
-        uniforms={{ wave: packed(wave(), POINTS), color: ink.accent }}
+        accessibilityLabel="Oscilloscope visualizer"
+        uniforms={{
+          wave: packed(wave(), POINTS),
+          low: visualizerPalette().low.rgb,
+          high: visualizerPalette().mid.rgb,
+        }}
         style={[{ pointerEvents: "none" }, p.style]}
       />
     );
@@ -323,11 +350,19 @@ export function Scope(p: { style?: StyleProp<ViewStyle> }) {
   return (
     <Canvas
       accessible
-      accessibilityLabel="Waveform visualizer"
+      accessibilityLabel="Oscilloscope visualizer"
       style={[{ pointerEvents: "none" }, p.style]}
       draw={(cx, size) => {
         const values = wave();
-        cx.strokeStyle = ink.accent;
+        if (!size.height) return;
+        const colors = visualizerPalette();
+        const gradient = cx.createLinearGradient(0, size.height * 0.24, 0, size.height * 0.76);
+        gradient.addColorStop(0, colors.mid.css);
+        gradient.addColorStop(0.5, colors.low.css);
+        gradient.addColorStop(1, colors.mid.css);
+        cx.strokeStyle = gradient;
+        cx.shadowColor = colors.low.css;
+        cx.shadowBlur = 12;
         cx.lineWidth = 2;
         cx.beginPath();
         values.forEach((v, i) => {
@@ -351,7 +386,9 @@ function useWaveform(points: number) {
     if (!id) return;
     let live = true;
     const track = untracked(playing)?.serverAudio;
-    const levels = track ? analysis(track.id).then((a) => a.waveform) : Audio.waveform(sampleFor(id), points);
+    const levels = track
+      ? analysis(track.id).then((a) => a.waveform)
+      : Audio.waveform(sampleFor(id), points);
     levels.then(
       (levels) => {
         if (live) loaded.set({ id, levels });
@@ -375,7 +412,13 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
   const peaks = useWaveform(160);
   const fraction = () => (length() > 0 ? Math.min(1, position() / length()) : 0);
   return (
-    <View style={[row, { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: height + 2 }, p.style]}>
+    <View
+      style={[
+        row,
+        { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: height + 2 },
+        p.style,
+      ]}
+    >
       <Text style={type.time}>{time(position())}</Text>
       <View style={{ flex: 1, height }}>
         <Canvas
@@ -415,7 +458,12 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
           trackStyle={{ height, justifyContent: "center" }}
           indicatorStyle={{ height, backgroundColor: ink.clear }}
           rangeStyle={{ backgroundColor: ink.clear }}
-          thumbStyle={{ width: 3, height: height * 0.8, backgroundColor: ink.text, borderRadius: 2 }}
+          thumbStyle={{
+            width: 3,
+            height: height * 0.8,
+            backgroundColor: ink.text,
+            borderRadius: 2,
+          }}
         />
       </View>
       <Text style={type.time}>{time(length())}</Text>
@@ -447,22 +495,52 @@ export const milkdropPresets = (): string[] => {
   } catch {
     names = [];
   }
-  if (!names.length) names = BUNDLED_PRESET_NAMES;
+  if (!names.length) names = [...STOCK_PRESET_NAMES, ...classicPresets.keys()];
   cachedPresetNames = names;
   return names;
 };
 
-type Mode = "bars" | "mirror" | "scope" | "milkdrop";
-const allModes: { id: Mode; label: string }[] = [
-  { id: "bars", label: "Bars" },
+const allModes = [
+  { id: "bars", label: "Spectrum" },
+  { id: "scope", label: "Oscilloscope" },
+  { id: "vu", label: "VU" },
+  { id: "starfield", label: "Starfield" },
   { id: "mirror", label: "Mirror" },
-  { id: "scope", label: "Scope" },
   { id: "milkdrop", label: "MilkDrop" },
-];
+] as const;
+type Mode = (typeof allModes)[number]["id"];
 const mode = signal<Mode>("bars");
 
+function StarfieldSlider(p: {
+  label: "Reactivity" | "Speed";
+  value: number;
+  change: (value: number) => void;
+}) {
+  return (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={type.label}>{p.label}</Text>
+      <Slider
+        testID={"starfield-" + p.label.toLowerCase()}
+        accessibilityLabel={p.label}
+        min={0}
+        max={100}
+        step={1}
+        value={p.value}
+        onChange={(e) => {
+          if (typeof e.value === "number") p.change(e.value);
+        }}
+        style={{ height: 32 }}
+        trackStyle={{ height: 32, justifyContent: "center" }}
+        indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
+        rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
+        thumbStyle={{ width: 14, height: 14, borderRadius: 7, backgroundColor: ink.text }}
+      />
+    </View>
+  );
+}
+
 /** Opens the full-screen visualizer; for the now playing view. */
-export function VisualizerButton() {
+export function VisualizerButton(p: { open?: () => void } = {}) {
   return (
     <Button
       small
@@ -470,7 +548,7 @@ export function VisualizerButton() {
       icon="headphones"
       label="Visualizer"
       selected={visualizerOpen()}
-      press={() => visualizerOpen.set(true)}
+      press={p.open ?? (() => visualizerOpen.set(true))}
     />
   );
 }
@@ -492,12 +570,12 @@ function parseUserPresets(raw: string | null): StoredUserPresets {
     const folder = typeof parsed.folder === "string" ? parsed.folder : "";
     const list = Array.isArray(parsed.presets)
       ? parsed.presets.filter(
-          (item): item is { id: string; name: string; source: string } =>
-            !!item &&
-            typeof item.id === "string" &&
-            typeof item.name === "string" &&
-            typeof item.source === "string",
-        )
+        (item): item is { id: string; name: string; source: string } =>
+          !!item &&
+          typeof item.id === "string" &&
+          typeof item.name === "string" &&
+          typeof item.source === "string",
+      )
       : [];
     return { folder, presets: list };
   } catch {
@@ -511,9 +589,13 @@ function parseCycle(raw: string | null): CycleSeconds {
 }
 
 /** Reads `.milk` files from a picker result into deduplicated user presets. */
-async function readPickedPresets(entries: PickedFile[], fallbackFolder: string): Promise<StoredUserPresets> {
+async function readPickedPresets(
+  entries: PickedFile[],
+  fallbackFolder: string,
+): Promise<StoredUserPresets> {
   const milk = entries.filter(
-    (entry) => entry.name.toLowerCase().endsWith(".milk") && entry.status === "read" && entry.file != null,
+    (entry) =>
+      entry.name.toLowerCase().endsWith(".milk") && entry.status === "read" && entry.file != null,
   );
   if (!milk.length) return { folder: fallbackFolder, presets: [] };
   const firstRel = milk[0].relativePath || "";
@@ -536,22 +618,31 @@ async function readPickedPresets(entries: PickedFile[], fallbackFolder: string):
 
 /**
  * The full-screen visualizer over the page: the playing track, its
- * spectrum, waveform, or MilkDrop shader pipeline, and the waveform timeline.
+ * selected visualization, and the waveform timeline.
  * Escape closes the preset browser first, then the visualizer.
  */
-export function VisualizerView() {
+export function VisualizerView(props: { close?: () => void } = {}) {
+  const close = () => props.close ? props.close() : visualizerOpen.set(false);
   const p = () => playing();
+  followCoverColors();
   const win = isAvailable ? currentWindow() : null;
   const visible = computed(
-    () => lifecycle() !== "background" && !win?.state()?.minimized && win?.state()?.visible !== false,
+    () =>
+      lifecycle() !== "background" && !win?.state()?.minimized && win?.state()?.visible !== false,
   );
+
+  const reactivity = signal(50);
+  const starSpeed = signal(40);
 
   // Per-device MilkDrop state persisted via Storage.
   const favorites = signal<string[]>([]);
   const userFolder = signal("");
   const userPresets = signal<MilkdropPreset[]>([]);
   const cycleSeconds = signal<CycleSeconds>(0);
+  const shuffle = signal(false);
   const selectedId = signal("");
+  // The presets shown before the current one, newest last, so Previous retraces a shuffle.
+  const history: string[] = [];
 
   const browserOpen = signal(false);
   const searchQuery = signal("");
@@ -560,25 +651,40 @@ export function VisualizerView() {
   let bannerTimer: ReturnType<typeof setTimeout> | undefined;
   let browserToggleNode: ViewRef | undefined;
 
+  let dirtyMode = false;
   let dirtyFavs = false;
   let dirtyUser = false;
   let dirtyCycle = false;
+  let dirtyShuffle = false;
   let dirtyPreset = false;
 
-  const bundledList: MilkdropPreset[] = milkdropPresets().map((name, index) => ({
-    id: "bundled-" + slug(name),
-    name,
-    origin: "bundled",
-    bundledIndex: index,
-  }));
+  const names = milkdropPresets();
+  const classicNames = [...classicPresets.keys()];
+  const classicStart = STOCK_PRESET_NAMES.length;
+  const hasClassics = classicNames.every((name, index) => names[classicStart + index] === name);
+  const ids = new Map<string, number>();
+  const bundledList: MilkdropPreset[] = names.map((name, index) => {
+    const classic = hasClassics && classicNames[index - classicStart] === name
+      ? classicPresets.get(name)
+      : undefined;
+    const catalog = STOCK_PRESET_NAMES[index] === name ? "heya" : classic ?? "user";
+    const baseId = `${classic ? `classic-${classic}` : "bundled"}-${slug(name)}`;
+    const count = (ids.get(baseId) ?? 0) + 1;
+    ids.set(baseId, count);
+    return {
+      id: count === 1 ? baseId : `${baseId}-${count}`,
+      name,
+      origin: "bundled",
+      catalog,
+      bundledIndex: index,
+    };
+  });
 
   const allPresets = computed<MilkdropPreset[]>(() => [...bundledList, ...userPresets()]);
   const modes = computed(() =>
-    allModes.filter((m) => m.id !== "milkdrop" || allPresets().length > 0),
+    allModes.filter((m) => m.id !== "milkdrop" || allPresets().length > 0)
   );
-  const shown = computed<Mode>(() =>
-    modes().some((m) => m.id === mode()) ? mode() : "bars",
-  );
+  const shown = computed<Mode>(() => modes().some((m) => m.id === mode()) ? mode() : "bars");
 
   const active = computed<MilkdropPreset>(() => {
     const list = allPresets();
@@ -598,12 +704,13 @@ export function VisualizerView() {
   const filteredPresets = computed(() => {
     const q = searchQuery().trim().toLowerCase();
     const f = filter();
-    const favs = favorites();
+    const favs = new Set(favorites());
     return allPresets().filter((item) => {
-      if (f === "favorites" && !favs.includes(item.id)) return false;
-      if (f === "user" && item.origin !== "user") return false;
-      if (q && !item.name.toLowerCase().includes(q)) return false;
-      return true;
+      if (f === "favorites" && !favs.has(item.id)) return false;
+      if (f === "heya" && item.catalog !== "heya") return false;
+      if (f === "classic" && item.catalog !== "winamp" && item.catalog !== "cream") return false;
+      if (f === "user" && item.catalog !== "user") return false;
+      return !q || item.name.toLowerCase().includes(q);
     });
   });
 
@@ -623,18 +730,48 @@ export function VisualizerView() {
     }, BANNER_MS);
   };
 
-  const selectPreset = (item: MilkdropPreset, announce = true) => {
+  const selectPreset = (item: MilkdropPreset, announce = true, remember = true) => {
+    const current = untracked(active)?.id;
+    if (remember && current && current !== item.id) {
+      history.push(current);
+      if (history.length > 200) history.shift();
+    }
     dirtyPreset = true;
     selectedId.set(item.id);
     void Storage.setItem(STORAGE_PRESET, item.id).catch(() => {});
     if (announce) showBanner(item.name);
   };
 
+  /** Any preset but the current one, skipping those shown recently (up to half the set). */
+  const randomPreset = () => {
+    const list = allPresets();
+    const current = untracked(active)?.id;
+    const recent = new Set(history.slice(-Math.floor(list.length / 2)));
+    const fresh = list.filter((item) => item.id !== current && !recent.has(item.id));
+    const pool = fresh.length ? fresh : list.filter((item) => item.id !== current);
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+
   const stepPreset = (delta: number) => {
     const list = allPresets();
     if (list.length < 2) return;
+    if (untracked(shuffle)) {
+      if (delta > 0) return selectPreset(randomPreset());
+      const back = history.pop();
+      const item = back ? list.find((preset) => preset.id === back) : undefined;
+      if (item) return selectPreset(item, true, false);
+    }
     const next = list[(activeIndex() + delta + list.length) % list.length];
     selectPreset(next, true);
+  };
+
+  const toggleShuffle = () => {
+    dirtyShuffle = true;
+    const on = !shuffle();
+    shuffle.set(on);
+    void Storage.setItem(STORAGE_SHUFFLE, on ? "1" : "0").catch(() => {});
+    // Turning it on deals a random preset straight away.
+    if (on && allPresets().length > 1) selectPreset(randomPreset());
   };
 
   const toggleFavorite = (id: string) => {
@@ -660,11 +797,19 @@ export function VisualizerView() {
         id: entry.id,
         name: entry.name,
         origin: "user",
+        catalog: "user",
         source: entry.source,
       })),
     );
-    if (!data.presets.length && filter() === "user") filter.set("all");
-    if (!data.presets.some((entry) => entry.id === selectedId()) && selectedId().startsWith("user-")) {
+    if (data.presets.length) {
+      searchQuery.set("");
+      filter.set("user");
+    } else if (filter() === "user") {
+      filter.set("all");
+    }
+    if (
+      !data.presets.some((entry) => entry.id === selectedId()) && selectedId().startsWith("user-")
+    ) {
       const first = bundledList[0];
       if (first) selectPreset(first, false);
     }
@@ -688,9 +833,14 @@ export function VisualizerView() {
         return;
       }
       persistUserPresets(result);
-      notify(`Added ${result.presets.length} custom ${result.presets.length === 1 ? "preset" : "presets"}.`, {
-        tone: "good",
-      });
+      notify(
+        `Added ${result.presets.length} custom ${
+          result.presets.length === 1 ? "preset" : "presets"
+        }.`,
+        {
+          tone: "good",
+        },
+      );
     } catch {
       notify("Could not read those preset files.", { tone: "poor" });
     }
@@ -709,9 +859,14 @@ export function VisualizerView() {
         return;
       }
       persistUserPresets(result);
-      notify(`Loaded ${result.presets.length} ${result.presets.length === 1 ? "preset" : "presets"} from ${result.folder}.`, {
-        tone: "good",
-      });
+      notify(
+        `Loaded ${result.presets.length} ${
+          result.presets.length === 1 ? "preset" : "presets"
+        } from ${result.folder}.`,
+        {
+          tone: "good",
+        },
+      );
     } catch (error) {
       if (error instanceof RangeError) {
         notify("Folder has more than 100 files. Pick preset files instead.", {
@@ -740,15 +895,26 @@ export function VisualizerView() {
     else browserOpen.set(true);
   };
 
-  // Hydrate per-device MilkDrop settings without overwriting choices made during this mount.
+  const selectMode = (next: Mode) => {
+    dirtyMode = true;
+    mode.set(next);
+    if (next !== "milkdrop") browserOpen.set(false);
+    void Storage.setItem(STORAGE_MODE, next).catch(() => {});
+  };
+
+  // Hydrate per-device settings without overwriting choices made during this mount.
   let mounted = true;
   void Promise.all([
     Storage.getItem(STORAGE_FAVORITES).catch(() => null),
     Storage.getItem(STORAGE_USER_PRESETS).catch(() => null),
     Storage.getItem(STORAGE_CYCLE).catch(() => null),
     Storage.getItem(STORAGE_PRESET).catch(() => null),
-  ]).then(([favRaw, userRaw, cycleRaw, presetRaw]) => {
+    Storage.getItem(STORAGE_MODE).catch(() => null),
+    Storage.getItem(STORAGE_SHUFFLE).catch(() => null),
+  ]).then(([favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw]) => {
     if (!mounted) return;
+    const savedMode = allModes.find((item) => item.id === modeRaw);
+    if (!dirtyMode && savedMode) mode.set(savedMode.id);
     if (!dirtyFavs && favRaw) favorites.set(parseFavorites(favRaw));
     if (!dirtyUser && userRaw) {
       const saved = parseUserPresets(userRaw);
@@ -758,16 +924,20 @@ export function VisualizerView() {
           id: entry.id,
           name: entry.name,
           origin: "user",
+          catalog: "user",
           source: entry.source,
         })),
       );
     }
     if (!dirtyCycle && cycleRaw !== null) cycleSeconds.set(parseCycle(cycleRaw));
-    if (!dirtyPreset && presetRaw) selectedId.set(presetRaw);
+    if (!dirtyShuffle && shuffleRaw !== null) shuffle.set(shuffleRaw === "1");
+    // A shuffle starts each visit somewhere new.
+    if (!dirtyPreset && shuffle() && allPresets().length > 1) selectedId.set(randomPreset().id);
+    else if (!dirtyPreset && presetRaw) selectedId.set(presetRaw);
   });
 
   // Escape order: register visualizer first, preset browser second so browser closes first.
-  onEscape(() => visualizerOpen.set(false));
+  onEscape(close);
   onEscape(closeBrowser, { when: () => browserOpen() });
 
   // Auto-cycle presets while MilkDrop is visible and playing.
@@ -793,7 +963,7 @@ export function VisualizerView() {
     {
       v: () => {
         const list = modes();
-        mode.set(list[(list.findIndex((x) => x.id === shown()) + 1) % list.length].id);
+        selectMode(list[(list.findIndex((x) => x.id === shown()) + 1) % list.length].id);
       },
       left: () => {
         if (shown() === "milkdrop") stepPreset(-1);
@@ -804,8 +974,65 @@ export function VisualizerView() {
       f: () => {
         if (shown() === "milkdrop" && active()) toggleFavorite(active().id);
       },
+      r: () => {
+        if (shown() === "milkdrop" && allPresets().length > 1) selectPreset(randomPreset());
+      },
     },
     { when: "notEditing" },
+  );
+
+  // The pointer hides over the visualization after a few seconds without
+  // moving, as over a playing video. It stays while paused or browsing presets.
+  const awake = signal(true);
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  const wake = () => {
+    if (!untracked(awake)) awake.set(true);
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => awake.set(false), 3000);
+  };
+  wake();
+  const pointerShown = computed(() => awake() || paused() || browserOpen());
+  // Full screen hides the window's frame too. Leaving the visualizer undoes it.
+  const full = () => win?.state()?.mode === "fullScreen";
+  let enteredFull = false;
+  const toggleFull = () => {
+    if (!win) return;
+    enteredFull = !full();
+    win.setMode(full() ? "normal" : "fullScreen");
+  };
+  cleanup(() => {
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    if (enteredFull && win?.state()?.mode === "fullScreen") win.setMode("normal");
+  });
+
+  const transport = () => (
+    <View style={[row, { gap: 4, flexShrink: 0 }]}>
+      <Circle
+        id="visualizer-previous"
+        label="Previous"
+        icon="prev"
+        size={18}
+        disabled={!canAdvance(-1)}
+        press={() => advance(-1)}
+      />
+      <Tap
+        id="visualizer-play-pause"
+        label={paused() ? "Play" : "Pause"}
+        press={togglePause}
+        hover={{ backgroundColor: ink.text }}
+        style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+      >
+        <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
+      </Tap>
+      <Circle
+        id="visualizer-next"
+        label="Next"
+        icon="next"
+        size={18}
+        disabled={!canAdvance(1)}
+        press={() => advance(1)}
+      />
+    </View>
   );
 
   const milkdropControls = () => (
@@ -843,7 +1070,9 @@ export function VisualizerView() {
         <Text style={[type.label, { fontSize: 13, color: browserOpen() ? ink.accent : ink.text }]}>
           Presets
         </Text>
-        <Text style={[type.mono, { fontSize: 10.5, letterSpacing: 1, color: ink.muted, opacity: 0.8 }]}>
+        <Text
+          style={[type.mono, { fontSize: 10.5, letterSpacing: 1, color: ink.muted, opacity: 0.8 }]}
+        >
           {String(allPresets().length)}
         </Text>
       </Tap>
@@ -857,13 +1086,54 @@ export function VisualizerView() {
       />
       <Circle
         id="favorite-preset"
-        label={active() && isFavorite(active().id) ? "Remove preset from favorites" : "Favorite preset"}
+        label={active() && isFavorite(active().id)
+          ? "Remove preset from favorites"
+          : "Favorite preset"}
         icon={active() && isFavorite(active().id) ? "heartFilled" : "heart"}
         size={18}
         selected={!!active() && isFavorite(active().id)}
         filled
         press={() => active() && toggleFavorite(active().id)}
       />
+      <Circle
+        id="shuffle-presets"
+        label={shuffle() ? "Stop shuffling presets" : "Shuffle presets"}
+        icon="shuffle"
+        size={18}
+        selected={shuffle()}
+        filled
+        press={toggleShuffle}
+      />
+      {/* Steps auto-cycle through off, 15, 30 and 60 seconds. */}
+      <Tap
+        id="cycle-step"
+        label={cycleSeconds() === 0
+          ? "Auto-cycle off"
+          : `Auto-cycle every ${cycleSeconds()} seconds`}
+        selected={cycleSeconds() > 0}
+        press={() => setCycle(
+          CYCLE_CHOICES[(CYCLE_CHOICES.indexOf(cycleSeconds()) + 1) % CYCLE_CHOICES.length],
+        )}
+        hover={{ backgroundColor: ink.raised }}
+        style={[
+          row,
+          center,
+          {
+            paddingHorizontal: 12,
+            gap: 7,
+            minHeight: 39,
+            borderRadius: radius.button,
+            backgroundColor: cycleSeconds() > 0 ? ink.selected : ink.glass,
+          },
+        ]}
+      >
+        <Icon name="repeat" size={16} color={cycleSeconds() > 0 ? ink.accent : ink.text} />
+        <Text
+          style={[type.mono, { fontSize: 11, color: cycleSeconds() > 0 ? ink.accent : ink.muted }]}
+        >
+          {cycleSeconds() === 0 ? "OFF" : `${cycleSeconds()}S`}
+        </Text>
+      </Tap>
     </View>
   );
 
@@ -872,11 +1142,9 @@ export function VisualizerView() {
       testID="preset-browser"
       accessibilityLabel="Preset browser"
       style={{
-        position: "absolute",
-        top: 0,
-        bottom: 0,
-        right: 0,
-        width: compact() ? "100%" : 380,
+        width: compact() ? undefined : 380,
+        flex: compact() ? 1 : undefined,
+        margin: 12,
         backgroundColor: ink.surface,
         borderWidth: 1,
         borderColor: ink.rule,
@@ -901,10 +1169,25 @@ export function VisualizerView() {
         <Text style={[type.mono, { color: ink.muted, flex: 1 }]}>
           {`${filteredPresets().length} OF ${allPresets().length}`}
         </Text>
-        <Circle id="close-preset-browser" label="Close preset browser" icon="close" size={18} press={closeBrowser} />
+        <Circle
+          id="close-preset-browser"
+          label="Close preset browser"
+          icon="close"
+          size={18}
+          press={closeBrowser}
+        />
       </View>
 
-      <View style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: ink.rule }}>
+      <View
+        style={{
+          paddingHorizontal: 14,
+          paddingTop: 12,
+          paddingBottom: 10,
+          gap: 10,
+          borderBottomWidth: 1,
+          borderColor: ink.rule,
+        }}
+      >
         <View
           style={[
             row,
@@ -934,9 +1217,17 @@ export function VisualizerView() {
               placeholderColor: ink.muted,
             }}
           />
-          {searchQuery() ? (
-            <Circle id="clear-preset-search" label="Clear preset search" icon="close" size={15} press={() => searchQuery.set("")} />
-          ) : null}
+          {searchQuery()
+            ? (
+              <Circle
+                id="clear-preset-search"
+                label="Clear preset search"
+                icon="close"
+                size={15}
+                press={() => searchQuery.set("")}
+              />
+            )
+            : null}
         </View>
 
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
@@ -955,16 +1246,27 @@ export function VisualizerView() {
             selected={filter() === "favorites"}
             press={() => filter.set("favorites")}
           />
-          {userPresets().length ? (
-            <Button
-              small
-              id="preset-filter-user"
-              label="My folder"
-              detail={String(userPresets().length)}
-              selected={filter() === "user"}
-              press={() => filter.set("user")}
-            />
-          ) : null}
+          <Button
+            small
+            id="preset-filter-heya"
+            label="Heya"
+            selected={filter() === "heya"}
+            press={() => filter.set("heya")}
+          />
+          <Button
+            small
+            id="preset-filter-classic"
+            label="Classic"
+            selected={filter() === "classic"}
+            press={() => filter.set("classic")}
+          />
+          <Button
+            small
+            id="preset-filter-user"
+            label="My folder"
+            selected={filter() === "user"}
+            press={() => filter.set("user")}
+          />
         </View>
 
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
@@ -1007,37 +1309,49 @@ export function VisualizerView() {
             label={userFolder() ? "Change folder" : "Add folder"}
             press={() => void addFolder()}
           />
-          {userFolder() ? (
-            <>
-              <Text style={[type.meta, { flex: 1, numberOfLines: 1 }]}>
-                {`${userFolder()} · ${userPresets().length}`}
-              </Text>
-              <Circle
-                id="milkdrop-clear-folder"
-                label="Remove custom folder"
-                icon="close"
-                size={15}
-                press={clearFolder}
-              />
-            </>
-          ) : (
-            <Text style={[type.meta, { flex: 1, numberOfLines: 1 }]}>Kept on this device</Text>
-          )}
+          {userFolder()
+            ? (
+              <>
+                <Text style={[type.meta, { flex: 1, numberOfLines: 1 }]}>
+                  {`${userFolder()} · ${userPresets().length}`}
+                </Text>
+                <Circle
+                  id="milkdrop-clear-folder"
+                  label="Remove custom folder"
+                  icon="close"
+                  size={15}
+                  press={clearFolder}
+                />
+              </>
+            )
+            : <Text style={[type.meta, { flex: 1, numberOfLines: 1 }]}>Kept on this device</Text>}
         </View>
       </View>
 
-      <Scroll style={{ flex: 1, minHeight: 0 }}>
-        <View style={{ padding: 8, gap: 2 }}>
-        {filteredPresets().length ? (
-          <Each of={filteredPresets()} key={(item) => item.id}>
+      {filteredPresets().length
+        ? (
+          <List
+            testID="preset-list"
+            each={filteredPresets()}
+            keyExtractor={(item) => item.id}
+            estimatedItemSize={44}
+            style={{ flex: 1, minHeight: 0 }}
+          >
             {(item) => {
               const selected = () => active()?.id === item().id;
               const fav = () => isFavorite(item().id);
+              const label = () =>
+                ({
+                  heya: "",
+                  winamp: "Winamp",
+                  cream: "Cream of the Crop",
+                  user: "Custom",
+                })[item().catalog];
               return (
-                <View style={[row, { gap: 4 }]}>
+                <View style={[row, { height: 44, gap: 4, paddingHorizontal: 8 }]}>
                   <Tap
                     id={"preset-item-" + item().id}
-                    label={item().name + (item().origin === "user" ? ", custom preset" : "")}
+                    label={label() ? `${item().name}, ${label()} preset` : item().name}
                     selected={selected()}
                     press={() => selectPreset(item(), true)}
                     style={[
@@ -1069,13 +1383,19 @@ export function VisualizerView() {
                     >
                       {item().name}
                     </Text>
-                    {item().origin === "user" ? (
-                      <Text style={[type.mono, { fontSize: 10, color: ink.muted }]}>CUSTOM</Text>
-                    ) : null}
+                    {label()
+                      ? (
+                        <Text style={[type.mono, { fontSize: 10, color: ink.muted }]}>
+                          {label()}
+                        </Text>
+                      )
+                      : null}
                   </Tap>
                   <Circle
                     id={"preset-fav-" + item().id}
-                    label={fav() ? `Remove ${item().name} from favorites` : `Favorite ${item().name}`}
+                    label={fav()
+                      ? `Remove ${item().name} from favorites`
+                      : `Favorite ${item().name}`}
                     icon={fav() ? "heartFilled" : "heart"}
                     size={16}
                     selected={fav()}
@@ -1084,8 +1404,9 @@ export function VisualizerView() {
                 </View>
               );
             }}
-          </Each>
-        ) : (
+          </List>
+        )
+        : (
           <View style={[center, { paddingVertical: 40, paddingHorizontal: 20, gap: 12 }]}>
             <Text style={[type.label, { textAlign: "center" }]}>No matching presets</Text>
             <Text style={[type.meta, { textAlign: "center" }]}>
@@ -1104,38 +1425,211 @@ export function VisualizerView() {
             />
           </View>
         )}
-        </View>
-      </Scroll>
     </View>
   );
 
   return (
-    <View style={[fill, { zIndex: 6, backgroundColor: ink.stage }]}>
-      {p()?.image ? (
-        <View style={[fill, { opacity: 0.35 }]}>
-          <ArtView src={p()!.image} radius={0} />
-        </View>
-      ) : null}
-      <View style={[fill, { backgroundImage: ink.wash }]} />
+    <View testID="visualizer" style={[fill, { zIndex: 6, backgroundColor: ink.stage }]}>
+      {
+        /* The visualization takes the window above one control bar, as Hibiki lays
+          it out. GPU views draw on their own layer, so nothing overlaps them. */
+      }
+      <View style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}>
+        <View
+          onMouseMove={wake}
+          style={{ flex: 1, minWidth: 0, cursor: pointerShown() ? "auto" : "none" }}
+        >
+          {shown() === "milkdrop"
+            ? (
+              nativeActive()
+                ? (
+                  <MilkDrop
+                    preset={active()?.bundledIndex ?? 0}
+                    presetName={active()?.name ?? ""}
+                    presetSource={active()?.origin === "user" ? (active()?.source ?? "") : ""}
+                    blendSeconds={reduceMotion() ? 0 : 2}
+                    paused={!visible()}
+                    accessible
+                    accessibilityLabel="MilkDrop visualizer"
+                    style={{ flex: 1 }}
+                  />
+                )
+                : (
+                  <View
+                    accessible
+                    accessibilityLabel="MilkDrop visualizer"
+                    style={[
+                      center,
+                      {
+                        flex: 1,
+                        borderRadius: radius.card,
+                        overflow: "hidden",
+                        backgroundColor: ink.stage,
+                        borderWidth: 1,
+                        borderColor: ink.rule,
+                      },
+                    ]}
+                  >
+                    <View style={[fill, { opacity: 0.24 }]}>
+                      <SpectrumBars bands={compact() ? 32 : 64} mirror style={fill} />
+                    </View>
+                    <View
+                      style={[
+                        center,
+                        {
+                          gap: 8,
+                          paddingHorizontal: 24,
+                          paddingVertical: 18,
+                          borderRadius: radius.card,
+                          backgroundColor: ink.darkGlass,
+                          borderWidth: 1,
+                          borderColor: ink.rule,
+                        },
+                      ]}
+                    >
+                      <Text style={[type.mono, { color: ink.accent }]}>
+                        {active()?.origin === "user" ? "CUSTOM PRESET" : "MILKDROP PRESET"}
+                      </Text>
+                      <Text style={[type.section, { textAlign: "center" }]}>
+                        {active()?.name ?? "Heya Aurora"}
+                      </Text>
+                      <Text style={[type.meta, { textAlign: "center" }]}>
+                        MilkDrop renders live with desktop audio.
+                      </Text>
+                    </View>
+                  </View>
+                )
+            )
+            : shown() === "scope"
+            ? <Scope style={{ flex: 1 }} />
+            : shown() === "vu"
+            ? <VuMeters style={{ flex: 1 }} />
+            : shown() === "starfield"
+            ? <Starfield reactivity={reactivity()} speed={starSpeed()} style={{ flex: 1 }} />
+            : (
+              <SpectrumBars
+                bands={compact() ? 32 : 64}
+                mirror={shown() === "mirror"}
+                style={{ flex: 1 }}
+              />
+            )}
 
-      <View style={{ paddingHorizontal: inset(), paddingTop: 14, gap: 8 }}>
-        <View style={[row, { gap: 10 }]}>
+          {shown() === "milkdrop" && banner()
+            ? (
+              <View
+                testID="preset-banner"
+                accessibilityLiveRegion="polite"
+                style={[
+                  row,
+                  {
+                    pointerEvents: "none",
+                    position: "absolute",
+                    top: 14,
+                    alignSelf: "center",
+                    gap: 8,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: radius.round,
+                    backgroundColor: ink.raised,
+                    borderWidth: 1,
+                    borderColor: ink.rule,
+                    opacity: 0.96,
+                  },
+                ]}
+              >
+                <Text style={[type.mono, { color: ink.accent }]}>PRESET</Text>
+                <Text style={[type.label, { fontSize: 13 }]}>{banner()}</Text>
+              </View>
+            )
+            : null}
+        </View>
+        {shown() === "milkdrop" && browserOpen() ? browserPanel() : null}
+      </View>
+
+      {/* One bar: the track, its transport and timeline, then this mode's controls and the modes. */}
+      <View
+        style={{
+          gap: 10,
+          paddingHorizontal: inset(),
+          paddingTop: 12,
+          paddingBottom: compact() ? 12 : 16,
+          borderTopWidth: 1,
+          borderColor: ink.rule,
+          backgroundColor: ink.bar,
+        }}
+      >
+        <View style={[row, { gap: compact() ? 10 : 16 }]}>
+          <View style={{ width: 48, height: 48, flexShrink: 0 }}>
+            <ArtView src={p()?.image} radius={radius.art} fallbackIcon="music" />
+          </View>
+          <View
+            style={{
+              flex: compact() ? 1 : undefined,
+              width: compact() ? undefined : 240,
+              minWidth: 0,
+              gap: 3,
+            }}
+          >
+            <Text style={[type.label, { numberOfLines: 1 }]}>{p()?.title ?? ""}</Text>
+            <Text style={[type.meta, { numberOfLines: 1 }]}>
+              {[p()?.artist?.title ?? p()?.subtitle, p()?.album?.title].filter(Boolean).join(
+                "  ·  ",
+              )}
+            </Text>
+          </View>
+          {compact() ? null : transport()}
+          {compact() ? null : <WaveformSeek style={{ flex: 1 }} height={32} />}
+          {win
+            ? (
+              <Circle
+                id="visualizer-fullscreen"
+                label={full() ? "Exit full screen" : "Full screen"}
+                icon="expand"
+                size={18}
+                press={toggleFull}
+              />
+            )
+            : null}
           <Circle
             id="close-visualizer"
             label="Close visualizer"
-            icon="left"
-            filled
-            press={() => visualizerOpen.set(false)}
+            icon="close"
+            size={18}
+            press={close}
           />
-          <Text style={[type.mono, { color: ink.accent, flex: 1, numberOfLines: 1 }]}>
-            {compact()
-              ? ""
-              : nativeActive()
-                ? "VISUALIZER"
-                : "VISUALIZER  ·  PREVIEW"}
-          </Text>
-          <View style={[row, { gap: 6 }]}>
-            {!compact() && shown() === "milkdrop" ? milkdropControls() : null}
+        </View>
+        {compact()
+          ? (
+            <View style={[row, { gap: 10 }]}>
+              {transport()}
+              <WaveformSeek style={{ flex: 1 }} height={28} />
+            </View>
+          )
+          : null}
+        <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
+          <View style={[row, { flex: 1, minWidth: 0, gap: 16 }]}>
+            {!nativeActive()
+              ? <Text style={[type.mono, { color: ink.accent }]}>PREVIEW</Text>
+              : null}
+            {shown() === "milkdrop" ? milkdropControls() : null}
+            {shown() === "starfield"
+              ? (
+                <View style={[row, { gap: 16, width: "100%", maxWidth: 360 }]}>
+                  <StarfieldSlider
+                    label="Reactivity"
+                    value={reactivity()}
+                    change={(v) => reactivity.set(v)}
+                  />
+                  <StarfieldSlider
+                    label="Speed"
+                    value={starSpeed()}
+                    change={(v) => starSpeed.set(v)}
+                  />
+                </View>
+              )
+              : null}
+          </View>
+          <View style={[row, { gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }]}>
             <Each of={modes()} key={(m) => m.id}>
               {(m) => (
                 <Button
@@ -1143,132 +1637,12 @@ export function VisualizerView() {
                   id={"visualizer-" + m().id}
                   label={m().label}
                   selected={shown() === m().id}
-                  press={() => mode.set(m().id)}
+                  press={() => selectMode(m().id)}
                 />
               )}
             </Each>
           </View>
         </View>
-        {compact() && (shown() === "milkdrop" || !nativeActive()) ? (
-          <View style={[row, { gap: 8 }]}>
-            <Text style={[type.mono, { color: ink.accent, flex: 1, numberOfLines: 1 }]}>
-              {nativeActive() ? "" : "PREVIEW"}
-            </Text>
-            {shown() === "milkdrop" ? milkdropControls() : null}
-          </View>
-        ) : null}
-      </View>
-
-      <View style={{ flex: 1, minHeight: 0, marginHorizontal: inset(), marginVertical: compact() ? 14 : 24 }}>
-        {shown() === "milkdrop" ? (
-          nativeActive() ? (
-            <MilkDrop
-              preset={active()?.bundledIndex ?? 0}
-              presetName={active()?.name ?? ""}
-              presetSource={active()?.origin === "user" ? (active()?.source ?? "") : ""}
-              blendSeconds={reduceMotion() ? 0 : 2}
-              paused={!visible()}
-              accessible
-              accessibilityLabel="MilkDrop visualizer"
-              style={{ flex: 1, borderRadius: radius.card, overflow: "hidden" }}
-            />
-          ) : (
-            <View
-              accessible
-              accessibilityLabel="MilkDrop visualizer"
-              style={[
-                center,
-                {
-                  flex: 1,
-                  borderRadius: radius.card,
-                  overflow: "hidden",
-                  backgroundColor: ink.stage,
-                  borderWidth: 1,
-                  borderColor: ink.rule,
-                },
-              ]}
-            >
-              <View style={[fill, { opacity: 0.24 }]}>
-                <SpectrumBars bands={compact() ? 32 : 64} mirror style={fill} />
-              </View>
-              <View
-                style={[
-                  center,
-                  {
-                    gap: 8,
-                    paddingHorizontal: 24,
-                    paddingVertical: 18,
-                    borderRadius: radius.card,
-                    backgroundColor: ink.darkGlass,
-                    borderWidth: 1,
-                    borderColor: ink.rule,
-                  },
-                ]}
-              >
-                <Text style={[type.mono, { color: ink.accent }]}>
-                  {active()?.origin === "user" ? "CUSTOM PRESET" : "MILKDROP PRESET"}
-                </Text>
-                <Text style={[type.section, { textAlign: "center" }]}>{active()?.name ?? "Heya Aurora"}</Text>
-                <Text style={[type.meta, { textAlign: "center" }]}>
-                  MilkDrop renders live with desktop audio.
-                </Text>
-              </View>
-            </View>
-          )
-        ) : shown() === "scope" ? (
-          <Scope style={{ flex: 1 }} />
-        ) : (
-          <SpectrumBars bands={compact() ? 32 : 64} mirror={shown() === "mirror"} style={{ flex: 1 }} />
-        )}
-
-        {shown() === "milkdrop" && banner() ? (
-          <View
-            testID="preset-banner"
-            accessibilityLiveRegion="polite"
-            style={[
-              row,
-              {
-                pointerEvents: "none",
-                position: "absolute",
-                top: 14,
-                alignSelf: "center",
-                gap: 8,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: radius.round,
-                backgroundColor: ink.raised,
-                borderWidth: 1,
-                borderColor: ink.rule,
-                opacity: 0.96,
-              },
-            ]}
-          >
-            <Text style={[type.mono, { color: ink.accent }]}>PRESET</Text>
-            <Text style={[type.label, { fontSize: 13 }]}>{banner()}</Text>
-          </View>
-        ) : null}
-
-        {shown() === "milkdrop" && browserOpen() ? browserPanel() : null}
-      </View>
-
-      <View style={[row, { gap: 16, paddingHorizontal: inset(), paddingBottom: 12 }]}>
-        <View style={{ width: compact() ? 48 : 64, aspectRatio: 1 }}>
-          <ArtView src={p()?.image} radius={radius.art} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text style={[type.section, { numberOfLines: 1 }]}>{p()?.title ?? ""}</Text>
-          <Text style={[type.meta, { numberOfLines: 1 }]}>
-            {[p()?.artist?.title ?? p()?.subtitle, p()?.album?.title].filter(Boolean).join("  ·  ")}
-          </Text>
-        </View>
-        {nativeActive() && engineFormat() ? (
-          <Text style={[type.mono, { color: ink.secondary }]}>
-            {"SAMPLE AUDIO  ·  " + engineFormat()!.toUpperCase()}
-          </Text>
-        ) : null}
-      </View>
-      <View style={[center, { paddingHorizontal: inset(), paddingBottom: 22 }]}>
-        <WaveformSeek style={{ width: "100%", maxWidth: 980 }} />
       </View>
     </View>
   );

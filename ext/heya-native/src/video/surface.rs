@@ -60,6 +60,9 @@ pub struct Pool {
 pub struct State {
     /// The view's size in pixels; zero while no view shows the frames.
     pub want: (u32, u32),
+    pub display: Option<Arc<super::edr::Output>>,
+    pub hdr: Option<(Arc<super::edr::Output>, f32)>,
+    pub switching: bool,
     pub pool: Option<Pool>,
     /// The newest finished frame the view has not taken.
     pub latest: Option<usize>,
@@ -72,7 +75,7 @@ pub struct State {
     /// The producer has a new frame.
     due: bool,
     /// A frame waits for a view or a free surface.
-    pending: bool,
+    pub(super) pending: bool,
     /// The producer has something to do.
     wake: bool,
     stop: bool,
@@ -95,6 +98,23 @@ impl Frames {
     fn kick(&self, state: &mut State) {
         state.wake = true;
         self.signal.notify_one();
+    }
+
+    /// Change color targets together with the producer's redraw request. Leave
+    /// the last SDR frame under the native layer until its first frame arrives.
+    pub fn set_hdr(&self, target: Option<(Arc<super::edr::Output>, f32)>) {
+        let mut state = self.lock();
+        if let Some((old, _)) = state.hdr.take()
+            && target
+                .as_ref()
+                .is_none_or(|(new, _)| !Arc::ptr_eq(&old, new))
+        {
+            old.hide();
+        }
+        state.hdr = target;
+        state.switching = false;
+        state.pending = true;
+        self.kick(&mut state);
     }
 
     /// A view of `width` × `height` pixels shows the frames.
@@ -194,7 +214,11 @@ impl Frames {
             }
             return;
         }
-        if state.pool.as_ref().is_none_or(|p| (p.width, p.height) != (width, height)) {
+        if state
+            .pool
+            .as_ref()
+            .is_none_or(|p| (p.width, p.height) != (width, height))
+        {
             drop(state);
             let pool = targets.surfaces(width, height);
             state = self.lock();
@@ -268,7 +292,8 @@ impl GlContext {
         let mut format = ptr::null_mut();
         let mut count = 0;
         // SAFETY: a zero-terminated attribute list and valid out pointers.
-        let status = unsafe { (gl.choose_pixel_format)(attributes.as_ptr(), &mut format, &mut count) };
+        let status =
+            unsafe { (gl.choose_pixel_format)(attributes.as_ptr(), &mut format, &mut count) };
         if status != 0 || format.is_null() {
             return Err(format!("no OpenGL pixel format (CGL error {status})"));
         }
@@ -386,7 +411,8 @@ impl Targets {
                 texture,
                 0,
             );
-            let complete = (gl.check_framebuffer_status)(gl::FRAMEBUFFER) == gl::FRAMEBUFFER_COMPLETE;
+            let complete =
+                (gl.check_framebuffer_status)(gl::FRAMEBUFFER) == gl::FRAMEBUFFER_COMPLETE;
             (gl.bind_framebuffer)(gl::FRAMEBUFFER, 0);
             if !complete {
                 (gl.delete_framebuffers)(1, &framebuffer);
@@ -394,7 +420,10 @@ impl Targets {
                 return None;
             }
         }
-        Some(Target { texture, framebuffer })
+        Some(Target {
+            texture,
+            framebuffer,
+        })
     }
 
     fn delete(&mut self) {

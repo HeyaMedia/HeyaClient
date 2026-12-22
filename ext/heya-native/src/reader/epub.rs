@@ -40,7 +40,8 @@ fn parse(text: &str) -> Result<Document<'_>, String> {
 }
 
 fn child<'a, 'i>(node: Node<'a, 'i>, name: &str) -> Option<Node<'a, 'i>> {
-    node.children().find(|n| n.is_element() && n.tag_name().name() == name)
+    node.children()
+        .find(|n| n.is_element() && n.tag_name().name() == name)
 }
 
 /// The text of `node` with runs of white space made one space.
@@ -89,7 +90,10 @@ impl Epub {
         let spine = child(root, "spine").ok_or("The book has no reading order.")?;
         let rtl = spine.attribute("page-progression-direction") == Some("rtl");
         let mut chapters = Vec::new();
-        for item in spine.children().filter(|n| n.tag_name().name() == "itemref") {
+        for item in spine
+            .children()
+            .filter(|n| n.tag_name().name() == "itemref")
+        {
             let id = item.attribute("idref").unwrap_or_default();
             let Some((_, path, kind, _)) = manifest.iter().find(|m| m.0 == id) else {
                 continue;
@@ -108,7 +112,11 @@ impl Epub {
                         .descendants()
                         .filter(|n| n.is_text())
                         .filter_map(|n| n.text())
-                        .map(|t| t.split_whitespace().map(|w| w.chars().count() + 1).sum::<usize>())
+                        .map(|t| {
+                            t.split_whitespace()
+                                .map(|w| w.chars().count() + 1)
+                                .sum::<usize>()
+                        })
                         .sum::<usize>();
                     let heading = body
                         .descendants()
@@ -161,7 +169,9 @@ impl Epub {
             if let Some(path) = ncx {
                 if let Ok(text) = zip.text(&path) {
                     if let Ok(doc) = parse(&text) {
-                        if let Some(map) = doc.descendants().find(|n| n.tag_name().name() == "navMap") {
+                        if let Some(map) =
+                            doc.descendants().find(|n| n.tag_name().name() == "navMap")
+                        {
                             ncx_points(map, &path, 0, &mut links);
                         }
                     }
@@ -254,7 +264,10 @@ fn nav_list(list: Node, base: &str, depth: u32, links: &mut Vec<(String, String,
 }
 
 fn ncx_points(parent: Node, base: &str, depth: u32, links: &mut Vec<(String, String, u32)>) {
-    for point in parent.children().filter(|n| n.tag_name().name() == "navPoint") {
+    for point in parent
+        .children()
+        .filter(|n| n.tag_name().name() == "navPoint")
+    {
         let title = child(point, "navLabel").map(words).unwrap_or_default();
         if let Some(src) = child(point, "content").and_then(|c| c.attribute("src")) {
             links.push((title, resolve(base, src), depth));
@@ -280,7 +293,9 @@ impl Writer<'_> {
         }
         let name = node.tag_name().name().to_ascii_lowercase();
         let tag = match name.as_str() {
-            "script" | "style" | "head" | "title" | "noscript" | "iframe" | "object" | "math" => return,
+            "script" | "style" | "head" | "title" | "noscript" | "iframe" | "object" | "math" => {
+                return;
+            }
             "img" => {
                 let src = node.attribute("src").unwrap_or_default();
                 self.image(src, node.attribute("alt").unwrap_or_default());
@@ -347,7 +362,10 @@ impl Writer<'_> {
 
     /// Where a link goes: another chapter, a web page, or nowhere (a link inside the chapter).
     fn link(&self, href: &str) -> Option<String> {
-        if href.starts_with("http://") || href.starts_with("https://") || href.starts_with("mailto:") {
+        if href.starts_with("http://")
+            || href.starts_with("https://")
+            || href.starts_with("mailto:")
+        {
             return Some(href.to_string());
         }
         if href.is_empty() || href.starts_with('#') {
@@ -360,7 +378,12 @@ impl Writer<'_> {
 
     fn image(&mut self, src: &str, alt: &str) {
         let path = resolve(self.base, src);
-        let mime = match path.rsplit('.').next().map(|e| e.to_ascii_lowercase()).as_deref() {
+        let mime = match path
+            .rsplit('.')
+            .next()
+            .map(|e| e.to_ascii_lowercase())
+            .as_deref()
+        {
             Some("jpg" | "jpeg") => "image/jpeg",
             Some("png") => "image/png",
             Some("gif") => "image/gif",
@@ -477,10 +500,7 @@ fn fix_entities(text: &str) -> String {
 }
 
 fn strip_tags(text: &str) -> String {
-    let body = text
-        .find("<body")
-        .map(|at| &text[at..])
-        .unwrap_or(text);
+    let body = text.find("<body").map(|at| &text[at..]).unwrap_or(text);
     let mut out = String::with_capacity(body.len());
     let mut inside = false;
     for c in body.chars() {
@@ -520,7 +540,8 @@ mod tests {
     const ONE: &str = r#"<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><style>p{}</style></head>
 <body><h1 class="x">Chapter&nbsp;One</h1><p>Some <span>plain</span> &amp; <em>bold</em> text.<a id="empty"/></p>
 <p><a href="two.xhtml#y">Next</a> <img src="../images/dot.png" alt="A dot"/></p><script>alert(1)</script></body></html>"#;
-    const TWO: &str = r#"<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Two</p></body></html>"#;
+    const TWO: &str =
+        r#"<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Two</p></body></html>"#;
 
     fn book() -> Epub {
         let zip = store(&[
@@ -541,11 +562,18 @@ mod tests {
     #[test]
     fn reads_the_package_and_the_table_of_contents() {
         let book = book();
-        assert_eq!((book.title.as_str(), book.author.as_str()), ("A Test", "Ann Author"));
+        assert_eq!(
+            (book.title.as_str(), book.author.as_str()),
+            ("A Test", "Ann Author")
+        );
         assert_eq!(book.chapters.len(), 2);
         assert_eq!(book.chapters[0].title, "One");
         assert_eq!(book.chapters[1].title, "Two");
-        let toc: Vec<_> = book.toc.iter().map(|e| (e.title.as_str(), e.chapter, e.depth)).collect();
+        let toc: Vec<_> = book
+            .toc
+            .iter()
+            .map(|e| (e.title.as_str(), e.chapter, e.depth))
+            .collect();
         assert_eq!(toc, [("One", 0, 0), ("Two", 1, 0), ("Two, later", 1, 1)]);
         assert!(book.chapters[0].chars > book.chapters[1].chars);
     }
@@ -553,9 +581,20 @@ mod tests {
     #[test]
     fn writes_chapters_as_simple_html() {
         let html = book().chapter(0).unwrap();
-        assert!(html.starts_with("<h1>Chapter\u{a0}One</h1><p>Some plain &amp; <em>bold</em> text.</p>"), "{html}");
-        assert!(html.contains("<a href=\"heya-chapter:1\">Next</a>"), "{html}");
-        assert!(html.contains("<img src=\"data:image/png;base64,iVBORw==\" alt=\"A dot\">"), "{html}");
+        assert!(
+            html.starts_with(
+                "<h1>Chapter\u{a0}One</h1><p>Some plain &amp; <em>bold</em> text.</p>"
+            ),
+            "{html}"
+        );
+        assert!(
+            html.contains("<a href=\"heya-chapter:1\">Next</a>"),
+            "{html}"
+        );
+        assert!(
+            html.contains("<img src=\"data:image/png;base64,iVBORw==\" alt=\"A dot\">"),
+            "{html}"
+        );
         assert!(!html.contains("alert") && !html.contains("style"), "{html}");
         assert!(book().chapter(2).is_err());
     }
@@ -566,6 +605,9 @@ mod tests {
         base64(b"Man", &mut out);
         base64(b"Ma", &mut out);
         assert_eq!(out, "TWFuTWE=");
-        assert_eq!(fix_entities("a&nbsp;b &amp; &#38; &bogus; & c"), "a\u{a0}b &amp; &#38;  &amp; c");
+        assert_eq!(
+            fix_entities("a&nbsp;b &amp; &#38; &bogus; & c"),
+            "a\u{a0}b &amp; &#38;  &amp; c"
+        );
     }
 }

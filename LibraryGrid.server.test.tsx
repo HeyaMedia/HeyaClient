@@ -1,4 +1,4 @@
-import { expect, type App } from "nsh/test";
+import { type App, expect } from "nsh/test";
 import { browseCalls, libraryId, movieLibrary, movieRow, waitFor } from "./testing/library";
 import { serverApp, serverTarget, serverTest, setFaults } from "./testing/server";
 
@@ -14,71 +14,80 @@ async function letterArrived(app: App, letter: string, title: string) {
     const top = app.layout(row)!.y - list.y;
     return top >= 0 && top < 300;
   });
-  if (serverTarget() === null) expect(app.accessibility("id:letter-" + letter)?.selected).toBe(true);
+  if (serverTarget() === null) {
+    expect(app.accessibility("id:letter-" + letter)?.selected).toBe(true);
+  }
 }
 
-serverTest("the first page gives the long grid its height and a jump leaves intervening pages unread", async () => {
-  const app = await movieLibrary("Paging");
-  const firstTile = movieRow("paging-first");
-  const lastTile = movieRow("paging-last");
-  await app.waitFor(firstTile);
-  expect(app.accessibility("id:library-count")?.label).toBe("600 results");
-  expect([pages(app)[0].get("sort"), pages(app)[0].get("order"), pages(app)[0].get("limit")])
-    .toEqual(["title", "asc", "60"]);
-  expect(offsets(app)).toEqual([0]);
-  const list = app.layout("id:results")!;
-  const first = app.layout(firstTile)!;
-  const second = app.layout(movieRow("paging-second"))!;
-  expect(first.x).toBeLessThan(second.x);
-  near(first.height, second.height);
+serverTest(
+  "the first page gives the long grid its height and a jump leaves intervening pages unread",
+  async () => {
+    const app = await movieLibrary("Paging");
+    const firstTile = movieRow("paging-first");
+    const lastTile = movieRow("paging-last");
+    await app.waitFor(firstTile);
+    expect(app.accessibility("id:library-count")?.label).toBe("600 results");
+    expect([pages(app)[0].get("sort"), pages(app)[0].get("order"), pages(app)[0].get("limit")])
+      .toEqual(["title", "asc", "60"]);
+    expect(offsets(app)).toEqual([0]);
+    const list = app.layout("id:results")!;
+    const first = app.layout(firstTile)!;
+    const second = app.layout(movieRow("paging-second"))!;
+    expect(first.x).toBeLessThan(second.x);
+    near(first.height, second.height);
 
-  if (serverTarget() === null) {
-    await app.wheel("id:results", { y: 1e7 });
-    await app.waitFor(lastTile);
-    const bottom = app.layout(lastTile)!;
-    near(bottom.y + bottom.height, list.y + list.height - 46);
-    const columns = Math.round((list.width - 64) / (second.x - first.x));
-    const rows = Math.ceil(600 / columns);
-    const content = 21 + rows * first.height + (rows - 1) * 26 + 46;
-    await app.wheel("id:results", { y: -(content - list.height - 100) });
-    near(app.layout(firstTile)!.y, first.y - 100);
-  } else {
-    await app.press("id:letter-Z");
-    await app.waitFor(movieRow("paging-z"));
-  }
-  expect(offsets(app)).toContain(540);
-  expect(offsets(app).filter((offset) => offset > 0 && offset < 480)).toEqual([]);
-});
-
-serverTest("moving to the middle shows tile-sized placeholders until its page arrives", async () => {
-  const app = await movieLibrary("Paging");
-  const tile = movieRow("paging-first");
-  await app.waitFor(tile);
-  const height = app.layout(tile)!.height;
-  await setFaults({ path: "/v1/browse", query: { view: "library", offset: "300" }, delay: 1600 });
-  try {
     if (serverTarget() === null) {
-      const list = app.layout("id:results")!;
-      const width = app.layout(movieRow("paging-second"))!.x - app.layout(tile)!.x;
-      const columns = Math.round((list.width - 64) / width);
-      await app.wheel("id:results", { y: Math.floor(312 / columns) * (height + 26) });
+      await app.wheel("id:results", { y: 1e7 });
+      await app.waitFor(lastTile);
+      const bottom = app.layout(lastTile)!;
+      near(bottom.y + bottom.height, list.y + list.height - 46);
+      const columns = Math.round((list.width - 64) / (second.x - first.x));
+      const rows = Math.ceil(600 / columns);
+      const content = 21 + rows * first.height + (rows - 1) * 26 + 46;
+      await app.wheel("id:results", { y: -(content - list.height - 100) });
+      near(app.layout(firstTile)!.y, first.y - 100);
     } else {
-      await app.press("id:letter-M");
+      await app.press("id:letter-Z");
+      await app.waitFor(movieRow("paging-z"));
     }
-    await waitFor(app, "slot-312");
-    near(app.layout("id:slot-312")!.height, height);
-    await app.waitFor(movieRow("paging-m"));
-    expect(offsets(app)).toContain(300);
-    expect(offsets(app).filter((offset) => offset > 0 && offset < 240)).toEqual([]);
-  } finally {
-    await setFaults();
-  }
-});
+    expect(offsets(app)).toContain(540);
+    expect(offsets(app).filter((offset) => offset > 0 && offset < 480)).toEqual([]);
+  },
+);
+
+serverTest(
+  "moving to the middle shows tile-sized placeholders until its page arrives",
+  async () => {
+    const app = await movieLibrary("Paging");
+    const tile = movieRow("paging-first");
+    await app.waitFor(tile);
+    const height = app.layout(tile)!.height;
+    await setFaults({ path: "/v1/browse", query: { view: "library", offset: "300" }, delay: 1600 });
+    try {
+      if (serverTarget() === null) {
+        const list = app.layout("id:results")!;
+        const width = app.layout(movieRow("paging-second"))!.x - app.layout(tile)!.x;
+        const columns = Math.round((list.width - 64) / width);
+        await app.wheel("id:results", { y: Math.floor(312 / columns) * (height + 26) });
+      } else {
+        await app.press("id:letter-M");
+      }
+      await waitFor(app, "slot-312");
+      near(app.layout("id:slot-312")!.height, height);
+      await app.waitFor(movieRow("paging-m"));
+      expect(offsets(app)).toContain(300);
+      expect(offsets(app).filter((offset) => offset > 0 && offset < 240)).toEqual([]);
+    } finally {
+      await setFaults();
+    }
+  },
+);
 
 serverTest("the rail shows the server's letters and jumps to a letter's first title", async () => {
   const app = await movieLibrary("Paging");
   const letters = [..."#ABCDEFGHIJKLMNOPRSTUVWYZ"];
-  expect(letters.every((letter) => app.shows(`id:letter-${letter === "#" ? "hash" : letter}`))).toBe(true);
+  expect(letters.every((letter) => app.shows(`id:letter-${letter === "#" ? "hash" : letter}`)))
+    .toBe(true);
   expect(app.shows("id:letter-Q")).toBe(false);
   expect(app.shows("id:letter-X")).toBe(false);
   const grid = app.layout("id:results")!;
@@ -110,44 +119,49 @@ serverTest("a server library keeps its own sort across a fresh app session", asy
   expect(again.shows("id:letter-rail")).toBe(false);
 });
 
-serverTest("Back restores the grid position and title focus for a keyboard letter jump", async () => {
-  const app = await movieLibrary("Paging");
-  const title = movieRow("paging-s");
-  await app.press("id:letter-S");
-  await app.waitFor(title);
-  const before = app.layout(title)!;
-  const read = offsets(app).length;
-  await app.press(title);
-  await app.waitFor("id:results", { state: "gone" });
-  await app.press("id:back");
-  await app.waitFor(title);
-  near(app.layout(title)!.y, before.y);
-  expect(offsets(app).length).toBe(read);
-  await app.keyboard.press("d");
-  await letterArrived(app, "D", "paging-d");
-});
+serverTest(
+  "Back restores the grid position and title focus for a keyboard letter jump",
+  async () => {
+    const app = await movieLibrary("Paging");
+    const title = movieRow("paging-s");
+    await app.press("id:letter-S");
+    await app.waitFor(title);
+    const before = app.layout(title)!;
+    const read = offsets(app).length;
+    await app.press(title);
+    await app.waitFor("id:results", { state: "gone" });
+    await app.press("id:back");
+    await app.waitFor(title);
+    near(app.layout(title)!.y, before.y);
+    expect(offsets(app).length).toBe(read);
+    await app.keyboard.press("d");
+    await letterArrived(app, "D", "paging-d");
+  },
+);
 
-serverTest("See all on a library's dashboard opens its grid newest first, and A to Z brings the rail back", async () => {
-  const id = await libraryId("Paging", "admin");
-  const app = await serverApp("./App.tsx", { account: "admin" });
-  await waitFor(app, "tab-Movies");
-  await app.press("id:tab-Movies");
-  await waitFor(app, "side-" + id);
-  await app.press("id:side-" + id);
-  await waitFor(app, "see-all-recent");
-  await app.press("id:see-all-recent");
-  await waitFor(app, "library-count");
-  expect(app.accessibility("id:library-count")?.label).toBe("600 results");
-  expect([pages(app)[0].get("library_id"), pages(app)[0].get("sort"), pages(app)[0].get("order")])
-    .toEqual([id, "added", "desc"]);
-  expect(app.accessibility("id:library-sort")?.name).toContain("Date Added");
-  expect(app.shows("id:letter-rail")).toBe(false);
+serverTest(
+  "See all on a library's row opens its grid newest first, and A to Z brings the rail back",
+  async () => {
+    const id = await libraryId("Paging", "admin");
+    const app = await serverApp("./App.tsx", { account: "admin" });
+    await waitFor(app, "tab-Movies");
+    await app.press("id:tab-Movies");
+    // The Movies dashboard's row for the library, not its sidebar link, sorts by date added.
+    await waitFor(app, "see-all-library-" + id);
+    await app.press("id:see-all-library-" + id);
+    await waitFor(app, "library-count");
+    expect(app.accessibility("id:library-count")?.label).toBe("600 results");
+    expect([pages(app)[0].get("library_id"), pages(app)[0].get("sort"), pages(app)[0].get("order")])
+      .toEqual([id, "added", "desc"]);
+    expect(app.accessibility("id:library-sort")?.name).toContain("Date Added");
+    expect(app.shows("id:letter-rail")).toBe(false);
 
-  await app.press("id:library-sort");
-  await app.press("id:library-sort-title");
-  await app.waitUntil(() => pages(app).some((query) => query.get("sort") === "title"));
-  expect(pages(app).at(-1)?.get("order")).toBe("asc");
-  expect(pages(app).at(-1)?.get("library_id")).toBe(id);
-  await app.waitFor("id:letter-rail");
-  expect(app.accessibility("id:library-sort")?.name).toContain("Title");
-});
+    await app.press("id:library-sort");
+    await app.press("id:library-sort-title");
+    await app.waitUntil(() => pages(app).some((query) => query.get("sort") === "title"));
+    expect(pages(app).at(-1)?.get("order")).toBe("asc");
+    expect(pages(app).at(-1)?.get("library_id")).toBe(id);
+    await app.waitFor("id:letter-rail");
+    expect(app.accessibility("id:library-sort")?.name).toContain("Title");
+  },
+);

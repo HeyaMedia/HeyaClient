@@ -15,7 +15,8 @@ test("first launch offers server sign-in and a persistent offline library", asyn
   expect(app.requests()).toEqual([]);
   const again = await open("./App.tsx", { ...desktop, storage: app.storage(), network: {} });
   await again.press("id:tab-Music");
-  await again.press("id:side-ado");
+  await again.press("id:side-Artists");
+  await again.press("id:artist-ado");
   await again.press("id:album-ado-zanmu");
   await again.press("id:album-play");
   await again.press("id:settings");
@@ -39,7 +40,7 @@ test("a server outage never reveals offline titles or plays a sample", async () 
   await app.press("id:tab-Music");
   await app.waitUntil(() => app.texts().some((t) => t.includes("does not answer")));
   expect(app.shows("id:station-somafm-groove-salad")).toBe(false);
-  expect(app.shows("id:side-ado")).toBe(false);
+  expect(app.shows("id:artist-ado")).toBe(false);
   expect(app.shows("id:album-play")).toBe(false);
   expect(app.storage()["heya.token"]).toBe(testToken);
   await app.press("id:profile");

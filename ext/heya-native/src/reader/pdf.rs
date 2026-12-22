@@ -22,7 +22,8 @@ fn document(bytes: &[u8]) -> Result<objc2::rc::Retained<PDFDocument>, String> {
 /// The page's crop box in points, turned as the page is.
 fn size(page: &PDFPage) -> (f64, f64) {
     // SAFETY: plain getters on a live page.
-    let (bounds, rotation) = unsafe { (page.boundsForBox(PDFDisplayBox::CropBox), page.rotation()) };
+    let (bounds, rotation) =
+        unsafe { (page.boundsForBox(PDFDisplayBox::CropBox), page.rotation()) };
     match rotation.rem_euclid(180) {
         90 => (bounds.size.height, bounds.size.width),
         _ => (bounds.size.width, bounds.size.height),

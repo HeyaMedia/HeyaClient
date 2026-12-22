@@ -62,13 +62,34 @@ export const engineFormat = signal<string | null>(null);
 export function musicProcessing() {
   const audio = activeAudio();
   const level = audio?.loudness;
-  const source = level?.gain_source === "original_mix" ? "original mix" : level?.gain_source === "r128" ? "R128" :
-    level?.gain_source === "replay_gain" ? "ReplayGain" : "";
-  const gain = !normalize() ? "Normalization off" : !audio ? "Normalization on" : level?.gain_db == null ? "No gain data" :
-    `${level.mode} ${source} ${level.gain_db.toFixed(1)} dB${level.peak_limited ? " · peak limited" : ""}`;
-  const transition = !crossfade() ? "Gapless mode" : `${crossfade()} s crossfade · gapless during album playback`;
-  return [gain, equalizer().on ? "EQ on" : "EQ off", bass() ? `Bass ${bass()}` : "Bass off",
-    `${audioRate()}×`, `Volume ${Math.round(volume() * 100)}%`, transition, "Output clamp on"].join(" · ");
+  const source = level?.gain_source === "original_mix"
+    ? "original mix"
+    : level?.gain_source === "r128"
+    ? "R128"
+    : level?.gain_source === "replay_gain"
+    ? "ReplayGain"
+    : "";
+  const gain = !normalize()
+    ? "Normalization off"
+    : !audio
+    ? "Normalization on"
+    : level?.gain_db == null
+    ? "No gain data"
+    : `${level.mode} ${source} ${level.gain_db.toFixed(1)} dB${
+      level.peak_limited ? " · peak limited" : ""
+    }`;
+  const transition = !crossfade()
+    ? "Gapless mode"
+    : `${crossfade()} s crossfade · gapless during album playback`;
+  return [
+    gain,
+    equalizer().on ? "EQ on" : "EQ off",
+    bass() ? `Bass ${bass()}` : "Bass off",
+    `${audioRate()}×`,
+    `Volume ${Math.round(volume() * 100)}%`,
+    transition,
+    "Output clamp on",
+  ].join(" · ");
 }
 
 /** The newest playback failure, cleared by the next track. */
@@ -202,7 +223,9 @@ export function MusicEngine() {
       native.update((n) => n && { ...n, length: duration });
       return;
     }
-    const index = queue()[queueIndex() + 1]?.id === id ? queueIndex() + 1 : queue().findIndex((q) => q.id === id);
+    const index = queue()[queueIndex() + 1]?.id === id
+      ? queueIndex() + 1
+      : queue().findIndex((q) => q.id === id);
     if (index < 0) return;
     expect = id;
     batch(() => {
@@ -218,7 +241,9 @@ export function MusicEngine() {
   const finished = () => {
     ended = true;
     const stopAfterTrack = sleep()?.kind === "track";
-    if (!stopAfterTrack && (queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1))) {
+    if (
+      !stopAfterTrack && (queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1))
+    ) {
       advance(1);
       return;
     }
@@ -232,25 +257,29 @@ export function MusicEngine() {
 
   return (
     <>
-      {started() ? (
-        <AudioEvents
-          onTime={(e) => {
-            if (e.id !== current || playing()?.id !== current || ended) return;
-            if (Date.now() < seekTarget.until && Math.abs(e.seconds - seekTarget.at) > 1.5) return;
-            position.set(e.seconds);
-          }}
-          onDuration={(e) => native.update((n) => n && { ...n, length: e.seconds })}
-          onTrack={(e) => {
-            moved(e.id, e.duration);
-            engineFormat.set(Audio.status()?.format ?? null);
-          }}
-          onEnd={(e) => {
-            if (e.id === current && !ended) finished();
-          }}
-          onState={(e) => engineState.set(e.state)}
-          onError={(e) => engineError.set(e.message)}
-        />
-      ) : null}
+      {started()
+        ? (
+          <AudioEvents
+            onTime={(e) => {
+              if (e.id !== current || playing()?.id !== current || ended) return;
+              if (Date.now() < seekTarget.until && Math.abs(e.seconds - seekTarget.at) > 1.5) {
+                return;
+              }
+              position.set(e.seconds);
+            }}
+            onDuration={(e) => native.update((n) => n && { ...n, length: e.seconds })}
+            onTrack={(e) => {
+              moved(e.id, e.duration);
+              engineFormat.set(Audio.status()?.format ?? null);
+            }}
+            onEnd={(e) => {
+              if (e.id === current && !ended) finished();
+            }}
+            onState={(e) => engineState.set(e.state)}
+            onError={(e) => engineError.set(e.message)}
+          />
+        )
+        : null}
     </>
   );
 }

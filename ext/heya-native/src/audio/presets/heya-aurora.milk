@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.380000
 fWaveScale=1.400000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -92,7 +92,11 @@ warp_7=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float glow = dot(c, float3(0.33, 0.33, 0.33));
-comp_5=`    ret = c*0.95 + float3(0.10, 0.02, 0.25)*glow*q1;
-comp_6=`    ret = pow(saturate(ret), 0.9);
-comp_7=`}
+comp_4=`    float beat = saturate((bass - 0.75) * 0.65);
+comp_5=`    float fold = sin(uv.x*9.0 + time*0.55) + 0.38*sin(uv.x*23.0 - time*0.9);
+comp_6=`    float arc = uv.y - (0.50 + (0.15 + 0.05*beat)*fold);
+comp_7=`    float rays = 0.47 + 0.32*cos(uv.x*85.0 + fold*5.0) + 0.21*cos(uv.x*139.0 - time);
+comp_8=`    float curtain = exp(-7.0*abs(arc)) * (0.36 + 0.64*rays);
+comp_9=`    float3 sky = lerp(float3(0.29, 0.08, 0.43), float3(0.01, 0.46, 0.39), saturate(0.52 + arc*2.8));
+comp_10=`    ret = c*0.74 + sky*curtain*(0.62 + 0.3*beat) + float3(0.011, 0.018, 0.037);
+comp_11=`}

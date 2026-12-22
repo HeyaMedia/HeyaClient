@@ -1,4 +1,4 @@
-import { Text, View, mount, signal } from "nsh";
+import { mount, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 import { Button } from "../components/Controls";
 import { Modal, modalScope } from "../components/Modal";
@@ -35,18 +35,29 @@ function Screen() {
       <Button
         id="notify"
         label="Remove"
-        press={() => notify("Removed from queue", { action: { label: "Undo", run: () => undone.update((n) => n + 1) } })}
+        press={() =>
+          notify("Removed from queue", {
+            action: { label: "Undo", run: () => undone.update((n) => n + 1) },
+          })}
       />
       <Button id="notify-plain" label="Save" press={() => notify("Saved")} />
       <Text testID="undone">{"Undone " + undone()}</Text>
-      {editing() ? (
-        <Modal form label="Rename" title="Rename" closeId="close-form" close={() => editing.set(false)}>
-          <View style={{ gap: 12 }}>
-            <Name />
-            <Button id="form-save" primary label="Save" press={() => editing.set(false)} />
-          </View>
-        </Modal>
-      ) : null}
+      {editing()
+        ? (
+          <Modal
+            form
+            label="Rename"
+            title="Rename"
+            closeId="close-form"
+            close={() => editing.set(false)}
+          >
+            <View style={{ gap: 12 }}>
+              <Name />
+              <Button id="form-save" primary label="Save" press={() => editing.set(false)} />
+            </View>
+          </Modal>
+        )
+        : null}
       <Toasts />
     </View>
   );

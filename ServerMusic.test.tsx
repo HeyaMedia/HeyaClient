@@ -17,7 +17,10 @@ const file = (id: string, extension: string, seconds: number, codec = "mp3"): Me
   extension,
   available: true,
   markers: [],
-  probe: { format: { duration: String(seconds) }, streams: [{ codec_type: "audio", codec_name: codec }] },
+  probe: {
+    format: { duration: String(seconds) },
+    streams: [{ codec_type: "audio", codec_name: codec }],
+  },
 });
 const item = (
   id: string,
@@ -26,7 +29,14 @@ const item = (
   title: string,
   extra: Partial<ServerItem> = {},
 ): ServerItem => ({ id, library_id, kind, title, children: 0, ...extra });
-const track = (id: string, album: string, number: number, title: string, seconds: number, creator: string) =>
+const track = (
+  id: string,
+  album: string,
+  number: number,
+  title: string,
+  seconds: number,
+  creator: string,
+) =>
   item(id, "records", "track", title, {
     parent_id: album,
     number,
@@ -40,7 +50,12 @@ const rows: ServerItem[] = [
     overview: "A Finnish symphonic metal band.",
     children: 2,
   }),
-  item("al1", "records", "album", "Once", { parent_id: "a1", year: 2004, children: 2, release_type: "Album" }),
+  item("al1", "records", "album", "Once", {
+    parent_id: "a1",
+    year: 2004,
+    children: 2,
+    release_type: "Album",
+  }),
   track("t1", "al1", 1, "Dark Chest of Wonders", 268, "Nightwish"),
   track("t2", "al1", 2, "Wish I Had an Angel", 245, "Nightwish"),
   item("al2", "records", "album", "Amaranth", {
@@ -64,15 +79,27 @@ const rows: ServerItem[] = [
     creator: "Ann Author",
     files: [file("f-ab1-1", "mp3", 600), file("f-ab1-2", "mp3", 900)],
     total_count: 2,
-    next: { id: "f-ab1-1", file_id: "f-ab1-1", kind: "chapter", title: "Opening", number: 1,
-      start_ms: 0, position: 0, duration_ms: 600_000, unit: "ms" },
+    next: {
+      id: "f-ab1-1",
+      file_id: "f-ab1-1",
+      kind: "chapter",
+      title: "Opening",
+      number: 1,
+      start_ms: 0,
+      position: 0,
+      duration_ms: 600_000,
+      unit: "ms",
+    },
   }),
 ];
 
 // Seventy songs on one more album, for the paged Songs list.
 const box = [
   item("al4", "records", "album", "Box set", { parent_id: "a2", year: 2020, children: 70 }),
-  ...Array.from({ length: 70 }, (_, n) => track("bx" + n, "al4", n + 1, "Take " + (n + 1), 60, "Unsorted")),
+  ...Array.from(
+    { length: 70 },
+    (_, n) => track("bx" + n, "al4", n + 1, "Take " + (n + 1), 60, "Unsorted"),
+  ),
 ];
 async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean } = {}) {
   const catalog: Catalog = { libraries, items: [...rows, ...(extra.songs ? box : [])], ...extra };
@@ -85,59 +112,114 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
       const { pathname } = new URL(r.url);
       if (pathname === "/v1/play/audio" || pathname === "/v1/play/audio/order") {
         const { item: id, member, intent, repeat, context } = JSON.parse(r.body!);
-        const entry = catalog.items.find((row) => row.id === (member ?? id) && row.kind === "track")
-          ?? catalog.items.find((row) => row.parent_id === id && row.kind === "track");
+        const entry = catalog.items.find((row) =>
+          row.id === (member ?? id) && row.kind === "track"
+        ) ??
+          catalog.items.find((row) => row.parent_id === id && row.kind === "track");
         const file = entry?.files?.[0];
         if (!entry || !file) return { status: 404 };
         const shared = catalog.profile?.queue?.active as { items: string[] } | undefined;
         const album = catalog.items.find((row) => row.id === id && row.kind === "album");
-        const ids = context === "queue" ? shared?.items ?? [] : album
-          ? catalog.items.filter((row) => row.parent_id === album.id && row.kind === "track").map((row) => row.id)
+        const ids = context === "queue"
+          ? shared?.items ?? []
+          : album
+          ? catalog.items.filter((row) => row.parent_id === album.id && row.kind === "track").map((
+            row,
+          ) => row.id)
           : [entry.id];
         const index = ids.indexOf(entry.id);
         if (index < 0) return { status: 404 };
-        const neighbor = (by: number) => repeat === "one" ? ids[index] : repeat === "all"
-          ? ids[(index + by + ids.length) % ids.length] : ids[index + by] ?? null;
+        const neighbor = (by: number) =>
+          repeat === "one"
+            ? ids[index]
+            : repeat === "all"
+            ? ids[(index + by + ids.length) % ids.length]
+            : ids[index + by] ?? null;
         const order = {
-          context: { kind: context ?? (album ? "album" : "track"), id: context ? null : id,
-            purpose: album ? "album_playback" : null, revision: context ? String(catalog.profileRevisions?.queue ?? 0) : null },
-          index, total: ids.length, previous_id: neighbor(-1), next_id: neighbor(1),
+          context: {
+            kind: context ?? (album ? "album" : "track"),
+            id: context ? null : id,
+            purpose: album ? "album_playback" : null,
+            revision: context ? String(catalog.profileRevisions?.queue ?? 0) : null,
+          },
+          index,
+          total: ids.length,
+          previous_id: neighbor(-1),
+          next_id: neighbor(1),
         };
         if (pathname.endsWith("/order")) return { body: { ...order, member: entry.id } };
         const position_ms = intent === "resume" ? entry.position ?? 0 : 0;
-        return { status: 201, body: {
-          item: entry, file_id: file.id, chapter: null, position_ms, file_position_ms: position_ms,
-          playback: {
-            id: "session-" + file.id, markers: [], expires_in_seconds: 14400,
-            url: "/v1/files/" + file.id + "/content?ticket=" + "a".repeat(64),
-            plan: { action: "direct", duration_ms: entry.duration_ms, reasons: [] },
+        return {
+          status: 201,
+          body: {
+            item: entry,
+            file_id: file.id,
+            chapter: null,
+            position_ms,
+            file_position_ms: position_ms,
+            playback: {
+              id: "session-" + file.id,
+              markers: [],
+              expires_in_seconds: 14400,
+              url: "/v1/files/" + file.id + "/content?ticket=" + "a".repeat(64),
+              plan: { action: "direct", duration_ms: entry.duration_ms, reasons: [] },
+            },
+            ...order,
           },
-          ...order,
-        } };
+        };
       }
       if (pathname.startsWith("/v1/playback/")) return { status: 204 };
-      if (pathname === "/v1/items/ab1/chapters") return { body: { items: [
-        { id: "f-ab1-1", file_id: "f-ab1-1", title: "Opening", number: 1,
-          start_ms: 0, duration_ms: 600_000, resume_position: 0, finished: false, progress_fraction: 0 },
-        { id: "f-ab1-2", file_id: "f-ab1-2", title: "Window", number: 2,
-          start_ms: 0, duration_ms: 900_000, resume_position: 0, finished: false, progress_fraction: 0 },
-      ], total: 2, next_offset: null } };
-      if (pathname === "/v1/items/t1/lyrics")
+      if (pathname === "/v1/items/ab1/chapters") {
+        return {
+          body: {
+            items: [
+              {
+                id: "f-ab1-1",
+                file_id: "f-ab1-1",
+                title: "Opening",
+                number: 1,
+                start_ms: 0,
+                duration_ms: 600_000,
+                resume_position: 0,
+                finished: false,
+                progress_fraction: 0,
+              },
+              {
+                id: "f-ab1-2",
+                file_id: "f-ab1-2",
+                title: "Window",
+                number: 2,
+                start_ms: 0,
+                duration_ms: 900_000,
+                resume_position: 0,
+                finished: false,
+                progress_fraction: 0,
+              },
+            ],
+            total: 2,
+            next_offset: null,
+          },
+        };
+      }
+      if (pathname === "/v1/items/t1/lyrics") {
         return {
           body: [
             { at_ms: 0, text: "First line" },
             { at_ms: 42000, text: "Later verse" },
           ],
         };
-      if (pathname === "/v1/items/t1/sonic")
+      }
+      if (pathname === "/v1/items/t1/sonic") {
         return { body: { bpm: 144, key: "D minor", waveform: [], inference: { styles: [] } } };
-      if (pathname === "/v1/items/t1/similar")
+      }
+      if (pathname === "/v1/items/t1/similar") {
         return {
           body: [
             { id: "t4", title: "Harbor", score: 0.9 },
             { id: "inaccessible", title: "Outside library", score: 0.87 },
           ],
         };
+      }
       const record = rows.find((x) => pathname === "/v1/items/" + x.id);
       return record ? { body: { item: record, sources: record.files ?? [] } } : undefined;
     }),
@@ -168,18 +250,23 @@ test("Music, an artist and an album come from the server, and a track plays", as
   expect(app.shows("id:album-al1")).toBe(true);
   expect(shown("2 artists")).toBe(true);
   // Mixes, play counts and similar artists need data the server does not send.
-  for (const id of ["my-radio", "mixes", "similar-home", "rotation"]) expect(app.shows("id:" + id)).toBe(false);
-  for (const text of ["MOST PLAYED", "MIXES", "MORE BY", "Ado", "Late drive", "Breaking Bad"])
+  for (const id of ["my-radio", "mixes", "similar-home", "rotation"]) {
+    expect(app.shows("id:" + id)).toBe(false);
+  }
+  for (const text of ["MOST PLAYED", "MIXES", "MORE BY", "Ado", "Late drive", "Breaking Bad"]) {
     expect(shown(text)).toBe(false);
+  }
 
-  await app.press("id:side-a1");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-a1");
   // A page reads its own record when it opens.
   await app.waitUntil(() => asked("view=detail&id=a1") === 1);
   expect(shown("A Finnish symphonic metal band.")).toBe(true);
   expect(app.shows("id:play-artist")).toBe(true);
   expect(shown("SINGLES AND EPS")).toBe(true);
-  for (const text of ["SIMILAR ARTISTS", "DISCOGRAPHY", "LISTEN ELSEWHERE", "DEEZER FANS"])
+  for (const text of ["SIMILAR ARTISTS", "DISCOGRAPHY", "LISTEN ELSEWHERE", "DEEZER FANS"]) {
     expect(shown(text)).toBe(false);
+  }
 
   await app.press("id:album-al1");
   await app.waitUntil(() => asked("view=detail&id=al1") === 1);
@@ -204,7 +291,7 @@ test("lyrics load only on demand and a timed line seeks within the current song"
     items: rows.map((row) => (row.id === "t1" ? { ...row, has_lyrics: true } : row)),
   });
   await app.press("id:tab-Music");
-  await app.press("id:album-al1");
+  await app.press("id:releases >> id:album-al1");
   await app.waitFor("id:album-play");
   await app.press("id:album-play");
   await app.waitFor("id:open-now-playing");
@@ -250,7 +337,9 @@ test("Books opens a server book and an audiobook on the shared pages", async () 
   expect(shown("Quiet Rooms")).toBe(true);
   expect(shown("Start listening")).toBe(true);
   await app.waitFor("id:episode-f-ab1-2");
-  for (const text of ["Read by", "PUBLISHED", "MORE AUDIOBOOKS", "Breaking Bad"]) expect(shown(text)).toBe(false);
+  for (const text of ["Read by", "PUBLISHED", "MORE AUDIOBOOKS", "Breaking Bad"]) {
+    expect(shown(text)).toBe(false);
+  }
   await app.press("id:audiobook-play");
   expect(shown("CHAPTER 1 OF 2")).toBe(true);
   expect(bounded()).toBe(true);
@@ -273,14 +362,15 @@ test("an audiobook's sidebar lists no sample podcasts on a server", async () => 
 test("Music's figures, rows and pages come from the server", async () => {
   const { app, shown, browses } = await client(1440, { songs: true });
   await app.press("id:tab-Music");
-  await app.waitFor("id:album-al4");
+  await app.waitFor("id:releases");
   // Totals from the server; no listening time it did not report.
   expect(shown("2 artists")).toBe(true);
   expect(shown("4 releases")).toBe(true);
   expect(app.texts()).toContain("74");
   expect(app.texts().some((t) => /^\d+h \d+m$/.test(t))).toBe(false);
   // Recently added in the server's order: the latest addition first.
-  expect(app.layout("id:album-al4")!.x).toBeLessThan(app.layout("id:album-al1")!.x);
+  const place = (id: string) => app.layout("id:releases >> id:album-" + id)!.x;
+  expect(place("al4")).toBeLessThan(place("al1"));
 
   await app.press("id:side-Songs");
   await app.waitFor("id:songs");
@@ -300,6 +390,53 @@ test("Music's figures, rows and pages come from the server", async () => {
   await app.press("id:side-Albums");
   await app.waitFor("id:album-al2");
   expect(browses("library").at(-1)!.get("group")).toBe("albums");
+});
+
+test("Music's rails read more as they scroll, and Library opens a page over its own pages", async () => {
+  const extra = Array.from(
+    { length: 60 },
+    (_, n) =>
+      item("more" + n, "records", "album", "Volume " + n, {
+        parent_id: "a2",
+        year: 1950 + n,
+        children: 0,
+      }),
+  );
+  const { app, browses } = await client(1440, {
+    items: [...rows, ...extra],
+    lists: { loved: ["t1", "t3"] },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("id:releases");
+  const pages = (section: string) => browses("music").filter((q) => q.get("section") === section);
+  expect(pages("releases").length).toBe(0);
+  // The second press brings the rail within a screen of its end.
+  await app.press("id:releases-next");
+  await app.press("id:releases-next");
+  await app.waitUntil(() => pages("releases").length === 1);
+  expect(pages("releases")[0].get("offset")).toBe("16");
+  expect(pages("latest_releases").length).toBe(0);
+
+  // The heading opens its page. The chevron only folds the links.
+  await app.press("id:group-Library");
+  expect(app.shows("id:side-Artists")).toBe(false);
+  await app.press("id:group-Library");
+  await app.press("id:side-Library");
+  await app.waitFor("id:library-albums");
+  expect(app.accessibility("id:side-Library")?.selected).toBe(true);
+  for (const name of ["Artists", "Albums", "Songs", "Genres"]) {
+    expect(app.shows("id:hub-" + name)).toBe(true);
+  }
+  await app.press("id:hub-Albums");
+  await app.waitFor("id:shelf");
+
+  await app.press("id:side-Your library");
+  await app.waitFor("id:your-songs");
+  for (const name of ["Playlists", "Loved songs", "Loved albums", "Loved artists"]) {
+    expect(app.shows("id:hub-" + name)).toBe(true);
+  }
+  // Nothing loved leaves no empty rail.
+  expect(app.shows("id:your-albums")).toBe(false);
 });
 
 test("the playing list follows its server cursor only as it nears the end", async () => {
@@ -328,7 +465,7 @@ test("mixes, radio and shuffles are queued by the server", async () => {
     queues: { daily: ["t3", "t1"], "radio:t2": ["t2", "t4"] },
     // A song played recently seeds My Radio.
     items: rows.map((r) =>
-      r.id === "t2" ? { ...r, position: 30000, unit: "ms", progress_at: "2026-12-19T21:00:00Z" } : r,
+      r.id === "t2" ? { ...r, position: 30000, unit: "ms", progress_at: "2026-12-19T21:00:00Z" } : r
     ),
   });
   await app.press("id:tab-Music");
@@ -349,16 +486,25 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   await app.press("id:shuffle-library");
   await app.waitUntil(() => browses("shuffle").length === 1);
   const library = browses("shuffle")[0];
-  expect([library.get("group"), library.get("limit"), library.get("id")]).toEqual(["songs", "100", null]);
+  expect([library.get("group"), library.get("limit"), library.get("id")]).toEqual([
+    "songs",
+    "100",
+    null,
+  ]);
 
-  await app.press("id:side-a1");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-a1");
   await app.waitFor("id:play-artist");
   // Counts come from the server's track counts, not the preview songs.
   expect(shown("3 TRACKS")).toBe(true);
   await app.press("id:play-artist");
   await app.waitUntil(() => browses("library").some((q) => q.get("sort") === "sequence"));
   const artist = browses("library").find((q) => q.get("sort") === "sequence")!;
-  expect([artist.get("group"), artist.get("id"), artist.get("limit")]).toEqual(["songs", "a1", "100"]);
+  expect([artist.get("group"), artist.get("id"), artist.get("limit")]).toEqual([
+    "songs",
+    "a1",
+    "100",
+  ]);
   await app.press("id:shuffle-artist");
   await app.waitUntil(() => browses("shuffle").length === 2);
   expect(browses("shuffle")[1].get("id")).toBe("a1");
@@ -367,11 +513,13 @@ test("mixes, radio and shuffles are queued by the server", async () => {
 test("card menus ask the server for an album's or artist's songs", async () => {
   const { app, browses } = await client();
   await app.press("id:tab-Music");
-  await app.waitFor("id:album-al1");
+  await app.waitFor("id:releases >> id:album-al1");
   // A server card holds a preview, so Play reads the album's songs.
-  await app.rightClick("id:album-al1");
+  await app.rightClick("id:releases >> id:album-al1");
   await app.press("id:action-Play");
-  await app.waitUntil(() => browses("library").some((q) => q.get("sort") === "sequence" && q.get("id") === "al1"));
+  await app.waitUntil(() =>
+    browses("library").some((q) => q.get("sort") === "sequence" && q.get("id") === "al1")
+  );
   await app.waitFor("id:play-pause");
   await app.rightClick("id:artist-a1");
   await app.press("id:action-Shuffle");
@@ -379,8 +527,14 @@ test("card menus ask the server for an album's or artist's songs", async () => {
 });
 
 test("an artist with more than a hundred releases loads the rest as its page nears the end", async () => {
-  const releases = Array.from({ length: 105 }, (_, n) =>
-    item("r" + n, "records", "album", "Release " + n, { parent_id: "a9", year: 1900 + n, release_type: "Album" }),
+  const releases = Array.from(
+    { length: 105 },
+    (_, n) =>
+      item("r" + n, "records", "album", "Release " + n, {
+        parent_id: "a9",
+        year: 1900 + n,
+        release_type: "Album",
+      }),
   );
   const prolific = item("a9", "records", "artist", "Prolific", { children: 105 });
   const { app, browses } = await client(1440, { items: [...rows, prolific, ...releases] });
@@ -398,4 +552,69 @@ test("an artist with more than a hundred releases loads the rest as its page nea
   expect(app.shows("id:next-page")).toBe(false);
   await app.scroll("id:page", 400);
   expect(browses("detail").length).toBe(2);
+});
+
+test("a server playlist shows its length, searches its songs, and a guest DJ joins its queue", async () => {
+  const { app, browses } = await client(1440, {
+    lists: { p1: ["t1", "t2", "t3"] },
+    profile: { playlists: { p1: { name: "Drive", tracks: ["t1", "t2", "t3"] } } },
+    queues: { "dj:echo": ["t4"] },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Drive");
+  await app.press("Drive >> nth=0");
+  await app.waitFor("id:playlist-search");
+  await app.waitUntil(() => app.shows("RUNTIME"));
+  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
+
+  // The server searches the playlist; the facts stay those of the whole list.
+  await app.type("id:playlist-search", "zzz");
+  await app.waitUntil(() => browses("playlist").some((q) => q.get("q") === "zzz"));
+  await app.waitFor("No songs match this search.");
+  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
+  await app.press("id:playlist-search-clear");
+  await app.waitUntil(() => !app.shows("No songs match this search."));
+
+  await app.press("Play");
+  await app.press("id:open-queue");
+  await app.waitFor("id:guest-dj");
+  await app.press("id:guest-dj");
+  await app.press("id:dj-echo");
+  await app.waitFor("DJ Echo");
+  await app.waitUntil(() => app.shows("DJ"));
+  expect(app.shows("UP NEXT · 3")).toBe(true);
+
+  await app.press("id:guest-dj");
+  await app.press("id:dj-off");
+  await app.waitFor("Guest DJ");
+  expect(app.shows("UP NEXT · 2")).toBe(true);
+});
+
+test("automatic lists fill themselves, and rules pick songs that save as a playlist", async () => {
+  const { app, browses, shown } = await client(1440, {
+    lists: { "smart:fresh": ["t2", "t1"], "smart:rules": ["t3", "t1"] },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Fresh Music");
+  // The built-in playlists stay, also without songs, and count as playlists.
+  expect(shown("Recently Added")).toBe(true);
+  expect(shown("Loved songs")).toBe(true);
+  await app.press("Fresh Music >> nth=0");
+  await app.waitFor("id:playlist-facts");
+  await app.waitUntil(() => app.texts()[app.texts().indexOf("SONGS") + 1] === "2");
+  expect(shown("Wish I Had an Angel")).toBe(true);
+
+  await app.press("id:side-Playlists");
+  await app.press("id:new-smart-playlist");
+  expect(app.shows("Add a rule, or start from one of the examples.")).toBe(true);
+  await app.press("id:smart-start-calm");
+  await app.waitFor("id:smart-save");
+  const rules = JSON.parse(browses("smart").map((q) => q.get("rules")).filter(Boolean).at(-1)!);
+  expect(rules).toEqual({
+    match: "all",
+    rules: [{ field: "describe", text: "calm acoustic" }, { field: "length", to: 8 }],
+    sort: "closest",
+    limit: 100,
+  });
+  expect(shown("2 songs  ·  8 min")).toBe(true);
 });

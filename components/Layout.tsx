@@ -1,16 +1,18 @@
 import {
-  Scroll,
-  Text,
-  View,
+  type AnimatedValue,
   cleanup,
   computed,
-  signal,
-  untracked,
-  type AnimatedValue,
+  effect,
   type JSX,
+  Scroll,
   type ScrollRef,
+  signal,
+  Storage,
+  Text,
+  untracked,
+  View,
 } from "nsh";
-import { current, horizontal, type Entry } from "../store";
+import { current, type Entry, horizontal } from "../store";
 import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
@@ -29,17 +31,56 @@ export function Page(p: {
   flush?: boolean;
   scrollValue?: AnimatedValue;
   onOffset?: (y: number) => void;
+  restoreAfterLayout?: boolean;
 }) {
   const page = untracked(current);
   const id = p.id ?? "page";
+  const offset = page.offsets[id] ?? 0;
+  const padTop = p.flush ? 0 : 30;
+  const padBottom = 46;
+  const waitForContent = !!p.restoreAfterLayout && offset > 0;
+  let restoring = waitForContent;
+  let viewport = 0;
+  let content = 0;
+  let scroll: ScrollRef | undefined;
+  function restore() {
+    if (!restoring || !scroll || !viewport || content + padTop + padBottom < viewport + offset) {
+      return;
+    }
+    restoring = false;
+    scroll.scrollTo({ y: offset, animated: false });
+  }
   return (
     <Scroll
       testID={id}
       style={{ flex: 1, minWidth: 0 }}
       scrollValue={p.scrollValue}
-      contentOffset={{ y: page.offsets[id] ?? 0 }}
+      contentOffset={{ y: offset }}
+      ref={waitForContent
+        ? (node) => {
+          scroll = node;
+          restore();
+        }
+        : undefined}
+      onLayout={waitForContent
+        ? (e) => {
+          viewport = e.bounds.size.height;
+          restore();
+        }
+        : undefined}
+      onWheel={waitForContent
+        ? () => {
+          restoring = false;
+        }
+        : undefined}
+      onScrollDragStart={waitForContent
+        ? () => {
+          restoring = false;
+        }
+        : undefined}
       onScroll={(e) => {
-        page.offsets[id] = e.offset.y;
+        if (restoring && Math.abs(e.offset.y - offset) < 1) restoring = false;
+        if (!restoring) page.offsets[id] = e.offset.y;
         p.onOffset?.(e.offset.y);
         if (e.offset.y + e.size.height * 2 >= e.contentSize.height) ends.get(page)?.();
       }}
@@ -47,11 +88,22 @@ export function Page(p: {
       keyboardShouldPersistTaps="handled"
       contentStyle={{
         paddingHorizontal: p.flush ? 0 : inset(),
-        paddingTop: p.flush ? 0 : 30,
-        paddingBottom: 46,
+        paddingTop: padTop,
+        paddingBottom: padBottom,
       }}
     >
-      {p.children}
+      {waitForContent
+        ? (
+          <View
+            onLayout={(e) => {
+              content = e.bounds.size.height;
+              restore();
+            }}
+          >
+            {p.children}
+          </View>
+        )
+        : p.children}
     </Scroll>
   );
 }
@@ -60,12 +112,28 @@ export function scrollGuard() {
   cleanup(() => horizontal.delete(key));
   return { onMouseEnter: () => horizontal.add(key), onMouseLeave: () => horizontal.delete(key) };
 }
+// Rails the listener folded away, by ID.
+const foldedKey = "heya.rails.folded";
+const folded = signal<readonly string[]>([]);
+void Storage.getItem(foldedKey).catch(() => null).then((saved) => {
+  try {
+    const ids: unknown = JSON.parse(saved ?? "[]");
+    if (Array.isArray(ids)) folded.set(ids.filter((id) => typeof id === "string"));
+  } catch { /* A damaged value leaves every rail open. */ }
+});
+function fold(id: string) {
+  folded.update((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
+  void Storage.setItem(foldedKey, JSON.stringify(untracked(folded))).catch(() => {});
+}
+
+// A rail longer than this draws only the cells near the view.
+const drawnAll = 48;
 export function Rail<T>(p: {
   title: string;
   id: string;
   items: readonly T[];
   itemWidth: number;
-  cell: (t: T, index: number) => JSX.Element;
+  cell: (t: T) => JSX.Element;
   keyOf: (t: T) => string;
   more?: () => void;
   /** Sit inside a padded column instead of spanning the page. */
@@ -75,7 +143,14 @@ export function Rail<T>(p: {
   /** The old client's heading: mono uppercase with an accent note and a rule. Default on. */
   mono?: boolean;
   note?: string;
+  /** The scroll came within a viewport of the end, or the items fit: read more. */
+  onEnd?: () => void;
+  /** A cell after the items, such as a tile for those on their way. */
+  end?: JSX.Element;
+  /** Offer a button that folds the rail down to its heading. */
+  foldable?: boolean;
 }) {
+  const closed = computed(() => !!p.foldable && folded().includes(p.id));
   const mono = p.mono ?? true;
   const page = untracked(current);
   const guard = scrollGuard();
@@ -84,7 +159,20 @@ export function Rail<T>(p: {
   const viewport = signal(width());
   const step = () => p.itemWidth + gap();
   const pad = () => (p.flush ? 0 : inset());
-  const max = computed(() => Math.max(0, p.items.length * step() - gap() + pad() * 2 - viewport()));
+  const count = () => p.items.length + (p.end ? 1 : 0);
+  const max = computed(() => Math.max(0, count() * step() - gap() + pad() * 2 - viewport()));
+  // A long rail draws the cells from a viewport before the view to two past
+  // it, moving a viewport at a time; padding stands in for the others.
+  const per = computed(() => Math.max(1, Math.ceil(viewport() / step())));
+  const at = computed(() => Math.max(0, Math.floor((x() - pad()) / step() / per()) - 1) * per());
+  const long = computed(() => p.items.length > drawnAll);
+  const from = computed(() => (long() ? Math.min(at(), p.items.length) : 0));
+  const to = computed(() => (long() ? Math.min(p.items.length, at() + 4 * per()) : p.items.length));
+  const drawn = computed(() => (long() ? p.items.slice(from(), to()) : p.items));
+  const last = computed(() => !!p.end && to() === p.items.length);
+  effect(() => {
+    if (p.onEnd && !closed() && (x() > 0 || !max()) && max() - x() < viewport()) untracked(p.onEnd);
+  });
   function move(direction: number) {
     const n = Math.max(1, Math.floor((viewport() - pad() * 2 + gap()) / step()));
     const next = Math.max(0, Math.min(max(), (Math.round(x() / step()) + direction * n) * step()));
@@ -93,107 +181,170 @@ export function Rail<T>(p: {
   return (
     <View style={{ marginTop: p.flush ? 0 : compact() ? 14 : 20, gap: 7 }}>
       <View
-        style={[row, { paddingLeft: pad(), paddingRight: p.flush ? 0 : Math.max(8, inset() - 10), minHeight: 45, gap: 4 }]}
+        style={[row, {
+          paddingLeft: pad(),
+          paddingRight: p.flush ? 0 : Math.max(8, inset() - 10),
+          minHeight: 45,
+          gap: 4,
+        }]}
       >
-        {p.more ? (
-          <Tap
-            id={p.id + "-heading"}
-            label={p.title}
-            press={() => p.more?.()}
-            style={[row, { gap: 5, flexShrink: 1, borderRadius: 5, minHeight: 42 }]}
-            hover={{ opacity: 0.8 }}
-          >
-            <Heading title={p.title} mono={mono} note={p.note} />
-            <Icon name="right" color={ink.muted} size={16} />
-          </Tap>
-        ) : (
-          <View testID={p.id + "-heading"} style={{ flexShrink: 1 }}>
-            <Heading title={p.title} mono={mono} note={p.note} />
-          </View>
-        )}
+        {p.more
+          ? (
+            <Tap
+              id={p.id + "-heading"}
+              label={p.title}
+              press={() => p.more?.()}
+              style={[row, { gap: 5, flexShrink: 1, borderRadius: 5, minHeight: 42 }]}
+              hover={{ opacity: 0.8 }}
+            >
+              <Heading title={p.title} mono={mono} note={p.note} />
+              <Icon name="right" color={ink.muted} size={16} />
+            </Tap>
+          )
+          : (
+            <View testID={p.id + "-heading"} style={{ flexShrink: 1 }}>
+              <Heading title={p.title} mono={mono} note={p.note} />
+            </View>
+          )}
         <View style={{ flex: 1 }} />
         {p.extra ?? null}
-        {max() > 1 ? (
-          <View style={row}>
-            <Circle
-              id={p.id + "-prev"}
-              label={"Previous " + p.title}
-              icon="left"
-              disabled={x() < 2}
-              press={() => move(-1)}
-              size={18}
-            />
-            <Circle
-              id={p.id + "-next"}
-              label={"More " + p.title}
-              icon="right"
-              disabled={x() >= max() - 2}
-              press={() => move(1)}
-              size={18}
-            />
-          </View>
-        ) : null}
+        {max() > 1 && !closed()
+          ? (
+            <View style={row}>
+              <Circle
+                id={p.id + "-prev"}
+                label={"Previous " + p.title}
+                icon="left"
+                disabled={x() < 2}
+                press={() => move(-1)}
+                size={18}
+              />
+              <Circle
+                id={p.id + "-next"}
+                label={"More " + p.title}
+                icon="right"
+                disabled={x() >= max() - 2}
+                press={() => move(1)}
+                size={18}
+              />
+            </View>
+          )
+          : null}
+        {p.foldable
+          ? (
+            <View style={{ transform: [{ rotate: closed() ? "0deg" : "90deg" }] }}>
+              <Circle
+                id={p.id + "-fold"}
+                label={(closed() ? "Show " : "Hide ") + p.title}
+                icon="right"
+                press={() => fold(p.id)}
+                size={18}
+              />
+            </View>
+          )
+          : null}
       </View>
-      {mono ? <View style={{ height: 1, backgroundColor: ink.rule, marginHorizontal: pad(), marginBottom: 8 }} /> : null}
-      <Scroll
-        {...guard}
-        testID={p.id}
-        ref={(v) => {
-          scroll = v;
-        }}
-        horizontal
-        scrollbar={false}
-        snapToInterval={step()}
-        contentOffset={{ x: page.offsets[p.id] ?? 0 }}
-        onLayout={(e) => viewport.set(e.bounds.size.width)}
-        onScroll={(e) => {
-          x.set(e.offset.x);
-          page.offsets[p.id] = e.offset.x;
-        }}
-        scrollEventThrottle={48}
-        contentStyle={{
-          flexDirection: "row",
-          gap: gap(),
-          paddingHorizontal: pad(),
-          paddingVertical: 6,
-          alignItems: "flex-start",
-        }}
-      >
-        <Each of={p.items} key={p.keyOf}>
-          {(t, i) => <View style={{ width: p.itemWidth }}>{p.cell(t(), i())}</View>}
-        </Each>
-      </Scroll>
+      {mono
+        ? (
+          <View
+            style={{
+              height: 1,
+              backgroundColor: ink.rule,
+              marginHorizontal: pad(),
+              marginBottom: 8,
+            }}
+          />
+        )
+        : null}
+      {closed() ? null : (
+        <Scroll
+          {...guard}
+          testID={p.id}
+          ref={(v) => {
+            scroll = v;
+          }}
+          horizontal
+          scrollbar={false}
+          snapToInterval={step()}
+          contentOffset={{ x: page.offsets[p.id] ?? 0 }}
+          onLayout={(e) => viewport.set(e.bounds.size.width)}
+          onScroll={(e) => {
+            x.set(e.offset.x);
+            page.offsets[p.id] = e.offset.x;
+          }}
+          scrollEventThrottle={48}
+          contentStyle={{
+            flexDirection: "row",
+            gap: gap(),
+            paddingLeft: pad() + from() * step(),
+            paddingRight: pad() + (count() - to() - (last() ? 1 : 0)) * step(),
+            paddingVertical: 6,
+            alignItems: "flex-start",
+          }}
+        >
+          <Each of={drawn()} key={p.keyOf}>
+            {(t) => <View style={{ width: p.itemWidth }}>{p.cell(t())}</View>}
+          </Each>
+          {last() ? <View style={{ width: p.itemWidth }}>{p.end}</View> : null}
+        </Scroll>
+      )}
     </View>
   );
 }
 export function Heading(p: { title: string; mono?: boolean; note?: string; count?: number }) {
   // In a narrow row the note moves below the title, and a long title wraps,
   // so neither runs under the controls beside the heading.
-  return p.mono ? (
-    <View style={[row, { flexWrap: "wrap", columnGap: 12, rowGap: 3, flexShrink: 1, paddingVertical: compact() ? 4 : 0 }]}>
-      <Text
-        role="header"
-        style={[
-          type.mono,
-          { flexShrink: 1, fontSize: 12.5, letterSpacing: compact() ? 2 : 2.8, fontWeight: 650, color: ink.text },
-        ]}
+  return p.mono
+    ? (
+      <View
+        style={[row, {
+          flexWrap: "wrap",
+          columnGap: 12,
+          rowGap: 3,
+          flexShrink: 1,
+          paddingVertical: compact() ? 4 : 0,
+        }]}
       >
-        {p.title.toUpperCase()}
+        <Text
+          role="header"
+          style={[
+            type.mono,
+            {
+              flexShrink: 1,
+              fontSize: 12.5,
+              letterSpacing: compact() ? 2 : 2.8,
+              fontWeight: 650,
+              color: ink.text,
+            },
+          ]}
+        >
+          {p.title.toUpperCase()}
+        </Text>
+        {p.count != null
+          ? <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{p.count}</Text>
+          : null}
+        {p.note
+          ? (
+            <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4, fontSize: 12 }]}>
+              {p.note}
+            </Text>
+          )
+          : null}
+      </View>
+    )
+    : (
+      <Text role="header" style={[type.section, { flexShrink: 1, fontSize: compact() ? 19 : 22 }]}>
+        {p.title}
       </Text>
-      {p.count != null ? <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{p.count}</Text> : null}
-      {p.note ? <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4, fontSize: 12 }]}>{p.note}</Text> : null}
-    </View>
-  ) : (
-    <Text role="header" style={[type.section, { flexShrink: 1, fontSize: compact() ? 19 : 22 }]}>
-      {p.title}
-    </Text>
-  );
+    );
 }
 /**
  * A row of chips. `keys`, parallel to `items`, tells chips with the same label
  * apart: `active`, the chip's ID and `choose` then use the key, not the label.
  */
-export function FilterBar(p: { items: string[]; keys?: string[]; active: string; choose: (s: string) => void }) {
+export function FilterBar(
+  p: { items: string[]; keys?: string[]; active: string; choose: (s: string) => void },
+) {
   // Scroll only this row to the active chip. `reveal` would also move the
   // page, which jumps a detail page down to its season picker.
   let scroll: ScrollRef | undefined;
@@ -242,7 +393,9 @@ export function FilterBar(p: { items: string[]; keys?: string[]; active: string;
                 },
               ]}
             >
-              <Text style={[type.label, { color: opt().key === p.active ? ink.accent : ink.secondary }]}>
+              <Text
+                style={[type.label, { color: opt().key === p.active ? ink.accent : ink.secondary }]}
+              >
                 {opt().label}
               </Text>
             </Tap>

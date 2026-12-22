@@ -1,7 +1,24 @@
-import { Scroll, Text, View, computed, openUrl, signal, untracked, type JSX } from "nsh";
+import { computed, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
-import { count, languageName, longDate, minutes, movieItem, money, score, seriesEpisodes } from "../library";
-import { detailOf, latest, libraries, videos, type DetailSection, type PageModel, type TitleDetail } from "../api/catalog";
+import {
+  count,
+  languageName,
+  longDate,
+  minutes,
+  money,
+  movieItem,
+  score,
+  seriesEpisodes,
+} from "../library";
+import {
+  detailOf,
+  type DetailSection,
+  latest,
+  libraries,
+  type PageModel,
+  type TitleDetail,
+  videos,
+} from "../api/catalog";
 import {
   canPlay,
   current,
@@ -18,28 +35,28 @@ import {
 import { center, compact, fill, ink, inset, radius, row, tileWidth, type, width } from "../theme";
 import { ArtView, Button, Empty, Tap } from "../components/Controls";
 import { TitleCard } from "../components/Cards";
-import { Hero, Cinema, CompactTitle } from "../components/Hero";
+import { Cinema, CompactTitle, Hero } from "../components/Hero";
 import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
-import { SeeAll } from "./Library";
+import { SeeAll } from "../components/BrowseControls";
 import { AddToListButton } from "./Lists";
 import { listsContaining } from "../api/lists";
 import { EpisodeRows, SeasonGrid, titleTone, toneOf } from "./Season";
 import { detailPlayback } from "./videoDetailPlayback";
 import {
+  type Cell,
   Chips,
   ClipCard,
   Elsewhere,
   FaceTile,
   Facts,
   Fold,
+  initials,
   Ledger,
   LinkChip,
   Section,
   SlimItem,
-  initials,
   watchUrl,
-  type Cell,
 } from "../components/Details";
 
 const slug = (s: string) =>
@@ -63,7 +80,9 @@ function ratingMeta(r: Rating, accent: string): RatingStyle {
       : { text: ink.poor, meter: ink.poor, word: "Rotten", wash: ink.poorWash };
   }
   if (r.source === "Metacritic") {
-    if (pct >= 61) return { text: ink.good, meter: ink.good, word: "Favorable", wash: ink.goodWash };
+    if (pct >= 61) {
+      return { text: ink.good, meter: ink.good, word: "Favorable", wash: ink.goodWash };
+    }
     if (pct >= 40) return { text: ink.fair, meter: ink.fair, word: "Mixed", wash: ink.fairWash };
     return { text: ink.poor, meter: ink.poor, word: "Unfavorable", wash: ink.poorWash };
   }
@@ -114,38 +133,78 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
                   gap: 8,
                 }}
               >
-                <Text style={[type.mono, { fontSize: 10.5, letterSpacing: 1.1, color: ink.muted, numberOfLines: 1 }]}>
+                <Text
+                  style={[type.mono, {
+                    fontSize: 10.5,
+                    letterSpacing: 1.1,
+                    color: ink.muted,
+                    numberOfLines: 1,
+                  }]}
+                >
                   {r.source.toUpperCase()}
                 </Text>
-                <View style={[row, { gap: 6, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }]}>
+                <View
+                  style={[row, {
+                    gap: 6,
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                  }]}
+                >
                   <View style={[row, { gap: 5, alignItems: "baseline" }]}>
                     <Text style={[type.figure, { fontSize: 22, color: meta.text }]}>{value}</Text>
-                    {r.scale !== 100 ? (
-                      <Text style={[type.meta, { fontSize: 12, color: ink.muted }]}>{"/ " + r.scale}</Text>
-                    ) : null}
+                    {r.scale !== 100
+                      ? (
+                        <Text style={[type.meta, { fontSize: 12, color: ink.muted }]}>
+                          {"/ " + r.scale}
+                        </Text>
+                      )
+                      : null}
                   </View>
-                  {meta.word && meta.wash ? (
-                    <View
-                      style={{
-                        paddingHorizontal: 6,
-                        paddingVertical: 2,
-                        borderRadius: 4,
-                        backgroundColor: meta.wash,
-                      }}
-                    >
-                      <Text style={[type.mono, { fontSize: 9.5, letterSpacing: 0.8, color: meta.text }]}>
-                        {meta.word}
-                      </Text>
-                    </View>
-                  ) : null}
+                  {meta.word && meta.wash
+                    ? (
+                      <View
+                        style={{
+                          paddingHorizontal: 6,
+                          paddingVertical: 2,
+                          borderRadius: 4,
+                          backgroundColor: meta.wash,
+                        }}
+                      >
+                        <Text
+                          style={[type.mono, {
+                            fontSize: 9.5,
+                            letterSpacing: 0.8,
+                            color: meta.text,
+                          }]}
+                        >
+                          {meta.word}
+                        </Text>
+                      </View>
+                    )
+                    : null}
                 </View>
                 <View
                   testID={"rating-meter-" + key}
-                  style={{ height: 4, borderRadius: 2, backgroundColor: ink.track, overflow: "hidden" }}
+                  style={{
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: ink.track,
+                    overflow: "hidden",
+                  }}
                 >
-                  <View style={{ height: 4, borderRadius: 2, width: `${pct}%` as const, backgroundColor: meta.meter }} />
+                  <View
+                    style={{
+                      height: 4,
+                      borderRadius: 2,
+                      width: `${pct}%` as const,
+                      backgroundColor: meta.meter,
+                    }}
+                  />
                 </View>
-                {votes ? <Text style={[type.meta, { fontSize: 11.5, color: ink.muted }]}>{votes}</Text> : null}
+                {votes
+                  ? <Text style={[type.meta, { fontSize: 11.5, color: ink.muted }]}>{votes}</Text>
+                  : null}
               </View>
             );
           }}
@@ -156,18 +215,26 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
 }
 
 const streams = (list: Stream[]) =>
-  list.map((s) => [s.language, s.title, s.codec, s.channels].filter(Boolean).join(" ")).join("  ·  ");
+  list.map((s) => [s.language, s.title, s.codec, s.channels].filter(Boolean).join(" ")).join(
+    "  ·  ",
+  );
 
 function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): Cell[] {
   const cells: Cell[] = [];
   if (t.kind === "movie") {
     const runtime = t.server?.runtime_minutes ?? file?.minutes ?? t.minutes;
     if (runtime) cells.push({ label: "Runtime", value: minutes(runtime), note: file?.edition });
-    if (t.rating)
-      cells.push({ label: "Rated", value: t.rating, note: t.countries?.includes("US") ? "US" : undefined });
+    if (t.rating) {
+      cells.push({
+        label: "Rated",
+        value: t.rating,
+        note: t.countries?.includes("US") ? "US" : undefined,
+      });
+    }
   } else {
     const record = latest(t.server);
-    const held = record?.total_count ?? t.seasons.reduce((total, s) => total + (s.count ?? s.episodes.length), 0);
+    const held = record?.total_count ??
+      t.seasons.reduce((total, s) => total + (s.count ?? s.episodes.length), 0);
     cells.push({
       label: "In library",
       value: held + " of " + (t.total?.episodes ?? held),
@@ -175,36 +242,40 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): Cell[] {
     });
     // Once a series is under way, the episode the server picked; a sample's in progress.
     const next = held ? nextItem(t) : undefined;
-    if (next?.episode && (record ? record.watch_state === "in_progress" : resumeAt(next) > 0))
+    if (next?.episode && (record ? record.watch_state === "in_progress" : resumeAt(next) > 0)) {
       cells.push({
         label: "Up next",
         value: episodeLabel(next),
         note: next.episode.title,
         color: accent,
       });
+    }
     if (t.network) cells.push({ label: "Network", value: t.network, note: t.status });
     const air = t.airing?.next ?? t.airing?.last;
-    if (air)
+    if (air) {
       cells.push({
         label: t.airing?.next ? "Next airing" : "Last aired",
         value: longDate(air.date),
         note: "S" + air.season + (air.episode ? " E" + air.episode : "") + "  ·  " + air.title,
       });
+    }
   }
   if (file) {
-    if (file.resolution)
+    if (file.resolution) {
       cells.push({
         label: "Video",
         value: file.resolution,
         note: [file.video.split(" ")[0], file.hdr].filter(Boolean).join(" · "),
       });
+    }
     const audio = file.audio.find((a) => a.default) ?? file.audio[0];
-    if (audio?.codec)
+    if (audio?.codec) {
       cells.push({
         label: "Audio",
         value: audio.codec,
         note: [audio.channels, audio.language].filter(Boolean).join(" · "),
       });
+    }
   }
   return cells;
 }
@@ -227,7 +298,10 @@ function Label(p: { text: string; accent?: string }) {
 function creditRows(t: ScreenTitle) {
   const crew = t.crew ?? [];
   const credits: [string, string][] = [
-    [t.kind === "movie" ? "Directed by" : "Created by", names(crew, t.kind === "movie" ? "Director" : "Creator")],
+    [
+      t.kind === "movie" ? "Directed by" : "Created by",
+      names(crew, t.kind === "movie" ? "Director" : "Creator"),
+    ],
     ["Written by", names(crew, "Screenplay") || names(crew, "Writer")],
     ["Based on", names(crew, "Novel") && "Novel by " + names(crew, "Novel")],
     ["Music", names(crew, "Original Music Composer")],
@@ -236,8 +310,12 @@ function creditRows(t: ScreenTitle) {
     ["Language", t.language ? languageName(t.language) : ""],
     ["Released", t.released ? longDate(t.released) : ""],
   ];
-  if (t.kind === "movie")
-    credits.push(["Budget", t.budget ? money(t.budget) : ""], ["Box office", t.revenue ? money(t.revenue) : ""]);
+  if (t.kind === "movie") {
+    credits.push(["Budget", t.budget ? money(t.budget) : ""], [
+      "Box office",
+      t.revenue ? money(t.revenue) : "",
+    ]);
+  }
   return credits.filter((r) => r[1]);
 }
 const hasFacets = (t: ScreenTitle, f?: MediaFile) =>
@@ -260,86 +338,96 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
   return (
     <View style={{ gap: 26 }}>
       {t.ratings?.length ? <RatingCards ratings={t.ratings} accent={p.accent} /> : null}
-      {credits.length ? (
-        <View style={{ gap: 14 }}>
-          <Label text="Credits" accent={p.accent} />
-          <Facts rows={credits} />
-        </View>
-      ) : null}
-      {f ? (
-        <View style={{ gap: 14 }}>
-          <Label text="File" accent={p.accent} />
-          <Facts
-            rows={[
-              ["Edition", f.edition ?? ""],
-              ["File length", t.server && f.minutes ? minutes(f.minutes) : ""],
-              [
-                "Format",
+      {credits.length
+        ? (
+          <View style={{ gap: 14 }}>
+            <Label text="Credits" accent={p.accent} />
+            <Facts rows={credits} />
+          </View>
+        )
+        : null}
+      {f
+        ? (
+          <View style={{ gap: 14 }}>
+            <Label text="File" accent={p.accent} />
+            <Facts
+              rows={[
+                ["Edition", f.edition ?? ""],
+                ["File length", t.server && f.minutes ? minutes(f.minutes) : ""],
                 [
-                  f.container,
-                  f.gigabytes
-                    ? f.gigabytes < 0.1
-                      ? Math.max(1, Math.round(f.gigabytes * 1024)) + " MB"
-                      : f.gigabytes.toFixed(1) + " GB"
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("  ·  "),
-              ],
-              ["Video", [f.resolution, f.video, f.hdr].filter(Boolean).join("  ·  ")],
-              ["Audio", streams(f.audio)],
-              ["Subtitles", streams(f.subtitles)],
-            ]}
-          />
-        </View>
-      ) : null}
-      {t.keywords?.length ? (
-        <View style={{ gap: 12 }}>
-          <Label text="Keywords" accent={p.accent} />
-          {p.customTone ? (
-            <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-              <Each of={t.keywords.slice(0, 8)}>
-                {(item) => (
-                  <View
-                    style={{
-                      paddingHorizontal: 11,
-                      paddingVertical: 6,
-                      borderRadius: radius.round,
-                      backgroundColor: ink.surface,
-                      borderWidth: 1,
-                      borderColor: p.customTone,
-                    }}
-                  >
-                    <Text style={[type.meta, { color: p.customTone }]}>{item()}</Text>
-                  </View>
-                )}
+                  "Format",
+                  [
+                    f.container,
+                    f.gigabytes
+                      ? f.gigabytes < 0.1
+                        ? Math.max(1, Math.round(f.gigabytes * 1024)) + " MB"
+                        : f.gigabytes.toFixed(1) + " GB"
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join("  ·  "),
+                ],
+                ["Video", [f.resolution, f.video, f.hdr].filter(Boolean).join("  ·  ")],
+                ["Audio", streams(f.audio)],
+                ["Subtitles", streams(f.subtitles)],
+              ]}
+            />
+          </View>
+        )
+        : null}
+      {t.keywords?.length
+        ? (
+          <View style={{ gap: 12 }}>
+            <Label text="Keywords" accent={p.accent} />
+            {p.customTone
+              ? (
+                <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+                  <Each of={t.keywords.slice(0, 8)}>
+                    {(item) => (
+                      <View
+                        style={{
+                          paddingHorizontal: 11,
+                          paddingVertical: 6,
+                          borderRadius: radius.round,
+                          backgroundColor: ink.surface,
+                          borderWidth: 1,
+                          borderColor: p.customTone,
+                        }}
+                      >
+                        <Text style={[type.meta, { color: p.customTone }]}>{item()}</Text>
+                      </View>
+                    )}
+                  </Each>
+                </View>
+              )
+              : <Chips items={t.keywords.slice(0, 8)} />}
+          </View>
+        )
+        : null}
+      {t.sites?.length
+        ? (
+          <View style={{ gap: 12 }}>
+            <Label text="Links" accent={p.accent} />
+            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+              <Each of={t.sites} key={(s) => s.name}>
+                {(s) => <LinkChip name={s().name} url={s().url} />}
               </Each>
             </View>
-          ) : (
-            <Chips items={t.keywords.slice(0, 8)} />
-          )}
-        </View>
-      ) : null}
-      {t.sites?.length ? (
-        <View style={{ gap: 12 }}>
-          <Label text="Links" accent={p.accent} />
-          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-            <Each of={t.sites} key={(s) => s.name}>
-              {(s) => <LinkChip name={s().name} url={s().url} />}
-            </Each>
           </View>
-        </View>
-      ) : null}
-      {sources.length || airing ? (
-        <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-          {[
-            sources.length ? "Ratings from " + sources.join(", ") + "." : "",
-            airing ? "Broadcast schedule from TVmaze (CC BY-SA)." : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        </Text>
-      ) : null}
+        )
+        : null}
+      {sources.length || airing
+        ? (
+          <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
+            {[
+              sources.length ? "Ratings from " + sources.join(", ") + "." : "",
+              airing ? "Broadcast schedule from TVmaze (CC BY-SA)." : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </Text>
+        )
+        : null}
     </View>
   );
 }
@@ -391,9 +479,17 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
       label={(open() ? "Show less of " : "Show all of ") + title}
       selected={open()}
       press={() => unfolded.update((all) => ({ ...all, clips: !open() }))}
-      style={[row, { gap: 6, height: 34, paddingHorizontal: 12, borderRadius: radius.round, backgroundColor: ink.surface }]}
+      style={[row, {
+        gap: 6,
+        height: 34,
+        paddingHorizontal: 12,
+        borderRadius: radius.round,
+        backgroundColor: ink.surface,
+      }]}
     >
-      <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>{open() ? "Show less" : "Show all"}</Text>
+      <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
+        {open() ? "Show less" : "Show all"}
+      </Text>
       <View style={{ transform: [{ rotate: open() ? "-90deg" : "90deg" }] }}>
         <Icon name="right" size={13} color={ink.muted} />
       </View>
@@ -407,77 +503,101 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
         {toggle}
       </View>
       <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
-      {open() ? (
-        <View style={{ gap: 22 }}>
-          <Each of={groups} key={(g) => g.label}>
-            {(group) => (
-              <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
-                <View style={[row, { gap: 8 }]}>
-                  <Text style={[type.mono, { fontSize: 11, letterSpacing: 1.4, color: ink.secondary }]}>
-                    {group().label.toUpperCase()}
-                  </Text>
-                  <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
-                    {String(group().items.length)}
-                  </Text>
+      {open()
+        ? (
+          <View style={{ gap: 22 }}>
+            <Each of={groups} key={(g) => g.label}>
+              {(group) => (
+                <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
+                  <View style={[row, { gap: 8 }]}>
+                    <Text
+                      style={[type.mono, {
+                        fontSize: 11,
+                        letterSpacing: 1.4,
+                        color: ink.secondary,
+                      }]}
+                    >
+                      {group().label.toUpperCase()}
+                    </Text>
+                    <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
+                      {String(group().items.length)}
+                    </Text>
+                  </View>
+                  <Scroll
+                    {...scrollGuard()}
+                    horizontal
+                    scrollbar={false}
+                    contentStyle={{
+                      flexDirection: "row",
+                      gap: 16,
+                      paddingVertical: 2,
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <Each of={group().items} key={(c) => c.id}>
+                      {(c) => (
+                        <View style={{ width: compact() ? 220 : 254 }}>
+                          <ClipCard clip={c()} />
+                        </View>
+                      )}
+                    </Each>
+                  </Scroll>
                 </View>
-                <Scroll
-                  {...scrollGuard()}
-                  horizontal
-                  scrollbar={false}
-                  contentStyle={{ flexDirection: "row", gap: 16, paddingVertical: 2, alignItems: "flex-start" }}
-                >
-                  <Each of={group().items} key={(c) => c.id}>
-                    {(c) => (
-                      <View style={{ width: compact() ? 220 : 254 }}>
-                        <ClipCard clip={c()} />
-                      </View>
-                    )}
-                  </Each>
-                </Scroll>
-              </View>
-            )}
-          </Each>
-        </View>
-      ) : (
-        <View style={{ gap: 14 }}>
-          <Each of={groups} key={(g) => g.label}>
-            {(group) => (
-              <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
-                <View style={[row, { gap: 8 }]}>
-                  <Text style={[type.mono, { fontSize: 11, letterSpacing: 1.4, color: ink.secondary }]}>
-                    {group().label.toUpperCase()}
-                  </Text>
-                  <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
-                    {String(group().items.length)}
-                  </Text>
+              )}
+            </Each>
+          </View>
+        )
+        : (
+          <View style={{ gap: 14 }}>
+            <Each of={groups} key={(g) => g.label}>
+              {(group) => (
+                <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
+                  <View style={[row, { gap: 8 }]}>
+                    <Text
+                      style={[type.mono, {
+                        fontSize: 11,
+                        letterSpacing: 1.4,
+                        color: ink.secondary,
+                      }]}
+                    >
+                      {group().label.toUpperCase()}
+                    </Text>
+                    <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
+                      {String(group().items.length)}
+                    </Text>
+                  </View>
+                  <Scroll
+                    {...scrollGuard()}
+                    horizontal
+                    scrollbar={false}
+                    contentStyle={{
+                      flexDirection: "row",
+                      gap: 10,
+                      paddingVertical: 2,
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <Each of={group().items} key={(c) => c.id}>
+                      {(c) => (
+                        <View style={{ width: 250 }}>
+                          <SlimItem
+                            id={"clip-" + c().id}
+                            label={"Watch " + c().title + " on YouTube"}
+                            title={c().title}
+                            note={c().kind}
+                            art={c().thumb}
+                            shape="wide"
+                            press={() => void openUrl(watchUrl(c()))}
+                          />
+                        </View>
+                      )}
+                    </Each>
+                  </Scroll>
                 </View>
-                <Scroll
-                  {...scrollGuard()}
-                  horizontal
-                  scrollbar={false}
-                  contentStyle={{ flexDirection: "row", gap: 10, paddingVertical: 2, alignItems: "flex-start" }}
-                >
-                  <Each of={group().items} key={(c) => c.id}>
-                    {(c) => (
-                      <View style={{ width: 250 }}>
-                        <SlimItem
-                          id={"clip-" + c().id}
-                          label={"Watch " + c().title + " on YouTube"}
-                          title={c().title}
-                          note={c().kind}
-                          art={c().thumb}
-                          shape="wide"
-                          press={() => void openUrl(watchUrl(c()))}
-                        />
-                      </View>
-                    )}
-                  </Each>
-                </Scroll>
-              </View>
-            )}
-          </Each>
-        </View>
-      )}
+              )}
+            </Each>
+          </View>
+        )}
     </View>
   );
 }
@@ -498,14 +618,16 @@ function CastGrid(p: { cast: Credit[]; title: string; count: number; extra?: JSX
                 press={() => openPerson(c().person)}
                 style={[row, { gap: 12, padding: 6, borderRadius: radius.card }]}
               >
-                <View style={[center, { width: 52, height: 52, borderRadius: 26, overflow: "hidden" }]}>
-                  {c().photo ? (
-                    <ArtView src={c().photo} position="50% 20%" />
-                  ) : (
-                    <View style={[fill, center, { backgroundColor: ink.raised }]}>
-                      <Text style={[type.label, { color: ink.muted }]}>{initials(c().name)}</Text>
-                    </View>
-                  )}
+                <View
+                  style={[center, { width: 52, height: 52, borderRadius: 26, overflow: "hidden" }]}
+                >
+                  {c().photo
+                    ? <ArtView src={c().photo} position="50% 20%" />
+                    : (
+                      <View style={[fill, center, { backgroundColor: ink.raised }]}>
+                        <Text style={[type.label, { color: ink.muted }]}>{initials(c().name)}</Text>
+                      </View>
+                    )}
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{c().name}</Text>
@@ -547,61 +669,77 @@ function Cast(p: { item: ScreenTitle; title?: string; count?: number }) {
       )}
     >
       {(toggle) =>
-        p.item.kind === "movie" && !compact() ? (
-          <CastGrid cast={cast} title={title} count={count} extra={toggle} />
-        ) : (
-          <Rail
-            flush
-            id="cast"
-            title={title}
-            note={String(count)}
-            extra={toggle}
-            items={cast}
-            itemWidth={compact() ? 104 : 128}
-            keyOf={(c) => c.person + (c.character ?? "")}
-            cell={(c) => <FaceTile credit={c} prefix="cast" press={() => openPerson(c.person)} />}
-          />
-        )
-      }
+        p.item.kind === "movie" && !compact()
+          ? <CastGrid cast={cast} title={title} count={count} extra={toggle} />
+          : (
+            <Rail
+              flush
+              id="cast"
+              title={title}
+              note={String(count)}
+              extra={toggle}
+              items={cast}
+              itemWidth={compact() ? 104 : 128}
+              keyOf={(c) => c.person + (c.character ?? "")}
+              cell={(c) => <FaceTile credit={c} prefix="cast" press={() => openPerson(c.person)} />}
+            />
+          )}
     </Fold>
   );
 }
 
-function ServerSection(p: { item: ScreenTitle; section: DetailSection; detail: TitleDetail; context?: PageModel }) {
+function ServerSection(
+  p: { item: ScreenTitle; section: DetailSection; detail: TitleDetail; context?: PageModel },
+) {
   const s = () => p.section;
   if (s().layout === "seasons" && p.item.kind !== "movie") {
     const series = () => p.item as Series;
     const seasons = () => {
       const byId = new Map(series().seasons.map((season) => [season.id, season]));
-      return (p.context?.page?.shelves[s().shelf ?? "children"] ?? []).flatMap((id) => byId.get(id) ?? []);
+      return (p.context?.page?.shelves[s().shelf ?? "children"] ?? []).flatMap((id) =>
+        byId.get(id) ?? []
+      );
     };
     return <SeasonGrid series={series()} title={s().title} count={s().total} seasons={seasons()} />;
   }
   if (s().layout === "episodes") {
     const episodes = computed(() => p.detail.episodes(s()));
-    return episodes()[0] ? (
-      <Section flush title={s().title} count={s().total}>
-        <EpisodeRows
-          series={episodes()[0].series}
-          season={episodes()[0].season}
-          episodes={episodes().map(({ episode }) => episode)}
-        />
-      </Section>
-    ) : null;
+    return episodes()[0]
+      ? (
+        <Section flush title={s().title} count={s().total}>
+          <EpisodeRows
+            series={episodes()[0].series}
+            season={episodes()[0].season}
+            episodes={episodes().map(({ episode }) => episode)}
+          />
+        </Section>
+      )
+      : null;
   }
-  if (s().layout === "cast" && p.item.cast?.length)
+  if (s().layout === "cast" && p.item.cast?.length) {
     return <Cast item={p.item} title={s().title} count={s().total} />;
-  if (s().layout === "extras" && p.item.clips?.length)
-    return <ClipGroups clips={p.item.clips} accent={titleTone(p.item)} title={s().title} count={s().total} />;
+  }
+  if (s().layout === "extras" && p.item.clips?.length) {
+    return (
+      <ClipGroups
+        clips={p.item.clips}
+        accent={titleTone(p.item)}
+        title={s().title}
+        count={s().total}
+      />
+    );
+  }
   if (s().layout !== "posters") return null;
   const open = () => {
     const more = s().more;
     if (more?.view === "person") openPerson(more.person, more.library_id ?? null);
-    if (more?.view === "library") openLibrary({
-      ...more,
-      library_id: more.library_id ?? undefined,
-      collection_label: s().title,
-    });
+    if (more?.view === "library") {
+      openLibrary({
+        ...more,
+        library_id: more.library_id ?? undefined,
+        collection_label: s().title,
+      });
+    }
   };
   const hasMore = () => s().more?.view === "person" || s().more?.view === "library";
   return (
@@ -634,13 +772,13 @@ function Seasons(p: { series: Series }) {
       </Section>
     );
   }
-  return p.series.seasons.length > 1 ? (
-    <SeasonGrid series={p.series} />
-  ) : (
-    <Section flush title="Episodes" count={seriesEpisodes(p.series).length}>
-      <EpisodeRows series={p.series} season={p.series.seasons[0]} />
-    </Section>
-  );
+  return p.series.seasons.length > 1
+    ? <SeasonGrid series={p.series} />
+    : (
+      <Section flush title="Episodes" count={seriesEpisodes(p.series).length}>
+        <EpisodeRows series={p.series} season={p.series.seasons[0]} />
+      </Section>
+    );
 }
 
 export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
@@ -660,11 +798,14 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const director = title.crew?.find((c) => c.job === "Director" || c.job === "Creator");
   const byDirector = director
     ? all.filter(
-        (t) =>
-          t.id !== title.id && [...(t.cast ?? []), ...(t.crew ?? [])].some((c) => c.person === director.person),
-      )
+      (t) =>
+        t.id !== title.id &&
+        [...(t.cast ?? []), ...(t.crew ?? [])].some((c) => c.person === director.person),
+    )
     : [];
-  const collection = title.collection ? untracked(libraries).Movies.collections[title.collection] : undefined;
+  const collection = title.collection
+    ? untracked(libraries).Movies.collections[title.collection]
+    : undefined;
   const members = (collection ?? [])
     .flatMap((id) => all.filter((v) => v.id === id))
     .sort((a, b) => a.year - b.year);
@@ -673,24 +814,27 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
     title_: r.owned && all.find((v) => v.id === r.owned),
   }));
   // A series without episodes, or a server movie without files, has nothing to play.
-  const next = () => (title.kind === "movie" ? movieItem(title, undefined, file()) : nextItem(title));
+  const next =
+    () => (title.kind === "movie" ? movieItem(title, undefined, file()) : nextItem(title));
   const playable = () =>
     title.kind === "movie"
-      ? !title.server || (!!file() && file()?.available !== false && title.server.playable !== false)
+      ? !title.server ||
+        (!!file() && file()?.available !== false && title.server.playable !== false)
       : canPlay(title, next());
   const resumed = () => resumeAt(next()) > 0;
   const accent = () => titleTone(title);
   const customTone = () => toneOf(title);
   const cells = computed(() => ledger(p.item, file(), accent()));
   const facets = () => hasFacets(title, file());
-  const hasMain = () => detail() ? !!detail()!.view.sections.length : (
-    title.kind !== "movie" ||
-    !!title.cast?.length ||
-    !!title.clips?.length ||
-    members.length > 1 ||
-    !!byDirector.length ||
-    !!related.length
-  );
+  const hasMain = () =>
+    detail() ? !!detail()!.view.sections.length : (
+      title.kind !== "movie" ||
+      !!title.cast?.length ||
+      !!title.clips?.length ||
+      members.length > 1 ||
+      !!byDirector.length ||
+      !!related.length
+    );
   return (
     <Cinema
       item={title}
@@ -698,25 +842,33 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         <>
           <CompactTitle
             title={title.title}
-            subtitle={
-              playback()?.subtitle ||
+            subtitle={playback()?.subtitle ||
               (!detail() && playable() && next().episode
                 ? next().subtitle
-                : [title.year, title.genres[0]].filter(Boolean).join("  ·  "))
-            }
+                : [title.year, title.genres[0]].filter(Boolean).join("  ·  "))}
             art={title.poster ?? title.backdrop}
           />
-          {action() ? (
-            <Button small primary icon="play" label={action()!.shortLabel} press={() => action()?.play()} />
-          ) : !detail() && playable() ? (
-            <Button
-              small
-              primary
-              icon="play"
-              label={resumed() ? "Resume" : "Play"}
-              press={() => playVideo(title, next())}
-            />
-          ) : null}
+          {action()
+            ? (
+              <Button
+                small
+                primary
+                icon="play"
+                label={action()!.shortLabel}
+                press={() => action()?.play()}
+              />
+            )
+            : !detail() && playable()
+            ? (
+              <Button
+                small
+                primary
+                icon="play"
+                label={resumed() ? "Resume" : "Play"}
+                press={() => playVideo(title, next())}
+              />
+            )
+            : null}
         </>
       }
     >
@@ -730,113 +882,157 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         }}
         actions={<AddToListButton titleId={title.id} titleName={title.title} />}
       />
-      {listsContaining(title.id).length ? (
-        <View
-          style={[
-            row,
-            { gap: 8, flexWrap: "wrap", paddingHorizontal: inset(), paddingBottom: cells().length ? 16 : 8 },
-          ]}
-        >
-          <Each of={listsContaining(title.id)} key={(l) => l.id}>
-            {(l) => (
-              <Tap
-                id={"title-list-" + l().id}
-                label={"Open list " + l().name}
-                press={() => openSection("My list", l().id)}
-                style={[
-                  row,
-                  center,
-                  {
-                    gap: 6,
-                    minHeight: 40,
-                    paddingHorizontal: 12,
-                    borderRadius: radius.round,
-                    backgroundColor: ink.surface,
-                  },
-                ]}
-              >
-                <Icon name="queue" size={13} color={ink.accent} />
-                <Text style={[type.label, { fontSize: 13 }]}>{l().name}</Text>
-              </Tap>
-            )}
-          </Each>
-        </View>
-      ) : null}
-      {cells().length ? <Ledger cells={cells()} /> : null}
-      {hasMain() || facets() ? (
-      <View
-        style={{
-          flexDirection: split() && hasMain() && facets() ? "row" : "column",
-          alignItems: "flex-start",
-          gap: split() ? 44 : 30,
-          paddingHorizontal: inset(),
-          paddingTop: 28,
-        }}
-      >
-        {hasMain() ? (
-        <View style={[{ gap: 34 }, split() && facets() ? { flex: 1, minWidth: 0 } : { width: "100%" }]}>
-          {detail() ? (
-            <Each of={detail()!.view.sections} key={(section) => section.id}>
-              {(section) => <ServerSection item={p.item} section={section()} detail={detail()!} context={p.context} />}
+      {listsContaining(title.id).length
+        ? (
+          <View
+            style={[
+              row,
+              {
+                gap: 8,
+                flexWrap: "wrap",
+                paddingHorizontal: inset(),
+                paddingBottom: cells().length ? 16 : 8,
+              },
+            ]}
+          >
+            <Each of={listsContaining(title.id)} key={(l) => l.id}>
+              {(l) => (
+                <Tap
+                  id={"title-list-" + l().id}
+                  label={"Open list " + l().name}
+                  press={() => openSection("My list", l().id)}
+                  style={[
+                    row,
+                    center,
+                    {
+                      gap: 6,
+                      minHeight: 40,
+                      paddingHorizontal: 12,
+                      borderRadius: radius.round,
+                      backgroundColor: ink.surface,
+                    },
+                  ]}
+                >
+                  <Icon name="queue" size={13} color={ink.accent} />
+                  <Text style={[type.label, { fontSize: 13 }]}>{l().name}</Text>
+                </Tap>
+              )}
             </Each>
-          ) : <>
-          {title.kind !== "movie" ? <Seasons series={title} /> : null}
-          {title.cast?.length ? <Cast item={title} /> : null}
-          {title.clips?.length ? <ClipGroups clips={title.clips} accent={accent()} /> : null}
-          {members.length > 1 ? (
-            <Rail
-              flush
-              id="collection"
-              title={title.collection!}
-              note={members.length + " titles"}
-              items={members}
-              itemWidth={poster()}
-              keyOf={(t) => t.id}
-              cell={(t) => <TitleCard item={t} prefix="collection" />}
-            />
-          ) : null}
-          {byDirector.length ? (
-            <Rail
-              flush
-              id="director"
-              title={"More from " + director!.name}
-              note={byDirector.length + (byDirector.length === 1 ? " title" : " titles")}
-              items={byDirector}
-              itemWidth={poster()}
-              more={() => openPerson(director!.person)}
-              extra={
-                <SeeAll
-                  id="see-all-director"
-                  label={director!.name}
-                  press={() => openPerson(director!.person)}
-                />
-              }
-              keyOf={(t) => t.id}
-              cell={(t) => <TitleCard item={t} prefix="director" />}
-            />
-          ) : null}
-          {related.length ? (
-            <Rail
-              flush
-              id="related"
-              title="More like this"
-              note={related.length + (related.length === 1 ? " title" : " titles")}
-              items={related}
-              itemWidth={poster()}
-              keyOf={(r) => r.id}
-              cell={(r) => (r.title_ ? <TitleCard item={r.title_} prefix="related" /> : <Elsewhere item={r} />)}
-            />
-          ) : null}
-          </>}
-        </View>
-        ) : null}
-        {facets() ? (
-          <View style={split() && hasMain() ? { width: side() } : { width: "100%", maxWidth: hasMain() ? undefined : 460 }}>
-            <Facets title={title} file={file()} accent={accent()} customTone={customTone()} />
           </View>
-        ) : null}
-      </View>
-      ) : null}
+        )
+        : null}
+      {cells().length ? <Ledger cells={cells()} /> : null}
+      {hasMain() || facets()
+        ? (
+          <View
+            style={{
+              flexDirection: split() && hasMain() && facets() ? "row" : "column",
+              alignItems: "flex-start",
+              gap: split() ? 44 : 30,
+              paddingHorizontal: inset(),
+              paddingTop: 28,
+            }}
+          >
+            {hasMain()
+              ? (
+                <View
+                  style={[
+                    { gap: 34 },
+                    split() && facets() ? { flex: 1, minWidth: 0 } : { width: "100%" },
+                  ]}
+                >
+                  {detail()
+                    ? (
+                      <Each of={detail()!.view.sections} key={(section) => section.id}>
+                        {(section) => (
+                          <ServerSection
+                            item={p.item}
+                            section={section()}
+                            detail={detail()!}
+                            context={p.context}
+                          />
+                        )}
+                      </Each>
+                    )
+                    : (
+                      <>
+                        {title.kind !== "movie" ? <Seasons series={title} /> : null}
+                        {title.cast?.length ? <Cast item={title} /> : null}
+                        {title.clips?.length
+                          ? <ClipGroups clips={title.clips} accent={accent()} />
+                          : null}
+                        {members.length > 1
+                          ? (
+                            <Rail
+                              flush
+                              id="collection"
+                              title={title.collection!}
+                              note={members.length + " titles"}
+                              items={members}
+                              itemWidth={poster()}
+                              keyOf={(t) => t.id}
+                              cell={(t) => <TitleCard item={t} prefix="collection" />}
+                            />
+                          )
+                          : null}
+                        {byDirector.length
+                          ? (
+                            <Rail
+                              flush
+                              id="director"
+                              title={"More from " + director!.name}
+                              note={byDirector.length +
+                                (byDirector.length === 1 ? " title" : " titles")}
+                              items={byDirector}
+                              itemWidth={poster()}
+                              more={() => openPerson(director!.person)}
+                              extra={
+                                <SeeAll
+                                  id="see-all-director"
+                                  label={director!.name}
+                                  press={() => openPerson(director!.person)}
+                                />
+                              }
+                              keyOf={(t) => t.id}
+                              cell={(t) => <TitleCard item={t} prefix="director" />}
+                            />
+                          )
+                          : null}
+                        {related.length
+                          ? (
+                            <Rail
+                              flush
+                              id="related"
+                              title="More like this"
+                              note={related.length + (related.length === 1 ? " title" : " titles")}
+                              items={related}
+                              itemWidth={poster()}
+                              keyOf={(r) => r.id}
+                              cell={(r) => (r.title_
+                                ? <TitleCard item={r.title_} prefix="related" />
+                                : <Elsewhere item={r} />)}
+                            />
+                          )
+                          : null}
+                      </>
+                    )}
+                </View>
+              )
+              : null}
+            {facets()
+              ? (
+                <View
+                  style={split() && hasMain()
+                    ? { width: side() }
+                    : { width: "100%", maxWidth: hasMain() ? undefined : 460 }}
+                >
+                  <Facets title={title} file={file()} accent={accent()} customTone={customTone()} />
+                </View>
+              )
+              : null}
+          </View>
+        )
+        : null}
     </Cinema>
   );
 }

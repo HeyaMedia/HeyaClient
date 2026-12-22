@@ -1,21 +1,55 @@
-import { Text, View, cleanup, computed, keymap, platform, signal, untracked, type JSX, type ViewRef, type ViewStyle } from "nsh";
+import {
+  cleanup,
+  computed,
+  type JSX,
+  keymap,
+  type MouseEvent,
+  platform,
+  signal,
+  Text,
+  untracked,
+  View,
+  type ViewRef,
+  type ViewStyle,
+} from "nsh";
 import { ContextMenu, Input, Menu, MenuItem, MenuSeparator, Submenu } from "nsh/base";
-import { createList, ensureLists, fixtureNameProblem, namedLists, toggleListItem, type ListResult } from "../api/lists";
-import { latest } from "../api/catalog";
-import { caption, cover, movieItem, seriesEpisodes, time, type Playable } from "../library";
-import type { Art, Audiobook, Book, ScreenTitle, Title } from "../model";
+import {
+  createList,
+  ensureLists,
+  fixtureNameProblem,
+  type ListResult,
+  namedLists,
+  toggleListItem,
+} from "../api/lists";
+import { type BrowseQuery, latest } from "../api/catalog";
+import { describe, fixtures, sessionVersion } from "../api/client";
+import {
+  albumQueue,
+  caption,
+  cover,
+  movieItem,
+  type Playable,
+  seriesEpisodes,
+  time,
+} from "../library";
+import type { Art, Artist, Audiobook, Book, ScreenTitle, Title } from "../model";
 import {
   addToPlaylist,
   addUpNext,
   createPlaylist,
   current,
+  type EditFailure,
   enqueue,
+  isLoved,
+  isLovedArtist,
   isWatched,
   listening,
+  lovedSection,
   markItemWatched,
   markWatched,
   newPlaylistName,
   nextItem,
+  openAlbum,
   openAudiobook,
   openEpisode,
   openTitle,
@@ -24,31 +58,36 @@ import {
   playlists,
   playVideo,
   positions,
+  type QueueSource,
   readBook,
   readingPlace,
+  type Resume,
   resumeAt,
   saved,
   setContinueHidden,
   start,
   toggleLoved,
+  toggleLovedArtist,
   toggleSaved,
   trackId,
-  type EditFailure,
-  type Resume,
   type WatchedUndo,
 } from "../store";
 import { center, compact, fill, ink, radius, reduceMotion, ring, row, type } from "../theme";
 import { BookCover } from "./BookCover";
-import { ArtView, Button, Progress, Tap, iconTip } from "./Controls";
+import { ArtView, Button, iconTip, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { Modal, modalScope } from "./Modal";
 import { notify } from "./Toast";
+import { collectTracks } from "./MusicTracks";
 
 // Every card lifts a little and fades under the pointer. With reduced
 // motion it only fades.
 export const lift = (): ViewStyle =>
   reduceMotion() ? { opacity: 0.86 } : { opacity: 0.86, transform: "translateY(-3px)" };
-export const motion: ViewStyle = { transitionProperty: "opacity, transform", transitionDuration: 140 };
+export const motion: ViewStyle = {
+  transitionProperty: "opacity, transform",
+  transitionDuration: 140,
+};
 
 // Card and row menus share the surface and rows of the app's other menus.
 // Getters read the theme when a menu opens, so it follows a live theme change.
@@ -91,7 +130,11 @@ export function Action(p: { label: string; icon: SymbolName; run: () => void }) 
   );
 }
 export function Divider() {
-  return <MenuSeparator style={{ height: 1, marginVertical: 5, marginHorizontal: 8, backgroundColor: ink.rule }} />;
+  return (
+    <MenuSeparator
+      style={{ height: 1, marginVertical: 5, marginHorizontal: 8, backgroundColor: ink.rule }}
+    />
+  );
 }
 /** Says why a music edit failed. For one the server did not confirm, Try
  * again sends the same edit; `ok` then says what it did. */
@@ -100,7 +143,9 @@ export function tell(failed: EditFailure | null, lead = "", ok?: () => void) {
   const again = failed.again;
   notify(lead + failed.text, {
     tone: "poor",
-    action: again ? { label: "Try again", run: () => void again().then((next) => tell(next, lead, ok)) } : undefined,
+    action: again
+      ? { label: "Try again", run: () => void again().then((next) => tell(next, lead, ok)) }
+      : undefined,
   });
 }
 /** Adds songs by `trackId` to a playlist, or to a new one when `list` is
@@ -108,7 +153,11 @@ export function tell(failed: EditFailure | null, lead = "", ok?: () => void) {
 export async function addSongs(list: string | undefined, ids: string[]) {
   if (list) {
     const name = playlists().find((l) => l.id === list)?.name ?? "the playlist";
-    tell(await addToPlaylist(list, ids), "Could not add to " + name + ". ", () => notify("Added to " + name));
+    tell(
+      await addToPlaylist(list, ids),
+      "Could not add to " + name + ". ",
+      () => notify("Added to " + name),
+    );
     return;
   }
   const made = await createPlaylist(newPlaylistName() || undefined, ids);
@@ -117,6 +166,34 @@ export async function addSongs(list: string | undefined, ids: string[]) {
 /** Loves or unloves a song, and says why when the server refuses. */
 export function love(item: Playable) {
   void toggleLoved(trackId(item)).then((failed) => tell(failed));
+}
+/** Apply a single loved state, even to a mixed selection. */
+export async function loveSongs(ids: string[], on: boolean) {
+  const version = sessionVersion();
+  const changes = [...new Set(ids)];
+  try {
+    if (!fixtures() && on) {
+      for (let i = 0; i < changes.length && sessionVersion() === version; i += 100) {
+        await lovedSection.run({ op: "add", items: changes.slice(i, i + 100) });
+      }
+      return;
+    }
+    if (!fixtures() && !lovedSection.ready()) await lovedSection.load();
+    if (!fixtures() && !lovedSection.ready()) throw new Error(lovedSection.problem());
+    for (const id of changes) {
+      if (sessionVersion() !== version) return;
+      if (isLoved(id) === on) continue;
+      const failed = await toggleLoved(id);
+      if (failed) {
+        tell(failed);
+        return;
+      }
+    }
+  } catch (error) {
+    if (sessionVersion() === version) {
+      notify("Could not update loved songs. " + describe(error), { tone: "poor" });
+    }
+  }
 }
 // Queue changes say so. With nothing playing they start playback, which
 // shows by itself.
@@ -138,8 +215,13 @@ export function watchedNotice(text: string, change: Promise<WatchedUndo | undefi
       run: () =>
         void change.then(async (undo) => {
           const kept = undo ? await undo() : 0;
-          if (kept)
-            notify(kept === 1 ? "1 episode played since kept its progress." : kept + " episodes played since kept their progress.");
+          if (kept) {
+            notify(
+              kept === 1
+                ? "1 episode played since kept its progress."
+                : kept + " episodes played since kept their progress.",
+            );
+          }
         }),
     },
   });
@@ -152,7 +234,9 @@ export function toggleWatched(t: ScreenTitle) {
 const toggleList = (t: Title) => {
   const had = saved().includes(t.id);
   toggleSaved(t.id);
-  notify(had ? "Removed from my list" : "Added to my list", { action: { label: "Undo", run: () => toggleSaved(t.id) } });
+  notify(had ? "Removed from my list" : "Added to my list", {
+    action: { label: "Undo", run: () => toggleSaved(t.id) },
+  });
 };
 /** "Add to playlist" with the playlists beside it. `add` receives a playlist ID, or none for a new playlist. */
 export function PlaylistActions(p: { add: (list?: string) => void }) {
@@ -171,16 +255,49 @@ export function PlaylistActions(p: { add: (list?: string) => void }) {
         </MenuItem>
       }
     >
+      <PlaylistEntries add={p.add} />
+    </Submenu>
+  );
+}
+function PlaylistEntries(p: { add: (id?: string) => void }) {
+  return (
+    <>
       <Each of={playlists()} key={(l) => l.id}>
         {(l) => <Action icon="queue" label={l().name} run={() => p.add(l().id)} />}
       </Each>
       <Action icon="plus" label="New playlist" run={() => p.add()} />
-    </Submenu>
+    </>
+  );
+}
+export function PlaylistPicker(p: { add: (id?: string) => void }) {
+  return (
+    <Menu
+      accessibilityLabel="Add to playlist"
+      popupStyle={surface}
+      focusVisibleStyle={ring()}
+      style={{ borderRadius: radius.button }}
+      trigger={
+        <View
+          testID="selection-add-to-playlist"
+          style={[row, {
+            minHeight: 34,
+            gap: 7,
+            paddingHorizontal: 10,
+            borderRadius: radius.button,
+          }]}
+          hoverStyle={{ backgroundColor: ink.hover }}
+        >
+          <Icon name="plus" size={15} color={ink.text} />
+          <Text style={type.label}>Add to playlist</Text>
+        </View>
+      }
+    >
+      <PlaylistEntries add={p.add} />
+    </Menu>
   );
 }
 /** "Add to list…" submenu for named lists, plus "New list…" to create one with this title. */
 export function ListActions(p: { titleId: string; titleName: string; onNew: () => void }) {
-  void ensureLists();
   return (
     <Submenu
       trigger={
@@ -196,6 +313,14 @@ export function ListActions(p: { titleId: string; titleName: string; onNew: () =
         </MenuItem>
       }
     >
+      <NamedListEntries titleId={p.titleId} titleName={p.titleName} onNew={p.onNew} />
+    </Submenu>
+  );
+}
+function NamedListEntries(p: { titleId: string; titleName: string; onNew: () => void }) {
+  void ensureLists();
+  return (
+    <>
       <Each of={namedLists()} key={(l) => l.id}>
         {(l) => (
           <Action
@@ -206,7 +331,7 @@ export function ListActions(p: { titleId: string; titleName: string; onNew: () =
         )}
       </Each>
       <Action icon="plus" label="New list…" run={p.onNew} />
-    </Submenu>
+    </>
   );
 }
 /** A name field in a dialog. Its error is announced and read with the field. */
@@ -258,18 +383,31 @@ export function NameField(p: {
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
-          style={{ height: 40, fontSize: 15, color: ink.text, caretColor: ink.accent, placeholderColor: ink.muted }}
+          style={{
+            height: 40,
+            fontSize: 15,
+            color: ink.text,
+            caretColor: ink.accent,
+            placeholderColor: ink.muted,
+          }}
         />
       </View>
-      {p.error() ? (
-        <Text ref={(node) => note.set(node)} testID={p.errorId} role="alert" style={[type.meta, { color: ink.poor }]}>
-          {p.error()}
-        </Text>
-      ) : (
-        <Text ref={(node) => note.set(node)} style={[type.meta, { fontSize: 12 }]}>
-          {p.hint}
-        </Text>
-      )}
+      {p.error()
+        ? (
+          <Text
+            ref={(node) => note.set(node)}
+            testID={p.errorId}
+            role="alert"
+            style={[type.meta, { color: ink.poor }]}
+          >
+            {p.error()}
+          </Text>
+        )
+        : (
+          <Text ref={(node) => note.set(node)} style={[type.meta, { fontSize: 12 }]}>
+            {p.hint}
+          </Text>
+        )}
     </View>
   );
 }
@@ -289,8 +427,9 @@ function NewListDialog(p: { titleId: string; titleName: string; close: () => voi
     busy.set(true);
     try {
       const typed = untracked(name);
-      const result =
-        unsure?.name === typed ? await unsure.again() : await createList(typed, [p.titleId], p.titleName);
+      const result = unsure?.name === typed
+        ? await unsure.again()
+        : await createList(typed, [p.titleId], p.titleName);
       unsure = result.again ? { name: typed, again: result.again } : undefined;
       if (result.ok) p.close();
       else serverError.set(result.error || "Could not create the list.");
@@ -299,7 +438,15 @@ function NewListDialog(p: { titleId: string; titleName: string; close: () => voi
     }
   }
   return (
-    <Modal form label="New list" title="New list" eyebrow="My lists" closeId="close-card-new-list" close={p.close} width={440}>
+    <Modal
+      form
+      label="New list"
+      title="New list"
+      eyebrow="My lists"
+      closeId="close-card-new-list"
+      close={p.close}
+      width={440}
+    >
       <View style={{ gap: 16 }}>
         <NameField
           id="card-list-name"
@@ -358,7 +505,9 @@ export function Actions(p: {
     <View
       onFocusIn={() => {
         release();
-        unbind = keymap.bind(Object.fromEntries(menuKeys().map((k) => [k, show])), { forFocus: true });
+        unbind = keymap.bind(Object.fromEntries(menuKeys().map((k) => [k, show])), {
+          forFocus: true,
+        });
       }}
       onFocusOut={release}
       onKeyDown={(e) => {
@@ -409,7 +558,222 @@ export function MoreActions(p: { id: string; label: string; children: JSX.Elemen
 /** Whether the page on screen is the title or album with this ID, so a menu leaves out a link to it. */
 export function onPage(id: string) {
   const route = current().route;
-  return (route.page === "detail" && route.title.id === id) || (route.page === "album" && route.album.id === id);
+  return (route.page === "detail" && route.title.id === id) ||
+    (route.page === "album" && route.album.id === id);
+}
+
+type WithTracks = (run: (tracks: Playable[]) => void) => void;
+
+function SongActions(p: { songs: WithTracks; source: () => QueueSource; children?: JSX.Element }) {
+  return (
+    <>
+      <Action
+        icon="play"
+        label="Play"
+        run={() => {
+          const source = p.source();
+          p.songs((tracks) => start(tracks, 0, true, { source }));
+        }}
+      />
+      {p.children}
+      <Action icon="playNext" label="Play next" run={() => p.songs(addNext)} />
+      <Action icon="queue" label="Add to queue" run={() => p.songs(addToQueue)} />
+      <PlaylistActions
+        add={(list) => p.songs((tracks) => void addSongs(list, tracks.map(trackId)))}
+      />
+    </>
+  );
+}
+
+function DestinationMenu(p: {
+  label: string;
+  icon: SymbolName;
+  entries: () => { id: string; label: string; open: () => void }[] | undefined;
+  load?: () => void;
+  error?: () => string;
+}) {
+  return (
+    <Submenu
+      onOpenChange={({ open }) => {
+        if (open) p.load?.();
+      }}
+      trigger={
+        <MenuItem
+          testID={"action-" + p.label}
+          style={[row, entry]}
+          hoverStyle={{ backgroundColor: ink.hover }}
+          focusStyle={{ backgroundColor: ink.hover }}
+        >
+          <Icon name={p.icon} size={15} color={ink.secondary} />
+          <Text style={[type.label, { flex: 1 }]}>{p.label}</Text>
+          <Icon name="right" size={13} color={ink.muted} />
+        </MenuItem>
+      }
+    >
+      <Each of={p.entries() ?? []} key={(item) => item.id}>
+        {(item) => <Action icon={p.icon} label={item().label} run={item().open} />}
+      </Each>
+      {!p.entries()?.length
+        ? (
+          <Text style={[type.meta, entry]}>
+            {p.error?.() || (!p.entries() ? "Loading…" : "No matches")}
+          </Text>
+        )
+        : null}
+    </Submenu>
+  );
+}
+
+export function ArtistActions(p: {
+  artist: Artist;
+  trigger: JSX.Element;
+  songs?: WithTracks;
+  refocus?: () => void;
+  children?: JSX.Element;
+}) {
+  const songs: WithTracks = (run) => {
+    if (p.songs) return p.songs(run);
+    const artist = p.artist;
+    if (fixtures()) {
+      const tracks = artist.albums.flatMap((album) => albumQueue(artist, album));
+      if (tracks.length) run(tracks);
+      return;
+    }
+    void collectTracks({ view: "library", group: "songs", sort: "sequence", id: artist.id })
+      .then((tracks) => {
+        if (tracks.length) run(tracks);
+      })
+      .catch((error) => notify("Could not load tracks. " + describe(error), { tone: "poor" }));
+  };
+  const loved = () => isLovedArtist(p.artist.id);
+  const source = () => {
+    const artist = p.artist;
+    return { name: artist.title, open: () => openTitle(artist) };
+  };
+  return (
+    <Actions trigger={p.trigger} refocus={p.refocus}>
+      {p.artist.albums.length || p.artist.server?.children
+        ? <SongActions songs={songs} source={source}>{p.children}</SongActions>
+        : null}
+      <Action
+        icon={loved() ? "heartFilled" : "heart"}
+        label={loved() ? "Remove from loved artists" : "Love artist"}
+        run={() => void toggleLovedArtist(p.artist.id).then((failed) => tell(failed))}
+      />
+      <Divider />
+      <Action icon="user" label="Open" run={() => openTitle(p.artist)} />
+      {p.artist.albums.length
+        ? (
+          <DestinationMenu
+            label="Go to album"
+            icon="music"
+            entries={() =>
+              p.artist.albums.map((album) => ({
+                id: album.id,
+                label: album.title,
+                open: () => openAlbum(p.artist, album),
+              }))}
+          />
+        )
+        : null}
+    </Actions>
+  );
+}
+
+type PlaylistSource = {
+  id: string;
+  sample: () => Playable[];
+  size?: number;
+  /** Songs that rules pick, instead of a playlist's. */
+  query?: BrowseQuery;
+};
+function PlaylistCardActions(p: {
+  source: PlaylistSource;
+  name: string;
+  trigger: JSX.Element;
+  refocus: () => void;
+  open: () => void;
+}) {
+  const tracks = signal<Playable[] | undefined>();
+  const problem = signal("");
+  let request: Promise<Playable[]> | undefined;
+  const load = () =>
+    fixtures() ? Promise.resolve(p.source.sample()) : request ??= collectTracks(
+      p.source.query ?? { view: "playlist", list: p.source.id },
+    ).finally(() => {
+      request = undefined;
+    });
+  const songs: WithTracks = (run) => {
+    void load().then((items) => {
+      if (items.length) run(items);
+      else notify("This playlist has no tracks.");
+    }).catch((error) =>
+      notify("Could not load the playlist. " + describe(error), { tone: "poor" })
+    );
+  };
+  const destinations = () => {
+    problem.set("");
+    void load().then((items) => tracks.set(items)).catch(() => {
+      tracks.set(undefined);
+      problem.set("Could not load the playlist.");
+    });
+  };
+  const links = (kind: "album" | "artist") => {
+    const items = tracks();
+    if (!items) return undefined;
+    const unique = new Map<string, { id: string; label: string; open: () => void }>();
+    for (const { artist, album } of items) {
+      if (!artist) continue;
+      const target = kind === "album" ? album : artist;
+      if (!target || unique.has(target.id)) continue;
+      const open = kind === "album" && album
+        ? () => openAlbum(artist, album)
+        : () => openTitle(artist);
+      unique.set(target.id, { id: target.id, label: target.title, open });
+    }
+    return [...unique.values()];
+  };
+  return (
+    <Actions trigger={p.trigger} refocus={p.refocus}>
+      {p.source.size !== 0
+        ? (
+          <>
+            <SongActions songs={songs} source={() => ({ name: p.name, open: p.open })} />
+            {p.source.id !== "loved"
+              ? (
+                <Action
+                  icon="heart"
+                  label="Love songs"
+                  run={() => songs((items) => void loveSongs(items.map(trackId), true))}
+                />
+              )
+              : null}
+            <Action
+              icon="heartFilled"
+              label="Remove from loved songs"
+              run={() => songs((items) => void loveSongs(items.map(trackId), false))}
+            />
+            <Divider />
+            <DestinationMenu
+              icon="music"
+              label="Go to album"
+              entries={() => links("album")}
+              load={destinations}
+              error={problem}
+            />
+            <DestinationMenu
+              icon="user"
+              label="Go to artist"
+              entries={() => links("artist")}
+              load={destinations}
+              error={problem}
+            />
+          </>
+        )
+        : null}
+      <Action icon="queue" label="Open" run={p.open} />
+    </Actions>
+  );
 }
 
 // Poster and square cards keep the title on the art over a fade, as the
@@ -429,8 +793,16 @@ export function Card(p: {
   label?: string;
   badge?: string;
   icon?: SymbolName;
+  /** Covers of a collection's items. Four or more show as a 2×2 grid instead of `src`. */
+  collage?: readonly Art[];
+  music?: PlaylistSource;
+  /** Art of its own in place of `src`. It gets whether the pointer is over the card. */
+  art?: (over: () => boolean) => JSX.Element;
+  preview?: ScreenTitle;
+  node?: (node: ViewRef) => void;
 }) {
   const jacket = () => !p.src && (p.icon === "book" || p.icon === "headphones");
+  const grid = () => (p.collage?.length ?? 0) >= 4;
   const round = () => p.shape === "round";
   const caption = (
     <View style={{ gap: 3, paddingHorizontal: round() ? 1 : 0 }}>
@@ -450,22 +822,37 @@ export function Card(p: {
       <Text
         style={[
           type.meta,
-          { fontSize: 12, numberOfLines: 1, textAlign: round() ? "center" : "left", color: ink.secondary },
+          {
+            fontSize: 12,
+            numberOfLines: 1,
+            textAlign: round() ? "center" : "left",
+            color: ink.secondary,
+          },
         ]}
       >
         {p.subtitle}
       </Text>
     </View>
   );
-  return (
+  let main: ViewRef | undefined;
+  const preview = p.preview && platform.desktop ? posterHover() : undefined;
+  const createList = signal(false);
+  const over = signal(false);
+  const card = (
     <Tap
       label={p.label ?? p.title}
       id={p.id}
       press={p.press}
-      hover={lift()}
-      style={[motion, { gap: 10, borderRadius: radius.art }]}
+      node={(node) => {
+        main = node;
+        p.node?.(node);
+      }}
+      hover={preview ? { opacity: 1 } : lift()}
+      style={[reduceMotion() ? undefined : motion, { gap: 10, borderRadius: radius.art }]}
     >
       <View
+        onMouseEnter={() => over.set(true)}
+        onMouseLeave={() => over.set(false)}
         style={{
           aspectRatio: !p.shape || p.shape === "poster" ? 2 / 3 : 1,
           width: "100%",
@@ -473,76 +860,178 @@ export function Card(p: {
           overflow: "hidden",
         }}
       >
-        {jacket() ? (
-          <BookCover title={p.title} author={p.subtitle} square={p.shape === "square"} />
-        ) : (
-          <ArtView
-            src={p.src}
-            radius={round() ? 500 : radius.art}
-            fallbackIcon={p.icon ?? (round() ? "user" : p.shape === "square" ? "music" : "movie")}
-          />
-        )}
-        {!round() ? (
-          <View
-            style={[
-              fill,
-              { backgroundImage: jacket() ? undefined : ink.bottom, justifyContent: "space-between", padding: 11 },
-            ]}
-          >
-            <View style={[row, { justifyContent: "space-between" }]}>
-              {p.badge ? (
-                <Text
-                  style={[
-                    type.mono,
-                    {
-                      color: ink.onArt,
-                      fontSize: 9.5,
-                      paddingHorizontal: 7,
-                      paddingVertical: 3,
-                      borderRadius: 4,
-                      backgroundColor: ink.darkGlass,
-                    },
-                  ]}
-                >
-                  {p.badge.toUpperCase()}
-                </Text>
-              ) : (
-                <View />
-              )}
-              <View style={[row, { gap: 5 }]}>
-                {p.watched ? (
-                  <View
-                    style={[center, { width: 27, height: 27, borderRadius: 14, backgroundColor: ink.darkGlass }]}
-                  >
-                    <Icon name="check" color={ink.good} size={15} />
-                  </View>
-                ) : null}
-                {p.saved ? (
-                  <View
-                    style={[center, { width: 27, height: 27, borderRadius: 14, backgroundColor: ink.darkGlass }]}
-                  >
-                    <Icon name="bookmark" color={ink.accent} size={15} />
-                  </View>
-                ) : null}
-              </View>
+        {p.art
+          ? p.art(over)
+          : jacket()
+          ? <BookCover title={p.title} author={p.subtitle} square={p.shape === "square"} />
+          : grid()
+          ? <Collage items={p.collage!.slice(0, 4)} />
+          : (
+            <ArtView
+              src={p.src ?? p.collage?.[0]}
+              radius={round() ? 500 : radius.art}
+              fallbackIcon={p.icon ?? (round() ? "user" : p.shape === "square" ? "music" : "movie")}
+            />
+          )}
+        {preview?.primed() && p.preview?.backdrop
+          ? (
+            <View
+              testID={p.id + "-backdrop"}
+              style={[fill, {
+                opacity: preview.shown() ? 1 : 0,
+                pointerEvents: "none",
+                transitionProperty: "opacity",
+                transitionDuration: reduceMotion() ? 0 : 180,
+              }]}
+            >
+              <ArtView src={p.preview.backdrop} transparent />
             </View>
-            {jacket() ? null : caption}
-          </View>
-        ) : null}
-        {p.progress ? (
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, backgroundColor: ink.track }}>
+          )
+          : null}
+        {!round()
+          ? (
+            <View
+              style={[
+                fill,
+                {
+                  backgroundImage: jacket() ? undefined : ink.caption,
+                  justifyContent: "space-between",
+                  padding: 11,
+                },
+              ]}
+            >
+              <View style={[row, { justifyContent: "space-between" }]}>
+                {p.badge
+                  ? (
+                    <Text
+                      style={[
+                        type.mono,
+                        {
+                          color: ink.onArt,
+                          fontSize: 9.5,
+                          paddingHorizontal: 7,
+                          paddingVertical: 3,
+                          borderRadius: 4,
+                          backgroundColor: ink.badge,
+                        },
+                      ]}
+                    >
+                      {p.badge.toUpperCase()}
+                    </Text>
+                  )
+                  : <View />}
+                <View style={[row, { gap: 5 }]}>
+                  {p.watched
+                    ? (
+                      <View
+                        style={[center, {
+                          width: 27,
+                          height: 27,
+                          borderRadius: 14,
+                          backgroundColor: ink.darkGlass,
+                        }]}
+                      >
+                        <Icon name="check" color={ink.good} size={15} />
+                      </View>
+                    )
+                    : null}
+                  {p.saved
+                    ? (
+                      <View
+                        style={[center, {
+                          width: 27,
+                          height: 27,
+                          borderRadius: 14,
+                          backgroundColor: ink.darkGlass,
+                        }]}
+                      >
+                        <Icon name="bookmark" color={ink.accent} size={15} />
+                      </View>
+                    )
+                    : null}
+                </View>
+              </View>
+              {jacket() ? null : caption}
+            </View>
+          )
+          : null}
+        {p.progress
+          ? (
             <View
               style={{
-                width: `${Math.min(1, p.progress) * 100}%` as const,
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
                 height: 4,
-                backgroundColor: ink.primary,
+                backgroundColor: ink.track,
               }}
-            />
-          </View>
-        ) : null}
+            >
+              <View
+                style={{
+                  width: `${Math.min(1, p.progress) * 100}%` as const,
+                  height: 4,
+                  backgroundColor: ink.primary,
+                }}
+              />
+            </View>
+          )
+          : null}
       </View>
       {round() ? caption : null}
     </Tap>
+  );
+  if (p.music) {
+    return (
+      <PlaylistCardActions
+        source={p.music}
+        name={p.title}
+        trigger={card}
+        refocus={() => main?.focus()}
+        open={p.press}
+      />
+    );
+  }
+  if (!preview) return card;
+  return (
+    <>
+      <View onMouseEnter={preview.enter} onMouseLeave={preview.leave}>
+        {card}
+        {preview.shown()
+          ? (
+            <PosterActions
+              id={p.id}
+              item={p.preview!}
+              setMenu={preview.setMenu}
+              onNew={() => createList.set(true)}
+            />
+          )
+          : null}
+      </View>
+      {createList()
+        ? (
+          <NewListDialog
+            titleId={p.preview!.id}
+            titleName={p.preview!.title}
+            close={() => createList.set(false)}
+          />
+        )
+        : null}
+    </>
+  );
+}
+/** Four covers in a 2×2 grid, as playlists show them. */
+export function Collage(p: { items: readonly Art[] }) {
+  return (
+    <View style={[fill, { flexDirection: "row", flexWrap: "wrap" }]}>
+      <Each of={p.items}>
+        {(src) => (
+          <View style={{ width: "50%", height: "50%" }}>
+            <ArtView src={src()} />
+          </View>
+        )}
+      </Each>
+    </View>
   );
 }
 /** The title context menu (Play/Resume, Open, watched state, My list, and named lists with New list dialog). */
@@ -562,22 +1051,42 @@ export function TitleActions(p: {
   return (
     <>
       <Actions trigger={p.trigger} refocus={p.refocus}>
-        {screen() ? (
-          <>
-            <Action icon="play" label={started() ? "Resume" : "Play"} run={() => playVideo(screen()!)} />
-            {started() ? <Action icon="restart" label="Play from start" run={() => playVideo(screen()!, next(), true)} /> : null}
-            <Divider />
-          </>
-        ) : null}
-        <Action icon="info" label="Open" run={() => (p.open ? p.open(p.item) : openTitle(p.item))} />
+        {screen()
+          ? (
+            <>
+              <Action
+                icon="play"
+                label={started() ? "Resume" : "Play"}
+                run={() => playVideo(screen()!)}
+              />
+              {started()
+                ? (
+                  <Action
+                    icon="restart"
+                    label="Play from start"
+                    run={() => playVideo(screen()!, next(), true)}
+                  />
+                )
+                : null}
+              <Divider />
+            </>
+          )
+          : null}
+        <Action
+          icon="info"
+          label="Open"
+          run={() => (p.open ? p.open(p.item) : openTitle(p.item))}
+        />
         <Divider />
-        {screen() ? (
-          <Action
-            icon="check"
-            label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
-            run={() => toggleWatched(screen()!)}
-          />
-        ) : null}
+        {screen()
+          ? (
+            <Action
+              icon="check"
+              label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
+              run={() => toggleWatched(screen()!)}
+            />
+          )
+          : null}
         <Action
           icon={saved().includes(p.item.id) ? "bookmark" : "plus"}
           label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
@@ -589,12 +1098,117 @@ export function TitleActions(p: {
           onNew={() => creating.set({ id: p.item.id, title: p.item.title })}
         />
       </Actions>
-      {creating() ? (
-        <NewListDialog titleId={creating()!.id} titleName={creating()!.title} close={() => creating.set(undefined)} />
-      ) : null}
+      {creating()
+        ? (
+          <NewListDialog
+            titleId={creating()!.id}
+            titleName={creating()!.title}
+            close={() => creating.set(undefined)}
+          />
+        )
+        : null}
     </>
   );
 }
+function posterHover() {
+  const hovered = signal(false);
+  const primed = signal(false);
+  const menu = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => clearTimeout(timer);
+  cleanup(cancel);
+  return {
+    primed,
+    shown: computed(() => hovered() || menu()),
+    enter: (event: MouseEvent) => {
+      if (event.pointerType === "touch") return;
+      cancel();
+      timer = setTimeout(() => {
+        primed.set(true);
+        // Mount the backdrop at zero opacity before asking it to fade in.
+        timer = setTimeout(() => hovered.set(true), 16);
+      }, 400);
+    },
+    leave: () => {
+      cancel();
+      hovered.set(false);
+    },
+    setMenu: (open: boolean) => menu.set(open),
+  };
+}
+
+function PosterActions(p: {
+  id: string;
+  item: ScreenTitle;
+  setMenu: (open: boolean) => void;
+  onNew: () => void;
+}) {
+  const button = () => [center, {
+    width: 38,
+    height: 38,
+    borderRadius: radius.round,
+    backgroundColor: ink.darkGlass,
+  }];
+  const watched = () => isWatched(p.item);
+  const tip = iconTip(() => "Add to list");
+  return (
+    <View
+      testID={p.id + "-preview"}
+      style={[fill, row, {
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 4,
+        pointerEvents: "box-none",
+      }]}
+    >
+      <Tap
+        id={p.id + "-preview-play"}
+        label="Play"
+        tip
+        press={() => playVideo(p.item)}
+        style={button()}
+      >
+        <Icon name="play" size={17} color={ink.onArt} />
+      </Tap>
+      <Tap
+        id={p.id + "-preview-watched"}
+        label={watched() ? "Mark as unwatched" : "Mark as watched"}
+        tip
+        press={() => toggleWatched(p.item)}
+        style={button()}
+      >
+        <Icon name="check" size={17} color={watched() ? ink.good : ink.onArt} />
+      </Tap>
+      <Menu
+        accessibilityLabel="Add to list"
+        onOpenChange={({ open }) => p.setMenu(open)}
+        tooltip={tip.tooltip()}
+        onFocusIn={tip.focus}
+        onFocusOut={tip.blur}
+        popupStyle={surface}
+        focusVisibleStyle={ring()}
+        style={{ borderRadius: radius.round }}
+        trigger={
+          <View
+            testID={p.id + "-preview-list"}
+            style={button()}
+            hoverStyle={{ backgroundColor: ink.hover }}
+          >
+            <Icon name="queue" size={17} color={ink.onArt} />
+          </View>
+        }
+      >
+        <Action
+          icon="bookmark"
+          label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
+          run={() => toggleList(p.item)}
+        />
+        <NamedListEntries titleId={p.item.id} titleName={p.item.title} onNew={p.onNew} />
+      </Menu>
+    </View>
+  );
+}
+
 // A title in a rail or grid. A secondary click opens its actions; each
 // also has a control on the title's page.
 export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; badge?: boolean }) {
@@ -609,25 +1223,48 @@ export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; b
     const t = screen();
     if (!t || t.kind === "movie" || isWatched(t)) return undefined;
     const r = latest(t.server);
-    if (r)
-      return r.watched_count ? { done: r.watched_count, total: r.total_count ?? 0, fraction: r.progress_fraction ?? 0 } : undefined;
+    if (r) {
+      return r.watched_count
+        ? { done: r.watched_count, total: r.total_count ?? 0, fraction: r.progress_fraction ?? 0 }
+        : undefined;
+    }
     const items = seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
-    const done = items.filter((i) => i.duration > 0 && (positions()[i.id] ?? 0) >= i.duration).length;
+    const done = items.filter((i) =>
+      i.duration > 0 && (positions()[i.id] ?? 0) >= i.duration
+    ).length;
     return done ? { done, total: items.length, fraction: done / items.length } : undefined;
   });
   // A movie in progress shows its place, as Continue does.
   const film = () => screen()?.kind === "movie" && started();
   const label = () => {
-    if (episodes()) return p.item.title + ", " + episodes()!.done + " of " + episodes()!.total + " episodes watched";
-    if (film()) return p.item.title + ", " + Math.ceil((next().duration - resumeAt(next())) / 60) + " min left";
+    if (episodes()) {
+      return p.item.title + ", " + episodes()!.done + " of " + episodes()!.total +
+        " episodes watched";
+    }
+    if (film()) {
+      return p.item.title + ", " + Math.ceil((next().duration - resumeAt(next())) / 60) +
+        " min left";
+    }
   };
+  let main: ViewRef | undefined;
+  const refocus = () => main?.focus();
   const card = (
     <Card
+      node={(node) => {
+        main = node;
+      }}
+      preview={screen()}
       id={p.prefix + "-" + p.item.id}
       title={p.item.title}
       subtitle={caption(p.item)}
       label={label()}
-      shape={p.uniform ? "square" : p.item.kind === "artist" ? "round" : square() ? "square" : "poster"}
+      shape={p.uniform
+        ? "square"
+        : p.item.kind === "artist"
+        ? "round"
+        : square()
+        ? "square"
+        : "poster"}
       saved={saved().includes(p.item.id)}
       watched={!!screen() && isWatched(screen()!)}
       progress={episodes() ? episodes()!.fraction : film() ? playedFraction(next()) : undefined}
@@ -637,7 +1274,7 @@ export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; b
       press={() => openTitle(p.item)}
     />
   );
-  return <TitleActions item={p.item} trigger={card} />;
+  return <TitleActions item={p.item} trigger={card} refocus={refocus} />;
 }
 
 // A title in Continue. The tile opens it; the round button over the art,
@@ -690,14 +1327,23 @@ function ContinueTile(p: {
             backgroundColor: ink.surface,
           }}
         >
-          {p.jacket ? (
-            <View style={[fill, row, { padding: 12, alignItems: "stretch" }]}>
-              <View style={{ aspectRatio: p.jacket, borderRadius: 6, overflow: "hidden" }}>{p.art}</View>
-            </View>
-          ) : (
-            p.art
-          )}
-          <View style={[fill, motion, { backgroundColor: ink.darkGlass, opacity: shown() && platform.desktop ? 0.55 : 0 }]} />
+          {p.jacket
+            ? (
+              <View style={[fill, row, { padding: 12, alignItems: "stretch" }]}>
+                <View style={{ aspectRatio: p.jacket, borderRadius: 6, overflow: "hidden" }}>
+                  {p.art}
+                </View>
+              </View>
+            )
+            : (
+              p.art
+            )}
+          <View
+            style={[fill, motion, {
+              backgroundColor: ink.darkGlass,
+              opacity: shown() && platform.desktop ? 0.55 : 0,
+            }]}
+          />
           <View
             style={[
               fill,
@@ -709,7 +1355,9 @@ function ContinueTile(p: {
           >
             {p.jacket ? <View style={{ alignSelf: "stretch", aspectRatio: p.jacket }} /> : null}
             <View style={{ flex: 1, gap: 9 }}>
-              <Text style={[type.time, { fontSize: compact() ? 11 : 12, numberOfLines: 2 }]}>{p.note}</Text>
+              <Text style={[type.time, { fontSize: compact() ? 11 : 12, numberOfLines: 2 }]}>
+                {p.note}
+              </Text>
               <Progress fraction={p.fraction} />
             </View>
           </View>
@@ -719,11 +1367,26 @@ function ContinueTile(p: {
           <Text style={[type.meta, { numberOfLines: 1 }]}>{p.subtitle}</Text>
         </View>
       </Tap>
-      <View style={[center, { position: "absolute", top: 0, left: 0, right: 0, aspectRatio: 16 / 9, pointerEvents: "box-none" }]}>
-        {/* A dark halo under the focus ring keeps it clear of bright stills.
-            Hidden, the button lets a press through to the card. */}
+      <View
+        style={[center, {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          aspectRatio: 16 / 9,
+          pointerEvents: "box-none",
+        }]}
+      >
+        {
+          /* A dark halo under the focus ring keeps it clear of bright stills.
+            Hidden, the button lets a press through to the card. */
+        }
         <View
-          style={[motion, { borderRadius: radius.round, opacity: shown() ? 1 : 0, pointerEvents: shown() ? "auto" : "none" }]}
+          style={[motion, {
+            borderRadius: radius.round,
+            opacity: shown() ? 1 : 0,
+            pointerEvents: shown() ? "auto" : "none",
+          }]}
           focusWithinStyle={{ boxShadow: "0 0 0 6px " + ink.page }}
         >
           <Tap
@@ -732,7 +1395,12 @@ function ContinueTile(p: {
             press={p.play}
             tip
             hover={{ backgroundColor: ink.primary }}
-            style={[center, { width: 56, height: 56, borderRadius: radius.round, backgroundColor: ink.glass }]}
+            style={[center, {
+              width: 56,
+              height: 56,
+              borderRadius: radius.round,
+              backgroundColor: ink.glass,
+            }]}
           >
             <Icon name="play" size={22} color={ink.onArt} />
           </Tap>
@@ -759,7 +1427,11 @@ export function ResumeCard(p: { item: Playable }) {
   const at = computed(() => resumeAt(p.item));
   const series = () => (p.item.video!.kind === "movie" ? undefined : p.item.video);
   const left = () =>
-    !at() ? "Up next" : p.item.duration > at() ? Math.ceil((p.item.duration - at()) / 60) + " min left" : "At " + time(at());
+    !at()
+      ? "Up next"
+      : p.item.duration > at()
+      ? Math.ceil((p.item.duration - at()) / 60) + " min left"
+      : "At " + time(at());
   const play = () => (at() ? "Resume at " + time(at()) : "Play");
   const open = () => {
     const show = series();
@@ -767,7 +1439,8 @@ export function ResumeCard(p: { item: Playable }) {
     else openTitle(p.item.video!);
   };
   // Both take the card out of Continue watching; Undo puts back the place.
-  const settle = (watched: boolean, text: string) => watchedNotice(text, markItemWatched(p.item, watched));
+  const settle = (watched: boolean, text: string) =>
+    watchedNotice(text, markItemWatched(p.item, watched));
   const creating = signal(false);
   return (
     <>
@@ -780,27 +1453,53 @@ export function ResumeCard(p: { item: Playable }) {
         note={left()}
         fraction={playedFraction(p.item) ?? 0}
         open={open}
-        resume={at() ? "Resume " + p.item.title + " at " + time(at()) : "Play " + p.item.title + ", " + p.item.subtitle}
+        resume={at()
+          ? "Resume " + p.item.title + " at " + time(at())
+          : "Play " + p.item.title + ", " + p.item.subtitle}
         play={() => playVideo(p.item.video!, p.item)}
       >
         <Action icon="play" label={play()} run={() => playVideo(p.item.video!, p.item)} />
-        <Action icon="restart" label="Play from start" run={() => playVideo(p.item.video!, p.item, true)} />
+        <Action
+          icon="restart"
+          label="Play from start"
+          run={() => playVideo(p.item.video!, p.item, true)}
+        />
         <Divider />
         <Action icon="info" label={series() ? "Open episode" : "Open movie"} run={open} />
-        {series() ? <Action icon="tv" label="Go to series" run={() => openTitle(series()!)} /> : null}
+        {series()
+          ? <Action icon="tv" label="Go to series" run={() => openTitle(series()!)} />
+          : null}
         <Divider />
-        <Action icon="check" label="Mark as watched" run={() => settle(true, "Marked " + p.item.title + " as watched")} />
-        <ListActions titleId={p.item.video!.id} titleName={p.item.video!.title} onNew={() => creating.set(true)} />
+        <Action
+          icon="check"
+          label="Mark as watched"
+          run={() => settle(true, "Marked " + p.item.title + " as watched")}
+        />
+        <ListActions
+          titleId={p.item.video!.id}
+          titleName={p.item.video!.title}
+          onNew={() => creating.set(true)}
+        />
         <Action
           icon="hide"
           label="Remove from Continue"
           run={() => removeFromContinue({ kind: "video", item: p.item }, p.item.title)}
         />
-        <Action icon="close" label="Clear progress" run={() => settle(false, "Cleared progress for " + p.item.title)} />
+        <Action
+          icon="close"
+          label="Clear progress"
+          run={() => settle(false, "Cleared progress for " + p.item.title)}
+        />
       </ContinueTile>
-      {creating() ? (
-        <NewListDialog titleId={p.item.video!.id} titleName={p.item.video!.title} close={() => creating.set(false)} />
-      ) : null}
+      {creating()
+        ? (
+          <NewListDialog
+            titleId={p.item.video!.id}
+            titleName={p.item.video!.title}
+            close={() => creating.set(false)}
+          />
+        )
+        : null}
     </>
   );
 }
@@ -814,7 +1513,14 @@ export function ReadingCard(p: { book: Book }) {
       label={[p.book.title, p.book.author, place()?.label].filter(Boolean).join(", ")}
       title={p.book.title}
       subtitle={p.book.author}
-      art={<BookCover title={p.book.title} author={p.book.author} cover={p.book.cover || undefined} radius={6} />}
+      art={
+        <BookCover
+          title={p.book.title}
+          author={p.book.author}
+          cover={p.book.cover || undefined}
+          radius={6}
+        />
+      }
       jacket={2 / 3}
       note={place()?.label ?? ""}
       fraction={place()?.fraction ?? 0}
@@ -826,7 +1532,11 @@ export function ReadingCard(p: { book: Book }) {
       <Divider />
       <Action icon="info" label="Open book" run={() => openTitle(p.book)} />
       <Divider />
-      <Action icon="hide" label="Remove from Continue" run={() => removeFromContinue({ kind: "book", book: p.book }, p.book.title)} />
+      <Action
+        icon="hide"
+        label="Remove from Continue"
+        run={() => removeFromContinue({ kind: "book", book: p.book }, p.book.title)}
+      />
     </ContinueTile>
   );
 }
@@ -849,7 +1559,15 @@ export function ListeningCard(p: { book: Audiobook }) {
       label={[p.book.title, p.book.author, note()].filter(Boolean).join(", ")}
       title={p.book.title}
       subtitle={p.book.author}
-      art={<BookCover title={p.book.title} author={p.book.author} cover={p.book.cover} square radius={6} />}
+      art={
+        <BookCover
+          title={p.book.title}
+          author={p.book.author}
+          cover={p.book.cover}
+          square
+          radius={6}
+        />
+      }
       jacket={1}
       note={note()}
       fraction={where()?.fraction ?? 0}

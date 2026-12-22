@@ -1,4 +1,4 @@
-import { Storage, View, mount, signal } from "nsh";
+import { mount, signal, Storage, View } from "nsh";
 import { Window } from "nsh/desktop";
 
 // The test runner has no network stack. This small NSH app uses the same
@@ -24,7 +24,10 @@ function ServerControl() {
   })();
   return (
     <Window id="main" title="Heya test control">
-      <View style={{ flex: 1 }} testID={done() ? "server-control-done" : "server-control-pending"} />
+      <View
+        style={{ flex: 1 }}
+        testID={done() ? "server-control-done" : "server-control-pending"}
+      />
     </Window>
   );
 }

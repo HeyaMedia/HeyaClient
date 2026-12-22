@@ -1,6 +1,45 @@
-import { expect, open, test, type ClockOptions } from "nsh/test";
+import { type ClockOptions, expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
+import { mode } from "./api/client";
+import {
+  isLovedAlbum,
+  isLovedArtist,
+  lovedAlbums,
+  lovedArtists,
+  toggleLovedAlbum,
+  toggleLovedArtist,
+} from "./store";
+
+test("loved albums and artists keep separate local state and roll back failed writes", async () => {
+  const previous = { mode: mode(), albums: lovedAlbums(), artists: lovedArtists() };
+  try {
+    mode.set("fixtures");
+    lovedAlbums.set([]);
+    lovedArtists.set([]);
+    const first = toggleLovedAlbum("album-one");
+    expect(isLovedAlbum("album-one")).toBe(true);
+    expect(isLovedArtist("album-one")).toBe(false);
+    expect(await first).toBe(null);
+    expect(await toggleLovedAlbum("album-two")).toBe(null);
+    expect(lovedAlbums()).toEqual(["album-two", "album-one"]);
+    expect(await toggleLovedArtist("artist-one")).toBe(null);
+    expect(await toggleLovedAlbum("album-one")).toBe(null);
+    expect(lovedAlbums()).toEqual(["album-two"]);
+    expect(lovedArtists()).toEqual(["artist-one"]);
+
+    // With no session, the server operation fails after the optimistic display.
+    mode.set("server");
+    const removal = toggleLovedArtist("artist-one");
+    expect(isLovedArtist("artist-one")).toBe(false);
+    expect((await removal)?.text).toContain("Could not update Loved artists.");
+    expect(isLovedArtist("artist-one")).toBe(true);
+  } finally {
+    mode.set(previous.mode);
+    lovedAlbums.set(previous.albums);
+    lovedArtists.set(previous.artists);
+  }
+});
 
 function catalog(): Catalog {
   return {
@@ -38,8 +77,9 @@ test("a delayed profile poll cannot replace the full read after a grant change",
     const url = new URL(r.url);
     if (url.pathname === "/v1/browse/revision") return { body: revision() };
     const answer = get(r);
-    if (url.pathname === "/v1/browse" && url.searchParams.get("view") === "home")
+    if (url.pathname === "/v1/browse" && url.searchParams.get("view") === "home") {
       return { ...answer, body: { ...(answer.body as object), revision: revision() } };
+    }
     if (url.pathname === "/v1/profile/changes") {
       const since = url.searchParams.get("since");
       cursors.push(since);
@@ -51,7 +91,11 @@ test("a delayed profile poll cannot replace the full read after a grant change",
           body: {
             cursor: "delayed",
             sections: {
-              playlists: { revision: "1", entries: { mix: { name: "Obsolete mix", tracks: [], count: 0 } }, next: null },
+              playlists: {
+                revision: "1",
+                entries: { mix: { name: "Obsolete mix", tracks: [], count: 0 } },
+                next: null,
+              },
             },
           },
         };
@@ -60,7 +104,12 @@ test("a delayed profile poll cannot replace the full read after a grant change",
     return answer;
   };
   const app = await open("./App.tsx", {
-    width: 1400, height: 920, storage: signedInStorage, network, platform: "macos", clock: {},
+    width: 1400,
+    height: 920,
+    storage: signedInStorage,
+    network,
+    platform: "macos",
+    clock: {},
   });
   await app.waitFor("id:tab-Music");
   await app.press("id:tab-Music");
@@ -74,7 +123,9 @@ test("a delayed profile poll cannot replace the full read after a grant change",
   // The catalog sees the new grants at 30 seconds, before the old poll answers.
   shared.libraries.pop();
   await app.clock!.runFor(6000);
-  await app.waitUntil(() => app.requests().filter((r) => r.url === origin + "/v1/browse?view=home").length > 1);
+  await app.waitUntil(() =>
+    app.requests().filter((r) => r.url === origin + "/v1/browse?view=home").length > 1
+  );
   await app.clock!.runFor(10000);
   expect(cursors.filter((since) => since === null).length).toBe(2);
   expect(cursors.at(-1)).toBe("stub");
@@ -163,7 +214,12 @@ test("a second conflict keeps the draft and waits for another user edit", async 
     return patch(r);
   };
   const app = await open("./App.tsx", {
-    width: 1400, height: 920, storage: signedInStorage, network, platform: "macos", clock: {},
+    width: 1400,
+    height: 920,
+    storage: signedInStorage,
+    network,
+    platform: "macos",
+    clock: {},
   });
   await app.waitFor("id:settings");
   await app.press("id:settings");

@@ -108,8 +108,18 @@ export const artistDetails: Record<string, ArtistDetails> = {
         type: "Albums",
         total: 26,
         items: [
-          { id: "4ede1378-brain", title: "BRAIN 歌いました", date: "2026-11-14", cover: releasesAdoBrain4Ede13 },
-          { id: "287939f3-and-july", title: "And July", date: "2026-10-31", cover: releasesAdoAndJuly287939 },
+          {
+            id: "4ede1378-brain",
+            title: "BRAIN 歌いました",
+            date: "2026-11-14",
+            cover: releasesAdoBrain4Ede13,
+          },
+          {
+            id: "287939f3-and-july",
+            title: "And July",
+            date: "2026-10-31",
+            cover: releasesAdoAndJuly287939,
+          },
           {
             id: "2fef62f8-fairytale",
             title: "Fairytale,",
@@ -134,8 +144,18 @@ export const artistDetails: Record<string, ArtistDetails> = {
             date: "2025-12-12",
             cover: releasesAdo12D813Fb12D813,
           },
-          { id: "7afca529-say-yo", title: "和解Say Yo!", date: "2025-10-24", cover: releasesAdoSayYo7Afca5 },
-          { id: "ac059953-reason", title: "勇気のReason", date: "2025-10-04", cover: releasesAdoReasonAc0599 },
+          {
+            id: "7afca529-say-yo",
+            title: "和解Say Yo!",
+            date: "2025-10-24",
+            cover: releasesAdoSayYo7Afca5,
+          },
+          {
+            id: "ac059953-reason",
+            title: "勇気のReason",
+            date: "2025-10-04",
+            cover: releasesAdoReasonAc0599,
+          },
         ],
       },
       {
@@ -154,7 +174,12 @@ export const artistDetails: Record<string, ArtistDetails> = {
             date: "2026-12-16",
             cover: releasesAdoLaGataBajoLaLluviaE40136,
           },
-          { id: "6b628ad4-shinka", title: "Shinka", date: "2026-11-06", cover: releasesAdoShinka6B628A },
+          {
+            id: "6b628ad4-shinka",
+            title: "Shinka",
+            date: "2026-11-06",
+            cover: releasesAdoShinka6B628A,
+          },
           {
             id: "3ef89565-patient-a",
             title: "Patient A",
@@ -218,7 +243,7 @@ export const artistDetails: Record<string, ArtistDetails> = {
           },
           {
             id: "7de8b930-ado-the-first-world-tour",
-            title: "Ado THE FIRST WORLD TOUR \"Wish\" (Live At Peacock Theater, Los Angeles, 2024)",
+            title: 'Ado THE FIRST WORLD TOUR "Wish" (Live At Peacock Theater, Los Angeles, 2024)',
             date: "2026-07-31",
             cover: releasesAdoAdoTheFirstWorldTourWis7De8B9,
           },
@@ -228,7 +253,12 @@ export const artistDetails: Record<string, ArtistDetails> = {
             date: "2026-07-31",
             cover: releasesAdoAdoWorldTourHibanaLiveAB6D4Ca,
           },
-          { id: "16ef8b54-hibana", title: "Hibana", date: "2026-03-25", cover: releasesAdoHibana16Ef8B },
+          {
+            id: "16ef8b54-hibana",
+            title: "Hibana",
+            date: "2026-03-25",
+            cover: releasesAdoHibana16Ef8B,
+          },
         ],
       },
       {
@@ -291,7 +321,7 @@ export const artistDetails: Record<string, ArtistDetails> = {
           },
           {
             id: "968c81d0-ado-ready-for-my-show-pl",
-            title: "Ado \"Ready For My Show Playlist\"",
+            title: 'Ado "Ready For My Show Playlist"',
             date: "2024-02-06",
             cover: releasesAdoAdoReadyForMyShowPlayli968C81,
           },
@@ -313,7 +343,12 @@ export const artistDetails: Record<string, ArtistDetails> = {
             date: "2025-08-15",
             cover: releasesAdoStayGoldFromBeybladeXJa449Adc,
           },
-          { id: "4b9d0bab-show-lp", title: "Show LP", date: "2024-09-06", cover: releasesAdoShowLp4B9D0B },
+          {
+            id: "4b9d0bab-show-lp",
+            title: "Show LP",
+            date: "2024-09-06",
+            cover: releasesAdoShowLp4B9D0B,
+          },
           {
             id: "eb9611bf-jax-jones-remix",
             title: "唱 (Jax Jones remix)",
@@ -359,7 +394,15 @@ export const artistDetails: Record<string, ArtistDetails> = {
     listeners: 136687,
     plays: 4690491,
     rating: { source: "MusicBrainz", value: 5.0, scale: 5, votes: 1 },
-    popular: ["KYUBI", "propose", "CHINCHIRO-RHYTHM", "RASEN Acoustic Ver", "RASEN Anime Size", "GAME", "RASEN"],
+    popular: [
+      "KYUBI",
+      "propose",
+      "CHINCHIRO-RHYTHM",
+      "RASEN Acoustic Ver",
+      "RASEN Anime Size",
+      "GAME",
+      "RASEN",
+    ],
     similar: [
       { id: "raon", name: "RAON", photo: similarRaon },
       { id: "hoshimachi-suisei", name: "Hoshimachi Suisei", photo: similarHoshimachiSuisei },
@@ -389,8 +432,18 @@ export const artistDetails: Record<string, ArtistDetails> = {
         type: "EPs",
         total: 7,
         items: [
-          { id: "5e0a3762-rasen", title: "RASEN", date: "2026-09-09", cover: releases9LanaRasen5E0A37 },
-          { id: "8093eca4-8093eca4", title: "螺旋", date: "2026-09-09", cover: releases9Lana8093Eca48093Ec },
+          {
+            id: "5e0a3762-rasen",
+            title: "RASEN",
+            date: "2026-09-09",
+            cover: releases9LanaRasen5E0A37,
+          },
+          {
+            id: "8093eca4-8093eca4",
+            title: "螺旋",
+            date: "2026-09-09",
+            cover: releases9Lana8093Eca48093Ec,
+          },
           {
             id: "bf10c292-turn-over",
             title: "TURN OVER",
@@ -421,8 +474,18 @@ export const artistDetails: Record<string, ArtistDetails> = {
             date: "2026-08-23",
             cover: releases9LanaRasenAcousticVerBab1D0,
           },
-          { id: "770b421e-rasen", title: "RASEN", date: "2026-07-25", cover: releases9LanaRasen770B42 },
-          { id: "f52f89e8-rasen", title: "螺旋 – RASEN", date: "2026-07-25", cover: releases9LanaRasenF52F89 },
+          {
+            id: "770b421e-rasen",
+            title: "RASEN",
+            date: "2026-07-25",
+            cover: releases9LanaRasen770B42,
+          },
+          {
+            id: "f52f89e8-rasen",
+            title: "螺旋 – RASEN",
+            date: "2026-07-25",
+            cover: releases9LanaRasenF52F89,
+          },
           {
             id: "400c3e18-blue-moon",
             title: "BLUE MOON",

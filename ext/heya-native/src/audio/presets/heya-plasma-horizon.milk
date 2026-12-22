@@ -98,6 +98,12 @@ warp_6=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float h = sin(uv.x*12.0 + q1*0.6)*0.5 + 0.5;
-comp_5=`    ret = saturate(c + float3(0.28, 0.06, 0.22)*h*dot(c, float3(0.33, 0.33, 0.33)));
-comp_6=`}
+comp_4=`    float hit = saturate((bass - 0.75)*0.65);
+comp_5=`    float ridge = 0.5 + 0.064*sin(uv.x*11.0 + q1*1.1) + 0.025*sin(uv.x*29.0 - time*1.8);
+comp_6=`    float d = uv.y - ridge;
+comp_7=`    float plasma = sin(uv.x*21.0 + sin(uv.y*24.0 - time*1.6)*2.3 + time*2.15);
+comp_8=`    float tongues = exp(-abs(d)*(9.0 - 4.0*hit)) * (0.38 + 0.62*pow(0.5 + 0.5*plasma, 3.0));
+comp_9=`    float3 heat = lerp(float3(0.39, 0.035, 0.32), float3(0.73, 0.25, 0.066), saturate(0.54 + d*2.3));
+comp_10=`    float core = exp(-abs(d)*93.0) * (0.36 + 0.58*hit);
+comp_11=`    ret = c*0.67 + heat*tongues*(0.58 + 0.37*hit) + float3(0.68, 0.26, 0.22)*core;
+comp_12=`}

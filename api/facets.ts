@@ -1,6 +1,6 @@
 import type { Title } from "../model";
 import { request } from "./client";
-import { facetsOf, type FacetField, type FacetValue } from "./libraryQuery";
+import { type FacetField, facetsOf, type FacetValue } from "./libraryQuery";
 
 export interface FacetPage {
   values: FacetValue[];
@@ -16,17 +16,10 @@ export async function loadFacets(
   offset: number,
   limit = 60,
 ): Promise<FacetPage> {
-  const params = [
-    ["view", "facets"],
-    ["group", group],
-    ["library_id", libraryId],
-    ["field", field],
-    ["q", q.trim()],
-    ["offset", offset],
-    ["limit", limit],
-  ].filter(([, value]) => value != null && value !== "")
-    .map(([key, value]) => key + "=" + encodeURIComponent(String(value)));
-  const page = await request<{ values: FacetValue[]; next_offset?: number | null }>("GET", "/v1/browse?" + params.join("&"));
+  const page = await request("GET", "/v1/browse", {
+    query: { view: "facets", group, library_id: libraryId, field, q: q.trim(), offset, limit },
+  });
+  if (!("values" in page)) throw new Error("Expected a facet page");
   return { values: page.values, next: page.next_offset ?? null };
 }
 
@@ -38,7 +31,8 @@ export async function sampleFacets(
   offset: number,
   limit = 60,
 ): Promise<FacetPage> {
-  const fold = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "");
+  const fold = (text: string) =>
+    text.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "");
   const search = fold(q.trim());
   const all = facetsOf(titles, field).filter(({ label }) => fold(label).includes(search));
   const end = offset + limit;

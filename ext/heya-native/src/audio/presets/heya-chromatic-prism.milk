@@ -102,9 +102,12 @@ warp_6=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float2 d = uv - 0.5;
-comp_4=`    float2 off = d * (q1 * 2.5);
-comp_5=`    float r = tex2D(sampler_main, uv + off).x;
-comp_6=`    float g = tex2D(sampler_main, uv).y;
-comp_7=`    float b = tex2D(sampler_main, uv - off).z;
-comp_8=`    ret = pow(saturate(float3(r, g, b)), 0.9);
-comp_9=`}
+comp_4=`    float beat = saturate((bass - 0.75) * 0.65);
+comp_5=`    float2 off = d * (q1 * 2.5 + 0.055*beat);
+comp_6=`    float r = tex2D(sampler_main, uv + off).x;
+comp_7=`    float g = tex2D(sampler_main, uv).y;
+comp_8=`    float b = tex2D(sampler_main, uv - off).z;
+comp_9=`    float3 prism = float3(r, g, b);
+comp_10=`    float low = min(r, min(g, b));
+comp_11=`    ret = pow(saturate(prism - 0.43*low), 0.88) * (0.91 + 0.09*beat);
+comp_12=`}

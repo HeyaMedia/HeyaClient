@@ -3,9 +3,15 @@ import { expect, open, test } from "./fixtures/launch";
 const fake = "heya-native/media-session";
 
 async function openAlbum(manualClock = false) {
-  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos", clock: manualClock ? {} : undefined });
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 890,
+    platform: "macos",
+    clock: manualClock ? {} : undefined,
+  });
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   return app;
 }
@@ -13,13 +19,22 @@ async function openAlbum(manualClock = false) {
 test("the system session mirrors music and routes remote next and seek", async () => {
   const app = await openAlbum(true);
   if (await app.screenshot().then(() => true, () => false)) {
-    console.log("Skipping remote media session checks because app.fake() requires the headless harness.");
+    console.log(
+      "Skipping remote media session checks because app.fake() requires the headless harness.",
+    );
     return;
   }
   const info = () => app.fake(fake, "info");
   expect(await info()).toBe(null);
   await app.press("id:album-play");
-  expect(await info()).toEqual({ title: "Nukegara", artist: "Ado", album: "Zanmu", paused: false, position: 0, duration: 188 });
+  expect(await info()).toEqual({
+    title: "Nukegara",
+    artist: "Ado",
+    album: "Zanmu",
+    paused: false,
+    position: 0,
+    duration: 188,
+  });
 
   await app.press("id:play-pause");
   expect((await info() as { paused: boolean }).paused).toBe(true);

@@ -3,7 +3,7 @@ import { BookFile, type OpenedBook } from "heya-native";
 import { readDocument } from "../../api/client";
 import type { ReadingLocator } from "../../api/library";
 import type { Book } from "../../model";
-import { places, type Place } from "../../store";
+import { type Place, places } from "../../store";
 
 export type { OpenedBook };
 export type ReaderPlace = Omit<Place, "time"> & { locator?: ReadingLocator };
@@ -23,10 +23,14 @@ export function epubStart(book: Book, file: OpenedBook) {
   const record = book.server;
   if (!record) {
     const at = untracked(places)[book.id]?.at ?? 0;
-    return at >= 0 && at < file.chapters.length ? { index: Math.floor(at), progression: at % 1 } : { index: 0, progression: 0 };
+    return at >= 0 && at < file.chapters.length
+      ? { index: Math.floor(at), progression: at % 1 }
+      : { index: 0, progression: 0 };
   }
   const locator = record.locator;
-  const fromHref = locator ? file.chapters.findIndex((chapter) => chapter.href === locator.href) : -1;
+  const fromHref = locator
+    ? file.chapters.findIndex((chapter) => chapter.href === locator.href)
+    : -1;
   const index = fromHref >= 0 ? fromHref : record.unit === "chapter" ? record.position ?? 0 : 0;
   return index >= 0 && index < file.chapters.length
     ? { index, progression: Math.min(1, Math.max(0, locator?.progression ?? 0)) }
@@ -42,17 +46,23 @@ export class Unavailable extends Error {}
  * this build cannot show the format.
  */
 export async function openFile(book: Book, abort?: AbortSignal): Promise<OpenedBook> {
-  if ((!book.file && !book.serverFile) || !book.format || book.format === "text") throw new Unavailable("This book has no file.");
-  if (book.format === "pdf" && !BookFile.drawsPdf()) throw new Unavailable("PDF pages show in the macOS app.");
+  if ((!book.file && !book.serverFile) || !book.format || book.format === "text") {
+    throw new Unavailable("This book has no file.");
+  }
+  if (book.format === "pdf" && !BookFile.drawsPdf()) {
+    throw new Unavailable("PDF pages show in the macOS app.");
+  }
   let bytes: Uint8Array;
   if (book.serverFile) {
     bytes = await readDocument(book.serverFile, abort);
   } else {
-    const response = await fetch(book.file!, {signal:abort});
+    const response = await fetch(book.file!, { signal: abort });
     if (!response.ok) throw new Error(`The file could not be read (HTTP ${response.status}).`);
     bytes = new Uint8Array(await response.arrayBuffer());
   }
-  if (bytes.byteLength > bookByteLimit) throw new Unavailable("This book exceeds the 256 MiB reader limit.");
+  if (bytes.byteLength > bookByteLimit) {
+    throw new Unavailable("This book exceeds the 256 MiB reader limit.");
+  }
   const opened = await BookFile.open(bytes, book.format);
   if (abort?.aborted) {
     BookFile.close(opened.id);
@@ -97,7 +107,9 @@ export function pageImages(file: OpenedBook) {
         urls.update((all) => ({ ...all, [key]: url }));
       },
       (error: unknown) => {
-        if (open) failed.update((all) => ({ ...all, [key]: String((error as Error)?.message ?? error) }));
+        if (open) {
+          failed.update((all) => ({ ...all, [key]: String((error as Error)?.message ?? error) }));
+        }
       },
     );
   }

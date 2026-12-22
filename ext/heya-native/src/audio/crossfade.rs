@@ -23,7 +23,11 @@ impl GainCurve {
             return None;
         }
         let phase = index as f32 / (self.steps - 1) as f32 * PI / 2.0;
-        Some(if self.incoming { phase.sin() * self.gain } else { phase.cos() * self.gain })
+        Some(if self.incoming {
+            phase.sin() * self.gain
+        } else {
+            phase.cos() * self.gain
+        })
     }
 
     pub fn last(&self) -> f32 {
@@ -33,12 +37,20 @@ impl GainCurve {
 
 /// An equal-power fade-out (cosine), from `start_gain` to 0.
 pub fn fade_out(steps: usize, start_gain: f32) -> GainCurve {
-    GainCurve { steps: steps.max(2), gain: start_gain, incoming: false }
+    GainCurve {
+        steps: steps.max(2),
+        gain: start_gain,
+        incoming: false,
+    }
 }
 
 /// An equal-power fade-in (sine), from 0 to `end_gain`.
 pub fn fade_in(steps: usize, end_gain: f32) -> GainCurve {
-    GainCurve { steps: steps.max(2), gain: end_gain, incoming: true }
+    GainCurve {
+        steps: steps.max(2),
+        gain: end_gain,
+        incoming: true,
+    }
 }
 
 /// 100 control points per second.
@@ -57,7 +69,10 @@ pub struct CrossfadeSettings {
 
 impl Default for CrossfadeSettings {
     fn default() -> Self {
-        Self { window_ms: 0, same_album: false }
+        Self {
+            window_ms: 0,
+            same_album: false,
+        }
     }
 }
 
@@ -97,7 +112,9 @@ pub fn ramp_time(tag: &str) -> Option<f32> {
         }
         if db >= threshold {
             return Some(match previous {
-                Some((lower, time)) => time + (seconds - time) * ((threshold - lower) / (db - lower)),
+                Some((lower, time)) => {
+                    time + (seconds - time) * ((threshold - lower) / (db - lower))
+                }
                 None => seconds,
             });
         }
@@ -108,7 +125,12 @@ pub fn ramp_time(tag: &str) -> Option<f32> {
 
 /// Album playback keeps the gaps between tracks of the album the listener
 /// started; a playlist with adjacent tracks of one album is not album playback.
-pub fn should_suppress_crossfade(out_album: &str, in_album: &str, album_playback: bool, same_album: bool) -> bool {
+pub fn should_suppress_crossfade(
+    out_album: &str,
+    in_album: &str,
+    album_playback: bool,
+    same_album: bool,
+) -> bool {
     if !album_playback || same_album {
         return false;
     }
@@ -133,11 +155,19 @@ pub fn overlap_limit(params: &CrossfadeParams) -> Option<f32> {
 
 /// The timed equal-power crossfade, or none (play gaplessly).
 pub fn compute_transition(params: &CrossfadeParams) -> Option<TransitionPlan> {
-    if should_suppress_crossfade(params.out_album, params.in_album, params.album_playback, params.settings.same_album) {
+    if should_suppress_crossfade(
+        params.out_album,
+        params.in_album,
+        params.album_playback,
+        params.settings.same_album,
+    ) {
         return None;
     }
     let maximum = overlap_limit(params)?;
-    let duration_sec = params.mixramp_overlap_sec.unwrap_or(maximum).clamp(0.0, maximum);
+    let duration_sec = params
+        .mixramp_overlap_sec
+        .unwrap_or(maximum)
+        .clamp(0.0, maximum);
     if duration_sec == 0.0 {
         return None;
     }
@@ -192,7 +222,11 @@ impl Default for Scheduler {
 
 impl Scheduler {
     pub fn new() -> Self {
-        Self { mode: SchedulerMode::Gapless, transition_time_sec: -1.0, fired: false }
+        Self {
+            mode: SchedulerMode::Gapless,
+            transition_time_sec: -1.0,
+            fired: false,
+        }
     }
 
     pub fn set_mode(&mut self, mode: SchedulerMode) {
@@ -215,10 +249,18 @@ impl Scheduler {
             return None;
         }
         let target = (self.transition_time_sec as f64 * sample_rate as f64).round() as u64;
-        Some(target.saturating_sub(position_frames).min(usize::MAX as u64) as usize)
+        Some(
+            target
+                .saturating_sub(position_frames)
+                .min(usize::MAX as u64) as usize,
+        )
     }
 
-    pub fn check_crossfade_frame(&mut self, position_frames: u64, sample_rate: u32) -> Option<SchedulerAction> {
+    pub fn check_crossfade_frame(
+        &mut self,
+        position_frames: u64,
+        sample_rate: u32,
+    ) -> Option<SchedulerAction> {
         if self.frames_until_crossfade(position_frames, sample_rate) == Some(0) {
             self.fired = true;
             Some(SchedulerAction::TransitionPoint)
@@ -244,7 +286,10 @@ mod tests {
             out_album: "a",
             in_album: "b",
             album_playback: false,
-            settings: CrossfadeSettings { window_ms, same_album: false },
+            settings: CrossfadeSettings {
+                window_ms,
+                same_album: false,
+            },
             mixramp_overlap_sec: None,
         }
     }
@@ -312,7 +357,10 @@ mod tests {
         s.set_mode(SchedulerMode::Crossfade);
         s.set_transition_point(290.0);
         assert!(s.check_crossfade_frame(100 * 48000, 48000).is_none());
-        assert_eq!(s.check_crossfade_frame(290 * 48000, 48000), Some(SchedulerAction::TransitionPoint));
+        assert_eq!(
+            s.check_crossfade_frame(290 * 48000, 48000),
+            Some(SchedulerAction::TransitionPoint)
+        );
         assert!(s.check_crossfade_frame(295 * 48000, 48000).is_none());
         assert!(s.has_fired());
         s.set_mode(SchedulerMode::Gapless);

@@ -100,8 +100,11 @@ impl Read for Remote {
             // A trailer probe should not evict the opening half megabyte.
             if self.start == 0 && self.len - self.pos <= 128 {
                 let mut tail = Self {
-                    url: self.url.clone(), len: self.len, pos: self.pos,
-                    start: self.pos, data: Vec::new(),
+                    url: self.url.clone(),
+                    len: self.len,
+                    pos: self.pos,
+                    start: self.pos,
+                    data: Vec::new(),
                 };
                 tail.fill()?;
                 let count = buf.len().min(tail.data.len());

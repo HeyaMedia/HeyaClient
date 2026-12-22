@@ -2,7 +2,15 @@
 // `ServerListening` plays each public audio address without the session.
 // It saves the listener's place during playback, on pause, switch, and stop.
 import { AudioPlayer, batch, cleanup, computed, effect, signal, untracked } from "nsh";
-import { describe, failure, onLibraryChange, request, sessionVersion, type ApiError } from "./client";
+import {
+  type ApiError,
+  describe,
+  failure,
+  onLibraryChange,
+  request,
+  type Schema,
+  sessionVersion,
+} from "./client";
 import type { Playable } from "../library";
 import type { Podcast, PodcastEpisode } from "../model";
 import {
@@ -21,47 +29,15 @@ import {
   stop,
   volume,
 } from "../store";
-import { saveFavorite, stationRecord, type Paged } from "./radio";
+import { saveFavorite, stationRecord } from "./radio";
 import { notify } from "../components/Toast";
 
-export interface PodcastShow {
-  id: string;
-  title: string;
-  feed_url: string;
-  publisher: string;
-  summary: string;
-  image_url?: string | null;
-  language?: string | null;
-  subscribed: boolean;
-}
-export interface EpisodeProgress {
-  position_ms: number;
-  finished: boolean;
-  updated_at?: string | null;
-}
-export interface EpisodeRecord {
-  id: string;
-  title: string;
-  summary: string;
-  published_at?: string | null;
-  duration_seconds?: number | null;
-  audio_url: string;
-  progress?: EpisodeProgress | null;
-}
-export interface PodcastDetail extends PodcastShow {
-  primary?: "play" | "resume" | null;
+export type PodcastShow = Schema["Podcast"];
+export type EpisodeRecord = Schema["PodcastEpisode"];
+// The browse fixtures can omit this count. The UI derives it from total and watched.
+export type PodcastDetail = Omit<Schema["PodcastProgressSummary"], "unplayed_count"> & {
   unplayed_count?: number;
-  total_count: number;
-  watched_count: number;
-  started_count: number;
-  watch_state: "unwatched" | "in_progress" | "watched";
-  next: string | null;
-  next_episode: EpisodeRecord | null;
-}
-interface PlayedShow extends PodcastDetail {
-  changed: number;
-  undo: string | null;
-}
+};
 /** An episode from the server: its public audio address and its show. */
 export interface ServerEpisode extends PodcastEpisode {
   audio: string;
@@ -75,7 +51,6 @@ export interface Place {
   finished: boolean;
 }
 
-const showPath = (id: string) => "/v1/podcasts/" + encodeURIComponent(id);
 /** Episodes a page of a show reads. */
 export const episodePage = 30;
 
@@ -90,7 +65,9 @@ const state = signal<{ session: number; loading: boolean; loaded: boolean; error
 });
 export const podcastStatus = computed(() => {
   const s = state();
-  return s.session === sessionVersion() ? s : { session: sessionVersion(), loading: false, loaded: false };
+  return s.session === sessionVersion()
+    ? s
+    : { session: sessionVersion(), loading: false, loaded: false };
 });
 
 /** The show as the shared screens show it. Its episodes load by page (`episodesOf`). */
@@ -107,19 +84,7 @@ export function showModel(s: PodcastShow): Podcast {
     language: s.language ?? undefined,
   };
 }
-interface Preview {
-  podcast_id: string;
-  episode: EpisodeRecord;
-}
-interface PodcastBrowse {
-  total: number;
-  subscriptions: string[];
-  in_progress: number;
-  unplayed: number;
-  continuing: Preview[];
-  latest: Preview[];
-}
-export const podcastBrowse = signal<PodcastBrowse | undefined>();
+export const podcastBrowse = signal<Schema["PodcastBrowse"] | undefined>();
 export const serverShows = computed(() => records().map(showModel));
 export const subscribedShows = computed(() => {
   const byId = new Map(serverShows().map((show) => [show.id, show]));
@@ -143,7 +108,7 @@ export async function loadShowDetail(id: string) {
   detailReads.set(id, read);
   const current = () => session === untracked(sessionVersion) && detailReads.get(id) === read;
   try {
-    const show = await request<PodcastDetail>("GET", showPath(id));
+    const show = await request("GET", "/v1/podcasts/{id}", { path: { id } });
     if (current()) details.update((all) => ({ ...all, [id]: { show } }));
   } catch (e) {
     if (!current()) return;
@@ -166,28 +131,32 @@ export async function loadShows(refresh = false) {
   state.set({ ...untracked(podcastStatus), session, loading: true, error: undefined });
   try {
     // The account limit is 64 shows. Episodes are independent, bounded server previews.
-    const page = await request<Paged<PodcastShow> & { podcasts: PodcastBrowse }>(
-      "GET", "/v1/podcasts?limit=100&offset=0&browse=true",
-    );
+    const page = await request("GET", "/v1/podcasts", {
+      query: { limit: 100, offset: 0, browse: true },
+    });
     if (session !== untracked(sessionVersion) || read !== showRead) return;
-    const view = page.podcasts;
+    const view = page.podcasts ?? undefined;
     batch(() => {
       records.set(page.items);
       podcastBrowse.set(view);
       places.update((all) => {
         const next = { ...all };
         for (const { episode } of [...(view?.continuing ?? []), ...(view?.latest ?? [])]) {
-          if (!writing.has(episode.id)) next[episode.id] = {
-            seconds: (episode.progress?.position_ms ?? 0) / 1000, finished: !!episode.progress?.finished,
-          };
+          if (!writing.has(episode.id)) {
+            next[episode.id] = {
+              seconds: (episode.progress?.position_ms ?? 0) / 1000,
+              finished: !!episode.progress?.finished,
+            };
+          }
         }
         return next;
       });
       state.set({ session, loading: false, loaded: true });
     });
   } catch (e) {
-    if (session === untracked(sessionVersion) && read === showRead)
+    if (session === untracked(sessionVersion) && read === showRead) {
       state.set({ session, loading: false, loaded: untracked(state).loaded, error: failure(e) });
+    }
   }
 }
 export function ensureShows() {
@@ -209,12 +178,20 @@ onLibraryChange(() => {
 });
 
 const replace = (show: PodcastShow) =>
-  records.update((list) => (list.some((s) => s.id === show.id) ? list.map((s) => (s.id === show.id ? show : s)) : [...list, show]));
+  records.update((
+    list,
+  ) => (list.some((s) => s.id === show.id)
+    ? list.map((s) => (s.id === show.id ? show : s))
+    : [...list, show])
+  );
 
 /** Adds a feed (POST /v1/podcasts) as a subscription. The server reads the feed first. */
 export async function addShow(feed_url: string) {
   const session = untracked(sessionVersion);
-  const show = await request<PodcastShow>("POST", "/v1/podcasts", { feed_url, subscribed: true }, 30000);
+  const show = await request("POST", "/v1/podcasts", {
+    body: { feed_url, subscribed: true },
+    timeout: 30000,
+  });
   if (session === untracked(sessionVersion) && show?.id) {
     replace(show);
     void loadShows(true);
@@ -229,7 +206,7 @@ export async function setSubscribed(id: string, subscribed: boolean) {
   if (!old) return;
   replace({ ...old, subscribed });
   try {
-    await request<unknown>("PUT", showPath(id) + "/subscription", { subscribed });
+    await request("PUT", "/v1/podcasts/{id}/subscription", { path: { id }, body: { subscribed } });
     if (session === untracked(sessionVersion)) void loadShows(true);
   } catch (e) {
     if (session === untracked(sessionVersion)) replace({ ...old, subscribed: old.subscribed });
@@ -240,7 +217,10 @@ export async function setSubscribed(id: string, subscribed: boolean) {
 /** Reads the feed again (POST …/refresh) and the newest episodes. */
 export async function refreshShow(id: string) {
   const session = untracked(sessionVersion);
-  const show = await request<PodcastShow>("POST", showPath(id) + "/refresh", undefined, 30000);
+  const show = await request("POST", "/v1/podcasts/{id}/refresh", {
+    path: { id },
+    timeout: 30000,
+  });
   if (session !== untracked(sessionVersion)) return;
   if (show?.id) replace(show);
   await Promise.all([loadShowDetail(id), loadEpisodes(id, "reload"), loadShows(true)]);
@@ -249,7 +229,7 @@ export async function refreshShow(id: string) {
 /** Removes a show with its episodes and progress (DELETE /v1/podcasts/{id}). */
 export async function removeShow(id: string) {
   const session = untracked(sessionVersion);
-  await request<void>("DELETE", showPath(id));
+  await request("DELETE", "/v1/podcasts/{id}", { path: { id } });
   if (session !== untracked(sessionVersion)) return;
   forgetShow(id);
   void loadShows(true);
@@ -318,7 +298,11 @@ export function episodeModel(show: string, r: EpisodeRecord): ServerEpisode {
  * Reads episodes by page. A reload replaces the loaded pages together and
  * supersedes any read that began before the change.
  */
-export async function loadEpisodes(show: string, mode: "first" | "more" | "reload" = "first", selected?: string) {
+export async function loadEpisodes(
+  show: string,
+  mode: "first" | "more" | "reload" = "first",
+  selected?: string,
+) {
   const session = untracked(sessionVersion);
   const now = untracked(() => episodesOf(show));
   const filter = selected ?? now.filter ?? "All";
@@ -326,24 +310,42 @@ export async function loadEpisodes(show: string, mode: "first" | "more" | "reloa
   const more = !changed && mode === "more";
   const reloading = mode === "reload";
   // A show keeps 500 episodes; the server reads offsets up to 500.
-  if ((now.loading && !reloading && !changed) || (more && (!now.loaded || now.next === null || now.next > 500))) return;
+  if (
+    (now.loading && !reloading && !changed) ||
+    (more && (!now.loaded || now.next === null || now.next > 500))
+  ) return;
   const read = ++episodeRead;
   const current = () => untracked(() => episodesOf(show).read) === read;
   const set = (shelf: Partial<Shelf>) =>
-    shelves.update((all) => ({ ...all, [show]: { ...(all[show]?.session === session ? all[show] : { ...empty, session }), ...shelf } }));
-  set({ ...(changed ? { items: [], loaded: false, next: null } : {}), filter, read, reloading, loading: true, error: undefined });
+    shelves.update((all) => ({
+      ...all,
+      [show]: { ...(all[show]?.session === session ? all[show] : { ...empty, session }), ...shelf },
+    }));
+  set({
+    ...(changed ? { items: [], loaded: false, next: null } : {}),
+    filter,
+    read,
+    reloading,
+    loading: true,
+    error: undefined,
+  });
   try {
     const rows = new Map<string, EpisodeRecord>();
+    const queryFilter = filter.toLowerCase().replace(" ", "_");
+    if (
+      queryFilter !== "all" && queryFilter !== "unplayed" && queryFilter !== "in_progress" &&
+      queryFilter !== "played"
+    ) throw new Error("Invalid podcast episode filter.");
     let offset = more ? now.next! : 0;
     let next: number | null;
     do {
-      const page = await request<Paged<EpisodeRecord>>(
-        "GET",
-        showPath(show) + "/episodes?limit=" + episodePage + "&offset=" + offset + "&filter=" + filter.toLowerCase().replace(" ", "_"),
-      );
+      const page = await request("GET", "/v1/podcasts/{id}/episodes", {
+        path: { id: show },
+        query: { limit: episodePage, offset, filter: queryFilter },
+      });
       if (!current()) return;
       for (const row of page.items) rows.set(row.id, row);
-      next = page.next_offset;
+      next = page.next_offset ?? null;
       if (next === null || next <= offset || next > 500) break;
       offset = next;
     } while (reloading && rows.size < now.items.length);
@@ -353,7 +355,10 @@ export async function loadEpisodes(show: string, mode: "first" | "more" | "reloa
         const saved = { ...all };
         for (const r of rows.values()) {
           if (writing.has(r.id)) continue;
-          saved[r.id] = { seconds: (r.progress?.position_ms ?? 0) / 1000, finished: !!r.progress?.finished };
+          saved[r.id] = {
+            seconds: (r.progress?.position_ms ?? 0) / 1000,
+            finished: !!r.progress?.finished,
+          };
         }
         return saved;
       });
@@ -397,25 +402,30 @@ function write(item: Playable & { episode: ServerEpisode }, place: Place): Promi
   const session = untracked(sessionVersion);
   const id = item.id;
   const before = untracked(places)[id];
-  const membershipChanged = !!before?.finished !== place.finished || !!before?.seconds !== !!place.seconds;
+  const membershipChanged = !!before?.finished !== place.finished ||
+    !!before?.seconds !== !!place.seconds;
   places.update((all) => ({ ...all, [id]: place }));
-  const body = { position_ms: Math.min(604800000, Math.round(Math.max(0, place.seconds) * 1000)), finished: place.finished };
+  const body = {
+    position_ms: Math.min(604800000, Math.round(Math.max(0, place.seconds) * 1000)),
+    finished: place.finished,
+  };
   // A failed save does not hold back the next one.
   const pending: Promise<void> = (writing.get(id) ?? Promise.resolve())
     .catch(() => {})
     .then(async () => {
       if (session !== untracked(sessionVersion)) return;
-      await request<unknown>(
-        "PUT",
-        showPath(item.episode.show) + "/episodes/" + encodeURIComponent(id) + "/progress",
+      await request("PUT", "/v1/podcasts/{id}/episodes/{episode_id}/progress", {
+        path: { id: item.episode.show, episode_id: id },
         body,
-      );
+      });
       if (session !== untracked(sessionVersion)) return;
       if (detailReads.has(item.episode.show)) void loadShowDetail(item.episode.show);
       if (membershipChanged) {
         void loadShows(true);
         const shelf = untracked(() => episodesOf(item.episode.show));
-        if (shelf.loaded && shelf.filter && shelf.filter !== "All") void loadEpisodes(item.episode.show, "reload");
+        if (shelf.loaded && shelf.filter && shelf.filter !== "All") {
+          void loadEpisodes(item.episode.show, "reload");
+        }
       }
     })
     .finally(() => {
@@ -425,23 +435,42 @@ function write(item: Playable & { episode: ServerEpisode }, place: Place): Promi
   return pending;
 }
 
+function includesShow(show: Partial<PodcastDetail>): show is PodcastDetail {
+  return show.id !== undefined && show.feed_url !== undefined && show.title !== undefined &&
+    show.publisher !== undefined && show.summary !== undefined && show.subscribed !== undefined &&
+    show.total_count !== undefined && show.watched_count !== undefined &&
+    show.started_count !== undefined && show.watch_state !== undefined;
+}
+
 /** Marks the show in one write and reloads the episode pages already read. */
 export async function markShowPlayed(id: string, finished: boolean) {
   const session = untracked(sessionVersion);
   const before = detailReads.get(id);
-  const { changed, undo, ...show } = await request<PlayedShow>("PUT", showPath(id) + "/played?return_item=true", { finished });
+  const { changed, undo, ...show } = await request("PUT", "/v1/podcasts/{id}/played", {
+    path: { id },
+    query: { return_item: true },
+    body: { finished },
+  });
   if (session !== untracked(sessionVersion)) return;
   const readDuringWrite = detailReads.get(id) !== before;
   detailReads.set(id, ++detailRead);
-  details.update((all) => ({ ...all, [id]: { show } }));
-  await Promise.all([loadEpisodes(id, "reload"), loadShows(true), readDuringWrite ? loadShowDetail(id) : undefined]);
-  if (session === untracked(sessionVersion)) return { changed, undo };
+  const hasShow = includesShow(show);
+  if (hasShow) details.update((all) => ({ ...all, [id]: { show } }));
+  await Promise.all([
+    loadEpisodes(id, "reload"),
+    loadShows(true),
+    readDuringWrite || !hasShow ? loadShowDetail(id) : undefined,
+  ]);
+  if (session === untracked(sessionVersion)) return { changed, undo: undo ?? null };
 }
 
 /** Restores the positions the server saved for this bulk change. */
 export async function undoShowPlayed(id: string, undo: string) {
   const session = untracked(sessionVersion);
-  const result = await request<{ restored: number; skipped: number }>("POST", showPath(id) + "/played/undo", { undo });
+  const result = await request("POST", "/v1/podcasts/{id}/played/undo", {
+    path: { id },
+    body: { undo },
+  });
   if (session !== untracked(sessionVersion)) return;
   await Promise.all([loadShowDetail(id), loadEpisodes(id, "reload"), loadShows(true)]);
   if (session === untracked(sessionVersion)) return result;
@@ -452,7 +481,9 @@ export async function markPlayed(item: Playable, finished: boolean) {
   if (!isServerEpisode(item)) return;
   const old = untracked(places)[item.id];
   try {
-    if (untracked(playing)?.id === item.id && !finished && untracked(position) >= item.duration) position.set(0);
+    if (untracked(playing)?.id === item.id && !finished && untracked(position) >= item.duration) {
+      position.set(0);
+    }
     await write(item, { seconds: 0, finished });
   } catch (e) {
     places.update((all) => {
@@ -490,12 +521,19 @@ function keep(item: Playable & { episode: ServerEpisode }, seconds: number, ende
  */
 export function ServerListening() {
   // The playing episode, where it is, where it was saved, and whether it played to its end.
-  let last: { item: Playable & { episode: ServerEpisode }; seconds: number; saved: number; done: boolean } | undefined;
+  let last: {
+    item: Playable & { episode: ServerEpisode };
+    seconds: number;
+    saved: number;
+    done: boolean;
+  } | undefined;
   effect(() => {
     const p = playing();
     untracked(() => {
       if (last && last.item.id !== p?.id) keep(last.item, last.seconds, last.done);
-      last = isServerEpisode(p) ? { item: p, seconds: position(), saved: position(), done: false } : undefined;
+      last = isServerEpisode(p)
+        ? { item: p, seconds: position(), saved: position(), done: false }
+        : undefined;
     });
   });
   effect(() => {
@@ -529,7 +567,9 @@ export function ServerListening() {
     const record = station && stationRecord(station.id);
     if (!record || liked.includes(record.id) === record.favorite) return;
     const on = liked.includes(record.id);
-    void saveFavorite(record.id, on).catch((e) => playbackError.set("Could not save the favorite. " + describe(e)));
+    void saveFavorite(record.id, on).catch((e) =>
+      playbackError.set("Could not save the favorite. " + describe(e))
+    );
   });
 
   // One player per episode start. It owns the position once it loaded.
@@ -542,7 +582,10 @@ export function ServerListening() {
     if (!isServerEpisode(p)) return;
     let made: AudioPlayer;
     try {
-      made = new AudioPlayer(p.episode.audio, { volume: untracked(volume) ** 3, rate: clampSpokenRate(untracked(rate)) });
+      made = new AudioPlayer(p.episode.audio, {
+        volume: untracked(volume) ** 3,
+        rate: clampSpokenRate(untracked(rate)),
+      });
     } catch {
       return;
     }
@@ -582,13 +625,16 @@ export function ServerListening() {
           sleep.set(null);
           paused.set(true);
         });
-      } else if (queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1)) advance(1);
-      else paused.set(true);
+      } else if (queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1)) {
+        advance(1);
+      } else paused.set(true);
     });
     made.on("error", (e) => {
       if (!mine()) return;
       paused.set(true);
-      playbackError.set("Could not play " + p.title + ". " + (e.message || "The episode's audio is unavailable."));
+      playbackError.set(
+        "Could not play " + p.title + ". " + (e.message || "The episode's audio is unavailable."),
+      );
     });
     heard = untracked(position);
     if (heard > 0) made.seek(heard);

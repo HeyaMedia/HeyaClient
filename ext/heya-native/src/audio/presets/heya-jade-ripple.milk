@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.260000
 fWaveScale=1.250000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -97,5 +97,11 @@ warp_7=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    ret = pow(saturate(c * float3(0.85, 1.12, 1.0)), 0.92);
-comp_5=`}
+comp_4=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_5=`    float beat = saturate((bass - 0.75)*0.65);
+comp_6=`    float r1 = length(p - float2(0.16, 0.03*sin(time)));
+comp_7=`    float r2 = length(p + float2(0.17, 0.06*cos(time*0.7)));
+comp_8=`    float interference = 0.52*sin(r1*45.0 - time*3.6 - beat*0.75) + 0.48*sin(r2*41.0 - time*3.2);
+comp_9=`    float caustic = pow(saturate(0.52 + interference*0.48), 4.0)*exp(-1.9*length(p));
+comp_10=`    ret = c*float3(0.42, 0.75, 0.59) + float3(0.026, 0.34, 0.22)*caustic*(0.65 + 0.35*beat) + float3(0.01, 0.032, 0.024);
+comp_11=`}

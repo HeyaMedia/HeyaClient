@@ -22,8 +22,14 @@ impl Comic {
             .names()
             .filter(|name| {
                 let file = name.rsplit('/').next().unwrap_or_default();
-                let ext = file.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
-                !name.starts_with("__MACOSX/") && !file.starts_with('.') && IMAGES.contains(&ext.as_str())
+                let ext = file
+                    .rsplit('.')
+                    .next()
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
+                !name.starts_with("__MACOSX/")
+                    && !file.starts_with('.')
+                    && IMAGES.contains(&ext.as_str())
             })
             .map(str::to_string)
             .collect();
@@ -179,9 +185,19 @@ mod tests {
             ),
         ]);
         let comic = Comic::open(Archive::new(zip).unwrap()).unwrap();
-        let pages: Vec<_> = comic.pages.iter().map(|(n, w, h)| (n.as_str(), *w, *h)).collect();
-        assert_eq!(pages, [("Book/page2.png", 600, 800), ("Book/page10.jpg", 800, 1200)]);
-        assert_eq!((comic.title.as_str(), comic.author.as_str(), comic.rtl), ("Nemo", "W. McCay", true));
+        let pages: Vec<_> = comic
+            .pages
+            .iter()
+            .map(|(n, w, h)| (n.as_str(), *w, *h))
+            .collect();
+        assert_eq!(
+            pages,
+            [("Book/page2.png", 600, 800), ("Book/page10.jpg", 800, 1200)]
+        );
+        assert_eq!(
+            (comic.title.as_str(), comic.author.as_str(), comic.rtl),
+            ("Nemo", "W. McCay", true)
+        );
         assert_eq!(comic.page(1).unwrap(), JPEG);
         assert!(comic.page(2).is_err());
     }

@@ -12,7 +12,8 @@ const seconds = (app: App, id: string) => {
   const node = app.accessibility("id:" + id);
   return Number(node?.value ?? node?.children[0]?.value ?? NaN);
 };
-const dialogs = (app: App) => (app.accessibility()?.children ?? []).filter((n) => n.role === "dialog").map((n) => n.label);
+const dialogs = (app: App) =>
+  (app.accessibility()?.children ?? []).filter((n) => n.role === "dialog").map((n) => n.label);
 const fullScreen = (app: App) => app.window("main").state()?.mode === "fullScreen";
 
 test("video: play, seek, the subtitle menu, Escape order and full screen", async () => {
@@ -45,7 +46,9 @@ test("video: play, seek, the subtitle menu, Escape order and full screen", async
   await app.keyboard.press("enter");
   expect(app.shows("id:subtitle-Off")).toBe(true);
   await app.press("id:subtitle-Off");
-  await app.waitUntil(() => app.accessibility("id:captions")?.selected === false, { timeout: 5000 });
+  await app.waitUntil(() => app.accessibility("id:captions")?.selected === false, {
+    timeout: 5000,
+  });
 
   // Full screen toggles from its button and from F; Escape leaves it before
   // it closes the player. The controls hide while the window animates on
@@ -68,7 +71,8 @@ test("video: play, seek, the subtitle menu, Escape order and full screen", async
 test("music: play, now playing, and Escape without navigating", async () => {
   const app = await open("./App.tsx", wide);
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await app.press("id:album-play");
   await app.waitUntil(() => seconds(app, "waveform-timeline") >= 1, { timeout: 15000 });

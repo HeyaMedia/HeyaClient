@@ -99,6 +99,14 @@ warp_7=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float3 k = tex2D(sampler_main, float2(uv.x, 1.0 - uv.y)).xyz;
-comp_5=`    ret = saturate(max(c, k*0.55) * 1.06);
-comp_6=`}
+comp_4=`    float hit = saturate((mid - 0.65)*0.55);
+comp_5=`    float2 p = uv - float2(0.48 + 0.08*sin(4.0*uv.y + time*0.57), 0.0);
+comp_6=`    float across = abs(p.x);
+comp_7=`    float taper = 0.025 + 0.31*uv.y;
+comp_8=`    float slope = uv.y*13.0 + 3.2*across/taper;
+comp_9=`    float leaflet = pow(saturate(1.0 - abs(frac(slope) - 0.5)*4.0), 2.5);
+comp_10=`    float riblets = 0.38 + 0.62*pow(0.5 + 0.5*cos(across*168.0 - uv.y*38.0 + time), 3.0);
+comp_11=`    float frond = leaflet*riblets*smoothstep(0.0, 0.19, uv.y)*(1.0 - smoothstep(taper*0.25, taper, across));
+comp_12=`    float stem = exp(-across*163.0)*smoothstep(0.04, 0.25, uv.y);
+comp_13=`    ret = c*float3(0.34, 0.57, 0.31) + float3(0.19, 0.56, 0.13)*(frond + 0.48*stem)*(0.65 + 0.35*hit);
+comp_14=`}

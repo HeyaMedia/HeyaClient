@@ -1,6 +1,6 @@
 // Shared pieces of the server settings panels: status badges, notices, form
 // fields, switches, confirmation, and dense tables that stack in narrow windows.
-import { List, Text, View, signal, untracked, type JSX } from "nsh";
+import { type JSX, List, signal, Text, untracked, View } from "nsh";
 import { Input, MenuButton } from "nsh/base";
 import { center, ink, inset, mainWidth, radius, ring, row, type } from "../../theme";
 import { Button, Circle, Tap } from "../../components/Controls";
@@ -9,6 +9,7 @@ import { Icon, type SymbolName } from "../../components/Icon";
 import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
+import { current, rememberFocus, restoreFocus } from "../../store";
 
 /** The panel's content is narrower than a dense table needs. */
 export const narrow = () => mainWidth() - inset() * 2 < 680;
@@ -49,8 +50,17 @@ export function Badge(p: { label: string; tone: Tone; id?: string }) {
         },
       ]}
     >
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tones[p.tone].color }} />
-      <Text style={[type.meta, { fontSize: 12, fontWeight: 620, color: tones[p.tone].color, numberOfLines: 1 }]}>
+      <View
+        style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tones[p.tone].color }}
+      />
+      <Text
+        style={[type.meta, {
+          fontSize: 12,
+          fontWeight: 620,
+          color: tones[p.tone].color,
+          numberOfLines: 1,
+        }]}
+      >
         {p.label}
       </Text>
     </View>
@@ -79,7 +89,15 @@ export function Notice(p: { text: string; tone?: Tone; id?: string; action?: JSX
         },
       ]}
     >
-      <Text style={[type.label, { flex: 1, minWidth: 200, color: ink.text, fontWeight: 520, lineHeight: 20 }]}>
+      <Text
+        style={[type.label, {
+          flex: 1,
+          minWidth: 200,
+          color: ink.text,
+          fontWeight: 520,
+          lineHeight: 20,
+        }]}
+      >
         {p.text}
       </Text>
       {p.action ?? null}
@@ -88,18 +106,30 @@ export function Notice(p: { text: string; tone?: Tone; id?: string; action?: JSX
 }
 
 /** The last update time of polled data, or why it is out of date, with a retry. */
-export function Freshness<T>(p: { live: Live<T>; id: string; observed?: () => number | undefined }) {
+export function Freshness<T>(
+  p: { live: Live<T>; id: string; observed?: () => number | undefined },
+) {
   const time = () => p.observed?.() ?? p.live.at();
   return (
     <>
-      {p.live.error() && p.live.data() ? (
-        <Notice
-          id={p.id + "-stale"}
-          tone="fair"
-          text={reason(p.live.error()) + " Showing data from " + clock(time()) + "."}
-          action={<Button small id={p.id + "-retry"} label="Retry" icon="restart" press={() => void p.live.refresh()} />}
-        />
-      ) : null}
+      {p.live.error() && p.live.data()
+        ? (
+          <Notice
+            id={p.id + "-stale"}
+            tone="fair"
+            text={reason(p.live.error()) + " Showing data from " + clock(time()) + "."}
+            action={
+              <Button
+                small
+                id={p.id + "-retry"}
+                label="Retry"
+                icon="restart"
+                press={() => void p.live.refresh()}
+              />
+            }
+          />
+        )
+        : null}
     </>
   );
 }
@@ -108,18 +138,28 @@ export function Freshness<T>(p: { live: Live<T>; id: string; observed?: () => nu
 export function Pending<T>(p: { live: Live<T>; id: string; what: string }) {
   return (
     <>
-      {p.live.data() ? null : p.live.error() ? (
-        <Notice
-          id={p.id + "-error"}
-          tone="poor"
-          text={"Could not load " + p.what + ". " + reason(p.live.error())}
-          action={<Button small id={p.id + "-retry"} label="Retry" icon="restart" press={() => void p.live.refresh()} />}
-        />
-      ) : (
-        <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-          {"LOADING " + p.what.toUpperCase() + "…"}
-        </Text>
-      )}
+      {p.live.data() ? null : p.live.error()
+        ? (
+          <Notice
+            id={p.id + "-error"}
+            tone="poor"
+            text={"Could not load " + p.what + ". " + reason(p.live.error())}
+            action={
+              <Button
+                small
+                id={p.id + "-retry"}
+                label="Retry"
+                icon="restart"
+                press={() => void p.live.refresh()}
+              />
+            }
+          />
+        )
+        : (
+          <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
+            {"LOADING " + p.what.toUpperCase() + "…"}
+          </Text>
+        )}
     </>
   );
 }
@@ -172,14 +212,20 @@ export function Field(p: {
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete={p.autoComplete}
-          style={{ height: 40, fontSize: 15, color: ink.text, caretColor: ink.accent, placeholderColor: ink.muted }}
+          style={{
+            height: 40,
+            fontSize: 15,
+            color: ink.text,
+            caretColor: ink.accent,
+            placeholderColor: ink.muted,
+          }}
         />
       </View>
-      {p.error ? (
-        <Text style={[type.meta, { color: ink.poor }]}>{p.error}</Text>
-      ) : p.hint ? (
-        <Text style={[type.meta, { fontSize: 12 }]}>{p.hint}</Text>
-      ) : null}
+      {p.error
+        ? <Text style={[type.meta, { color: ink.poor }]}>{p.error}</Text>
+        : p.hint
+        ? <Text style={[type.meta, { fontSize: 12 }]}>{p.hint}</Text>
+        : null}
     </View>
   );
 }
@@ -224,7 +270,9 @@ export function Switch(p: {
     >
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={[type.title, { fontSize: 14 }]}>{p.name}</Text>
-        {p.description ? <Text style={[type.meta, { lineHeight: 18 }]}>{p.description}</Text> : null}
+        {p.description
+          ? <Text style={[type.meta, { lineHeight: 18 }]}>{p.description}</Text>
+          : null}
       </View>
       <View
         style={{
@@ -236,22 +284,46 @@ export function Switch(p: {
           alignItems: p.on ? "flex-end" : "flex-start",
         }}
       >
-        <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: p.on ? ink.onPrimary : ink.secondary }} />
+        <View
+          style={{
+            width: 16,
+            height: 16,
+            borderRadius: 8,
+            backgroundColor: p.on ? ink.onPrimary : ink.secondary,
+          }}
+        />
       </View>
     </View>
   );
 }
 
 /** A row of choices, one selected, as a segmented control that wraps. */
-export function Choices(p: { id: string; label?: string; items: { id: string; label: string }[]; value: string; choose: (id: string) => void }) {
+export function Choices(
+  p: {
+    id: string;
+    label?: string;
+    items: { id: string; label: string }[];
+    value: string;
+    choose: (id: string) => void;
+  },
+) {
   const scope = modalScope();
   return (
     <View style={{ gap: 7 }}>
-      {p.label ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text> : null}
+      {p.label
+        ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
+        : null}
       <View
         role="radiogroup"
         accessibilityLabel={p.label ?? p.id}
-        style={[row, { alignSelf: "flex-start", gap: 3, padding: 3, flexWrap: "wrap", borderRadius: radius.button + 3, backgroundColor: ink.surface }]}
+        style={[row, {
+          alignSelf: "flex-start",
+          gap: 3,
+          padding: 3,
+          flexWrap: "wrap",
+          borderRadius: radius.button + 3,
+          backgroundColor: ink.surface,
+        }]}
       >
         <Each of={p.items} key={(i) => i.id}>
           {(item) => (
@@ -264,9 +336,21 @@ export function Choices(p: { id: string; label?: string; items: { id: string; la
                 p.choose(item().id);
               }}
               hover={{ backgroundColor: item().id === p.value ? ink.selected : ink.hover }}
-              style={[row, { height: 36, paddingHorizontal: 13, borderRadius: radius.button, backgroundColor: item().id === p.value ? ink.selected : ink.clear }]}
+              style={[row, {
+                height: 36,
+                paddingHorizontal: 13,
+                borderRadius: radius.button,
+                backgroundColor: item().id === p.value ? ink.selected : ink.clear,
+              }]}
             >
-              <Text style={[type.label, { fontSize: 13, color: item().id === p.value ? ink.accent : ink.secondary }]}>{item().label}</Text>
+              <Text
+                style={[type.label, {
+                  fontSize: 13,
+                  color: item().id === p.value ? ink.accent : ink.secondary,
+                }]}
+              >
+                {item().label}
+              </Text>
             </Tap>
           )}
         </Each>
@@ -315,24 +399,33 @@ export function confirmation() {
       asking.set(a);
     },
     view: () =>
-      asking() ? (
-        <Modal label={asking()!.title} title={asking()!.title} eyebrow="Confirm" closeId="confirm-close" close={close} width={460}>
-          <View style={{ gap: 16 }}>
-            <Text style={[type.body, { color: ink.text }]}>{asking()!.text}</Text>
-            {error() ? <Notice id="confirm-error" tone="poor" text={error()} /> : null}
-            <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-              <Button id="confirm-cancel" label="Keep" quiet press={close} disabled={busy()} />
-              <Button
-                id="confirm-action"
-                label={busy() ? "Working…" : asking()!.action}
-                primary
-                disabled={busy()}
-                press={() => void go()}
-              />
+      asking()
+        ? (
+          <Modal
+            label={asking()!.title}
+            title={asking()!.title}
+            eyebrow="Confirm"
+            closeId="confirm-close"
+            close={close}
+            width={460}
+          >
+            <View style={{ gap: 16 }}>
+              <Text style={[type.body, { color: ink.text }]}>{asking()!.text}</Text>
+              {error() ? <Notice id="confirm-error" tone="poor" text={error()} /> : null}
+              <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
+                <Button id="confirm-cancel" label="Keep" quiet press={close} disabled={busy()} />
+                <Button
+                  id="confirm-action"
+                  label={busy() ? "Working…" : asking()!.action}
+                  primary
+                  disabled={busy()}
+                  press={() => void go()}
+                />
+              </View>
             </View>
-          </View>
-        </Modal>
-      ) : null,
+          </Modal>
+        )
+        : null,
   };
 }
 
@@ -347,18 +440,24 @@ export interface Column<T> {
   figure?: boolean;
 }
 function Cell<T>(p: { column: Column<T>; item: T; first: boolean }) {
-  return p.column.cell ? (
-    p.column.cell(p.item)
-  ) : (
-    <Text
-      style={[
-        p.first ? [type.title, { fontSize: 14 }] : p.column.figure ? [type.time, { fontSize: 13 }] : [type.label, { fontSize: 13.5, fontWeight: 480, color: ink.secondary }],
-        { numberOfLines: 2, textAlign: p.column.figure && !narrow() ? "right" : "left" },
-      ]}
-    >
-      {p.column.text?.(p.item) ?? ""}
-    </Text>
-  );
+  return p.column.cell
+    ? (
+      p.column.cell(p.item)
+    )
+    : (
+      <Text
+        style={[
+          p.first
+            ? [type.title, { fontSize: 14 }]
+            : p.column.figure
+            ? [type.time, { fontSize: 13 }]
+            : [type.label, { fontSize: 13.5, fontWeight: 480, color: ink.secondary }],
+          { numberOfLines: 2, textAlign: p.column.figure && !narrow() ? "right" : "left" },
+        ]}
+      >
+        {p.column.text?.(p.item) ?? ""}
+      </Text>
+    );
 }
 function Line<T>(p: {
   id: string;
@@ -370,43 +469,67 @@ function Line<T>(p: {
 }) {
   return (
     <>
-      {narrow() ? (
-        <View
-          testID={p.id + "-" + p.keyOf(p.item())}
-          style={{ paddingVertical: 12, gap: 8, borderBottomWidth: 1, borderColor: ink.rule }}
-        >
-          <Cell column={p.columns[0]} item={p.item()} first />
-          <View style={[row, { flexWrap: "wrap", columnGap: 16, rowGap: 6 }]}>
-            <Each of={p.columns.slice(1)}>
-              {(c) => (
-                <View style={[row, { gap: 7, maxWidth: "100%" }]}>
-                  <Text style={[type.mono, { fontSize: 10 }]}>{c().label.toUpperCase()}</Text>
-                  <Cell column={c()} item={p.item()} first={false} />
+      {narrow()
+        ? (
+          <View
+            testID={p.id + "-" + p.keyOf(p.item())}
+            style={{ paddingVertical: 12, gap: 8, borderBottomWidth: 1, borderColor: ink.rule }}
+          >
+            <Cell column={p.columns[0]} item={p.item()} first />
+            <View style={[row, { flexWrap: "wrap", columnGap: 16, rowGap: 6 }]}>
+              <Each of={p.columns.slice(1)}>
+                {(c) => (
+                  <View style={[row, { gap: 7, maxWidth: "100%" }]}>
+                    <Text style={[type.mono, { fontSize: 10 }]}>{c().label.toUpperCase()}</Text>
+                    <Cell column={c()} item={p.item()} first={false} />
+                  </View>
+                )}
+              </Each>
+            </View>
+            {p.actions
+              ? <View style={[row, { gap: 8, flexWrap: "wrap" }]}>{p.actions(p.item())}</View>
+              : null}
+          </View>
+        )
+        : (
+          <View
+            testID={p.id + "-" + p.keyOf(p.item())}
+            style={[row, {
+              gap: 14,
+              minHeight: 52,
+              paddingVertical: 8,
+              borderBottomWidth: 1,
+              borderColor: ink.rule,
+            }]}
+          >
+            <Each of={p.columns}>
+              {(c, i) => (
+                <View
+                  style={{
+                    flex: c().flex ?? 1,
+                    minWidth: 0,
+                    alignItems: c().figure ? "flex-end" : "flex-start",
+                  }}
+                >
+                  <Cell column={c()} item={p.item()} first={i() === 0} />
                 </View>
               )}
             </Each>
+            {p.actions
+              ? (
+                <View
+                  style={[row, {
+                    gap: 8,
+                    width: p.actionsWidth ?? 120,
+                    justifyContent: "flex-end",
+                  }]}
+                >
+                  {p.actions(p.item())}
+                </View>
+              )
+              : null}
           </View>
-          {p.actions ? <View style={[row, { gap: 8, flexWrap: "wrap" }]}>{p.actions(p.item())}</View> : null}
-        </View>
-      ) : (
-        <View
-          testID={p.id + "-" + p.keyOf(p.item())}
-          style={[row, { gap: 14, minHeight: 52, paddingVertical: 8, borderBottomWidth: 1, borderColor: ink.rule }]}
-        >
-          <Each of={p.columns}>
-            {(c, i) => (
-              <View style={{ flex: c().flex ?? 1, minWidth: 0, alignItems: c().figure ? "flex-end" : "flex-start" }}>
-                <Cell column={c()} item={p.item()} first={i() === 0} />
-              </View>
-            )}
-          </Each>
-          {p.actions ? (
-            <View style={[row, { gap: 8, width: p.actionsWidth ?? 120, justifyContent: "flex-end" }]}>
-              {p.actions(p.item())}
-            </View>
-          ) : null}
-        </View>
-      )}
+        )}
     </>
   );
 }
@@ -427,17 +550,36 @@ export function Table<T>(p: {
   emptyAction?: JSX.Element;
 }) {
   const line = (item: () => T) => (
-    <Line id={p.id} item={item} columns={p.columns} keyOf={p.keyOf} actions={p.actions} actionsWidth={p.actionsWidth} />
+    <Line
+      id={p.id}
+      item={item}
+      columns={p.columns}
+      keyOf={p.keyOf}
+      actions={p.actions}
+      actionsWidth={p.actionsWidth}
+    />
   );
   return (
     <View testID={p.id} accessibilityLabel={p.id} style={{ minWidth: 0 }}>
       {narrow() || !p.rows.length ? null : (
-        <View style={[row, { gap: 14, paddingBottom: 8, borderBottomWidth: 1, borderColor: ink.rule }]}>
+        <View
+          style={[row, {
+            gap: 14,
+            paddingBottom: 8,
+            borderBottomWidth: 1,
+            borderColor: ink.rule,
+          }]}
+        >
           <Each of={p.columns}>
             {(c) => (
               <Text
                 role="columnheader"
-                style={[type.mono, { flex: c().flex ?? 1, minWidth: 0, fontSize: 10, textAlign: c().figure ? "right" : "left" }]}
+                style={[type.mono, {
+                  flex: c().flex ?? 1,
+                  minWidth: 0,
+                  fontSize: 10,
+                  textAlign: c().figure ? "right" : "left",
+                }]}
               >
                 {c().label.toUpperCase()}
               </Text>
@@ -446,60 +588,112 @@ export function Table<T>(p: {
           {p.actions ? <View style={{ width: p.actionsWidth ?? 120 }} /> : null}
         </View>
       )}
-      {!p.rows.length ? (
-        <View style={{ gap: 10, paddingVertical: 14, alignItems: "flex-start" }}>
-          <Text style={type.meta}>{p.empty}</Text>
-          {p.emptyAction ?? null}
-        </View>
-      ) : p.long ? (
-        <List each={p.rows} viewport="parent" keyExtractor={(t) => p.keyOf(t)} estimatedItemSize={narrow() ? 96 : 53}>
-          {(item) => line(item)}
-        </List>
-      ) : (
-        <Each of={p.rows} key={p.keyOf}>
-          {(item) => line(item)}
-        </Each>
-      )}
+      {!p.rows.length
+        ? (
+          <View style={{ gap: 10, paddingVertical: 14, alignItems: "flex-start" }}>
+            <Text style={type.meta}>{p.empty}</Text>
+            {p.emptyAction ?? null}
+          </View>
+        )
+        : p.long
+        ? (
+          <List
+            each={p.rows}
+            viewport="parent"
+            keyExtractor={(t) => p.keyOf(t)}
+            estimatedItemSize={narrow() ? 96 : 53}
+          >
+            {(item) => line(item)}
+          </List>
+        )
+        : (
+          <Each of={p.rows} key={p.keyOf}>
+            {(item) => line(item)}
+          </Each>
+        )}
     </View>
   );
 }
 
 /** "Show more" under a paged list, or the end of the list. */
-export function More(p: { id: string; more: boolean; busy: boolean; press: () => void; label?: string }) {
+export function More(
+  p: { id: string; more: boolean; busy: boolean; press: () => void; label?: string },
+) {
   return (
     <View style={[row, { paddingTop: 12, gap: 10 }]}>
-      {p.more ? (
-        <Button small id={p.id} label={p.busy ? "Loading…" : (p.label ?? "Show more")} disabled={p.busy} press={p.press} />
-      ) : (
-        <Text style={[type.mono, { fontSize: 10 }]}>END OF LIST</Text>
-      )}
+      {p.more
+        ? (
+          <Button
+            small
+            id={p.id}
+            label={p.busy ? "Loading…" : (p.label ?? "Show more")}
+            disabled={p.busy}
+            press={p.press}
+          />
+        )
+        : <Text style={[type.mono, { fontSize: 10 }]}>END OF LIST</Text>}
     </View>
   );
 }
 
 /** A small icon button for a table row. */
-export function RowAction(p: { id: string; label: string; icon: "close" | "restart" | "play" | "pause" | "check" | "settings" | "info" | "plus"; press: () => void; disabled?: boolean }) {
-  return <Circle id={p.id} label={p.label} icon={p.icon} size={17} press={p.press} disabled={p.disabled} />;
+export function RowAction(
+  p: {
+    id: string;
+    label: string;
+    icon: "close" | "restart" | "play" | "pause" | "check" | "settings" | "info" | "plus";
+    press: () => void;
+    disabled?: boolean;
+  },
+) {
+  return (
+    <Circle
+      id={p.id}
+      label={p.label}
+      icon={p.icon}
+      size={17}
+      press={p.press}
+      disabled={p.disabled}
+    />
+  );
 }
 
 /** A panel's column: the page inset and a readable width. */
 export function Panel(p: { children: JSX.Element; gap?: number; wide?: boolean }) {
   return (
     <View style={{ paddingHorizontal: inset() }}>
-      <View style={{ gap: p.gap ?? 30, maxWidth: p.wide ? 1280 : 860, width: "100%" }}>{p.children}</View>
+      <View style={{ gap: p.gap ?? 30, maxWidth: p.wide ? 1280 : 860, width: "100%" }}>
+        {p.children}
+      </View>
     </View>
   );
 }
 
 /** A mono heading with a rule, for a section inside a panel. */
-export function Part(p: { title: string; note?: string; extra?: JSX.Element; children: JSX.Element; id?: string }) {
+export function Part(
+  p: { title: string; note?: string; extra?: JSX.Element; children: JSX.Element; id?: string },
+) {
   return (
     <View testID={p.id} style={{ gap: 12 }}>
       <View style={[row, { gap: 10, minHeight: 40, flexWrap: "wrap" }]}>
-        <Text role="header" style={[type.mono, { fontSize: 12.5, letterSpacing: 2.8, fontWeight: 650, color: ink.text }]}>
+        <Text
+          role="header"
+          style={[type.mono, {
+            fontSize: 12.5,
+            letterSpacing: 2.8,
+            fontWeight: 650,
+            color: ink.text,
+          }]}
+        >
           {p.title.toUpperCase()}
         </Text>
-        {p.note ? <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4, fontSize: 12 }]}>{p.note}</Text> : null}
+        {p.note
+          ? (
+            <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4, fontSize: 12 }]}>
+              {p.note}
+            </Text>
+          )
+          : null}
         <View style={{ flex: 1 }} />
         {p.extra ?? null}
       </View>
@@ -517,20 +711,41 @@ export function Meter(p: { fraction?: number; label: string }) {
       role="progressbar"
       accessibilityLabel={p.label}
       accessibilityState={{ busy: !known() }}
-      accessibilityValue={known() ? { min: 0, max: 100, now: Math.round((p.fraction ?? 0) * 100) } : undefined}
+      accessibilityValue={known()
+        ? { min: 0, max: 100, now: Math.round((p.fraction ?? 0) * 100) }
+        : undefined}
       style={{ height: 6, borderRadius: 3, backgroundColor: ink.track, overflow: "hidden" }}
     >
-      {known() ? (
-        <View style={{ width: `${Math.min(1, Math.max(0, p.fraction ?? 0)) * 100}%` as const, height: 6, backgroundColor: ink.primary, borderRadius: 3 }} />
-      ) : (
-        <View style={{ width: "28%", height: 6, backgroundColor: ink.primary, opacity: 0.55, borderRadius: 3 }} />
-      )}
+      {known()
+        ? (
+          <View
+            style={{
+              width: `${Math.min(1, Math.max(0, p.fraction ?? 0)) * 100}%` as const,
+              height: 6,
+              backgroundColor: ink.primary,
+              borderRadius: 3,
+            }}
+          />
+        )
+        : (
+          <View
+            style={{
+              width: "28%",
+              height: 6,
+              backgroundColor: ink.primary,
+              opacity: 0.55,
+              borderRadius: 3,
+            }}
+          />
+        )}
     </View>
   );
 }
 
 /** A small figure card for the dashboard grid. */
-export function Card(p: { title: string; icon?: SymbolName; children: JSX.Element; id?: string; tone?: Tone }) {
+export function Card(
+  p: { title: string; icon?: SymbolName; children: JSX.Element; id?: string; tone?: Tone },
+) {
   return (
     <View
       testID={p.id}
@@ -561,7 +776,9 @@ export function Figure(p: { value: string; note?: string; color?: string }) {
   return (
     <View style={[row, { gap: 8, alignItems: "flex-end", flexWrap: "wrap" }]}>
       <Text style={[type.figure, { fontSize: 24, color: p.color ?? ink.text }]}>{p.value}</Text>
-      {p.note ? <Text style={[type.meta, { fontSize: 12, paddingBottom: 3 }]}>{p.note}</Text> : null}
+      {p.note
+        ? <Text style={[type.meta, { fontSize: 12, paddingBottom: 3 }]}>{p.note}</Text>
+        : null}
     </View>
   );
 }
@@ -573,7 +790,14 @@ export function Pairs(p: { rows: [string, string, Tone?][] }) {
         {(r) => (
           <View style={[row, { gap: 10 }]} accessible accessibilityLabel={r()[0] + ": " + r()[1]}>
             <Text style={[type.meta, { flex: 1, fontSize: 12.5, numberOfLines: 1 }]}>{r()[0]}</Text>
-            <Text style={[type.time, { fontSize: 12.5, color: r()[2] ? tones[r()[2]!].color : ink.text }]}>{r()[1]}</Text>
+            <Text
+              style={[type.time, {
+                fontSize: 12.5,
+                color: r()[2] ? tones[r()[2]!].color : ink.text,
+              }]}
+            >
+              {r()[1]}
+            </Text>
           </View>
         )}
       </Each>
@@ -592,17 +816,35 @@ export function Blocked(p: { title: string; text: string; action?: JSX.Element }
   );
 }
 
-
 /** A compact menu that picks one value, such as a filter. */
-export function Pick(p: { id: string; label: string; value: string; items: { id: string; label: string }[]; choose: (id: string) => void }) {
+export function Pick(
+  p: {
+    id: string;
+    label: string;
+    value: string;
+    items: { id: string; label: string }[];
+    choose: (id: string) => void;
+  },
+) {
+  const page = untracked(current);
   const chosen = () => p.items.find((i) => i.id === p.value)?.label ?? p.value;
   return (
     <MenuButton
       testID={p.id}
+      ref={(node) => restoreFocus(page, p.id, node)}
       accessibilityLabel={p.label + ": " + chosen()}
       items={p.items.map((i) => ({ id: i.id, label: i.label, checked: i.id === p.value }))}
-      onSelect={(e) => p.choose(e.id)}
-      style={[row, { gap: 8, height: 36, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: ink.glass }]}
+      onSelect={(e) => {
+        rememberFocus(p.id);
+        p.choose(e.id);
+      }}
+      style={[row, {
+        gap: 8,
+        height: 36,
+        paddingHorizontal: 12,
+        borderRadius: radius.button,
+        backgroundColor: ink.glass,
+      }]}
       hoverStyle={{ backgroundColor: ink.raised }}
       focusVisibleStyle={ring()}
     >
@@ -614,14 +856,27 @@ export function Pick(p: { id: string; label: string; value: string; items: { id:
 }
 
 /** A row's menu of actions; hidden items are left out by the caller. */
-export function Manage(p: { id: string; label: string; items: { id: string; label: string; destructive?: boolean; disabled?: boolean }[]; choose: (id: string) => void }) {
+export function Manage(
+  p: {
+    id: string;
+    label: string;
+    items: { id: string; label: string; destructive?: boolean; disabled?: boolean }[];
+    choose: (id: string) => void;
+  },
+) {
   return (
     <MenuButton
       testID={p.id}
       accessibilityLabel={p.label}
       items={p.items}
       onSelect={(e) => p.choose(e.id)}
-      style={[row, center, { gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: ink.glass }]}
+      style={[row, center, {
+        gap: 6,
+        height: 36,
+        paddingHorizontal: 12,
+        borderRadius: radius.button,
+        backgroundColor: ink.glass,
+      }]}
       hoverStyle={{ backgroundColor: ink.raised }}
       focusVisibleStyle={ring()}
     >
@@ -637,6 +892,24 @@ export function outcome() {
   return {
     say: (text: string, tone: Tone = "good") => state.set({ text, tone }),
     clear: () => state.set(null),
-    view: (id: string) => (state() ? <Notice id={id} tone={state()!.tone} text={state()!.text} action={<Button small quiet label="Dismiss" press={() => state.set(null)} />} /> : null),
+    view: (
+      id: string,
+    ) => (state()
+      ? (
+        <Notice
+          id={id}
+          tone={state()!.tone}
+          text={state()!.text}
+          action={
+            <Button
+              small
+              quiet
+              label="Dismiss"
+              press={() => state.set(null)}
+            />
+          }
+        />
+      )
+      : null),
   };
 }

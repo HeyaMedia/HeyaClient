@@ -77,7 +77,11 @@ fn sine(hz: f32, amplitude: f32, from: usize, to: usize) -> Vec<f32> {
 }
 
 fn track(path: &Path, id: &str) -> Track {
-    Track { path: path.to_path_buf(), id: id.into(), ..Track::default() }
+    Track {
+        path: path.to_path_buf(),
+        id: id.into(),
+        ..Track::default()
+    }
 }
 
 /// An engine and what it reported.
@@ -103,7 +107,11 @@ impl Rig {
         let deadline = Instant::now() + Duration::from_secs_f64(seconds);
         let mut out = Vec::new();
         while !ready(&self.engine) {
-            assert!(Instant::now() < deadline, "timed out; state {:?}", self.engine.state());
+            assert!(
+                Instant::now() < deadline,
+                "timed out; state {:?}",
+                self.engine.state()
+            );
             out.extend(self.engine.render(BLOCK));
             std::thread::sleep(Duration::from_micros(300));
         }
@@ -140,7 +148,9 @@ impl Rig {
     }
 
     fn playing(&self) -> Vec<f32> {
-        self.until(5.0, |e| e.state() == EngineState::Playing && e.status().0 > 0.0)
+        self.until(5.0, |e| {
+            e.state() == EngineState::Playing && e.status().0 > 0.0
+        })
     }
 }
 
@@ -150,14 +160,28 @@ fn rms(s: &[f32]) -> f32 {
 
 fn ffmpeg(path: &Path, encoding: &[&str]) -> bool {
     let result = Command::new("ffmpeg")
-        .args(["-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=997:sample_rate=48000:duration=2.1", "-ac", "2"])
+        .args([
+            "-nostdin",
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=997:sample_rate=48000:duration=2.1",
+            "-ac",
+            "2",
+        ])
         .args(encoding)
         .arg(path)
         .output();
     match result {
         Ok(output) if output.status.success() => true,
         Ok(output) => {
-            eprintln!("FFmpeg fixture encoder unavailable: {}", String::from_utf8_lossy(&output.stderr));
+            eprintln!(
+                "FFmpeg fixture encoder unavailable: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
             false
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -195,7 +219,10 @@ fn he_aac_profile_is_decoded_or_explains_the_build_requirement() {
     let dir = Dir::new("he-aac");
     let path = dir.file("tone.m4a");
     if !ffmpeg(&path, &["-c:a", "aac_at", "-profile:a", "4", "-b:a", "48k"])
-        && !ffmpeg(&path, &["-c:a", "libfdk_aac", "-profile:a", "aac_he", "-b:a", "48k"])
+        && !ffmpeg(
+            &path,
+            &["-c:a", "libfdk_aac", "-profile:a", "aac_he", "-b:a", "48k"],
+        )
     {
         return;
     }
@@ -214,13 +241,23 @@ fn he_aac_profile_is_decoded_or_explains_the_build_requirement() {
         assert_eq!(decoder.source_format().codec, "HE-AAC");
         assert_eq!((decoder.sample_rate, decoder.channels), (48000, 2));
         assert!(!decoder.aborted && !decoder.had_decode_errors);
-        assert!((196000..=220000).contains(&decoded.len()), "samples: {}", decoded.len());
+        assert!(
+            (196000..=220000).contains(&decoded.len()),
+            "samples: {}",
+            decoded.len()
+        );
         assert!(rms(&decoded) > 0.03);
         decode::seek_to_ms(&mut decoder, 1500).unwrap();
         let after_seek = decode::decode_batch(&mut decoder, 8192).unwrap();
         let level = rms(&after_seek);
-        assert!(level > 0.03, "seek RMS {level} in {} samples, finished {}, aborted {}, decode errors {}",
-            after_seek.len(), decoder.finished, decoder.aborted, decoder.had_decode_errors);
+        assert!(
+            level > 0.03,
+            "seek RMS {level} in {} samples, finished {}, aborted {}, decode errors {}",
+            after_seek.len(),
+            decoder.finished,
+            decoder.aborted,
+            decoder.had_decode_errors
+        );
     }
 }
 
@@ -228,11 +265,24 @@ fn he_aac_profile_is_decoded_or_explains_the_build_requirement() {
 fn tagged_edges_pick_the_crossfade_start() {
     let dir = Dir::new("mixramp");
     let path = dir.file("tone.flac");
-    if !ffmpeg(&path, &["-c:a", "flac", "-metadata", "MIXRAMP_START=-17 0.1", "-metadata", "mixramp_end=-17 0.2"]) {
+    if !ffmpeg(
+        &path,
+        &[
+            "-c:a",
+            "flac",
+            "-metadata",
+            "MIXRAMP_START=-17 0.1",
+            "-metadata",
+            "mixramp_end=-17 0.2",
+        ],
+    ) {
         return;
     }
     let probe = decode::probe_file(&path).unwrap();
-    assert_eq!((probe.mixramp_start, probe.mixramp_end), (Some(0.1), Some(0.2)));
+    assert_eq!(
+        (probe.mixramp_start, probe.mixramp_end),
+        (Some(0.1), Some(0.2))
+    );
     let rig = Rig::new();
     rig.engine.set_crossfade(1.0, false);
     rig.engine.play(track(&path, "a"), 1.2);
@@ -243,11 +293,17 @@ fn tagged_edges_pick_the_crossfade_start() {
     rig.until(5.0, |e| e.queued().as_deref() == Some("b"));
     rig.engine.resume();
     rig.render(RATE as usize / 4);
-    assert_eq!(rig.engine.status().2.as_deref(), Some("a"), "the timed window would already have crossed over");
+    assert_eq!(
+        rig.engine.status().2.as_deref(),
+        Some("a"),
+        "the timed window would already have crossed over"
+    );
     rig.until(5.0, |e| e.status().2.as_deref() == Some("b"));
     assert!(rig.engine.status().0 < 0.025);
     rig.render(RATE as usize / 2);
-    assert!(rig.saw(|u| matches!(u, Update::Retired { id, seconds, .. } if id == "a" && *seconds >= 2.09)));
+    assert!(rig.saw(
+        |u| matches!(u, Update::Retired { id, seconds, .. } if id == "a" && *seconds >= 2.09)
+    ));
 }
 
 #[test]
@@ -303,7 +359,11 @@ fn waveform_and_loudness_follow_the_file() {
     write_wav(&path, RATE, 2, &samples);
     let peaks = waveform::analyze(&path, 64, || true).unwrap();
     assert_eq!(peaks.len(), 64);
-    assert!(peaks[10] < peaks[50] && peaks[50] > 0.99, "{:?}", &peaks[..]);
+    assert!(
+        peaks[10] < peaks[50] && peaks[50] > 0.99,
+        "{:?}",
+        &peaks[..]
+    );
     // A 0.5 sine is about -9 dBFS RMS (-9 LUFS-ish); the gain brings it down.
     let gain = loudness::analyze_file(&path, || true).unwrap();
     assert!(gain < -3.0 && gain > -20.0, "gain {gain}");
@@ -329,11 +389,19 @@ fn play_pause_seek_and_the_end() {
     assert_eq!(rig.engine.state(), EngineState::Paused);
     let held = rig.engine.status().0;
     rig.render(BLOCK * 8);
-    assert_eq!(rig.engine.status().0, held, "the position holds while paused");
+    assert_eq!(
+        rig.engine.status().0,
+        held,
+        "the position holds while paused"
+    );
 
     rig.engine.seek(2.0);
     rig.render(BLOCK);
-    assert!((rig.engine.status().0 - 2.0).abs() < 0.02, "seek while paused: {}", rig.engine.status().0);
+    assert!(
+        (rig.engine.status().0 - 2.0).abs() < 0.02,
+        "seek while paused: {}",
+        rig.engine.status().0
+    );
     rig.engine.resume();
     rig.render(RATE as usize / 2);
     assert!(rig.engine.status().0 > 2.4);
@@ -351,7 +419,9 @@ fn a_seek_beyond_the_decoded_window_asks_the_decoder() {
     rig.engine.play(track(&path, "long"), 0.0);
     rig.playing();
     rig.engine.seek(35.0);
-    rig.until(5.0, |e| e.state() == EngineState::Playing && e.status().0 > 35.0);
+    rig.until(5.0, |e| {
+        e.state() == EngineState::Playing && e.status().0 > 35.0
+    });
     let audio = rig.render(RATE as usize / 4);
     assert!(rms(&audio) > 0.1, "audio after the far seek");
     let (position, duration, id) = rig.engine.status();
@@ -388,7 +458,13 @@ fn gapless_playback_continues_the_waveform_across_tracks() {
     audio.extend(rig.until(5.0, |e| e.queued().as_deref() == Some("b")));
     audio.extend(rig.render(frames * 2));
     assert!(rig.saw(|u| matches!(u, Update::Track { id, .. } if id == "b")));
-    assert!(!rig.updates.lock().unwrap().iter().any(|u| matches!(u, Update::Ended { id } if id == "a")));
+    assert!(
+        !rig.updates
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|u| matches!(u, Update::Ended { id } if id == "a"))
+    );
     assert!(rig.saw(|u| matches!(u, Update::Retired { id, finished: true, .. } if id == "a")));
     // Align on the steady tone in the middle of A, then compare the
     // boundary against the continuous tone.
@@ -397,14 +473,23 @@ fn gapless_playback_continues_the_waveform_across_tracks() {
     let expected = |n: usize| (TAU * 441.0 * n as f32 / RATE as f32).sin() * 0.3;
     let start = (first.saturating_sub(4)..first + 4)
         .min_by(|a, b| {
-            let err = |o: usize| (20000..20100).map(|n| (left[o + n] - expected(n)).abs()).sum::<f32>();
+            let err = |o: usize| {
+                (20000..20100)
+                    .map(|n| (left[o + n] - expected(n)).abs())
+                    .sum::<f32>()
+            };
             err(*a).total_cmp(&err(*b))
         })
         .unwrap();
     let rendered = &left[start..];
     // The start fades in for 150 ms; check the boundary region after it.
     for n in (frames - 2000)..(frames + 2000) {
-        assert!((rendered[n] - expected(n)).abs() < 0.002, "frame {n}: {} vs {}", rendered[n], expected(n));
+        assert!(
+            (rendered[n] - expected(n)).abs() < 0.002,
+            "frame {n}: {} vs {}",
+            rendered[n],
+            expected(n)
+        );
     }
 }
 
@@ -424,9 +509,13 @@ fn clearing_the_preload_leaves_only_the_replacement_eligible() {
     rig.until(5.0, |e| e.queued().as_deref() == Some("replacement"));
     rig.engine.seek(7.0);
     rig.until(5.0, |e| e.status().2.as_deref() == Some("replacement"));
-    assert!(!rig.updates.lock().unwrap().iter().any(|u|
-        matches!(u, Update::Track { id, .. } if id == "cancelled")
-    ));
+    assert!(
+        !rig.updates
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|u| matches!(u, Update::Track { id, .. } if id == "cancelled"))
+    );
 }
 
 #[test]
@@ -450,7 +539,11 @@ fn adjacent_album_tracks_keep_their_boundary_with_crossfade_enabled() {
     let (a, b) = (dir.file("a.wav"), dir.file("b.wav"));
     write_wav(&a, RATE, 2, &sine(440.0, 0.3, 0, RATE as usize * 4));
     write_wav(&b, RATE, 2, &sine(660.0, 0.3, 0, RATE as usize * 4));
-    let on_album = |path, id| Track { album: "album".into(), album_playback: true, ..track(path, id) };
+    let on_album = |path, id| Track {
+        album: "album".into(),
+        album_playback: true,
+        ..track(path, id)
+    };
     let rig = Rig::new();
     rig.engine.set_crossfade(1.0, false);
     rig.engine.play(on_album(&a, "a"), 3.2);
@@ -500,9 +593,18 @@ fn a_crossfade_overlaps_the_end_and_the_next_start() {
         }
         (re * re + im * im).sqrt() / mono.len() as f32
     };
-    assert!(corr(440.0) > 0.03 && corr(660.0) > 0.03, "440: {}, 660: {}", corr(440.0), corr(660.0));
+    assert!(
+        corr(440.0) > 0.03 && corr(660.0) > 0.03,
+        "440: {}, 660: {}",
+        corr(440.0),
+        corr(660.0)
+    );
     rig.render(RATE as usize);
-    let after: Vec<f32> = rig.render(RATE as usize / 4).chunks_exact(2).map(|f| f[0]).collect();
+    let after: Vec<f32> = rig
+        .render(RATE as usize / 4)
+        .chunks_exact(2)
+        .map(|f| f[0])
+        .collect();
     let _ = after;
     assert!(rig.saw(|u| matches!(u, Update::Track { id, .. } if id == "b")));
 }
@@ -530,12 +632,18 @@ fn the_equalizer_and_volume_shape_the_output() {
     rig.render(RATE as usize / 4);
     let cut = rms(&rig.render(RATE as usize / 4));
     assert!(cut < flat * 0.4, "cut {cut} flat {flat}");
-    assert!(boosted <= flat * 1.05, "headroom keeps boosts below the original: {boosted} vs {flat}");
+    assert!(
+        boosted <= flat * 1.05,
+        "headroom keeps boosts below the original: {boosted} vs {flat}"
+    );
     rig.engine.set_equalizer(gains, false);
     rig.engine.set_volume(0.5);
     rig.render(RATE as usize / 4);
     let half = rms(&rig.render(RATE as usize / 4));
-    assert!((half / flat - 0.5).abs() < 0.05, "half volume {half} vs {flat}");
+    assert!(
+        (half / flat - 0.5).abs() < 0.05,
+        "half volume {half} vs {flat}"
+    );
 }
 
 #[test]
@@ -553,9 +661,19 @@ fn the_spectrum_follows_the_output() {
         rig.render(1024);
         bands = rig.engine.bands(24);
     }
-    let peak = bands.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
-    let expected = ((1000.0 / super::spectrum::LOW_HZ).ln() / (super::spectrum::HIGH_HZ / super::spectrum::LOW_HZ).ln() * 24.0) as usize;
-    assert!((peak as i32 - expected as i32).abs() <= 1, "peak band {peak}, expected {expected}: {bands:?}");
+    let peak = bands
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .unwrap()
+        .0;
+    let expected = ((1000.0 / super::spectrum::LOW_HZ).ln()
+        / (super::spectrum::HIGH_HZ / super::spectrum::LOW_HZ).ln()
+        * 24.0) as usize;
+    assert!(
+        (peak as i32 - expected as i32).abs() <= 1,
+        "peak band {peak}, expected {expected}: {bands:?}"
+    );
     assert!(rig.engine.wave(128).iter().any(|s| s.abs() > 0.05));
 }
 
@@ -566,7 +684,13 @@ fn a_missing_file_reports_an_error_and_stop_unloads() {
     rig.engine.play(track(&dir.file("nope.mp3"), "nope"), 0.0);
     rig.until(5.0, |_| false || true);
     let deadline = Instant::now() + Duration::from_secs(3);
-    while !rig.updates.lock().unwrap().iter().any(|u| matches!(u, Update::Error { id, .. } if id.as_deref() == Some("nope"))) {
+    while !rig
+        .updates
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|u| matches!(u, Update::Error { id, .. } if id.as_deref() == Some("nope")))
+    {
         assert!(Instant::now() < deadline, "no error");
         rig.engine.render(BLOCK);
         std::thread::sleep(Duration::from_millis(2));
@@ -596,7 +720,13 @@ fn a_seek_to_the_end_moves_to_the_queued_track() {
     rig.engine.seek(30.0);
     rig.until(5.0, |e| e.status().2.as_deref() == Some("b"));
     assert!(rig.saw(|u| matches!(u, Update::Track { id, .. } if id == "b")));
-    assert!(!rig.updates.lock().unwrap().iter().any(|u| matches!(u, Update::Error { .. })));
+    assert!(
+        !rig.updates
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|u| matches!(u, Update::Error { .. }))
+    );
 }
 
 #[test]
@@ -606,7 +736,9 @@ fn real_samples_decode_and_play_when_present() {
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/media/music"),
         PathBuf::from,
     );
-    let Ok(entries) = std::fs::read_dir(&dir) else { return };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
     let mut files: Vec<PathBuf> = entries
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|e| e == "ogg" || e == "flac"))
@@ -623,7 +755,11 @@ fn real_samples_decode_and_play_when_present() {
     rig.playing();
     let audio = rig.render(RATE as usize / 2);
     assert!(rms(&audio) > 0.001, "{} sounds", first.display());
-    assert!(rig.engine.format().is_some_and(|f| f.contains("kHz")), "{:?}", rig.engine.format());
+    assert!(
+        rig.engine.format().is_some_and(|f| f.contains("kHz")),
+        "{:?}",
+        rig.engine.format()
+    );
     // A seek to the very end moves to the queued file.
     if let Some(second) = files.get(1) {
         rig.engine.queue_next(Some(track(second, "next")));
@@ -631,7 +767,13 @@ fn real_samples_decode_and_play_when_present() {
         let duration = rig.engine.status().1;
         rig.engine.seek(duration);
         rig.until(10.0, |e| e.status().2.as_deref() == Some("next"));
-        assert!(!rig.updates.lock().unwrap().iter().any(|u| matches!(u, Update::Error { .. })));
+        assert!(
+            !rig.updates
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|u| matches!(u, Update::Error { .. }))
+        );
     }
 }
 
@@ -642,15 +784,38 @@ fn lossless_24_bit_is_exact_through_decode_seek_and_flat_dsp() {
     // Include the extremes, the least significant bit, and independent channels.
     let mut pcm = vec![-8_388_608i32, 8_388_607, 0, 1, -1, 0];
     pcm.extend((0..50000).flat_map(|i| [8_388_607 - i, -8_388_608 + i * 7]));
-    let bytes: Vec<_> = pcm.iter().flat_map(|s| s.to_le_bytes().into_iter().take(3)).collect();
+    let bytes: Vec<_> = pcm
+        .iter()
+        .flat_map(|s| s.to_le_bytes().into_iter().take(3))
+        .collect();
     std::fs::write(&raw, bytes).unwrap();
     let expected: Vec<_> = pcm.iter().map(|&s| s as f32 / 8_388_608.0).collect();
-    for (codec, name, rate) in [("flac", "reference.flac", 44100), ("alac", "reference.m4a", 96000)] {
+    for (codec, name, rate) in [
+        ("flac", "reference.flac", 44100),
+        ("alac", "reference.m4a", 96000),
+    ] {
         let path = dir.file(name);
         let result = Command::new("ffmpeg")
-            .args(["-nostdin", "-v", "error", "-f", "s24le", "-ar", &rate.to_string(), "-ac", "2", "-i"])
-            .arg(&raw).args(["-c:a", codec]).arg(&path).status();
-        if result.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+            .args([
+                "-nostdin",
+                "-v",
+                "error",
+                "-f",
+                "s24le",
+                "-ar",
+                &rate.to_string(),
+                "-ac",
+                "2",
+                "-i",
+            ])
+            .arg(&raw)
+            .args(["-c:a", codec])
+            .arg(&path)
+            .status();
+        if result
+            .as_ref()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        {
             return;
         }
         assert!(result.unwrap().success());
@@ -666,7 +831,10 @@ fn lossless_24_bit_is_exact_through_decode_seek_and_flat_dsp() {
         assert!(decoded == expected, "{codec} decode");
         decode::seek_to_ms(&mut d, 250).unwrap();
         let tail = decode::decode_batch(&mut d, 2048).unwrap();
-        assert!(!tail.is_empty() && expected[rate as usize / 2..].starts_with(&tail), "{codec} seek");
+        assert!(
+            !tail.is_empty() && expected[rate as usize / 2..].starts_with(&tail),
+            "{codec} seek"
+        );
         let mut chain = super::dsp::DspChain::new(rate);
         for block in decoded.chunks_mut(1024) {
             chain.process(block, 2);
@@ -680,9 +848,21 @@ fn lossless_24_bit_is_exact_through_decode_seek_and_flat_dsp() {
 fn normalization_uses_album_gain_and_respects_peaks() {
     let dir = Dir::new("replaygain");
     let path = dir.file("gain.flac");
-    if !ffmpeg(&path, &["-c:a", "flac", "-metadata", "REPLAYGAIN_TRACK_GAIN=+6.0 Db",
-        "-metadata", "REPLAYGAIN_TRACK_PEAK=0.8", "-metadata", "REPLAYGAIN_ALBUM_GAIN=-4.5 dB",
-        "-metadata", "REPLAYGAIN_ALBUM_PEAK=0.99"]) {
+    if !ffmpeg(
+        &path,
+        &[
+            "-c:a",
+            "flac",
+            "-metadata",
+            "REPLAYGAIN_TRACK_GAIN=+6.0 Db",
+            "-metadata",
+            "REPLAYGAIN_TRACK_PEAK=0.8",
+            "-metadata",
+            "REPLAYGAIN_ALBUM_GAIN=-4.5 dB",
+            "-metadata",
+            "REPLAYGAIN_ALBUM_PEAK=0.99",
+        ],
+    ) {
         return;
     }
     let decoder = decode::probe_file(&path).unwrap();
@@ -690,8 +870,12 @@ fn normalization_uses_album_gain_and_respects_peaks() {
     assert!((loudness::replay_gain(track) - 1.25).abs() < 1e-6);
     assert_eq!(decoder.gains.for_playback(true), Some(-4.5));
     let mut invalid = loudness::Gains::default();
-    for (name, value) in [("replaygain_track_gain", "NaN"), ("r128_track_gain", "32768"),
-        ("replaygain_album_gain", "inf"), ("replaygain_track_peak", "-1")] {
+    for (name, value) in [
+        ("replaygain_track_gain", "NaN"),
+        ("r128_track_gain", "32768"),
+        ("replaygain_album_gain", "inf"),
+        ("replaygain_track_peak", "-1"),
+    ] {
         invalid.read(name, value);
     }
     assert_eq!(invalid.for_playback(true), None);
@@ -704,7 +888,12 @@ fn server_gain_is_applied_once_on_each_deck() {
     let dir = Dir::new("server-gain-decks");
     let path = dir.file("tone.wav");
     let amplitude = 0.125;
-    write_wav(&path, RATE, 2, &sine(440.0, amplitude, 0, RATE as usize * 2));
+    write_wav(
+        &path,
+        RATE,
+        2,
+        &sine(440.0, amplitude, 0, RATE as usize * 2),
+    );
     let on_album = |id: &str, gain_db| {
         super::live::track(super::AudioTrack {
             path: path.to_str().unwrap().into(),
@@ -722,7 +911,10 @@ fn server_gain_is_applied_once_on_each_deck() {
     let assert_gain = |expected: f32| {
         let dry = amplitude / 2.0_f32.sqrt();
         let actual = rms(&rig.render(window)) / dry;
-        assert!((actual - expected).abs() < 0.001, "gain {actual}, expected {expected}");
+        assert!(
+            (actual - expected).abs() < 0.001,
+            "gain {actual}, expected {expected}"
+        );
     };
     rig.engine.set_crossfade(1.0, false);
     rig.engine.play(on_album("a", -6.0), 0.0);
@@ -757,11 +949,17 @@ fn server_gain_is_applied_once_on_each_deck() {
 fn server_gain_ignores_tags_even_when_missing_or_invalid() {
     let dir = Dir::new("server-gain-tags");
     let path = dir.file("gain.flac");
-    if !ffmpeg(&path, &[
-        "-c:a", "flac",
-        "-metadata", "REPLAYGAIN_TRACK_GAIN=-6.0 dB",
-        "-metadata", "REPLAYGAIN_ALBUM_GAIN=-12.0 dB",
-    ]) {
+    if !ffmpeg(
+        &path,
+        &[
+            "-c:a",
+            "flac",
+            "-metadata",
+            "REPLAYGAIN_TRACK_GAIN=-6.0 dB",
+            "-metadata",
+            "REPLAYGAIN_ALBUM_GAIN=-12.0 dB",
+        ],
+    ) {
         return;
     }
     let mut decoder = decode::probe_file(&path).unwrap();
@@ -802,13 +1000,30 @@ fn server_gain_ignores_tags_even_when_missing_or_invalid() {
 fn opus_header_gain_applies_once_and_r128_is_optional() {
     let dir = Dir::new("opus-gain");
     let original = dir.file("original.opus");
-    if !ffmpeg(&original, &["-c:a", "libopus", "-metadata", "R128_TRACK_GAIN=-2048",
-        "-metadata", "R128_ALBUM_GAIN=-2816"]) {
+    if !ffmpeg(
+        &original,
+        &[
+            "-c:a",
+            "libopus",
+            "-metadata",
+            "R128_TRACK_GAIN=-2048",
+            "-metadata",
+            "R128_ALBUM_GAIN=-2816",
+        ],
+    ) {
         return;
     }
     let quiet = dir.file("quiet.opus");
-    assert!(Command::new("ffmpeg").args(["-nostdin", "-v", "error", "-i"]).arg(&original)
-        .args(["-c", "copy", "-bsf:a", "opus_metadata=gain=-1536"]).arg(&quiet).status().unwrap().success());
+    assert!(
+        Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-i"])
+            .arg(&original)
+            .args(["-c", "copy", "-bsf:a", "opus_metadata=gain=-1536"])
+            .arg(&quiet)
+            .status()
+            .unwrap()
+            .success()
+    );
     let mut a = decode::probe_file(&original).unwrap();
     let mut b = decode::probe_file(&quiet).unwrap();
     let samples = decode::decode_batch(&mut a, 9600).unwrap();
@@ -823,7 +1038,8 @@ fn opus_header_gain_applies_once_and_r128_is_optional() {
 #[ignore = "requires an explicit local HEYA_AUDIO_MANIFEST and ffmpeg"]
 fn check_audio_manifest() {
     use std::{io::Read, process::Stdio};
-    let manifest = std::fs::read_to_string(std::env::var_os("HEYA_AUDIO_MANIFEST").unwrap()).unwrap();
+    let manifest =
+        std::fs::read_to_string(std::env::var_os("HEYA_AUDIO_MANIFEST").unwrap()).unwrap();
     let mut total = 0;
     let mut compared = 0;
     let mut flagged = 0;
@@ -837,10 +1053,22 @@ fn check_audio_manifest() {
             continue;
         };
         let lossless = matches!(decoder.source_format().codec, "FLAC" | "ALAC");
-        let mut reference = lossless.then(|| Command::new("ffmpeg")
-            .args(["-nostdin", "-v", "quiet", "-protocol_whitelist", "file", "-i"])
-            .arg(path).args(["-map", "0:a:0", "-f", "f32le", "-"])
-            .stdout(Stdio::piped()).spawn().unwrap());
+        let mut reference = lossless.then(|| {
+            Command::new("ffmpeg")
+                .args([
+                    "-nostdin",
+                    "-v",
+                    "quiet",
+                    "-protocol_whitelist",
+                    "file",
+                    "-i",
+                ])
+                .arg(path)
+                .args(["-map", "0:a:0", "-f", "f32le", "-"])
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap()
+        });
         let mut scratch = Vec::new();
         let mut exact = true;
         let mut frames = 0;
@@ -851,19 +1079,32 @@ fn check_audio_manifest() {
             };
             if let Some(child) = reference.as_mut() {
                 scratch.resize(block.len() * 4, 0);
-                if child.stdout.as_mut().unwrap().read_exact(&mut scratch).is_err() {
-                    exact = false;
-                } else if exact && let Some(n) = scratch.chunks_exact(4).zip(&block)
-                    .position(|(s, f)| f32::from_le_bytes(s.try_into().unwrap()) != *f)
+                if child
+                    .stdout
+                    .as_mut()
+                    .unwrap()
+                    .read_exact(&mut scratch)
+                    .is_err()
                 {
-                    eprintln!("Entry {index} first mismatch at frame {}", frames + n / usize::from(decoder.channels));
+                    exact = false;
+                } else if exact
+                    && let Some(n) = scratch
+                        .chunks_exact(4)
+                        .zip(&block)
+                        .position(|(s, f)| f32::from_le_bytes(s.try_into().unwrap()) != *f)
+                {
+                    eprintln!(
+                        "Entry {index} first mismatch at frame {}",
+                        frames + n / usize::from(decoder.channels)
+                    );
                     exact = false;
                 }
             }
             frames += block.len() / usize::from(decoder.channels);
         }
         if let Some(mut child) = reference {
-            let tail = std::io::copy(&mut child.stdout.take().unwrap(), &mut std::io::sink()).unwrap();
+            let tail =
+                std::io::copy(&mut child.stdout.take().unwrap(), &mut std::io::sink()).unwrap();
             if !child.wait().unwrap().success() || !exact || tail != 0 {
                 eprintln!("Entry {index} extra reference bytes {tail}");
                 errors.push((index, "reference PCM"));
@@ -876,13 +1117,23 @@ fn check_audio_manifest() {
             flagged += 1;
         }
         let decoded_ms = frames as u64 * 1000 / u64::from(decoder.sample_rate);
-        if frames == 0 || decoder.duration_ms().is_some_and(|ms| ms.abs_diff(decoded_ms) > 100) {
-            eprintln!("Entry {index} decoded {frames} frames ({decoded_ms} ms), reported {:?} frames and {:?} ms, rate {}",
-                decoder.num_frames, decoder.duration_ms(), decoder.sample_rate);
+        if frames == 0
+            || decoder
+                .duration_ms()
+                .is_some_and(|ms| ms.abs_diff(decoded_ms) > 100)
+        {
+            eprintln!(
+                "Entry {index} decoded {frames} frames ({decoded_ms} ms), reported {:?} frames and {:?} ms, rate {}",
+                decoder.num_frames,
+                decoder.duration_ms(),
+                decoder.sample_rate
+            );
             errors.push((index, "duration"));
         }
     }
-    eprintln!("Audio manifest: {total} files, {compared} exact lossless streams, {flagged} with decoder warnings");
+    eprintln!(
+        "Audio manifest: {total} files, {compared} exact lossless streams, {flagged} with decoder warnings"
+    );
     assert!(total > 0 && errors.is_empty(), "{errors:?}");
 }
 
@@ -897,7 +1148,9 @@ fn flac_with_leading_id3_and_trailing_id3v1_keeps_the_last_frame() {
     }
     let dir = Dir::new("id3-tail");
     let clean = dir.file("clean.flac");
-    if !ffmpeg(&clean, &["-c:a", "flac"]) { return; }
+    if !ffmpeg(&clean, &["-c:a", "flac"]) {
+        return;
+    }
     let expected = decode(&clean);
     assert_eq!(expected.len(), 100800 * 2);
     let wrapped = dir.file("wrapped.flac");

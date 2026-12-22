@@ -1,7 +1,12 @@
 import { expect, open, test } from "nsh/test";
 
 test("the sample library offers its own letters in title order", async () => {
-  const app = await open("./App.tsx", { width: 1440, height: 900, platform: "macos", storage: { "heya.mode": "fixtures" } });
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: { "heya.mode": "fixtures" },
+  });
   await app.press("id:tab-Movies");
   await app.press("id:side-Library");
   await app.waitFor("id:letter-rail");

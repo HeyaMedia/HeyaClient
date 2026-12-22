@@ -20,7 +20,9 @@ test("an EPUB opens at its contents, turns pages, keeps a bookmark and resumes",
   expect(place(app)).toContain("Cover");
   await app.press("id:reader-panel");
   await app.press("id:toc-3");
-  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Alice was beginning to get very tired")));
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Alice was beginning to get very tired"))
+  );
   await until(app, "CHAPTER I. Down the Rabbit-Hole  ·  page 1 of");
   await app.keyboard.press("space");
   await until(app, "page 2 of");
@@ -89,9 +91,13 @@ test("a PDF draws its pages where PDFKit runs, and shows the excerpt elsewhere",
   await app.press("id:side-Public domain");
   await app.press("id:result-book-gift-of-the-magi");
   await app.press("id:read");
-  await app.waitUntil(() => app.shows("id:reader-place") || app.shows("id:reader-notice"), { timeout: 15000 });
+  await app.waitUntil(() => app.shows("id:reader-place") || app.shows("id:reader-notice"), {
+    timeout: 15000,
+  });
   if (app.shows("id:reader-notice")) {
-    expect(app.texts()).toContain("PDF pages show in the macOS app. The excerpt shows here instead.");
+    expect(app.texts()).toContain(
+      "PDF pages show in the macOS app. The excerpt shows here instead.",
+    );
     return;
   }
   expect(place(app)).toBe("Page 1 of 9");

@@ -1,5 +1,5 @@
 import { expect, open, test } from "./fixtures/launch";
-import { open as signedIn, type AccessibilityNode } from "nsh/test";
+import { type AccessibilityNode, open as signedIn } from "nsh/test";
 import { network, serverState, signedInStorage } from "./fixtures/server";
 
 // Accessibility names, roles and keyboard-only routes, written to run both
@@ -9,7 +9,19 @@ import { network, serverState, signedInStorage } from "./fixtures/server";
 type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
 const admin = () => ({ ...wide, network: network(serverState()), storage: signedInStorage });
-const interactive = new Set(["button", "link", "checkbox", "switch", "radio", "tab", "menuitem", "adjustable", "slider", "combobox", "textbox"]);
+const interactive = new Set([
+  "button",
+  "link",
+  "checkbox",
+  "switch",
+  "radio",
+  "tab",
+  "menuitem",
+  "adjustable",
+  "slider",
+  "combobox",
+  "textbox",
+]);
 
 function nodes(n: AccessibilityNode | null, out: AccessibilityNode[] = []) {
   if (!n) return out;
@@ -18,9 +30,11 @@ function nodes(n: AccessibilityNode | null, out: AccessibilityNode[] = []) {
   return out;
 }
 /** The interactive nodes a screen reader would read without a name. */
-const unnamed = (app: App) => nodes(app.accessibility()).filter((n) => n.role && interactive.has(n.role) && !n.name.trim());
+const unnamed = (app: App) =>
+  nodes(app.accessibility()).filter((n) => n.role && interactive.has(n.role) && !n.name.trim());
 const roles = (app: App, role: string) => nodes(app.accessibility()).filter((n) => n.role === role);
-const named = (app: App, where: string) => expect({ where, unnamed: unnamed(app).map((n) => n.role) }).toEqual({ where, unnamed: [] });
+const named = (app: App, where: string) =>
+  expect({ where, unnamed: unnamed(app).map((n) => n.role) }).toEqual({ where, unnamed: [] });
 const selected = (app: App, id: string) => !!app.accessibility("id:" + id)?.selected;
 async function keys(app: App, ...pressed: string[]) {
   for (const key of pressed) await app.keyboard.press(key);
@@ -50,7 +64,8 @@ test("every control on the main screens has an accessible name", async () => {
   await app.keyboard.press("mod+,");
   named(app, "Settings");
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await app.press("id:album-play");
   named(app, "album and playbar");
@@ -69,7 +84,21 @@ test("every control on the main screens has an accessible name", async () => {
 test("every control in Administration has an accessible name", async () => {
   const app = await signedIn("./App.tsx", admin());
   await app.press("id:settings");
-  for (const page of ["Dashboard", "Libraries", "Jobs", "Schedules", "Metadata", "Music analysis", "Streaming", "Accounts", "Diagnostics", "Server", "Profile"]) {
+  for (
+    const page of [
+      "Dashboard",
+      "Libraries",
+      "Jobs",
+      "Schedules",
+      "Metadata",
+      "Music analysis",
+      "Streaming",
+      "Accounts",
+      "Diagnostics",
+      "Server",
+      "Profile",
+    ]
+  ) {
     await app.press("id:side-" + page);
     await app.wait(300);
     named(app, page);
@@ -159,6 +188,18 @@ test("keyboard only: choosing a Settings page with Return keeps the focus in the
   expect(selected(app, "side-About")).toBe(true);
 });
 
+test("keyboard history returns to the Settings list and restores the section opener", async () => {
+  const app = await open("./App.tsx", wide);
+  await keys(app, "mod+,", "tab", "enter");
+  expect(selected(app, "side-Home")).toBe(true);
+  await keys(app, "alt+left");
+  expect(selected(app, "side-Appearance")).toBe(true);
+  await keys(app, "enter");
+  expect(selected(app, "side-Home")).toBe(true);
+  await keys(app, "alt+left", "alt+right");
+  expect(selected(app, "side-Home")).toBe(true);
+});
+
 // ⌘, and a pointer press on a section move the focus into the page, not
 // to the window's start: Tab continues from the selected side item.
 test("keyboard only: Settings and the bar's sections put the focus in the page", async () => {
@@ -192,7 +233,8 @@ test("keyboard only: Escape returns the focus to the card whose menu it closed",
 test("keyboard only: a track's More menu opens with Return and Escape returns to its button", async () => {
   const app = await open("./App.tsx", wide);
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await keys(app, ...(await route(app, TRACK_MORE)), "enter");
   expect(app.shows("id:action-Play next")).toBe(true);

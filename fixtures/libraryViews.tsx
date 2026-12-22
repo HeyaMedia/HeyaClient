@@ -1,14 +1,14 @@
-import { List, Text, View, computed, mount, signal, type ReadonlyListSource } from "nsh";
-import { startsDescending, type SortField, type ViewMode } from "../api/libraryQuery";
+import { computed, List, mount, type ReadonlyListSource, signal, Text, View } from "nsh";
+import { type SortField, startsDescending, type ViewMode } from "../api/libraryQuery";
 import { TitleCard } from "../components/Cards";
 import { Button } from "../components/Controls";
 import {
   DetailsTable,
-  TileSkeleton,
-  TitleRow,
   posterGeometry,
   rowHeight,
   rowKey,
+  TileSkeleton,
+  TitleRow,
 } from "../components/LibraryViews";
 import { Toasts } from "../components/Toast";
 import { seriesEpisodes, videos } from "../library";
@@ -84,7 +84,9 @@ function progressValue(t: ScreenTitle): number {
   }
   const eps = seriesEpisodes(t);
   const next = nextItem(t);
-  return eps.length > 0 && next.duration > 0 ? Math.min(1, (positions()[next.id] ?? 0) / next.duration) : 0;
+  return eps.length > 0 && next.duration > 0
+    ? Math.min(1, (positions()[next.id] ?? 0) / next.duration)
+    : 0;
 }
 
 function sortTitles(items: Title[], field: SortField, descending: boolean): Title[] {
@@ -108,8 +110,12 @@ function sortTitles(items: Title[], field: SortField, descending: boolean): Titl
       case "resolution":
         return (resolutionValue(a) - resolutionValue(b)) * dir || a.title.localeCompare(b.title);
       case "progress": {
-        const pa = a.kind === "movie" || a.kind === "tv" || a.kind === "anime" ? progressValue(a) : 0;
-        const pb = b.kind === "movie" || b.kind === "tv" || b.kind === "anime" ? progressValue(b) : 0;
+        const pa = a.kind === "movie" || a.kind === "tv" || a.kind === "anime"
+          ? progressValue(a)
+          : 0;
+        const pb = b.kind === "movie" || b.kind === "tv" || b.kind === "anime"
+          ? progressValue(b)
+          : 0;
         return (pa - pb) * dir || a.title.localeCompare(b.title);
       }
       default:
@@ -173,102 +179,153 @@ function Screen() {
           </View>
         </View>
         <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-          <Button id="mode-posters" small label="Posters" selected={mode() === "posters"} press={() => mode.set("posters")} />
-          <Button id="mode-list" small label="List" selected={mode() === "list"} press={() => mode.set("list")} />
-          <Button id="mode-details" small label="Details" selected={mode() === "details"} press={() => mode.set("details")} />
-          {mode() === "posters" ? (
-            <>
-              <Button id="size-0" small quiet={size() !== 0} selected={size() === 0} label="Small" press={() => size.set(0)} />
-              <Button id="size-50" small quiet={size() !== 0.5} selected={size() === 0.5} label="Default" press={() => size.set(0.5)} />
-              <Button id="size-100" small quiet={size() !== 1} selected={size() === 1} label="Large" press={() => size.set(1)} />
-              <Button
-                id="toggle-compact-grid"
-                small
-                quiet={!compactGrid()}
-                selected={compactGrid()}
-                label="Compact grid"
-                press={() => compactGrid.update((v) => !v)}
-              />
-              <Button
-                id="toggle-badge"
-                small
-                quiet={!badge()}
-                selected={badge()}
-                label="Badge"
-                press={() => badge.update((v) => !v)}
-              />
-              <Button
-                id="toggle-uniform"
-                small
-                quiet={!uniform()}
-                selected={uniform()}
-                label="Uniform"
-                press={() => uniform.update((v) => !v)}
-              />
-            </>
-          ) : null}
+          <Button
+            id="mode-posters"
+            small
+            label="Posters"
+            selected={mode() === "posters"}
+            press={() => mode.set("posters")}
+          />
+          <Button
+            id="mode-list"
+            small
+            label="List"
+            selected={mode() === "list"}
+            press={() => mode.set("list")}
+          />
+          <Button
+            id="mode-details"
+            small
+            label="Details"
+            selected={mode() === "details"}
+            press={() => mode.set("details")}
+          />
+          {mode() === "posters"
+            ? (
+              <>
+                <Button
+                  id="size-0"
+                  small
+                  quiet={size() !== 0}
+                  selected={size() === 0}
+                  label="Small"
+                  press={() => size.set(0)}
+                />
+                <Button
+                  id="size-50"
+                  small
+                  quiet={size() !== 0.5}
+                  selected={size() === 0.5}
+                  label="Default"
+                  press={() => size.set(0.5)}
+                />
+                <Button
+                  id="size-100"
+                  small
+                  quiet={size() !== 1}
+                  selected={size() === 1}
+                  label="Large"
+                  press={() => size.set(1)}
+                />
+                <Button
+                  id="toggle-compact-grid"
+                  small
+                  quiet={!compactGrid()}
+                  selected={compactGrid()}
+                  label="Compact grid"
+                  press={() => compactGrid.update((v) => !v)}
+                />
+                <Button
+                  id="toggle-badge"
+                  small
+                  quiet={!badge()}
+                  selected={badge()}
+                  label="Badge"
+                  press={() => badge.update((v) => !v)}
+                />
+                <Button
+                  id="toggle-uniform"
+                  small
+                  quiet={!uniform()}
+                  selected={uniform()}
+                  label="Uniform"
+                  press={() => uniform.update((v) => !v)}
+                />
+              </>
+            )
+            : null}
         </View>
       </View>
 
-      {mode() === "posters" ? (
-        <List
-          testID="posters-list"
-          each={rows()}
-          keyExtractor={rowKey}
-          numColumns={geo().columns}
-          estimatedItemSize={geo().rowHeight}
-          style={{ flex: 1, minHeight: 0 }}
-          contentStyle={{
-            paddingHorizontal: inset(),
-            paddingTop: 10,
-            paddingBottom: 36,
-            columnGap: geo().gap,
-            rowGap: 18,
-          }}
-        >
-          {(item, index) => (
-            <View
-              testID={item() ? "poster-slot-" + item()!.id : "poster-hole-" + index()}
-              style={{ width: geo().tileWidth }}
-            >
-              {item() ? (
-                <TitleCard item={item()!} prefix="poster" badge={badge()} uniform={uniform()} />
-              ) : (
-                <TileSkeleton
-                  testID={"tile-skeleton-" + index()}
-                  width={geo().tileWidth}
-                  height={geo().rowHeight}
-                />
-              )}
-            </View>
-          )}
-        </List>
-      ) : mode() === "list" ? (
-        <List
-          testID="list-view"
-          each={rows()}
-          keyExtractor={rowKey}
-          estimatedItemSize={rowHeight()}
-          style={{ flex: 1, minHeight: 0 }}
-          contentStyle={{
-            paddingHorizontal: inset(),
-            paddingBottom: 36,
-          }}
-        >
-          {(item, index) => <TitleRow item={item()} index={index()} press={(t) => opened.set(t.id)} />}
-        </List>
-      ) : (
-        <View style={{ flex: 1, minHeight: 0, paddingHorizontal: inset() }}>
-          <DetailsTable
-            testID="details-table"
-            rows={rows()}
-            sort={sort()}
-            descending={descending()}
-            onSort={handleSort}
-            press={(t) => opened.set(t.id)}
-          />
-        </View>
-      )}
+      {mode() === "posters"
+        ? (
+          <List
+            testID="posters-list"
+            each={rows()}
+            keyExtractor={rowKey}
+            numColumns={geo().columns}
+            estimatedItemSize={geo().rowHeight}
+            style={{ flex: 1, minHeight: 0 }}
+            contentStyle={{
+              paddingHorizontal: inset(),
+              paddingTop: 10,
+              paddingBottom: 36,
+              columnGap: geo().gap,
+              rowGap: 18,
+            }}
+          >
+            {(item, index) => (
+              <View
+                testID={item() ? "poster-slot-" + item()!.id : "poster-hole-" + index()}
+                style={{ width: geo().tileWidth }}
+              >
+                {item()
+                  ? <TitleCard item={item()!} prefix="poster" badge={badge()} uniform={uniform()} />
+                  : (
+                    <TileSkeleton
+                      testID={"tile-skeleton-" + index()}
+                      width={geo().tileWidth}
+                      height={geo().rowHeight}
+                    />
+                  )}
+              </View>
+            )}
+          </List>
+        )
+        : mode() === "list"
+        ? (
+          <List
+            testID="list-view"
+            each={rows()}
+            keyExtractor={rowKey}
+            estimatedItemSize={rowHeight()}
+            style={{ flex: 1, minHeight: 0 }}
+            contentStyle={{
+              paddingHorizontal: inset(),
+              paddingBottom: 36,
+            }}
+          >
+            {(item, index) => (
+              <TitleRow
+                item={item()}
+                index={index()}
+                press={(t) => opened.set(t.id)}
+              />
+            )}
+          </List>
+        )
+        : (
+          <View style={{ flex: 1, minHeight: 0, paddingHorizontal: inset() }}>
+            <DetailsTable
+              testID="details-table"
+              rows={rows()}
+              sort={sort()}
+              descending={descending()}
+              onSort={handleSort}
+              press={(t) => opened.set(t.id)}
+            />
+          </View>
+        )}
       <Toasts />
     </View>
   );

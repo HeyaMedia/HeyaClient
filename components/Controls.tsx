@@ -1,4 +1,15 @@
-import { Image, Text, View, inputModality, signal, untracked, type JSX, type StyleProp, type ViewRef, type ViewStyle } from "nsh";
+import {
+  Image,
+  inputModality,
+  type JSX,
+  signal,
+  type StyleProp,
+  Text,
+  untracked,
+  View,
+  type ViewRef,
+  type ViewStyle,
+} from "nsh";
 import { Tooltip } from "nsh/base";
 import { useArt } from "../api/artwork";
 import { center, fill, ink, radius, reduceMotion, ring, row, tv, type } from "../theme";
@@ -134,17 +145,25 @@ export function Button(
           gap: 9,
           minHeight: p.small ? 39 : 46,
           borderRadius: radius.button,
-          backgroundColor: p.primary ? ink.accent : p.selected ? ink.selected : p.quiet ? ink.clear : ink.glass,
+          backgroundColor: p.primary
+            ? ink.accent
+            : p.selected
+            ? ink.selected
+            : p.quiet
+            ? ink.clear
+            : ink.glass,
         },
       ]}
     >
-      {p.icon ? (
-        <Icon
-          name={p.icon}
-          size={p.small ? 16 : 19}
-          color={p.primary ? ink.onPrimary : p.selected ? ink.accent : ink.text}
-        />
-      ) : null}
+      {p.icon
+        ? (
+          <Icon
+            name={p.icon}
+            size={p.small ? 16 : 19}
+            color={p.primary ? ink.onPrimary : p.selected ? ink.accent : ink.text}
+          />
+        )
+        : null}
       <Text
         style={[
           type.label,
@@ -156,16 +175,23 @@ export function Button(
       >
         {p.label}
       </Text>
-      {p.detail ? (
-        <Text
-          style={[
-            type.mono,
-            { fontSize: 10.5, letterSpacing: 1, color: p.primary ? ink.onPrimary : ink.muted, opacity: 0.8 },
-          ]}
-        >
-          {p.detail}
-        </Text>
-      ) : null}
+      {p.detail
+        ? (
+          <Text
+            style={[
+              type.mono,
+              {
+                fontSize: 10.5,
+                letterSpacing: 1,
+                color: p.primary ? ink.onPrimary : ink.muted,
+                opacity: 0.8,
+              },
+            ]}
+          >
+            {p.detail}
+          </Text>
+        )
+        : null}
     </Tap>
   );
 }
@@ -197,17 +223,24 @@ export function Circle(
         },
       ]}
     >
-      <Icon name={p.icon} size={p.size ?? 21} color={p.color ?? (p.selected ? ink.accent : ink.text)} />
+      <Icon
+        name={p.icon}
+        size={p.size ?? 21}
+        color={p.color ?? (p.selected ? ink.accent : ink.text)}
+      />
     </Tap>
   );
 }
 export function Save(p: { id: string }) {
   const has = () => saved().includes(p.id);
   return (
+    // The bookmark, as cards mark saved titles, so it never reads as the
+    // plus of "Add to list" beside it; saved, it lights up.
     <Circle
       id="save"
       label={has() ? "Remove from my list" : "Add to my list"}
-      icon={has() ? "bookmark" : "plus"}
+      icon="bookmark"
+      color={has() ? ink.accent : undefined}
       selected={has()}
       filled
       press={() => toggleSaved(p.id)}
@@ -238,24 +271,30 @@ export function ArtView(p: {
         },
       ]}
     >
-      {src() && failed() !== src() ? (
-        <Image
-          src={src()}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: p.fit ?? "cover",
-            objectPosition: p.position ?? "50% 50%",
-          }}
-          onError={() => failed.set(src())}
-        />
-      ) : p.fallbackIcon ? (
-        <View style={[fill, center, { backgroundImage: ink.artFallback }]}>
-          <Icon name={p.fallbackIcon} size={34} color={ink.accent} />
-        </View>
-      ) : (
-        <Text style={[type.label, { textAlign: "center", padding: 8, numberOfLines: 3 }]}>{p.fallback ?? ""}</Text>
-      )}
+      {src() && failed() !== src()
+        ? (
+          <Image
+            src={src()}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: p.fit ?? "cover",
+              objectPosition: p.position ?? "50% 50%",
+            }}
+            onError={() => failed.set(src())}
+          />
+        )
+        : p.fallbackIcon
+        ? (
+          <View style={[fill, center, { backgroundImage: ink.artFallback }]}>
+            <Icon name={p.fallbackIcon} size={34} color={ink.accent} />
+          </View>
+        )
+        : (
+          <Text style={[type.label, { textAlign: "center", padding: 8, numberOfLines: 3 }]}>
+            {p.fallback ?? ""}
+          </Text>
+        )}
     </View>
   );
 }

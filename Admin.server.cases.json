@@ -19,5 +19,7 @@
   "delete-account",
   "metadata-refresh",
   "markers",
-  "library-detail"
+  "library-detail",
+  "smb-servers",
+  "smb-library"
 ]

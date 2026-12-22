@@ -94,7 +94,7 @@ test("episode row menu marks an episode watched, advances Up next, and supports 
 
 test("recent searches show, re-run, persist, and clear; results group by type", async () => {
   const app = await open("./App.tsx", wide);
-  await app.keyboard.press("mod+k");
+  await app.keyboard.press("/");
   await app.type("id:query", "Dune");
   await app.press("id:result-dune-2");
   await app.press("id:back");
@@ -123,7 +123,13 @@ test("keyboard search, below-the-fold result, playback, and return keep state an
   await app.type("id:query", "e");
   await app.press("id:filter-Movies");
   await app.scroll("id:results", 500);
-  const candidates = ["result-alien", "result-blade-runner-2049", "result-inception", "result-interstellar", "result-the-matrix-revolutions"];
+  const candidates = [
+    "result-alien",
+    "result-blade-runner-2049",
+    "result-inception",
+    "result-interstellar",
+    "result-the-matrix-revolutions",
+  ];
   const picked = candidates.find((id) => {
     const box = app.layout("id:" + id);
     return box && !box.clipped && box.y > 400;
@@ -161,7 +167,12 @@ test("keyboard search, below-the-fold result, playback, and return keep state an
 });
 
 test("narrow 400 layout with 115% text, reduced motion, 44px targets, and missing art", async () => {
-  const app = await open("./App.tsx", { width: 400, height: 844, fontScale: 1.15, reducedMotion: true });
+  const app = await open("./App.tsx", {
+    width: 400,
+    height: 844,
+    fontScale: 1.15,
+    reducedMotion: true,
+  });
   await app.setViewport(400, 844);
   expect(app.shows("id:hero-info")).toBe(true);
   await app.press("id:search");
@@ -183,7 +194,14 @@ test("narrow 400 layout with 115% text, reduced motion, 44px targets, and missin
     storage: signedInStorage,
     network: browseNetwork({
       libraries: [{ id: "movies", name: "Cinema", kind: "movies", roots: 1 }],
-      items: [{ id: "no-art", library_id: "movies", kind: "movie", title: "Untitled Without Art", year: 2024, children: 0 }],
+      items: [{
+        id: "no-art",
+        library_id: "movies",
+        kind: "movie",
+        title: "Untitled Without Art",
+        year: 2024,
+        children: 0,
+      }],
     }),
   });
   await serverApp.waitFor("id:movies-no-art");

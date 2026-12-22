@@ -1,12 +1,12 @@
-import { Image, List, Scroll, Text, View, effect, pixelRatio, signal } from "nsh";
+import { effect, Image, List, pixelRatio, Scroll, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../store";
 import { center, compact, ink, paper, radius, row, type } from "../../theme";
 import { Tap } from "../Controls";
 import { Heading } from "../Layout";
-import { type OpenedBook, type ReaderPlace, pageImages, pageStart } from "./file";
-import { Frame, Glyph, PanelNote, PanelRow, TurnZones, pageKeys } from "./Frame";
+import { type OpenedBook, pageImages, pageStart, type ReaderPlace } from "./file";
+import { Frame, Glyph, pageKeys, PanelNote, PanelRow, readerPanel, TurnZones } from "./Frame";
 import { zooms } from "./settings";
 
 /** Rounds a pixel width up to a step, so small layout changes reuse a drawn page. */
@@ -23,7 +23,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
   const index = signal(pageStart(p.book, count));
   const zoom = signal(1);
   const view = signal({ width: 0, height: 0 });
-  const tab = signal<string | undefined>();
+  const { tab, choose, scroll: panelScroll } = readerPanel();
   const draft = signal<string | undefined>();
   const images = pageImages(file);
 
@@ -58,7 +58,9 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
 
   effect(() => {
     const i = index();
-    queueMicrotask(() => p.save({ at: i, fraction: (i + 1) / count, label: `Page ${i + 1} of ${count}` }));
+    queueMicrotask(() =>
+      p.save({ at: i, fraction: (i + 1) / count, label: `Page ${i + 1} of ${count}` })
+    );
     // Draw the neighbors ahead of a page turn.
     const width = pixels();
     images.load(i + 1, width);
@@ -67,81 +69,103 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
 
   const marks = () => bookmarks()[p.book.id] ?? [];
   const here = () => marks().find((m) => m.at === index());
-  const mark = () => toggleBookmark(p.book.id, here() ?? { at: index(), label: `Page ${index() + 1}` });
+  const mark = () =>
+    toggleBookmark(p.book.id, here() ?? { at: index(), label: `Page ${index() + 1}` });
 
   const panel = () =>
-    tab() === "Bookmarks" ? (
-      <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
-        <View style={{ paddingHorizontal: 8 }}>
-          <Heading mono title="Bookmarks" count={marks().length} />
+    tab() === "Bookmarks"
+      ? (
+        <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
+          <View style={{ paddingHorizontal: 8 }}>
+            <Heading mono title="Bookmarks" count={marks().length} />
+          </View>
+          {marks().length
+            ? (
+              <Each of={marks()} key={(m) => String(m.at)}>
+                {(m) => (
+                  <PanelRow
+                    id={"mark-" + m().at}
+                    label={m().label}
+                    current={m().at === index()}
+                    press={() => go(m().at)}
+                  />
+                )}
+              </Each>
+            )
+            : <PanelNote text="Add a bookmark with the bookmark button to return to a page." />}
         </View>
-        {marks().length ? (
-          <Each of={marks()} key={(m) => String(m.at)}>
-            {(m) => (
-              <PanelRow id={"mark-" + m().at} label={m().label} current={m().at === index()} press={() => go(m().at)} />
-            )}
-          </Each>
-        ) : (
-          <PanelNote text="Add a bookmark with the bookmark button to return to a page." />
-        )}
-      </View>
-    ) : (
-      <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 14 }}>
-        <View style={{ paddingHorizontal: 14 }}>
-          <Heading mono title="Pages" count={count} />
-        </View>
-        <List
-          each={file.pages.map((_, i) => i)}
-          numColumns={2}
-          style={{ flex: 1 }}
-          estimatedItemSize={210}
-          contentStyle={{ paddingHorizontal: 10, paddingBottom: 20 }}
-        >
-          {(i) => (
-            <View style={{ flex: 1, padding: 6 }}>
-              <Tap
-                id={"thumb-" + i()}
-                label={"Page " + (i() + 1)}
-                selected={i() === index()}
-                press={() => {
-                  go(i());
-                  if (compact()) tab.set(undefined);
-                }}
-                style={[
-                  center,
-                  {
-                    gap: 6,
-                    padding: 6,
-                    borderRadius: radius.button,
-                    backgroundColor: i() === index() ? ink.selected : ink.clear,
-                  },
-                ]}
-              >
-                <View
-                  style={{
-                    width: "100%",
-                    aspectRatio: file.pages[i()].width / file.pages[i()].height,
-                    backgroundColor: paper.light.page,
-                    borderWidth: 2,
-                    borderColor: i() === index() ? ink.accent : ink.rule,
-                    overflow: "hidden",
+      )
+      : (
+        <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 14 }}>
+          <View style={{ paddingHorizontal: 14 }}>
+            <Heading mono title="Pages" count={count} />
+          </View>
+          <List
+            {...panelScroll()}
+            each={file.pages.map((_, i) => i)}
+            numColumns={2}
+            style={{ flex: 1 }}
+            estimatedItemSize={210}
+            contentStyle={{ paddingHorizontal: 10, paddingBottom: 20 }}
+          >
+            {(i) => (
+              <View style={{ flex: 1, padding: 6 }}>
+                <Tap
+                  id={"thumb-" + i()}
+                  label={"Page " + (i() + 1)}
+                  selected={i() === index()}
+                  press={() => {
+                    go(i());
+                    if (compact()) choose(undefined);
                   }}
+                  style={[
+                    center,
+                    {
+                      gap: 6,
+                      padding: 6,
+                      borderRadius: radius.button,
+                      backgroundColor: i() === index() ? ink.selected : ink.clear,
+                    },
+                  ]}
                 >
-                  {images.url(i(), THUMB) ? (
-                    <Image src={images.url(i(), THUMB)} style={{ width: "100%", height: "100%" }} />
-                  ) : null}
-                </View>
-                <Text style={[type.mono, { color: i() === index() ? ink.accent : ink.muted }]}>{i() + 1}</Text>
-              </Tap>
-            </View>
-          )}
-        </List>
-      </View>
-    );
+                  <View
+                    style={{
+                      width: "100%",
+                      aspectRatio: file.pages[i()].width / file.pages[i()].height,
+                      backgroundColor: paper.light.page,
+                      borderWidth: 2,
+                      borderColor: i() === index() ? ink.accent : ink.rule,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {images.url(i(), THUMB)
+                      ? (
+                        <Image
+                          src={images.url(i(), THUMB)}
+                          style={{ width: "100%", height: "100%" }}
+                        />
+                      )
+                      : null}
+                  </View>
+                  <Text style={[type.mono, { color: i() === index() ? ink.accent : ink.muted }]}>
+                    {i() + 1}
+                  </Text>
+                </Tap>
+              </View>
+            )}
+          </List>
+        </View>
+      );
 
   const tools = (
     <View style={[row, { gap: 2 }]}>
-      <Glyph id="zoom-out" label="Zoom out" glyph="−" disabled={zoom() <= zooms[0]} press={() => stepZoom(-1)} />
+      <Glyph
+        id="zoom-out"
+        label="Zoom out"
+        glyph="−"
+        disabled={zoom() <= zooms[0]}
+        press={() => stepZoom(-1)}
+      />
       <Tap
         id="zoom-reset"
         label={"Zoom " + Math.round(zoom() * 100) + "%, show the whole page"}
@@ -199,7 +223,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
       mark={mark}
       tabs={["Pages", "Bookmarks"]}
       tab={tab()}
-      choose={(t) => tab.set(t)}
+      choose={choose}
       panel={panel()}
       previous={() => go(index() - 1)}
       next={() => go(index() + 1)}
@@ -207,29 +231,50 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
       canNext={index() < count - 1}
       stage={ink.stage}
     >
-      <View style={{ flex: 1 }} onLayout={(e) => view.set({ width: e.bounds.size.width, height: e.bounds.size.height })}>
-        <Scroll testID="pdf-page" style={{ flex: 1 }} contentStyle={{ flexGrow: 1, justifyContent: "center", paddingVertical: 24 }}>
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => view.set({ width: e.bounds.size.width, height: e.bounds.size.height })}
+      >
+        <Scroll
+          testID="pdf-page"
+          style={{ flex: 1 }}
+          contentStyle={{ flexGrow: 1, justifyContent: "center", paddingVertical: 24 }}
+        >
           <Scroll
             horizontal
             style={{ width: "100%", height: shown().height }}
-            contentStyle={{ paddingHorizontal: Math.max(24, Math.floor((view().width - shown().width) / 2)) }}
+            contentStyle={{
+              paddingHorizontal: Math.max(24, Math.floor((view().width - shown().width) / 2)),
+            }}
           >
             <View
               accessible
               accessibilityLabel={`Page ${index() + 1} of ${count}`}
-              style={[center, { width: shown().width, height: shown().height, backgroundColor: paper.light.page }]}
+              style={[center, {
+                width: shown().width,
+                height: shown().height,
+                backgroundColor: paper.light.page,
+              }]}
             >
-              {images.url(index(), pixels()) ? (
-                <Image
-                  src={images.url(index(), pixels())}
-                  fadeDuration={0}
-                  style={{ width: shown().width, height: shown().height }}
-                />
-              ) : images.error(index(), pixels()) ? (
-                <Text style={[type.body, { color: paper.light.muted, padding: 20 }]}>{images.error(index(), pixels())}</Text>
-              ) : (
-                <Text style={[type.mono, { color: paper.light.muted }]}>DRAWING PAGE {index() + 1}…</Text>
-              )}
+              {images.url(index(), pixels())
+                ? (
+                  <Image
+                    src={images.url(index(), pixels())}
+                    fadeDuration={0}
+                    style={{ width: shown().width, height: shown().height }}
+                  />
+                )
+                : images.error(index(), pixels())
+                ? (
+                  <Text style={[type.body, { color: paper.light.muted, padding: 20 }]}>
+                    {images.error(index(), pixels())}
+                  </Text>
+                )
+                : (
+                  <Text style={[type.mono, { color: paper.light.muted }]}>
+                    DRAWING PAGE {index() + 1}…
+                  </Text>
+                )}
             </View>
           </Scroll>
         </Scroll>

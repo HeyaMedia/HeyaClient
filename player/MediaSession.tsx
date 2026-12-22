@@ -1,10 +1,30 @@
-import { MediaSession as NativeSession, MediaSessionEvents, type NowPlayingInfo } from "heya-native";
+import {
+  MediaSession as NativeSession,
+  MediaSessionEvents,
+  type NowPlayingInfo,
+} from "heya-native";
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sized, useArt } from "../api/artwork";
 import { onAir } from "../components/ListeningControls";
 import {
-  advance, audioRate, canAdvance, length, paused, playing, position, queue, queueIndex, radioStreams,
-  rate, repeat, seek, skipBy, spoken, stop, togglePause, videoTransport,
+  advance,
+  audioRate,
+  canAdvance,
+  length,
+  paused,
+  playing,
+  position,
+  queue,
+  queueIndex,
+  radioStreams,
+  rate,
+  repeat,
+  seek,
+  skipBy,
+  spoken,
+  stop,
+  togglePause,
+  videoTransport,
 } from "../store";
 
 type Snapshot = Omit<NowPlayingInfo, "position">;
@@ -14,19 +34,43 @@ function sendCommand(command: Command, seconds = 0) {
   const item = playing();
   if (!item) return;
   switch (command) {
-    case "play": if (paused()) togglePause(); break;
-    case "pause": paused.set(true); break;
-    case "toggle": togglePause(); break;
-    case "stop": stop(); break;
-    case "next": advance(1); break;
-    case "previous": advance(-1); break;
-    case "seek": if (!item.live && Number.isFinite(seconds)) seek(seconds); break;
-    case "skip": if (!item.live && (item.video || spoken(item)) && Number.isFinite(seconds)) skipBy(seconds); break;
+    case "play":
+      if (paused()) togglePause();
+      break;
+    case "pause":
+      paused.set(true);
+      break;
+    case "toggle":
+      togglePause();
+      break;
+    case "stop":
+      stop();
+      break;
+    case "next":
+      advance(1);
+      break;
+    case "previous":
+      advance(-1);
+      break;
+    case "seek":
+      if (!item.live && Number.isFinite(seconds)) seek(seconds);
+      break;
+    case "skip":
+      if (!item.live && (item.video || spoken(item)) && Number.isFinite(seconds)) skipBy(seconds);
+      break;
   }
 }
 
 // NSH apps compile without lib.dom. Use only the subset supported by this bridge.
-type Action = "play" | "pause" | "stop" | "nexttrack" | "previoustrack" | "seekto" | "seekforward" | "seekbackward";
+type Action =
+  | "play"
+  | "pause"
+  | "stop"
+  | "nexttrack"
+  | "previoustrack"
+  | "seekto"
+  | "seekforward"
+  | "seekbackward";
 type ActionHandler = (details: { seekTime?: number }) => void;
 interface BrowserMetadata {
   title: string;
@@ -47,7 +91,9 @@ const browserHandlers: Record<Action, ActionHandler> = {
   stop: () => sendCommand("stop"),
   nexttrack: () => sendCommand("next"),
   previoustrack: () => sendCommand("previous"),
-  seekto: ({ seekTime }) => { if (seekTime != null) sendCommand("seek", seekTime); },
+  seekto: ({ seekTime }) => {
+    if (seekTime != null) sendCommand("seek", seekTime);
+  },
   seekforward: () => sendCommand("skip", 10),
   seekbackward: () => sendCommand("skip", -10),
 };
@@ -62,31 +108,47 @@ function browserPublisher() {
   const enabled = new Set<Action>();
   let last: NowPlayingInfo | null = null;
   return (info: NowPlayingInfo | null) => {
-    if (info?.title !== last?.title || info?.artist !== last?.artist ||
-        info?.album !== last?.album || info?.artwork !== last?.artwork) {
-      session.metadata = info && MediaMetadata ? new MediaMetadata({
-        title: info.title, artist: info.artist, album: info.album,
-        artwork: info.artwork ? [{ src: info.artwork }] : [],
-      }) : null;
+    if (
+      info?.title !== last?.title || info?.artist !== last?.artist ||
+      info?.album !== last?.album || info?.artwork !== last?.artwork
+    ) {
+      session.metadata = info && MediaMetadata
+        ? new MediaMetadata({
+          title: info.title,
+          artist: info.artist,
+          album: info.album,
+          artwork: info.artwork ? [{ src: info.artwork }] : [],
+        })
+        : null;
     }
     if (!info || !last || info.paused !== last.paused) {
       session.playbackState = info ? (info.paused ? "paused" : "playing") : "none";
     }
     const actions: Record<Action, boolean> = {
-      play: !!info, pause: !!info, stop: !!info,
-      nexttrack: !!info?.next, previoustrack: !!info?.previous, seekto: !!info?.duration,
-      seekforward: !!info?.skip, seekbackward: !!info?.skip,
+      play: !!info,
+      pause: !!info,
+      stop: !!info,
+      nexttrack: !!info?.next,
+      previoustrack: !!info?.previous,
+      seekto: !!info?.duration,
+      seekforward: !!info?.skip,
+      seekbackward: !!info?.skip,
     };
     for (const action of Object.keys(actions) as Action[]) {
       const on = actions[action];
       if (enabled.has(action) === on) continue;
-      try { session.setActionHandler(action, on ? browserHandlers[action] : null); }
-      catch { /* Browsers support different action subsets. */ }
+      try {
+        session.setActionHandler(action, on ? browserHandlers[action] : null);
+      } catch { /* Browsers support different action subsets. */ }
       if (on) enabled.add(action);
       else enabled.delete(action);
     }
     if (info?.duration) {
-      session.setPositionState?.({ duration: info.duration, position: info.position, playbackRate: info.rate });
+      session.setPositionState?.({
+        duration: info.duration,
+        position: info.position,
+        playbackRate: info.rate,
+      });
     } else if (last?.duration) session.setPositionState?.();
     last = info;
   };
@@ -98,7 +160,9 @@ const artworkLimit = 1024 * 1024;
 export function MediaSession() {
   const os = platform.os;
   if (os !== "web" && os !== "macos" && os !== "windows" && os !== "linux") return null;
-  const publish = os === "web" ? browserPublisher() : (info: NowPlayingInfo | null) => NativeSession.update(info);
+  const publish = os === "web"
+    ? browserPublisher()
+    : (info: NowPlayingInfo | null) => NativeSession.update(info);
   if (!publish) return null;
 
   const art = useArt(() => sized(playing()?.image, 240));
@@ -135,7 +199,7 @@ export function MediaSession() {
         const bytes = new Uint8Array(await blob.arrayBuffer());
         if (!abort.signal.aborted) NativeSession.setArtwork(source, bytes);
       }
-    })().catch(() => { /* Keep metadata available if the image cannot be read. */ });
+    })().catch(() => {/* Keep metadata available if the image cannot be read. */});
     return () => {
       abort.abort();
       if (url) URL.revokeObjectURL(url);
@@ -144,7 +208,9 @@ export function MediaSession() {
 
   const broadcast = computed(() => {
     const station = playing()?.station;
-    if (station?.playlist?.length && !(station.stream && radioStreams())) return onAir(station, position())?.track;
+    if (station?.playlist?.length && !(station.stream && radioStreams())) {
+      return onAir(station, position())?.track;
+    }
   });
   const snapshot = computed<Snapshot | null>(() => {
     const item = playing();
@@ -158,14 +224,23 @@ export function MediaSession() {
     const items = queue();
     const index = queueIndex();
     const wraps = repeat() === "all" && items.length > 1;
-    const speed = video ? videoTransport()?.rate() ?? 1 : spoken(item) ? rate() : item.live ? 1 : audioRate();
+    const speed = video
+      ? videoTransport()?.rate() ?? 1
+      : spoken(item)
+      ? rate()
+      : item.live
+      ? 1
+      : audioRate();
     return {
       id: item.id,
       title: item.episode?.title || airing?.title || item.title,
-      artist: series?.title ?? item.artist?.title ?? item.podcast?.publisher ?? item.audiobook?.author ??
+      artist: series?.title ?? item.artist?.title ?? item.podcast?.publisher ??
+        item.audiobook?.author ??
         airing?.artist ?? (item.station ? item.subtitle : ""),
-      album: item.album?.title ?? (season ? season.title || `Season ${season.number}` : undefined) ??
-        item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ?? item.station?.title ?? "",
+      album: item.album?.title ??
+        (season ? season.title || `Season ${season.number}` : undefined) ??
+        item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??
+        item.station?.title ?? "",
       artwork: artwork(),
       duration: canSeek ? duration : undefined,
       rate: Number.isFinite(speed) && speed > 0 ? speed : 1,
@@ -182,7 +257,8 @@ export function MediaSession() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sentAt = 0;
   let sentPosition = 0;
-  const elapsed = (info: Snapshot) => info.duration ? Math.max(0, Math.min(info.duration, position() || 0)) : 0;
+  const elapsed = (info: Snapshot) =>
+    info.duration ? Math.max(0, Math.min(info.duration, position() || 0)) : 0;
   const send = (info: Snapshot) => {
     sentAt = Date.now();
     sentPosition = untracked(() => elapsed(info));
@@ -202,10 +278,10 @@ export function MediaSession() {
     if (!info?.duration || elapsed(info) === sentPosition || timer !== undefined) return;
     const delay = 1000 - (Date.now() - sentAt);
     if (delay <= 0) send(info);
-    else timer = setTimeout(() => {
-      timer = undefined;
-      if (current) send(current);
-    }, delay);
+    else {timer = setTimeout(() => {
+        timer = undefined;
+        if (current) send(current);
+      }, delay);}
   });
   cleanup(() => {
     clearTimeout(timer);

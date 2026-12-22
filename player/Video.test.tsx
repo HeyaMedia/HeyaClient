@@ -16,8 +16,22 @@ import type { ServerItem } from "../api/library";
 test("the native playback preset accepts limits and keeps each signed path in its session", () => {
   // The server picks tracks from the account's preferences; the profile says what libmpv renders itself.
   expect(nativePlaybackProfile({ max_height: 720 })).toEqual({
-    preset: "native", adaptive: true, hdr: false, hls: true, max_channels: 8, passthrough: [],
-    subtitle_codecs: ["ass", "ssa", "subrip", "webvtt", "mov_text", "hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle"],
+    preset: "native",
+    adaptive: true,
+    hdr: false,
+    hls: true,
+    max_channels: 8,
+    passthrough: [],
+    subtitle_codecs: [
+      "ass",
+      "ssa",
+      "subrip",
+      "webvtt",
+      "mov_text",
+      "hdmv_pgs_subtitle",
+      "dvd_subtitle",
+      "dvb_subtitle",
+    ],
     max_height: 720,
   });
   const origin = "http://127.0.0.1:1234";
@@ -25,22 +39,49 @@ test("the native playback preset accepts limits and keeps each signed path in it
   const playlist = "/v1/playback/test/index.m3u8?ticket=" + ticket;
   const subtitle = "/v1/playback/test/subtitles.vtt?ticket=" + ticket;
   const session: PlaybackSession = {
-    id: "test", markers: [], url: playlist, subtitle_url: subtitle, expires_in_seconds: 14400,
+    id: "test",
+    markers: [],
+    url: playlist,
+    subtitle_url: subtitle,
+    expires_in_seconds: 14400,
     plan: {
-      action: "transcode", container: "mkv", duration_ms: 10_000, subtitle: 3, video_codec: "hevc",
-      audio_codec: "aac", channels: 2, copy_audio: false, height: 720, kbps: 3500,
-      tone_map: true, deinterlace: false, reasons: ["hdr"], workload: "test",
-      renditions: [{ width: 1280, height: 720, kbps: 3500 }, { width: 854, height: 480, kbps: 1800 }],
+      action: "transcode",
+      container: "mkv",
+      duration_ms: 10_000,
+      subtitle: 3,
+      video_codec: "hevc",
+      audio_codec: "aac",
+      channels: 2,
+      copy_audio: false,
+      height: 720,
+      kbps: 3500,
+      tone_map: true,
+      deinterlace: false,
+      reasons: ["hdr"],
+      workload: "test",
+      renditions: [{ width: 1280, height: 720, kbps: 3500 }, {
+        width: 854,
+        height: 480,
+        kbps: 1800,
+      }],
     },
   };
   const urls = playbackUrls(origin, "file", session, true);
   expect(urls?.renditions.map((r) => r.url)).toEqual([
-    origin + playlist + "&rendition=0", origin + playlist + "&rendition=1",
+    origin + playlist + "&rendition=0",
+    origin + playlist + "&rendition=1",
   ]);
   expect(urls?.subtitleUrl).toBe(origin + subtitle);
   expect(playbackUrls(origin, "file", session, false)).toBeUndefined();
-  for (const invalid of ["https://example.test" + subtitle, subtitle.replace("test/", "other/"), subtitle + "b"]) {
-    expect(playbackUrls(origin, "file", { ...session, subtitle_url: invalid }, true)).toBeUndefined();
+  for (
+    const invalid of [
+      "https://example.test" + subtitle,
+      subtitle.replace("test/", "other/"),
+      subtitle + "b",
+    ]
+  ) {
+    expect(playbackUrls(origin, "file", { ...session, subtitle_url: invalid }, true))
+      .toBeUndefined();
   }
 });
 
@@ -189,24 +230,49 @@ test("speed menu offers all rates and resets on the next title", async () => {
 
 test("the browser asks the server to play a title and mounts video for its signed URL", async () => {
   const movie: ServerItem = {
-    id: "web-movie", kind: "movie", title: "Short film", library_id: "movies", children: 0,
-    duration_ms: 12_000, runtime_minutes: 1, playable: true, resume_position: 0,
+    id: "web-movie",
+    kind: "movie",
+    title: "Short film",
+    library_id: "movies",
+    children: 0,
+    duration_ms: 12_000,
+    runtime_minutes: 1,
+    playable: true,
+    resume_position: 0,
   };
   const answer: PlayResponse = {
-    item: movie, file_id: "web-file",
+    item: movie,
+    file_id: "web-file",
     playback: {
-      id: "web-session", url: "/v1/files/web-file/content?ticket=" + "a".repeat(64), subtitle_url: null, markers: [],
+      id: "web-session",
+      url: "/v1/files/web-file/content?ticket=" + "a".repeat(64),
+      subtitle_url: null,
+      markers: [],
       expires_in_seconds: 60,
       plan: {
-        action: "direct", container: "mp4", duration_ms: 12_000, video_codec: "h264", audio_codec: "aac",
-        channels: 2, copy_audio: true, height: 1080, kbps: 5000, tone_map: false, deinterlace: false,
-        reasons: [], workload: "direct",
+        action: "direct",
+        container: "mp4",
+        duration_ms: 12_000,
+        video_codec: "h264",
+        audio_codec: "aac",
+        channels: 2,
+        copy_audio: true,
+        height: 1080,
+        kbps: 5000,
+        tone_map: false,
+        deinterlace: false,
+        reasons: [],
+        workload: "direct",
       },
     },
-    position_ms: 0, duration_ms: 12_000, part_index: 0, part_position_ms: 0,
+    position_ms: 0,
+    duration_ms: 12_000,
+    part_index: 0,
+    part_position_ms: 0,
     parts: [{ index: 0, file_id: "web-file", start_ms: 0, duration_ms: 12_000 }],
     versions: [{ file_id: "web-file", part_index: 0, selected: true, height: 1080 }],
-    audio_tracks: [], subtitle_tracks: [],
+    audio_tracks: [],
+    subtitle_tracks: [],
     languages: { audio: [], subtitles: [] },
     summary: { video: "1080p · H.264", audio: "AAC · Stereo" },
     up_next: { action: "none", autoplay: false },
@@ -218,7 +284,8 @@ test("the browser asks the server to play a title and mounts video for its signe
     platform: "web",
     storage: { ...signedInStorage, "heya.mode": "server" },
     network: browseNetwork({
-      libraries: [{ id: "movies", name: "Cinema", kind: "movies", roots: 1 }], items: [movie],
+      libraries: [{ id: "movies", name: "Cinema", kind: "movies", roots: 1 }],
+      items: [movie],
     }, (r) => {
       const path = new URL(r.url).pathname;
       if (path === "/v1/play") {
@@ -305,9 +372,18 @@ test("statistics rows format libmpv's figures and the fixture's details", () => 
 });
 
 test("video bitrate falls back to the file average when the packet rate is missing", () => {
-  expect(Object.fromEntries(nativeRows({ videoBitrate: 0, fileSize: 50_000_000, duration: 100 }))["Video bitrate"])
+  expect(
+    Object.fromEntries(
+      nativeRows({ videoBitrate: 0, fileSize: 50_000_000, duration: 100 }),
+    )["Video bitrate"],
+  )
     .toBe("4.00 Mb/s (file average)");
-  expect(Object.fromEntries(nativeRows({ videoBitrate: 5_000_000, fileSize: 50_000_000, duration: 100 }))["Video bitrate"])
+  expect(
+    Object.fromEntries(
+      nativeRows({ videoBitrate: 5_000_000, fileSize: 50_000_000, duration: 100 }),
+    )["Video bitrate"],
+  )
     .toBe("5.00 Mb/s");
-  expect(Object.fromEntries(nativeRows({ fileSize: 50_000_000, duration: 0 }))["Video bitrate"]).toBe("");
+  expect(Object.fromEntries(nativeRows({ fileSize: 50_000_000, duration: 0 }))["Video bitrate"])
+    .toBe("");
 });

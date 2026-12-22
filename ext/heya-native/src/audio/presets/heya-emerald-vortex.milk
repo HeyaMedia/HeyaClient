@@ -92,13 +92,19 @@ per_pixel_1=rot = rot + 0.04*(1 - rad)*bass_att;
 warp_1=`shader_body
 warp_2=`{
 warp_3=`    float2 d = uv - 0.5;
-warp_4=`    float a = atan2(d.y, d.x) - 0.022*(1.0 - length(d));
-warp_5=`    float r = length(d) * 0.988;
-warp_6=`    float2 w = float2(0.5 + cos(a)*r, 0.5 + sin(a)*r);
-warp_7=`    ret = tex2D(sampler_main, w).xyz * 0.984 - 0.003;
-warp_8=`}
+warp_4=`    float beat = saturate((bass - 0.75)*0.65);
+warp_5=`    float a = atan2(d.y, d.x) - (0.016 + 0.036*beat)*(1.0 - length(d));
+warp_6=`    float r = length(d) * 0.988;
+warp_7=`    float2 w = float2(0.5 + cos(a)*r, 0.5 + sin(a)*r);
+warp_8=`    ret = tex2D(sampler_main, w).xyz * 0.969 - 0.004;
+warp_9=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    ret = saturate(c*0.95 + float3(0.02, 0.28, 0.14)*dot(c, float3(0.3, 0.5, 0.2))*q1);
-comp_5=`}
+comp_4=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_5=`    float r = length(p);
+comp_6=`    float beat = saturate((bass - 0.75)*0.65);
+comp_7=`    float spin = atan2(p.y, p.x)*2.0 + (10.0 + beat*3.0)*r - time*2.1;
+comp_8=`    float arm = pow(0.5 + 0.5*cos(spin), 5.0)*smoothstep(0.05, 0.18, r);
+comp_9=`    ret = c*float3(0.28, 0.72, 0.56) + float3(0.025, 0.40, 0.21)*arm*(0.38 + 0.3*q1 + 0.28*beat);
+comp_10=`}

@@ -1,0 +1,49 @@
+// The account's players: what each signed-in client plays, and commands from
+// one to another. The event stream (api/events.ts) delivers both.
+import { computed, signal } from "nsh";
+import { request, type Schema } from "./client";
+
+export type PlayerCommand = Schema["Command"];
+export type RemotePlayer = Schema["PlayerView"] & {
+  /** When the position was right, on this device's clock. */
+  at: number;
+};
+
+export const players = signal<RemotePlayer[]>([]);
+export const otherPlayers = computed(() => players().filter((player) => !player.this));
+/** The other device that plays, or else one that is paused with something open. */
+export const remotePlayer = computed(() => {
+  const open = otherPlayers().filter((player) => player.item);
+  return open.find((player) => !player.paused) ?? open[0];
+});
+export const playerName = (player: RemotePlayer) => player.name || "Another device";
+
+/** The position now, in seconds. */
+export function remotePosition(player: RemotePlayer) {
+  const ms = (player.position_ms ?? 0) + (player.paused ? 0 : Date.now() - player.at);
+  return Math.min(ms, player.duration_ms ?? ms) / 1000;
+}
+
+export const commandPlayer = (id: string, body: PlayerCommand) =>
+  request("POST", "/v1/players/{id}/commands", { path: { id }, body });
+export const reportPlayer = (body: Schema["Playing"]) =>
+  request("PUT", "/v1/players/current", { body });
+
+const receivers = new Set<(command: PlayerCommand) => void>();
+/** Receives the commands other devices send to this one. */
+export function onPlayerCommand(receive: (command: PlayerCommand) => void) {
+  receivers.add(receive);
+  return () => {
+    receivers.delete(receive);
+  };
+}
+export function receiveCommand(command: PlayerCommand) {
+  for (const receive of [...receivers]) receive(command);
+}
+
+/** Playing audio keeps the event stream open in the background, so other devices keep control. */
+export const listening = signal(false);
+
+/** Turns the account's guest DJ on, or off with null. */
+export const chooseDj = (dj: Schema["GuestDj"] | null) =>
+  request("PUT", "/v1/queue/dj", { body: { dj } });

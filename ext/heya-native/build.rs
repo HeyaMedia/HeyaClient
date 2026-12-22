@@ -8,7 +8,14 @@ fn main() {
         .flag("-fobjc-arc")
         .flag("-fblocks")
         .compile("heya_edr");
-    for framework in ["AppKit", "QuartzCore", "Metal", "IOSurface", "OpenGL", "CoreGraphics"] {
+    for framework in [
+        "AppKit",
+        "QuartzCore",
+        "Metal",
+        "IOSurface",
+        "OpenGL",
+        "CoreGraphics",
+    ] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
 }

@@ -1,4 +1,4 @@
-import { Text, View, type JSX } from "nsh";
+import { type JSX, Text, View } from "nsh";
 import { Menu, MenuItem } from "nsh/base";
 import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
@@ -7,12 +7,21 @@ import { PersonChip } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { cover, landscape } from "../library";
 import type { Art } from "../model";
-import { openAlbum, openAudiobook, openEpisode, openLibrary, openPerson, openTitle } from "../store";
+import {
+  openAlbum,
+  openAudiobook,
+  openEpisode,
+  openLibrary,
+  openPerson,
+  openTitle,
+} from "../store";
 import { ink, radius, ring, row, type } from "../theme";
 import { AlbumCard } from "./Music";
 import { AudiobookCard } from "./Podcasts";
 
-type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = ReturnType<PageModel[K]>[number];
+type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = ReturnType<
+  PageModel[K]
+>[number];
 type PersonHit = NonNullable<NonNullable<PageModel["page"]>["people"]>[number];
 type SearchHit =
   | { kind: "title"; id: string; item: ShelfRow<"titlesOn"> }
@@ -24,14 +33,19 @@ type SearchHit =
   | Extract<ReturnType<PageModel["homeItemsOn"]>[number], { kind: "audiobook" }>;
 
 export function searchHits(model: PageModel, section: SearchSection): SearchHit[] {
-  if (section.layout === "people") return (model.page?.people ?? []).map((item) => ({ kind: "person", id: item.id, item }));
+  if (section.layout === "people") {
+    return (model.page?.people ?? []).map((item) => ({ kind: "person", id: item.id, item }));
+  }
   const shelf = section.shelf;
   if (!shelf) return [];
   switch (section.layout) {
     case "collections": {
       const art = new Map(model.titlesOn(shelf).map((title) => [title.id, cover(title)]));
       return (model.page?.search?.collections ?? []).map((item) => ({
-        kind: "collection", id: item.more.group + "/" + item.id, item, art: art.get(item.cover_item_id),
+        kind: "collection",
+        id: item.more.group + "/" + item.id,
+        item,
+        art: art.get(item.cover_item_id),
       }));
     }
     case "artists":
@@ -42,7 +56,11 @@ export function searchHits(model: PageModel, section: SearchSection): SearchHit[
     case "audiobooks":
       return model.homeItemsOn(shelf).filter((item) => item.kind === "audiobook");
     case "episodes":
-      return model.episodesOn(shelf).map((item) => ({ kind: "episode", id: item.episode.id, item }));
+      return model.episodesOn(shelf).map((item) => ({
+        kind: "episode",
+        id: item.episode.id,
+        item,
+      }));
     case "tracks":
       return model.tracksOn(shelf).map((item) => ({ kind: "track", id: item.id, item }));
   }
@@ -54,17 +72,29 @@ export const searchCards = (layout: SearchSection["layout"]) =>
 export function openSearchHit(hit: SearchHit) {
   switch (hit.kind) {
     case "collection":
-      return openLibrary({ ...hit.item.more, library_id: hit.item.more.library_id ?? undefined, collection_label: hit.item.name });
-    case "title": return openTitle(hit.item);
-    case "album": return openAlbum(hit.item.artist, hit.item.album);
-    case "audiobook": return openAudiobook(hit.book);
-    case "person": return openPerson(hit.id);
-    case "episode": return openEpisode(hit.item.series, hit.item.episode);
-    case "track": return openAlbum(hit.item.artist!, hit.item.album!);
+      return openLibrary({
+        ...hit.item.more,
+        library_id: hit.item.more.library_id ?? undefined,
+        collection_label: hit.item.name,
+      });
+    case "title":
+      return openTitle(hit.item);
+    case "album":
+      return openAlbum(hit.item.artist, hit.item.album);
+    case "audiobook":
+      return openAudiobook(hit.book);
+    case "person":
+      return openPerson(hit.id);
+    case "episode":
+      return openEpisode(hit.item.series, hit.item.episode);
+    case "track":
+      return openAlbum(hit.item.artist!, hit.item.album!);
   }
 }
 
-export function SearchSort(p: { options: { id: string; label: string }[]; selected: string; choose: (id: string) => void }) {
+export function SearchSort(
+  p: { options: { id: string; label: string }[]; selected: string; choose: (id: string) => void },
+) {
   const label = () => p.options.find((option) => option.id === p.selected)!.label;
   const name = () => "Sort by " + label();
   return (
@@ -73,12 +103,25 @@ export function SearchSort(p: { options: { id: string; label: string }[]; select
       align="end"
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.button }}
-      popupStyle={{ padding: 5, minWidth: 182, borderRadius: radius.card, borderWidth: 1, borderColor: ink.rule, backgroundColor: ink.raised }}
+      popupStyle={{
+        padding: 5,
+        minWidth: 182,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        backgroundColor: ink.raised,
+      }}
       trigger={
         <View
           testID="sort"
           accessibilityLabel={name()}
-          style={[row, { gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.button, backgroundColor: ink.glass }]}
+          style={[row, {
+            gap: 8,
+            minHeight: 44,
+            paddingHorizontal: 14,
+            borderRadius: radius.button,
+            backgroundColor: ink.glass,
+          }]}
         >
           <Icon name="sort" size={15} color={ink.secondary} />
           <Text style={[type.mono, { color: ink.text }]}>{label().toUpperCase()}</Text>
@@ -93,7 +136,12 @@ export function SearchSort(p: { options: { id: string; label: string }[]; select
             accessibilityLabel={option().label}
             checked={p.selected === option().id}
             onSelect={() => p.choose(option().id)}
-            style={[row, { gap: 8, minHeight: 44, paddingHorizontal: 10, borderRadius: radius.button }]}
+            style={[row, {
+              gap: 8,
+              minHeight: 44,
+              paddingHorizontal: 10,
+              borderRadius: radius.button,
+            }]}
             hoverStyle={{ backgroundColor: ink.hover }}
             focusStyle={{ backgroundColor: ink.hover }}
           >
@@ -109,7 +157,15 @@ export function SearchSort(p: { options: { id: string; label: string }[]; select
 export function SearchHeading(p: { title: string; total: number; children?: JSX.Element }) {
   return (
     <View style={[row, { minHeight: 44, gap: 10 }]}>
-      <Text role="header" style={[type.mono, { fontSize: 12.5, letterSpacing: 2.4, fontWeight: 650, color: ink.text }]}>
+      <Text
+        role="header"
+        style={[type.mono, {
+          fontSize: 12.5,
+          letterSpacing: 2.4,
+          fontWeight: 650,
+          color: ink.text,
+        }]}
+      >
         {p.title.toUpperCase()}
       </Text>
       <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{p.total}</Text>
@@ -122,43 +178,52 @@ export function SearchHeading(p: { title: string; total: number; children?: JSX.
 export function SearchResult(p: { hit: SearchHit }) {
   return (
     <>
-      {p.hit.kind === "title" ? <TitleCard item={p.hit.item} prefix="result" badge />
-      : p.hit.kind === "album" ? <AlbumCard artist={p.hit.item.artist} album={p.hit.item.album} credits />
-      : p.hit.kind === "audiobook" ? <AudiobookCard book={p.hit.book} prefix="result" />
-      : p.hit.kind === "collection" ? (
-        <Hit
-          id={"collection-hit-" + p.hit.id}
-          title={p.hit.item.name}
-          note={p.hit.item.count + (p.hit.item.count === 1 ? " title" : " titles")}
-          art={p.hit.art}
-          press={() => openSearchHit(p.hit)}
-        />
-      )
-      : p.hit.kind === "person" ? (
-        <PersonChip
-          id={p.hit.id}
-          name={p.hit.item.name}
-          photo={p.hit.item.photo}
-          note={p.hit.item.titles + (p.hit.item.titles === 1 ? " title" : " titles")}
-          press={() => openSearchHit(p.hit)}
-        />
-      ) : p.hit.kind === "episode" ? (
-        <Hit
-          id={"episode-hit-" + p.hit.id}
-          title={p.hit.item.episode.title}
-          note={p.hit.item.series.title + "  ·  S" + p.hit.item.season.number + " E" + p.hit.item.episode.number}
-          art={p.hit.item.episode.still ?? landscape(p.hit.item.series)}
-          press={() => openSearchHit(p.hit)}
-        />
-      ) : (
-        <Hit
-          id={"song-hit-" + p.hit.id}
-          title={p.hit.item.title}
-          note={p.hit.item.artist!.title + "  ·  " + p.hit.item.album!.title}
-          art={p.hit.item.album!.cover}
-          press={() => openSearchHit(p.hit)}
-        />
-      )}
+      {p.hit.kind === "title"
+        ? <TitleCard item={p.hit.item} prefix="result" badge />
+        : p.hit.kind === "album"
+        ? <AlbumCard artist={p.hit.item.artist} album={p.hit.item.album} credits />
+        : p.hit.kind === "audiobook"
+        ? <AudiobookCard book={p.hit.book} prefix="result" />
+        : p.hit.kind === "collection"
+        ? (
+          <Hit
+            id={"collection-hit-" + p.hit.id}
+            title={p.hit.item.name}
+            note={p.hit.item.count + (p.hit.item.count === 1 ? " title" : " titles")}
+            art={p.hit.art}
+            press={() => openSearchHit(p.hit)}
+          />
+        )
+        : p.hit.kind === "person"
+        ? (
+          <PersonChip
+            id={p.hit.id}
+            name={p.hit.item.name}
+            photo={p.hit.item.photo ?? undefined}
+            note={p.hit.item.titles + (p.hit.item.titles === 1 ? " title" : " titles")}
+            press={() => openSearchHit(p.hit)}
+          />
+        )
+        : p.hit.kind === "episode"
+        ? (
+          <Hit
+            id={"episode-hit-" + p.hit.id}
+            title={p.hit.item.episode.title}
+            note={p.hit.item.series.title + "  ·  S" + p.hit.item.season.number + " E" +
+              p.hit.item.episode.number}
+            art={p.hit.item.episode.still ?? landscape(p.hit.item.series)}
+            press={() => openSearchHit(p.hit)}
+          />
+        )
+        : (
+          <Hit
+            id={"song-hit-" + p.hit.id}
+            title={p.hit.item.title}
+            note={p.hit.item.artist!.title + "  ·  " + p.hit.item.album!.title}
+            art={p.hit.item.album!.cover}
+            press={() => openSearchHit(p.hit)}
+          />
+        )}
     </>
   );
 }

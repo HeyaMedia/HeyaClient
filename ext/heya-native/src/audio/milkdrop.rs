@@ -3,10 +3,9 @@
 //! composite shaders, feedback textures) renders into the view's own wgpu
 //! target, fed with the PCM the audio engine plays. No OpenGL.
 //!
-//! Presets: the curated CC0 library in `presets/` (documented in
-//! `presets/PRESETS.md`), lactea's idle preset (`MIT OR Apache-2.0`), then
-//! any `.milk` files in `fixtures/media/milkdrop` (or `HEYA_MILKDROP_PRESETS`),
-//! sorted by name.
+//! Presets: the curated CC0 library in `presets/`, lactea's Idle preset,
+//! the embedded projectM classics, then sorted `.milk` files from
+//! `fixtures/media/milkdrop` (or `HEYA_MILKDROP_PRESETS`). See `presets/PRESETS.md`.
 //!
 //! Props:
 //! - `preset`: index into `presets()` (modulo their count).
@@ -23,6 +22,7 @@ use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash, Hasher},
     path::{Path, PathBuf},
+    sync::OnceLock,
 };
 
 use nsh_core::JsonValue;
@@ -44,34 +44,146 @@ pub struct BundledPreset {
 
 /// Curated bundled presets (all CC0-1.0, authored for Heya).
 pub const BUNDLED_PRESETS: &[BundledPreset] = &[
-    BundledPreset { name: "Heya Aurora", file: "heya-aurora.milk", source: include_str!("presets/heya-aurora.milk") },
-    BundledPreset { name: "Amber Pulse", file: "heya-amber-pulse.milk", source: include_str!("presets/heya-amber-pulse.milk") },
-    BundledPreset { name: "Azure Tunnel", file: "heya-azure-tunnel.milk", source: include_str!("presets/heya-azure-tunnel.milk") },
-    BundledPreset { name: "Chromatic Prism", file: "heya-chromatic-prism.milk", source: include_str!("presets/heya-chromatic-prism.milk") },
-    BundledPreset { name: "Crimson Tide", file: "heya-crimson-tide.milk", source: include_str!("presets/heya-crimson-tide.milk") },
-    BundledPreset { name: "Crystal Lattice", file: "heya-crystal-lattice.milk", source: include_str!("presets/heya-crystal-lattice.milk") },
-    BundledPreset { name: "Cyber Grid", file: "heya-cyber-grid.milk", source: include_str!("presets/heya-cyber-grid.milk") },
-    BundledPreset { name: "Deep Nebula", file: "heya-deep-nebula.milk", source: include_str!("presets/heya-deep-nebula.milk") },
-    BundledPreset { name: "Echo Chamber", file: "heya-echo-chamber.milk", source: include_str!("presets/heya-echo-chamber.milk") },
-    BundledPreset { name: "Electric Bloom", file: "heya-electric-bloom.milk", source: include_str!("presets/heya-electric-bloom.milk") },
-    BundledPreset { name: "Emerald Vortex", file: "heya-emerald-vortex.milk", source: include_str!("presets/heya-emerald-vortex.milk") },
-    BundledPreset { name: "Event Horizon", file: "heya-event-horizon.milk", source: include_str!("presets/heya-event-horizon.milk") },
-    BundledPreset { name: "Fractal Fern", file: "heya-fractal-fern.milk", source: include_str!("presets/heya-fractal-fern.milk") },
-    BundledPreset { name: "Golden Spiral", file: "heya-golden-spiral.milk", source: include_str!("presets/heya-golden-spiral.milk") },
-    BundledPreset { name: "Hologram Rings", file: "heya-hologram-rings.milk", source: include_str!("presets/heya-hologram-rings.milk") },
-    BundledPreset { name: "Indigo Rain", file: "heya-indigo-rain.milk", source: include_str!("presets/heya-indigo-rain.milk") },
-    BundledPreset { name: "Jade Ripple", file: "heya-jade-ripple.milk", source: include_str!("presets/heya-jade-ripple.milk") },
-    BundledPreset { name: "Kaleidoscope Bloom", file: "heya-kaleidoscope-bloom.milk", source: include_str!("presets/heya-kaleidoscope-bloom.milk") },
-    BundledPreset { name: "Lunar Orbit", file: "heya-lunar-orbit.milk", source: include_str!("presets/heya-lunar-orbit.milk") },
-    BundledPreset { name: "Midnight Silk", file: "heya-midnight-silk.milk", source: include_str!("presets/heya-midnight-silk.milk") },
-    BundledPreset { name: "Neon Ribbon", file: "heya-neon-ribbon.milk", source: include_str!("presets/heya-neon-ribbon.milk") },
-    BundledPreset { name: "Obsidian Shard", file: "heya-obsidian-shard.milk", source: include_str!("presets/heya-obsidian-shard.milk") },
-    BundledPreset { name: "Plasma Horizon", file: "heya-plasma-horizon.milk", source: include_str!("presets/heya-plasma-horizon.milk") },
-    BundledPreset { name: "Prism Vortex", file: "heya-prism-vortex.milk", source: include_str!("presets/heya-prism-vortex.milk") },
-    BundledPreset { name: "Rose Nebula", file: "heya-rose-nebula.milk", source: include_str!("presets/heya-rose-nebula.milk") },
-    BundledPreset { name: "Solar Flare", file: "heya-solar-flare.milk", source: include_str!("presets/heya-solar-flare.milk") },
-    BundledPreset { name: "Starfield Drift", file: "heya-starfield-drift.milk", source: include_str!("presets/heya-starfield-drift.milk") },
-    BundledPreset { name: "Velvet Wave", file: "heya-velvet-wave.milk", source: include_str!("presets/heya-velvet-wave.milk") },
+    BundledPreset {
+        name: "Heya Aurora",
+        file: "heya-aurora.milk",
+        source: include_str!("presets/heya-aurora.milk"),
+    },
+    BundledPreset {
+        name: "Amber Pulse",
+        file: "heya-amber-pulse.milk",
+        source: include_str!("presets/heya-amber-pulse.milk"),
+    },
+    BundledPreset {
+        name: "Azure Tunnel",
+        file: "heya-azure-tunnel.milk",
+        source: include_str!("presets/heya-azure-tunnel.milk"),
+    },
+    BundledPreset {
+        name: "Chromatic Prism",
+        file: "heya-chromatic-prism.milk",
+        source: include_str!("presets/heya-chromatic-prism.milk"),
+    },
+    BundledPreset {
+        name: "Crimson Tide",
+        file: "heya-crimson-tide.milk",
+        source: include_str!("presets/heya-crimson-tide.milk"),
+    },
+    BundledPreset {
+        name: "Crystal Lattice",
+        file: "heya-crystal-lattice.milk",
+        source: include_str!("presets/heya-crystal-lattice.milk"),
+    },
+    BundledPreset {
+        name: "Cyber Grid",
+        file: "heya-cyber-grid.milk",
+        source: include_str!("presets/heya-cyber-grid.milk"),
+    },
+    BundledPreset {
+        name: "Deep Nebula",
+        file: "heya-deep-nebula.milk",
+        source: include_str!("presets/heya-deep-nebula.milk"),
+    },
+    BundledPreset {
+        name: "Echo Chamber",
+        file: "heya-echo-chamber.milk",
+        source: include_str!("presets/heya-echo-chamber.milk"),
+    },
+    BundledPreset {
+        name: "Electric Bloom",
+        file: "heya-electric-bloom.milk",
+        source: include_str!("presets/heya-electric-bloom.milk"),
+    },
+    BundledPreset {
+        name: "Emerald Vortex",
+        file: "heya-emerald-vortex.milk",
+        source: include_str!("presets/heya-emerald-vortex.milk"),
+    },
+    BundledPreset {
+        name: "Event Horizon",
+        file: "heya-event-horizon.milk",
+        source: include_str!("presets/heya-event-horizon.milk"),
+    },
+    BundledPreset {
+        name: "Fractal Fern",
+        file: "heya-fractal-fern.milk",
+        source: include_str!("presets/heya-fractal-fern.milk"),
+    },
+    BundledPreset {
+        name: "Golden Spiral",
+        file: "heya-golden-spiral.milk",
+        source: include_str!("presets/heya-golden-spiral.milk"),
+    },
+    BundledPreset {
+        name: "Hologram Rings",
+        file: "heya-hologram-rings.milk",
+        source: include_str!("presets/heya-hologram-rings.milk"),
+    },
+    BundledPreset {
+        name: "Indigo Rain",
+        file: "heya-indigo-rain.milk",
+        source: include_str!("presets/heya-indigo-rain.milk"),
+    },
+    BundledPreset {
+        name: "Jade Ripple",
+        file: "heya-jade-ripple.milk",
+        source: include_str!("presets/heya-jade-ripple.milk"),
+    },
+    BundledPreset {
+        name: "Kaleidoscope Bloom",
+        file: "heya-kaleidoscope-bloom.milk",
+        source: include_str!("presets/heya-kaleidoscope-bloom.milk"),
+    },
+    BundledPreset {
+        name: "Lunar Orbit",
+        file: "heya-lunar-orbit.milk",
+        source: include_str!("presets/heya-lunar-orbit.milk"),
+    },
+    BundledPreset {
+        name: "Midnight Silk",
+        file: "heya-midnight-silk.milk",
+        source: include_str!("presets/heya-midnight-silk.milk"),
+    },
+    BundledPreset {
+        name: "Neon Ribbon",
+        file: "heya-neon-ribbon.milk",
+        source: include_str!("presets/heya-neon-ribbon.milk"),
+    },
+    BundledPreset {
+        name: "Obsidian Shard",
+        file: "heya-obsidian-shard.milk",
+        source: include_str!("presets/heya-obsidian-shard.milk"),
+    },
+    BundledPreset {
+        name: "Plasma Horizon",
+        file: "heya-plasma-horizon.milk",
+        source: include_str!("presets/heya-plasma-horizon.milk"),
+    },
+    BundledPreset {
+        name: "Prism Vortex",
+        file: "heya-prism-vortex.milk",
+        source: include_str!("presets/heya-prism-vortex.milk"),
+    },
+    BundledPreset {
+        name: "Rose Nebula",
+        file: "heya-rose-nebula.milk",
+        source: include_str!("presets/heya-rose-nebula.milk"),
+    },
+    BundledPreset {
+        name: "Solar Flare",
+        file: "heya-solar-flare.milk",
+        source: include_str!("presets/heya-solar-flare.milk"),
+    },
+    BundledPreset {
+        name: "Starfield Drift",
+        file: "heya-starfield-drift.milk",
+        source: include_str!("presets/heya-starfield-drift.milk"),
+    },
+    BundledPreset {
+        name: "Velvet Wave",
+        file: "heya-velvet-wave.milk",
+        source: include_str!("presets/heya-velvet-wave.milk"),
+    },
 ];
 
 /// The preset folder: `HEYA_MILKDROP_PRESETS`, else fixtures/media/milkdrop.
@@ -83,19 +195,25 @@ fn preset_dir() -> PathBuf {
 }
 
 /// Where a preset's text comes from.
+#[derive(Clone)]
 pub enum Source {
     Bundled(&'static str),
     Idle,
+    Classic(&'static heya_presets::Preset),
     File(PathBuf),
 }
 
-/// The built-in presets, then `Idle`, then sorted `.milk` files in `dir`.
+/// The Heya presets, Idle, the embedded classics, and sorted `.milk` files in `dir`.
 pub fn presets_from_dir(dir: &Path) -> Vec<(String, Source)> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
         .map(|entries| {
             entries
                 .filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("milk")))
+                .filter(|p| {
+                    p.is_file()
+                        && p.extension()
+                            .is_some_and(|e| e.eq_ignore_ascii_case("milk"))
+                })
                 .collect()
         })
         .unwrap_or_default();
@@ -105,16 +223,49 @@ pub fn presets_from_dir(dir: &Path) -> Vec<(String, Source)> {
         .map(|p| (p.name.to_string(), Source::Bundled(p.source)))
         .chain(std::iter::once(("Idle".to_string(), Source::Idle)))
         .chain(
-            files.into_iter().map(|p| {
-                (p.file_stem().unwrap_or_default().to_string_lossy().into_owned(), Source::File(p))
-            }),
+            heya_presets::PRESETS
+                .iter()
+                .map(|preset| (preset.name.to_owned(), Source::Classic(preset))),
         )
+        .chain(files.into_iter().map(|p| {
+            (
+                p.file_stem()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+                Source::File(p),
+            )
+        }))
         .collect()
 }
 
-/// The built-in presets, `Idle`, then the preset files, sorted.
+fn preset_catalog() -> &'static [(String, Source)] {
+    static PRESETS: OnceLock<Vec<(String, Source)>> = OnceLock::new();
+    PRESETS.get_or_init(|| presets_from_dir(&preset_dir()))
+}
+
+/// Catalog for the extension's preset names API.
 pub fn presets() -> Vec<(String, Source)> {
-    presets_from_dir(&preset_dir())
+    preset_catalog().to_vec()
+}
+
+struct BundledTextures;
+
+impl lactea::TextureProvider for BundledTextures {
+    fn load(&mut self, name: &str) -> Option<lactea::Image> {
+        let texture = heya_presets::decode_texture(name)?;
+        Some(lactea::Image {
+            width: texture.width,
+            height: texture.height,
+            rgba8: texture.rgba8,
+        })
+    }
+
+    fn random_pool(&self) -> Vec<String> {
+        let mut names: Vec<_> = heya_presets::texture_names().map(str::to_owned).collect();
+        names.sort_unstable();
+        names
+    }
 }
 
 /// Limits the MilkDrop internal render size to 4K (`3840x2160`) and to the
@@ -134,7 +285,9 @@ pub fn capped_size(width: u32, height: u32) -> (u32, u32) {
 /// Transition used when changing presets.
 fn transition_for(has_loaded: bool, blend_seconds: f64) -> lactea::Transition {
     if has_loaded && blend_seconds > 0.0 {
-        lactea::Transition::Soft { seconds: blend_seconds }
+        lactea::Transition::Soft {
+            seconds: blend_seconds,
+        }
     } else {
         lactea::Transition::Cut
     }
@@ -150,10 +303,9 @@ fn custom_key(name: &str, source: &str) -> String {
 /// lactea's engine, sendable to the render thread.
 struct Engine(lactea::Engine);
 
-// SAFETY: the only field of `lactea::Engine` that is not `Send` is its
-// optional texture provider (`Option<Box<dyn TextureProvider>>`), which
-// this view never sets (no `set_texture_provider`); its wgpu handles and
-// callback hooks (`Arc<dyn Fn + Send + Sync>`) are `Send`.
+// SAFETY: lactea's wgpu handles and callback hooks are Send. This wrapper
+// only installs BundledTextures, a stateless Send provider, behind lactea's
+// erased TextureProvider trait object.
 unsafe impl Send for Engine {}
 
 const UPSAMPLE_WGSL: &str = r#"
@@ -265,7 +417,13 @@ impl Upsampler {
             address_mode_v: wgpu::AddressMode::ClampToEdge,
             ..Default::default()
         });
-        Self { format, bgl, pipeline, sampler, scaled: None }
+        Self {
+            format,
+            bgl,
+            pipeline,
+            sampler,
+            scaled: None,
+        }
     }
 
     fn ensure_target(&mut self, device: &wgpu::Device, width: u32, height: u32) -> &ScaledTarget {
@@ -276,12 +434,17 @@ impl Upsampler {
         if needs_new {
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("heya-milkdrop-4k-target"),
-                size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+                size: wgpu::Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: self.format,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             });
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -299,13 +462,20 @@ impl Upsampler {
                     },
                 ],
             });
-            self.scaled = Some(ScaledTarget { width, height, view, bind_group });
+            self.scaled = Some(ScaledTarget {
+                width,
+                height,
+                view,
+                bind_group,
+            });
         }
         self.scaled.as_ref().expect("target initialized")
     }
 
     fn blit(&self, encoder: &mut wgpu::CommandEncoder, dst: &wgpu::TextureView) {
-        let Some(scaled) = self.scaled.as_ref() else { return };
+        let Some(scaled) = self.scaled.as_ref() else {
+            return;
+        };
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("heya-milkdrop-upsample-pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -370,7 +540,9 @@ impl MilkdropView {
     }
 
     fn load(&mut self) {
-        let Some(Engine(engine)) = self.engine.as_mut() else { return };
+        let Some(Engine(engine)) = self.engine.as_mut() else {
+            return;
+        };
         let key = if let Some(source) = self.want_source.as_deref() {
             let name = self.want_name.as_deref().unwrap_or("Custom Preset");
             let k = custom_key(name, source);
@@ -383,28 +555,35 @@ impl MilkdropView {
             }
             k
         } else {
-            let list = presets();
-            if list.is_empty() {
-                return;
-            }
-            let index = self
-                .want_name
-                .as_deref()
-                .and_then(|wanted| list.iter().position(|(n, _)| n == wanted))
-                .unwrap_or(self.want_index % list.len());
+            let list = preset_catalog();
+            let requested = self.want_index % list.len();
+            let index = self.want_name.as_deref().map_or(requested, |wanted| {
+                if list[requested].0 == wanted {
+                    requested
+                } else {
+                    list.iter()
+                        .position(|(n, _)| n == wanted)
+                        .unwrap_or(requested)
+                }
+            });
             let k = format!("bundled:{index}");
             if self.loaded_key.as_deref() == Some(k.as_str()) {
                 return;
             }
             let (name, source) = &list[index];
+            let file_bytes;
             let bytes = match source {
-                Source::Bundled(text) => text.as_bytes().to_vec(),
-                Source::Idle => lactea::IDLE_PRESET.as_bytes().to_vec(),
-                Source::File(path) => std::fs::read(path).unwrap_or_default(),
+                Source::Bundled(text) => text.as_bytes(),
+                Source::Idle => lactea::IDLE_PRESET.as_bytes(),
+                Source::Classic(preset) => preset.bytes(),
+                Source::File(path) => {
+                    file_bytes = std::fs::read(path).unwrap_or_default();
+                    &file_bytes
+                }
             };
             let transition = transition_for(self.loaded_key.is_some(), self.blend_seconds);
             // A preset that fails to compile keeps the one before it.
-            if let Err(error) = engine.load_preset(&bytes, name, transition) {
+            if let Err(error) = engine.load_preset(bytes, name, transition) {
                 eprintln!("heya-native: MilkDrop preset {name} failed: {error}");
             }
             k
@@ -418,7 +597,8 @@ impl GpuRenderer for MilkdropView {
         let mut reload = false;
         match name {
             "preset" => {
-                self.want_index = value.and_then(JsonValue::as_f64).unwrap_or(0.0).max(0.0) as usize;
+                self.want_index =
+                    value.and_then(JsonValue::as_f64).unwrap_or(0.0).max(0.0) as usize;
                 reload = true;
             }
             "presetName" => {
@@ -436,8 +616,14 @@ impl GpuRenderer for MilkdropView {
                 reload = true;
             }
             "blendSeconds" => {
-                let seconds = value.and_then(JsonValue::as_f64).unwrap_or(DEFAULT_BLEND_SECONDS);
-                self.blend_seconds = if seconds.is_finite() { seconds.max(0.0) } else { DEFAULT_BLEND_SECONDS };
+                let seconds = value
+                    .and_then(JsonValue::as_f64)
+                    .unwrap_or(DEFAULT_BLEND_SECONDS);
+                self.blend_seconds = if seconds.is_finite() {
+                    seconds.max(0.0)
+                } else {
+                    DEFAULT_BLEND_SECONDS
+                };
             }
             "paused" => {
                 self.paused = value.and_then(JsonValue::as_bool).unwrap_or(false);
@@ -451,14 +637,17 @@ impl GpuRenderer for MilkdropView {
 
     fn animating(&self) -> bool {
         !self.paused
-            && super::live::running().is_some_and(|e| e.state() == super::types::EngineState::Playing)
+            && super::live::running()
+                .is_some_and(|e| e.state() == super::types::EngineState::Playing)
     }
 
     fn render(&mut self, frame: &mut GpuFrame<'_>) {
         if self.paused {
             return;
         }
-        let Some(audio) = super::live::running() else { return };
+        let Some(audio) = super::live::running() else {
+            return;
+        };
         let target_size = (frame.width().max(1), frame.height().max(1));
         let capped = capped_size(target_size.0, target_size.1);
         let format = frame.format();
@@ -474,7 +663,8 @@ impl GpuRenderer for MilkdropView {
                 ..Default::default()
             };
             match lactea::Engine::new(frame.device(), frame.queue(), config) {
-                Ok(engine) => {
+                Ok(mut engine) => {
+                    engine.set_texture_provider(Box::new(BundledTextures));
                     self.engine = Some(Engine(engine));
                     self.loaded_key = None;
                     self.render_size = Some(size);
@@ -483,7 +673,10 @@ impl GpuRenderer for MilkdropView {
                 }
                 Err(_) => return,
             }
-        } else if self.render_size.is_some_and(|t| (t.0, t.1) != (size.0, size.1)) {
+        } else if self
+            .render_size
+            .is_some_and(|t| (t.0, t.1) != (size.0, size.1))
+        {
             if let Some(Engine(engine)) = self.engine.as_mut() {
                 if engine.resize(size.0, size.1).is_err() {
                     return;
@@ -492,13 +685,18 @@ impl GpuRenderer for MilkdropView {
             self.render_size = Some(size);
         }
 
-        let Some(Engine(engine)) = self.engine.as_mut() else { return };
+        let Some(Engine(engine)) = self.engine.as_mut() else {
+            return;
+        };
         let pcm = audio.pcm_since(&mut self.cursor);
         if !pcm.is_empty() {
             engine.push_pcm_f32(&pcm, 2);
         }
         let time = frame.time().as_secs_f64();
-        let clock = lactea::FrameClock { time, frame: self.frame };
+        let clock = lactea::FrameClock {
+            time,
+            frame: self.frame,
+        };
 
         if capped == target_size {
             if let Some(u) = self.upsampler.as_mut() {
@@ -508,11 +706,16 @@ impl GpuRenderer for MilkdropView {
             engine.render(frame.encoder(), &target, clock);
         } else {
             let device = frame.device();
-            let upsampler = self.upsampler.get_or_insert_with(|| Upsampler::new(device, format));
+            let upsampler = self
+                .upsampler
+                .get_or_insert_with(|| Upsampler::new(device, format));
             if upsampler.format != format {
                 *upsampler = Upsampler::new(device, format);
             }
-            let scaled_view = upsampler.ensure_target(device, capped.0, capped.1).view.clone();
+            let scaled_view = upsampler
+                .ensure_target(device, capped.0, capped.1)
+                .view
+                .clone();
             let dst = frame.target().clone();
             engine.render(frame.encoder(), &scaled_view, clock);
             upsampler.blit(frame.encoder(), &dst);
@@ -549,23 +752,57 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "macos")]
+    mod capture {
+        include!("milkdrop_capture.rs");
+    }
+
     #[test]
     fn bundled_preset_library_is_curated_and_documented() {
         let total = BUNDLED_PRESETS.len() + 1; // + Idle
-        assert!((20..=60).contains(&total), "expected 20..=60 presets, got {total}");
+        assert!(
+            (20..=60).contains(&total),
+            "expected 20..=60 presets, got {total}"
+        );
 
         let mut names = HashSet::new();
         let doc = include_str!("presets/PRESETS.md");
         for preset in BUNDLED_PRESETS {
             assert!(!preset.name.is_empty());
-            assert!(names.insert(preset.name), "duplicate preset name: {}", preset.name);
-            assert!(preset.source.contains("[preset00]"), "missing [preset00] in {}", preset.file);
-            assert!(!preset.source.contains("sampler_rand"), "external texture in {}", preset.file);
-            assert!(doc.contains(preset.file), "PRESETS.md missing {}", preset.file);
-            assert!(doc.contains(preset.name), "PRESETS.md missing {}", preset.name);
+            assert!(
+                names.insert(preset.name),
+                "duplicate preset name: {}",
+                preset.name
+            );
+            assert!(
+                preset.source.contains("[preset00]"),
+                "missing [preset00] in {}",
+                preset.file
+            );
+            assert!(
+                !preset.source.contains("sampler_rand"),
+                "external texture in {}",
+                preset.file
+            );
+            assert!(
+                doc.contains(preset.file),
+                "PRESETS.md missing {}",
+                preset.file
+            );
+            assert!(
+                doc.contains(preset.name),
+                "PRESETS.md missing {}",
+                preset.name
+            );
         }
-        assert!(doc.contains("CC0-1.0"), "PRESETS.md missing CC0-1.0 license");
-        assert!(doc.contains("MIT OR Apache-2.0"), "PRESETS.md missing Idle license");
+        assert!(
+            doc.contains("CC0-1.0"),
+            "PRESETS.md missing CC0-1.0 license"
+        );
+        assert!(
+            doc.contains("MIT OR Apache-2.0"),
+            "PRESETS.md missing Idle license"
+        );
         assert!(doc.contains("Idle"), "PRESETS.md missing Idle preset");
     }
 
@@ -583,7 +820,7 @@ mod tests {
 
         assert_eq!(list[0].0, "Heya Aurora");
         assert_eq!(list[BUNDLED_PRESETS.len()].0, "Idle");
-        let extra: Vec<&str> = list[BUNDLED_PRESETS.len() + 1..]
+        let extra: Vec<&str> = list[BUNDLED_PRESETS.len() + 1 + heya_presets::PRESETS.len()..]
             .iter()
             .map(|(n, _)| n.as_str())
             .collect();
@@ -609,7 +846,10 @@ mod tests {
         assert!(!view.paused);
         assert_eq!(transition_for(false, 2.0), lactea::Transition::Cut);
         assert_eq!(transition_for(true, 0.0), lactea::Transition::Cut);
-        assert_eq!(transition_for(true, 2.0), lactea::Transition::Soft { seconds: 2.0 });
+        assert_eq!(
+            transition_for(true, 2.0),
+            lactea::Transition::Soft { seconds: 2.0 }
+        );
 
         view.set_prop("paused", Some(&JsonValue::Bool(true)));
         assert!(view.paused);
@@ -631,9 +871,21 @@ mod tests {
 
     #[test]
     fn all_bundled_presets_compile_in_lactea() {
+        let require_classics = std::env::var_os("HEYA_MILKDROP_REQUIRE_CLASSICS").is_some();
+        if require_classics {
+            assert!(
+                !heya_presets::PRESETS.is_empty(),
+                "run make presets before this test"
+            );
+            assert_eq!(heya_presets::licenses().len(), 3);
+        }
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()));
         let Ok(adapter) = adapter else {
+            assert!(
+                !require_classics,
+                "the classic preset check needs a GPU adapter"
+            );
             for p in BUNDLED_PRESETS {
                 let _ = lactea::compat_for_preset(p.source.as_bytes());
             }
@@ -643,6 +895,10 @@ mod tests {
         let Ok((device, queue)) =
             block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
         else {
+            assert!(
+                !require_classics,
+                "the classic preset check needs a GPU device"
+            );
             return;
         };
         let config = lactea::EngineConfig {
@@ -654,9 +910,14 @@ mod tests {
             ..Default::default()
         };
         let mut engine = lactea::Engine::new(&device, &queue, config).expect("lactea engine");
+        engine.set_texture_provider(Box::new(BundledTextures));
         for preset in BUNDLED_PRESETS {
             let report = engine
-                .load_preset(preset.source.as_bytes(), preset.name, lactea::Transition::Cut)
+                .load_preset(
+                    preset.source.as_bytes(),
+                    preset.name,
+                    lactea::Transition::Cut,
+                )
                 .unwrap_or_else(|e| panic!("preset {} failed to load: {e}", preset.name));
             assert!(
                 report.shader_fallbacks.is_empty(),
@@ -672,9 +933,30 @@ mod tests {
             );
         }
         let idle = engine
-            .load_preset(lactea::IDLE_PRESET.as_bytes(), "Idle", lactea::Transition::Cut)
+            .load_preset(
+                lactea::IDLE_PRESET.as_bytes(),
+                "Idle",
+                lactea::Transition::Cut,
+            )
             .expect("Idle preset failed to load");
         assert!(idle.shader_fallbacks.is_empty());
         assert!(idle.unresolved_textures.is_empty());
+        for preset in heya_presets::PRESETS {
+            let report = engine
+                .load_preset(preset.bytes(), preset.name, lactea::Transition::Cut)
+                .unwrap_or_else(|error| panic!("{} failed to load: {error}", preset.name));
+            assert!(
+                report.shader_fallbacks.is_empty(),
+                "{}: {:?}",
+                preset.name,
+                report.shader_fallbacks
+            );
+            assert!(
+                report.unresolved_textures.is_empty(),
+                "{}: {:?}",
+                preset.name,
+                report.unresolved_textures
+            );
+        }
     }
 }

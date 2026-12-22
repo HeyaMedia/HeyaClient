@@ -27,14 +27,36 @@ export function history<T>(initial: T) {
   function move(to: number) {
     if (to >= 0 && to < entries.length) index.set(to);
   }
+  let traverse: ((delta: number) => void) | undefined;
+  function go(to: number) {
+    const from = index();
+    if (to < 0 || to >= entries.length || to === from) return;
+    if (traverse) traverse(to - from);
+    else move(to);
+  }
   return {
     current,
+    index: () => index(),
+    useTraversal: (run: (delta: number) => void) => {
+      traverse = run;
+      return () => {
+        if (traverse === run) traverse = undefined;
+      };
+    },
     push,
     reset,
     canBack,
     canForward,
-    back: () => move(index() - 1),
-    forward: () => move(index() + 1),
+    back: () => go(index() - 1),
+    forward: () => go(index() + 1),
+    backTo: (predicate: (entry: T) => boolean) => {
+      for (let i = index() - 1; i >= 0; i--) {
+        if (!predicate(entries[i])) continue;
+        go(i);
+        return true;
+      }
+      return false;
+    },
     jump: (predicate: (entry: T) => boolean) => move(entries.findIndex(predicate)),
   };
 }

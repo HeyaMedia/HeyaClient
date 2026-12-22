@@ -1,0 +1,442 @@
+import { computed, effect, signal, Text, untracked, View } from "nsh";
+import { Input } from "nsh/base";
+import { browse, hydrate } from "../../api/catalog";
+import { describe, type Schema, sessionVersion } from "../../api/client";
+import {
+  buildMixQueue,
+  type LibraryStation,
+  libraryStationQueue,
+  mixQueue,
+  type MusicMixSeed,
+  musicSeedOptions,
+} from "../../api/music";
+import { lift, motion } from "../../components/Cards";
+import { Button, Tap } from "../../components/Controls";
+import { Icon } from "../../components/Icon";
+import { Heading, Rail } from "../../components/Layout";
+import { LiquidArt } from "../../components/PlaylistArt";
+import { queueSourceForPage, trackId } from "../../store";
+import {
+  accentPresets,
+  center,
+  compact,
+  fill,
+  gap,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  reduceMotion,
+  ring,
+  row,
+  type,
+} from "../../theme";
+import { busy, playFrom, working } from "../Music";
+import { searchHits } from "../SearchResults";
+
+async function playable(ids: string[]) {
+  return ids.length ? (await hydrate(ids)).tracksOn("results") : [];
+}
+
+function PlayBadge(p: { starting: boolean }) {
+  return (
+    <View
+      style={[center, {
+        alignSelf: "flex-end",
+        width: 35,
+        height: 35,
+        borderRadius: radius.round,
+        backgroundColor: ink.darkGlass,
+      }]}
+    >
+      <View
+        style={p.starting && !reduceMotion()
+          ? {
+            animationName: "spin",
+            animationDuration: 1000,
+            animationTimingFunction: "linear",
+            animationIterationCount: "infinite",
+            animationFrameRate: 30,
+          }
+          : undefined}
+      >
+        <Icon name={p.starting ? "restart" : "play"} size={15} color={ink.onArt} />
+      </View>
+    </View>
+  );
+}
+
+export function MixCard(p: { mix: Schema["MixOption"] }) {
+  const key = () => "mix-" + p.mix.id;
+  const covers = computed(() =>
+    (p.mix.covers ?? []).map(({ id, role }) =>
+      `/v1/items/${encodeURIComponent(id)}/artwork/${role}?w=320`
+    )
+  );
+  const card = () => ({
+    aspectRatio: 1,
+    width: "100%" as const,
+    overflow: "hidden" as const,
+    borderRadius: radius.card,
+    backgroundImage: ink.artFallback,
+  });
+  const message = () => p.mix.available ? p.mix.description : "Not enough music for this mix yet";
+  const over = signal(false);
+  const contents = () => (
+    <View
+      style={fill}
+      onMouseEnter={() => over.set(true)}
+      onMouseLeave={() => over.set(false)}
+    >
+      <View style={[fill, { opacity: p.mix.available ? 1 : 0.4 }]}>
+        <LiquidArt id={"mix-" + p.mix.id} covers={covers()} collage={covers()} still={!over()} />
+      </View>
+      <View
+        style={[fill, {
+          backgroundImage:
+            `linear-gradient(to bottom, ${ink.stage}22, ${ink.stage}00 35%, ${ink.stage}99 100%)`,
+        }]}
+      />
+      <View style={[fill, { padding: compact() ? 12 : 15, justifyContent: "space-between" }]}>
+        {p.mix.available ? <PlayBadge starting={working(key())} /> : <View />}
+        <View style={{ gap: 5 }}>
+          <Text
+            style={{
+              fontSize: compact() ? 22 : 27,
+              fontWeight: 800,
+              letterSpacing: -0.65,
+              color: ink.onArt,
+              numberOfLines: 2,
+            }}
+          >
+            {p.mix.title}
+          </Text>
+          <Text style={[type.meta, { color: ink.onArt, fontSize: 12, numberOfLines: 2 }]}>
+            {message()}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+  return (
+    <>
+      {p.mix.available
+        ? (
+          <Tap
+            id={key()}
+            label={(working(key()) ? "Starting " : "Play ") + p.mix.title}
+            disabled={!!busy()}
+            press={() =>
+              void playFrom(
+                key(),
+                () => mixQueue(p.mix.id, undefined, 50).then(playable),
+                queueSourceForPage(p.mix.title),
+              )}
+            hover={lift()}
+            style={[motion, card()]}
+          >
+            {contents()}
+          </Tap>
+        )
+        : (
+          <View
+            accessible
+            testID={key()}
+            accessibilityLabel={p.mix.title + ". " + message()}
+            accessibilityState={{ disabled: true }}
+            style={card()}
+          >
+            {contents()}
+          </View>
+        )}
+    </>
+  );
+}
+
+const stations = [
+  { id: "library", title: "Library Radio", tint: accentPresets.violet.primary },
+  { id: "deep_cuts", title: "Deep Cuts Radio", tint: accentPresets.teal.primary },
+  { id: "time_travel", title: "Time Travel Radio", tint: accentPresets.amber.primary },
+  { id: "random_album", title: "Random Album Radio", tint: accentPresets.rose.primary },
+] satisfies { id: LibraryStation; title: string; tint: string }[];
+
+function StationCard(p: { station: typeof stations[number] }) {
+  const key = () => "library-station-" + p.station.id;
+  const starting = () => working(key());
+  return (
+    <Tap
+      id={key()}
+      label={(starting() ? "Starting " : "Play ") + p.station.title}
+      disabled={!!busy()}
+      press={() =>
+        void playFrom(
+          key(),
+          () => libraryStationQueue(p.station.id).then(playable),
+          queueSourceForPage(p.station.title),
+        )}
+      hover={lift()}
+      style={[motion, {
+        minHeight: compact() ? 110 : 130,
+        padding: compact() ? 11 : 14,
+        gap: 11,
+        justifyContent: "space-between",
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: p.station.tint + "45",
+        backgroundColor: ink.surface,
+        backgroundImage: `linear-gradient(145deg, ${p.station.tint}55, ${ink.surface} 100%)`,
+      }]}
+    >
+      <View style={[row, { justifyContent: "space-between" }]}>
+        <Icon name="radio" size={24} color={ink.onArt} />
+        <PlayBadge starting={starting()} />
+      </View>
+      <Text style={[type.title, { fontSize: compact() ? 15 : 17, numberOfLines: 2 }]}>
+        {p.station.title}
+      </Text>
+    </Tap>
+  );
+}
+
+export function LibraryStations() {
+  return (
+    <Rail
+      foldable
+      id="library-stations"
+      title="Library stations"
+      mono
+      items={stations}
+      keyOf={(station) => station.id}
+      itemWidth={compact()
+        ? 158
+        : Math.min(214, Math.max(164, (mainWidth() - inset() * 2 - gap() * 3) / 4))}
+      cell={(station) => <StationCard station={station} />}
+    />
+  );
+}
+
+const seedKinds = [
+  { id: "artist", title: "Artist" },
+  { id: "album", title: "Album" },
+  { id: "track", title: "Track" },
+  { id: "genre", title: "Genre" },
+  { id: "mood", title: "Mood" },
+  { id: "style", title: "Style" },
+] as const satisfies readonly { id: MusicMixSeed["kind"]; title: string }[];
+const searchGroups = { artist: "music", album: "albums", track: "songs" } as const;
+const seedLimit = 8;
+
+type Choice = { id: string; title: string; note?: string; seed: MusicMixSeed };
+type Lookup = { phase: "idle" | "loading" } | { phase: "ready"; choices: Choice[] } | {
+  phase: "error";
+  message: string;
+};
+
+function itemSeed(kind: MusicMixSeed["kind"]): kind is keyof typeof searchGroups {
+  return kind === "artist" || kind === "album" || kind === "track";
+}
+
+export async function findSeeds(kind: MusicMixSeed["kind"], query: string): Promise<Choice[]> {
+  if (!itemSeed(kind)) {
+    const values = await musicSeedOptions(kind, query || undefined, seedLimit);
+    return values.map((value) => ({ id: value, title: value, seed: { kind, value } }));
+  }
+  const model = await browse({
+    view: "search",
+    group: searchGroups[kind],
+    q: query,
+    limit: seedLimit,
+  });
+  const section = model.page?.search?.sections[0];
+  if (!section) return [];
+  return searchHits(model, section).flatMap((hit): Choice[] => {
+    if (kind === "artist" && hit.kind === "title" && hit.item.kind === "artist") {
+      return [{ id: hit.id, title: hit.item.title, seed: { kind, id: hit.id } }];
+    }
+    if (kind === "album" && hit.kind === "album") {
+      return [{
+        id: hit.id,
+        title: hit.item.album.title,
+        note: hit.item.artist.title,
+        seed: { kind, id: hit.id },
+      }];
+    }
+    if (kind === "track" && hit.kind === "track") {
+      const id = trackId(hit.item);
+      return [{
+        id,
+        title: hit.item.title,
+        note: [hit.item.artist?.title, hit.item.album?.title].filter(Boolean).join(" · "),
+        seed: { kind, id },
+      }];
+    }
+    return [];
+  });
+}
+
+export function BuildMix() {
+  const selected = signal<MusicMixSeed["kind"]>("artist");
+  const query = signal("");
+  const retry = signal(0);
+  const startKey = "build-mix";
+  const seedInFlight = signal("");
+  const term = computed(() => query().trim());
+  const search = computed(() => ({ kind: selected(), term: term(), version: sessionVersion() }));
+  const result = signal<Lookup>({ phase: "idle" });
+  const choices = () => {
+    const value = result();
+    return value.phase === "ready" ? value.choices : [];
+  };
+  const status = () => {
+    const value = result();
+    if (value.phase === "loading") return "Searching…";
+    if (value.phase === "error") return value.message;
+    if (value.phase === "ready" && !value.choices.length) {
+      return term() ? "No matches. Try a different search." : "No " + selected() + " seeds yet.";
+    }
+    return "";
+  };
+
+  effect(() => {
+    const input = search();
+    retry();
+    if (itemSeed(input.kind) && !input.term) {
+      result.set({ phase: "idle" });
+      return;
+    }
+    result.set({ phase: "loading" });
+    let active = true;
+    const current = () => active && input === untracked(search);
+    const timer = setTimeout(() => {
+      void findSeeds(input.kind, input.term).then(
+        (choices) => {
+          if (current()) result.set({ phase: "ready", choices });
+        },
+        (error) => {
+          if (current()) {
+            result.set({ phase: "error", message: "Could not search music. " + describe(error) });
+          }
+        },
+      );
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  });
+
+  function start(choice: Choice) {
+    if (untracked(busy)) return;
+    seedInFlight.set(choice.id);
+    void playFrom(
+      startKey,
+      () => buildMixQueue(choice.seed).then(playable),
+      queueSourceForPage(choice.title + " mix"),
+    );
+  }
+
+  return (
+    <View style={{ marginTop: compact() ? 22 : 30, paddingHorizontal: inset(), gap: 10 }}>
+      <View style={[row, { minHeight: 34, gap: 10 }]}>
+        <Heading title="Build a mix" mono />
+        <View style={{ flex: 1, height: 1, backgroundColor: ink.rule }} />
+      </View>
+      <View
+        style={[row, {
+          alignSelf: "flex-start",
+          flexWrap: "wrap",
+          gap: 4,
+          maxWidth: "100%",
+          padding: 4,
+          borderRadius: radius.card,
+          backgroundColor: ink.surface,
+        }]}
+      >
+        <Each of={seedKinds} key={(kind) => kind.id}>
+          {(kind) => (
+            <Tap
+              id={"mix-seed-kind-" + kind().id}
+              label={kind().title}
+              selected={selected() === kind().id}
+              press={() => selected.set(kind().id)}
+              style={[center, {
+                minHeight: 44,
+                minWidth: compact() ? 60 : 75,
+                paddingHorizontal: compact() ? 8 : 13,
+                borderRadius: radius.button,
+                backgroundColor: selected() === kind().id ? ink.selected : ink.clear,
+              }]}
+            >
+              <Text
+                style={[type.label, { color: selected() === kind().id ? ink.accent : ink.text }]}
+              >
+                {kind().title}
+              </Text>
+            </Tap>
+          )}
+        </Each>
+      </View>
+      <Input
+        testID="mix-seed-search"
+        accessibilityLabel={"Search by " + selected()}
+        value={query()}
+        onChange={(e) => query.set(e.value)}
+        onSubmit={() => retry.update((n) => n + 1)}
+        placeholder={"Search by " + selected()}
+        focusVisibleStyle={ring()}
+        style={{
+          minHeight: 44,
+          paddingHorizontal: 13,
+          borderRadius: radius.button,
+          borderWidth: 1,
+          borderColor: ink.rule,
+          backgroundColor: ink.raised,
+          color: ink.text,
+        }}
+      />
+      {working(startKey) || status()
+        ? (
+          <View style={[row, { gap: 8, minHeight: 32 }]}>
+            <Text accessibilityLiveRegion="polite" style={[type.meta, { flex: 1 }]}>
+              {working(startKey) ? "Starting…" : status()}
+            </Text>
+            {result().phase === "error"
+              ? <Button small quiet label="Retry" press={() => retry.update((n) => n + 1)} />
+              : null}
+          </View>
+        )
+        : null}
+      <Each of={choices()} key={(choice) => choice.seed.kind + "/" + choice.id}>
+        {(choice) => (
+          <Tap
+            id={"mix-seed-" + choice().seed.kind + "-" + choice().id}
+            label={"Start a mix from " + choice().title +
+              (choice().note ? ", " + choice().note : "")}
+            disabled={!!busy()}
+            press={() => start(choice())}
+            style={[row, {
+              minHeight: 44,
+              gap: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: radius.button,
+              backgroundColor: ink.surface,
+            }]}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={[type.label, { numberOfLines: 1 }]}>{choice().title}</Text>
+              {choice().note
+                ? <Text style={[type.meta, { numberOfLines: 1 }]}>{choice().note}</Text>
+                : null}
+            </View>
+            <Icon
+              name={working(startKey) && seedInFlight() === choice().id ? "restart" : "play"}
+              size={15}
+              color={ink.accent}
+            />
+          </Tap>
+        )}
+      </Each>
+    </View>
+  );
+}

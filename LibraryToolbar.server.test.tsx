@@ -1,4 +1,4 @@
-import { expect, type App } from "nsh/test";
+import { type App, expect } from "nsh/test";
 import { browseCalls, movieLibrary, movieRow, waitFor } from "./testing/library";
 import { serverTest } from "./testing/server";
 
@@ -41,7 +41,9 @@ serverTest("the genre, year and certification filters use server facet values", 
   ];
   for (const { field, value, total } of cases) {
     await facet(app, field, value);
-    await app.waitUntil(() => browseCalls(app).at(-1)?.get(field) === value && count(app) === total);
+    await app.waitUntil(() =>
+      browseCalls(app).at(-1)?.get(field) === value && count(app) === total
+    );
     await app.waitFor(movieRow("blade-runner"));
     expect(browseCalls(app, "facets").some((query) => query.get("field") === field)).toBe(true);
     await app.press("id:library-filter-clear");
@@ -54,13 +56,17 @@ serverTest("collection and actor facets filter by the stable server identifiers"
   const all = count(app);
   const collection = "tmdb:collection:422837";
   await facet(app, "collection", collection);
-  await app.waitUntil(() => browseCalls(app).at(-1)?.get("collection") === collection && count(app) === "2 results");
+  await app.waitUntil(() =>
+    browseCalls(app).at(-1)?.get("collection") === collection && count(app) === "2 results"
+  );
   expect(app.shows(movieRow("blade-runner"))).toBe(true);
   expect(app.shows(movieRow("blade-runner-2049"))).toBe(true);
   await app.press("id:library-filter-clear");
   await app.waitUntil(() => count(app) === all);
   await facet(app, "actor", "test-deckard");
-  await app.waitUntil(() => browseCalls(app).at(-1)?.get("person") === "test-deckard" && count(app) === "2 results");
+  await app.waitUntil(() =>
+    browseCalls(app).at(-1)?.get("person") === "test-deckard" && count(app) === "2 results"
+  );
   expect(browseCalls(app).at(-1)?.get("role")).toBe("actor");
   expect(browseCalls(app).at(-1)?.has("collection")).toBe(false);
   await app.waitFor(movieRow("blade-runner-2049"));
@@ -68,7 +74,12 @@ serverTest("collection and actor facets filter by the stable server identifiers"
 
 serverTest("the active sort flips and a second random sort sends a new seed", async () => {
   const app = await movieLibrary();
-  for (const [sort, order] of [["title", "desc"], ["year", "desc"], ["year", "asc"], ["random", "desc"]]) {
+  for (
+    const [sort, order] of [["title", "desc"], ["year", "desc"], ["year", "asc"], [
+      "random",
+      "desc",
+    ]]
+  ) {
     await app.press("id:library-sort");
     await app.press("id:library-sort-" + sort);
     await app.waitUntil(() => {

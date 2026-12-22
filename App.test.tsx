@@ -8,7 +8,8 @@ function timelineSeconds(app: App, id: string) {
 }
 
 async function playsSampleVideo(app: App) {
-  return app.texts().includes("SAMPLE VIDEO") && await app.screenshot().then(() => true, () => false);
+  return app.texts().includes("SAMPLE VIDEO") &&
+    await app.screenshot().then(() => true, () => false);
 }
 
 test("search, open, back and forward keep the query and branch correctly", async () => {
@@ -19,7 +20,7 @@ test("search, open, back and forward keep the query and branch correctly", async
     () => true,
     () => false,
   );
-  await app.keyboard.press("mod+k");
+  await app.keyboard.press("/");
   await app.type("id:query", "Breaking");
   await app.press("id:filter-TV");
   await app.press("id:result-breaking-bad");
@@ -36,6 +37,16 @@ test("search, open, back and forward keep the query and branch correctly", async
   await app.press("id:back");
   await app.waitFor("id:season-2");
   await app.press("id:back");
+  await app.waitFor("id:query");
+  if (browser) {
+    await app.forward();
+    await app.waitFor("id:season-2");
+    await app.back();
+    await app.waitFor("id:query");
+  }
+  await app.press("id:back");
+  expect(app.accessibility("id:filter-All")?.selected).toBe(true);
+  expect(app.value("id:query")).toBe("Breaking");
   await app.press("id:tab-Books");
   expect(app.enabled("id:forward")).toBe(false);
   expect(app.requests()).toEqual([]);
@@ -104,7 +115,8 @@ test("featured actions, saved list, captions, resume and restart", async () => {
 test("end of a short preview queue, restart and close", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-show");
   await app.press("Play single");
   const drawn = await app.screenshot().then(() => true, () => false);
@@ -113,7 +125,9 @@ test("end of a short preview queue, restart and close", async () => {
     const timeline = app.layout("id:waveform-timeline")!;
     expect(timeline).not.toBeNull();
     await app.drag("id:waveform-timeline", { x: Math.floor(timeline.width / 2) - 4 });
-    await app.waitUntil(() => app.accessibility("id:play-pause")?.name === "Play", { timeout: 10000 });
+    await app.waitUntil(() => app.accessibility("id:play-pause")?.name === "Play", {
+      timeout: 10000,
+    });
   } else {
     await app.clock!.runFor(191000);
   }
@@ -121,7 +135,9 @@ test("end of a short preview queue, restart and close", async () => {
   await app.press("id:play-pause");
   if (drawn) {
     await app.waitUntil(() =>
-      timelineSeconds(app, "waveform-timeline") < 3 && app.accessibility("id:play-pause")?.name === "Pause");
+      timelineSeconds(app, "waveform-timeline") < 3 &&
+      app.accessibility("id:play-pause")?.name === "Pause"
+    );
   } else {
     expect(app.texts()).toContain("0:00");
   }
@@ -132,7 +148,8 @@ test("end of a short preview queue, restart and close", async () => {
 test("album tracks are visible and the audio queue follows navigation", async () => {
   const app = await open("./App.tsx", { width: 1340, height: 880, platform: "macos" });
   await app.press("id:tab-Music");
-  await app.press("id:side-ado");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   expect(app.texts().some((t) => t.includes("16 tracks"))).toBe(true);
   await app.press("id:track-ado/ado-zanmu/ado-zanmu-01");
@@ -164,8 +181,9 @@ test("settings and a second season survive a player round trip", async () => {
   await app.press("id:hero-play");
   await app.waitFor("id:play-pause");
   const sample = await playsSampleVideo(app);
-  if (sample) expect(app.texts().some((t) => t.startsWith("S2 E1  ·  Seven Thirty-Seven  ·  "))).toBe(true);
-  else expect(app.texts()).toContain("S2 E1  ·  Seven Thirty-Seven");
+  if (sample) {
+    expect(app.texts().some((t) => t.startsWith("S2 E1  ·  Seven Thirty-Seven  ·  "))).toBe(true);
+  } else expect(app.texts()).toContain("S2 E1  ·  Seven Thirty-Seven");
   await app.press("id:play-pause");
   if (sample) await app.waitUntil(() => app.accessibility("id:play-pause")?.name === "Play");
   await app.press("+10 s");
@@ -176,7 +194,12 @@ test("settings and a second season survive a player round trip", async () => {
 });
 
 test("narrow window, empty search and book excerpt", async () => {
-  const app = await open("./App.tsx", { width: 390, height: 844, fontScale: 1.15, reducedMotion: true });
+  const app = await open("./App.tsx", {
+    width: 390,
+    height: 844,
+    fontScale: 1.15,
+    reducedMotion: true,
+  });
   await app.setViewport(390, 844);
   await app.press("id:search");
   await app.type("id:query", "zzzzzz");
@@ -236,10 +259,30 @@ test("history controls and mouse side buttons where supported", async () => {
   expect(app.texts()).toContain("SUGGESTED FOR YOU");
   await step("forward");
   expect(app.texts()).toContain("All movies");
+
+  await app.press("id:settings");
+  await app.press("id:side-Reading");
+  await app.press("id:side-Keyboard");
+  await app.press("id:side-Keyboard");
+  await step("back");
+  expect(app.accessibility("id:side-Reading")?.selected).toBe(true);
+  await step("back");
+  expect(app.accessibility("id:side-Appearance")?.selected).toBe(true);
+  await step("back");
+  expect(app.texts()).toContain("All movies");
+  await step("forward");
+  await step("forward");
+  await step("forward");
+  expect(app.accessibility("id:side-Keyboard")?.selected).toBe(true);
 });
 
 test("return to a scrolled rail and activate the originating card with Return", async () => {
-  const app = await open("./App.tsx", { width: 1320, height: 850, platform: "macos", reducedMotion: true });
+  const app = await open("./App.tsx", {
+    width: 1320,
+    height: 850,
+    platform: "macos",
+    reducedMotion: true,
+  });
   await app.scroll("id:page", 570);
   const tile = "id:movies-the-matrix-revolutions";
   const before = app.layout(tile);
@@ -296,7 +339,9 @@ test("player audio and subtitle choices come from the playing file", async () =>
   await app.press("id:hero-play");
   await app.press("id:play-pause");
   const sample = await playsSampleVideo(app);
-  expect(app.texts()).toContain(sample ? "1080P HEVC MAIN 10  ·  AAC STEREO" : "4K  ·  HDR10  ·  TRUEHD ATMOS");
+  expect(app.texts()).toContain(
+    sample ? "1080P HEVC MAIN 10  ·  AAC STEREO" : "4K  ·  HDR10  ·  TRUEHD ATMOS",
+  );
   await app.press("id:captions");
   expect(app.texts()).toContain("Audio and subtitles");
   if (sample) expect(app.accessibility("id:audio-1")?.name).toContain("Danish");
@@ -308,7 +353,7 @@ test("player audio and subtitle choices come from the playing file", async () =>
   }
 });
 
-test("up next offers the following episode near the end", async () => {
+test("canceling Up next leaves the following episode available to play", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
   await app.press("id:tab-TV");
   await app.press("id:side-Series");
@@ -318,8 +363,10 @@ test("up next offers the following episode near the end", async () => {
   await app.press("id:play-pause");
   expect(app.shows("id:play-next")).toBe(false);
   await app.keyboard.press("end");
-  await app.keyboard.press("left");
-  await app.keyboard.press("left");
+  await app.waitFor("id:up-next");
+  expect(app.texts()).toContain("Playing in 10 s");
+  await app.press("id:cancel-next");
+  await app.waitFor("id:cancel-next", { state: "gone" });
   await app.press("id:play-next");
   if (await playsSampleVideo(app)) {
     expect(app.texts().some((t) => t.startsWith("S1 E2  ·  Cat's in the Bag...  ·  "))).toBe(true);
@@ -328,9 +375,26 @@ test("up next offers the following episode near the end", async () => {
   }
 });
 
+test("the command palette opens from search and remembers a keyboard selection", async () => {
+  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
+  await app.keyboard.press("/");
+  await app.waitFor("id:query");
+  await app.keyboard.press("mod+k");
+  await app.waitFor("id:command-palette");
+  await app.type("label:Search Heya", "Settings Playback");
+  await app.keyboard.press("enter");
+  await app.waitFor("text:Play the next episode");
+  await app.keyboard.press("mod+k");
+  await app.waitFor("text:Recent");
+  expect(app.texts().indexOf("Recent")).toBeLessThan(app.texts().indexOf("Actions"));
+  await app.keyboard.press("escape");
+  await app.waitFor("id:command-palette", { state: "gone" });
+  expect(app.shows("text:Play the next episode")).toBe(true);
+});
+
 test("search finds people by name without accents and returns to the query", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
-  await app.keyboard.press("mod+k");
+  await app.keyboard.press("/");
   await app.type("id:query", "timothee");
   expect(app.texts()).toContain("PEOPLE");
   expect(app.texts()).toContain("Dune: Part Two");

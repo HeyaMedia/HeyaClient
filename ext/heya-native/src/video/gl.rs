@@ -32,22 +32,14 @@ const FRAMEWORK: &str = "/System/Library/Frameworks/OpenGL.framework/OpenGL";
 /// The OpenGL framework's functions the render thread calls.
 pub struct Gl {
     library: usize,
-    pub choose_pixel_format: unsafe extern "C" fn(*const c_int, *mut PixelFormat, *mut c_int) -> c_int,
+    pub choose_pixel_format:
+        unsafe extern "C" fn(*const c_int, *mut PixelFormat, *mut c_int) -> c_int,
     pub destroy_pixel_format: unsafe extern "C" fn(PixelFormat) -> c_int,
     pub create_context: unsafe extern "C" fn(PixelFormat, Context, *mut Context) -> c_int,
     pub destroy_context: unsafe extern "C" fn(Context) -> c_int,
     pub set_current_context: unsafe extern "C" fn(Context) -> c_int,
-    pub tex_image_io_surface_2d: unsafe extern "C" fn(
-        Context,
-        u32,
-        u32,
-        c_int,
-        c_int,
-        u32,
-        u32,
-        *mut c_void,
-        u32,
-    ) -> c_int,
+    pub tex_image_io_surface_2d:
+        unsafe extern "C" fn(Context, u32, u32, c_int, c_int, u32, u32, *mut c_void, u32) -> c_int,
     pub gen_textures: unsafe extern "C" fn(c_int, *mut u32),
     pub delete_textures: unsafe extern "C" fn(c_int, *const u32),
     pub bind_texture: unsafe extern "C" fn(u32, u32),
@@ -68,7 +60,8 @@ pub fn gl() -> Result<&'static Gl, String> {
 // Each transmute's target is the type of the struct field it fills.
 #[allow(clippy::missing_transmute_annotations)]
 fn load() -> Result<Gl, String> {
-    let library = open_library(FRAMEWORK).map_err(|e| format!("the OpenGL framework could not be loaded: {e}"))?;
+    let library = open_library(FRAMEWORK)
+        .map_err(|e| format!("the OpenGL framework could not be loaded: {e}"))?;
     macro_rules! find {
         ($name:literal) => {{
             let address = symbol(library, $name);

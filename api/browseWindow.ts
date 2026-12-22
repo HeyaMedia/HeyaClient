@@ -3,9 +3,16 @@
  * the rows of pages not read yet are holes. The list reads the pages it
  * shows and one viewport on either side, a jump reads the page it lands on
  * (never the pages before it), and pages far from view are let go again. */
-import { batch, cleanup, computed, effect, signal, untracked, type ReadonlyListSource } from "nsh";
-import { describe, fixtures, sessionVersion } from "./client";
-import { browse, home, noteProgress, type BrowseQuery, type PageModel } from "./catalog";
+import { batch, cleanup, computed, effect, type ReadonlyListSource, signal, untracked } from "nsh";
+import { describe, failure, fixtures, sessionVersion } from "./client";
+import {
+  browse,
+  browseGeneration,
+  type BrowseQuery,
+  browseRevision,
+  noteProgress,
+  type PageModel,
+} from "./catalog";
 
 /** Rows per page when the query names no `limit`. */
 export const pageSize = 60;
@@ -64,11 +71,11 @@ interface Run<T> {
   /** Ignores an answer that arrives after its request was abandoned. */
   token: number;
   /** The catalog revision the rows came from. */
-  content?: string;
+  content: number;
   /** The rows the list showed last. */
   view: { first: number; last: number };
 }
-const blank = <T>(key: string, version: number, query: BrowseQuery, content?: string): Run<T> => ({
+const blank = <T>(key: string, version: number, query: BrowseQuery, content: number): Run<T> => ({
   key,
   version,
   query,
@@ -116,8 +123,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   const failed = signal("");
   const more = signal(false);
   const criteria = computed(() => (fixtures() ? undefined : p.query()));
-  const content = computed(() => home().page?.revision?.content);
   let run: Run<T> | undefined;
+  const content = () => browseRevision(run?.query, run?.first?.page);
   let alive = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Where the list was when pages were last read.
@@ -163,9 +170,16 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     return pages.sort((a, b) => away(a) - away(b));
   }
   function pump(r: Run<T>) {
+    const now = untracked(content);
+    if (r.first && now > r.content && !r.failed.has(0)) {
+      if (!r.busy.size) load(r, 0, true);
+      return;
+    }
     for (const page of wanted(r)) {
       if (r.busy.size >= parallel) return;
-      if ((r.pages.has(page) && !r.stale.has(page)) || r.busy.has(page) || r.failed.has(page)) continue;
+      if ((r.pages.has(page) && !r.stale.has(page)) || r.busy.has(page) || r.failed.has(page)) {
+        continue;
+      }
       load(r, page);
     }
   }
@@ -173,11 +187,13 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   function evict(r: Run<T>) {
     if (r.pages.size <= keptPages) return false;
     const middle = (r.view.first + r.view.last) / 2 / r.size;
-    const far = [...r.pages.keys()].filter((page) => page > 0).sort((a, b) => Math.abs(b - middle) - Math.abs(a - middle));
+    const far = [...r.pages.keys()].filter((page) => page > 0).sort((a, b) =>
+      Math.abs(b - middle) - Math.abs(a - middle)
+    );
     for (const page of far.slice(0, r.pages.size - keptPages)) r.pages.delete(page);
     return true;
   }
-  function load(r: Run<T>, page: number) {
+  function load(r: Run<T>, page: number, refreshing = false) {
     const token = r.token;
     const at = page * r.size;
     r.busy.add(page);
@@ -194,6 +210,13 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
         if (!page) {
           r.first = model;
           r.total = model.page?.total ?? undefined;
+          r.content = browseGeneration(model.page, r.query) ?? r.content;
+          if (refreshing) {
+            const near = new Set(wanted(r));
+            for (const p of r.pages.keys()) if (p && !near.has(p)) r.pages.delete(p);
+            r.stale = new Set([...r.pages.keys()].filter((p) => p > 0));
+            r.failed.clear();
+          }
         }
         if (r.total == null) {
           const next = model.page?.next_offset;
@@ -206,6 +229,13 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       })
       .catch((e) => {
         if (!live(r, token)) return;
+        if (refreshing && [401, 403, 404].includes(failure(e).status)) {
+          r.first = undefined;
+          r.total = undefined;
+          r.next = 0;
+          r.pages.clear();
+          publish(r);
+        }
         r.failed.set(page, describe(e));
       })
       .finally(() => {
@@ -216,28 +246,6 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       .finally(() => {
         if (live(r, token)) pump(r);
       });
-  }
-  // A changed catalog reads the first page and the pages in view again, and
-  // shows the old rows until they arrive. Pages out of view go.
-  async function refresh(r: Run<T>, now?: string) {
-    r.content = now;
-    const token = r.token;
-    let model: PageModel;
-    try {
-      model = await browse({ ...r.query, offset: 0, limit: r.size });
-    } catch {
-      return; // A failed refresh keeps the rows shown.
-    }
-    if (!live(r, token)) return;
-    noteProgress(model);
-    r.first = model;
-    r.total = model.page?.total ?? undefined;
-    const near = new Set(wanted(r));
-    for (const page of [...r.pages.keys()]) if (!near.has(page)) r.pages.delete(page);
-    r.pages.set(0, [...p.pick(model)]);
-    r.stale = new Set([...r.pages.keys()].filter((page) => page > 0));
-    publish(r);
-    pump(r);
   }
   function abandon(r: Run<T>) {
     r.token++;
@@ -255,10 +263,10 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       run = saved;
       saved.failed.clear();
       publish(saved);
-      if (saved.content !== untracked(content)) void refresh(saved, untracked(content));
+      if (untracked(content) > saved.content) pump(saved);
       return;
     }
-    const r = blank<T>(key, version, input, untracked(content));
+    const r = blank<T>(key, version, input, untracked(() => browseRevision(input)));
     run = r;
     if (p.place) keep(p.place, r);
     publish(r);
@@ -288,7 +296,10 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   effect(() => {
     const now = content();
     untracked(() => {
-      if (run?.first && now !== run.content) void refresh(run, now);
+      if (run?.first && now > run.content) {
+        run.failed.delete(0);
+        pump(run);
+      }
     });
   });
   cleanup(() => {
@@ -334,7 +345,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     loadMore: () => {
       const r = run;
       if (!r?.first || r.total != null || r.next == null || r.busy.size || r.failed.size) return;
-      load(r, Math.floor(r.next / r.size));
+      if (untracked(content) > r.content) pump(r);
+      else load(r, Math.floor(r.next / r.size));
     },
     retry: () => {
       const r = run;

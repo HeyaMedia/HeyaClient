@@ -30,6 +30,8 @@ use nsh_core::{JsonValue, fake::Fake, prelude::*};
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod adaptive;
 #[cfg(target_os = "macos")]
+pub(crate) mod edr;
+#[cfg(target_os = "macos")]
 mod gl;
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod mpv;
@@ -92,6 +94,7 @@ mod session {
     pub fn mute(_: u64, _: bool) {}
     pub fn speed(_: u64, _: f64) {}
     pub fn subtitle_position(_: u64, _: f64) {}
+    pub fn subtitle_scale(_: u64, _: f64) {}
     pub fn audio_track(_: u64, _: Option<i64>) {}
     pub fn subtitle_track(_: u64, _: Option<i64>) {}
     pub fn rendition(_: u64, _: Option<usize>) {}
@@ -111,7 +114,7 @@ impl Fake for Headless {
 
     fn call(&self, method: &str, _args: &[JsonValue]) -> Result<JsonValue, String> {
         match method {
-            "available" | "clientToneMapping" => Ok(JsonValue::Bool(false)),
+            "available" | "clientToneMapping" | "hdrOutput" => Ok(JsonValue::Bool(false)),
             other => Err(format!("heya-native/video has no fake method `{other}`")),
         }
     }
@@ -237,6 +240,14 @@ pub struct VideoStats {
     pub file_size: Option<f64>,
     /// The color conversion applied before display, if any.
     pub tone_mapping: Option<String>,
+    /// Actual display path, independent of the source transfer function.
+    pub output_range: Option<String>,
+    /// Current available brightness relative to SDR white on the player's screen.
+    pub display_headroom: Option<f64>,
+    /// Highest sampled linear luminance before the system fits it to the display.
+    pub sampled_peak: Option<f64>,
+    /// Decoder availability for the codec, independent of the selected decoder.
+    pub hardware_decode_supported: Option<bool>,
     /// The audio codec (`"aac"`).
     pub audio_codec_name: Option<String>,
     /// The audio sample format (`"floatp"`).
@@ -274,6 +285,7 @@ pub struct VideoStats {
     allow(dead_code)
 )]
 pub(crate) enum Update {
+    Ready(f64),
     Time(f64, f64),
     Duration(f64),
     Pause(bool),
@@ -297,7 +309,19 @@ impl Video {
         Self::unavailable_reason().is_none()
     }
 
-    /// Whether the available native player uses macOS OpenGL to present HDR as SDR.
+    /// The active window can present HDR. Playback follows the video view's own screen.
+    pub fn hdr_output() -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            Self::client_tone_mapping() && edr::available()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+
+    /// The player can also tone map locally when a display has no HDR headroom.
     pub fn client_tone_mapping() -> bool {
         #[cfg(target_os = "macos")]
         {
@@ -383,6 +407,11 @@ impl Video {
         session::subtitle_position(session as u64, position);
     }
 
+    /// Scales subtitles, 1 being libmpv's size (0.5 to 2).
+    pub fn set_subtitle_scale(session: f64, scale: f64) {
+        session::subtitle_scale(session as u64, scale);
+    }
+
     /// Plays audio track `track` (a `VideoTrack` ID), or none for null.
     pub fn set_audio_track(session: f64, track: Option<f64>) {
         session::audio_track(session as u64, track.map(|t| t as i64));
@@ -420,6 +449,9 @@ pub struct VideoEventsProps {
 /// The events of a [`VideoEvents`].
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum VideoEventsEvent {
+    /// The loaded file reached its first playback restart, including paused loads.
+    #[args(generation)]
+    Ready(f64),
     /// The position, about four times a second while playing, and after a
     /// seek, a load or a pause.
     #[args(seconds, generation)]
@@ -459,6 +491,7 @@ pub fn VideoEvents(props: VideoEventsProps, cx: Scope<VideoEventsEvent>) -> impl
             spawn(async move {
                 while let Some(update) = updates.next().await {
                     cx.emit(match update {
+                        Update::Ready(generation) => VideoEventsEvent::Ready(generation),
                         Update::Time(t, generation) => VideoEventsEvent::Time(t, generation),
                         Update::Duration(d) => VideoEventsEvent::Duration(d),
                         Update::Pause(p) => VideoEventsEvent::Pause(p),

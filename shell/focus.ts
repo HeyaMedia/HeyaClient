@@ -1,4 +1,4 @@
-import { cleanup, untracked, windowSize, type ViewRef } from "nsh";
+import { cleanup, untracked, type ViewRef, windowSize } from "nsh";
 import { current, type Entry } from "../store";
 import { reduceMotion } from "../theme";
 
@@ -54,16 +54,22 @@ export function nearest(from: Box | null, boxes: Box[], direction: Direction, vi
   boxes.forEach((b, i) => {
     let s: number;
     if (!from) {
-      if (view && (b.y + b.h <= view.y || b.y >= view.y + view.h || b.x + b.w <= view.x || b.x >= view.x + view.w)) return;
+      if (
+        view &&
+        (b.y + b.h <= view.y || b.y >= view.y + view.h || b.x + b.w <= view.x ||
+          b.x >= view.x + view.w)
+      ) return;
       // Rows of about a control's height, then left to right.
       s = Math.floor(b.y / 32) * 100000 + b.x;
     } else {
       const across = direction === "left" || direction === "right";
       // How far ahead the box starts, and how far it sits off the line of travel.
-      const ahead =
-        direction === "right" ? b.x - (from.x + from.w)
-        : direction === "left" ? from.x - (b.x + b.w)
-        : direction === "down" ? b.y - (from.y + from.h)
+      const ahead = direction === "right"
+        ? b.x - (from.x + from.w)
+        : direction === "left"
+        ? from.x - (b.x + b.w)
+        : direction === "down"
+        ? b.y - (from.y + from.h)
         : from.y - (b.y + b.h);
       const middle = (n: number, size: number) => n + size / 2;
       const moved = across
@@ -90,7 +96,8 @@ export function nearest(from: Box | null, boxes: Box[], direction: Direction, vi
 
 type Measured = Awaited<ReturnType<ViewRef["measure"]>>;
 const box = (m: Measured): Box | null =>
-  m && { x: m.pagePosition.x, y: m.pagePosition.y, w: m.bounds.size.width, h: m.bounds.size.height };
+  m &&
+  { x: m.pagePosition.x, y: m.pagePosition.y, w: m.bounds.size.width, h: m.bounds.size.height };
 const shows = (b: Box | null): b is Box => !!b && b.w > 0 && b.h > 0;
 
 /** The top bar's view: the focus that enters a page skips its controls. */
@@ -120,7 +127,9 @@ async function land(page: Entry) {
   const below = top ? top.y + top.h : 0;
   const view = { x: 0, y: below, w: windowSize().width, h: windowSize().height - below };
   const candidates = list.filter((_, i) => shows(shown[i]));
-  const next = marked >= 0 ? list[marked] : candidates[nearest(null, shown.filter(shows), "down", view)];
+  const next = marked >= 0
+    ? list[marked]
+    : candidates[nearest(null, shown.filter(shows), "down", view)];
   if (!next?.node) return;
   next.node.focus();
   next.node.reveal({ vertical: "nearest", horizontal: "nearest", animated: false });
@@ -130,7 +139,10 @@ async function land(page: Entry) {
 export async function moveFocus(direction: Direction, view: Box) {
   const from = focused;
   const list = [...targets].filter((t) => t.node && t !== from && t.enabled());
-  const [origin, ...boxes] = await Promise.all([from?.node?.measure() ?? null, ...list.map((t) => t.node!.measure())]);
+  const [origin, ...boxes] = await Promise.all([
+    from?.node?.measure() ?? null,
+    ...list.map((t) => t.node!.measure()),
+  ]);
   const shown = boxes.map(box);
   const candidates = list.filter((_, i) => shows(shown[i]));
   const at = nearest(box(origin), shown.filter(shows), direction, view);

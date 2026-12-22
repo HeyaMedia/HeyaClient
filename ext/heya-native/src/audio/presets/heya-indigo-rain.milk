@@ -97,6 +97,11 @@ warp_5=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float glow = dot(c, float3(0.25, 0.3, 0.45));
-comp_5=`    ret = saturate(c + float3(0.06, 0.09, 0.28)*glow);
-comp_6=`}
+comp_4=`    float hit = saturate((treb - 0.65)*0.55);
+comp_5=`    float x = uv.x*74.0 + uv.y*5.1 + 0.3*sin(time*0.8);
+comp_6=`    float seed = frac(sin(floor(x)*127.1)*43758.54);
+comp_7=`    float y = frac(uv.y*(1.4 + 1.9*seed) - time*(0.6 + seed) + seed*17.0);
+comp_8=`    float drop = exp(-abs(frac(x) - 0.5)*12.0)*smoothstep(0.59, 0.96, y)*(1.0 - smoothstep(0.96, 1.0, y));
+comp_9=`    float3 rain = float3(0.18, 0.36, 0.81)*drop*(0.49 + 0.51*hit)*(0.5 + 0.5*seed);
+comp_10=`    ret = c*float3(0.46, 0.61, 0.9) + rain + float3(0.012, 0.018, 0.046);
+comp_11=`}

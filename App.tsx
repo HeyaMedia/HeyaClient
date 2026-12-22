@@ -1,5 +1,5 @@
-import { cleanup, computed, effect, mount, platform, Text, View, untracked } from "nsh";
-import { Menu, Window, currentWindow, isAvailable } from "nsh/desktop";
+import { cleanup, computed, effect, mount, platform, Text, untracked, View } from "nsh";
+import { currentWindow, isAvailable, Menu, Window } from "nsh/desktop";
 import { HistorySwipes } from "heya-native";
 import { fixtures, mode, onLibraryChange, signedIn } from "./api/client";
 import { Connect } from "./pages/Connect";
@@ -12,13 +12,14 @@ import { PageEnd, PageStatus } from "./components/BrowseControls";
 import { onPageEnd } from "./components/Layout";
 import { useBrowseRecords } from "./api/browseList";
 import { Bar, TabBar } from "./shell/Bar";
+import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { VideoDetail } from "./pages/Video";
 import { Music } from "./pages/Music";
-import { ArtistPage, AlbumPage } from "./pages/Artist";
+import { AlbumPage, ArtistPage } from "./pages/Artist";
 import { Dashboard } from "./pages/Dashboard";
 import { BookPage } from "./pages/Book";
 import { Reader } from "./pages/Reader";
@@ -28,7 +29,17 @@ import { AudiobookPage } from "./pages/Audiobook";
 import { Preferences } from "./pages/Preferences";
 import { PersonPage } from "./pages/Person";
 import { EpisodePage, SeasonPage } from "./pages/Season";
-import { AudioBar, IdleBar, NowPlayingView, QueuePanel, VideoPlayer } from "./player/Player";
+import {
+  AudioBar,
+  IdleBar,
+  NowPlayingView,
+  PlayerSidePanel,
+  useMusicPanel,
+  VideoPlayer,
+} from "./player/Player";
+import { VisualizerView } from "./player/Visualizer";
+import { RemoteBar, RemoteControl } from "./player/Remote";
+import { remotePlayer } from "./api/players";
 import { ServerAudio } from "./player/ServerAudio";
 import { ServerListening } from "./api/podcasts";
 import { MusicEngine } from "./player/audio";
@@ -38,20 +49,20 @@ import { shuffleLibrary } from "./pages/Music";
 import {
   activeSection,
   audioActive,
-  resetLibrary,
-  resetPreferencesForLibrary,
-  openingVideo,
-  playbackError,
-  playbackRetry,
   back,
+  closeNowPlaying,
   current,
   expanded,
   forward,
   nowOpen,
-  queueOpen,
+  openingVideo,
+  playbackError,
+  playbackRetry,
+  resetLibrary,
+  resetPreferencesForLibrary,
   type Route,
 } from "./store";
-import { barHeight, center, compact, ink, inset, phone, radius, row, type } from "./theme";
+import { barHeight, center, ink, inset, phone, radius, row, type } from "./theme";
 
 function Content(props: { route: Route }) {
   const r = props.route;
@@ -60,46 +71,59 @@ function Content(props: { route: Route }) {
   }
   return (
     <>
-      {!fixtures() && !signedIn() ? (
-        <Connect />
-      ) : !catalog.ready() ? (
-        <View style={[center, { flex: 1, gap: 16, paddingHorizontal: inset() }]}>
-          <Text style={type.body}>{catalog.status().error || "Loading your library…"}</Text>
-          {catalog.status().error ? (
-            <Button id="catalog-retry" icon="restart" label="Retry" press={catalog.status().retry} />
-          ) : null}
-        </View>
-      ) : (
-        <CatalogRoute route={r} />
-      )}
+      {!fixtures() && !signedIn()
+        ? <Connect />
+        : !catalog.ready()
+        ? (
+          <View style={[center, { flex: 1, gap: 16, paddingHorizontal: inset() }]}>
+            <Text style={type.body}>{catalog.status().error || "Loading your library…"}</Text>
+            {catalog.status().error
+              ? (
+                <Button
+                  id="catalog-retry"
+                  icon="restart"
+                  label="Retry"
+                  press={catalog.status().retry}
+                />
+              )
+              : null}
+          </View>
+        )
+        : <CatalogRoute route={r} />}
     </>
   );
 }
 function CatalogRoute(props: { route: Route }) {
   const r = props.route;
-  const id =
-    r.page === "album"
-      ? r.album.id
-      : r.page === "detail"
-        ? r.title.id
-        : r.page === "season"
-          ? r.series.seasons[r.season]?.id
-          : r.page === "episode"
-            ? r.episode.id
-            : r.page === "audiobook"
-              ? r.book.id
-              : undefined;
+  const id = r.page === "album"
+    ? r.album.id
+    : r.page === "detail"
+    ? r.title.id
+    : r.page === "season"
+    ? r.series.seasons[r.season]?.id
+    : r.page === "episode"
+    ? r.episode.id
+    : r.page === "audiobook"
+    ? r.book.id
+    : undefined;
   // A server podcast is a listening source, not a library item.
-  if (!id || untracked(fixtures) || (r.page === "detail" && r.title.kind === "podcast")) return <LibraryContent route={r} />;
+  if (!id || untracked(fixtures) || (r.page === "detail" && r.title.kind === "podcast")) {
+    return <LibraryContent route={r} />;
+  }
   const page = untracked(current);
   // The record comes with its first children. An artist's releases past a
   // hundred, or a season's episodes past two hundred, load as the page nears
   // its end, and each page's records join the earlier ones.
-  const remote = useBrowseRecords(() => ({ view: "detail", id, library_id: page.libraryScope }), page);
+  const remote = useBrowseRecords(
+    () => ({ view: "detail", id, library_id: page.libraryScope }),
+    page,
+  );
   const context = remote.model;
   onPageEnd(page, () => {
     const detail = context()?.page?.detail;
-    if (!detail || detail.sections.some((section) => section.more?.view === "detail")) remote.loadMore();
+    if (!detail || detail.sections.some((section) => section.more?.view === "detail")) {
+      remote.loadMore();
+    }
   });
   const fresh = computed((): Route | undefined => {
     const model = context();
@@ -117,31 +141,34 @@ function CatalogRoute(props: { route: Route }) {
       if (book) return { page: "audiobook", book };
     }
     if (r.page === "season" || r.page === "episode") {
-      const series = model.tv.find((t) => t.id === r.series.id);
-      if (!series) return;
-      if (r.page === "season") {
-        const season = series.seasons.findIndex((s) => s.id === id);
-        if (season >= 0) return { page: "season", season, series };
-      } else {
-        const episode = series.seasons.flatMap((s) => s.episodes).find((ep) => ep.id === id);
-        if (episode) return { page: "episode", episode, series };
+      // An episode or season can move to another series while this route is open.
+      for (const series of model.tv) {
+        if (r.page === "season") {
+          const season = series.seasons.findIndex((s) => s.id === id);
+          if (season >= 0) return { page: "season", season, series };
+        } else {
+          for (const season of series.seasons) {
+            const episode = season.episodes.find((ep) => ep.id === id);
+            if (episode) return { page: "episode", episode, series };
+          }
+        }
       }
     }
   });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      {fresh() ? (
-        <LibraryContent route={fresh()!} context={context()} loadMore={remote.loadMore} />
-      ) : context() ? (
-        <Text style={type.body}>This item is no longer available.</Text>
-      ) : (
-        <PageStatus state={remote} />
-      )}
+      {fresh()
+        ? <LibraryContent route={fresh()!} context={context()} loadMore={remote.loadMore} />
+        : context()
+        ? <Text style={type.body}>This item is no longer available.</Text>
+        : <PageStatus state={remote} />}
       <PageEnd state={remote} />
     </View>
   );
 }
-function LibraryContent(props: { route: Route; context?: catalog.PageModel; loadMore?: () => void }) {
+function LibraryContent(
+  props: { route: Route; context?: catalog.PageModel; loadMore?: () => void },
+) {
   const r = props.route;
   if (r.page === "reader") return <Reader book={r.book} />;
   if (r.page === "album") return <AlbumPage artist={r.artist} album={r.album} />;
@@ -152,13 +179,22 @@ function LibraryContent(props: { route: Route; context?: catalog.PageModel; load
   }
   if (r.page === "episode") {
     const route = () => props.route as Extract<Route, { page: "episode" }>;
-    return <EpisodePage series={route().series} episode={route().episode} />;
+    return (
+      <Each
+        of={[route()]}
+        key={({ series, episode }) => series.id + "/" + (episode.server?.parent_id ?? episode.id)}
+      >
+        {(entry) => <EpisodePage series={entry().series} episode={entry().episode} />}
+      </Each>
+    );
   }
   if (r.page === "station") return <StationPage station={r.station} />;
   if (r.page === "audiobook") return <AudiobookPage book={r.book} />;
   if (r.page === "detail") {
     const title = r.title;
-    if (title.kind === "artist") return <ArtistPage artist={title} library={props.context?.music}/>;
+    if (title.kind === "artist") {
+      return <ArtistPage artist={title} library={props.context?.music} />;
+    }
     if (title.kind === "podcast") return <PodcastPage podcast={title} />;
     if (title.kind === "book") return <BookPage book={title} />;
     const screen = () => (props.route as Extract<Route, { page: "detail" }>).title as typeof title;
@@ -188,10 +224,12 @@ function cinematic(route: Route) {
   return route.page === "section"
     ? route.name === "Home"
     : ["person", "season", "episode"].includes(route.page) ||
-        (route.page === "detail" && ["tv", "anime", "movie"].includes(route.title.kind));
+      (route.page === "detail" && ["tv", "anime", "movie"].includes(route.title.kind));
 }
+const remoteOpen = computed(() => signedIn() && !!remotePlayer());
 function Shell() {
   const inputs = navigationInputs();
+  useMusicPanel();
   // macOS's menu bar, and the menus Windows and Linux show in the bar.
   if (isAvailable) {
     const win = currentWindow();
@@ -200,6 +238,10 @@ function Shell() {
   }
   // A phone-width window keeps the main sections in a tab bar at the bottom.
   const tabBar = () => phone() && !!mode() && !expanded() && (fixtures() || signedIn());
+  // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
+  const visualizing = computed(() =>
+    audioActive() && current().views?.["now-playing"] === "visualizer"
+  );
   cleanup(onLibraryChange(resetLibrary));
   catalog.watchCatalog(() => {
     rereadProfile();
@@ -235,67 +277,117 @@ function Shell() {
       }}
       {...inputs}
     >
-      {!mode() ? null : expanded() ? (
-        <VideoPlayer />
-      ) : (
-        <View style={{ flex: 1, minHeight: 0 }}>
-          <Bar ambient={catalog.ready() && cinematic(current().route)} />
-          <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Each of={[current()]} key={(p) => p.key}>
-                {(p) => <Content route={p().route} />}
-              </Each>
-              {openingVideo() || playbackError() ? (
-                <View
-                  accessibilityLiveRegion="polite"
-                  style={[
-                    row,
-                    {
-                      position: "absolute",
-                      bottom: 20,
-                      left: inset(),
-                      right: inset(),
-                      padding: 16,
-                      borderRadius: radius.button,
-                      gap: 16,
-                      backgroundColor: ink.raised,
-                    },
-                  ]}
+      {!mode()
+        ? null
+        : expanded()
+        ? <VideoPlayer />
+        : visualizing()
+        ? <VisualizerView close={back} />
+        : (
+          <View style={{ flex: 1, minHeight: 0 }}>
+            <Bar ambient={catalog.ready() && cinematic(current().route)} />
+            <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Each
+                  of={[current()]}
+                  key={(p) =>
+                    p.route.page === "reader" && !p.views?.["now-playing"]
+                      ? "reader:" + p.route.book.id
+                      : p.key}
                 >
-                  <Text style={[type.body, { flex: 1 }]}>{playbackError() || "Opening video…"}</Text>
-                  {playbackError() && playbackRetry() ? (
-                    // A changed file can play again after a scan: Try again takes the focus.
-                    <Tap
-                      id="playback-retry"
-                      label="Try again"
-                      press={() => playbackRetry()!()}
-                      node={(node) => queueMicrotask(() => node.focus())}
-                      hover={{ backgroundColor: ink.text }}
-                      style={[row, center, { paddingHorizontal: 14, minHeight: 39, borderRadius: radius.button, backgroundColor: ink.primary }]}
+                  {(p) =>
+                    nowOpen()
+                      ? (
+                        audioActive()
+                          ? <NowPlayingView />
+                          : (
+                            <View style={[center, { flex: 1, gap: 12 }]}>
+                              <Text style={type.body}>Nothing is playing.</Text>
+                              <Button
+                                id="close-now-playing"
+                                label="Close now playing"
+                                press={closeNowPlaying}
+                              />
+                            </View>
+                          )
+                      )
+                      : <Content route={p().route} />}
+                </Each>
+                {openingVideo() || playbackError()
+                  ? (
+                    <View
+                      accessibilityLiveRegion="polite"
+                      style={[
+                        row,
+                        {
+                          position: "absolute",
+                          bottom: 20,
+                          left: inset(),
+                          right: inset(),
+                          padding: 16,
+                          borderRadius: radius.button,
+                          gap: 16,
+                          backgroundColor: ink.raised,
+                        },
+                      ]}
                     >
-                      <Text style={[type.label, { color: ink.onPrimary }]}>Try again</Text>
-                    </Tap>
-                  ) : null}
-                  {playbackError() ? <Button small label="Dismiss" press={() => playbackError.set("")} /> : null}
-                </View>
-              ) : null}
-              {audioActive() && nowOpen() ? <NowPlayingView /> : null}
-              <Toasts />
+                      <Text style={[type.body, { flex: 1 }]}>
+                        {playbackError() || "Opening video…"}
+                      </Text>
+                      {playbackError() && playbackRetry()
+                        ? (
+                          // A changed file can play again after a scan: Try again takes the focus.
+                          <Tap
+                            id="playback-retry"
+                            label="Try again"
+                            press={() => playbackRetry()!()}
+                            node={(node) => queueMicrotask(() => node.focus())}
+                            hover={{ backgroundColor: ink.text }}
+                            style={[row, center, {
+                              paddingHorizontal: 14,
+                              minHeight: 39,
+                              borderRadius: radius.button,
+                              backgroundColor: ink.primary,
+                            }]}
+                          >
+                            <Text style={[type.label, { color: ink.onPrimary }]}>Try again</Text>
+                          </Tap>
+                        )
+                        : null}
+                      {playbackError()
+                        ? <Button small label="Dismiss" press={() => playbackError.set("")} />
+                        : null}
+                    </View>
+                  )
+                  : null}
+                <Toasts />
+              </View>
+              {audioActive() ? <PlayerSidePanel /> : null}
             </View>
-            {audioActive() && queueOpen() && !compact() ? <QueuePanel /> : null}
+            {audioActive()
+              ? <AudioBar />
+              : remoteOpen()
+              ? <RemoteBar />
+              : catalog.ready() && activeSection() === "Music" &&
+                  catalog.total("track", catalog.songs().length)
+              ? <IdleBar shuffle={shuffleLibrary} />
+              : null}
+            {tabBar() ? <TabBar /> : null}
           </View>
-          {audioActive() ? (
-            <AudioBar />
-          ) : catalog.ready() && activeSection() === "Music" && catalog.total("track", catalog.songs().length) ? (
-            <IdleBar shuffle={shuffleLibrary} />
-          ) : null}
-          {tabBar() ? <TabBar /> : null}
-        </View>
-      )}
+        )}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
-      {fixtures() ? <MusicEngine /> : signedIn() ? (<><ServerAudio /><ServerListening /></>) : null}
+      {fixtures() ? <MusicEngine /> : signedIn()
+        ? (
+          <>
+            <ServerAudio />
+            <RemoteControl />
+            <ServerListening />
+          </>
+        )
+        : null}
       <MediaSession />
       <SettingsKeeper />
+      <CommandPalette />
     </View>
   );
 }

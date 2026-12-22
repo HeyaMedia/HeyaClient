@@ -1,9 +1,9 @@
 import { expect, open, test } from "./fixtures/launch";
 import {
   DETAILS_ROW_HEIGHT,
+  posterGeometry,
   ROW_HEIGHT,
   ROW_HEIGHT_COMPACT,
-  posterGeometry,
 } from "./components/LibraryViews";
 import { columns, compact, gap, tileWidth } from "./theme";
 
@@ -93,7 +93,9 @@ test("list mode renders fixed-height rows, equal skeletons, accessible names, ke
   expect(loaded?.height).toBe(ROW_HEIGHT);
   expect(hole?.height).toBe(ROW_HEIGHT);
   expect(app.accessibility("id:slot-3")?.busy).toBe(true);
-  expect(app.accessibility("id:row-inception")?.name).toBe("Inception, 2010, PG-13, 2 hours 28 minutes");
+  expect(app.accessibility("id:row-inception")?.name).toBe(
+    "Inception, 2010, PG-13, 2 hours 28 minutes",
+  );
 
   // Keyboard focus (Tab through mode-posters, mode-list, mode-details onto first row) and Enter opens it.
   let openedRow = false;
@@ -140,13 +142,25 @@ test("details mode renders fixed heights, sorts via headers, collapses below 760
   await app.waitFor("id:details-row-inception");
   await app.waitFor("id:slot-3");
 
-  for (const field of ["title", "year", "rating", "content_rating", "duration", "resolution", "progress"]) {
+  for (
+    const field of [
+      "title",
+      "year",
+      "rating",
+      "content_rating",
+      "duration",
+      "resolution",
+      "progress",
+    ]
+  ) {
     expect(app.shows("id:details-sort-" + field)).toBe(true);
   }
   expect(app.layout("id:details-row-inception")?.height).toBe(DETAILS_ROW_HEIGHT);
   expect(app.layout("id:slot-3")?.height).toBe(DETAILS_ROW_HEIGHT);
   expect(app.accessibility("id:slot-3")?.busy).toBe(true);
-  expect(app.accessibility("id:details-row-inception")?.name).toBe("Inception, 2010, PG-13, 2 hours 28 minutes");
+  expect(app.accessibility("id:details-row-inception")?.name).toBe(
+    "Inception, 2010, PG-13, 2 hours 28 minutes",
+  );
 
   // Header clicks call onSort with matching SortField and flip direction.
   await app.press("id:details-sort-year");

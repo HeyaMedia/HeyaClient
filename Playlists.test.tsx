@@ -4,7 +4,12 @@ import { expect, open, test } from "nsh/test";
 import { songs } from "./library";
 import { playlists } from "./store";
 
-const wide = { width: 1360, height: 890, platform: "macos" as const, storage: { "heya.mode": "fixtures" } };
+const wide = {
+  width: 1360,
+  height: 890,
+  platform: "macos" as const,
+  storage: { "heya.mode": "fixtures" },
+};
 const late = playlists().find((p) => p.id === "late-drive")!.tracks;
 const repeat = playlists().find((p) => p.id === "on-repeat")!.tracks;
 const title = (id: string) => songs().find((s) => s.id === id)!.title;
@@ -42,7 +47,9 @@ test("Delete asks first, returns to the previous page, and Undo restores the pla
   await app.press("id:playlist/on-repeat");
   await app.press("id:playlist-actions");
   await app.press("id:action-Delete playlist");
-  expect(app.texts()).toContain("Delete On repeat (" + repeat.length + " songs)? The songs stay in your library.");
+  expect(app.texts()).toContain(
+    "Delete On repeat (" + repeat.length + " songs)? The songs stay in your library.",
+  );
   await app.press("id:confirm-cancel");
   expect(app.shows("id:playlist/on-repeat")).toBe(true);
   await app.press("id:playlist-actions");
@@ -54,7 +61,7 @@ test("Delete asks first, returns to the previous page, and Undo restores the pla
   await app.press("Undo");
   expect(app.shows("id:playlist/on-repeat")).toBe(true);
   await app.press("id:playlist/on-repeat");
-  expect(app.texts().some((t) => t.startsWith(repeat.length + " TRACKS"))).toBe(true);
+  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe(String(repeat.length));
 });
 
 test("songs leave a playlist by button or menu, and move by drag or menu", async () => {
@@ -77,7 +84,7 @@ test("songs leave a playlist by button or menu, and move by drag or menu", async
   await app.press("id:playlist-remove-" + c);
   expect(app.shows("id:listed-" + c)).toBe(false);
   expect(app.texts()).toContain("Removed " + title(c) + " from Late drive");
-  expect(app.texts().some((t) => t.startsWith(late.length - 1 + " TRACKS"))).toBe(true);
+  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe(String(late.length - 1));
   await app.press("Undo");
   expect(y(c)).toBeLessThan(y(b));
   // The row menu removes it too.

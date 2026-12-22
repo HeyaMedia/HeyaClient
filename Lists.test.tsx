@@ -14,7 +14,9 @@ test("fixture mode: validates, creates, populates, renames, removes with Undo, a
   expect(shown(app, "2 titles")).toBe(true);
   await app.press("id:all-lists");
   await app.waitFor("id:list-card-saved");
-  expect(app.accessibility("id:list-card-saved")?.name).toContain("My list, default list, 2 titles");
+  expect(app.accessibility("id:list-card-saved")?.name).toContain(
+    "My list, default list, 2 titles",
+  );
 
   // Form modal ignores backdrop presses, asks before Escape discards edits, and validates names.
   await app.press("id:new-list");
@@ -149,7 +151,9 @@ test("card menus add titles to existing lists or create a new list", async () =>
   // Open the list and confirm both titles are present.
   await app.press("id:profile");
   await app.waitFor("id:profile-list-list-card-picks");
-  expect(app.accessibility("id:profile-list-list-card-picks")?.name).toContain("Card picks, 2 titles");
+  expect(app.accessibility("id:profile-list-list-card-picks")?.name).toContain(
+    "Card picks, 2 titles",
+  );
   await app.press("id:profile-list-list-card-picks");
   await app.waitFor("id:result-inception");
   await app.waitFor("id:result-interstellar");

@@ -6,17 +6,19 @@ Configure local Git hooks and review fixture and standalone-clone boundaries for
 
 - Git 2.30 or later
 - [Gitleaks v8](https://github.com/gitleaks/gitleaks) on `PATH` (for example, `brew install gitleaks`)
-- Optional for future formatting checks: `rustfmt` from `rustup` for `ext/heya-native`
+- Rust 2024 with `rustfmt` for `ext/heya-native`
+- Deno 2 for TypeScript and TSX formatting
+- `timeout` or `gtimeout` from GNU coreutils if your system lacks `timeout`
 
 ## Procedure
 
 1. Open the Heya Client repository root.
-2. Run `./scripts/setup-hooks`.
+2. Run `make hooks`.
 3. If the script reports an existing `core.hooksPath` or custom hook in `.git/hooks`, chain `.githooks/pre-commit` and `.githooks/pre-push` instead of overwriting it.
 
 ## Verification
 
-1. Run `git config --local --get core.hooksPath` and confirm it prints `.githooks`.
+1. Run `git config --get core.hooksPath` to see the active setting. Run `git rev-parse --git-path hooks/pre-commit` and `git rev-parse --git-path hooks/pre-push` to confirm that Git resolves both executable files in `.githooks`.
 2. Run `gitleaks version` and confirm version 8 is installed.
 3. Run the first full repository Gitleaks scan at the publication gate before the first push.
 
@@ -34,9 +36,13 @@ The repository configures [`.gitleaks.toml`](../.gitleaks.toml) with Gitleaks de
 | `.githooks/pre-commit` | Staged additions and edits | Checks whitespace, rejects private files and out-of-repository symlinks, and scans staged content with redacted Gitleaks output. Handles initial commits and partial staging. |
 | `.githooks/pre-push` | Outgoing commits and tip snapshot | Scans outgoing commit ranges, including initial commits and branches without upstream history, with redacted Gitleaks output and tree checks. |
 
-Formatting checks are configured in `scripts/check-tree` for staged `.rs` files using `rustfmt --edition 2024 --check` and an optional `HEYA_TS_FORMAT_CMD` hook for TypeScript (TS) and TSX files.
-They stay disabled by default (`HEYA_HOOK_FORMAT=0`) until production readiness.
-Set `HEYA_HOOK_FORMAT=1` to opt in locally.
+The commit hook checks staged Rust files with `rustfmt` and TypeScript and TSX files with `deno fmt` at 100 columns.
+It leaves the index and working files unchanged.
+The hook stops the commit after 13 seconds. It allows one more second for tools to exit.
+
+Run `make fmt` to format the client and native extension. Review the diff and stage the changes you want.
+The formatter skips the generated `api/openapi.d.ts` declaration. Keep the declaration tracked so the hook and CI can scan it.
+Run `git hook run pre-commit` with Git 2.36 or later to check the staged files again.
 
 ## Fixture boundaries
 
@@ -50,7 +56,7 @@ Set `HEYA_HOOK_FORMAT=1` to opt in locally.
 | `fixtures/screen/art/*.svg`, `fixtures/listening/covers/*.svg`, `assets/**` | Tracked | Original SVG fixture posters, covers, and interface icons. |
 | `fixtures/reading/SOURCES.md`, `fixtures/reading/files/*`, `fixtures/reading/covers/*` | Tracked (1.9 MiB) | Verified public-domain reader samples and covers documented in `SOURCES.md`. |
 | `nsh.json`, `nsh.lock`, `ext/heya-native/Cargo.{toml,lock}`, `scripts/*` | Tracked | Reproducible Native Shell (NSH) and native extension manifests, locks, and scripts. |
-| `REFACTOR-CLEANUP.md` | Excluded in `.git/info/exclude` | Local symlink pointing outside the repository (`../../REFACTOR-CLEANUP.md`). |
+| `REFACTOR-CLEANUP.md` | Excluded in `.git/info/exclude` | Local symlink pointing outside the repository (`../REFACTOR-CLEANUP.md`). |
 
 ## Standalone checkout
 
@@ -75,4 +81,4 @@ Do not distribute the archive until signing, notarization, dependency licenses a
 The main workflow checks the exported tree, NSH pins and locked native dependencies. Its cache contains registry indexes and downloads only.
 A separate numeric tag workflow requires a matching `nsh.json` version and a commit on `main`. It retains the unsigned archive for seven days.
 No workflow publishes the package or uses signing keys. Complete the private secret scan before the first push.
-Linux, Windows and Intel macOS packaging remain open. No TypeScript formatter is enabled by default.
+Linux, Windows and Intel macOS packaging remain open.

@@ -1,4 +1,4 @@
-import { Text, View, computed, effect, linkedSignal, type Accessor } from "nsh";
+import { type Accessor, computed, effect, linkedSignal, Text, View } from "nsh";
 import { subtitleSize } from "../store";
 import { ink, type } from "../theme";
 
@@ -43,7 +43,9 @@ export function Captions(p: {
       const response = await fetch(url, { signal: abort.signal, redirect: "error" });
       if (!response.ok) return;
       const cues: unknown = await response.json();
-      if (!abort.signal.aborted && Array.isArray(cues) && cues.every(isCue)) loaded.set({ url, cues });
+      if (!abort.signal.aborted && Array.isArray(cues) && cues.every(isCue)) {
+        loaded.set({ url, cues });
+      }
     })().catch(() => {
       // The video remains playable if the subtitle request fails.
     });
@@ -60,26 +62,37 @@ export function Captions(p: {
   };
   return (
     <>
-      {text() ? (
-        <View
-          testID="web-captions"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            position: "absolute",
-            left: "6%",
-            right: "6%",
-            bottom: Math.max(12, Math.round(p.height() * 0.035)) + p.controlsInset(),
-            alignItems: "center",
-            pointerEvents: "none",
-          }}
-        >
-          <Text style={[type.section, {
-            fontSize: size(), lineHeight: Math.round(size() * 1.24), color: ink.onArt,
-            backgroundColor: ink.darkGlass, paddingHorizontal: 10, paddingVertical: 5, textAlign: "center",
-          }]}>{text()}</Text>
-        </View>
-      ) : null}
+      {text()
+        ? (
+          <View
+            testID="web-captions"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              position: "absolute",
+              left: "6%",
+              right: "6%",
+              bottom: Math.max(12, Math.round(p.height() * 0.035)) + p.controlsInset(),
+              alignItems: "center",
+              pointerEvents: "none",
+            }}
+          >
+            <Text
+              style={[type.section, {
+                fontSize: size(),
+                lineHeight: Math.round(size() * 1.24),
+                color: ink.onArt,
+                backgroundColor: ink.darkGlass,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                textAlign: "center",
+              }]}
+            >
+              {text()}
+            </Text>
+          </View>
+        )
+        : null}
     </>
   );
 }

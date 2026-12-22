@@ -5,6 +5,12 @@ mod reader;
 pub use reader::BookFile;
 mod video;
 pub use video::{Video, VideoEvents};
+
+#[cfg(target_os = "macos")]
+#[native_components(macos)]
+fn video_components(components: &nsh_platform_macos::Components) {
+    video::edr::register(components);
+}
 mod audio;
 pub use audio::{Audio, AudioEvents};
 mod media_session;

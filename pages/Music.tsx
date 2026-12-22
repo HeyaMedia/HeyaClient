@@ -1,79 +1,142 @@
-import { Image, List, Text, View, computed, effect, signal, untracked, type JSX } from "nsh";
+import {
+  cleanup,
+  computed,
+  effect,
+  type JSX,
+  List,
+  type ListRef,
+  signal,
+  Storage,
+  Text,
+  untracked,
+  View,
+} from "nsh";
 import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
 import { activeAudio, findMusic, similar as sonicNeighbors, sourceQuality } from "../api/music";
-import { musicExtension, type MusicSource } from "../api/profile";
 import { engineFormat, isMusic, musicProcessing, nativeActive } from "../player/audio";
-import { describe, fixtures, request, sessionVersion } from "../api/client";
+import { describe, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
   albums,
   artists,
   browse,
+  type BrowseQuery,
   home,
   hydrate,
-  songs as libraryTracks,
+  type PageModel,
   songPage,
   songQueue,
+  songs as libraryTracks,
   total,
-  type BrowseQuery,
-  type PageModel,
 } from "../api/catalog";
-import { Rows, useBrowseList, useBrowseRecords } from "../api/browseList";
-import type { Art, Artist, Album } from "../model";
 import {
+  autoArea,
+  autoAt,
+  type AutoList,
+  autoLists,
+  autoListsRead,
+  autoPreview,
+  loadAutoLists,
+  sampleAuto,
+} from "../api/smart";
+import { collectTracks } from "../components/MusicTracks";
+import { Rows, useBrowseList, useBrowseRecords } from "../api/browseList";
+import type { Album, Art, Artist } from "../model";
+import {
+  createPlaylist,
   current,
   deletePlaylist,
   followingTrack,
   insertIntoPlaylist,
   isLoved,
+  isLovedAlbum,
   loved,
+  lovedAlbums,
+  lovedAlbumsSection,
+  lovedArtists,
+  lovedArtistsSection,
   lovedSection,
   moveInPlaylist,
   nav,
+  newPlaylistName,
   openAlbum,
   openLibrary,
   openSection,
   openTitle,
-  playlistArea,
-  playlistSection,
-  playlists,
   playing,
-  queueSection,
-  serverQueue,
+  type Playlist,
+  playlistArea,
+  playlists,
+  playlistSection,
+  type QueueSource,
+  queueSourceForPage,
   removeFromPlaylist,
   renamePlaylist,
   restorePlaylist,
   start,
+  toggleLovedAlbum,
   trackId,
-  type Playlist,
 } from "../store";
-import { cardWidth, center, compact, fill, gap, ink, inset, mainWidth, radius, reduceTransparency, row, tileWidth, type } from "../theme";
+import {
+  cardWidth,
+  center,
+  compact,
+  fill,
+  gap,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  row,
+  type,
+} from "../theme";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import {
   Action,
   Actions,
-  Card,
-  Divider,
-  MoreActions,
-  PlaylistActions,
   addNext,
   addSongs,
   addToQueue,
+  ArtistActions,
+  Card,
+  Divider,
   lift,
-  tell,
+  MoreActions,
   motion,
   onPage,
+  PlaylistActions,
+  tell,
 } from "../components/Cards";
-import { Page, Rail } from "../components/Layout";
+import { Heading, Page, Rail } from "../components/Layout";
 import { Icon } from "../components/Icon";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
-import { TrackHeader, TrackRow } from "../components/Tracks";
-import { Ledger, type Cell } from "../components/Details";
+import {
+  TrackHeader,
+  TrackRow,
+  type TrackSort,
+  type TrackSortControls,
+  type TrackSortKey,
+} from "../components/Tracks";
+import {
+  type TrackSelection,
+  TrackSelectionBar,
+  useTrackSelection,
+} from "../components/TrackSelection";
 import { ListEnd, PageStatus } from "../components/BrowseControls";
+import { TileSkeleton } from "../components/LibraryViews";
+import { sectionPage, useSectionPages } from "../api/sectionPages";
+import { PlaylistHero, spoken } from "./music/PlaylistHero";
+import { LiquidArt, type LiquidMark, pickedSongs, PlaylistArt } from "../components/PlaylistArt";
 import { notify } from "../components/Toast";
 import { DragLabel, DropLine, PlaylistName } from "../player/Player";
-import { BrowseLoadState } from "./Library";
-import { Notice, confirmation } from "./admin/parts";
+import { BrowseLoadState } from "../components/BrowseLoadState";
+import { confirmation, Notice } from "./admin/parts";
+import { Genre, Genres } from "./music/Genres";
+import { MusicSearch } from "./music/Search";
+import { LibraryHub, YourLibraryHub } from "./music/Hubs";
+import { SmartPlaylists } from "./music/Smart";
+import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
+import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
 
 const count = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
 const artistTracks = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
@@ -82,10 +145,13 @@ const artistTracks = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, al
 const totals = (model?: PageModel) =>
   fixtures()
     ? { artists: artists().length, albums: albums().length, songs: libraryTracks().length }
-    : model?.page?.music ?? { artists: total("artist", 0), albums: total("album", 0), songs: total("track", 0) };
+    : model?.page?.music ??
+      { artists: total("artist", 0), albums: total("album", 0), songs: total("track", 0) };
 /** Releases and tracks of an artist or album, from the server's child counts when it has them. */
 export const releasesOf = (a: Artist) => a.server?.children ?? a.albums.length;
-export const tracksIn = (album: Album) => (fixtures() ? album.tracks.length : (album.server?.children ?? album.tracks.length));
+export const tracksIn = (
+  album: Album,
+) => (fixtures() ? album.tracks.length : (album.server?.children ?? album.tracks.length));
 
 const tracksOf = (model: { tracksOn: (key: string) => Playable[] }) => model.tracksOn("results");
 /** Up to a hundred songs in random order, from one artist or the whole library. */
@@ -94,23 +160,33 @@ export const serverShuffle = (artist?: string, library_id?: string) =>
 /** An artist's or album's songs in release and track order. */
 export const artistSongs = (artist: string) =>
   songQueue({ view: "library", group: "songs", sort: "sequence", id: artist, limit: 100 });
-async function mixQueue(mix: string, seed?: string) {
-  const ids = await request<string[]>(
-    "GET",
-    "/v1/music/queue?mix=" + encodeURIComponent(mix) + (seed ? "&seed_id=" + encodeURIComponent(seed) : "") + "&limit=50",
-  );
+async function mixQueue(mix: Schema["Mix"], seed?: string) {
+  const ids = await request("GET", "/v1/music/queue", {
+    query: { mix, ...(seed ? { seed_id: seed } : {}), limit: 50 },
+  });
   return ids.length ? tracksOf(await hydrate(ids)) : [];
 }
 
-export function seedRadio(id: string) {
-  void playFrom("radio", () => mixQueue("radio", id));
+export function seedRadio(id: string, source?: QueueSource) {
+  void playFrom(
+    "radio",
+    () => mixQueue("radio", id),
+    source ?? {
+      name: "Track radio",
+      open: () => openSection("Music", "Stations"),
+    },
+  );
 }
 
 // A play action that needs the server: one at a time, with its state and
 // any refusal shown in the music frame.
-const busy = signal("");
+export const busy = signal("");
 const problem = signal("");
-export async function playFrom(key: string, load: () => Promise<Playable[]>, then: (items: Playable[]) => void = (items) => start(items, 0, true)) {
+export async function playFrom(
+  key: string,
+  load: () => Promise<Playable[]>,
+  then?: ((items: Playable[]) => void) | QueueSource,
+) {
   if (untracked(busy)) return;
   const version = untracked(sessionVersion);
   busy.set(key);
@@ -118,8 +194,9 @@ export async function playFrom(key: string, load: () => Promise<Playable[]>, the
   try {
     const items = await load();
     if (version !== untracked(sessionVersion)) return;
-    if (items.length) then(items);
-    else problem.set("There is nothing to play here yet.");
+    if (!items.length) problem.set("There is nothing to play here yet.");
+    else if (typeof then === "function") then(items);
+    else start(items, 0, true, { source: then });
   } catch (e) {
     if (version === untracked(sessionVersion)) problem.set(describe(e));
   } finally {
@@ -129,26 +206,25 @@ export async function playFrom(key: string, load: () => Promise<Playable[]>, the
 export const working = (key: string) => busy() === key;
 // A card's menu acts on all of its songs: the sample's at once, or the
 // server's once loaded, since a server card holds only a preview.
-function withSongs(key: string, sample: () => Playable[], server: () => Promise<Playable[]>, then: (items: Playable[]) => void) {
+function withSongs(
+  key: string,
+  sample: () => Playable[],
+  server: () => Promise<Playable[]>,
+  then: (items: Playable[]) => void,
+) {
   if (fixtures()) then(sample());
   else void playFrom(key, server, then);
 }
 
 /** A mix the server keeps for this account (GET /v1/music/mixes). */
-interface ServerMix {
-  id: string;
-  title: string;
-  description: string;
-  available: boolean;
-}
-const serverMixes = signal<ServerMix[]>([]);
+const serverMixes = signal<Schema["MixOption"][]>([]);
 let mixesFor = -1;
 function loadMixes() {
   const version = untracked(sessionVersion);
   if (mixesFor === version) return;
   mixesFor = version;
   serverMixes.set([]);
-  void request<ServerMix[]>("GET", "/v1/music/mixes")
+  void request("GET", "/v1/music/mixes")
     .then((list) => {
       if (untracked(sessionVersion) === version) serverMixes.set(list);
     })
@@ -169,10 +245,12 @@ const mixes = computed(() =>
   ].flatMap(([name, ...ids]) => {
     const members = ids.flatMap((id) => artists().find((a) => a.id === id) ?? []);
     const items = members.flatMap((a) => artistTracks(a).slice(0, 6));
-    return members.length === ids.length && items.length ? [{ name, members, items, cover: items[0].image }] : [];
-  }),
+    return members.length === ids.length && items.length
+      ? [{ name, members, items, cover: items[0].image }]
+      : [];
+  })
 );
-const lovedSongs = () => libraryTracks().filter((t) => isLoved(trackId(t)));
+export const lovedSongs = () => libraryTracks().filter((t) => isLoved(trackId(t)));
 const songById = computed(() => new Map(libraryTracks().map((s) => [s.id, s])));
 const playlistItems = (p: Playlist) => p.tracks.flatMap((id) => songById().get(id) ?? []);
 // Sample playlists whose tracks are all outside this library stay hidden.
@@ -181,28 +259,108 @@ const ownPlaylists = () => playlists().filter((p) => !p.tracks.length || playlis
 // A playlist page opens by the playlist's ID, so a rename keeps it open.
 // Loved songs keeps its name as its area.
 const playlistAt = (area: string) => playlists().find((p) => playlistArea(p.id) === area);
-type ShelfPlaylist = { name: string; area: string; size?: number; cover?: Art };
-const shelfPlaylists = (): ShelfPlaylist[] =>
+// A server playlist shows the covers of its songs: one, or four in a grid,
+// taken from across the playlist so one album fills less of it.
+const trackCover = (id: string): Art => "/v1/items/" + id + "/artwork/cover?w=320";
+const coversOf = (ids: readonly string[]): Art[] => {
+  const step = Math.max(1, Math.floor(ids.length / 4));
+  return [0, 1, 2, 3].flatMap((n) => ids[n * step] ?? []).map(trackCover);
+};
+type ShelfPlaylist = {
+  name: string;
+  area: string;
+  size?: number;
+  cover?: Art;
+  collage?: Art[];
+  mark?: LiquidMark;
+  auto?: AutoList;
+};
+// The built-in playlists are always there, also while they have no songs.
+const autoCards = (): ShelfPlaylist[] =>
+  autoLists.map((auto) => {
+    const seen = autoPreview(auto.id);
+    const covers = [...new Set((seen?.songs ?? []).flatMap((song) => song.image ?? []))];
+    return {
+      name: auto.name,
+      area: autoArea(auto),
+      size: seen?.total,
+      cover: covers[0],
+      collage: covers,
+      mark: auto.mark,
+      auto,
+    };
+  });
+const playlistCardSource = (p: ShelfPlaylist) => ({
+  id: p.area === "Loved songs" ? "loved" : p.area.slice("playlist/".length),
+  size: p.size,
+  query: p.auto ? { view: "smart" as const, list: p.auto.id } : undefined,
+  sample: () => {
+    if (p.auto) return sampleAuto(p.auto.id);
+    if (p.area === "Loved songs") return lovedSongs();
+    const playlist = playlistAt(p.area);
+    return playlist ? playlistItems(playlist) : [];
+  },
+});
+export const shelfPlaylists = (): ShelfPlaylist[] =>
   fixtures()
     ? [
-        { name: "Loved songs", area: "Loved songs", size: lovedSongs().length, cover: lovedSongs()[0]?.image },
-        ...ownPlaylists().map((p) => {
-          const items = playlistItems(p);
-          return { name: p.name, area: playlistArea(p.id), size: items.length, cover: items[0]?.image };
-        }),
-      ]
+      {
+        name: "Loved songs",
+        area: "Loved songs",
+        size: lovedSongs().length,
+        cover: lovedSongs()[0]?.image,
+        collage: lovedSongs().slice(0, 4).flatMap((song) => song.image ?? []),
+        mark: "heart" as const,
+      },
+      ...autoCards(),
+      ...ownPlaylists().map((p) => {
+        const items = playlistItems(p);
+        return {
+          name: p.name,
+          area: playlistArea(p.id),
+          size: items.length,
+          cover: items[0]?.image,
+          collage: items.slice(0, 4).flatMap((i) => i.image ?? []),
+        };
+      }),
+    ]
     : [
-        // Until Loved songs arrives, its card has no count, as on its page.
-        {
-          name: "Loved songs",
-          area: "Loved songs",
-          size: lovedSection.ready() ? loved().length : undefined,
-          cover: undefined,
-        },
-        ...playlists().map((p) => ({ name: p.name, area: playlistArea(p.id), size: p.count, cover: undefined })),
-      ];
+      // Until Loved songs arrives, its card has no count, as on its page.
+      {
+        name: "Loved songs",
+        area: "Loved songs",
+        size: lovedSection.ready() ? loved().length : undefined,
+        cover: undefined,
+        collage: coversOf(loved()),
+        mark: "heart" as const,
+      },
+      ...autoCards(),
+      ...playlists().map((p) => ({
+        name: p.name,
+        area: playlistArea(p.id),
+        size: p.count,
+        cover: p.tracks[0] ? trackCover(p.tracks[0]) : undefined,
+        collage: coversOf(p.tracks),
+      })),
+    ];
 /** Music's own pages, which a playlist's name never replaces. */
-const pages = ["Home", "Artists", "Albums", "Songs", "Mixes", "Library", "Loved songs"];
+const pages = [
+  "Home",
+  "Search",
+  "Artists",
+  "Albums",
+  "Songs",
+  "Genres",
+  "Stations",
+  "Playlists",
+  "Library",
+  "Your library",
+  "Loved songs",
+  "Loved albums",
+  "Loved artists",
+  "Create playlist",
+  "Smart playlist",
+];
 
 const listed = (value: unknown) => typeof value === "object" && value !== null && "listed" in value;
 // Moves and removals in one of the listener's playlists, by the songs the
@@ -221,7 +379,7 @@ function playlistEditor(list: () => Playlist | undefined, songs: () => readonly 
     const target = trackId(all[to]);
     const before = to > index ? (l.tracks[l.tracks.indexOf(target) + 1] ?? null) : target;
     void moveInPlaylist(l.id, trackId(all[index]), before).then((failed) =>
-      tell(failed, "", () => said && notify(said)),
+      tell(failed, "", () => said && notify(said))
     );
   };
   const remove = (song: Playable) => {
@@ -231,7 +389,10 @@ function playlistEditor(list: () => Playlist | undefined, songs: () => readonly 
     const before = followingTrack(l.id, track);
     const removed = () =>
       notify("Removed " + song.title + " from " + l.name, {
-        action: { label: "Undo", run: () => void insertIntoPlaylist(l.id, track, before).then((f) => tell(f)) },
+        action: {
+          label: "Undo",
+          run: () => void insertIntoPlaylist(l.id, track, before).then((f) => tell(f)),
+        },
       });
     void removeFromPlaylist(l.id, track).then((failed) => tell(failed, "", removed));
   };
@@ -241,9 +402,18 @@ type PlaylistEditor = ReturnType<typeof playlistEditor>;
 
 // A song in one of the listener's playlists. It moves by drag, or with Move
 // up and Move down in its menu, and leaves with the button beside it.
-function PlaylistRow(p: { edit: PlaylistEditor; song: Playable; index: number; press: () => void }) {
+function PlaylistRow(
+  p: {
+    edit: PlaylistEditor;
+    song: Playable;
+    index: number;
+    press: () => void;
+    selection: TrackSelection;
+  },
+) {
   const edit = p.edit;
-  const step = (by: number) => edit.move(p.index, p.index + by, "Moved " + p.song.title + (by < 0 ? " up" : " down"));
+  const step = (by: number) =>
+    edit.move(p.index, p.index + by, "Moved " + p.song.title + (by < 0 ? " up" : " down"));
   return (
     <View
       testID={"listed-" + p.song.id}
@@ -268,10 +438,13 @@ function PlaylistRow(p: { edit: PlaylistEditor; song: Playable; index: number; p
           showArt
           columns
           press={p.press}
+          selection={p.selection}
           more={() => (
             <>
               {p.index > 0 ? <Action icon="sort" label="Move up" run={() => step(-1)} /> : null}
-              {p.index < edit.songs().length - 1 ? <Action icon="sort" label="Move down" run={() => step(1)} /> : null}
+              {p.index < edit.songs().length - 1
+                ? <Action icon="sort" label="Move down" run={() => step(1)} />
+                : null}
               <Action icon="close" label="Remove from playlist" run={() => edit.remove(p.song)} />
             </>
           )}
@@ -292,13 +465,15 @@ function PlaylistRow(p: { edit: PlaylistEditor; song: Playable; index: number; p
   );
 }
 // Column labels above a playlist's rows, with room for the remove buttons.
-function PlaylistHeader(p: { own: boolean }) {
+function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
   return (
     <View style={[row, { paddingHorizontal: inset() }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <TrackHeader showArt columns />
+        <TrackHeader showArt columns sort={p.sort} />
       </View>
-      {p.own ? <View style={{ width: 44, height: 36, borderBottomWidth: 1, borderColor: ink.rule }} /> : null}
+      {p.own
+        ? <View style={{ width: 44, height: 36, borderBottomWidth: 1, borderColor: ink.rule }} />
+        : null}
     </View>
   );
 }
@@ -331,7 +506,10 @@ function PlaylistMenu(p: { list: () => Playlist }) {
         const gone = await deletePlaylist(id);
         if ("text" in gone) return tell(gone, "Could not delete " + name + ". ");
         notify("Deleted " + name, {
-          action: { label: "Undo", run: () => void restorePlaylist(gone.list, gone.index).then((f) => tell(f)) },
+          action: {
+            label: "Undo",
+            run: () => void restorePlaylist(gone.list, gone.index).then((f) => tell(f)),
+          },
         });
       },
     });
@@ -342,16 +520,18 @@ function PlaylistMenu(p: { list: () => Playlist }) {
         <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
         <Action icon="close" label="Delete playlist" run={remove} />
       </MoreActions>
-      {renaming() ? (
-        <PlaylistName
-          title="Rename playlist"
-          action="Rename"
-          initial={untracked(() => p.list().name)}
-          except={untracked(p.list).id}
-          close={() => renaming.set(false)}
-          save={rename}
-        />
-      ) : null}
+      {renaming()
+        ? (
+          <PlaylistName
+            title="Rename playlist"
+            action="Rename"
+            initial={untracked(() => p.list().name)}
+            except={untracked(p.list).id}
+            close={() => renaming.set(false)}
+            save={rename}
+          />
+        )
+        : null}
       {confirm.view()}
     </>
   );
@@ -363,7 +543,9 @@ function ProfileProblem(p: { problem: string; retry: () => void }) {
       id="music-profile-error"
       tone="poor"
       text={"Could not load your playlists. " + p.problem}
-      action={<Button small id="music-profile-retry" icon="restart" label="Retry" press={p.retry} />}
+      action={
+        <Button small id="music-profile-retry" icon="restart" label="Retry" press={p.retry} />
+      }
     />
   );
 }
@@ -372,13 +554,18 @@ function LoadingPlaylists() {
   if (!untracked(playlistSection.ready)) void playlistSection.load();
   return (
     <View style={{ padding: inset(), gap: 16, alignItems: "flex-start" }}>
-      {playlistSection.problem() ? (
-        <ProfileProblem problem={playlistSection.problem()} retry={() => void playlistSection.load()} />
-      ) : (
-        <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-          LOADING PLAYLIST…
-        </Text>
-      )}
+      {playlistSection.problem()
+        ? (
+          <ProfileProblem
+            problem={playlistSection.problem()}
+            retry={() => void playlistSection.load()}
+          />
+        )
+        : (
+          <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
+            LOADING PLAYLIST…
+          </Text>
+        )}
     </View>
   );
 }
@@ -386,7 +573,9 @@ function LoadingPlaylists() {
 function MissingPlaylist() {
   return (
     <Page flush>
-      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 12, alignItems: "flex-start" }}>
+      <View
+        style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 12, alignItems: "flex-start" }}
+      >
         <Text style={type.page}>Playlist not found</Text>
         <Text style={type.body}>This playlist was deleted.</Text>
         <Button label="Go to Music" press={() => openSection("Music")} />
@@ -396,89 +585,404 @@ function MissingPlaylist() {
 }
 // The old client's music sidebar: home, the library, stations, playlists,
 // and the artists played most recently.
-const featuredArtists = (model?: PageModel) => fixtures() ? artists() :
-  (model ?? home()).titlesOn("sidebar_artists").filter((t): t is Artist => t.kind === "artist");
+const featuredArtists = (model?: PageModel) =>
+  fixtures()
+    ? artists()
+    : (model ?? home()).titlesOn("sidebar_artists").filter((t): t is Artist => t.kind === "artist");
 const mixCount = () => (fixtures() ? mixes().length : serverMixes().length);
-const sections = (model?: PageModel) =>
+const lovedCount = () =>
+  fixtures() ? lovedSongs().length : lovedSection.ready() ? loved().length : undefined;
+const lovedAlbumCount = () =>
+  fixtures() || lovedAlbumsSection.ready() ? lovedAlbums().length : undefined;
+const lovedArtistCount = () =>
+  fixtures() || lovedArtistsSection.ready() ? lovedArtists().length : undefined;
+// The built-in playlists and the listener's own, below the library links, as Hibiki lists them.
+const sidePlaylists = () =>
+  shelfPlaylists()
+    .map((p) => ({
+      name: p.name,
+      id: p.area,
+      cover: p.cover,
+      icon: "queue" as const,
+      liquid: p.mark ? { id: artId(p.area), covers: p.collage ?? [], mark: p.mark } : undefined,
+      // Your library has a link to Loved songs too.
+      again: p.area === "Loved songs",
+      note: p.size === undefined ? "" : count(p.size, "song"),
+    }));
+export const sections = (model?: PageModel): SideGroup[] =>
   (
     [
-      { links: [{ name: "Home", icon: "home" }] },
+      { links: [{ name: "Home", icon: "home" }, { name: "Search", icon: "search" }] },
       {
         heading: "Library",
+        page: true,
         icon: "music",
         links: [
           { name: "Artists", icon: "user", count: totals(model).artists },
           { name: "Albums", icon: "grid", count: totals(model).albums },
           { name: "Songs", icon: "music", count: totals(model).songs },
+          { name: "Genres", icon: "grid" },
         ],
       },
       {
-        heading: "Stations",
-        icon: "radio",
-        links: mixCount() ? [{ name: "Mixes", count: mixCount() }] : [],
+        heading: "Your library",
+        page: true,
+        icon: "libraryList",
+        links: [
+          { name: "Playlists", count: shelfPlaylists().length },
+          { name: "Loved songs", count: lovedCount() },
+          { name: "Loved albums", count: lovedAlbumCount() },
+          { name: "Loved artists", count: lovedArtistCount() },
+        ],
       },
+      // Stations holds the mixes and Find a sound.
+      { links: [{ name: "Stations", icon: "radio", count: mixCount() || undefined }] },
+      { links: [{ name: "Create playlist", icon: "plus" }] },
       {
         heading: "Playlists",
-        links: fixtures()
-          ? [
-              { name: "Loved songs", icon: "heart", note: lovedSongs().length + " songs" },
-              ...ownPlaylists().map((p) => {
-                const items = playlistItems(p);
-                return { name: p.name, id: playlistArea(p.id), cover: items[0]?.image, note: items.length + " songs" };
-              }),
-            ]
-          : [
-              { name: "Loved songs", icon: "heart", note: lovedSection.ready() ? count(loved().length, "song") : "" },
-              ...playlists().map((p) => ({
-                name: p.name,
-                id: playlistArea(p.id),
-                icon: "queue" as const,
-                note: count(p.count, "song"),
-              })),
-            ],
-      },
-      {
-        heading: fixtures() ? "Recently played" : "Artists",
-        links: (fixtures() ? featuredArtists().slice(0, 4) : featuredArtists(model))
-          .map((a) => ({ name: a.title, id: "side-" + a.id, cover: a.portrait })),
+        count: shelfPlaylists().length,
+        links: sidePlaylists(),
       },
     ] satisfies SideGroup[]
   ).filter((group) => group.links.length);
-export const shuffleLibrary = () =>
-  fixtures() ? shuffle(libraryTracks()) : void playFrom("shuffle", () => serverShuffle());
-export function shuffle(items: Playable[]) {
+export function shuffleLibrary() {
+  const source = { name: "All songs", open: () => openLibrary({ group: "songs" }) };
+  if (fixtures()) shuffle(libraryTracks(), source);
+  else void playFrom("shuffle", () => serverShuffle(), source);
+}
+export function shuffle(items: Playable[], source?: QueueSource) {
   const songs = items.slice();
   for (let i = songs.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [songs[i], songs[j]] = [songs[j], songs[i]];
   }
-  start(songs, 0, true);
+  start(songs, 0, true, { source });
 }
+/** Makes an empty playlist and opens it, where the listener renames it and adds songs. */
+export async function newPlaylist() {
+  const made = await createPlaylist(newPlaylistName() || undefined, []);
+  tell(made.failure, "Could not create a playlist. ", () => {
+    if (made.id) openSection("Music", playlistArea(made.id));
+  });
+}
+
+/** Loved albums or artists, newest first, `step` more at a time. The profile
+ * keeps the order; the catalog supplies the records. */
+function useLoved<T>(p: {
+  step: number;
+  ids: () => string[];
+  section: { ready: () => boolean; problem: () => string; load: () => Promise<unknown> };
+  read: (ids: string[]) => Promise<T[]>;
+  sample: () => T[];
+  key: (item: T) => string;
+}) {
+  const limit = signal(p.step);
+  const found = signal<ReadonlyMap<string, T>>(new Map());
+  const failure = signal("");
+  const reading = signal(0);
+  const turn = signal(0);
+  const asked = new Set<string>();
+  let alive = true;
+  cleanup(() => {
+    alive = false;
+  });
+  if (!untracked(fixtures) && !untracked(p.section.ready)) void p.section.load();
+  const total = () => p.ids().length;
+  const ready = () => fixtures() || p.section.ready();
+  effect(() => {
+    turn();
+    const ids = p.ids().slice(0, limit());
+    if (fixtures()) return;
+    const missing = ids.filter((id) => !asked.has(id));
+    if (!missing.length) return;
+    for (const id of missing) asked.add(id);
+    untracked(() => {
+      reading.update((n) => n + 1);
+      p.read(missing).then(
+        (list) => {
+          if (!alive) return;
+          failure.set("");
+          if (list.length) {
+            found.update((all) => new Map([...all, ...list.map((x) => [p.key(x), x] as const)]));
+          } // None of these are in the listener's libraries now: look further.
+          else if (untracked(limit) < untracked(total)) limit.update((n) => n + p.step);
+        },
+        (e) => {
+          if (!alive) return;
+          for (const id of missing) asked.delete(id);
+          failure.set(describe(e));
+        },
+      ).finally(() => {
+        if (alive) reading.update((n) => n - 1);
+      });
+    });
+  });
+  const rows = computed(() => {
+    const all = fixtures() ? new Map(p.sample().map((x) => [p.key(x), x])) : found();
+    return p.ids().slice(0, limit()).flatMap((id) => all.get(id) ?? []);
+  });
+  const problem = () => failure() || (ready() ? "" : p.section.problem());
+  return {
+    rows,
+    total,
+    ready,
+    problem,
+    /** Every loved item has been read. */
+    done: () => ready() && !failure() && !reading() && limit() >= total(),
+    more: () => {
+      if (untracked(() => ready() && !problem() && !reading() && limit() < total())) {
+        limit.update((n) => n + p.step);
+      }
+    },
+    retry: () => {
+      if (!untracked(ready)) void p.section.load();
+      failure.set("");
+      turn.update((n) => n + 1);
+    },
+  };
+}
+export const useLovedAlbums = (step: number) =>
+  useLoved({
+    step,
+    ids: lovedAlbums,
+    section: lovedAlbumsSection,
+    read: async (ids) => (await hydrate(ids)).albumsOn("results"),
+    sample: sampleAlbums,
+    key: (x) => x.album.id,
+  });
+export const useLovedArtists = (step: number) =>
+  useLoved({
+    step,
+    ids: lovedArtists,
+    section: lovedArtistsSection,
+    read: async (ids) => (await hydrate(ids)).music.filter((artist) => ids.includes(artist.id)),
+    sample: artists,
+    key: (artist) => artist.id,
+  });
+
+/** Loved albums or artists as a grid, sixty at a time. */
+function LovedGrid<T>(p: {
+  title: string;
+  noun: string;
+  list: ReturnType<typeof useLoved<T>>;
+  key: (item: T) => string;
+  cell: (item: T) => JSX.Element;
+  empty: string;
+}) {
+  const { rows: items, total, ready, problem } = p.list;
+  return (
+    <Page flush>
+      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
+        <Text style={type.page}>{p.title}</Text>
+        <Text style={type.mono}>
+          {ready() ? count(total(), p.noun).toUpperCase() : "LOADING…"}
+        </Text>
+      </View>
+      {problem()
+        ? (
+          <View
+            style={[row, { gap: 12, flexWrap: "wrap", paddingHorizontal: inset(), paddingTop: 18 }]}
+          >
+            <Text style={type.body}>{problem()}</Text>
+            <Button small label="Try again" press={p.list.retry} />
+          </View>
+        )
+        : null}
+      {ready() && !total()
+        ? <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 18 }]}>{p.empty}</Text>
+        : null}
+      <View
+        style={[row, {
+          flexWrap: "wrap",
+          alignItems: "flex-start",
+          gap: 18,
+          paddingHorizontal: inset(),
+          paddingVertical: 22,
+        }]}
+      >
+        <Each of={items()} key={p.key}>
+          {(item) => <View style={{ width: cardWidth(mainWidth(), true) }}>{p.cell(item())}</View>}
+        </Each>
+      </View>
+      {ready() && !problem() && !p.list.done()
+        ? (
+          <View style={{ paddingHorizontal: inset(), paddingBottom: 30 }}>
+            <Button label="Show more" press={p.list.more} />
+          </View>
+        )
+        : null}
+    </Page>
+  );
+}
+
+const sampleAlbums = () =>
+  artists().flatMap((artist) => artist.albums.map((album) => ({ artist, album })));
+function LovedAlbumsPage() {
+  return (
+    <LovedGrid
+      title="Loved albums"
+      noun="album"
+      list={useLovedAlbums(60)}
+      key={(x) => x.album.id}
+      cell={(x) => <AlbumCard artist={x.artist} album={x.album} credits />}
+      empty="Albums you love show here. Use the heart on an album's page."
+    />
+  );
+}
+function LovedArtistsPage() {
+  return (
+    <LovedGrid
+      title="Loved artists"
+      noun="artist"
+      list={useLovedArtists(60)}
+      key={(a) => a.id}
+      cell={(a) => <ArtistTile artist={a} />}
+      empty="Artists you love show here. Use the heart on an artist's page."
+    />
+  );
+}
+
+/** The ID that shapes a playlist's art, the same on its card and its page. */
+const artId = (
+  area: string,
+) => (area === "Loved songs" ? "loved" : area.replace(/^playlist\//, ""));
+
+export function PlaylistCard(p: { list: ShelfPlaylist }) {
+  // Built-in playlists have their art before they have songs.
+  const drawn = computed(() => !!p.list.mark || !!p.list.size);
+  return (
+    <Card
+      id={"playlist-" + p.list.name}
+      shape="square"
+      title={p.list.name}
+      subtitle={p.list.size !== undefined
+        ? count(p.list.size, "song")
+        : lovedSection.problem()
+        ? "Could not load"
+        : "Loading…"}
+      src={p.list.cover}
+      collage={p.list.collage}
+      icon={p.list.area === "Loved songs" ? "heart" : "queue"}
+      art={drawn()
+        ? (over) => (
+          <LiquidArt
+            id={artId(p.list.area)}
+            covers={p.list.collage ?? []}
+            collage={p.list.collage ?? []}
+            mark={p.list.mark}
+            titled
+            still={!over()}
+          />
+        )
+        : undefined}
+      music={playlistCardSource(p.list)}
+      press={() => openSection("Music", p.list.area)}
+    />
+  );
+}
+
+/** Every playlist as a grid of covers, Loved songs first. */
+function PlaylistsPage() {
+  loadAutoLists();
+  return (
+    <Page flush>
+      <View
+        style={[row, {
+          paddingHorizontal: inset(),
+          paddingTop: 26,
+          gap: 15,
+          justifyContent: "space-between",
+          alignItems: "flex-end",
+        }]}
+      >
+        <View style={{ gap: 6, flex: 1, minWidth: 0 }}>
+          <Text style={type.page}>Playlists</Text>
+          <Text style={type.mono}>{count(shelfPlaylists().length, "playlist").toUpperCase()}</Text>
+        </View>
+        {fixtures() ? null : (
+          <Button
+            small
+            id="new-smart-playlist"
+            icon="equalizer"
+            label="Smart playlist"
+            press={() => openSection("Music", "Smart playlist")}
+          />
+        )}
+        <Button
+          small
+          id="new-playlist"
+          icon="plus"
+          label="New playlist"
+          press={() => void newPlaylist()}
+        />
+      </View>
+      <View
+        style={[row, {
+          flexWrap: "wrap",
+          alignItems: "flex-start",
+          gap: 18,
+          paddingHorizontal: inset(),
+          paddingVertical: 22,
+        }]}
+      >
+        <Each of={shelfPlaylists()} key={(p) => p.area}>
+          {(p) => (
+            <View style={{ width: cardWidth(mainWidth(), true) }}>
+              <PlaylistCard list={p()} />
+            </View>
+          )}
+        </Each>
+      </View>
+    </Page>
+  );
+}
+
 export function Frame(p: { active: string; art?: Art; model?: PageModel; children: JSX.Element }) {
   return (
     <Sidebar
       active={p.active}
       tab="Music"
-      art={p.art ?? (fixtures() ? artists()[1]?.backdrop : featuredArtists(p.model).find((a) => a.backdrop)?.backdrop)}
+      art={p.art ?? (fixtures()
+        ? artists()[1]?.backdrop
+        : featuredArtists(p.model).find((a) => a.backdrop)?.backdrop)}
       groups={sections(p.model)}
       onSelect={(name, id) => {
+        const auto = id ? autoAt(id) : autoLists.find((list) => list.name === name);
+        if (auto) return openSection("Music", autoArea(auto));
         // A chip on narrow windows gives only the name.
-        const list = id ? playlistAt(id) : pages.includes(name) ? undefined : playlists().find((l) => l.name === name);
-        const artist = featuredArtists(p.model).find((a) => (id ? "side-" + a.id === id : a.title === name));
-        if (list) openSection("Music", playlistArea(list.id));
-        else if (artist) openTitle(artist);
+        const list = id
+          ? playlistAt(id)
+          : pages.includes(name)
+          ? undefined
+          : playlists().find((l) => l.name === name);
+        if (name === "Create playlist") void newPlaylist();
+        else if (list) openSection("Music", playlistArea(list.id));
         else openSection("Music", name === "Home" ? "" : name);
       }}
     >
       <View style={{ flex: 1, minHeight: 0 }}>
-        {problem() ? (
-          <View style={[row, { gap: 10, paddingHorizontal: inset(), paddingVertical: 10, backgroundColor: ink.poorWash }]}>
-            <Text testID="music-problem" style={[type.label, { flex: 1, color: ink.text }]}>
-              {problem()}
-            </Text>
-            <Button small quiet label="Dismiss" press={() => problem.set("")} />
-          </View>
-        ) : null}
+        {problem()
+          ? (
+            <View
+              style={[row, {
+                gap: 10,
+                paddingHorizontal: inset(),
+                paddingVertical: 10,
+                backgroundColor: ink.poorWash,
+              }]}
+            >
+              <Text testID="music-problem" style={[type.label, { flex: 1, color: ink.text }]}>
+                {problem()}
+              </Text>
+              <Button
+                small
+                quiet
+                label="Dismiss"
+                press={() => problem.set("")}
+              />
+            </View>
+          )
+          : null}
         {p.children}
       </View>
     </Sidebar>
@@ -489,42 +993,68 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
 // release type flagged in the corner when it is not an album. A secondary
 // click opens the album's actions; its page has a control for each.
 export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }) {
+  const playbackSource = (): QueueSource => {
+    const page = current();
+    if (page.route.page === "section" && page.route.name === "Search") {
+      return queueSourceForPage(page.query ? `Search for “${page.query}”` : "Search");
+    }
+    const { artist, album } = p;
+    return { name: album.title, open: () => openAlbum(artist, album) };
+  };
   const songs = (then: (items: Playable[]) => void) =>
-    withSongs("album-" + p.album.id, () => albumQueue(p.artist, p.album), () => artistSongs(p.album.id), then);
+    withSongs(
+      "album-" + p.album.id,
+      () => albumQueue(p.artist, p.album),
+      () => artistSongs(p.album.id),
+      then,
+    );
   const card = (
     <Tap
       id={"album-" + p.album.id}
       label={p.album.title + ", " + p.artist.title}
       press={() => openAlbum(p.artist, p.album)}
       hover={lift()}
-      style={[motion, { width: "100%", aspectRatio: 1, borderRadius: radius.art, overflow: "hidden" }]}
+      style={[motion, {
+        width: "100%",
+        aspectRatio: 1,
+        borderRadius: radius.art,
+        overflow: "hidden",
+      }]}
     >
       <ArtView src={p.album.cover} fallbackIcon="music" />
-      <View style={[fill, { backgroundImage: ink.bottom, justifyContent: "space-between", padding: 11 }]}>
-        {p.album.type !== "Album" ? (
-          <Text
-            style={[
-              type.mono,
-              {
-                alignSelf: "flex-start",
-                color: ink.onArt,
-                fontSize: 9.5,
-                paddingHorizontal: 7,
-                paddingVertical: 3,
-                borderRadius: 4,
-                backgroundColor: ink.darkGlass,
-              },
-            ]}
-          >
-            {p.album.type.toUpperCase()}
-          </Text>
-        ) : (
-          <View />
-        )}
+      <View
+        style={[fill, {
+          backgroundImage: ink.bottom,
+          justifyContent: "space-between",
+          padding: 11,
+        }]}
+      >
+        {p.album.type !== "Album"
+          ? (
+            <Text
+              style={[
+                type.mono,
+                {
+                  alignSelf: "flex-start",
+                  color: ink.onArt,
+                  fontSize: 9.5,
+                  paddingHorizontal: 7,
+                  paddingVertical: 3,
+                  borderRadius: 4,
+                  backgroundColor: ink.badge,
+                },
+              ]}
+            >
+              {p.album.type.toUpperCase()}
+            </Text>
+          )
+          : <View />}
         <View style={{ gap: 3 }}>
           <Text style={[type.title, { color: ink.onArt, numberOfLines: 1 }]}>{p.album.title}</Text>
           <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
-            {(p.credits ? [p.artist.title, p.album.year] : [p.album.year, count(tracksIn(p.album), "track")])
+            {(p.credits
+              ? [p.artist.title, p.album.year]
+              : [p.album.year, count(tracksIn(p.album), "track")])
               .filter(Boolean)
               .join("  ·  ")}
           </Text>
@@ -534,19 +1064,44 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
   );
   return (
     <Actions trigger={card}>
-      <Action icon="play" label="Play" run={() => songs((items) => start(items, 0, true, { album: p.album.id }))} />
-      <Action icon="shuffle" label="Shuffle" run={() => songs(shuffle)} />
-      {!fixtures() ? <Action icon="radio" label="Album radio" run={() => seedRadio(p.album.id)} /> : null}
+      <Action
+        icon="play"
+        label="Play"
+        run={() => {
+          const source = playbackSource();
+          songs((items) => start(items, 0, true, { album: p.album.id, source }));
+        }}
+      />
+      <Action
+        icon="shuffle"
+        label="Shuffle"
+        run={() => {
+          const source = playbackSource();
+          songs((items) => shuffle(items, source));
+        }}
+      />
+      {!fixtures()
+        ? <Action icon="radio" label="Album radio" run={() => seedRadio(p.album.id)} />
+        : null}
       <Action icon="playNext" label="Play next" run={() => songs(addNext)} />
       <Action icon="queue" label="Add to queue" run={() => songs(addToQueue)} />
       <PlaylistActions add={(list) => songs((items) => void addSongs(list, items.map(trackId)))} />
+      <Action
+        icon={isLovedAlbum(p.album.id) ? "heartFilled" : "heart"}
+        label={isLovedAlbum(p.album.id) ? "Remove from loved albums" : "Love album"}
+        run={() => void toggleLovedAlbum(p.album.id).then((failed) => tell(failed))}
+      />
       <Divider />
       <Action icon="music" label="Open" run={() => openAlbum(p.artist, p.album)} />
-      {!onPage(p.artist.id) ? <Action icon="user" label="Go to artist" run={() => openTitle(p.artist)} /> : null}
+      {!onPage(p.artist.id)
+        ? <Action icon="user" label="Go to artist" run={() => openTitle(p.artist)} />
+        : null}
     </Actions>
   );
 }
 export function ReleaseRail(p: {
+  /** Tells rails on one page apart, since each keeps its own scroll place. */
+  id?: string;
   name: string;
   items: { artist: Artist; album: Album }[];
   available: number;
@@ -556,9 +1111,10 @@ export function ReleaseRail(p: {
 }) {
   return (
     <Rail
+      foldable
       mono
       note={p.note}
-      id="releases"
+      id={p.id ?? "releases"}
       title={p.name}
       more={p.more ?? (p.credits ? () => openSection("Music", "Albums") : undefined)}
       items={p.items}
@@ -571,67 +1127,43 @@ export function ReleaseRail(p: {
 
 function PlayingMusic() {
   const details = signal(false);
-  const changing = signal(false);
-  const saved = () => serverQueue();
-  const continuation = () => saved()?.continuation;
-  const canExtend = () => {
-    const audio = activeAudio();
-    const q = saved();
-    return !!q && (q.can_extend_music || !!q.continuation)
-      && audio?.context.kind === "queue" && audio.item.kind === "track"
-      && q.items[q.index] === audio.item.id && audio.queueRevision === queueSection.revision();
-  };
-  async function extend(source: MusicSource) {
-    const q = saved();
-    if (!q || !canExtend() || changing() || queueSection.busy()) return;
-    const version = sessionVersion();
-    changing.set(true);
-    try {
-      await queueSection.run(musicExtension(source, q.items[q.index], queueSection.revision()));
-      if (version !== sessionVersion() || source === "stop") return;
-      const added = (saved()?.items.length ?? 0) - q.items.length;
-      notify(added > 0 ? `Added ${count(added, "song")} to the queue.` : "No more matching songs right now.");
-    } catch (e) {
-      if (version === sessionVersion()) problem.set("Could not change the queue. " + describe(e));
-    } finally {
-      changing.set(false);
-    }
-  }
   return (
     <View style={{ paddingHorizontal: inset(), paddingTop: 18, gap: 9 }}>
       <Text style={type.title}>{playing()?.title}</Text>
       <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-        {nativeActive() ? <Button small quiet label={details() ? "Hide audio details" : "Audio details"} press={() => details.set(!details())} /> : null}
-        {!fixtures() && activeAudio()?.item.kind === "track" ? (
-          <Button small icon="radio" label="Track radio" press={() => seedRadio(activeAudio()!.item.id)} />
-        ) : null}
-        {canExtend() ? continuation() ? (
-          <>
-            {continuation()?.available ? <Button small disabled={changing()} icon="queue" label="Add more" press={() => void extend("continue")} /> : null}
-            <Button quiet small disabled={changing()} label={continuation()?.available ? "Stop adding songs" : "Reset suggestions"} press={() => void extend("stop")} />
-          </>
-        ) : (
-          <>
-            <Button small disabled={changing()} icon="queue" label="Keep playing similar songs" press={() => void extend("similar")} />
-            <Button small disabled={changing()} icon="queue" label="Keep playing from history" press={() => void extend("history")} />
-          </>
-        ) : null}
+        {nativeActive()
+          ? (
+            <Button
+              small
+              quiet
+              label={details() ? "Hide audio details" : "Audio details"}
+              press={() => details.set(!details())}
+            />
+          )
+          : null}
+        {!fixtures() && activeAudio()?.item.kind === "track"
+          ? (
+            <Button
+              small
+              icon="radio"
+              label="Track radio"
+              press={() => seedRadio(activeAudio()!.item.id)}
+            />
+          )
+          : null}
       </View>
-      {canExtend() && continuation() ? (
-        <Text style={type.meta}>
-          {continuation()?.source === "history" ? "Based on listening history and likes" : "Based on the sound of your seed track"}
-          {continuation()?.approximate ? " · Approximate matches" : " · Exact search"}
-          {continuation()?.available ? " · Adds songs near the end with repeat off" : " · No further songs queued"}
-        </Text>
-      ) : null}
-      {details() && nativeActive() ? (
-        <View style={{ gap: 6 }}>
-          <Text style={type.label}>{activeAudio() ? sourceQuality(activeAudio()!) : "Local sample"}</Text>
-          <Text style={type.body}>{engineFormat() ?? "Waiting for output details…"}</Text>
-          <Text style={type.meta}>{musicProcessing()}</Text>
-          <Text style={type.meta}>The system mixer and hardware can change the output.</Text>
-        </View>
-      ) : null}
+      {details() && nativeActive()
+        ? (
+          <View style={{ gap: 6 }}>
+            <Text style={type.label}>
+              {activeAudio() ? sourceQuality(activeAudio()!) : "Local sample"}
+            </Text>
+            <Text style={type.body}>{engineFormat() ?? "Waiting for output details…"}</Text>
+            <Text style={type.meta}>{musicProcessing()}</Text>
+            <Text style={type.meta}>The system mixer and hardware can change the output.</Text>
+          </View>
+        )
+        : null}
     </View>
   );
 }
@@ -657,117 +1189,168 @@ function DiscoverMusic() {
       let explanation: string;
       if (fixtures()) {
         const words = text.toLowerCase().split(/\s+/);
-        items = artists().filter((artist) => words.every((word) => artist.genres.some((genre) => genre.toLowerCase().includes(word))))
+        items = artists().filter((artist) =>
+          words.every((word) => artist.genres.some((genre) => genre.toLowerCase().includes(word)))
+        )
           .flatMap(artistTracks).slice(0, 30);
         explanation = "Sample genres · " + text;
       } else {
         const matches = seed ? await sonicNeighbors(seed) : undefined;
         if (!current()) return;
-        const response = matches ? {
-          ids: matches.map((m) => m.id), reason: matches[0]?.reason ?? "Similar sound", approximate: matches[0]?.approximate,
-        } : await findMusic(text);
+        const response = matches
+          ? {
+            ids: matches.map((m) => m.id),
+            reason: matches[0]?.reason ?? "Similar sound",
+            approximate: matches[0]?.approximate,
+          }
+          : await findMusic(text);
         if (!current()) return;
         items = response.ids.length ? tracksOf(await hydrate(response.ids)) : [];
-        explanation = response.reason + (response.approximate === true ? " · Approximate matches" : response.approximate === false ? " · Exact search" : "");
+        explanation = response.reason +
+          (response.approximate === true
+            ? " · Approximate matches"
+            : response.approximate === false
+            ? " · Exact search"
+            : "");
       }
       if (!current()) return;
       result.set(items);
       reason.set(items.length ? explanation : "No matches. Try a broader style or mood.");
     } catch (e) {
-      if (current()) reason.set(seed ? "No similar songs available right now." : "Could not find songs. " + describe(e));
+      if (current()) {
+        reason.set(
+          seed ? "No similar songs available right now." : "Could not find songs. " + describe(e),
+        );
+      }
     } finally {
       if (current()) loading.set(false);
     }
   }
   return (
-    <View style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 10 }}>
-      <Text style={type.title}>Find a sound</Text>
+    <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 22 : 30, gap: 10 }}>
+      <View style={[row, { minHeight: 34, gap: 10 }]}>
+        <Heading title="Find a sound" mono />
+        <View style={{ flex: 1, height: 1, backgroundColor: ink.rule }} />
+      </View>
       <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-        <Input accessibilityLabel="Find music by sound" value={query()}
-          onChange={(e) => { ++turn; loading.set(false); result.set([]); reason.set(""); query.set(e.value); }}
-          onSubmit={() => void search()} placeholder={fixtures() ? "Search sample genres" : "Calm jazz under 100 BPM in A minor"}
-          style={{ minWidth: 180, flex: 1, height: 44, color: ink.text, paddingHorizontal: 12, backgroundColor: ink.raised, borderRadius: radius.card }} />
-        <Button small label={loading() ? "Finding…" : "Find songs"} disabled={loading() || !query().trim()} press={() => void search()} />
-        {track() ? <Button small quiet label="Similar to now playing" disabled={loading()} press={() => void search(track())} /> : null}
+        <Input
+          accessibilityLabel="Find music by sound"
+          value={query()}
+          onChange={(e) => {
+            ++turn;
+            loading.set(false);
+            result.set([]);
+            reason.set("");
+            query.set(e.value);
+          }}
+          onSubmit={() => void search()}
+          placeholder={fixtures() ? "Search sample genres" : "Calm jazz under 100 BPM in A minor"}
+          style={{
+            minWidth: 180,
+            flex: 1,
+            height: 44,
+            color: ink.text,
+            paddingHorizontal: 12,
+            backgroundColor: ink.raised,
+            borderRadius: radius.card,
+          }}
+        />
+        <Button
+          small
+          label={loading() ? "Finding…" : "Find songs"}
+          disabled={loading() || !query().trim()}
+          press={() => void search()}
+        />
+        {track()
+          ? (
+            <Button
+              small
+              quiet
+              label="Similar to now playing"
+              disabled={loading()}
+              press={() => void search(track())}
+            />
+          )
+          : null}
       </View>
       {reason() ? <Text style={type.meta}>{reason()}</Text> : null}
-      {result().length ? (
-        <>
-          <View style={[row, { gap: 8 }]}>
-            <Button primary small icon="play" label={"Play " + count(result().length, "song")} press={() => start(result(), 0, true)} />
-            <Button small icon="queue" label="Add to queue" press={() => addToQueue(result())} />
-          </View>
-          <Each of={result().slice(0, 5)} key={(item) => item.id}>
-            {(item, index) => <TrackRow number={index() + 1} item={item()} showArt press={() => start(result(), index(), true)} />}
-          </Each>
-        </>
-      ) : null}
+      {result().length
+        ? (
+          <>
+            <View style={[row, { gap: 8 }]}>
+              <Button
+                primary
+                small
+                icon="play"
+                label={"Play " + count(result().length, "song")}
+                press={() =>
+                  start(result(), 0, true, { source: queueSourceForPage("Find a sound") })}
+              />
+              <Button small icon="queue" label="Add to queue" press={() => addToQueue(result())} />
+            </View>
+            <Each of={result().slice(0, 5)} key={(item) => item.id}>
+              {(item, index) => (
+                <TrackRow
+                  number={index() + 1}
+                  item={item()}
+                  showArt
+                  press={() =>
+                    start(result(), index(), true, { source: queueSourceForPage("Find a sound") })}
+                />
+              )}
+            </Each>
+          </>
+        )
+        : null}
     </View>
   );
 }
 
-function Mixes() {
+// Home shows the mixes. Stations adds Find a sound below them.
+function Mixes(p: { discover?: boolean }) {
   return (
     <>
       {isMusic(playing()) || activeAudio()?.item.kind === "track" ? <PlayingMusic /> : null}
-      <DiscoverMusic />
       {fixtures() ? <SampleMixes /> : <ServerMixes />}
+      {p.discover ? <DiscoverMusic /> : null}
     </>
   );
 }
-const mixWidth = () => (compact() ? 172 : Math.min(217, Math.max(172, (mainWidth() - inset() * 2) / 4.8)));
-// The server's mixes have no artwork; each card names the mix and plays its queue.
+const mixWidth =
+  () => (compact() ? 172 : Math.min(217, Math.max(172, (mainWidth() - inset() * 2) / 4.8)));
+// Each mix shows the covers of the albums it draws on, as Hibiki shows them.
 function ServerMixes() {
   return (
     <Rail
+      foldable
       mono
       title="Mixes for you"
       id="mixes"
       items={serverMixes()}
       keyOf={(m) => m.id}
-      more={() => openSection("Music", "Mixes")}
+      more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}
-      cell={(mix) => (
-        <Tap
-          label={"Play " + mix.title}
-          id={"mix-" + mix.id}
-          disabled={!mix.available || !!busy()}
-          press={() => void playFrom("mix-" + mix.id, () => mixQueue(mix.id))}
-          hover={lift()}
-          style={[motion, { aspectRatio: 1, width: "100%", overflow: "hidden", borderRadius: radius.card, backgroundColor: ink.raised }]}
-        >
-          <View style={[fill, { backgroundImage: ink.mix, padding: 15, justifyContent: "space-between" }]}>
-            <View style={[center, { alignSelf: "flex-end", width: 32, height: 32, borderRadius: 18, backgroundColor: ink.darkGlass }]}>
-              <Icon name={working("mix-" + mix.id) ? "restart" : "play"} size={14} />
-            </View>
-            <Text style={{ fontWeight: 800, fontSize: compact() ? 24 : 29, letterSpacing: -1, color: ink.text, numberOfLines: 2 }}>
-              {mix.title}
-            </Text>
-            <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 2 }]}>
-              {mix.available ? mix.description : "Not enough music for this mix yet"}
-            </Text>
-          </View>
-        </Tap>
-      )}
+      cell={(mix) => <MixCard mix={mix} />}
     />
   );
 }
 function SampleMixes() {
   return (
     <Rail
+      foldable
       mono
       note="rotates daily"
       title="Mixes for you"
       id="mixes"
       items={mixes()}
       keyOf={(m) => m.name}
-      more={() => openSection("Music", "Mixes")}
+      more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}
       cell={(mix) => (
         <Tap
           label={"Play " + mix.name}
           id={"mix-" + mix.name}
-          press={() => start(mix.items, 0, true)}
+          press={() => start(mix.items, 0, true, { source: queueSourceForPage(mix.name) })}
           hover={lift()}
           style={[
             motion,
@@ -780,8 +1363,22 @@ function SampleMixes() {
             },
           ]}
         >
-          {!reduceTransparency() ? <Image src={mix.cover} blurRadius={13} style={[fill, { objectFit: "cover" }]} /> : null}
-          <View style={[fill, { backgroundImage: ink.mix, padding: 15, justifyContent: "space-between" }]}>
+          <LiquidArt
+            id={"mix-" + mix.name}
+            covers={mix.members.flatMap((artist) =>
+              artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
+            )}
+            collage={mix.members.flatMap((artist) =>
+              artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
+            )}
+          />
+          <View
+            style={[fill, {
+              backgroundImage: ink.mix,
+              padding: 15,
+              justifyContent: "space-between",
+            }]}
+          >
             <View
               style={[
                 center,
@@ -835,7 +1432,7 @@ function SampleMixes() {
 }
 // An artist with its actions on a secondary click; its page has a control
 // for each.
-function ArtistTile(p: { artist: Artist; played?: boolean }) {
+export function ArtistTile(p: { artist: Artist; played?: boolean }) {
   const key = "artist-" + p.artist.id;
   const songs = (then: (items: Playable[]) => void) =>
     withSongs(key, () => artistTracks(p.artist), () => artistSongs(p.artist.id), then);
@@ -844,81 +1441,157 @@ function ArtistTile(p: { artist: Artist; played?: boolean }) {
       label={p.artist.title}
       id={"artist-" + p.artist.id}
       press={() => openTitle(p.artist)}
-      style={[motion, { width: "100%", aspectRatio: 1, overflow: "hidden", borderRadius: radius.art }]}
+      style={[motion, {
+        width: "100%",
+        aspectRatio: 1,
+        overflow: "hidden",
+        borderRadius: radius.art,
+      }]}
       hover={lift()}
     >
       <ArtView src={p.artist.portrait} fallbackIcon="user" />
-      <View style={[fill, { backgroundImage: ink.bottom, justifyContent: "flex-end", padding: 12, gap: 3 }]}>
+      <View
+        style={[fill, {
+          backgroundImage: ink.bottom,
+          justifyContent: "flex-end",
+          padding: 12,
+          gap: 3,
+        }]}
+      >
         <Text style={[type.title, { numberOfLines: 1 }]}>{p.artist.title}</Text>
         <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
           {fixtures()
-            ? count(p.artist.albums.length, "release") + " · " + count(artistTracks(p.artist).length, "track")
-            : p.played ? count(p.artist.server?.play_count ?? 0, "play") : count(releasesOf(p.artist), "release")}
+            ? count(p.artist.albums.length, "release") + " · " +
+              count(artistTracks(p.artist).length, "track")
+            : p.played
+            ? count(p.artist.server?.play_count ?? 0, "play")
+            : count(releasesOf(p.artist), "release")}
         </Text>
       </View>
     </Tap>
   );
   return (
-    <Actions trigger={tile}>
-      <Action icon="play" label="Play" run={() => songs((items) => start(items, 0, true))} />
+    <ArtistActions artist={p.artist} trigger={tile} songs={songs}>
       <Action
         icon="shuffle"
         label="Shuffle"
-        run={() => (fixtures() ? shuffle(artistTracks(p.artist)) : void playFrom(key, () => serverShuffle(p.artist.id)))}
+        run={() => {
+          const artist = p.artist;
+          const source = { name: artist.title, open: () => openTitle(artist) };
+          if (fixtures()) shuffle(artistTracks(artist), source);
+          else void playFrom(key, () => serverShuffle(artist.id), source);
+        }}
       />
-      <Action icon="playNext" label="Play next" run={() => songs(addNext)} />
-      <Action icon="queue" label="Add to queue" run={() => songs(addToQueue)} />
-      <Divider />
-      <Action icon="user" label="Open" run={() => openTitle(p.artist)} />
-    </Actions>
+    </ArtistActions>
+  );
+}
+/** One of the server's shelves of albums or artists. It starts with the items
+ * the Music page lists and reads the rest as it scrolls. */
+function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
+  const page = untracked(current);
+  const group = () => (p.shelf.more.group === "albums" ? "albums" : "music");
+  const isAlbums = () => group() === "albums";
+  const pages = useSectionPages<ShelfItem>({
+    query: () => ({
+      view: "music",
+      section: p.shelf.shelf,
+      library_id: page.browse?.library_id,
+      limit: sectionPage,
+    }),
+    head: () => (p.model ? musicShelf(p.model, group(), p.shelf.shelf) : []),
+    page: () => p.model?.page,
+    total: () => p.shelf.total,
+    pick: (model) => musicShelf(model, group()),
+    key: (item) => item.album?.id ?? item.artist.id,
+    place: page,
+  });
+  const tile = () =>
+    isAlbums() ? cardWidth(mainWidth(), true) : Math.min(155, cardWidth(mainWidth()));
+  return (
+    <Rail
+      foldable
+      mono
+      id={p.shelf.shelf}
+      title={p.shelf.title}
+      note={count(p.shelf.total, isAlbums() ? "release" : "artist")}
+      items={pages.rows()}
+      keyOf={(item) => item.album?.id ?? item.artist.id}
+      itemWidth={tile()}
+      more={() =>
+        openLibrary({ ...p.shelf.more, library_id: p.shelf.more.library_id ?? undefined })}
+      onEnd={pages.more}
+      end={pages.done() ? undefined : (
+        <TileSkeleton
+          testID={p.shelf.shelf + "-loading"}
+          width={tile()}
+          height={tile()}
+          label={"Loading more " + p.shelf.title.toLowerCase()}
+        />
+      )}
+      cell={(item) =>
+        item.album
+          ? <AlbumCard artist={item.artist} album={item.album} credits />
+          : <ArtistTile artist={item.artist} played={p.shelf.more.sort === "plays"} />}
+    />
   );
 }
 function MusicShelves(p: { model?: PageModel }) {
   return (
     <>
-      {fixtures() ? (
-        <>
-          <ReleaseRail name="Recently added" note={count(albums().length, "release")}
-            items={albums()} available={mainWidth()} credits />
-          <Rail mono title="Recently played" id="artists" items={artists()}
-            more={() => openSection("Music", "Artists")}
-            keyOf={(a) => a.id} itemWidth={Math.min(155, cardWidth(mainWidth()))}
-            cell={(a) => <ArtistTile artist={a} />} />
-        </>
-      ) : (
-        <Each of={p.model?.page?.music?.sections ?? []} key={(s) => s.shelf}>
-          {(s) => s().shelf === "releases" ? (
-            <ReleaseRail name={s().title} note={count(s().total, "release")}
-              items={p.model?.albumsOn(s().shelf) ?? []} available={mainWidth()} credits
-              more={() => openLibrary(s().more)} />
-          ) : (
-            <Rail mono title={s().title} id={s().shelf} note={count(s().total, "artist")}
-              items={p.model?.titlesOn(s().shelf).filter((t): t is Artist => t.kind === "artist") ?? []}
-              more={() => openLibrary(s().more)}
-              keyOf={(a) => a.id} itemWidth={Math.min(155, cardWidth(mainWidth()))}
-              cell={(a) => <ArtistTile artist={a} played={s().more.sort === "plays"} />} />
-          )}
-        </Each>
-      )}
+      {fixtures()
+        ? (
+          <>
+            <ReleaseRail
+              name="Recently added"
+              note={count(albums().length, "release")}
+              items={albums()}
+              available={mainWidth()}
+              credits
+            />
+            <Rail
+              foldable
+              mono
+              title="Recently played"
+              id="artists"
+              items={artists()}
+              more={() => openSection("Music", "Artists")}
+              keyOf={(a) => a.id}
+              itemWidth={Math.min(155, cardWidth(mainWidth()))}
+              cell={(a) => <ArtistTile artist={a} />}
+            />
+          </>
+        )
+        : (
+          <Each of={p.model?.page?.music?.sections ?? []} key={(s) => s.shelf}>
+            {(s) => <ServerShelf shelf={s()} model={p.model} />}
+          </Each>
+        )}
     </>
   );
 }
 
 // The sample dashboard uses bundled artist totals. Server play counts are per track.
-const plays: Record<string, number> = { ado: 42, "9lana": 27, "taylor-swift": 18, "pink-floyd": 11 };
+const plays: Record<string, number> = {
+  ado: 42,
+  "9lana": 27,
+  "taylor-swift": 18,
+  "pink-floyd": 11,
+};
 const favourite = computed(() =>
   fixtures()
     ? artists()
-        .filter((a) => plays[a.id])
-        .sort((a, b) => plays[b.id] - plays[a.id])[0]
-    : undefined,
+      .filter((a) => plays[a.id])
+      .sort((a, b) => plays[b.id] - plays[a.id])[0]
+    : undefined
 );
 function MusicHome(p: { model?: PageModel }) {
   const view = () => p.model?.page?.music;
   const summary = () => totals(p.model);
   if (!untracked(fixtures) && !untracked(lovedSection.ready)) void lovedSection.load();
+  loadAutoLists();
   const now = new Date();
-  const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
+  const day =
+    ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
   const period = now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening";
   // Genres in rotation need the whole library, which only the sample keeps.
   const genres = computed(() => (fixtures() ? artists().flatMap((a) => a.genres) : []));
@@ -929,40 +1602,19 @@ function MusicHome(p: { model?: PageModel }) {
       (x, y) => all.filter((g) => g === y).length - all.filter((g) => g === x).length,
     )[0];
   });
-  const cells = computed(() => {
-    const top = favourite();
-    const list: Cell[] = [
-      { label: "Library", value: count(summary().artists, "artist"), note: count(summary().albums, "release") },
-    ];
-    if (fixtures()) {
-      const minutes = Math.round(libraryTracks().reduce((sum, t) => sum + t.duration, 0) / 60);
-      list.push({ label: "Songs", value: String(summary().songs), note: Math.floor(minutes / 60) + "h " + (minutes % 60) + "m" });
-    } else list.push({ label: "Songs", value: String(summary().songs) });
-    if (fixtures() && mixes().length) list.push({ label: "Mixes", value: mixes().length + " for you", note: "Updated today" });
-    else if (serverMixes().length) list.push({ label: "Mixes", value: serverMixes().length + " for you" });
-    if (rotation())
-      list.push({
-        label: fixtures() ? "In rotation" : "Top genre",
-        value: rotation(),
-        note: count(view()?.genre_artists ?? genres().filter((g) => g === rotation()).length, "artist"),
-      });
-    if (top)
-      list.push({
-        label: "Most played",
-        value: top.title,
-        note: plays[top.id] + " plays this month",
-        color: ink.gold,
-      });
-    return list;
-  });
   const similar = () => (favourite()?.similar ?? []).filter((s) => !s.owned);
-  const rotationArtists = computed(() => !fixtures() ? [] : artists().filter((a) => rotation() && a.genres.includes(rotation())));
+  const rotationArtists = computed(() => {
+    if (!fixtures()) return [];
+    const genre = rotation();
+    return genre ? artists().filter((a) => a.genres.includes(genre)) : [];
+  });
   return (
     <Page flush>
       <View
         style={{
           paddingHorizontal: inset(),
-          paddingVertical: 26,
+          // The first rail brings the space below.
+          paddingTop: 26,
           flexDirection: compact() ? "column" : "row",
           gap: 15,
           justifyContent: "space-between",
@@ -974,115 +1626,190 @@ function MusicHome(p: { model?: PageModel }) {
             MUSIC · {day.toUpperCase()} {period.toUpperCase()}
           </Text>
           <Text style={compact() ? type.page : type.display}>Good {period}</Text>
+          <Text style={type.body}>
+            A familiar favorite, a new release, or something made for you.
+          </Text>
         </View>
         <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-          {(fixtures() ? summary().songs : view()?.shuffle) ? (
-            <Button
-              small
-              id="shuffle-library"
-              label={working("shuffle") ? "Shuffling…" : "Shuffle library"}
-              icon="shuffle"
-              disabled={!!busy()}
-              press={shuffleLibrary}
-            />
-          ) : null}
-          {fixtures() && mixes().length ? (
-            <Button
-              small
-              label="My Radio"
-              id="my-radio"
-              icon="radio"
-              press={() => shuffle(mixes().flatMap((m) => m.items))}
-            />
-          ) : view()?.radio_seed ? (
-            // A radio of songs like the one played last.
-            <Button
-              small
-              label={working("radio") ? "Starting…" : "My Radio"}
-              id="my-radio"
-              icon="radio"
-              disabled={!!busy()}
-              press={() => void playFrom("radio", () => mixQueue("radio", view()!.radio_seed!))}
-            />
-          ) : null}
+          <Button
+            small
+            id="explore-stations"
+            label="Explore stations"
+            icon="radio"
+            press={() => openSection("Music", "Stations")}
+          />
+          {(fixtures() ? summary().songs : view()?.shuffle)
+            ? (
+              <Button
+                small
+                id="shuffle-library"
+                label={working("shuffle") ? "Shuffling…" : "Shuffle library"}
+                icon="shuffle"
+                disabled={!!busy()}
+                press={shuffleLibrary}
+              />
+            )
+            : null}
+          {fixtures() && mixes().length
+            ? (
+              <Button
+                small
+                label="My Radio"
+                id="my-radio"
+                icon="radio"
+                press={() =>
+                  shuffle(mixes().flatMap((m) => m.items), {
+                    name: "Library Radio",
+                    open: () => openSection("Music", "Stations"),
+                  })}
+              />
+            )
+            : view()?.radio_seed
+            ? (
+              // A radio of songs like the one played last.
+              <Button
+                small
+                label={working("radio") ? "Starting…" : "My Radio"}
+                id="my-radio"
+                icon="radio"
+                disabled={!!busy()}
+                press={() =>
+                  void playFrom("radio", () => mixQueue("radio", view()!.radio_seed!), {
+                    name: "Library Radio",
+                    open: () => openSection("Music", "Stations"),
+                  })}
+              />
+            )
+            : null}
         </View>
       </View>
-      <Ledger cells={cells()} />
-      {!summary().artists && !summary().songs ? (
-        <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 22 }]}>
-          No music here yet. Ask the server owner to add a music library.
-        </Text>
-      ) : null}
+      {!summary().artists && !summary().songs
+        ? (
+          <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 22 }]}>
+            No music here yet. Ask the server owner to add a music library.
+          </Text>
+        )
+        : null}
       {mixCount() || summary().songs ? <Mixes /> : null}
-      <MusicShelves model={p.model} />
       <Rail
+        foldable
         mono
         id="playlists"
         title="Your playlists"
+        more={() => openSection("Music", "Playlists")}
         items={shelfPlaylists()}
         keyOf={(p) => p.area}
         itemWidth={cardWidth(mainWidth(), true)}
-        cell={(p) => (
-          <Card
-            id={"playlist-" + p.name}
-            shape="square"
-            title={p.name}
-            subtitle={
-              p.size !== undefined ? count(p.size, "song") : lovedSection.problem() ? "Could not load" : "Loading…"
-            }
-            src={p.cover}
-            press={() => openSection("Music", p.area)}
-          />
-        )}
+        cell={(p) => <PlaylistCard list={p} />}
       />
-      {favourite()?.albums.length ? (
-        <ReleaseRail
-          name={"More by " + favourite()!.title}
-          items={favourite()!.albums.map((album) => ({ artist: favourite()!, album }))}
-          available={mainWidth()}
-        />
-      ) : null}
-      {rotationArtists().length > 1 ? (
-        <Rail
-          mono
-          id="rotation"
-          title={"More in " + rotation()}
-          items={rotationArtists()}
-          keyOf={(a) => a.id}
-          itemWidth={Math.min(155, cardWidth(mainWidth()))}
-          cell={(a) => <ArtistTile artist={a} />}
-        />
-      ) : null}
-      {similar().length ? (
-        <Rail
-          mono
-          id="similar-home"
-          title={"Similar to " + favourite()!.title}
-          items={similar()}
-          keyOf={(a) => a.id}
-          itemWidth={compact() ? 112 : 136}
-          cell={(a) => (
-            <View
-              accessible
-              accessibilityLabel={a.name + ", not in your library"}
-              style={{ gap: 9, alignItems: "center", opacity: 0.7 }}
-            >
-              <View style={{ width: "100%", aspectRatio: 1 }}>
-                <ArtView src={a.photo} radius={500} fallback={a.name} />
+      <MusicShelves model={p.model} />
+      {favourite()?.albums.length
+        ? (
+          <ReleaseRail
+            id="more-by"
+            name={"More by " + favourite()!.title}
+            items={favourite()!.albums.map((album) => ({ artist: favourite()!, album }))}
+            available={mainWidth()}
+          />
+        )
+        : null}
+      {rotationArtists().length > 1
+        ? (
+          <Rail
+            foldable
+            mono
+            id="rotation"
+            title={"More in " + rotation()}
+            items={rotationArtists()}
+            keyOf={(a) => a.id}
+            itemWidth={Math.min(155, cardWidth(mainWidth()))}
+            cell={(a) => <ArtistTile artist={a} />}
+          />
+        )
+        : null}
+      {similar().length
+        ? (
+          <Rail
+            foldable
+            mono
+            id="similar-home"
+            title={"Similar to " + favourite()!.title}
+            items={similar()}
+            keyOf={(a) => a.id}
+            itemWidth={compact() ? 112 : 136}
+            cell={(a) => (
+              <View
+                accessible
+                accessibilityLabel={a.name + ", not in your library"}
+                style={{ gap: 9, alignItems: "center", opacity: 0.7 }}
+              >
+                <View style={{ width: "100%", aspectRatio: 1 }}>
+                  <ArtView src={a.photo} radius={500} fallback={a.name} />
+                </View>
+                <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{a.name}</Text>
+                <Text style={[type.meta, { fontSize: 12 }]}>Not in library</Text>
               </View>
-              <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{a.name}</Text>
-              <Text style={[type.meta, { fontSize: 12 }]}>Not in library</Text>
-            </View>
-          )}
-        />
-      ) : null}
+            )}
+          />
+        )
+        : null}
     </Page>
   );
 }
-// Songs, a playlist, or Loved songs from the server, loaded as the list
-// scrolls. A playlist or Loved songs shows the server's rows in the order its
-// profile section keeps, which a local edit changes only until the server
-// answers. After each answer or feed change the page reads its rows again.
+type SongListKind = "all" | "loved" | "genre";
+const songOrders: Record<TrackSortKey, TrackSort["order"]> = {
+  title: "asc",
+  artist: "asc",
+  album: "asc",
+  year: "desc",
+  duration: "asc",
+  added: "desc",
+};
+const songSortKey = (key: unknown): key is TrackSortKey =>
+  typeof key === "string" && Object.hasOwn(songOrders, key);
+const songSorts = new Map<SongListKind, TrackSort>();
+
+function useSongSort(
+  kind: SongListKind,
+  reset: () => void,
+  initial?: string | null,
+): TrackSortControls {
+  const key = "heya.music.songSort." + kind;
+  const fallback: TrackSort = songSortKey(initial)
+    ? { key: initial, order: songOrders[initial] }
+    : { key: "title", order: "asc" };
+  const picked = signal<TrackSort | undefined>(songSorts.get(kind));
+  if (!untracked(picked)) {
+    let alive = true;
+    cleanup(() => {
+      alive = false;
+    });
+    void Storage.getItem(key).catch(() => null).then((value) => {
+      if (!alive || untracked(picked)) return;
+      const [sort, order] = value?.split(":") ?? [];
+      if (songSortKey(sort) && (order === "asc" || order === "desc")) {
+        songSorts.set(kind, { key: sort, order });
+      }
+      picked.set(songSorts.get(kind) ?? fallback);
+    });
+  }
+  return {
+    picked,
+    choose(sort) {
+      const current = untracked(picked) ?? fallback;
+      const order = sort === current.key
+        ? (current.order === "asc" ? "desc" : "asc")
+        : songOrders[sort];
+      const next = { key: sort, order } satisfies TrackSort;
+      reset();
+      songSorts.set(kind, next);
+      picked.set(next);
+      void Storage.setItem(key, sort + ":" + order).catch(() => {});
+    },
+  };
+}
+
+// A server page owns the sorted sequence, including the pages added on scroll.
 function ServerTracks(p: {
   title: string;
   query: BrowseQuery;
@@ -1090,19 +1817,50 @@ function ServerTracks(p: {
   library?: boolean;
   list?: () => Playlist | undefined;
   loved?: boolean;
+  /** Songs that rules pick. The server keeps their order and count. */
+  auto?: AutoList;
+  sortKind?: SongListKind;
 }) {
   const page = untracked(current);
-  const state = useBrowseList({ query: () => p.query, pick: songPage, key: (song) => song.id, place: page });
+  const sort = p.sortKind
+    ? useSongSort(p.sortKind, () => {
+      page.offsets.songs = 0;
+    }, p.query.sort)
+    : undefined;
+  const typed = signal("");
+  // The server searches a playlist, once the listener pauses.
+  const words = signal("");
+  const search = (text: string) => {
+    typed.set(text);
+    clearTimeout(waiting);
+    waiting = setTimeout(() => words.set(untracked(typed).trim()), text ? 250 : 0);
+  };
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(waiting));
+  const query = (): BrowseQuery => {
+    const picked = sort?.picked();
+    const asked = words() ? { ...p.query, q: words() } : p.query;
+    return picked ? { ...asked, sort: picked.key, order: picked.order } : asked;
+  };
+  const state = useBrowseList({
+    query: () => !sort || sort.picked() ? query() : undefined,
+    pick: songPage,
+    key: (song) => song.id,
+    place: page,
+  });
+  const ready = computed(() => !!state.first());
   const own = () => p.list?.();
   // A new copy of the playlist from the server keeps the same page and menu.
   const mine = computed(() => !!own());
   const section = p.loved ? lovedSection : playlistSection;
   // Until the section arrives, the rows show as the server sends them, with
   // no count; a failed read offers Retry.
-  const profiled = !p.library;
+  const profiled = !p.library && !p.auto;
   const known = () => profiled ? section.ready() : state.first()?.total != null;
   if (profiled && !untracked(section.ready)) void section.load();
-  const members = computed(() => (known() ? (own()?.tracks ?? (p.loved ? loved() : undefined)) : undefined));
+  const members = computed(
+    () => (known() ? (own()?.tracks ?? (p.loved ? loved() : undefined)) : undefined),
+  );
   effect(() => {
     section.revision();
     const now = members()?.join("\n");
@@ -1121,335 +1879,748 @@ function ServerTracks(p: {
     let last = -1;
     for (let i = 0; i < rows.length; i++) {
       const n = at.get(trackId(rows.at(i)));
-      if (n === undefined || n < last) {
-        const shown = rows.slice().filter((s) => at.has(trackId(s)));
-        return new Rows(shown.sort((a, b) => at.get(trackId(a))! - at.get(trackId(b))!));
+      if (n === undefined || (!sort && n < last)) {
+        const shown = rows.slice().filter((song) => at.has(trackId(song)));
+        if (!sort) shown.sort((a, b) => at.get(trackId(a))! - at.get(trackId(b))!);
+        return new Rows(shown);
       }
       last = n;
     }
     return rows;
   });
   const edit = playlistEditor(own, () => items().slice());
-  return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={[row, { paddingHorizontal: inset(), paddingTop: 24, paddingBottom: 14, gap: 16, flexWrap: "wrap" }]}>
-        <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
-          <Text style={type.page}>{p.title}</Text>
-          {known() ? (
-            <Text style={type.mono}>{count(profiled ? p.size : state.first()?.total ?? 0, "TRACK").toUpperCase()}</Text>
-          ) : (
-            <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-              LOADING…
-            </Text>
-          )}
-        </View>
-        {items().length ? (
-          <>
-            <Button
-              small
-              icon="shuffle"
-              label="Shuffle"
-              disabled={!!busy()}
-              press={() =>
-                void playFrom("shuffle", () =>
-                  p.library ? serverShuffle(undefined, page.browse?.library_id) : browse({ ...p.query, sort: "shuffle", limit: 100 }).then(tracksOf),
-                )
+  const selection = useTrackSelection(() => items().slice(), {
+    query,
+    complete: state.done,
+    revision: () => members()?.join("\n") ?? "",
+  });
+  const artKey = () => (p.auto ? autoArea(p.auto) : own()?.id ?? "loved");
+  // An automatic list takes its colors from its first page.
+  const songIds = () =>
+    own()?.tracks ??
+      (p.loved ? loved() : p.auto ? state.first()?.tracksOn("results").map(trackId) ?? [] : []);
+  const covers = computed(() => coversOf(songIds()));
+  const chosen = computed(() => pickedSongs(artKey(), songIds()));
+  const picked = computed(() => chosen().map(trackCover));
+  // The length of the whole playlist, kept while a search shows part of it.
+  let whole: number | undefined;
+  const runtime = computed(() => {
+    const first = state.first();
+    if (first && !words()) whole = first.page?.duration_ms ?? undefined;
+    return whole;
+  });
+  let length: number | undefined;
+  /** The songs in the whole list, kept while a search shows part of it. */
+  const size = computed(() => {
+    const first = state.first();
+    if (p.auto && first && !words()) length = first.total ?? 0;
+    return p.auto ? length ?? 0 : p.size;
+  });
+  const source = () => queueSourceForPage(p.title);
+  // Found songs play as a list of their own: the page's cursor would go on with the search.
+  const play = (index: number) => {
+    const from = untracked(() => items().at(index))?.id;
+    // The queue cannot continue a list of rules, so it takes all of its songs.
+    if (p.auto && !untracked(state.done)) {
+      return void playFrom(
+        "smart",
+        () => collectTracks(untracked(query)),
+        (all) =>
+          start(all, Math.max(0, all.findIndex((song) => song.id === from)), true, {
+            source: source(),
+          }),
+      );
+    }
+    start(
+      untracked(words) || p.auto ? items().slice().map((song) => ({ ...song })) : items().slice(),
+      index,
+      true,
+      { source: source() },
+    );
+  };
+  if (!p.library) {
+    return (
+      <List
+        testID="songs"
+        each={items()}
+        keyExtractor={(song) => song.id}
+        estimatedItemSize={62}
+        style={{ flex: 1 }}
+        contentOffset={{ y: page.offsets.songs ?? 0 }}
+        onScroll={(e) => {
+          page.offsets.songs = e.offset.y;
+        }}
+        onLoadMore={state.loadMore}
+        contentStyle={{ paddingBottom: 30 }}
+        header={
+          <View>
+            <PlaylistHero
+              title={p.title}
+              eyebrow={p.loved ? "LOVED SONGS" : p.auto ? p.auto.text.toUpperCase() : "PLAYLIST"}
+              backdrop={state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist
+                ?.backdrop}
+              cover={picked()[0]}
+              art={
+                <PlaylistArt
+                  id={artKey()}
+                  covers={picked()}
+                  collage={covers()}
+                  mark={p.loved ? "heart" : p.auto?.mark}
+                  size={compact() ? 104 : 224}
+                />
+              }
+              facts={[
+                { label: "SONGS", value: known() ? size().toLocaleString() : "…" },
+                ...(runtime() ? [{ label: "RUNTIME", value: spoken(runtime()!) }] : []),
+              ]}
+              query={typed()}
+              search={search}
+              actions={
+                <>
+                  {size() || items().length
+                    ? (
+                      <>
+                        <Button
+                          primary
+                          icon="play"
+                          label="Play"
+                          disabled={!items().length}
+                          press={() => play(0)}
+                        />
+                        <Button
+                          icon="shuffle"
+                          label="Shuffle"
+                          disabled={!!busy()}
+                          press={() =>
+                            p.auto
+                              ? void playFrom("shuffle", () => collectTracks(p.query), (all) =>
+                                shuffle(all, source()))
+                              : void playFrom(
+                                "shuffle",
+                                () =>
+                                  browse({ ...p.query, sort: "shuffle", limit: 100 }).then(
+                                    tracksOf,
+                                  ),
+                                source(),
+                              )}
+                        />
+                        <Button
+                          id="playlist-radio"
+                          icon="radio"
+                          label="Radio"
+                          disabled={!!busy() || !chosen().length}
+                          press={() =>
+                            seedRadio(chosen()[0], {
+                              name: p.title + " radio",
+                              open: source().open,
+                            })}
+                        />
+                      </>
+                    )
+                    : null}
+                  {mine()
+                    ? <PlaylistMenu list={() => own()!} />
+                    : null}
+                </>
               }
             />
-            <Button primary small icon="play" label="Play" press={() => start(items().slice(), 0, true)} />
-          </>
-        ) : null}
-        {mine() ? <PlaylistMenu list={() => own()!} /> : null}
-      </View>
-      {state.first() ? (
-        <>
-          <PlaylistHeader own={mine()} />
-          <List
-            testID="songs"
-            each={items()}
-            keyExtractor={(song) => song.id}
-            estimatedItemSize={62}
-            style={{ flex: 1 }}
-            contentOffset={{ y: page.offsets.songs ?? 0 }}
-            onScroll={(e) => {
-              page.offsets.songs = e.offset.y;
-            }}
-            onLoadMore={state.loadMore}
-            footer={<ListEnd state={state} />}
-            contentStyle={{ paddingHorizontal: inset(), paddingBottom: 30 }}
-          >
-            {(item, index) =>
-              mine() ? (
-                <PlaylistRow edit={edit} song={item()} index={index()} press={() => start(items().slice(), index(), true)} />
-              ) : (
+            <TrackSelectionBar selection={selection} inset={inset()} empty={!items().length} />
+            <PlaylistHeader own={mine()} sort={sort} />
+          </View>
+        }
+        footer={
+          <View style={{ paddingHorizontal: inset() }}>
+            {!ready()
+              ? <PageStatus state={state} />
+              : !items().length && known()
+              ? (
+                <Text style={[type.body, { paddingTop: 16 }]}>
+                  {words()
+                    ? "No songs match this search."
+                    : p.auto
+                    ? "Nothing here yet. This list fills itself as you listen."
+                    : "This playlist has no songs on this server yet."}
+                </Text>
+              )
+              : <ListEnd state={state} />}
+            {profiled && section.problem()
+              ? (
+                <ProfileProblem
+                  problem={section.problem()}
+                  retry={() => void section.load()}
+                />
+              )
+              : null}
+          </View>
+        }
+      >
+        {(item, index) => (
+          <View style={{ paddingHorizontal: inset() }}>
+            {mine()
+              ? (
+                <PlaylistRow
+                  edit={edit}
+                  selection={selection}
+                  song={item()}
+                  index={index()}
+                  press={() => play(index())}
+                />
+              )
+              : (
                 <TrackRow
                   number={index() + 1}
                   item={item()}
                   showArt
                   columns
-                  press={() => start(items().slice(), index(), true)}
-                  more={() => <Action icon="radio" label="Track radio" run={() => seedRadio(trackId(item()))} />}
+                  selection={selection}
+                  press={() => play(index())}
+                  more={() => (
+                    <Action
+                      icon="radio"
+                      label="Track radio"
+                      run={() => seedRadio(trackId(item()))}
+                    />
+                  )}
                 />
+              )}
+          </View>
+        )}
+      </List>
+    );
+  }
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <View
+        style={[row, {
+          paddingHorizontal: inset(),
+          paddingTop: 24,
+          paddingBottom: 14,
+          gap: compact() ? 16 : 26,
+          alignItems: "flex-end",
+        }]}
+      >
+        <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
+          <Text role="header" style={[type.page, { numberOfLines: 2 }]}>
+            {p.title}
+          </Text>
+          {known()
+            ? (
+              <Text style={type.mono}>
+                {count(state.first()?.total ?? 0, "TRACK").toUpperCase()}
+              </Text>
+            )
+            : (
+              <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
+                LOADING…
+              </Text>
+            )}
+          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+            {items().length
+              ? (
+                <>
+                  <Button
+                    primary
+                    small
+                    icon="play"
+                    label="Play"
+                    press={() =>
+                      start(items().slice(), 0, true, { source: queueSourceForPage(p.title) })}
+                  />
+                  <Button
+                    small
+                    icon="shuffle"
+                    label="Shuffle"
+                    disabled={!!busy()}
+                    press={() =>
+                      void playFrom("shuffle", () =>
+                        browse({ ...p.query, view: "shuffle", sort: undefined, limit: 100 }).then(
+                          tracksOf,
+                        ), queueSourceForPage(p.title))}
+                  />
+                </>
               )
-            }
-          </List>
-          {profiled && section.problem() ? (
-            <View style={{ paddingHorizontal: inset(), paddingBottom: 12 }}>
-              <ProfileProblem problem={section.problem()} retry={() => void section.load()} />
-            </View>
-          ) : null}
-          {!items().length && known() ? (
-            <Text style={[type.body, { paddingHorizontal: inset() }]}>
-              {p.library ? "No songs here yet." : "This playlist has no songs on this server yet."}
-            </Text>
-          ) : null}
-        </>
-      ) : (
-        <PageStatus state={state} />
-      )}
+              : null}
+          </View>
+        </View>
+      </View>
+      {ready()
+        ? <TrackSelectionBar selection={selection} inset={inset()} empty={!items().length} />
+        : null}
+      {sort || ready() ? <PlaylistHeader own={false} sort={sort} /> : null}
+      {ready()
+        ? (
+          <>
+            <List
+              testID="songs"
+              each={items()}
+              keyExtractor={(song) => song.id}
+              estimatedItemSize={62}
+              style={{ flex: 1 }}
+              contentOffset={{ y: page.offsets.songs ?? 0 }}
+              onScroll={(e) => {
+                page.offsets.songs = e.offset.y;
+              }}
+              onLoadMore={state.loadMore}
+              footer={<ListEnd state={state} />}
+              contentStyle={{ paddingHorizontal: inset(), paddingBottom: 30 }}
+            >
+              {(item, index) => (
+                <TrackRow
+                  number={index() + 1}
+                  item={item()}
+                  showArt
+                  columns
+                  selection={selection}
+                  press={() => play(index())}
+                  more={() => (
+                    <Action
+                      icon="radio"
+                      label="Track radio"
+                      run={() => seedRadio(trackId(item()))}
+                    />
+                  )}
+                />
+              )}
+            </List>
+            {!items().length && known()
+              ? (
+                <Text style={[type.body, { paddingHorizontal: inset() }]}>
+                  No songs here yet.
+                </Text>
+              )
+              : null}
+          </>
+        )
+        : <PageStatus state={state} />}
     </View>
   );
 }
 /** The members a playlist page last showed, so a return reads its rows again after an edit elsewhere. */
 const shownMembers = new WeakMap<object, string>();
-type Shelved = { artist: Artist; album?: Album };
-// Artists or albums from the server, loaded as the grid scrolls.
-function ServerShelf(p: { group: "music" | "albums" }) {
-  const page = untracked(current);
-  const state = useBrowseList<Shelved>({
-    query: () => ({
-      view: "library", group: p.group, limit: 60,
-      library_id: page.browse?.library_id,
-      sort: page.browse?.sort,
-      order: page.library && page.browse?.sort !== "plays" ? (page.library.descending ? "desc" : "asc") : undefined,
-    }),
-    pick: (model) =>
-      p.group === "albums"
-        ? model.albumsOn("results")
-        : model.titlesOn("results").flatMap((t) => (t.kind === "artist" ? [{ artist: t }] : [])),
-    key: (t) => t.album?.id ?? t.artist.id,
-    place: page,
-  });
-  const columns = () => (compact() ? 2 : Math.max(3, Math.round(mainWidth() / 205)));
-  const tile = () => tileWidth(mainWidth() - inset() * 2, columns());
-  return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={[row, { paddingHorizontal: inset(), paddingTop: 26, gap: 16, flexWrap: "wrap" }]}>
-        <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
-          <Text style={type.page}>{p.group === "music" ? "Artists" : "Albums"}</Text>
-          <Text style={type.mono}>
-            {state.first()?.total == null ? "" : count(state.first()!.total!, p.group === "music" ? "artist" : "release").toUpperCase() + " IN YOUR LIBRARY"}
-          </Text>
-        </View>
-      </View>
-      {state.first() ? (
-        <List
-          testID="shelf"
-          each={state.rows()}
-          keyExtractor={(t) => t.album?.id ?? t.artist.id}
-          numColumns={columns()}
-          estimatedItemSize={tile()}
-          style={{ flex: 1, minHeight: 0 }}
-          contentStyle={{ paddingHorizontal: inset(), paddingTop: 22, paddingBottom: 46, columnGap: gap(), rowGap: 26 }}
-          contentOffset={{ y: page.offsets.shelf ?? 0 }}
-          onScroll={(e) => {
-            page.offsets.shelf = e.offset.y;
-          }}
-          onLoadMore={state.loadMore}
-          footer={<ListEnd state={state} />}
-        >
-          {(t) => (t().album ? <AlbumCard artist={t().artist} album={t().album!} credits /> : <ArtistTile artist={t().artist} />)}
-        </List>
-      ) : (
-        <BrowseLoadState state={state} kind="grid" columns={columns()} tileWidth={tile()} square />
-      )}
-    </View>
-  );
-}
-
 export function Music() {
   const page = untracked(current);
   const areas: Record<string, string> = { music: "Artists", albums: "Albums", songs: "Songs" };
-  const active = page.area.startsWith("library:") ? areas[page.browse?.group ?? ""] ?? "Library" : page.area || "Home";
-  const dashboard = useBrowseRecords(() => active === "Home" || active === "Library"
-    ? { view: "music", library_id: page.browse?.library_id } : undefined);
-  if (!untracked(fixtures)) loadMixes();
+  const active = page.area.startsWith("library:")
+    ? areas[page.browse?.group ?? ""] ?? "Library"
+    : page.area || "Home";
+  const [, genreId, genreGroup] = active.startsWith("genre/") ? active.split("/") : [];
+  const genre = genreId ? decodeURIComponent(genreId) : undefined;
+  const dashboard = useBrowseRecords(() =>
+    active === "Home" || active === "Library"
+      ? { view: "music", library_id: page.browse?.library_id }
+      : undefined
+  );
+  if (!untracked(fixtures)) {
+    loadMixes();
+    // The sidebar counts loved albums and artists.
+    for (const section of [lovedAlbumsSection, lovedArtistsSection]) {
+      if (!untracked(section.ready)) void section.load();
+    }
+  }
+  const auto = autoAt(active);
+  // Home and Playlists read these cards again on each visit. Other pages need them once, for the sidebar.
+  if (active !== "Home" && active !== "Playlists" && !untracked(autoListsRead)) loadAutoLists();
   const own = () => playlistAt(active);
   // The page stays while the server sends new copies of its playlist.
   const found = computed(() => !!own());
   /** The server list behind a playlist page: Loved songs or one of the listener's. */
-  const list = computed(() => (fixtures() ? undefined : active === "Loved songs" ? "loved" : own()?.id));
+  const list = computed(
+    () => (fixtures() ? undefined : active === "Loved songs" ? "loved" : own()?.id),
+  );
+  /** A playlist page's backdrop comes from one of the songs that color its artwork. */
+  const backdrop = computed((): Art | undefined => {
+    const playlist = own();
+    if (!playlist && active !== "Loved songs") return undefined;
+    if (fixtures()) return (playlist ? playlistItems(playlist) : lovedSongs())[0]?.image;
+    const [song] = pickedSongs(playlist?.id ?? "loved", playlist?.tracks ?? loved(), 1);
+    return song ? trackCover(song) : undefined;
+  });
   return (
-    <Frame active={own()?.name ?? active} model={dashboard.model()}>
-      {!fixtures() && (active === "Home" || active === "Library") && !dashboard.first() ? (
-        <BrowseLoadState state={dashboard} kind="grid" columns={3} tileWidth={cardWidth(mainWidth(), true)} square />
-      ) : active === "Home" ? (
-        <MusicHome model={dashboard.model()} />
-      ) : active.startsWith("playlist/") && !found() && !fixtures() && !playlistSection.ready() ? (
-        <LoadingPlaylists />
-      ) : active.startsWith("playlist/") && !found() ? (
-        <MissingPlaylist />
-      ) : !fixtures() && (active === "Songs" || list()) ? (
-        active === "Songs" ? (
-          <ServerTracks title="All songs" query={{ view: "library", group: "songs", library_id: page.browse?.library_id, sort: page.browse?.sort, limit: 60 }} size={0} library />
-        ) : (
-          <ServerTracks
-            title={own()?.name ?? active}
-            query={{ view: "playlist", list: list(), limit: 60 }}
-            size={own()?.count ?? loved().length}
-            list={own}
-            loved={active === "Loved songs"}
+    <Frame
+      active={own()?.name ?? auto?.name ?? (genre ? "Genres" : active)}
+      art={backdrop()}
+      model={dashboard.model()}
+    >
+      {!fixtures() && (active === "Home" || active === "Library") && !dashboard.first()
+        ? (
+          <BrowseLoadState
+            state={dashboard}
+            kind="grid"
+            columns={3}
+            tileWidth={cardWidth(mainWidth(), true)}
+            square
           />
         )
-      ) : !fixtures() && (active === "Artists" || active === "Albums") ? (
-        <ServerShelf group={active === "Artists" ? "music" : "albums"} />
-      ) : !fixtures() && active === "Library" ? (
-        <Page flush>
-          <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
-            <Text style={type.page}>Library</Text>
-          </View>
-          <MusicShelves model={dashboard.model()} />
-          {dashboard.model()?.page?.music?.songs ? (
-            <View style={{ paddingHorizontal: inset(), paddingTop: 24 }}>
-              <Button label={"Browse all " + count(dashboard.model()!.page!.music!.songs, "song")}
-                press={() => openLibrary({ group: "songs", library_id: page.browse?.library_id })} />
+        : active === "Home"
+        ? <MusicHome model={dashboard.model()} />
+        : active === "Search"
+        ? (
+          <MusicSearch
+            samplePlaylists={() =>
+              shelfPlaylists().flatMap((list) =>
+                list.area.startsWith("playlist/")
+                  ? [{
+                    id: list.area.slice("playlist/".length),
+                    name: list.name,
+                    count: list.size ?? 0,
+                    cover: list.cover,
+                  }]
+                  : []
+              )}
+          />
+        )
+        : active === "Genres"
+        ? <Genres />
+        : genre
+        ? (genreGroup === "music" || genreGroup === "albums"
+          ? <MusicShelf genre={genre} group={genreGroup} />
+          : genreGroup === "songs"
+          ? (fixtures() ? <SampleMusic active="Songs" genre={genre} /> : (
+            <ServerTracks
+              title={genre + " songs"}
+              query={{
+                view: "library",
+                group: "songs",
+                library_id: page.browse?.library_id,
+                genre,
+                limit: 60,
+              }}
+              size={0}
+              library
+              sortKind="genre"
+            />
+          ))
+          : <Genre genre={genre} />)
+        : active === "Library"
+        ? <LibraryHub model={dashboard.model()} />
+        : active === "Your library"
+        ? <YourLibraryHub />
+        : active === "Playlists"
+        ? <PlaylistsPage />
+        : active === "Loved albums"
+        ? <LovedAlbumsPage />
+        : active === "Loved artists"
+        ? <LovedArtistsPage />
+        : active.startsWith("playlist/") && !found() && !fixtures() && !playlistSection.ready()
+        ? <LoadingPlaylists />
+        : active.startsWith("playlist/") && !found()
+        ? <MissingPlaylist />
+        : !fixtures() && auto
+        ? (
+          <ServerTracks
+            title={auto.name}
+            query={{ view: "smart", list: auto.id, limit: 60 }}
+            size={0}
+            auto={auto}
+          />
+        )
+        : !fixtures() && active === "Smart playlist"
+        ? <SmartPlaylists />
+        : !fixtures() && (active === "Songs" || list())
+        ? (
+          active === "Songs"
+            ? (
+              <ServerTracks
+                title="All songs"
+                query={{
+                  view: "library",
+                  group: "songs",
+                  library_id: page.browse?.library_id,
+                  sort: page.browse?.sort,
+                  limit: 60,
+                }}
+                size={0}
+                library
+                sortKind="all"
+              />
+            )
+            : (
+              <ServerTracks
+                title={own()?.name ?? active}
+                query={{ view: "playlist", list: list(), limit: 60 }}
+                size={own()?.count ?? loved().length}
+                list={own}
+                loved={active === "Loved songs"}
+                sortKind={active === "Loved songs" ? "loved" : undefined}
+              />
+            )
+        )
+        : active === "Artists" || active === "Albums"
+        ? <MusicShelf group={active === "Artists" ? "music" : "albums"} />
+        : !fixtures() && active === "Stations"
+        ? (
+          <Page flush>
+            <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
+              <Text style={type.page}>Stations</Text>
+              <Text style={type.mono}>
+                {serverMixes().length + (serverMixes().length === 1 ? " MIX" : " MIXES")}
+              </Text>
             </View>
-          ) : null}
-        </Page>
-      ) : !fixtures() && active === "Mixes" ? (
-        <Page flush>
-          <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
-            <Text style={type.page}>Mixes</Text>
-            <Text style={type.mono}>{serverMixes().length + (serverMixes().length === 1 ? " MIX" : " MIXES")}</Text>
-          </View>
-          <Mixes />
-        </Page>
-      ) : (
-        <SampleMusic active={active} />
-      )}
+            <Mixes />
+            <LibraryStations />
+            <BuildMix />
+            <DiscoverMusic />
+          </Page>
+        )
+        : <SampleMusic active={active} />}
     </Frame>
   );
 }
 
-function SampleMusic(p: { active: string }) {
+function orderSampleSongs(items: Playable[], sort: TrackSort) {
+  // The bundled library has no import times. Its catalog order supplies the fixture import sequence.
+  const added = sort.key === "added"
+    ? new Map(libraryTracks().map((song, i) => [song.id, i]))
+    : undefined;
+  const value = (song: Playable): string | number | undefined => {
+    switch (sort.key) {
+      case "title":
+        return song.title;
+      case "artist":
+        return song.subtitle;
+      case "album":
+        return song.album?.title;
+      case "year":
+        return song.album?.year || undefined;
+      case "duration":
+        return song.duration || undefined;
+      case "added":
+        return added?.get(song.id);
+    }
+  };
+  const sign = sort.order === "asc" ? 1 : -1;
+  return items.map((song) => ({ song, key: value(song) })).sort((a, b) => {
+    if (a.key === undefined && b.key !== undefined) return 1;
+    if (b.key === undefined && a.key !== undefined) return -1;
+    const key = typeof a.key === "number" && typeof b.key === "number"
+      ? a.key - b.key
+      : String(a.key ?? "").localeCompare(String(b.key ?? ""), undefined, { sensitivity: "base" });
+    return sign * (key || a.song.id.localeCompare(b.song.id));
+  }).map(({ song }) => song);
+}
+
+function SampleMusic(p: { active: string; genre?: string }) {
   const page = untracked(current);
   const active = p.active;
   const own = () => playlistAt(active);
   const mine = computed(() => !!own());
+  const auto = autoAt(active);
   const tile = () => cardWidth(mainWidth(), true);
-  const songs = () => (own() ? playlistItems(own()!) : active === "Loved songs" ? lovedSongs() : libraryTracks());
-  const edit = playlistEditor(own, songs);
+  const kind = p.genre
+    ? "genre"
+    : active === "Songs"
+    ? "all"
+    : active === "Loved songs"
+    ? "loved"
+    : undefined;
+  let list: ListRef | undefined;
+  const sort = kind && useSongSort(kind, () => {
+    page.offsets.songs = 0;
+    list?.scrollToOffset({ offset: 0, animated: false });
+  });
+  const songs = computed(() => {
+    const items = auto
+      ? sampleAuto(auto.id)
+      : own()
+      ? playlistItems(own()!)
+      : active === "Loved songs"
+      ? lovedSongs()
+      : libraryTracks();
+    const shown = p.genre ? items.filter((song) => song.artist?.genres.includes(p.genre!)) : items;
+    const picked = sort?.picked();
+    return picked ? orderSampleSongs(shown, picked) : shown;
+  });
+  const typed = signal("");
+  const found = computed(() => {
+    const words = typed().toLowerCase().split(" ").filter(Boolean);
+    return words.length
+      ? songs().filter((song) => {
+        const text = [song.title, song.artist?.title, song.album?.title].join(" ").toLowerCase();
+        return words.every((word) => text.includes(word));
+      })
+      : songs();
+  });
+  const actions = () => (
+    <>
+      {songs().length
+        ? (
+          <>
+            <Button
+              primary
+              icon="play"
+              label="Play all"
+              press={() => start(found(), 0, true, { source: source() })}
+            />
+            <Button icon="shuffle" label="Shuffle" press={() => shuffle(songs(), source())} />
+          </>
+        )
+        : null}
+    </>
+  );
+  const edit = playlistEditor(own, found);
+  const selection = useTrackSelection(found);
+  const title = () =>
+    auto?.name ?? own()?.name ??
+      (p.genre ? p.genre + " songs" : active === "Songs" ? "All songs" : active);
+  const source = () => queueSourceForPage(title());
+  const covers = computed(() => songs().slice(0, 4).flatMap((song) => song.image ?? []));
   return (
     <>
-      {active === "Songs" || active === "Loved songs" || mine() ? (
-        <View style={{ flex: 1, minHeight: 0 }}>
-          <View style={[row, { paddingHorizontal: inset(), paddingTop: 24, paddingBottom: 14, gap: 16 }]}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={type.page}>{own()?.name ?? (active === "Songs" ? "All songs" : active)}</Text>
+      {active === "Songs" || active === "Loved songs" || auto || mine()
+        ? (
+          <View style={{ flex: 1, minHeight: 0 }}>
+            <List
+              testID="songs"
+              ref={(node) => {
+                list = node;
+              }}
+              each={found()}
+              keyExtractor={(song) => song.id}
+              estimatedItemSize={62}
+              style={{ flex: 1 }}
+              contentOffset={{ y: page.offsets.songs ?? 0 }}
+              onScroll={(e) => {
+                page.offsets.songs = e.offset.y;
+              }}
+              contentStyle={{ paddingBottom: 30 }}
+              header={
+                <View>
+                  {active === "Songs"
+                    ? (
+                      <View
+                        style={[row, {
+                          paddingHorizontal: inset(),
+                          paddingTop: 24,
+                          paddingBottom: 14,
+                          gap: 16,
+                        }]}
+                      >
+                        <View style={{ flex: 1, gap: 6 }}>
+                          <Text role="header" style={type.page}>{title()}</Text>
+                          <Text style={type.mono}>
+                            {songs().length}
+                            {" TRACKS · "}
+                            {Math.round(songs().reduce((t, x) => t + x.duration, 0) / 60)} MIN
+                          </Text>
+                        </View>
+                        {actions()}
+                      </View>
+                    )
+                    : (
+                      <PlaylistHero
+                        title={title()}
+                        eyebrow={auto
+                          ? auto.text.toUpperCase()
+                          : mine()
+                          ? "PLAYLIST"
+                          : "LOVED SONGS"}
+                        backdrop={songs().find((song) => song.artist?.backdrop)?.artist?.backdrop}
+                        cover={covers()[0]}
+                        art={
+                          <PlaylistArt
+                            id={auto ? autoArea(auto) : own()?.id ?? "loved"}
+                            covers={covers()}
+                            collage={covers()}
+                            mark={auto?.mark ?? (active === "Loved songs" ? "heart" : undefined)}
+                            size={compact() ? 104 : 224}
+                          />
+                        }
+                        facts={[
+                          { label: "SONGS", value: String(songs().length) },
+                          ...(songs().length
+                            ? [{
+                              label: "RUNTIME",
+                              value: spoken(songs().reduce((t, x) => t + x.duration, 0) * 1000),
+                            }]
+                            : []),
+                        ]}
+                        query={typed()}
+                        search={(text) => typed.set(text)}
+                        actions={
+                          <>
+                            {actions()}
+                            {mine() ? <PlaylistMenu list={() => own()!} /> : null}
+                          </>
+                        }
+                      />
+                    )}
+                  <TrackSelectionBar
+                    selection={selection}
+                    inset={inset()}
+                    empty={!songs().length}
+                  />
+                  <PlaylistHeader own={mine()} sort={sort} />
+                </View>
+              }
+              footer={found().length
+                ? undefined
+                : (
+                  <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
+                    {songs().length
+                      ? "No songs match this search."
+                      : mine()
+                      ? "No songs yet. Choose Add to playlist in a song's menu."
+                      : "No songs here yet."}
+                  </Text>
+                )}
+            >
+              {(item, index) => (
+                <View style={{ paddingHorizontal: inset() }}>
+                  {mine()
+                    ? (
+                      <PlaylistRow
+                        edit={edit}
+                        selection={selection}
+                        song={item()}
+                        index={index()}
+                        press={() => start(found(), index(), true, { source: source() })}
+                      />
+                    )
+                    : (
+                      <TrackRow
+                        number={index() + 1}
+                        item={item()}
+                        showArt
+                        columns
+                        selection={selection}
+                        press={() => start(found(), index(), true, { source: source() })}
+                      />
+                    )}
+                </View>
+              )}
+            </List>
+          </View>
+        )
+        : (
+          <Page flush>
+            <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
+              <Text style={type.page}>{active}</Text>
               <Text style={type.mono}>
-                {songs().length} TRACKS · {Math.round(songs().reduce((t, x) => t + x.duration, 0) / 60)} MIN
+                {active === "Stations" ? mixes().length + " MIXES  ·  ROTATE DAILY" : ""}
               </Text>
             </View>
-            {songs().length ? (
-              <>
-                <Button small icon="shuffle" label="Shuffle" press={() => shuffle(songs())} />
-                <Button primary small icon="play" label="Play all" press={() => start(songs(), 0, true)} />
-              </>
-            ) : null}
-            {mine() ? <PlaylistMenu list={() => own()!} /> : null}
-          </View>
-          <PlaylistHeader own={mine()} />
-          {own() && !songs().length ? (
-            <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
-              No songs yet. Choose Add to playlist in a song's menu.
-            </Text>
-          ) : null}
-          <List
-            each={songs()}
-            keyExtractor={(song) => song.id}
-            estimatedItemSize={62}
-            style={{ flex: 1 }}
-            contentOffset={{ y: page.offsets.songs ?? 0 }}
-            onScroll={(e) => {
-              page.offsets.songs = e.offset.y;
-            }}
-            contentStyle={{ paddingHorizontal: inset(), paddingBottom: 30 }}
-          >
-            {(item, index) =>
-              mine() ? (
-                <PlaylistRow edit={edit} song={item()} index={index()} press={() => start(songs(), index(), true)} />
-              ) : (
-                <TrackRow
-                  number={index() + 1}
-                  item={item()}
-                  showArt
-                  columns
-                  press={() => start(songs(), index(), true)}
-                />
-              )
-            }
-          </List>
-        </View>
-      ) : (
-        <Page flush>
-          <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
-            <Text style={type.page}>{active}</Text>
-            <Text style={type.mono}>
-              {active === "Artists"
-                ? artists().length + " ARTISTS IN YOUR LIBRARY"
-                : active === "Albums"
-                  ? albums().length + " RELEASES  ·  " + libraryTracks().length + " TRACKS"
-                  : active === "Mixes"
-                    ? mixes().length + " MIXES  ·  ROTATE DAILY"
-                    : ""}
-            </Text>
-          </View>
-          {active === "Mixes" ? (
-            <Mixes />
-          ) : active === "Library" ? (
-            <View>
-              <MusicShelves />
-              {libraryTracks().length ? (
-                <View style={{ paddingHorizontal: inset(), paddingTop: 24, gap: 12 }}>
-                  <Button
-                    label={"Browse all " + libraryTracks().length + " songs"}
-                    press={() => openSection("Music", "Songs")}
-                  />
-                </View>
-              ) : null}
-            </View>
-          ) : (
-            <View
-              style={{
-                paddingHorizontal: inset(),
-                paddingTop: 22,
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: gap(),
-                rowGap: 26,
-              }}
-            >
-              {active === "Albums" ? (
-                <Each of={albums()} key={(a) => a.album.id}>
-                  {(a) => (
+            {active === "Stations" ? <Mixes discover /> : (
+              <View
+                style={{
+                  paddingHorizontal: inset(),
+                  paddingTop: 22,
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  gap: gap(),
+                  rowGap: 26,
+                }}
+              >
+                <Each of={artists()} key={(artist) => artist.id}>
+                  {(artist) => (
                     <View style={{ width: tile() }}>
-                      <AlbumCard artist={a().artist} album={a().album} credits />
+                      <ArtistTile artist={artist()} />
                     </View>
                   )}
                 </Each>
-              ) : (
-                <Each of={artists()} key={(a) => a.id}>
-                  {(a) => (
-                    <View style={{ width: tile() }}>
-                      <ArtistTile artist={a()} />
-                    </View>
-                  )}
-                </Each>
-              )}
-            </View>
-          )}
-        </Page>
-      )}
+              </View>
+            )}
+          </Page>
+        )}
     </>
   );
 }

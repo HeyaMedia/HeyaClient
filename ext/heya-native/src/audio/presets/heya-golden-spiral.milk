@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.300000
 fWaveScale=1.350000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -100,6 +100,11 @@ warp_8=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float lum = dot(c, float3(0.35, 0.45, 0.2));
-comp_5=`    ret = saturate(c + float3(0.32, 0.22, 0.04)*lum*q1);
-comp_6=`}
+comp_4=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_5=`    float r = length(p);
+comp_6=`    float hit = saturate((bass - 0.75)*0.65);
+comp_7=`    float coil = atan2(p.y, p.x)*2.0 - 6.53*log(max(r, 0.022)) - time*1.72 + hit*0.7;
+comp_8=`    float arm = 0.53*pow(0.5 + 0.5*cos(coil), 20.0) + 0.24*pow(0.5 + 0.5*cos(coil - 0.6), 4.0);
+comp_9=`    float density = smoothstep(0.015, 0.12, r)*(1.0 - 0.51*smoothstep(0.18, 0.54, r));
+comp_10=`    ret = c*float3(0.53, 0.37, 0.18) + float3(0.94, 0.49, 0.11)*arm*density*(0.63 + 0.18*q1 + 0.19*hit);
+comp_11=`}

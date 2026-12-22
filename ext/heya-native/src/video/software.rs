@@ -49,7 +49,12 @@ impl Picture {
     /// Its pixels, row after row.
     pub fn bytes(&self) -> &[u8] {
         // SAFETY: the blocks hold at least `stride * height` initialized bytes.
-        unsafe { std::slice::from_raw_parts(self.blocks.as_ptr().cast(), self.stride * self.height as usize) }
+        unsafe {
+            std::slice::from_raw_parts(
+                self.blocks.as_ptr().cast(),
+                self.stride * self.height as usize,
+            )
+        }
     }
 
     fn pointer(&mut self) -> *mut c_void {
@@ -164,7 +169,12 @@ impl Pixels {
 
     /// Draws a frame when one is due or waiting and a view shows the frames,
     /// then wakes the view.
-    fn draw(&self, new_frame: bool, render: impl FnOnce(&mut Picture) -> bool, skip: impl FnOnce()) {
+    fn draw(
+        &self,
+        new_frame: bool,
+        render: impl FnOnce(&mut Picture) -> bool,
+        skip: impl FnOnce(),
+    ) {
         let mut state = self.lock();
         if !new_frame && !state.pending {
             return;
@@ -177,7 +187,10 @@ impl Pixels {
             }
             return;
         }
-        let spare = state.spare.pop().filter(|p| (p.width, p.height) == (width, height));
+        let spare = state
+            .spare
+            .pop()
+            .filter(|p| (p.width, p.height) == (width, height));
         state.pending = false;
         drop(state);
 
@@ -230,7 +243,11 @@ unsafe impl Send for Raw {}
 impl Renderer {
     /// Starts the render thread for `handle` and waits until libmpv's
     /// render context exists (it must before a file loads).
-    pub fn start(api: &'static Api, handle: *mut Handle, pixels: Arc<Pixels>) -> Result<Renderer, String> {
+    pub fn start(
+        api: &'static Api,
+        handle: *mut Handle,
+        pixels: Arc<Pixels>,
+    ) -> Result<Renderer, String> {
         let (ready, started) = std::sync::mpsc::sync_channel(1);
         let shared = pixels.clone();
         let raw = Raw(handle);
@@ -295,13 +312,21 @@ fn run(
     }
     // SAFETY: `pixels` outlives the callback, which is removed below.
     unsafe {
-        (api.render_context_set_update_callback)(render, Some(on_update), Arc::as_ptr(&pixels) as *mut c_void);
+        (api.render_context_set_update_callback)(
+            render,
+            Some(on_update),
+            Arc::as_ptr(&pixels) as *mut c_void,
+        );
     }
     let _ = ready.send(Ok(()));
 
     while let Some(due) = pixels.wait() {
         // SAFETY: the render context of this thread.
-        let flags = if due { unsafe { (api.render_context_update)(render) } } else { 0 };
+        let flags = if due {
+            unsafe { (api.render_context_update)(render) }
+        } else {
+            0
+        };
         pixels.draw(
             flags & mpv::RENDER_UPDATE_FRAME != 0,
             |picture| draw(api, render, picture),

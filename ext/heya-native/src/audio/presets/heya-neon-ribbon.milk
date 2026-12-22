@@ -83,7 +83,7 @@ shapecode_0_border_a=0.750000
 shape_0_per_frame1=x = 0.5 + 0.25*sin(time*1.1);
 shape_0_per_frame2=y = 0.5 + 0.18*sin(time*2.2);
 shape_0_per_frame3=ang = time*1.6;
-shape_0_per_frame4=rad = 0.07 + 0.06*bass_att;
+shape_0_per_frame4=rad = 0.056 + 0.07*min(1, max(0, (bass - 0.75)*0.65));
 per_frame_1=wave_r = 0.95;
 per_frame_2=wave_g = 0.25 + 0.55*max(0, sin(time*1.4));
 per_frame_3=wave_b = 0.78 + 0.22*cos(time*1.1);
@@ -99,5 +99,10 @@ warp_5=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    ret = pow(saturate(c * 1.18), 0.86);
-comp_5=`}
+comp_4=`    float hit = saturate((bass - 0.75)*0.65);
+comp_5=`    float l = dot(c, float3(0.25, 0.53, 0.22));
+comp_6=`    float bend = 0.47 + 0.25*cos(uv.x*7.0 - time*1.2) + 0.28*sin(uv.y*8.0 + time);
+comp_7=`    float3 neon = lerp(float3(0.99, 0.075, 0.45), float3(0.04, 0.84, 0.85), saturate(bend));
+comp_8=`    float3 trail = c*0.22 + neon*pow(l, 0.74)*(0.64 + 0.18*hit);
+comp_9=`    ret = trail + float3(0.025, 0.012, 0.037);
+comp_10=`}

@@ -1,22 +1,25 @@
-// Read-only administration data for component, accessibility and screenshot tests.
-// The separate server harness exercises administration writes against Heya.
+// Administration data for component, accessibility and screenshot tests.
+// Library and folder forms use the same request and response shapes as Heya.
+import { kinds } from "../api/types";
 import type {
   AdminLibrary,
   Attempt,
   Diagnostics,
-  Playback,
-  PlaybackPlan,
-  ResourceSample,
-  SonicLibrary,
-  SupportReport,
   Event,
+  Issue,
   Job,
+  LibraryPath,
   Lookup,
   Overview,
+  Playback,
+  PlaybackPlan,
   QueueStatus,
+  ResourceSample,
   Run,
   Schedule,
   SignIn,
+  SonicLibrary,
+  SupportReport,
   User,
 } from "../api/types";
 import { browseAnswer, type Catalog } from "./browse";
@@ -39,6 +42,17 @@ interface Response {
 
 const films = "7b1d1c1e-0000-4000-8000-000000000001";
 const music = "7b1d1c1e-0000-4000-8000-000000000002";
+const shows = "7b1d1c1e-0000-4000-8000-000000000005";
+const archive = "7b1d1c1e-0000-4000-8000-000000000006";
+const fixtureId = (id: number) => "019b0000-0000-7000-8000-" + id.toString(16).padStart(12, "0");
+const filmPath = fixtureId(1);
+const musicPath = fixtureId(2);
+const showShare = fixtureId(3);
+const showLocal = fixtureId(4);
+const archivePath = fixtureId(5);
+const http = fixtureId(601);
+const worker = fixtureId(602);
+const retiredWorker = fixtureId(603);
 const owner = "a0000000-0000-4000-8000-000000000001";
 const viewer = "a0000000-0000-4000-8000-000000000002";
 
@@ -48,60 +62,315 @@ export function serverState() {
       id: films,
       name: "Films",
       kind: "movies",
-      root_path: "/srv/media/Films",
-      watch: true,
+      paths: [{ id: filmPath, storage: "local", path: "/srv/media/Films", has_credentials: false }],
       scheduled: true,
       enrich: true,
-      upstream: false,
-      indexed: true,
-      scanned_at: "2026-12-19 20:37:02.41+00",
-      last_report: { files: 1284, identified: 1270, needs_review: 14, invalid_media: 2, invalid_sidecars: 0, added: 3, updated: 1, unchanged: 1280, missing: 0 },
-      items: 1102,
-      missing: 3,
-      indexed_bytes: 18_402_113_200_000,
+      metadata_refresh_days: 0,
     },
     {
       id: music,
       name: "Music",
       kind: "music",
-      root_path: "/srv/media/Music",
-      watch: false,
+      paths: [{
+        id: musicPath,
+        storage: "local",
+        path: "/srv/media/Music",
+        has_credentials: false,
+      }],
       scheduled: false,
       enrich: false,
-      upstream: false,
-      indexed: false,
-      scanned_at: "2026-12-18 09:12:44.03+00",
-      last_report: { files: 9021, identified: 8990, needs_review: 31, invalid_media: 0, invalid_sidecars: 1 },
-      items: 642,
-      missing: 0,
-      indexed_bytes: 412_550_000_000,
+      metadata_refresh_days: 0,
+    },
+    {
+      id: shows,
+      name: "Shows",
+      kind: "tv",
+      paths: [
+        {
+          id: showShare,
+          storage: "smb",
+          path: "TV Shows",
+          host: "nas.local",
+          share: "media",
+          port: 445,
+          has_credentials: true,
+        },
+        { id: showLocal, storage: "local", path: "/srv/media/Shows", has_credentials: false },
+      ],
+      scheduled: true,
+      enrich: true,
+      metadata_refresh_days: 0,
+    },
+    {
+      id: archive,
+      name: "Archive",
+      kind: "movies",
+      paths: [{
+        id: archivePath,
+        storage: "smb",
+        path: "Films",
+        host: "offline.local",
+        port: 4450,
+        share: "backup",
+        has_credentials: false,
+      }],
+      scheduled: false,
+      enrich: false,
+      metadata_refresh_days: 0,
+    },
+  ];
+  const issues: Issue[] = [
+    {
+      id: fixtureId(21),
+      library_path_id: filmPath,
+      path: "Missing.mkv",
+      class: "primary",
+      status: "missing",
+      missing: true,
+    },
+    {
+      id: fixtureId(22),
+      library_path_id: showShare,
+      path: "Pilot.mkv",
+      class: "primary",
+      status: "error",
+      missing: false,
+      issue: "inspection_failed",
+    },
+    {
+      id: fixtureId(23),
+      library_path_id: showLocal,
+      path: "Pilot.nfo",
+      class: "sidecar",
+      status: "ok",
+      missing: false,
+      issue: "invalid_sidecar",
     },
   ];
   const queues: QueueStatus[] = [
-    { name: "default", paused: false, registered: true, waiting: 0, running: 0, completed: 214, discarded: 0, cancelled: 0, oldest_wait_seconds: null },
-    { name: "library", paused: false, registered: true, waiting: 1, running: 1, completed: 88, discarded: 1, cancelled: 2, oldest_wait_seconds: 42 },
-    { name: "maintenance", paused: false, registered: true, waiting: 0, running: 0, completed: 301, discarded: 0, cancelled: 0, oldest_wait_seconds: null },
-    { name: "markers", paused: false, registered: true, waiting: 0, running: 0, completed: 3, discarded: 0, cancelled: 0, oldest_wait_seconds: null },
-    { name: "sonic", paused: false, registered: true, waiting: 1180, running: 2, completed: 7810, discarded: 3, cancelled: 0, oldest_wait_seconds: 640 },
+    {
+      name: "default",
+      paused: false,
+      registered: true,
+      waiting: 0,
+      running: 0,
+      completed: 214,
+      discarded: 0,
+      cancelled: 0,
+      oldest_wait_seconds: null,
+    },
+    {
+      name: "library",
+      paused: false,
+      registered: true,
+      waiting: 1,
+      running: 1,
+      completed: 88,
+      discarded: 1,
+      cancelled: 2,
+      oldest_wait_seconds: 42,
+    },
+    {
+      name: "maintenance",
+      paused: false,
+      registered: true,
+      waiting: 0,
+      running: 0,
+      completed: 301,
+      discarded: 0,
+      cancelled: 0,
+      oldest_wait_seconds: null,
+    },
+    {
+      name: "markers",
+      paused: false,
+      registered: true,
+      waiting: 0,
+      running: 0,
+      completed: 3,
+      discarded: 0,
+      cancelled: 0,
+      oldest_wait_seconds: null,
+    },
+    {
+      name: "sonic",
+      paused: false,
+      registered: true,
+      waiting: 1180,
+      running: 2,
+      completed: 7810,
+      discarded: 3,
+      cancelled: 0,
+      oldest_wait_seconds: 640,
+    },
   ];
   const jobs: Job[] = [
-    { id: 912, queue: "library", kind: "library_scan", state: "running", attempt: 1, max_attempts: 3, created_at: "2026-12-19 21:50:01.2+00", scheduled_at: "2026-12-19 21:50:01.2+00", attempted_at: "2026-12-19 21:50:02.9+00", finalized_at: null, task: null, library_id: films, error_code: null },
-    { id: 911, queue: "library", kind: "library_scan", state: "available", attempt: 0, max_attempts: 3, created_at: "2026-12-19 21:49:40.1+00", scheduled_at: "2026-12-19 21:49:40.1+00", attempted_at: null, finalized_at: null, task: null, library_id: music, error_code: null },
-    { id: 905, queue: "library", kind: "library_scan", state: "discarded", attempt: 3, max_attempts: 3, created_at: "2026-12-19 18:02:10.0+00", scheduled_at: "2026-12-19 18:02:10.0+00", attempted_at: "2026-12-19 18:20:11.0+00", finalized_at: "2026-12-19 18:20:12.0+00", task: null, library_id: films, error_code: "root_offline" },
-    { id: 901, queue: "maintenance", kind: "maintenance", state: "completed", attempt: 1, max_attempts: 1, created_at: "2026-12-19 17:17:00.0+00", scheduled_at: "2026-12-19 17:17:00.0+00", attempted_at: "2026-12-19 17:17:00.4+00", finalized_at: "2026-12-19 17:17:01.0+00", task: "cleanup", library_id: null, error_code: null },
+    {
+      id: 912,
+      queue: "library",
+      kind: "library_scan",
+      state: "running",
+      attempt: 1,
+      max_attempts: 3,
+      created_at: "2026-12-19 21:50:01.2+00",
+      scheduled_at: "2026-12-19 21:50:01.2+00",
+      attempted_at: "2026-12-19 21:50:02.9+00",
+      finalized_at: null,
+      task: null,
+      library_id: films,
+      error_code: null,
+    },
+    {
+      id: 911,
+      queue: "library",
+      kind: "library_scan",
+      state: "available",
+      attempt: 0,
+      max_attempts: 3,
+      created_at: "2026-12-19 21:49:40.1+00",
+      scheduled_at: "2026-12-19 21:49:40.1+00",
+      attempted_at: null,
+      finalized_at: null,
+      task: null,
+      library_id: music,
+      error_code: null,
+    },
+    {
+      id: 905,
+      queue: "library",
+      kind: "library_scan",
+      state: "discarded",
+      attempt: 3,
+      max_attempts: 3,
+      created_at: "2026-12-19 18:02:10.0+00",
+      scheduled_at: "2026-12-19 18:02:10.0+00",
+      attempted_at: "2026-12-19 18:20:11.0+00",
+      finalized_at: "2026-12-19 18:20:12.0+00",
+      task: null,
+      library_id: films,
+      error_code: "root_offline",
+    },
+    {
+      id: 901,
+      queue: "maintenance",
+      kind: "maintenance",
+      state: "completed",
+      attempt: 1,
+      max_attempts: 1,
+      created_at: "2026-12-19 17:17:00.0+00",
+      scheduled_at: "2026-12-19 17:17:00.0+00",
+      attempted_at: "2026-12-19 17:17:00.4+00",
+      finalized_at: "2026-12-19 17:17:01.0+00",
+      task: "cleanup",
+      library_id: null,
+      error_code: null,
+    },
   ];
   const scans: Attempt[] = [
-    { id: 77, library_id: films, library: "Films", job_id: 912, stage: "inspecting", started_at: "2026-12-19 21:50:03.0+00", finished_at: null, total: 1290, processed: 516, error_code: null, report: null },
-    { id: 76, library_id: films, library: "Films", job_id: 905, stage: "failed", started_at: "2026-12-19 18:20:11.2+00", finished_at: "2026-12-19 18:20:11.9+00", total: null, processed: 0, error_code: "root_offline", report: null },
-    { id: 75, library_id: music, library: "Music", job_id: 880, stage: "completed", started_at: "2026-12-18 09:10:00.0+00", finished_at: "2026-12-18 09:12:44.0+00", total: 9021, processed: 9021, error_code: null, report: { files: 9021, added: 12, updated: 2, missing: 0 } },
+    {
+      id: fixtureId(78),
+      library_id: films,
+      library: "Films",
+      started_at: "2026-12-19T21:50:03Z",
+      finished_at: null,
+      outcome: null,
+      added_count: 0,
+      changed_count: 0,
+      missing_count: 0,
+      failed_count: 0,
+    },
+    {
+      id: fixtureId(77),
+      library_id: films,
+      library: "Films",
+      started_at: "2026-12-19T20:35:00Z",
+      finished_at: "2026-12-19T20:37:02.41Z",
+      outcome: "completed",
+      added_count: 3,
+      changed_count: 1,
+      missing_count: 3,
+      failed_count: 2,
+      summary: "1284 files observed, 0 awaiting processing",
+    },
+    {
+      id: fixtureId(76),
+      library_id: films,
+      library: "Films",
+      started_at: "2026-12-19T18:20:11.2Z",
+      finished_at: "2026-12-19T18:20:11.9Z",
+      outcome: "failed",
+      added_count: 0,
+      changed_count: 0,
+      missing_count: 0,
+      failed_count: 0,
+      summary: "root_offline",
+    },
+    {
+      id: fixtureId(75),
+      library_id: shows,
+      library: "Shows",
+      started_at: "2026-12-19T18:00:00Z",
+      finished_at: "2026-12-19T18:02:10.12Z",
+      outcome: "completed",
+      added_count: 12,
+      changed_count: 2,
+      missing_count: 0,
+      failed_count: 0,
+      summary: "2410 files observed, 0 awaiting processing",
+    },
+    {
+      id: fixtureId(74),
+      library_id: music,
+      library: "Music",
+      started_at: "2026-12-18T09:10:00Z",
+      finished_at: "2026-12-18T09:12:44Z",
+      outcome: "completed",
+      added_count: 12,
+      changed_count: 2,
+      missing_count: 0,
+      failed_count: 0,
+      summary: "9021 files observed, 0 awaiting processing",
+    },
   ];
   const schedules: Schedule[] = [
-    { name: "cleanup", expression: "17 * * * *", enabled: true, next_run: "2026-12-19 22:17", last_run: "2026-12-19 21:17", state: "completed", affected: 4 },
-    { name: "library_scan", expression: "37 * * * *", enabled: false, next_run: null, last_run: "2026-12-18 09:37", state: "completed", affected: 1 },
+    {
+      name: "cleanup",
+      expression: "17 * * * *",
+      enabled: true,
+      next_run: "2026-12-19 22:17",
+      last_run: "2026-12-19 21:17",
+      state: "completed",
+      affected: 4,
+    },
+    {
+      name: "library_scan",
+      expression: "37 * * * *",
+      enabled: false,
+      next_run: null,
+      last_run: "2026-12-18 09:37",
+      state: "completed",
+      affected: 1,
+    },
   ];
   const runs: Run[] = [
-    { job_id: 901, name: "cleanup", queued_at: "2026-12-19 21:17:00.0+00", started_at: "2026-12-19 21:17:00.4+00", finished_at: "2026-12-19 21:17:01.0+00", state: "completed", affected: 4 },
-    { job_id: 870, name: "library_scan", queued_at: "2026-12-18 09:37:00.0+00", started_at: "2026-12-18 09:37:00.5+00", finished_at: "2026-12-18 09:37:01.2+00", state: "completed", affected: 1 },
+    {
+      job_id: 901,
+      name: "cleanup",
+      queued_at: "2026-12-19 21:17:00.0+00",
+      started_at: "2026-12-19 21:17:00.4+00",
+      finished_at: "2026-12-19 21:17:01.0+00",
+      state: "completed",
+      affected: 4,
+    },
+    {
+      job_id: 870,
+      name: "library_scan",
+      queued_at: "2026-12-18 09:37:00.0+00",
+      started_at: "2026-12-18 09:37:00.5+00",
+      finished_at: "2026-12-18 09:37:01.2+00",
+      state: "completed",
+      affected: 1,
+    },
   ];
   const lookups: Lookup[] = [
     {
@@ -119,8 +388,22 @@ export function serverState() {
       refresh_pending: false,
       refresh_error: null,
       candidates: [
-        { candidate: "e0000000-0000-4000-8000-000000000001", kind: "movie", title: "Alien", date: "1979-05-25", id: null, musicbrainz: null },
-        { candidate: "e0000000-0000-4000-8000-000000000002", kind: "movie", title: "Alien", date: "1992-02-14", id: null, musicbrainz: null },
+        {
+          candidate: "e0000000-0000-4000-8000-000000000001",
+          kind: "movie",
+          title: "Alien",
+          date: "1979-05-25",
+          id: null,
+          musicbrainz: null,
+        },
+        {
+          candidate: "e0000000-0000-4000-8000-000000000002",
+          kind: "movie",
+          title: "Alien",
+          date: "1992-02-14",
+          id: null,
+          musicbrainz: null,
+        },
       ],
     },
     {
@@ -141,26 +424,81 @@ export function serverState() {
     },
   ];
   const users: User[] = [
-    { id: owner, username: "owner", admin: true, enabled: true, library_ids: [films, music], sessions: 2 },
-    { id: viewer, username: "viewer", admin: false, enabled: true, library_ids: [films], sessions: 1 },
+    {
+      id: owner,
+      username: "owner",
+      admin: true,
+      enabled: true,
+      library_ids: [films, music],
+      sessions: 2,
+    },
+    {
+      id: viewer,
+      username: "viewer",
+      admin: false,
+      enabled: true,
+      library_ids: [films],
+      sessions: 1,
+    },
   ];
   const sessions: SignIn[] = [
-    { id: "b0000000-0000-4000-8000-000000000001", user_id: owner, username: "owner", client_name: "Heya Desktop", current: true, created_at: "2026-12-19 21:40:00.0+00", expires_at: "2027-01-18 21:40:00.0+00", valid_tickets: 0 },
-    { id: "b0000000-0000-4000-8000-000000000002", user_id: owner, username: "owner", current: false, created_at: "2026-12-12 08:00:00.0+00", expires_at: "2027-01-11 08:00:00.0+00", valid_tickets: 1 },
-    { id: "b0000000-0000-4000-8000-000000000003", user_id: viewer, username: "viewer", current: false, created_at: "2026-12-18 19:22:00.0+00", expires_at: "2027-01-17 19:22:00.0+00", valid_tickets: 2 },
+    {
+      id: "b0000000-0000-4000-8000-000000000001",
+      user_id: owner,
+      username: "owner",
+      client_name: "Heya Desktop",
+      current: true,
+      created_at: "2026-12-19 21:40:00.0+00",
+      expires_at: "2027-01-18 21:40:00.0+00",
+      valid_tickets: 0,
+    },
+    {
+      id: "b0000000-0000-4000-8000-000000000002",
+      user_id: owner,
+      username: "owner",
+      current: false,
+      created_at: "2026-12-12 08:00:00.0+00",
+      expires_at: "2027-01-11 08:00:00.0+00",
+      valid_tickets: 1,
+    },
+    {
+      id: "b0000000-0000-4000-8000-000000000003",
+      user_id: viewer,
+      username: "viewer",
+      current: false,
+      created_at: "2026-12-18 19:22:00.0+00",
+      expires_at: "2027-01-17 19:22:00.0+00",
+      valid_tickets: 2,
+    },
+  ];
+  const actions: Event["action"][] = [
+    "scan.started",
+    "user.created",
+    "queue.resumed",
+    "task.completed",
+    "metadata.selected",
   ];
   const events: Event[] = Array.from({ length: 70 }, (_, i) => ({
-    id: 500 - i,
-    occurred_at: "2026-12-19 21:" + String(50 - Math.floor(i / 2)).padStart(2, "0") + ":00.0+00",
+    id: fixtureId(500 - i),
+    occurred_at: "2026-12-19T21:" + String(50 - Math.floor(i / 2)).padStart(2, "0") + ":00Z",
     actor_id: i % 3 ? owner : null,
     username: i % 3 ? "owner" : null,
-    action: ["scan.started", "user.created", "queue.resumed", "task.completed", "metadata.selected"][i % 5],
+    action: actions[i % actions.length],
     subject: String(1000 + i),
   }));
   const plan = (action: PlaybackPlan["action"], reasons: string[]): PlaybackPlan => ({
     action,
     container: "mkv",
-    output: action === "transcode" ? {container:"mpegts",video_codec:"h264",height:1080,audio_codec:"aac",channels:2,kbps:6000} : null,
+    output: action === "transcode"
+      ? {
+        container: "mpegts",
+        video_codec: "h264",
+        height: 1080,
+        audio_codec: "aac",
+        channels: 2,
+        kbps: 6000,
+      }
+      : null,
     video: 0,
     audio: 1,
     subtitle: null,
@@ -177,17 +515,67 @@ export function serverState() {
     workload: "video/hevc/yuv420p10le/3840x2160/smpte2084/h264/1080/6000",
   });
   const playback: Playback[] = [
-    { id: "90000000-0000-4000-8000-000000000001", file_id: "91000000-0000-4000-8000-000000000001", title: "The Arrival", client_name: "Living room", username: "viewer", created_at: "2026-12-19 21:31:00.0+00", last_read_at: "2026-12-19 21:51:58.0+00", expires_at: "2026-12-20 01:31:00.0+00", plan: plan("transcode", ["hdr", "resolution", "bitrate"]), last_segment: 214, last_segment_kbps: 5432, seeks: 3, delivered_bytes: 912_000_000, decoder: "hevc_videotoolbox", encoder: "h264_videotoolbox", error_code: null },
-    { id: "90000000-0000-4000-8000-000000000002", file_id: "91000000-0000-4000-8000-000000000002", username: "owner", created_at: "2026-12-19 21:45:00.0+00", last_read_at: "2026-12-19 21:52:01.0+00", expires_at: "2026-12-20 01:45:00.0+00", plan: plan("direct", []), last_segment: null, seeks: 0, delivered_bytes: 2_410_000_000, decoder: null, encoder: null, error_code: null },
+    {
+      id: "90000000-0000-4000-8000-000000000001",
+      file_id: "91000000-0000-4000-8000-000000000001",
+      title: "The Arrival",
+      client_name: "Living room",
+      username: "viewer",
+      created_at: "2026-12-19 21:31:00.0+00",
+      last_read_at: "2026-12-19 21:51:58.0+00",
+      expires_at: "2026-12-20 01:31:00.0+00",
+      plan: plan("transcode", ["hdr", "resolution", "bitrate"]),
+      last_segment: 214,
+      last_segment_kbps: 5432,
+      seeks: 3,
+      delivered_bytes: 912_000_000,
+      decoder: "hevc_videotoolbox",
+      encoder: "h264_videotoolbox",
+      error_code: null,
+    },
+    {
+      id: "90000000-0000-4000-8000-000000000002",
+      file_id: "91000000-0000-4000-8000-000000000002",
+      username: "owner",
+      created_at: "2026-12-19 21:45:00.0+00",
+      last_read_at: "2026-12-19 21:52:01.0+00",
+      expires_at: "2026-12-20 01:45:00.0+00",
+      plan: plan("direct", []),
+      last_segment: null,
+      seeks: 0,
+      delivered_bytes: 2_410_000_000,
+      decoder: null,
+      encoder: null,
+      error_code: null,
+    },
   ];
   const hardware: Diagnostics = {
     devices: [
-      { id: "software", index: 0, name: "CPU (libavcodec)", engine: "software", decode: true, encode: true },
-      { id: "videotoolbox", index: 0, name: "Apple M2 Max", engine: "video_toolbox", decode: true, encode: true },
+      {
+        id: "software",
+        index: 0,
+        name: "CPU (libavcodec)",
+        engine: "software",
+        decode: true,
+        encode: true,
+      },
+      {
+        id: "videotoolbox",
+        index: 0,
+        name: "Apple M2 Max",
+        engine: "video_toolbox",
+        decode: true,
+        encode: true,
+      },
     ],
     benchmarks: {
       "video/hevc/yuv420p10le/3840x2160/smpte2084/h264/1080/6000": [
-        { decoder: "hevc_videotoolbox", encoder: "h264_videotoolbox", elapsed_ms: 412, usable: true },
+        {
+          decoder: "hevc_videotoolbox",
+          encoder: "h264_videotoolbox",
+          elapsed_ms: 412,
+          usable: true,
+        },
         { decoder: "hevc", encoder: "h264_videotoolbox", elapsed_ms: 1180, usable: true },
         { decoder: "hevc", encoder: "libx264", elapsed_ms: 3920, usable: true },
       ],
@@ -196,22 +584,77 @@ export function serverState() {
     cooling_down: 0,
   };
   const sonic: SonicLibrary[] = [
-    { library_id: music, name: "Music", scheduled: true, pending: false, eligible: 9021, analyzed: 7810, failed: 3, queued: 1180, mean_ms: 2140, latest_provider: "CoreML (Neural Engine)", latest_timings: { cpu: { us: 9120, verified: true }, coreml: { us: 2310, cosine: 0.9991, verified: true } } },
+    {
+      library_id: music,
+      name: "Music",
+      scheduled: true,
+      pending: false,
+      eligible: 9021,
+      analyzed: 7810,
+      failed: 3,
+      queued: 1180,
+      mean_ms: 2140,
+      latest_provider: "CoreML (Neural Engine)",
+      latest_timings: {
+        cpu: { us: 9120, verified: true },
+        coreml: { us: 2310, cosine: 0.9991, verified: true },
+      },
+    },
   ];
-  const http = "p0000000-0000-4000-8000-000000000001";
-  const worker = "p0000000-0000-4000-8000-000000000002";
-  const resources: ResourceSample[] = [http, worker].flatMap((instance, n) =>
-    Array.from({ length: 24 }, (_, i) => ({
-      instance_id: instance,
-      sampled_at: "2026-12-19 21:" + String(40 + Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00") + "+00",
-      cpu_percent: i === 0 ? null : n ? 120 + ((i * 37) % 160) : 4 + ((i * 7) % 12),
-      resident_bytes: (n ? 820 : 96) * 1_000_000 + i * 2_000_000,
+  const resources: ResourceSample[] = [
+    {
+      instance_id: http,
+      sampled_at: "2026-12-19T21:51:58Z",
+      cpu_percent: 9,
+      resident_bytes: 142_000_000,
       total_bytes: 64_000_000_000,
-      available_bytes: 31_000_000_000 - i * 50_000_000,
-      video_jobs: n && i > 18 ? 2 : 0,
-    })),
-  );
+      available_bytes: 29_850_000_000,
+      video_jobs: 0,
+    },
+    {
+      instance_id: worker,
+      sampled_at: "2026-12-19T21:51:56Z",
+      cpu_percent: 171,
+      resident_bytes: 866_000_000,
+      total_bytes: 64_000_000_000,
+      available_bytes: 29_850_000_000,
+      video_jobs: 2,
+    },
+  ];
+  const inventory = {
+    query_id: "4318502035862546874",
+    label: "Read file inventory",
+    calls: 4,
+    rows: 10305,
+    total_ms: 654.3,
+    mean_ms: 163.575,
+    max_ms: 308.2,
+    temp_bytes_written: 0,
+  };
+  const queueClaim = {
+    query_id: "-2530980574183026495",
+    label: "Claim queue jobs",
+    calls: 2450,
+    rows: 411,
+    total_ms: 1274,
+    mean_ms: 0.52,
+    max_ms: 9.2,
+    temp_bytes_written: 0,
+  };
   const report: SupportReport = {
+    database: {
+      version: "18.7",
+      started_at: "2026-12-19 08:00:00+00",
+      connections: 12,
+      active: 3,
+      waiting_on_lock: 0,
+      vector_version: "0.8.7",
+      statements_version: "1.12",
+      tracking: "active",
+      reset_at: "2026-12-19 08:00:00+00",
+      slowest: [inventory, queueClaim],
+      most_time: [queueClaim, inventory],
+    },
     version: "0.3.0",
     os: "macos",
     architecture: "aarch64",
@@ -235,7 +678,14 @@ export function serverState() {
       peak_cpu_percent: 278.5,
       peak_resident_bytes: 866_000_000,
     },
-    library: { libraries: 2, files: 10305, identified: 10260, needs_review: 45, invalid_media: 2, invalid_sidecars: 1 },
+    library: {
+      libraries: 2,
+      files: 10305,
+      identified: 10260,
+      needs_review: 45,
+      invalid_media: 2,
+      invalid_sidecars: 1,
+    },
     queue: { waiting: 1181, running: 3, discarded: 4 },
   };
   return {
@@ -245,6 +695,9 @@ export function serverState() {
     hardware,
     sonic,
     libraries,
+    issues,
+    occupiedPaths: new Set([filmPath, musicPath, showShare, showLocal]),
+    nextId: 1000,
     roots: ["/srv/media"],
     queues,
     jobs,
@@ -266,21 +719,76 @@ function overview(s: ServerState): Overview {
   s.observed++;
   return {
     observed_at: "2026-12-19 21:52:" + String(s.observed % 60).padStart(2, "0") + ".000000+00",
-    traffic: { requests: 18240 + s.observed * 7, client_errors: 31, server_errors: 0, active_transfers: 2, transfers: 412, media_bytes_read: 94_310_000_000 },
+    traffic: {
+      requests: 18240 + s.observed * 7,
+      client_errors: 31,
+      server_errors: 0,
+      active_transfers: 2,
+      transfers: 412,
+      media_bytes_read: 94_310_000_000,
+    },
     stats: {
       service: "heya",
       version: "0.3.0",
       queue: { waiting: 1, running: 1, discarded: 1 },
-      library: { libraries: 2, files: 10305, identified: 10260, needs_review: 45, invalid_media: 2, invalid_sidecars: 1 },
+      library: {
+        libraries: 2,
+        files: 10305,
+        identified: 10260,
+        needs_review: 45,
+        invalid_media: 2,
+        invalid_sidecars: 1,
+      },
       schedules: s.schedules,
     },
     processes: [
-      { id: "p0000000-0000-4000-8000-000000000001", version: "0.3.0", http: true, worker: false, cron: false, metadata_configured: false, started_at: "2026-12-19 08:00:00+00", last_seen_seconds: 2, online: true },
-      { id: "p0000000-0000-4000-8000-000000000002", version: "0.3.0", http: false, worker: true, cron: true, metadata_configured: true, started_at: "2026-12-19 08:00:01+00", last_seen_seconds: 4, online: true },
-      { id: "p0000000-0000-4000-8000-000000000003", version: "0.2.9", http: false, worker: true, cron: false, metadata_configured: false, started_at: "2026-12-18 08:00:01+00", last_seen_seconds: 3600, online: false },
+      {
+        id: http,
+        version: "0.3.0",
+        http: true,
+        worker: false,
+        cron: false,
+        metadata_configured: false,
+        started_at: "2026-12-19 08:00:00+00",
+        last_seen_seconds: 2,
+        online: true,
+      },
+      {
+        id: worker,
+        version: "0.3.0",
+        http: false,
+        worker: true,
+        cron: true,
+        metadata_configured: true,
+        started_at: "2026-12-19 08:00:01+00",
+        last_seen_seconds: 4,
+        online: true,
+      },
+      {
+        id: retiredWorker,
+        version: "0.2.9",
+        http: false,
+        worker: true,
+        cron: false,
+        metadata_configured: false,
+        started_at: "2026-12-18 08:00:01+00",
+        last_seen_seconds: 3600,
+        online: false,
+      },
     ],
-    database: { postgres_version: "18.1", size_bytes: 1_240_000_000, migration: 7, connections: 6, idle: 4 },
-    counts: { users: s.users.length, sessions: s.sessions.length, running_scans: s.scans.filter((a) => !a.finished_at).length, failed_scans_24h: 1 },
+    database: {
+      postgres_version: "18.1",
+      size_bytes: 1_240_000_000,
+      migration: 7,
+      connections: 6,
+      idle: 4,
+    },
+    counts: {
+      users: s.users.length,
+      sessions: s.sessions.length,
+      running_scans: s.scans.filter((a) => !a.finished_at).length,
+      failed_scans_24h: 1,
+    },
     queues: s.queues,
     metadata: {
       connected_before: true,
@@ -290,82 +798,348 @@ function overview(s: ServerState): Overview {
       last_sync_at: "2026-12-19 21:51:30+00",
       last_activity_at: "2026-12-19 21:51:30+00",
       last_error_at: null,
-      last_activity: null,
       pending_snapshots: 3,
-      failed_snapshots: 0,
-      lookup_counts: { ready: 1180, needs_selection: 1, failed: 1, queued: 4 },
+      failed_snapshots: 1,
+      lookup_counts: { ready: 1180, needs_review: 1, failed: 1, queued: 3 },
     },
     activity: s.events.slice(0, 15),
   };
 }
 
-function page<T>(list: T[], q: URLSearchParams, idOf: (t: T) => number) {
+function page<T>(list: T[], q: URLSearchParams, idOf?: (row: T) => string | number) {
   const before = q.get("before");
-  const limit = Number(q.get("limit") ?? 50);
-  return list.filter((t) => !before || idOf(t) < Number(before)).slice(0, limit);
+  const offset = Number(q.get("offset") ?? 0);
+  const limit = Math.max(1, Math.min(200, Number(q.get("limit") ?? 50)));
+  if (before && idOf) {
+    list = list.filter((row) => {
+      const id = idOf(row);
+      return typeof id === "number" ? id < Number(before) : id < before;
+    });
+  }
+  return list.slice(offset, offset + limit);
+}
+
+function json(text?: string | null): Record<string, unknown> {
+  try {
+    const value = JSON.parse(text ?? "null");
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+}
+const problem = (status: number, code: string): Response => ({ status, body: { code } });
+const failed = (x: object): x is Response => "status" in x;
+const sameEndpoint = (a: LibraryPath, b: LibraryPath) =>
+  a.storage === b.storage && a.host === b.host && a.port === b.port && a.share === b.share;
+const sameLocation = (a: LibraryPath, b: LibraryPath) => sameEndpoint(a, b) && a.path === b.path;
+const validName = (value: unknown): value is string =>
+  typeof value === "string" && value === value.trim() && value.length > 0 && value.length <= 160;
+const compareScans = (a: Attempt, b: Attempt) =>
+  Date.parse(b.started_at) - Date.parse(a.started_at) || b.id.localeCompare(a.id);
+
+function pathRow(s: ServerState, input: unknown, current?: LibraryPath): LibraryPath | Response {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return problem(400, "invalid_input");
+  }
+  const { storage, path, host, port = 445, share, username, password, guest } = input as Record<
+    string,
+    unknown
+  >;
+  if (typeof path !== "string") return problem(400, "invalid_input");
+  const id = current?.id ?? fixtureId(s.nextId++);
+  if (storage === "local") {
+    if (
+      !path.startsWith("/") || Object.keys(input).some((key) => key !== "storage" && key !== "path")
+    ) {
+      return problem(400, "invalid_input");
+    }
+    const parts: string[] = [];
+    for (const part of path.split("/")) {
+      if (part === "..") parts.pop();
+      else if (part && part !== ".") parts.push(part);
+    }
+    const canonical = "/" + parts.join("/");
+    const allowed = (folder: string) =>
+      !s.roots.length ||
+      s.roots.some((root) => folder === root || folder.startsWith(root.replace(/\/$/, "") + "/"));
+    if (!allowed(path) || !allowed(canonical)) return problem(403, "root_not_allowed");
+    return { id, storage, path: canonical, has_credentials: false };
+  }
+  if (
+    storage !== "smb" || typeof host !== "string" || !host || /[\s/@?#\\]/.test(host) ||
+    typeof share !== "string" || !share || /[\\/]/.test(share) || share === "." || share === ".."
+  ) {
+    return problem(400, "invalid_input");
+  }
+  const smbPort = port ?? 445;
+  if (
+    typeof smbPort !== "number" || !Number.isInteger(smbPort) || smbPort < 1 || smbPort > 65535 ||
+    (guest !== undefined && typeof guest !== "boolean")
+  ) return problem(400, "invalid_input");
+  const parts = path.split(/[\\/]/).filter((part) => part && part !== ".");
+  if (parts.includes("..")) return problem(400, "invalid_input");
+  const supplied = username != null || password != null;
+  if (
+    supplied && (guest || typeof username !== "string" || !username || typeof password !== "string")
+  ) {
+    return problem(400, "invalid_input");
+  }
+  const address = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!current && address.startsWith("offline")) return problem(502, "smb_unreachable");
+  if (!current && parts.includes("Missing")) return problem(502, "smb_not_found");
+  const row: LibraryPath = {
+    id,
+    storage,
+    path: parts.join("/"),
+    host: address,
+    share,
+    port: smbPort,
+    has_credentials: false,
+  };
+  row.has_credentials = supplied ||
+    (!guest && !!current?.has_credentials && sameEndpoint(current, row));
+  return row;
+}
+
+function pathsRequest(
+  s: ServerState,
+  r: Request,
+  library: AdminLibrary,
+  id?: string,
+): Response | undefined {
+  const current = library.paths.find((path) => path.id === id);
+  if (id && !current) return problem(404, "not_found");
+  if (r.method === "GET") return { body: current ?? library.paths };
+  const scanning = s.scans.some((scan) => scan.library_id === library.id && !scan.finished_at);
+  if (current && r.method === "DELETE") {
+    if (scanning) return problem(409, "scan_active");
+    if (s.occupiedPaths.has(current.id)) return problem(409, "library_path_in_use");
+    if (library.paths.length === 1) return problem(409, "library_last_path");
+    library.paths = library.paths.filter((path) => path.id !== id);
+    return { status: 204 };
+  }
+  if (r.method !== (current ? "PATCH" : "POST")) return undefined;
+  const row = pathRow(s, json(r.body), current);
+  if (failed(row)) return row;
+  if (scanning) return problem(409, "scan_active");
+  if (current && !sameLocation(current, row) && s.occupiedPaths.has(current.id)) {
+    return problem(409, "library_path_in_use");
+  }
+  if (library.paths.some((path) => path.id !== id && sameLocation(path, row))) {
+    return problem(409, "library_path_exists");
+  }
+  if (current) {
+    library.paths = library.paths.map((path) => path.id === id ? row : path);
+    return { status: 204 };
+  }
+  library.paths.push(row);
+  return { status: 201, body: { id: row.id } };
+}
+
+function write(s: ServerState, r: Request, route: string): Response | undefined {
+  const match = /^\/v1\/admin\/libraries(?:\/([^/]+)(\/paths(?:\/([^/]+))?)?)?$/.exec(route);
+  if (!match) return undefined;
+  const [, id, paths, pathId] = match;
+  const current = s.libraries.find((library) => library.id === id);
+  if (id && !current) return problem(404, "not_found");
+  if (current && paths) return pathsRequest(s, r, current, pathId);
+  if (current && r.method === "DELETE") {
+    s.libraries = s.libraries.filter((library) => library.id !== id);
+    s.scans = s.scans.filter((scan) => scan.library_id !== id);
+    for (const user of s.users) {
+      user.library_ids = user.library_ids.filter((library) => library !== id);
+    }
+    return { status: 204 };
+  }
+  if (r.method !== (current ? "PATCH" : "POST")) return undefined;
+
+  const body = json(r.body);
+  const name = body.name ?? current?.name;
+  if (!validName(name)) return problem(400, "invalid_input");
+  if (s.libraries.some((library) => library.id !== id && library.name === name)) {
+    return problem(409, "already_exists");
+  }
+  if (current) {
+    const { scheduled, enrich, metadata_refresh_days: days } = body;
+    if (
+      Object.keys(body).some((key) =>
+        !["name", "scheduled", "enrich", "metadata_refresh_days"].includes(key)
+      ) ||
+      (days != null && days !== 0 && days !== 30 && days !== 60 && days !== 90) ||
+      (scheduled != null && typeof scheduled !== "boolean") ||
+      (enrich != null && typeof enrich !== "boolean")
+    ) return problem(400, "invalid_input");
+    current.name = name;
+    for (const scan of s.scans) if (scan.library_id === id) scan.library = name;
+    if (typeof scheduled === "boolean") current.scheduled = scheduled;
+    if (typeof enrich === "boolean") current.enrich = enrich;
+    if (days === 0 || days === 30 || days === 60 || days === 90) {
+      current.metadata_refresh_days = days;
+    }
+    return { status: 204 };
+  }
+  const kind = kinds.find((kind) => kind === body.kind);
+  if (
+    !kind || !Array.isArray(body.paths) || !body.paths.length ||
+    Object.keys(body).some((key) => !["name", "kind", "paths"].includes(key))
+  ) {
+    return problem(400, "invalid_input");
+  }
+  const roots: LibraryPath[] = [];
+  for (const input of body.paths) {
+    const row = pathRow(s, input);
+    if (failed(row)) return row;
+    if (roots.some((path) => sameLocation(path, row))) return problem(409, "library_path_exists");
+    roots.push(row);
+  }
+  const created = fixtureId(s.nextId++);
+  s.libraries.push({
+    id: created,
+    name,
+    kind,
+    paths: roots,
+    scheduled: false,
+    enrich: false,
+    metadata_refresh_days: 0,
+  });
+  return { status: 201, body: { id: created } };
+}
+
+function fileIssues(s: ServerState, id: string, q: URLSearchParams): Response {
+  const library = s.libraries.find((row) => row.id === id);
+  if (!library) return problem(404, "not_found");
+  const scope = q.get("scope") ?? "all";
+  if (!["all", "missing", "inspection", "unresolved", "sidecars"].includes(scope)) {
+    return problem(400, "invalid_input");
+  }
+  const folder = q.get("library_path_id");
+  const paths = new Set(library.paths.map((path) => path.id));
+  const term = q.get("q")?.trim().toLowerCase() ?? "";
+  const rows = s.issues.filter((issue) => {
+    if (
+      !paths.has(issue.library_path_id) || (folder && issue.library_path_id !== folder) ||
+      !issue.path.toLowerCase().includes(term)
+    ) return false;
+    if (scope === "missing") return issue.missing;
+    if (scope === "inspection") return issue.status === "error" || issue.status === "encrypted";
+    if (scope === "unresolved") {
+      return issue.status === "ok" && !!issue.issue && issue.class !== "sidecar";
+    }
+    if (scope === "sidecars") return !issue.missing && issue.class === "sidecar" && !!issue.issue;
+    return issue.status !== "ok" || !!issue.issue;
+  });
+  rows.sort((a, b) =>
+    a.library_path_id.localeCompare(b.library_path_id) || a.id.localeCompare(b.id)
+  );
+  return { body: page(rows, q) };
 }
 
 function answer(s: ServerState, r: Request): Response {
   const url = new URL(r.url);
   const path = url.pathname;
   const q = url.searchParams;
-  const signed = r.headers.authorization === "Bearer " + testToken || r.headers.Authorization === "Bearer " + testToken;
+  const signed = r.headers.authorization === "Bearer " + testToken ||
+    r.headers.Authorization === "Bearer " + testToken;
   if (!signed) return { status: 401, body: { code: "invalid_session" } };
-  if (r.method === "GET" && path === "/v1/sessions/current") return { body: { id: owner, username: "owner", admin: true } };
+  if (r.method === "GET" && path === "/v1/sessions/current") {
+    return { body: { id: owner, username: "owner", admin: true } };
+  }
   if (r.method === "GET" && path === "/v1/libraries") return { body: s.catalog.libraries };
   const browsed = browseAnswer(s.catalog, { ...r, body: r.body ?? null });
   if (browsed) return browsed;
   const missing = { status: 404, body: { code: "not_found" } };
+  const written = write(s, r, path);
+  if (written) return written;
   if (r.method !== "GET" || !path.startsWith("/v1/admin/")) return missing;
+  const issueRoute = /^\/v1\/admin\/libraries\/([^/]+)\/issues$/.exec(path);
+  if (issueRoute) return fileIssues(s, issueRoute[1], q);
+  const jobRoute = /^\/v1\/admin\/jobs\/(\d+)$/.exec(path);
+  if (jobRoute) {
+    const job = s.jobs.find((row) => row.id === Number(jobRoute[1]));
+    return job ? { body: job } : missing;
+  }
 
   switch (path.slice("/v1/admin/".length)) {
-    case "overview": return { body: overview(s) };
-    case "activity": return { body: page(s.events, q, (e) => e.id) };
-    case "roots": return { body: s.roots };
-    case "libraries": return { body: s.libraries.map((l) => {
-      const last = s.scans.find((a) => a.library_id === l.id);
-      return { ...l, last_attempt_id: last?.id, last_stage: last?.stage, last_error_code: last?.error_code };
-    }) };
+    case "overview":
+      return { body: overview(s) };
+    case "activity":
+      return { body: page(s.events, q, (e) => e.id) };
+    case "roots":
+      return { body: s.roots };
+    case "libraries":
+      return {
+        body: s.libraries.map((library) => {
+          const scans = s.scans.filter((scan) => scan.library_id === library.id).sort(compareScans);
+          return {
+            ...library,
+            last_scan: scans[0] ?? null,
+            scanned_at: scans.find((scan) => scan.outcome === "completed")?.finished_at ?? null,
+          };
+        }).sort((a, b) => a.name.localeCompare(b.name)),
+      };
     case "scans": {
-      const rows = s.scans.filter((a) =>
-        (q.get("active") !== "true" || !a.finished_at) &&
-        (!q.has("job_id") || a.job_id === Number(q.get("job_id"))) &&
-        (!q.has("library_id") || a.library_id === q.get("library_id")),
-      );
-      return { body: page(rows, q, (a) => a.id) };
+      const before = q.get("before");
+      const cursor = s.scans.find((scan) => scan.id === before);
+      if (before && Number(q.get("offset") ?? 0) !== 0) return problem(400, "invalid_input");
+      if (before && !cursor) return { body: [] };
+      const rows = s.scans.filter((scan) =>
+        (q.get("active") !== "true" || !scan.finished_at) &&
+        (!q.has("library_id") || scan.library_id === q.get("library_id")) &&
+        (!cursor || compareScans(scan, cursor) > 0)
+      ).sort(compareScans);
+      return { body: page(rows, q) };
     }
-    case "queues": return { body: s.queues };
+    case "queues":
+      return { body: s.queues };
     case "jobs": {
       const rows = s.jobs.filter((job) =>
-        (["queue", "kind", "state"] as const).every((field) => !q.has(field) || job[field] === q.get(field)),
+        (["queue", "kind", "state"] as const).every((field) =>
+          !q.has(field) || job[field] === q.get(field)
+        )
       );
       return { body: page(rows, q, (j) => j.id) };
     }
-    case "schedules": return { body: s.schedules };
-    case "runs": return { body: page(s.runs, q, (x) => x.job_id) };
+    case "schedules":
+      return { body: s.schedules };
+    case "runs":
+      return { body: page(s.runs, q, (x) => x.job_id) };
     case "metadata": {
       const rows = s.lookups.filter((item) =>
         (!q.has("state") || item.state === q.get("state")) &&
-        (!q.has("library_id") || item.library_id === q.get("library_id")),
+        (!q.has("library_id") || item.library_id === q.get("library_id"))
       );
       const offset = Number(q.get("offset") ?? 0);
       return { body: rows.slice(offset, offset + Number(q.get("limit") ?? 50)) };
     }
-    case "resources": return { body: s.resources };
-    case "diagnostics": return { body: s.report };
-    case "hardware": return { body: s.hardware };
-    case "playback": return { body: s.playback };
-    case "sonic": return { body: s.sonic };
-    case "users": return { body: s.users };
-    case "sessions": return { body: s.sessions };
-    default: return missing;
+    case "resources":
+      return { body: s.resources };
+    case "diagnostics":
+      return { body: s.report };
+    case "hardware":
+      return { body: s.hardware };
+    case "playback":
+      return { body: s.playback };
+    case "sonic":
+      return { body: s.sonic };
+    case "users":
+      return { body: s.users };
+    case "sessions":
+      return { body: s.sessions };
+    default:
+      return missing;
   }
 }
 
 /** `open()`'s `network` option for a stand-in server at `origin`. */
 export function network(s: ServerState) {
   const route = (r: Request) => answer(s, r);
-  return Object.fromEntries(["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => [m + " " + origin + "/*", route]));
+  return Object.fromEntries(
+    ["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => [m + " " + origin + "/*", route]),
+  );
 }
 /** `open()`'s `storage` option for an app already signed in to the stand-in server. */
-export const signedInStorage = { "heya.server": origin, "heya.token": testToken, "heya.username": "owner" };
+export const signedInStorage = {
+  "heya.server": origin,
+  "heya.token": testToken,
+  "heya.username": "owner",
+};

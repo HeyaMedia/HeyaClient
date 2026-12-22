@@ -9,7 +9,7 @@ import { titleTone } from "./pages/Season";
 const wide = { width: 1440, height: 900, platform: "macos" } as const;
 
 async function openMovie(app: Awaited<ReturnType<typeof open>>, query: string, id: string) {
-  await app.keyboard.press("mod+k");
+  await app.keyboard.press("/");
   await app.type("id:query", query);
   await app.press("id:result-" + id);
   await app.waitFor("id:hero-play");
@@ -90,7 +90,7 @@ test("trailers are grouped by type with Trailers first and keep fold-clips behav
 
 test("season page shows the ghost number hidden from accessibility at wide and narrow widths", async () => {
   const wideApp = await open("./App.tsx", wide);
-  await wideApp.keyboard.press("mod+k");
+  await wideApp.keyboard.press("/");
   await wideApp.type("id:query", "Breaking");
   await wideApp.press("id:result-breaking-bad");
   await wideApp.press("id:season-1");

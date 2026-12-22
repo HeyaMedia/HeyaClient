@@ -1,5 +1,5 @@
 // Display text for server figures, times and codes in the settings panels.
-import type { Attempt } from "../../api/types";
+import type { Attempt } from "../../api/admin";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -23,7 +23,8 @@ export function when(text?: string | null) {
   const ms = stamp(text);
   if (ms === undefined) return "—";
   const d = new Date(ms);
-  return months[d.getMonth()] + " " + d.getDate() + ", " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  return months[d.getMonth()] + " " + d.getDate() + ", " + pad(d.getHours()) + ":" +
+    pad(d.getMinutes());
 }
 /** "4 min ago" from milliseconds since the epoch. */
 export function ago(ms?: number) {
@@ -69,20 +70,17 @@ export function bytes(n?: number | null) {
   }
   return (i === 0 ? String(v) : v.toFixed(v < 10 ? 1 : 0)) + " " + units[i];
 }
-export const plural = (n: number, one: string, many = one + "s") => count(n) + " " + (n === 1 ? one : many);
-export function scanProgress(scan: Attempt) {
-  const entries = scan.progress_unit === "entries";
-  if (scan.total == null) return scan.processed ? plural(scan.processed, "entry", "entries") + " checked" : "Counting files…";
-  return count(scan.processed) + " of " + count(scan.total) + (entries ? " top-level entries" : " files");
-}
+export const plural = (n: number, one: string, many = one + "s") =>
+  count(n) + " " + (n === 1 ? one : many);
+export const scanState = (scan: Attempt) =>
+  scan.outcome ?? (scan.finished_at ? "finished" : "running");
 
 export type Tone = "good" | "fair" | "poor" | "quiet" | "accent";
 
 const stages: Record<string, [string, Tone]> = {
   queued: ["Waiting for a worker", "quiet"],
-  walking: ["Finding files", "accent"],
-  inspecting: ["Inspecting files", "accent"],
-  publishing: ["Saving results", "accent"],
+  running: ["Scanning", "accent"],
+  finished: ["Finished", "quiet"],
   completed: ["Completed", "good"],
   failed: ["Failed", "poor"],
   cancelled: ["Cancelled", "quiet"],
@@ -90,7 +88,6 @@ const stages: Record<string, [string, Tone]> = {
   interrupted: ["Interrupted", "fair"],
 };
 export const stage = (s: string): [string, Tone] => stages[s] ?? [s, "quiet"];
-export const finished = (s: string) => ["completed", "failed", "cancelled", "interrupted"].includes(s);
 
 const jobStates: Record<string, [string, Tone]> = {
   available: ["Waiting", "quiet"],
@@ -105,22 +102,38 @@ const jobStates: Record<string, [string, Tone]> = {
   queued: ["Queued", "quiet"],
   interrupted: ["Interrupted", "fair"],
 };
-export const jobState = (s?: string | null): [string, Tone] => (s ? (jobStates[s] ?? [s, "quiet"]) : ["Never run", "quiet"]);
+export const jobState = (
+  s?: string | null,
+): [string, Tone] => (s ? (jobStates[s] ?? [s, "quiet"]) : ["Never run", "quiet"]);
 export const jobFinal = (s: string) => ["completed", "cancelled", "discarded"].includes(s);
-export const jobStateNames = ["available", "scheduled", "pending", "retryable", "running", "completed", "cancelled", "discarded"];
+export const jobStateNames = [
+  "available",
+  "scheduled",
+  "pending",
+  "retryable",
+  "running",
+  "completed",
+  "cancelled",
+  "discarded",
+];
 
 const lookupStates: Record<string, [string, Tone]> = {
   queued: ["Queued", "quiet"],
   pending: ["Waiting for the metadata service", "quiet"],
   ready: ["Matched", "good"],
   needs_selection: ["Needs a choice", "fair"],
+  needs_review: ["Needs review", "fair"],
   no_match: ["No match", "fair"],
   failed: ["Failed", "poor"],
   deleted: ["Removed by the service", "fair"],
 };
 export const lookupState = (s: string): [string, Tone] => lookupStates[s] ?? [s, "quiet"];
-export const lookupStateNames = Object.keys(lookupStates);
-export const retryable = (s: string) => ["failed", "no_match", "needs_selection", "deleted"].includes(s);
+// Lookup filters still use the public lookup endpoint's states.
+export const lookupStateNames = Object.keys(lookupStates).filter((state) =>
+  state !== "needs_review"
+);
+export const retryable = (s: string) =>
+  ["failed", "no_match", "needs_selection", "deleted"].includes(s);
 
 const problems: Record<string, string> = {
   root_offline: "Library folder offline",
@@ -140,13 +153,19 @@ const problems: Record<string, string> = {
   sample_decode_failed: "Decode check failed",
   no_media_stream: "No playable stream",
 };
-export const problem = (code?: string | null) => (code ? (problems[code] ?? code.replace(/_/g, " ")) : "");
+export const problem = (
+  code?: string | null,
+) => (code ? (problems[code] ?? code.replace(/_/g, " ")) : "");
 
 const actions: Record<string, string> = {
   "library.markers": "Skip marker detection requested",
   "library.refreshed": "Library metadata refresh requested",
   "metadata.refreshed": "Item metadata refresh requested",
   "library.relocated": "Library folder changed",
+  "library.path_added": "Library folder added",
+  "library.path_updated": "Library folder updated",
+  "library.path_deleted": "Library folder removed",
+  "probe.requested": "Media inspection requested",
   "library.deleted": "Library removed",
   "user.deleted": "Account deleted",
   "library.created": "Library added",
@@ -170,6 +189,14 @@ const actions: Record<string, string> = {
   "schedule.configured": "Schedule changed",
   "metadata.retried": "Metadata lookup retried",
   "metadata.selected": "Metadata match chosen",
+  "metadata.rejected": "Metadata match rejected",
+  "metadata.reopened": "Metadata review reopened",
+  "metadata.title_edited": "Title edited",
+  "metadata.title_reset": "Title reset",
+  "metadata.rematched": "New metadata match requested",
+  "metadata.original_requested": "Original metadata requested",
+  "metadata.season_order": "Episodes ordered by season",
+  "metadata.absolute_order": "Episodes ordered by absolute number",
   "user.created": "Account created",
   "user.grants": "Library access changed",
   "user.role": "Role changed",
@@ -216,7 +243,8 @@ const playbackActions: Record<string, [string, Tone]> = {
   convert_audio: ["Audio conversion", "fair"],
   transcode: ["Transcode", "fair"],
 };
-export const playbackAction = (a: string): [string, Tone] => playbackActions[a] ?? [a.replace(/_/g, " "), "quiet"];
+export const playbackAction = (a: string): [string, Tone] =>
+  playbackActions[a] ?? [a.replace(/_/g, " "), "quiet"];
 
 const reasons: Record<string, string> = {
   container: "container",
@@ -255,14 +283,22 @@ export function cadence(expression: string) {
   const h = field(hour);
   const step = (text: string) => /^\*\/(\d+)$/.exec(text)?.[1];
   if (month !== "*") return expression;
-  if (step(minute) && hour === "*" && day === "*" && weekday === "*") return "Every " + step(minute) + " minutes";
+  if (step(minute) && hour === "*" && day === "*" && weekday === "*") {
+    return "Every " + step(minute) + " minutes";
+  }
   if (m === undefined) return expression;
   if (hour === "*" && day === "*" && weekday === "*") return "Every hour at :" + pad(m);
-  if (step(hour) && day === "*" && weekday === "*") return "Every " + step(hour) + " hours at :" + pad(m);
+  if (step(hour) && day === "*" && weekday === "*") {
+    return "Every " + step(hour) + " hours at :" + pad(m);
+  }
   if (h === undefined) return expression;
   const time = pad(h) + ":" + pad(m) + " UTC";
   if (day === "*" && weekday === "*") return "Every day at " + time;
-  if (day === "*" && field(weekday) !== undefined && field(weekday)! < 7) return "Every " + weekdays[field(weekday)!] + " at " + time;
-  if (field(day) !== undefined && weekday === "*") return "Day " + field(day) + " of each month at " + time;
+  if (day === "*" && field(weekday) !== undefined && field(weekday)! < 7) {
+    return "Every " + weekdays[field(weekday)!] + " at " + time;
+  }
+  if (field(day) !== undefined && weekday === "*") {
+    return "Day " + field(day) + " of each month at " + time;
+  }
   return expression;
 }

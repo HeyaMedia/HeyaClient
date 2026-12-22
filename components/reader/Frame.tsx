@@ -1,8 +1,36 @@
-import { Text, View, keymap, type JSX } from "nsh";
-import { back } from "../../store";
+import { type JSX, keymap, Text, untracked, View } from "nsh";
+import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
 import { center, compact, fill, ink, radius, row, type } from "../../theme";
 import { Circle, Tap } from "../Controls";
+
+export function readerPanel() {
+  const route = untracked(current).route;
+  return {
+    tab: () => {
+      const page = current();
+      return page.route === route ? page.views?.["reader-panel"] || undefined : undefined;
+    },
+    choose: (value: string | undefined) => {
+      selectView(
+        "reader-panel",
+        value ?? "",
+        "",
+        value ? "panel-" + value.toLowerCase() : "reader-panel",
+        true,
+      );
+    },
+    scroll: () => {
+      const page = untracked(current);
+      return {
+        contentOffset: { y: page.offsets["reader-panel"] ?? 0 },
+        onScroll: (event: { offset: { y: number } }) => {
+          page.offsets["reader-panel"] = event.offset.y;
+        },
+      };
+    },
+  };
+}
 
 /**
  * The reader around a book's pages: a bar with the title and the reader's tools,
@@ -51,11 +79,13 @@ export function Frame(p: {
           },
         ]}
       >
-        <Circle id="close-book" label="Close book" icon="back" press={back} />
+        <Circle id="close-book" label="Close book" icon="back" press={closeReader} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={[type.title, { numberOfLines: 1 }]}>{p.book.title}</Text>
           <Text style={[type.mono, { fontSize: 10, numberOfLines: 1 }]}>
-            {p.kind.toUpperCase()}  ·  {p.book.author.toUpperCase()}
+            {p.kind.toUpperCase()}
+            {"  ·  "}
+            {p.book.author.toUpperCase()}
           </Text>
         </View>
         {p.tools ?? null}
@@ -66,37 +96,59 @@ export function Frame(p: {
           selected={p.marked}
           press={p.mark}
         />
-        <Circle
-          id="reader-panel"
-          label={p.tab ? "Hide " + p.tab.toLowerCase() : "Show " + p.tabs[0].toLowerCase()}
-          icon="queue"
-          selected={!!p.tab}
-          press={() => p.choose(p.tab ? undefined : p.tabs[0])}
-        />
+        <Each of={[current().key]} key={String}>
+          {() => (
+            <Circle
+              id="reader-panel"
+              label={p.tab ? "Hide " + p.tab.toLowerCase() : "Show " + p.tabs[0].toLowerCase()}
+              icon="queue"
+              selected={!!p.tab}
+              press={() => p.choose(p.tab ? undefined : p.tabs[0])}
+            />
+          )}
+        </Each>
       </View>
       <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
         <View style={{ flex: 1, minWidth: 0, backgroundColor: p.stage }}>{p.children}</View>
-        {p.tab ? (
-          <View
-            style={[
-              compact() ? fill : { width: 340 },
-              {
-                backgroundColor: compact() ? ink.page : ink.sidebar,
-                borderLeftWidth: 1,
-                borderColor: ink.rule,
-                paddingTop: 8,
-              },
-            ]}
-          >
-            <View style={[row, { paddingRight: 6 }]}>
-              <View style={{ flex: 1, minWidth: 0, paddingLeft: 10, paddingVertical: 4 }}>
-                <Segments id="panel" label="Panel" items={p.tabs} active={p.tab} choose={(tab) => p.choose(tab)} />
+        {p.tab
+          ? (
+            <View
+              style={[
+                compact() ? fill : { width: 340 },
+                {
+                  backgroundColor: compact() ? ink.page : ink.sidebar,
+                  borderLeftWidth: 1,
+                  borderColor: ink.rule,
+                  paddingTop: 8,
+                },
+              ]}
+            >
+              <View style={[row, { paddingRight: 6 }]}>
+                <View style={{ flex: 1, minWidth: 0, paddingLeft: 10, paddingVertical: 4 }}>
+                  <Each of={[current().key]} key={String}>
+                    {() => (
+                      <Segments
+                        id="panel"
+                        label="Panel"
+                        items={p.tabs}
+                        active={p.tab ?? ""}
+                        choose={p.choose}
+                      />
+                    )}
+                  </Each>
+                </View>
+                <Circle
+                  id="close-panel"
+                  label={"Close " + p.tab.toLowerCase()}
+                  icon="close"
+                  size={16}
+                  press={() => p.choose(undefined)}
+                />
               </View>
-              <Circle id="close-panel" label={"Close " + p.tab.toLowerCase()} icon="close" size={16} press={() => p.choose(undefined)} />
+              <View style={{ flex: 1, minHeight: 0 }}>{p.panel}</View>
             </View>
-            <View style={{ flex: 1, minHeight: 0 }}>{p.panel}</View>
-          </View>
-        ) : null}
+          )
+          : null}
       </View>
       {p.strip ?? null}
       <View
@@ -112,12 +164,23 @@ export function Frame(p: {
           },
         ]}
       >
-        <Circle id="turn-previous" label={turns()[0]} icon="left" disabled={!p.canPrevious} press={p.previous} />
+        <Circle
+          id="turn-previous"
+          label={turns()[0]}
+          icon="left"
+          disabled={!p.canPrevious}
+          press={p.previous}
+        />
         <View style={{ flex: 1, minWidth: 0, gap: 7 }}>
           <View style={[row, { gap: 10 }]}>
             <Text
               testID="reader-place"
-              style={[type.mono, { flex: 1, color: ink.secondary, letterSpacing: 0.8, numberOfLines: 1 }]}
+              style={[type.mono, {
+                flex: 1,
+                color: ink.secondary,
+                letterSpacing: 0.8,
+                numberOfLines: 1,
+              }]}
             >
               {p.place}
             </Text>
@@ -125,7 +188,13 @@ export function Frame(p: {
           </View>
           <Meter fraction={p.fraction} />
         </View>
-        <Circle id="turn-next" label={turns()[1]} icon="right" disabled={!p.canNext} press={p.next} />
+        <Circle
+          id="turn-next"
+          label={turns()[1]}
+          icon="right"
+          disabled={!p.canNext}
+          press={p.next}
+        />
       </View>
     </View>
   );
@@ -183,7 +252,13 @@ export function PanelRow(p: {
           },
         ]}
       >
-        <Text style={[type.label, { flex: 1, color: p.current ? ink.accent : ink.text, numberOfLines: 2 }]}>
+        <Text
+          style={[type.label, {
+            flex: 1,
+            color: p.current ? ink.accent : ink.text,
+            numberOfLines: 2,
+          }]}
+        >
           {p.label}
         </Text>
         {p.note ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.note}</Text> : null}
@@ -219,7 +294,13 @@ export function Segments(p: {
   return (
     <View
       accessibilityLabel={p.label}
-      style={[row, { alignSelf: "flex-start", gap: 2, padding: 2, borderRadius: radius.button, backgroundColor: ink.surface }]}
+      style={[row, {
+        alignSelf: "flex-start",
+        gap: 2,
+        padding: 2,
+        borderRadius: radius.button,
+        backgroundColor: ink.surface,
+      }]}
     >
       <Each of={p.items}>
         {(item) => (
@@ -238,7 +319,12 @@ export function Segments(p: {
               },
             ]}
           >
-            <Text style={[type.label, { fontSize: 13, color: item() === p.active ? ink.accent : ink.secondary }]}>
+            <Text
+              style={[type.label, {
+                fontSize: 13,
+                color: item() === p.active ? ink.accent : ink.secondary,
+              }]}
+            >
               {item()}
             </Text>
           </Tap>
@@ -249,7 +335,9 @@ export function Segments(p: {
 }
 
 /** A tool shown as a glyph, such as the zoom buttons: its label is its accessible name. */
-export function Glyph(p: { id: string; label: string; glyph: string; press: () => void; disabled?: boolean }) {
+export function Glyph(
+  p: { id: string; label: string; glyph: string; press: () => void; disabled?: boolean },
+) {
   return (
     <Tap
       id={p.id}
@@ -274,7 +362,10 @@ export function TurnZones(p: { left: () => void; right: () => void }) {
       testID={"zone-" + side}
       accessibilityElementsHidden
       onPress={side === "left" ? p.left : p.right}
-      style={[{ position: "absolute", top: 0, bottom: 0, width: "16%", cursor: "pointer" }, side === "left" ? { left: 0 } : { right: 0 }]}
+      style={[
+        { position: "absolute", top: 0, bottom: 0, width: "16%", cursor: "pointer" },
+        side === "left" ? { left: 0 } : { right: 0 },
+      ]}
     />
   );
   return (

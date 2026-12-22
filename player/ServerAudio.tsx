@@ -1,15 +1,50 @@
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import { batch, cleanup, effect, signal, untracked } from "nsh";
 import { sessionVersion } from "../api/client";
-import { activeAudio, audioContext, audioPlayProblem, ListenedTime, playAudio, type AudioIntent, type AudioPlay, type AudioPlayback } from "../api/music";
+import {
+  activeAudio,
+  audioContext,
+  type AudioIntent,
+  type AudioPlay,
+  type AudioPlayback,
+  audioPlayProblem,
+  ListenedTime,
+  playAudio,
+} from "../api/music";
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
 import { engineError, engineFormat, engineState } from "./audio";
 import { notify } from "../components/Toast";
 import {
-  advance, audioRate, audioStart, bass, canAdvance, crossfade, currentAudioOrder, endRevokedStream, equalizer, length, native,
-  normalize, paused, playing, position, promoteAudio, queue, queueIndex, rate, refreshAudioOrder, repeat, requestedAudio,
-  queueSection, selectingAudio, serverQueue, sleep, start, trackId, volume,
+  advance,
+  audioRate,
+  audioStart,
+  bass,
+  canAdvance,
+  crossfade,
+  currentAudioOrder,
+  endRevokedStream,
+  equalizer,
+  length,
+  native,
+  normalize,
+  paused,
+  playing,
+  position,
+  promoteAudio,
+  queue,
+  queueIndex,
+  queueSection,
+  rate,
+  refreshAudioOrder,
+  repeat,
+  requestedAudio,
+  selectingAudio,
+  serverQueue,
+  sleep,
+  start,
+  trackId,
+  volume,
 } from "../store";
 
 export const pendingAudio = signal(false);
@@ -40,9 +75,12 @@ const track = ({ selection: { key }, session }: Slot): AudioTrack => ({
   ...audioContext(session.resolved.item, session.resolved.loudness?.gain_db),
 });
 const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
-const publish = (slot: Slot) => activeAudio.set({
-  ...slot.session.resolved, repeat: slot.selection.intent.repeat ?? "off", queueRevision: slot.selection.queueRevision,
-});
+const publish = (slot: Slot) =>
+  activeAudio.set({
+    ...slot.session.resolved,
+    repeat: slot.selection.intent.repeat ?? "off",
+    queueRevision: slot.selection.queueRevision,
+  });
 function slotLength(slot: Slot, duration = slot.session.duration) {
   const chapter = slot.session.chapter;
   return chapter?.duration_ms ? chapter.duration_ms / 1000 : Math.max(0, duration - offset(slot));
@@ -62,10 +100,20 @@ function following() {
   return queue().findIndex((item) => trackId(item) === member);
 }
 
-function audioIntent(item: Playable, intent: AudioIntent["intent"], context?: AudioPlay["context"]): AudioIntent {
+function audioIntent(
+  item: Playable,
+  intent: AudioIntent["intent"],
+  context?: AudioPlay["context"],
+): AudioIntent {
   const record = item.serverAudio!;
   if (context?.kind === "queue") {
-    return { item: record.id, member: trackId(item), context: "queue", intent, repeat: untracked(repeat) };
+    return {
+      item: record.id,
+      member: trackId(item),
+      context: "queue",
+      intent,
+      repeat: untracked(repeat),
+    };
   }
   const album = context?.kind === "album" ? context.id : undefined;
   return {
@@ -168,27 +216,47 @@ export function ServerAudio() {
     savePosition(current, status.position);
   }
 
-  function selection(item: Playable, order: number, version: number, intent: AudioIntent, queueRevision?: string, seek?: number): Selection {
+  function selection(
+    item: Playable,
+    order: number,
+    version: number,
+    intent: AudioIntent,
+    queueRevision?: string,
+    seek?: number,
+  ): Selection {
     return { key: "server-audio/" + ++sequence, item, order, version, intent, queueRevision, seek };
   }
 
   function acquire(
-    choice: Selection, wanted: () => boolean, accept: (slot: Slot) => void, reject: (error: unknown) => void,
+    choice: Selection,
+    wanted: () => boolean,
+    accept: (slot: Slot) => void,
+    reject: (error: unknown) => void,
   ) {
     // At most one creation is in flight. A late response retires its ticket.
     opening = opening.catch(() => {}).then(async () => {
       if (!wanted()) return;
       try {
         const progressId = choice.item.serverAudio!.id;
-        const warn = (message: string) => { if (owns(choice)) engineError.set(message); };
-        const session = await playAudio(choice.intent, { progressId, version: choice.version, wanted, warn });
+        const warn = (message: string) => {
+          if (owns(choice)) engineError.set(message);
+        };
+        const session = await playAudio(choice.intent, {
+          progressId,
+          version: choice.version,
+          wanted,
+          warn,
+        });
         if (!session) return;
         if (!wanted()) {
           retire(session);
           return;
         }
         accept({
-          selection: choice, session, retired: false, listened: new ListenedTime(),
+          selection: choice,
+          session,
+          retired: false,
+          listened: new ListenedTime(),
           speed: untracked(audioRate),
         });
       } catch (e) {
@@ -204,7 +272,9 @@ export function ServerAudio() {
     engineState.set("buffering");
     const { chapter, resolved } = slot.session;
     const seekTo = slot.selection.seek;
-    const seconds = seekTo == null ? resolved.position_ms / 1000 : Math.max(0, Math.min(slotLength(slot), seekTo));
+    const seconds = seekTo == null
+      ? resolved.position_ms / 1000
+      : Math.max(0, Math.min(slotLength(slot), seekTo));
     batch(() => {
       native.set({ id: slot.selection.item.id, length: slotLength(slot), seek });
       position.set(seconds);
@@ -240,11 +310,16 @@ export function ServerAudio() {
       playSlot(slot);
     }, (error) => {
       const problem = audioPlayProblem(error);
-      failed(problem.message, problem.retry ? () => {
-        if (!matches(choice)) return;
-        paused.set(false);
-        open(choice);
-      } : undefined);
+      failed(
+        problem.message,
+        problem.retry
+          ? () => {
+            if (!matches(choice)) return;
+            paused.set(false);
+            open(choice);
+          }
+          : undefined,
+      );
     });
   }
 
@@ -254,16 +329,29 @@ export function ServerAudio() {
     const version = sessionVersion();
     const command = requestedAudio();
     queueMicrotask(() => {
-      if (disposed || version !== untracked(sessionVersion) || order !== untracked(audioStart) ||
-          item !== untracked(playing)) return;
-      if (selected?.order === order && selected.item === item && selected.version === version) return;
+      if (
+        disposed || version !== untracked(sessionVersion) || order !== untracked(audioStart) ||
+        item !== untracked(playing)
+      ) return;
+      if (selected?.order === order && selected.item === item && selected.version === version) {
+        return;
+      }
       if (!item?.serverAudio || !command) {
         if (selected || current || retryAudio()) release();
         return;
       }
-      const choice = selection(item, order, version, { ...command.intent, repeat: untracked(repeat) }, command.queueRevision, command.seek);
+      const choice = selection(
+        item,
+        order,
+        version,
+        { ...command.intent, repeat: untracked(repeat) },
+        command.queueRevision,
+        command.seek,
+      );
       const ready = next && next.selection.version === version && choice.seek == null &&
-        sameStart(next.selection.intent, choice.intent) ? next : undefined;
+          sameStart(next.selection.intent, choice.intent)
+        ? next
+        : undefined;
       if (selected || current) release(ready);
       if (ready) {
         selected = {
@@ -289,7 +377,9 @@ export function ServerAudio() {
     untracked(() => {
       const owner = current;
       if (!owner || !owns(owner.selection) || !sounding || ended || outgoing) return;
-      if (next && selecting && sameStart(next.selection.intent, { ...selecting, repeat: repeat() })) return;
+      if (
+        next && selecting && sameStart(next.selection.intent, { ...selecting, repeat: repeat() })
+      ) return;
       if (!ready) {
         discardNext();
         return;
@@ -297,12 +387,22 @@ export function ServerAudio() {
       if (scheduled?.item === item) return;
       discardNext();
       if (!item) return;
-      const choice = selection(item, owner.selection.order + 1, owner.selection.version,
-        audio.queueRevision === undefined ? audioIntent(item, "start", audio.context)
-          : { item: item.serverAudio!.id, member: trackId(item), context: "queue", intent: "start", repeat: repeat() },
-        audio.queueRevision);
+      const choice = selection(
+        item,
+        owner.selection.order + 1,
+        owner.selection.version,
+        audio.queueRevision === undefined ? audioIntent(item, "start", audio.context) : {
+          item: item.serverAudio!.id,
+          member: trackId(item),
+          context: "queue",
+          intent: "start",
+          repeat: repeat(),
+        },
+        audio.queueRevision,
+      );
       scheduled = choice;
-      acquire(choice, () => scheduled === choice && owns(owner.selection) &&
+      acquire(choice, () =>
+        scheduled === choice && owns(owner.selection) &&
         currentAudioOrder(audio) && queuedItem() === item, (slot) => {
         next = slot;
         if (!owner.session.chapter && !slot.session.chapter) Audio.queueNext(track(slot));
@@ -316,7 +416,10 @@ export function ServerAudio() {
   function promoted(slot: Slot, duration?: number) {
     const index = following();
     const audio = activeAudio();
-    if (!current || !audio || !currentAudioOrder(audio) || queue()[index] !== slot.selection.item || queuedItem() !== slot.selection.item) {
+    if (
+      !current || !audio || !currentAudioOrder(audio) || queue()[index] !== slot.selection.item ||
+      queuedItem() !== slot.selection.item
+    ) {
       // The queue changed while the audio thread delivered its transition.
       const items = queue();
       const at = queueIndex();
@@ -375,24 +478,31 @@ export function ServerAudio() {
   effect(() => {
     const audio = activeAudio();
     const saved = serverQueue();
-    if (!active() || paused() || sleep() || selectingAudio() || repeat() !== "off" ||
-        !saved?.continuation?.available || saved.index + 3 < saved.items.length ||
-        audio?.context.kind !== "queue" || audio.item.kind !== "track" || !currentAudioOrder(audio) ||
-        saved.items[saved.index] !== audio.item.id || queueSection.busy()) return;
+    if (
+      !active() || paused() || sleep() || selectingAudio() || repeat() !== "off" ||
+      !saved?.continuation?.available || saved.index + 3 < saved.items.length ||
+      audio?.context.kind !== "queue" || audio.item.kind !== "track" || !currentAudioOrder(audio) ||
+      saved.items[saved.index] !== audio.item.id || queueSection.busy()
+    ) return;
     const revision = queueSection.revision();
     const key = sessionVersion() + "/" + revision;
     if (extended === key) return;
     extended = key;
     const op = musicExtension("continue", audio.item.id, revision);
-    untracked(() => void queueSection.run(op).catch(() => {
-      if (!disposed && key === sessionVersion() + "/" + queueSection.revision())
-        notify("Could not extend the queue. Try again in Music.");
-    }));
+    untracked(() =>
+      void queueSection.run(op).catch(() => {
+        if (!disposed && key === sessionVersion() + "/" + queueSection.revision()) {
+          notify("Could not extend the queue. Try again in Music.");
+        }
+      })
+    );
   });
 
   let lastCheck = 0;
   const interval = setInterval(() => {
-    if (current && sounding && owns(current.selection)) engineFormat.set(Audio.status()?.format ?? null);
+    if (current && sounding && owns(current.selection)) {
+      engineFormat.set(Audio.status()?.format ?? null);
+    }
     if (next || outgoing || (current && Date.now() - lastCheck >= 10000)) {
       lastCheck = Date.now();
       void checkTickets();
@@ -406,17 +516,27 @@ export function ServerAudio() {
       outgoing?.listened.interrupt();
       Audio.pause();
       current?.session.flush?.();
-    }
-    else if (ended) queueMicrotask(() => {
-      if (ended && playing()?.serverAudio && !paused()) start(queue(), queueIndex(), true);
-    });
-    else Audio.resume();
+    } else if (ended) {
+      queueMicrotask(() => {
+        if (ended && playing()?.serverAudio && !paused()) start(queue(), queueIndex(), true);
+      });
+    } else Audio.resume();
   });
-  effect(() => { if (active()) Audio.setVolume(volume() ** 3); });
-  effect(() => { if (active()) Audio.setEqualizer(equalizer().gains, equalizer().on); });
-  effect(() => { if (active()) Audio.setBass(bass()); });
-  effect(() => { if (active()) Audio.setNormalization(normalize()); });
-  effect(() => { if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0); });
+  effect(() => {
+    if (active()) Audio.setVolume(volume() ** 3);
+  });
+  effect(() => {
+    if (active()) Audio.setEqualizer(equalizer().gains, equalizer().on);
+  });
+  effect(() => {
+    if (active()) Audio.setBass(bass());
+  });
+  effect(() => {
+    if (active()) Audio.setNormalization(normalize());
+  });
+  effect(() => {
+    if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0);
+  });
   // Songs play at the music speed. Spoken items (episodes and audiobook
   // chapters) play at the spoken speed, capped at the engine's 2× limit.
   const MAX_SPOKEN_RATE = 2;
@@ -488,7 +608,12 @@ export function ServerAudio() {
         if (current?.selection.key !== e.id) return;
         sounding = true;
         current.speed = untracked(audioRate);
-        if (!paused() && engineState() === "playing") countListened(current, current.session.resolved.file_position_ms / 1000);
+        if (!paused() && engineState() === "playing") {
+          countListened(
+            current,
+            current.session.resolved.file_position_ms / 1000,
+          );
+        }
         pendingAudio.set(false);
         const duration = slotLength(current, e.duration || current.session.duration);
         native.update((n) => n && { ...n, length: duration || n.length });
@@ -498,8 +623,10 @@ export function ServerAudio() {
         deckChanged.update((n) => n + 1);
       }}
       onTime={(e) => {
-        if (current?.selection.key !== e.id || !owns(current.selection) || !sounding || ended ||
-            (Date.now() < seekUntil && Math.abs(e.seconds - seeking) > 1.5)) return;
+        if (
+          current?.selection.key !== e.id || !owns(current.selection) || !sounding || ended ||
+          (Date.now() < seekUntil && Math.abs(e.seconds - seeking) > 1.5)
+        ) return;
         const seconds = Math.max(0, e.seconds - offset(current));
         if (current.session.chapter && length() > 0 && seconds >= length()) return finish(current);
         position.set(seconds);
@@ -552,12 +679,12 @@ export function ServerAudio() {
         void slot.session.check().catch(() => true).then((allowed) => {
           if (slot !== current || !owns(slot.selection)) return;
           if (!allowed) revoke(slot);
-          else failed("Playback stopped. Check the file or your server connection.", () => {
-            if (matches(slot.selection)) {
-              paused.set(false);
-              open({ ...slot.selection, seek: untracked(position) });
-            }
-          });
+          else {failed("Playback stopped. Check the file or your server connection.", () => {
+              if (matches(slot.selection)) {
+                paused.set(false);
+                open({ ...slot.selection, seek: untracked(position) });
+              }
+            });}
         });
       }}
     />

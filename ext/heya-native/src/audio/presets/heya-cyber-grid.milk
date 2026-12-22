@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.340000
 fWaveScale=1.350000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -96,12 +96,19 @@ warp_2=`{
 warp_3=`    float2 w = float2(uv.x, uv.y + 0.006);
 warp_4=`    float gx = abs(frac(uv.x * 16.0) - 0.5);
 warp_5=`    float gy = abs(frac((uv.y - time*0.18) * 16.0) - 0.5);
-warp_6=`    float line = saturate(1.0 - min(gx, gy) * 18.0) * 0.05;
+warp_6=`    float line = saturate(1.0 - min(gx, gy) * 18.0) * 0.017;
 warp_7=`    ret = tex2D(sampler_main, w).xyz * 0.955 + float3(0.15, 0.9, 0.85) * line;
 warp_8=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float scan = 0.92 + 0.08*sin(uv.y * 180.0);
-comp_5=`    ret = pow(saturate(c * scan), 0.88) + float3(0.18, 0.02, 0.28)*pow(saturate(1.0 - abs(uv.y - 0.5)*2.0), 3.0)*q1;
-comp_6=`}
+comp_4=`    float floorY = abs(uv.y - 0.5);
+comp_5=`    float depth = 1.0/(0.18 + floorY);
+comp_6=`    float beat = saturate((bass - 0.75)*0.65);
+comp_7=`    float2 grid = float2((uv.x - 0.5)*depth*6.0, depth*2.8 + time*1.8 + beat*0.4);
+comp_8=`    float2 edge = abs(frac(grid) - 0.5);
+comp_9=`    float wire = saturate(1.0 - min(edge.x, edge.y)*12.0);
+comp_10=`    float horizon = exp(-floorY*12.0);
+comp_11=`    ret = c*0.52 + float3(0.025, 0.56, 0.38)*wire*floorY*(0.95 + 0.5*beat);
+comp_12=`    ret += float3(0.25, 0.025, 0.31)*horizon*(0.33 + 0.32*q1 + 0.3*beat);
+comp_13=`}

@@ -13,10 +13,19 @@ const look = (app: App) => stored<LibraryLook>(app, "look");
 
 test("the advertised quick filters set the query and update the count", async () => {
   const app = await open(screen, wide);
-  for (const [id, count] of [
-    ["hdr", 96], ["dolby_vision", 24], ["hdr10_plus", 12], ["atmos", 47], ["unwatched", 362],
-    ["in_progress", 13], ["unmatched", 3], ["duplicates", 7], ["all", 574],
-  ] as const) {
+  for (
+    const [id, count] of [
+      ["hdr", 96],
+      ["dolby_vision", 24],
+      ["hdr10_plus", 12],
+      ["atmos", 47],
+      ["unwatched", 362],
+      ["in_progress", 13],
+      ["unmatched", 3],
+      ["duplicates", 7],
+      ["all", 574],
+    ] as const
+  ) {
     await app.press("id:library-filter");
     await app.press("id:library-quick-" + id);
     expect(query(app).quick).toBe(id);
@@ -39,7 +48,12 @@ test("a short facet opens a submenu and clear returns to All", async () => {
 
 test("the active sort flips and random creates a fresh seed", async () => {
   const app = await open(screen, wide);
-  for (const [sort, descending] of [["title", true], ["year", true], ["year", false], ["random", true]] as const) {
+  for (
+    const [sort, descending] of [["title", true], ["year", true], ["year", false], [
+      "random",
+      true,
+    ]] as const
+  ) {
     await app.press("id:library-sort");
     await app.press("id:library-sort-" + sort);
     expect(query(app).sort).toBe(sort);
@@ -78,10 +92,18 @@ test("a large facet searches and loads its next page on scroll", async () => {
   await app.waitFor("id:facet-actor-48");
   expect(app.shows("id:facet-actor-0")).toBe(false);
   await app.scroll("id:facet-values", 950);
-  await app.waitUntil(() => stored<{ q: string; offset: number }[]>(app, "facets").some(({ q, offset }) => q === "Rivera" && offset === 18));
+  await app.waitUntil(() =>
+    stored<{ q: string; offset: number }[]>(app, "facets").some(({ q, offset }) =>
+      q === "Rivera" && offset === 18
+    )
+  );
   await app.scroll("id:facet-values", 950);
   await app.press("id:facet-actor-71");
-  expect(query(app).field).toEqual({ field: "actor", value: "actor-71", label: "Reese Rivera-Lane" });
+  expect(query(app).field).toEqual({
+    field: "actor",
+    value: "actor-71",
+    label: "Reese Rivera-Lane",
+  });
   expect(app.shows("id:facet-picker")).toBe(false);
 });
 
@@ -128,9 +150,13 @@ test("the narrow toolbar uses two rows and two poster sizes", async () => {
 
 test("library actions call the supplied commands", async () => {
   const app = await open(screen, wide);
-  for (const [id, action] of [
-    ["play", "play"], ["shuffle", "shuffle"], ["add-to-queue", "addToQueue"],
-  ]) {
+  for (
+    const [id, action] of [
+      ["play", "play"],
+      ["shuffle", "shuffle"],
+      ["add-to-queue", "addToQueue"],
+    ]
+  ) {
     await app.press("id:library-" + id);
     expect(stored(app, "action")).toBe(action);
   }

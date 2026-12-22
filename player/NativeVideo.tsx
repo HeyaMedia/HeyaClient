@@ -1,12 +1,38 @@
-import { cleanup, effect, gpuView, lifecycle, nativeComponent, platform, signal, Text, untracked, View, type Signal } from "nsh";
+import {
+  cleanup,
+  computed,
+  effect,
+  gpuView,
+  Image,
+  lifecycle,
+  nativeComponent,
+  platform,
+  type Signal,
+  signal,
+  Text,
+  untracked,
+  View,
+} from "nsh";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Slider } from "nsh/base";
-import { Video, VideoEvents, type VideoChapter, type VideoStats, type VideoTrack } from "heya-native";
+import { Video, type VideoChapter, VideoEvents, type VideoTrack } from "heya-native";
 import { languageName, time } from "../library";
-import { advance, paused, playing, position, queue, queueIndex, repeat, savePosition, volume } from "../store";
+import {
+  advance,
+  paused,
+  playing,
+  position,
+  queue,
+  queueIndex,
+  repeat,
+  savePosition,
+  volume,
+} from "../store";
+import { readSeekFrame, sessionVersion } from "../api/client";
 import type { PlaySource, ServerPlayback } from "../api/library";
 import { discardNext, reachedEnd } from "../api/play";
 import { fill, ink, row, type } from "../theme";
+import type { RendererStats } from "./Stats";
 
 // The native player: a libmpv session (ext/heya-native/src/video*) that
 // plays a server stream or sample, drawn into a GPU view under the
@@ -29,7 +55,7 @@ export interface NativeSession {
   buffering: Signal<boolean>;
   error: Signal<string>;
   muted: Signal<boolean>;
-  liveStats: Signal<VideoStats | null>;
+  liveStats: Signal<RendererStats | null>;
   /** null enables automatic quality selection. */
   rendition: Signal<number | null>;
   preferredHeight?: number;
@@ -45,7 +71,7 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
   if (!path) return null;
   const id = Video.create();
   if (id == null) return null;
-  const liveStats = signal<VideoStats | null>(null);
+  const liveStats = signal<RendererStats | null>(null);
   const sampleStats = () => {
     if (!remote?.qualitySwitch?.()) liveStats.set(Video.stats(id));
   };
@@ -70,22 +96,31 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
   };
 }
 
-function load(s: NativeSession, start: number, remote: PlaySource | undefined = s.remote && untracked(s.remote.source)) {
+function load(
+  s: NativeSession,
+  start: number,
+  remote: PlaySource | undefined = s.remote && untracked(s.remote.source),
+) {
   // A direct file selects the server's streams by FFprobe index.
   const direct = remote?.playback.plan.action === "direct";
   if (remote) s.generation++;
   s.playbackId = remote?.playback.id;
-  Video.load(s.id, remote?.url ?? s.path, start, remote && {
-    generation: s.generation,
-    duration: remote.duration,
-    audioStream: direct ? remote.playback.plan.audio : undefined,
-    subtitleStream: direct ? remote.playback.plan.subtitle : undefined,
-    subtitleUrl: remote.subtitleUrl,
-    subtitleTitle: remote.subtitleTitle || trackLanguage(remote.subtitleLanguage) || "Subtitles",
-    subtitleLanguage: remote.subtitleLanguage,
-    renditions: remote.renditions.map(({ url, kbps }) => ({ url, kbps })),
-    rendition: untracked(s.rendition),
-  });
+  Video.load(
+    s.id,
+    remote?.url ?? s.path,
+    start,
+    remote && {
+      generation: s.generation,
+      duration: remote.duration,
+      audioStream: direct ? remote.playback.plan.audio : undefined,
+      subtitleStream: direct ? remote.playback.plan.subtitle : undefined,
+      subtitleUrl: remote.subtitleUrl,
+      subtitleTitle: remote.subtitleTitle || trackLanguage(remote.subtitleLanguage) || "Subtitles",
+      subtitleLanguage: remote.subtitleLanguage,
+      renditions: remote.renditions.map(({ url, kbps }) => ({ url, kbps })),
+      rendition: untracked(s.rendition),
+    },
+  );
 }
 
 /** Select a quality from the source's renditions or pass null for automatic. */
@@ -113,20 +148,32 @@ export function followStore(s: NativeSession) {
       const next = candidate ?? accepted;
       if (next === shown) return;
       const previous = shown;
-      const restoring = staged && !candidate && previous.playback.id !== next.playback.id;
+      const completing = staged && !candidate;
+      const restoring = completing && previous.playback.id !== next.playback.id;
       shown = next;
       staged = !!candidate;
       untracked(() => {
         if (next.playback.id === previous.playback.id && next.url === previous.url) {
+          if (completing) {
+            position.set(next.start);
+            s.liveStats.set(null);
+          }
           const plan = next.playback.plan;
           if (plan.audio !== previous.playback.plan.audio) Video.setAudioTrack(s.id, plan.audio);
-          if (plan.subtitle !== previous.playback.plan.subtitle) Video.setSubtitleTrack(s.id, plan.subtitle);
+          if (plan.subtitle !== previous.playback.plan.subtitle) {
+            Video.setSubtitleTrack(s.id, plan.subtitle);
+          }
           return;
         }
         const height = s.preferredHeight;
         const match = height == null ? -1 : next.renditions.findIndex((r) => r.height <= height);
-        s.rendition.set(height == null || !next.renditions.length ? null :
-          match < 0 ? next.renditions.length - 1 : match);
+        s.rendition.set(
+          height == null || !next.renditions.length
+            ? null
+            : match < 0
+            ? next.renditions.length - 1
+            : match,
+        );
         const start = restoring ? position() : next.start;
         if (!candidate) {
           s.duration.set(next.duration);
@@ -155,8 +202,12 @@ export function retry(s: NativeSession) {
 }
 
 /** Time and EOF can already be in the bridge queue when a new URL is loaded. */
-export function currentVideoLoad(s: Pick<NativeSession, "generation" | "playbackId" | "remote">, generation: number) {
-  return generation === s.generation && s.playbackId === (s.remote && untracked(s.remote.source).playback.id);
+export function currentVideoLoad(
+  s: Pick<NativeSession, "generation" | "playbackId" | "remote">,
+  generation: number,
+) {
+  return generation === s.generation &&
+    s.playbackId === (s.remote && untracked(s.remote.source).playback.id);
 }
 
 /** Moves the session to `seconds`, within the file. */
@@ -171,8 +222,7 @@ export function seekNative(s: NativeSession, seconds: number) {
   Video.seek(s.id, target);
 }
 
-// At the end, a server video goes where the server says. A sample repeats,
-// plays the next item, or stops on the last frame with the position saved.
+// Multipart playback can continue immediately. An episode waits for Up next.
 function ended(s: NativeSession) {
   if (s.remote) {
     if (!s.remote.ended()) paused.set(true);
@@ -181,8 +231,9 @@ function ended(s: NativeSession) {
   if (repeat() === "one") {
     seekNative(s, 0);
     paused.set(false);
-  } else if (queue()[queueIndex() + 1]) advance(1);
+  } else if (!playing()?.episode && queue()[queueIndex() + 1]) advance(1);
   else {
+    position.set(s.duration() || playing()?.duration || 0);
     paused.set(true);
     savePosition();
   }
@@ -192,29 +243,49 @@ function ended(s: NativeSession) {
 export function NativeVideo(p: { session: NativeSession }) {
   const s = p.session;
   const win = isAvailable ? currentWindow() : null;
+  // Ignore focus and other window state changes while the video stays visible.
+  const visible = computed(() => lifecycle() !== "background" && !win?.state()?.minimized);
   const candidateId = () => s.remote?.qualitySwitch?.()?.candidate?.playback.id;
+  const readiness = {
+    onReady: ({ generation }: { generation: number }) => {
+      const id = candidateId();
+      if (id && s.playbackId === id && s.generation === generation) s.remote?.qualityReady?.(id);
+    },
+  };
   return (
     <>
-      {lifecycle() !== "background" && !win?.state()?.minimized ? (
-        <View style={fill}>
-          <Surface session={s.id} style={fill} accessible accessibilityLabel={"Video: " + (playing()?.title ?? "")} />
-          {platform.os === "macos" ? <EdrSurface session={s.id} style={[fill, { pointerEvents: "none" }]} /> : null}
-        </View>
-      ) : null}
+      {visible()
+        ? (
+          <View style={fill}>
+            <Surface
+              session={s.id}
+              style={fill}
+              accessible
+              accessibilityLabel={"Video: " + (playing()?.title ?? "")}
+            />
+            {platform.os === "macos"
+              ? <EdrSurface session={s.id} style={[fill, { pointerEvents: "none" }]} />
+              : null}
+          </View>
+        )
+        : null}
       <VideoEvents
         session={s.id}
-        onReady={(generation: number) => {
-          const id = candidateId();
-          if (id && s.playbackId === id && s.generation === generation) s.remote?.qualityReady?.(id);
-        }}
+        {...readiness}
         onTime={(e) => {
-          if (!currentVideoLoad(s, e.generation) || s.remote?.qualitySwitch?.() || s.remote?.seekTarget() != null || !Number.isFinite(e.seconds)) return;
+          if (
+            !currentVideoLoad(s, e.generation) || s.remote?.qualitySwitch?.() ||
+            s.remote?.seekTarget() != null || !Number.isFinite(e.seconds)
+          ) return;
           position.set(e.seconds);
           s.remote?.update(e.seconds);
           if (s.error()) s.error.set("");
         }}
-        onDuration={(e) => s.duration.set((s.remote && untracked(s.remote.source).duration) || e.seconds)}
-        onPause={(e) => { if (!s.remote) paused.set(e.paused); }}
+        onDuration={(e) =>
+          s.duration.set((s.remote && untracked(s.remote.source).duration) || e.seconds)}
+        onPause={(e) => {
+          if (!s.remote) paused.set(e.paused);
+        }}
         onBuffer={(e) => s.buffering.set(e.state.buffering)}
         onTracks={(e) => s.tracks.set(e.tracks)}
         onChapters={(e) => s.chapters.set(e.chapters)}
@@ -234,11 +305,18 @@ export function NativeVideo(p: { session: NativeSession }) {
           if (generation != null && generation !== s.generation) return;
           const id = candidateId();
           if (id && s.playbackId === id) {
-            s.remote?.qualityReady?.(id, "The native player could not open the replacement stream.");
+            s.remote?.qualityReady?.(
+              id,
+              "The native player could not open the replacement stream.",
+            );
             return;
           }
           if (generation != null && !currentVideoLoad(s, generation)) return;
-          s.error.set(s.remote ? "The stream stopped. Check the server connection or reopen the title." : e.message);
+          s.error.set(
+            s.remote
+              ? "The stream stopped. Check the server connection or reopen the title."
+              : e.message,
+          );
         }}
       />
     </>
@@ -252,6 +330,7 @@ export function NativeVideo(p: { session: NativeSession }) {
  */
 export function VideoTimeline(p: {
   session: NativeSession | null;
+  fileId?: string;
   duration: number;
   move: (seconds: number) => void;
   offset?: number;
@@ -260,10 +339,46 @@ export function VideoTimeline(p: {
   const offset = () => p.offset ?? 0;
   const total = () => Math.max(p.total ?? p.duration, offset() + p.duration);
   const marks = () => p.session?.chapters().filter((c) => c.time > 0 && c.time < p.duration) ?? [];
+  const width = signal(0);
+  const pointer = signal<number>();
+  const target = computed(() => {
+    const x = pointer();
+    if (x == null || !width() || !p.fileId || p.duration <= 0) return undefined;
+    const seconds = Math.max(0, Math.min(1, x / width())) * total() - offset();
+    return Math.max(0, Math.min(Math.floor(seconds), Math.ceil(p.duration) - 1));
+  });
+  const frame = signal<{ key: string; url: string }>();
+  const key = () => `${sessionVersion()}/${p.fileId}/${target()}`;
+  const image = () => frame()?.key === key() ? frame()?.url : undefined;
+  effect(() => {
+    const file = p.fileId;
+    const at = target();
+    if (!file || at == null) return;
+    const request = key();
+    const abort = new AbortController();
+    let url: string | undefined;
+    const timer = setTimeout(() => {
+      void readSeekFrame(file, at * 1000, abort.signal).then((bytes) => {
+        if (abort.signal.aborted) return;
+        url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+        frame.set({ key: request, url });
+      }).catch(() => {}); // The timestamp remains useful without a frame.
+    }, 140);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  });
   return (
     <View style={[row, { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 42 }]}>
       <Text style={type.time}>{time(offset() + position())}</Text>
-      <View style={{ flex: 1, height: 40 }}>
+      <View
+        style={{ flex: 1, height: 40 }}
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        onMouseMove={(e) => pointer.set(e.position.x)}
+        onMouseLeave={() => pointer.set(undefined)}
+      >
         <Slider
           accessibilityLabel="Playback position"
           testID="timeline"
@@ -274,7 +389,11 @@ export function VideoTimeline(p: {
           step={1}
           onChange={(e) => {
             // Seeking stays within the playing part.
-            if (typeof e.value === "number") p.move(Math.max(0, Math.min(p.duration, e.value - offset())));
+            if (typeof e.value === "number") {
+              p.move(
+                Math.max(0, Math.min(p.duration, e.value - offset())),
+              );
+            }
           }}
           trackStyle={{ height: 40, justifyContent: "center" }}
           indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
@@ -298,6 +417,35 @@ export function VideoTimeline(p: {
             />
           )}
         </Each>
+        {target() != null
+          ? (
+            <View
+              testID="seek-preview"
+              style={{
+                position: "absolute",
+                pointerEvents: "none",
+                bottom: 36,
+                width: Math.min(192, width()),
+                left: Math.max(0, Math.min((pointer() ?? 0) - 96, width() - 192)),
+                alignItems: "center",
+                backgroundColor: ink.glass,
+                borderRadius: 9,
+                padding: 4,
+                gap: 4,
+              }}
+            >
+              {image()
+                ? (
+                  <Image
+                    src={image()}
+                    style={{ width: "100%", height: 104, objectFit: "contain" }}
+                  />
+                )
+                : null}
+              <Text style={type.time}>{time(offset() + (target() ?? 0))}</Text>
+            </View>
+          )
+          : null}
       </View>
       <Text style={type.time}>{time(total())}</Text>
     </View>
@@ -313,7 +461,15 @@ const channelNames: Record<number, string> = { 1: "Mono", 2: "Stereo", 6: "5.1",
 
 // Matroska names languages with ISO 639-2 codes; the library with 639-1.
 const shortCodes: Record<string, string> = {
-  eng: "en", dan: "da", jpn: "ja", kor: "ko", fre: "fr", fra: "fr", ger: "de", deu: "de", spa: "es",
+  eng: "en",
+  dan: "da",
+  jpn: "ja",
+  kor: "ko",
+  fre: "fr",
+  fra: "fr",
+  ger: "de",
+  deu: "de",
+  spa: "es",
 };
 const trackLanguage = (code?: string | null) => code ? languageName(shortCodes[code] ?? code) : "";
 
@@ -334,8 +490,10 @@ export function nativeQuality(s: NativeSession) {
   const video = s.tracks().find((t) => t.kind === "video" && t.selected);
   const audio = s.tracks().find((t) => t.kind === "audio" && t.selected);
   return [
-    video && [video.height && video.height + "p", video.codec, video.profile].filter(Boolean).join(" "),
-    audio && [audio.codec, audio.channels ? channelNames[audio.channels] : ""].filter(Boolean).join(" "),
+    video &&
+    [video.height && video.height + "p", video.codec, video.profile].filter(Boolean).join(" "),
+    audio &&
+    [audio.codec, audio.channels ? channelNames[audio.channels] : ""].filter(Boolean).join(" "),
   ]
     .filter(Boolean)
     .join("  ·  ");

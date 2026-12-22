@@ -43,9 +43,14 @@ test("Appearance restores saved choices on launch and resets them from This devi
   await app.clock!.runFor(350);
   const storage = app.storage();
   const saved = JSON.parse(storage["heya.settings"]);
-  expect([saved.accent, saved.surface, saved.corners, saved.reduceTransparency, saved.motion]).toEqual([
-    "rose", "dim", "square", true, "reduced",
-  ]);
+  expect([saved.accent, saved.surface, saved.corners, saved.reduceTransparency, saved.motion])
+    .toEqual([
+      "rose",
+      "dim",
+      "square",
+      true,
+      "reduced",
+    ]);
   app.dispose();
 
   const relaunched = await open("./App.tsx", { ...viewport, clock: {}, storage });
@@ -67,9 +72,14 @@ test("Appearance restores saved choices on launch and resets them from This devi
   expect(relaunched.accessibility("id:reduce-motion")?.checked).toBe("false");
   await relaunched.clock!.runFor(350);
   const reset = JSON.parse(relaunched.storage()["heya.settings"]);
-  expect([reset.accent, reset.surface, reset.corners, reset.reduceTransparency, reset.motion]).toEqual([
-    "violet", "dark", "rounded", false, "system",
-  ]);
+  expect([reset.accent, reset.surface, reset.corners, reset.reduceTransparency, reset.motion])
+    .toEqual([
+      "violet",
+      "dark",
+      "rounded",
+      false,
+      "system",
+    ]);
 });
 
 test("Appearance falls back for unknown saved values", async () => {
@@ -77,7 +87,11 @@ test("Appearance falls back for unknown saved values", async () => {
     ...viewport,
     storage: {
       "heya.settings": JSON.stringify({
-        accent: "magenta", surface: "bright", corners: "pill", reduceTransparency: "yes", motion: "always",
+        accent: "magenta",
+        surface: "bright",
+        corners: "pill",
+        reduceTransparency: "yes",
+        motion: "always",
       }),
     },
   });

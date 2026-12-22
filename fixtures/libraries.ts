@@ -83,7 +83,11 @@ export const shelves = {
       "Far away": ["book-last-orchard-on-mars", "book-cartographers-sleep"],
     },
     playlists: {
-      "Weekend reading": ["book-paper-birds-at-dawn", "book-borrowed-garden", "book-weather-archive"],
+      "Weekend reading": [
+        "book-paper-birds-at-dawn",
+        "book-borrowed-garden",
+        "book-weather-archive",
+      ],
     },
     suggested: books.slice(2).map((b) => b.id),
   },

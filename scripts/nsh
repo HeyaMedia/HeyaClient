@@ -48,4 +48,24 @@ case "$("$runtime" --version)" in
     "nsh $version"|"nsh $version "*) ;;
     *) echo "Install Native Shell $version for this platform." >&2; exit 1 ;;
 esac
+# A standalone client checkout works without the workspace development tools.
+workspace=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd -P)
+if [ -n "${HEYA_EXPERIMENT_TARGET:-}" ]; then
+    export CARGO_TARGET_DIR="$HEYA_EXPERIMENT_TARGET"
+elif [ -f "$workspace/dev/cleanup.rs" ]; then
+    case "${1:-}" in
+        dev|run|build|test|check|package)
+            if make -s --no-print-directory -C "$workspace" target/heya-cleanup >&2; then
+                case "$1" in
+                    dev|run)
+                        (cd "$workspace" && exec ./target/heya-cleanup --auto --frontend --watch "$$") </dev/null >&2 &
+                        ;;
+                    *)
+                        trap '(cd "$workspace" && ./target/heya-cleanup --auto --frontend) >&2 || :' EXIT
+                        "$runtime" "$@"
+                        exit 0 ;;
+                esac
+            fi ;;
+    esac
+fi
 exec "$runtime" "$@"

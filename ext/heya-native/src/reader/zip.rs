@@ -55,11 +55,12 @@ impl Archive {
             let long = |offset| u32_at(&data, at + offset).ok_or_else(damaged);
             let (flags, method) = (field(8)?, field(10)?);
             let (compressed, size, header) = (long(20)?, long(24)?, long(42)?);
-            let (name_len, extra_len, note_len) =
-                (field(28)? as usize, field(30)? as usize, field(32)? as usize);
-            let name = data
-                .get(at + 46..at + 46 + name_len)
-                .ok_or_else(damaged)?;
+            let (name_len, extra_len, note_len) = (
+                field(28)? as usize,
+                field(30)? as usize,
+                field(32)? as usize,
+            );
+            let name = data.get(at + 46..at + 46 + name_len).ok_or_else(damaged)?;
             entries.push(Entry {
                 name: String::from_utf8_lossy(name).into_owned(),
                 method,
@@ -79,10 +80,11 @@ impl Archive {
     }
 
     fn find(&self, name: &str) -> Option<&Entry> {
-        self.entries
-            .iter()
-            .find(|e| e.name == name)
-            .or_else(|| self.entries.iter().find(|e| e.name.eq_ignore_ascii_case(name)))
+        self.entries.iter().find(|e| e.name == name).or_else(|| {
+            self.entries
+                .iter()
+                .find(|e| e.name.eq_ignore_ascii_case(name))
+        })
     }
 
     /// The bytes of the entry named `name` (matched exactly, then ignoring ASCII case).
@@ -217,7 +219,10 @@ pub(crate) mod tests {
 
     #[test]
     fn resolves_relative_links() {
-        assert_eq!(resolve("OEBPS/text/ch1.xhtml", "../images/a%20b.jpg#x"), "OEBPS/images/a b.jpg");
+        assert_eq!(
+            resolve("OEBPS/text/ch1.xhtml", "../images/a%20b.jpg#x"),
+            "OEBPS/images/a b.jpg"
+        );
         assert_eq!(resolve("OEBPS/content.opf", "ch1.xhtml"), "OEBPS/ch1.xhtml");
         assert_eq!(resolve("content.opf", "./ch1.xhtml"), "ch1.xhtml");
         assert_eq!(resolve("OEBPS/a.xhtml", "/root.xhtml"), "root.xhtml");

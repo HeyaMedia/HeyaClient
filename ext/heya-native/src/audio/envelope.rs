@@ -20,7 +20,13 @@ impl Default for PlaybackEnvelope {
 
 impl PlaybackEnvelope {
     pub fn new() -> Self {
-        Self { gain: 1.0, start: 1.0, target: 1.0, position: 0, frames: 0 }
+        Self {
+            gain: 1.0,
+            start: 1.0,
+            target: 1.0,
+            position: 0,
+            frames: 0,
+        }
     }
 
     pub fn silence(&mut self) {
@@ -73,7 +79,8 @@ impl PlaybackEnvelope {
             self.position += 1;
             let t = self.position as f64 / self.frames as f64;
             let eased = t * t * (3.0 - 2.0 * t);
-            self.gain = (self.start as f64 + (self.target as f64 - self.start as f64) * eased) as f32;
+            self.gain =
+                (self.start as f64 + (self.target as f64 - self.start as f64) * eased) as f32;
             if self.position == self.frames {
                 self.gain = self.target;
             }

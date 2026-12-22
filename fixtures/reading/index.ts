@@ -24,10 +24,12 @@ export const books: Book[] = [
     author: "Iona Vale",
     year: 2024,
     genres: ["Speculative Fiction", "Mystery"],
-    summary: "A clerk who catalogues storms finds a jar of rain dated the day her brother disappeared. Tomorrow's date is printed on the other side.",
+    summary:
+      "A clerk who catalogues storms finds a jar of rain dated the day her brother disappeared. Tomorrow's date is printed on the other side.",
     cover: weatherArchive,
     pages: 272,
-    excerpt: `The jar for Tuesday was warm. That was the first thing Ada wrote down, in the plainest hand she could manage. At the Weather Archive, an observation written in haste could spend fifty years being mistaken for a fact.
+    excerpt:
+      `The jar for Tuesday was warm. That was the first thing Ada wrote down, in the plainest hand she could manage. At the Weather Archive, an observation written in haste could spend fifty years being mistaken for a fact.
 
 She took it to the lamp. The rain inside fell sideways, tracing the glass in long silver threads. Every few seconds it gathered in one corner and fell again. Her brother had loved that kind of rain. He used to open the kitchen window just wide enough to catch it in a spoon.
 
@@ -42,10 +44,12 @@ She made a second entry in the ledger. Jar will be collected before opening. The
     author: "Mara Venn",
     year: 2021,
     genres: ["Literary Fiction", "Family Drama"],
-    summary: "Two sisters return to their childhood home on a tidal island to decide what to carry away before the sea claims the ground floor.",
+    summary:
+      "Two sisters return to their childhood home on a tidal island to decide what to carry away before the sea claims the ground floor.",
     cover: houseForTheTide,
     pages: 224,
-    excerpt: `At low tide, the house had a front path. Nell could see the bricks beneath the bladderwrack, still laid in the pattern their mother called a herringbone. There had once been a line of shells along the edge. The sea had been thorough about the shells.
+    excerpt:
+      `At low tide, the house had a front path. Nell could see the bricks beneath the bladderwrack, still laid in the pattern their mother called a herringbone. There had once been a line of shells along the edge. The sea had been thorough about the shells.
 
 Her sister waded ahead carrying a toolbox. The key was in it, along with a flathead screwdriver and the yellow cups they used to take out on the boat. Nell had packed three empty bags. She wished she had brought something from home to put inside one of them.
 
@@ -62,10 +66,12 @@ Nell pressed her palm to the worn edge. The table was where they had sat waiting
     author: "Nico Arlen",
     year: 2025,
     genres: ["Science Fiction", "Adventure"],
-    summary: "A maintenance gardener finds living roots beneath a Mars colony marked for relocation. Her only witness is a rover programmed to count fruit.",
+    summary:
+      "A maintenance gardener finds living roots beneath a Mars colony marked for relocation. Her only witness is a rover programmed to count fruit.",
     cover: lastOrchardOnMars,
     pages: 304,
-    excerpt: `On the morning the orchard was scheduled to die, the counting rover reported one pear. It had made the same report every day for eleven weeks. Leena usually cleared the alert before breakfast. Today the icon was the only green thing left on the console.
+    excerpt:
+      `On the morning the orchard was scheduled to die, the counting rover reported one pear. It had made the same report every day for eleven weeks. Leena usually cleared the alert before breakfast. Today the icon was the only green thing left on the console.
 
 She found the machine at the far end of the greenhouse. Its wheels had dug little trenches around a dead tree. When she knelt to lift it, the rover rolled back and flashed its lamp twice. A hairline crack in the floor had opened enough to admit a finger.
 
@@ -80,10 +86,12 @@ She called the relocation office. A voice asked how many people still needed sea
     author: "Tessa Kade",
     year: 2023,
     genres: ["Fantasy", "Mystery"],
-    summary: "Every road Ren draws in her sleep appears by morning. An apprentice follows the newest one to a village missing from every other map.",
+    summary:
+      "Every road Ren draws in her sleep appears by morning. An apprentice follows the newest one to a village missing from every other map.",
     cover: cartographersSleep,
     pages: 288,
-    excerpt: `Ren woke with ink in the seam of her left hand. On the sheet beside the bed, a road ran north from the mill and ended at a little circle. She had drawn seven houses around it and then crossed one out.
+    excerpt:
+      `Ren woke with ink in the seam of her left hand. On the sheet beside the bed, a road ran north from the mill and ended at a little circle. She had drawn seven houses around it and then crossed one out.
 
 Her apprentice set a bowl of porridge on the windowsill. “I got as far as the bridge,” he said. “Did you mean to leave it crooked?”
 
@@ -98,10 +106,12 @@ She put on her boots and wrapped the unfinished map around a stick. At the bridg
     author: "Emi Sato",
     year: 2026,
     genres: ["Magical Realism", "Literary Fiction"],
-    summary: "A station cleaner in a mountain town folds mislaid letters into birds. Then one comes back with an answer tucked under its wing.",
+    summary:
+      "A station cleaner in a mountain town folds mislaid letters into birds. Then one comes back with an answer tucked under its wing.",
     cover: paperBirdsAtDawn,
     pages: 192,
-    excerpt: `Nao found the first letter under the timetable, folded around a dry plum pit. The envelope had a name but no address. She carried it to the lost property room and set it among the umbrellas, thinking the owner might come back when the rain started.
+    excerpt:
+      `Nao found the first letter under the timetable, folded around a dry plum pit. The envelope had a name but no address. She carried it to the lost property room and set it among the umbrellas, thinking the owner might come back when the rain started.
 
 By winter the paper had gone soft along the edges. On a night when the valley train was canceled, Nao folded the envelope into a swallow. She stood beside the last carriage and let it go. It skimmed the empty track so low that she heard a wing nick a stone.
 
@@ -116,10 +126,12 @@ I live here now, the strip said. There was a drawing below, in careful blue ink,
     author: "Lena Moro",
     year: 2022,
     genres: ["Cozy Mystery", "Fantasy"],
-    summary: "A museum guard catalogs misplaced objects. When a visitor drops off a key that opens every employee locker, she has until morning to find the one door it belongs to.",
+    summary:
+      "A museum guard catalogs misplaced objects. When a visitor drops off a key that opens every employee locker, she has until morning to find the one door it belongs to.",
     cover: museumOfLostThings,
     pages: 320,
-    excerpt: `The first visitor of Alma's night shift let herself in through the locked staff entrance. She was wearing slippers and carrying a brass key on a long white thread.
+    excerpt:
+      `The first visitor of Alma's night shift let herself in through the locked staff entrance. She was wearing slippers and carrying a brass key on a long white thread.
 
 “I keep finding it,” she said. “I left it on a bus yesterday and it was in my cereal this morning.”
 
@@ -136,10 +148,12 @@ Alma fetched the dustpan. With her back to the desk, she heard one more click, l
     author: "Ruth Calder",
     year: 2020,
     genres: ["Historical Fiction", "Coming of Age"],
-    summary: "In the winter of 1962, a young apprentice at an isolated railway stop helps stranded passengers turn a platform shelter into a place to spend the night.",
+    summary:
+      "In the winter of 1962, a young apprentice at an isolated railway stop helps stranded passengers turn a platform shelter into a place to spend the night.",
     cover: smallFire,
     pages: 208,
-    excerpt: `The snow came up to the iron lip of the platform by six. June checked the clock against her watch because there was nobody left to tell her the clock had stopped. The watch was slow, too. She left both alone.
+    excerpt:
+      `The snow came up to the iron lip of the platform by six. June checked the clock against her watch because there was nobody left to tell her the clock had stopped. The watch was slow, too. She left both alone.
 
 In the shelter, the man in the good shoes had sat on his suitcase to keep his feet clear of the floor. A woman had put her two children on the bench and was kneeling between them, drying their socks against the lining of her coat.
 
@@ -154,10 +168,12 @@ The man in the good shoes opened his suitcase. It was full of folded newspapers.
     author: "Samira Bell",
     year: 2025,
     genres: ["Fantasy", "Family Drama"],
-    summary: "A florist inherits a garden that belongs to a different person each season. The summer caretaker has left a gate open to a winter that hasn't happened yet.",
+    summary:
+      "A florist inherits a garden that belongs to a different person each season. The summer caretaker has left a gate open to a winter that hasn't happened yet.",
     cover: borrowedGarden,
     pages: 248,
-    excerpt: `The garden came with a single instruction: leave the pruning shears on the hook when you go. Dima had inherited furniture before, and once an old dog. At least the dog had known when it was being handed over.
+    excerpt:
+      `The garden came with a single instruction: leave the pruning shears on the hook when you go. Dima had inherited furniture before, and once an old dog. At least the dog had known when it was being handed over.
 
 On the first day of autumn, she found fresh peas in a bowl on the potting bench. The summer caretaker had left half a sandwich beside them. A bite was missing. The crust had already gone hard.
 
@@ -172,13 +188,15 @@ Dima reached for the latch and saw the pruning shears on the hook beside it. One
     author: "Lewis Carroll",
     year: 1865,
     genres: ["Fantasy", "Children's Fiction"],
-    summary: "Alice follows a White Rabbit down a rabbit hole into a world of shrinking potions, a Mad Tea-Party and a Queen who wants everyone's head.",
+    summary:
+      "Alice follows a White Rabbit down a rabbit hole into a world of shrinking potions, a Mad Tea-Party and a Queen who wants everyone's head.",
     cover: aliceCover,
     // The 1865 first edition's length; the EPUB itself has chapters, not pages.
     pages: 192,
     format: "epub",
     file: aliceFile,
-    excerpt: `Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
+    excerpt:
+      `Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
 
 So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.`,
   },
@@ -189,12 +207,14 @@ So she was considering in her own mind (as well as she could, for the hot day ma
     author: "O. Henry",
     year: 1905,
     genres: ["Short Story", "Classic"],
-    summary: "On Christmas Eve, with one dollar and eighty-seven cents, a young wife looks for a present worthy of her husband.",
+    summary:
+      "On Christmas Eve, with one dollar and eighty-seven cents, a young wife looks for a present worthy of her husband.",
     cover: magiCover,
     pages: 9,
     format: "pdf",
     file: magiFile,
-    excerpt: `One dollar and eighty-seven cents. That was all. And sixty cents of it was in pennies. Pennies saved one and two at a time by bulldozing the grocer and the vegetable man and the butcher until one’s cheeks burned with the silent imputation of parsimony that such close dealing implied. Three times Della counted it. One dollar and eighty-seven cents. And the next day would be Christmas.
+    excerpt:
+      `One dollar and eighty-seven cents. That was all. And sixty cents of it was in pennies. Pennies saved one and two at a time by bulldozing the grocer and the vegetable man and the butcher until one’s cheeks burned with the silent imputation of parsimony that such close dealing implied. Three times Della counted it. One dollar and eighty-seven cents. And the next day would be Christmas.
 
 There was clearly nothing to do but flop down on the shabby little couch and howl. So Della did it.`,
   },
@@ -205,12 +225,14 @@ There was clearly nothing to do but flop down on the shabby little couch and how
     author: "Winsor McCay",
     year: 1905,
     genres: ["Comics", "Fantasy"],
-    summary: "The first eight Sunday pages of Winsor McCay's strip: each night a summons from King Morpheus, and each morning Nemo wakes on the bedroom floor.",
+    summary:
+      "The first eight Sunday pages of Winsor McCay's strip: each night a summons from King Morpheus, and each morning Nemo wakes on the bedroom floor.",
     cover: nemoCover,
     pages: 8,
     format: "cbz",
     file: nemoFile,
-    excerpt: `Little Nemo had just fallen asleep when an Oomp appeared who said, “You are requested to appear before His Majesty, Morpheus of Slumberland.”
+    excerpt:
+      `Little Nemo had just fallen asleep when an Oomp appeared who said, “You are requested to appear before His Majesty, Morpheus of Slumberland.”
 
 Nemo was surprised as well as delighted to receive the King’s invitation, so he scrambled out of bed and mounted the prancing pony which now appeared.`,
   },

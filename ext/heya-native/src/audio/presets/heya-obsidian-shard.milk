@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.260000
 fWaveScale=1.250000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -98,6 +98,14 @@ warp_7=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float e = length(c - tex2D(sampler_main, uv + float2(0.004, 0.004)).xyz);
-comp_5=`    ret = saturate(c * 0.82 + float3(0.75, 0.8, 0.95) * e * 0.9);
-comp_6=`}
+comp_4=`    float hit = saturate((bass - 0.75)*0.65);
+comp_5=`    float2 shift = float2(0.003, 0.004)*(1.0 + 1.1*hit);
+comp_6=`    float edge = saturate(length(c - tex2D(sampler_main, uv + shift).xyz));
+comp_7=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_8=`    float a = atan2(p.y, p.x) + 0.28*time;
+comp_9=`    float r = length(p);
+comp_10=`    float facet = floor(frac(a*0.63662)*3.0)*0.5;
+comp_11=`    float cut = exp(-abs(r*(1.1 + 0.27*cos(a*4.0)) - 0.23 - 0.038*hit)*67.0);
+comp_12=`    float3 glass = lerp(float3(0.019, 0.022, 0.043), float3(0.081, 0.046, 0.112), facet)*exp(-1.6*r);
+comp_13=`    ret = c*(0.32 + 0.08*facet) + glass + float3(0.52, 0.31, 0.63)*(edge*0.64 + cut*(0.19 + 0.21*hit));
+comp_14=`}

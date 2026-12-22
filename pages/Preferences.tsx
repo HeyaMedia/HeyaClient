@@ -1,13 +1,13 @@
 // Settings: the account, this app's settings, and administration of the
 // connected Heya server. The sidebar's links are pages of one route; each
 // page mounts on its own, so polling stops when another page shows.
-import { Text, View, untracked } from "nsh";
+import { Text, untracked, View } from "nsh";
 import { videos } from "../library";
 import { current, isWatched, loved, openSection, playlists, saved } from "../store";
 import { center, compact, ink, inset, radius, row, type } from "../theme";
 import { Button, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
-import { Ledger, type Cell } from "../components/Details";
+import { type Cell, Ledger } from "../components/Details";
 import { Page } from "../components/Layout";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { fixtures, link, server, signedIn } from "../api/client";
@@ -36,7 +36,17 @@ import { enterPage } from "../shell/focus";
 
 export { Setting } from "./settings/controls";
 
-const administration = ["Dashboard", "Libraries", "Jobs", "Schedules", "Metadata", "Music analysis", "Streaming", "Accounts", "Diagnostics"];
+const administration = [
+  "Dashboard",
+  "Libraries",
+  "Jobs",
+  "Schedules",
+  "Metadata",
+  "Music analysis",
+  "Streaming",
+  "Accounts",
+  "Diagnostics",
+];
 const groups: SideGroup[] = [
   {
     heading: "Account",
@@ -118,7 +128,7 @@ function Profile() {
         </View>
         <View style={{ gap: 6 }}>
           <Text style={type.page}>Karbowiak</Text>
-          <Text style={type.mono}>SAMPLE PROFILE  ·  CHANGES LAST UNTIL YOU CLOSE THE APP</Text>
+          <Text style={type.mono}>{"SAMPLE PROFILE  ·  CHANGES LAST UNTIL YOU CLOSE THE APP"}</Text>
         </View>
       </View>
       <Ledger cells={cells()} />
@@ -136,12 +146,13 @@ function About() {
     <View style={{ paddingHorizontal: inset() }}>
       <View style={{ gap: 12, maxWidth: 720 }}>
         <Text style={type.body}>
-          Heya plays your media library. Movie, series, and artist details come from the Heya metadata service.
+          Heya plays your media library. Movie, series, and artist details come from the Heya
+          metadata service.
         </Text>
         <Text style={[type.meta, { lineHeight: 19 }]}>
-          This product uses the TMDB API but is not endorsed or certified by TMDB. Broadcast schedules come from
-          TVmaze (CC BY-SA). Music data comes from MusicBrainz. Ratings come from IMDb, Rotten Tomatoes, and
-          Metacritic through OMDb.
+          This product uses the TMDB API but is not endorsed or certified by TMDB. Broadcast
+          schedules come from TVmaze (CC BY-SA). Music data comes from MusicBrainz. Ratings come
+          from IMDb, Rotten Tomatoes, and Metacritic through OMDb.
         </Text>
       </View>
     </View>
@@ -152,42 +163,48 @@ function About() {
 // and each page shows a refusal (HTTP 401 or 403) where it happens.
 function Administration(p: { area: string }) {
   const page = () =>
-    p.area === "Dashboard" ? (
-      <OverviewPanel />
-    ) : p.area === "Libraries" ? (
-      <LibrariesPanel />
-    ) : p.area === "Jobs" ? (
-      <JobsPanel />
-    ) : p.area === "Schedules" ? (
-      <SchedulesPanel />
-    ) : p.area === "Metadata" ? (
-      <MetadataPanel />
-    ) : p.area === "Music analysis" ? (
-      <SonicPanel />
-    ) : p.area === "Streaming" ? (
-      <StreamingPanel />
-    ) : p.area === "Diagnostics" ? (
-      <DiagnosticsPanel />
-    ) : (
-      <AccountsPanel />
-    );
+    p.area === "Dashboard"
+      ? <OverviewPanel />
+      : p.area === "Libraries"
+      ? <LibrariesPanel />
+      : p.area === "Jobs"
+      ? <JobsPanel />
+      : p.area === "Schedules"
+      ? <SchedulesPanel />
+      : p.area === "Metadata"
+      ? <MetadataPanel />
+      : p.area === "Music analysis"
+      ? <SonicPanel />
+      : p.area === "Streaming"
+      ? <StreamingPanel />
+      : p.area === "Diagnostics"
+      ? <DiagnosticsPanel />
+      : <AccountsPanel />;
   return (
     <>
-      {signedIn() ? (
-        page()
-      ) : (
-        <Blocked
-          title={link() === "expired" ? "Sign in again" : "Connect to a server"}
-          text={
-            link() === "expired"
+      {signedIn()
+        ? (
+          page()
+        )
+        : (
+          <Blocked
+            title={link() === "expired" ? "Sign in again" : "Connect to a server"}
+            text={link() === "expired"
               ? "The server rejected the session (HTTP 401). Sign in again to manage it."
               : server()
-                ? "Sign in to " + server() + " to manage it."
-                : "Administration manages a Heya server. Add the server's address and sign in first."
-          }
-          action={<Button primary id="open-server" icon="server" label="Open server settings" press={() => openSection("Settings", "Server")} />}
-        />
-      )}
+              ? "Sign in to " + server() + " to manage it."
+              : "Administration manages a Heya server. Add the server's address and sign in first."}
+            action={
+              <Button
+                primary
+                id="open-server"
+                icon="server"
+                label="Open server settings"
+                press={() => openSection("Settings", "Server")}
+              />
+            }
+          />
+        )}
     </>
   );
 }
@@ -198,7 +215,11 @@ function Index(p: { groups: SideGroup[] }) {
   return (
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 22, paddingBottom: 20, gap: 6 }}>
-        <Text style={[type.mono, { color: ink.accent }]}>{server() && !fixtures() ? "HEYA  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "HEYA"}</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>
+          {server() && !fixtures()
+            ? "HEYA  ·  " + server().replace(/^https?:\/\//, "").toUpperCase()
+            : "HEYA"}
+        </Text>
         <Text style={[type.display, { fontSize: 34 }]}>Settings</Text>
       </View>
       <View style={{ paddingHorizontal: inset(), gap: 26 }}>
@@ -210,10 +231,29 @@ function Index(p: { groups: SideGroup[] }) {
                   <Tap
                     id={"settings-" + l().name}
                     label={l().name}
-                    press={() => enterPage(() => openSection(l().name === "Profile" ? "Profile" : "Settings", l().name === "Profile" ? "" : l().name))}
-                    style={[row, { gap: 14, paddingHorizontal: 14, minHeight: 56, borderTopWidth: 1, borderColor: ink.rule }]}
+                    press={() =>
+                      enterPage(() =>
+                        openSection(
+                          l().name === "Profile" ? "Profile" : "Settings",
+                          l().name === "Profile" ? "" : l().name,
+                        )
+                      )}
+                    style={[row, {
+                      gap: 14,
+                      paddingHorizontal: 14,
+                      minHeight: 56,
+                      borderTopWidth: 1,
+                      borderColor: ink.rule,
+                    }]}
                   >
-                    <View style={[center, { width: 32, height: 32, borderRadius: radius.button - 2, backgroundColor: ink.selected }]}>
+                    <View
+                      style={[center, {
+                        width: 32,
+                        height: 32,
+                        borderRadius: radius.button - 2,
+                        backgroundColor: ink.selected,
+                      }]}
+                    >
                       <Icon name={l().icon ?? "settings"} size={17} color={ink.accent} />
                     </View>
                     <Text style={[type.label, { flex: 1, fontSize: 15 }]}>{l().name}</Text>
@@ -234,78 +274,111 @@ export function Preferences(p: { profile: boolean }) {
   const active = p.profile ? "Profile" : page.area || "Appearance";
   const admin = administration.includes(active);
   const shown = () => fixtures() ? groups.slice(0, 2) : groups;
-  const body = () => (
-      <Page flush>
-        {compact() ? (
-          <Tap
-            id="settings-index"
-            label="All settings"
-            press={() => enterPage(() => openSection("Settings", ""))}
-            style={[row, { gap: 4, alignSelf: "flex-start", marginLeft: inset() - 8, marginTop: 10, paddingHorizontal: 8, minHeight: 40, borderRadius: radius.button }]}
+  const body = () =>
+    page.adminLibrary && signedIn()
+      ? <LibrariesPanel />
+      : (
+        <Page flush restoreAfterLayout={admin || active === "Server"}>
+          {compact()
+            ? (
+              <Tap
+                id="settings-index"
+                label="All settings"
+                press={() => enterPage(() => openSection("Settings", ""))}
+                style={[row, {
+                  gap: 4,
+                  alignSelf: "flex-start",
+                  marginLeft: inset() - 8,
+                  marginTop: 10,
+                  paddingHorizontal: 8,
+                  minHeight: 40,
+                  borderRadius: radius.button,
+                }]}
+              >
+                <Icon name="left" size={16} color={ink.accent} />
+                <Text style={[type.label, { color: ink.accent }]}>Settings</Text>
+              </Tap>
+            )
+            : null}
+          <View
+            style={{
+              paddingHorizontal: inset(),
+              paddingTop: compact() ? 8 : 26,
+              paddingBottom: 22,
+              gap: 8,
+            }}
           >
-            <Icon name="left" size={16} color={ink.accent} />
-            <Text style={[type.label, { color: ink.accent }]}>Settings</Text>
-          </Tap>
-        ) : null}
-        <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 8 : 26, paddingBottom: 22, gap: 8 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>
-            {p.profile ? "ACCOUNT" : admin ? "ADMINISTRATION" + (server() ? "  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "") : "SETTINGS"}
-          </Text>
-          <Text style={[type.display, compact() && { fontSize: 34 }]}>{active}</Text>
-          {descriptions[active] ? <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>{descriptions[active]}</Text> : null}
-        </View>
-        {active === "Profile" ? (
-          fixtures() ? (
-            <Profile />
-          ) : signedIn() ? (
-            <View style={{ gap: 28 }}>
-              <View style={{ paddingHorizontal: inset() }}>
-                <View style={{ maxWidth: 760, width: "100%" }}>
-                  <ProfileLists />
-                </View>
-              </View>
-              <ServerPanel />
-            </View>
-          ) : (
-            <ServerPanel />
-          )
-        ) : active === "Server" ? (
-          <ServerPanel />
-        ) : admin ? (
-          <Administration area={active} />
-        ) : active === "Home" ? (
-          <HomeSettings />
-        ) : active === "Playback" ? (
-          <PlaybackSettings />
-        ) : active === "Reading" ? (
-          <ReadingSettings />
-        ) : active === "Keyboard" ? (
-          <KeyboardSettings />
-        ) : active === "This device" ? (
-          <DeviceSettings />
-        ) : active === "About" ? (
-          <About />
-        ) : (
-          <AppearanceSettings />
-        )}
-      </Page>
-  );
+            <Text style={[type.mono, { color: ink.accent }]}>
+              {p.profile ? "ACCOUNT" : admin
+                ? "ADMINISTRATION" +
+                  (server() ? "  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "")
+                : "SETTINGS"}
+            </Text>
+            <Text style={[type.display, compact() && { fontSize: 34 }]}>{active}</Text>
+            {descriptions[active]
+              ? (
+                <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>
+                  {descriptions[active]}
+                </Text>
+              )
+              : null}
+          </View>
+          {active === "Profile"
+            ? (
+              fixtures() ? <Profile /> : signedIn()
+                ? (
+                  <View style={{ gap: 28 }}>
+                    <View style={{ paddingHorizontal: inset() }}>
+                      <View style={{ maxWidth: 760, width: "100%" }}>
+                        <ProfileLists />
+                      </View>
+                    </View>
+                    <ServerPanel />
+                  </View>
+                )
+                : <ServerPanel />
+            )
+            : active === "Server"
+            ? <ServerPanel />
+            : admin
+            ? <Administration area={active} />
+            : active === "Home"
+            ? <HomeSettings />
+            : active === "Playback"
+            ? <PlaybackSettings />
+            : active === "Reading"
+            ? <ReadingSettings />
+            : active === "Keyboard"
+            ? <KeyboardSettings />
+            : active === "This device"
+            ? <DeviceSettings />
+            : active === "About"
+            ? <About />
+            : <AppearanceSettings />}
+        </Page>
+      );
   return (
     <>
-      {compact() && !p.profile && !page.area ? (
-        <Index groups={shown()} />
-      ) : compact() ? (
-        body()
-      ) : (
-        <Sidebar
-          groups={shown()}
-          tab={page.tab}
-          active={active}
-          onSelect={(name) => openSection(name === "Profile" ? "Profile" : "Settings", name === "Profile" ? "" : name)}
-        >
-          {body()}
-        </Sidebar>
-      )}
+      {compact() && !p.profile && !page.area ? <Index groups={shown()} /> : compact()
+        ? (
+          body()
+        )
+        : (
+          <Sidebar
+            groups={shown()}
+            tab={page.tab}
+            active={active}
+            onSelect={(name) => {
+              if (name === active && !page.adminLibrary) return;
+              openSection(
+                name === "Profile" ? "Profile" : "Settings",
+                name === "Profile" ? "" : name,
+              );
+            }}
+          >
+            {body()}
+          </Sidebar>
+        )}
     </>
   );
 }

@@ -28,7 +28,8 @@ export const stations: Station[] = [
     now: "After Closing · Leon March Trio",
     country: "Denmark",
     language: "Danish",
-    description: "Late-night trios and quartets from small clubs, with very little talk between the sets.",
+    description:
+      "Late-night trios and quartets from small clubs, with very little talk between the sets.",
     playlist: [
       { title: "After Closing", artist: "Leon March Trio", seconds: 312 },
       { title: "Coat Check", artist: "Ida Brask Quartet", seconds: 268 },
@@ -59,7 +60,8 @@ export const stations: Station[] = [
     now: "Green Receipt · Kitchen Weather",
     country: "Spain",
     language: "Spanish",
-    description: "New indie pop and guitar records, chosen by a rotating crew of record-shop staff.",
+    description:
+      "New indie pop and guitar records, chosen by a rotating crew of record-shop staff.",
     playlist: [
       { title: "Green Receipt", artist: "Kitchen Weather", seconds: 198 },
       { title: "Bicicleta Prestada", artist: "Las Hojas", seconds: 224 },
@@ -104,7 +106,8 @@ export const stations: Station[] = [
     now: "Atmospheric textures with minimal beats",
     country: "United States",
     language: "English",
-    description: "Served best chilled, safe with most medications. Atmospheric textures with minimal beats. From SomaFM.",
+    description:
+      "Served best chilled, safe with most medications. Atmospheric textures with minimal beats. From SomaFM.",
     stream: "https://ice6.somafm.com/dronezone-128-mp3",
     codec: "MP3",
     bitrate: 128,
@@ -118,7 +121,8 @@ export const stations: Station[] = [
     now: "Spy soundtracks and lounge",
     country: "United States",
     language: "English",
-    description: "The soundtrack for your stylish, mysterious, dangerous life. For Spies and PIs too! From SomaFM.",
+    description:
+      "The soundtrack for your stylish, mysterious, dangerous life. For Spies and PIs too! From SomaFM.",
     stream: "https://ice6.somafm.com/secretagent-128-mp3",
     codec: "MP3",
     bitrate: 128,
@@ -160,7 +164,8 @@ export const stations: Station[] = [
     now: "Eclectic and avant-garde jazz",
     country: "United States",
     language: "English",
-    description: "Transcending the world of jazz with eclectic, avant-garde takes on tradition. From SomaFM.",
+    description:
+      "Transcending the world of jazz with eclectic, avant-garde takes on tradition. From SomaFM.",
     stream: "https://ice2.somafm.com/sonicuniverse-128-mp3",
     codec: "MP3",
     bitrate: 128,
@@ -174,7 +179,8 @@ export const stations: Station[] = [
     now: "Jazz, pop, rock, and world music",
     country: "France",
     language: "French",
-    description: "Radio France's music station: a continuous mix of jazz, pop, rock, electronic, and world music.",
+    description:
+      "Radio France's music station: a continuous mix of jazz, pop, rock, electronic, and world music.",
     stream: "https://icecast.radiofrance.fr/fip-midfi.mp3",
     codec: "MP3",
     bitrate: 128,
@@ -216,7 +222,8 @@ export const stations: Station[] = [
     now: "Rock, world, and electronic, mixed by hand",
     country: "United States",
     language: "English",
-    description: "A listener-supported mix of rock, world, electronic, and jazz, chosen by human hosts.",
+    description:
+      "A listener-supported mix of rock, world, electronic, and jazz, chosen by human hosts.",
     stream: "https://stream.radioparadise.com/mp3-128",
     codec: "MP3",
     bitrate: 128,

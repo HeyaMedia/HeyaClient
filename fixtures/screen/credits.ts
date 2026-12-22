@@ -9,6 +9,7 @@ export const personId = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-export const cast = (...names: string[]): Credit[] => names.map((name) => ({ person: personId(name), name }));
+export const cast = (...names: string[]): Credit[] =>
+  names.map((name) => ({ person: personId(name), name }));
 export const directors = (...names: string[]): Credit[] =>
   names.map((name) => ({ person: personId(name), name, job: "Director" }));

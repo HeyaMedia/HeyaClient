@@ -20,6 +20,7 @@ miniz_oxide = "0.8"
 roxmltree = "0.21"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+nsh-platform-macos = { version = "=0.10.1", default-features = false }
 block2 = "0.6"
 futures-channel = "0.3"
 futures-util = { version = "0.3", default-features = false }
@@ -83,3 +84,4 @@ zbus = "5.19"
 # wgpu, in a GPU view. lactea 0.2 is the last release on wgpu 30 (nsh-gpu's).
 [target.'cfg(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux"))'.dependencies]
 lactea = "=0.2.3"
+heya-presets = { path = "../heya-presets" }

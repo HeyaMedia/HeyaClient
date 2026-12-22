@@ -10,9 +10,13 @@ use std::{
     sync::LazyLock,
 };
 
-use symphonia::core::audio::{Channels as ChannelDescriptor, GenericAudioBufferRef, Position as Channels};
+use symphonia::core::audio::{
+    Channels as ChannelDescriptor, GenericAudioBufferRef, Position as Channels,
+};
+use symphonia::core::codecs::audio::well_known::profiles::{
+    CODEC_PROFILE_AAC_HE, CODEC_PROFILE_AAC_HE_V2,
+};
 use symphonia::core::codecs::audio::well_known::*;
-use symphonia::core::codecs::audio::well_known::profiles::{CODEC_PROFILE_AAC_HE, CODEC_PROFILE_AAC_HE_V2};
 use symphonia::core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDecoderOptions};
 use symphonia::core::codecs::registry::CodecRegistry;
 use symphonia::core::formats::probe::Hint;
@@ -22,9 +26,12 @@ use symphonia::core::meta::{MetadataOptions, RawValue, StandardTag};
 use symphonia::core::packet::Packet;
 use symphonia::core::units::{Duration, Time, TimeBase, Timestamp};
 
-use symphonia_common::{apple::audio::alac::MagicCookie, xiph::audio::{flac::StreamInfo, opus::OpusHead}};
-use symphonia::core::io::BufReader;
 use super::types::SourceFormat;
+use symphonia::core::io::BufReader;
+use symphonia_common::{
+    apple::audio::alac::MagicCookie,
+    xiph::audio::{flac::StreamInfo, opus::OpusHead},
+};
 
 #[cfg(feature = "he-aac")]
 use super::he_aac::HeAac;
@@ -51,18 +58,25 @@ impl Decoder {
         if params.codec == CODEC_ID_AAC && signals_he_aac(params) {
             #[cfg(feature = "he-aac")]
             {
-                let config = params.extra_data.clone().ok_or("HE-AAC requires an AudioSpecificConfig")?;
+                let config = params
+                    .extra_data
+                    .clone()
+                    .ok_or("HE-AAC requires an AudioSpecificConfig")?;
                 return Ok(Self::HeAac(Box::new(HeAac::new(config)?)));
             }
             #[cfg(not(feature = "he-aac"))]
             return Err("Unsupported AAC profile: HE-AAC requires the he-aac build feature".into());
         }
-        registry.make_audio_decoder(params, &options)
+        registry
+            .make_audio_decoder(params, &options)
             .map(Self::Standard)
             .map_err(|e| format!("Unsupported audio codec: {e}"))
     }
 
-    fn decode(&mut self, packet: &Packet) -> symphonia::core::errors::Result<GenericAudioBufferRef<'_>> {
+    fn decode(
+        &mut self,
+        packet: &Packet,
+    ) -> symphonia::core::errors::Result<GenericAudioBufferRef<'_>> {
         match self {
             Self::Standard(decoder) => decoder.decode(packet),
             #[cfg(feature = "he-aac")]
@@ -70,7 +84,10 @@ impl Decoder {
         }
     }
 
-    fn configured_params<'a>(&'a self, _container: &'a AudioCodecParameters) -> &'a AudioCodecParameters {
+    fn configured_params<'a>(
+        &'a self,
+        _container: &'a AudioCodecParameters,
+    ) -> &'a AudioCodecParameters {
         match self {
             Self::Standard(decoder) => decoder.codec_params(),
             #[cfg(feature = "he-aac")]
@@ -91,15 +108,20 @@ impl Decoder {
 }
 
 fn signals_he_aac(params: &AudioCodecParameters) -> bool {
-    matches!(params.profile, Some(CODEC_PROFILE_AAC_HE | CODEC_PROFILE_AAC_HE_V2))
-        || params.extra_data.as_deref().is_some_and(|asc| {
-            let Some(first) = asc.first() else { return false };
-            // Explicit SBR or PS, or the sync extension after a two-byte AAC-LC configuration.
-            matches!(first >> 3, 5 | 29)
-                || (first >> 3 == 2 && asc.get(2..5).is_some_and(|ext|
+    matches!(
+        params.profile,
+        Some(CODEC_PROFILE_AAC_HE | CODEC_PROFILE_AAC_HE_V2)
+    ) || params.extra_data.as_deref().is_some_and(|asc| {
+        let Some(first) = asc.first() else {
+            return false;
+        };
+        // Explicit SBR or PS, or the sync extension after a two-byte AAC-LC configuration.
+        matches!(first >> 3, 5 | 29)
+            || (first >> 3 == 2
+                && asc.get(2..5).is_some_and(|ext| {
                     u16::from_be_bytes([ext[0], ext[1]]) == ((0x2b7 << 5) | 5) && ext[2] & 0x80 != 0
-                ))
-        })
+                }))
+    })
 }
 
 fn positional_layout(channels: &ChannelDescriptor) -> Result<Channels, String> {
@@ -145,7 +167,8 @@ pub struct DecoderSetup {
 impl DecoderSetup {
     /// The duration in milliseconds, when the container states it.
     pub fn duration_ms(&self) -> Option<u64> {
-        self.num_frames.map(|frames| frames.saturating_mul(1000) / u64::from(self.container_rate))
+        self.num_frames
+            .map(|frames| frames.saturating_mul(1000) / u64::from(self.container_rate))
             .or_else(|| {
                 let time = self.time_base?.calc_duration(self.container_duration?)?;
                 u64::try_from(time.as_millis()).ok()
@@ -155,7 +178,11 @@ impl DecoderSetup {
     pub fn source_format(&self) -> SourceFormat {
         let params = self.decoder.configured_params(&self.params);
         SourceFormat {
-            codec: if params.codec == CODEC_ID_AAC && signals_he_aac(params) { "HE-AAC" } else { codec_name(params.codec) },
+            codec: if params.codec == CODEC_ID_AAC && signals_he_aac(params) {
+                "HE-AAC"
+            } else {
+                codec_name(params.codec)
+            },
             sample_rate: self.sample_rate,
             channels: self.channels,
             bits: source_bits(params),
@@ -165,12 +192,15 @@ impl DecoderSetup {
 
 // Use the encoded depth, never infer it from the PCM buffer type.
 fn source_bits(params: &AudioCodecParameters) -> Option<u32> {
-    if params.codec == CODEC_ID_ALAC && let Some(data) = params.extra_data.as_deref()
+    if params.codec == CODEC_ID_ALAC
+        && let Some(data) = params.extra_data.as_deref()
         && let Ok(cookie) = MagicCookie::read(data)
     {
         return Some(u32::from(cookie.bit_depth));
     }
-    params.bits_per_sample.filter(|bits| *bits > 0 && *bits <= 64)
+    params
+        .bits_per_sample
+        .filter(|bits| *bits > 0 && *bits <= 64)
 }
 
 // Some MP4 tracks declare zero frames even when FLAC STREAMINFO is complete.
@@ -179,13 +209,16 @@ fn playable_frames(frames: Option<u64>, params: &AudioCodecParameters) -> Option
     if count.is_some() || params.codec != CODEC_ID_FLAC {
         return count;
     }
-    StreamInfo::read(&mut BufReader::new(params.extra_data.as_deref()?)).ok()?.n_samples
+    StreamInfo::read(&mut BufReader::new(params.extra_data.as_deref()?))
+        .ok()?
+        .n_samples
 }
 
 // The libopus adapter handles pre-skip but leaves OpusHead gain to us.
 // This is part of decoding, independent of optional loudness normalization.
 fn output_gain(params: &AudioCodecParameters) -> f32 {
-    if params.codec == CODEC_ID_OPUS && let Some(header) = params.extra_data.as_deref()
+    if params.codec == CODEC_ID_OPUS
+        && let Some(header) = params.extra_data.as_deref()
         && let Ok(head) = OpusHead::read(&mut BufReader::new(header), 15)
     {
         return 10_f32.powf(f32::from(head.gain) / (20.0 * 256.0));
@@ -207,17 +240,29 @@ pub fn probe_file(path: &Path) -> Result<DecoderSetup, String> {
     };
     // Symphonia 0.6 always trims encoder delay and padding (gapless).
     let mut format = symphonia::default::get_probe()
-        .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
+        .probe(
+            &hint,
+            mss,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
         .map_err(|e| format!("Unrecognized audio file: {e}"))?;
-    let track = format.first_track_known_codec(TrackType::Audio).ok_or("The file has no audio track")?;
+    let track = format
+        .first_track_known_codec(TrackType::Audio)
+        .ok_or("The file has no audio track")?;
     let params = track
         .codec_params
         .as_ref()
         .and_then(|p| p.audio())
         .ok_or("The audio track has no codec parameters")?
         .clone();
-    let container_rate = params.sample_rate.ok_or("The audio track has no sample rate")?;
-    let descriptor = params.channels.clone().unwrap_or_else(|| (Channels::FRONT_LEFT | Channels::FRONT_RIGHT).into());
+    let container_rate = params
+        .sample_rate
+        .ok_or("The audio track has no sample rate")?;
+    let descriptor = params
+        .channels
+        .clone()
+        .unwrap_or_else(|| (Channels::FRONT_LEFT | Channels::FRONT_RIGHT).into());
     let channel_layout = positional_layout(&descriptor)?;
     let channels = channel_layout.iter().count() as u16;
     if !(8000..=768000).contains(&container_rate) || !(1..=32).contains(&channels) {
@@ -227,12 +272,18 @@ pub fn probe_file(path: &Path) -> Result<DecoderSetup, String> {
     let track_id = track.id;
     let time_base = track.time_base;
     let container_duration = track.duration.filter(|duration| duration.get() > 0);
-    let expected_end_ts = container_duration.map(|d| Timestamp::new(track.start_ts.get().max(0)).saturating_add(d));
+    let expected_end_ts =
+        container_duration.map(|d| Timestamp::new(track.start_ts.get().max(0)).saturating_add(d));
     let start_ts = track.start_ts;
     let decoder = Decoder::new(&params)?;
     let configured = decoder.configured_params(&params);
     let sample_rate = configured.sample_rate.unwrap_or(container_rate);
-    let channel_layout = configured.channels.as_ref().map(positional_layout).transpose()?.unwrap_or(channel_layout);
+    let channel_layout = configured
+        .channels
+        .as_ref()
+        .map(positional_layout)
+        .transpose()?
+        .unwrap_or(channel_layout);
     let tags = track_tags(format.as_mut(), track_id);
     Ok(DecoderSetup {
         format,
@@ -272,21 +323,41 @@ struct TrackTags {
 fn track_tags(format: &mut dyn FormatReader, track_id: u32) -> TrackTags {
     let mut metadata = format.metadata();
     let mut tags = TrackTags::default();
-    let Some(revision) = metadata.skip_to_latest() else { return tags };
-    let per_track = revision.per_track.iter().filter(|t| t.track_id == u64::from(track_id)).flat_map(|t| &t.metadata.tags);
+    let Some(revision) = metadata.skip_to_latest() else {
+        return tags;
+    };
+    let per_track = revision
+        .per_track
+        .iter()
+        .filter(|t| t.track_id == u64::from(track_id))
+        .flat_map(|t| &t.metadata.tags);
     for tag in revision.media.tags.iter().chain(per_track) {
         match &tag.std {
-            Some(StandardTag::ReplayGainTrackGain(v)) => tags.gains.read("replaygain_track_gain", v),
-            Some(StandardTag::ReplayGainTrackPeak(v)) => tags.gains.read("replaygain_track_peak", v),
-            Some(StandardTag::ReplayGainAlbumGain(v)) => tags.gains.read("replaygain_album_gain", v),
-            Some(StandardTag::ReplayGainAlbumPeak(v)) => tags.gains.read("replaygain_album_peak", v),
+            Some(StandardTag::ReplayGainTrackGain(v)) => {
+                tags.gains.read("replaygain_track_gain", v)
+            }
+            Some(StandardTag::ReplayGainTrackPeak(v)) => {
+                tags.gains.read("replaygain_track_peak", v)
+            }
+            Some(StandardTag::ReplayGainAlbumGain(v)) => {
+                tags.gains.read("replaygain_album_gain", v)
+            }
+            Some(StandardTag::ReplayGainAlbumPeak(v)) => {
+                tags.gains.read("replaygain_album_peak", v)
+            }
             _ => {}
         }
         let key = if tag.raw.key == "TXXX" {
-            tag.raw.sub_fields.as_deref().unwrap_or_default().iter().find_map(|field| match &field.value {
-                RawValue::String(value) if field.field == "DESCRIPTION" => Some(value.as_str()),
-                _ => None,
-            }).unwrap_or_default()
+            tag.raw
+                .sub_fields
+                .as_deref()
+                .unwrap_or_default()
+                .iter()
+                .find_map(|field| match &field.value {
+                    RawValue::String(value) if field.field == "DESCRIPTION" => Some(value.as_str()),
+                    _ => None,
+                })
+                .unwrap_or_default()
         } else {
             tag.raw.key.rsplit(':').next().unwrap_or_default()
         };
@@ -314,19 +385,31 @@ pub fn seek_to_ms(setup: &mut DecoderSetup, position_ms: u64) -> Result<(), Stri
         *setup = probe_file(&setup.path)?;
     }
     // Let the overlap filters and Opus predictor warm up before the target.
-    let seek_ms = if matches!(setup.params.codec, CODEC_ID_AAC | CODEC_ID_MP3 | CODEC_ID_OPUS) {
+    let seek_ms = if matches!(
+        setup.params.codec,
+        CODEC_ID_AAC | CODEC_ID_MP3 | CODEC_ID_OPUS
+    ) {
         position_ms.saturating_sub(160)
     } else {
         position_ms
     };
     let seeked = setup
         .format
-        .seek(SeekMode::Accurate, SeekTo::Time { time: Time::from_millis_u64(seek_ms), track_id: Some(setup.track_id) })
+        .seek(
+            SeekMode::Accurate,
+            SeekTo::Time {
+                time: Time::from_millis_u64(seek_ms),
+                track_id: Some(setup.track_id),
+            },
+        )
         .map_err(|e| format!("Seek failed: {e}"))?;
     if setup.params.codec == CODEC_ID_OPUS {
         let mut params = setup.params.clone();
         if seeked.actual_ts.get() > 0
-            && let Some(header) = params.extra_data.as_deref_mut().filter(|header| header.starts_with(b"OpusHead"))
+            && let Some(header) = params
+                .extra_data
+                .as_deref_mut()
+                .filter(|header| header.starts_with(b"OpusHead"))
             && let Some(pre_skip) = header.get_mut(10..12)
         {
             pre_skip.fill(0);
@@ -339,13 +422,21 @@ pub fn seek_to_ms(setup: &mut DecoderSetup, position_ms: u64) -> Result<(), Stri
     setup.aborted = false;
     setup.had_decode_errors = false;
     setup.last_packet_end_ts = seeked.actual_ts;
-    let delta = seeked.required_ts.get().saturating_sub(seeked.actual_ts.get().max(0)).max(0) as u64;
+    let delta = seeked
+        .required_ts
+        .get()
+        .saturating_sub(seeked.actual_ts.get().max(0))
+        .max(0) as u64;
     let delta_seconds = match setup.time_base {
-        Some(base) => base.calc_duration(Duration::new(delta)).map(|t| t.as_secs_f64()).unwrap_or(0.0),
+        Some(base) => base
+            .calc_duration(Duration::new(delta))
+            .map(|t| t.as_secs_f64())
+            .unwrap_or(0.0),
         None => delta as f64 / f64::from(setup.container_rate),
     };
     setup.seek_skip_samples = 0;
-    setup.seek_skip_seconds = Some(delta_seconds + position_ms.saturating_sub(seek_ms) as f64 / 1000.0);
+    setup.seek_skip_seconds =
+        Some(delta_seconds + position_ms.saturating_sub(seek_ms) as f64 / 1000.0);
     Ok(())
 }
 
@@ -372,12 +463,18 @@ pub fn decode_batch_interruptible(
             Ok(Some(p)) => p,
             Ok(None) => {
                 setup.finished = true;
-                setup.aborted = setup.expected_end_ts.is_some_and(|end| setup.last_packet_end_ts < end);
+                setup.aborted = setup
+                    .expected_end_ts
+                    .is_some_and(|end| setup.last_packet_end_ts < end);
                 break;
             }
-            Err(symphonia::core::errors::Error::IoError(ref e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+            Err(symphonia::core::errors::Error::IoError(ref e))
+                if e.kind() == std::io::ErrorKind::UnexpectedEof =>
+            {
                 setup.finished = true;
-                setup.aborted = setup.expected_end_ts.is_some_and(|end| setup.last_packet_end_ts < end);
+                setup.aborted = setup
+                    .expected_end_ts
+                    .is_some_and(|end| setup.last_packet_end_ts < end);
                 break;
             }
             Err(_) => {
@@ -405,7 +502,9 @@ pub fn decode_batch_interruptible(
         let spec = decoded.spec();
         let layout = positional_layout(spec.channels())?;
         if setup.sample_buf.is_none() {
-            if !(8000..=768000).contains(&spec.rate()) || !(1..=32).contains(&spec.channels().count()) {
+            if !(8000..=768000).contains(&spec.rate())
+                || !(1..=32).contains(&spec.channels().count())
+            {
                 return Err("Unsupported decoded audio format".into());
             }
             setup.sample_rate = spec.rate();
@@ -417,8 +516,8 @@ pub fn decode_batch_interruptible(
         let buf = setup.sample_buf.get_or_insert_with(Vec::new);
         decoded.copy_to_vec_interleaved(buf);
         if let Some(seconds) = setup.seek_skip_seconds.take() {
-            setup.seek_skip_samples =
-                ((seconds * f64::from(spec.rate())).round() as usize).saturating_mul(spec.channels().count());
+            setup.seek_skip_samples = ((seconds * f64::from(spec.rate())).round() as usize)
+                .saturating_mul(spec.channels().count());
         }
         let skip = setup.seek_skip_samples.min(buf.len());
         setup.seek_skip_samples -= skip;
@@ -460,8 +559,14 @@ impl StereoDownmix {
             return Err("Unsupported audio channel layout".into());
         }
         let mono = layout.iter().count() == 1;
-        let left_surrounds = (layout & (Channels::REAR_LEFT | Channels::SIDE_LEFT)).iter().count().max(1);
-        let right_surrounds = (layout & (Channels::REAR_RIGHT | Channels::SIDE_RIGHT)).iter().count().max(1);
+        let left_surrounds = (layout & (Channels::REAR_LEFT | Channels::SIDE_LEFT))
+            .iter()
+            .count()
+            .max(1);
+        let right_surrounds = (layout & (Channels::REAR_RIGHT | Channels::SIDE_RIGHT))
+            .iter()
+            .count()
+            .max(1);
         let s = std::f32::consts::FRAC_1_SQRT_2;
         let weights = layout
             .iter()
@@ -472,9 +577,15 @@ impl StereoDownmix {
                 match channel {
                     Channels::FRONT_LEFT => [1.0, 0.0],
                     Channels::FRONT_RIGHT => [0.0, 1.0],
-                    Channels::FRONT_CENTER | Channels::BOTTOM_FRONT_CENTER | Channels::TOP_FRONT_CENTER => [s, s],
-                    Channels::REAR_LEFT | Channels::SIDE_LEFT => [s / (left_surrounds as f32).sqrt(), 0.0],
-                    Channels::REAR_RIGHT | Channels::SIDE_RIGHT => [0.0, s / (right_surrounds as f32).sqrt()],
+                    Channels::FRONT_CENTER
+                    | Channels::BOTTOM_FRONT_CENTER
+                    | Channels::TOP_FRONT_CENTER => [s, s],
+                    Channels::REAR_LEFT | Channels::SIDE_LEFT => {
+                        [s / (left_surrounds as f32).sqrt(), 0.0]
+                    }
+                    Channels::REAR_RIGHT | Channels::SIDE_RIGHT => {
+                        [0.0, s / (right_surrounds as f32).sqrt()]
+                    }
                     Channels::FRONT_LEFT_CENTER
                     | Channels::FRONT_LEFT_WIDE
                     | Channels::TOP_FRONT_LEFT
@@ -487,13 +598,18 @@ impl StereoDownmix {
                     | Channels::TOP_SIDE_RIGHT
                     | Channels::BOTTOM_FRONT_RIGHT
                     | Channels::TOP_REAR_RIGHT => [0.0, s],
-                    Channels::REAR_CENTER | Channels::TOP_CENTER | Channels::TOP_REAR_CENTER => [0.5, 0.5],
+                    Channels::REAR_CENTER | Channels::TOP_CENTER | Channels::TOP_REAR_CENTER => {
+                        [0.5, 0.5]
+                    }
                     Channels::LFE1 | Channels::LFE2 => [0.0, 0.0],
                     _ => [s, s],
                 }
             })
             .collect();
-        Ok(Self { weights, passthrough: layout == Channels::FRONT_LEFT | Channels::FRONT_RIGHT })
+        Ok(Self {
+            weights,
+            passthrough: layout == Channels::FRONT_LEFT | Channels::FRONT_RIGHT,
+        })
     }
 
     pub fn process(&self, samples: Vec<f32>) -> Result<Vec<f32>, String> {
@@ -530,7 +646,9 @@ mod tests {
         let packed = (96_000u64 << 44) | (1 << 41) | (23 << 36) | 192_000;
         info[10..18].copy_from_slice(&packed.to_be_bytes());
         let mut params = AudioCodecParameters::new();
-        params.for_codec(CODEC_ID_FLAC).with_extra_data(Box::new(info));
+        params
+            .for_codec(CODEC_ID_FLAC)
+            .with_extra_data(Box::new(info));
         assert_eq!(playable_frames(Some(0), &params), Some(192_000));
         assert_eq!(playable_frames(None, &params), Some(192_000));
         assert_eq!(playable_frames(Some(48_000), &params), Some(48_000));

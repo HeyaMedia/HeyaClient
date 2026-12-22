@@ -7,6 +7,7 @@
 import { movieItem, seriesEpisodes } from "../library";
 import type { Credit, MediaFile, Rating, ScreenTitle, Title } from "../model";
 import { positions } from "../store";
+import type { Schema } from "./client";
 
 /** One-press filters at the top of the filter menu. */
 export type QuickFilter =
@@ -82,6 +83,23 @@ export interface LibraryOptions {
   types: { id: string; label: string }[];
 }
 
+/** Keeps the server's available options that this client can label and apply. */
+export function browseOptions(
+  options: Schema["LibraryOptions"] | null | undefined,
+): LibraryOptions | undefined {
+  if (!options) return undefined;
+  return {
+    filters: options.filters.filter((filter): filter is LibraryOptions["filters"][number] =>
+      Object.hasOwn(filterLabels, filter.id)
+    ),
+    fields: options.fields.filter((field): field is FacetField =>
+      Object.hasOwn(fieldLabels, field)
+    ),
+    sorts: options.sorts.filter((sort): sort is SortField => Object.hasOwn(sortLabels, sort)),
+    types: options.types,
+  };
+}
+
 /** A first letter in the current order, and the row where it starts. "#" collects digits and symbols. */
 export interface Letter {
   letter: string;
@@ -95,10 +113,15 @@ export interface FacetValue {
 }
 
 /** A library opens in title order, A to Z. */
-export const defaultQuery = (): LibraryQuery => ({ quick: "all", sort: "title", descending: false });
+export const defaultQuery = (): LibraryQuery => ({
+  quick: "all",
+  sort: "title",
+  descending: false,
+});
 export const defaultLook = (): LibraryLook => ({ mode: "posters", size: 0.5 });
 /** The direction a sort starts in: names and titles A to Z, numbers and dates highest or latest first. */
-export const startsDescending = (sort: SortField) => !(sort === "title" || sort === "content_rating");
+export const startsDescending = (sort: SortField) =>
+  !(sort === "title" || sort === "content_rating");
 
 const people = new Set<FacetField>(["director", "actor", "writer", "producer"]);
 /** The browse parameters for a query (docs/browse.md). People filter by person ID and role. */
@@ -110,7 +133,9 @@ export function toParams(q: LibraryQuery): Record<string, string | number | unde
     filter: q.quick === "all" ? undefined : q.quick,
     type: q.type,
     seed: q.sort === "random" ? q.seed : undefined,
-    ...(f ? (people.has(f.field) ? { person: f.value, role: f.field } : { [f.field]: f.value }) : {}),
+    ...(f
+      ? (people.has(f.field) ? { person: f.value, role: f.field } : { [f.field]: f.value })
+      : {}),
   };
 }
 
@@ -169,12 +194,16 @@ const sampleTypes: Record<Title["kind"], { id: string; label: string }> = {
   podcast: { id: "podcasts", label: "Podcasts" },
 };
 
-const video = (t: Title): t is ScreenTitle => t.kind === "movie" || t.kind === "tv" || t.kind === "anime";
+const video = (t: Title): t is ScreenTitle =>
+  t.kind === "movie" || t.kind === "tv" || t.kind === "anime";
 const textValues = (values: readonly (string | undefined)[] = []) =>
   values.flatMap((label) => label ? [{ id: label, label }] : []);
 const creditValues = (credits: readonly Credit[] = [], role?: RegExp) =>
-  credits.flatMap((c) => (!role || role.test(c.job ?? "")) ? [{ id: c.person, label: c.name }] : []);
-const yearOf = (t: Title) => "year" in t ? t.year : t.kind === "artist" ? t.albums[0]?.year : undefined;
+  credits.flatMap((c) =>
+    (!role || role.test(c.job ?? "")) ? [{ id: c.person, label: c.name }] : []
+  );
+const yearOf = (t: Title) =>
+  "year" in t ? t.year : t.kind === "artist" ? t.albums[0]?.year : undefined;
 
 function valuesOf(t: Title, field: FacetField): { id: string; label: string }[] {
   if (field === "genre") return textValues(t.genres);
@@ -187,14 +216,22 @@ function valuesOf(t: Title, field: FacetField): { id: string; label: string }[] 
   }
   if (!video(t)) return [];
   switch (field) {
-    case "content_rating": return textValues([t.rating]);
-    case "collection": return textValues([t.collection]);
-    case "director": return creditValues(t.crew, /^(director|co-director)$/i);
-    case "actor": return creditValues(t.cast);
-    case "writer": return creditValues(t.crew, /writer|writing|screenplay|teleplay|story/i);
-    case "producer": return creditValues(t.crew, /producer/i);
-    case "country": return textValues(t.countries);
-    case "studio": return textValues(t.studios);
+    case "content_rating":
+      return textValues([t.rating]);
+    case "collection":
+      return textValues([t.collection]);
+    case "director":
+      return creditValues(t.crew, /^(director|co-director)$/i);
+    case "actor":
+      return creditValues(t.cast);
+    case "writer":
+      return creditValues(t.crew, /writer|writing|screenplay|teleplay|story/i);
+    case "producer":
+      return creditValues(t.crew, /producer/i);
+    case "country":
+      return textValues(t.countries);
+    case "studio":
+      return textValues(t.studios);
   }
 }
 
@@ -221,19 +258,23 @@ export function facetsOf(titles: readonly Title[], field: FacetField): FacetValu
   return [...facets.values()].sort((a, b) => {
     if (field === "year" || field === "decade") return Number(b.id) - Number(a.id);
     if (people.has(field) && a.count !== b.count) return b.count - a.count;
-    return compareText(fold(a.label), fold(b.label)) || compareText(a.label, b.label) || compareText(a.id, b.id);
+    return compareText(fold(a.label), fold(b.label)) || compareText(a.label, b.label) ||
+      compareText(a.id, b.id);
   });
 }
 
-const resolutionOf = (file: MediaFile) => /4k|uhd/i.test(file.resolution)
-  ? 2160
-  : Number(file.resolution.match(/(?:^|x)(\d+)p?$/i)?.[1] ?? 0);
+const resolutionOf = (file: MediaFile) =>
+  /4k|uhd/i.test(file.resolution)
+    ? 2160
+    : Number(file.resolution.match(/(?:^|x)(\d+)p?$/i)?.[1] ?? 0);
 const filesOf = (t: ScreenTitle) => (t.files ?? []).filter((file) => file.available !== false);
 const hdrOf = (file: MediaFile) => file.hdr?.toLowerCase().replace(/\s+/g, "") ?? "";
 const dolbyVision = (file: MediaFile) => /dolbyvision|dovi/.test(hdrOf(file));
 
 function progressOf(t: ScreenTitle) {
-  const items = t.kind === "movie" ? [movieItem(t)] : seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
+  const items = t.kind === "movie"
+    ? [movieItem(t)]
+    : seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
   const current = positions();
   const sum = items.reduce((progress, item) => {
     const ratio = item.duration > 0 ? (current[item.id] ?? 0) / item.duration : 0;
@@ -251,19 +292,28 @@ function matchesQuick(t: Title, quick: QuickFilter): boolean {
   if (quick === "unwatched") return t.kind === "book" || (video(t) && progressOf(t) === undefined);
   if (!video(t)) return false;
   switch (quick) {
-    case "watched": return progressOf(t) === 1;
+    case "watched":
+      return progressOf(t) === 1;
     case "in_progress": {
       const progress = progressOf(t);
       return progress !== undefined && progress < 1;
     }
-    case "uhd": return filesOf(t).some((file) => resolutionOf(file) >= 2160);
-    case "hdr": return filesOf(t).some((file) => /hdr|hlg/.test(hdrOf(file)) || dolbyVision(file));
-    case "dolby_vision": return filesOf(t).some(dolbyVision);
-    case "hdr10_plus": return filesOf(t).some((file) => /hdr10(?:\+|plus)/.test(hdrOf(file)));
-    case "atmos": return filesOf(t).some((file) => file.audio.some((audio) => /atmos/i.test(audio.codec + " " + (audio.title ?? ""))));
+    case "uhd":
+      return filesOf(t).some((file) => resolutionOf(file) >= 2160);
+    case "hdr":
+      return filesOf(t).some((file) => /hdr|hlg/.test(hdrOf(file)) || dolbyVision(file));
+    case "dolby_vision":
+      return filesOf(t).some(dolbyVision);
+    case "hdr10_plus":
+      return filesOf(t).some((file) => /hdr10(?:\+|plus)/.test(hdrOf(file)));
+    case "atmos":
+      return filesOf(t).some((file) =>
+        file.audio.some((audio) => /atmos/i.test(audio.codec + " " + (audio.title ?? "")))
+      );
     case "duplicates": {
       const files = filesOf(t);
-      return t.kind === "movie" && new Set(files.map((file) => file.edition ?? "")).size < files.length;
+      return t.kind === "movie" &&
+        new Set(files.map((file) => file.edition ?? "")).size < files.length;
     }
   }
 }
@@ -272,29 +322,44 @@ const scoreOf = (ratings: readonly Rating[] | undefined, sources: RegExp) => {
   const score = ratings?.find((r) => sources.test(r.source) && r.scale > 0);
   return score ? score.value / score.scale : undefined;
 };
-const durationOf = (t: ScreenTitle) => t.kind === "movie" ? t.minutes : t.seasons[0]?.episodes[0]?.minutes;
+const durationOf = (t: ScreenTitle) =>
+  t.kind === "movie" ? t.minutes : t.seasons[0]?.episodes[0]?.minutes;
 const max = (values: number[]) => values.length ? Math.max(...values) || undefined : undefined;
 
 function sortValue(t: Title, sort: SortField): number | string | undefined {
   if (sort === "title") return titleKey(t.title);
   if (sort === "year") return yearOf(t);
-  if (sort === "viewed") return t.kind !== "podcast" ? t.server?.progress_at ?? undefined : undefined;
+  if (sort === "viewed") {
+    return t.kind !== "podcast" ? t.server?.progress_at ?? undefined : undefined;
+  }
   if (!video(t)) return undefined;
   switch (sort) {
-    case "release": return t.released;
-    case "rating": return scoreOf(t.ratings, /^(IMDb|Internet Movie Database)$/i) ?? scoreOf(t.ratings, /./);
-    case "critic_rating": return scoreOf(t.ratings, /^(Rotten Tomatoes|Metacritic)$/i);
-    case "audience_rating": return scoreOf(t.ratings, /^(Rotten Tomatoes Audience|TMDB)$/i)
-      ?? scoreOf(t.ratings, /^(IMDb|Internet Movie Database)$/i);
-    case "content_rating": return t.rating;
-    case "duration": return durationOf(t);
-    case "progress": return progressOf(t);
-    case "resolution": return max(filesOf(t).map(resolutionOf));
-    case "bitrate": return max(filesOf(t).map((file) => {
-      const minutes = file.minutes ?? durationOf(t);
-      return minutes && minutes > 0 ? file.gigabytes * 8e9 / (minutes * 60) : 0;
-    }));
-    default: return undefined;
+    case "release":
+      return t.released;
+    case "rating":
+      return scoreOf(t.ratings, /^(IMDb|Internet Movie Database)$/i) ?? scoreOf(t.ratings, /./);
+    case "critic_rating":
+      return scoreOf(t.ratings, /^(Rotten Tomatoes|Metacritic)$/i);
+    case "audience_rating":
+      return scoreOf(t.ratings, /^(Rotten Tomatoes Audience|TMDB)$/i) ??
+        scoreOf(t.ratings, /^(IMDb|Internet Movie Database)$/i);
+    case "content_rating":
+      return t.rating;
+    case "duration":
+      return durationOf(t);
+    case "progress":
+      return progressOf(t);
+    case "resolution":
+      return max(filesOf(t).map(resolutionOf));
+    case "bitrate":
+      return max(
+        filesOf(t).map((file) => {
+          const minutes = file.minutes ?? durationOf(t);
+          return minutes && minutes > 0 ? file.gigabytes * 8e9 / (minutes * 60) : 0;
+        }),
+      );
+    default:
+      return undefined;
   }
 }
 
@@ -310,7 +375,7 @@ export function applyQuery<T extends Title>(titles: readonly T[], q: LibraryQuer
   return titles.filter((title) =>
     (!q.type || q.type === sampleTypes[title.kind].id) &&
     matchesQuick(title, q.quick) &&
-    (!facet || valuesOf(title, facet.field).some(({ id }) => id === facet.value)),
+    (!facet || valuesOf(title, facet.field).some(({ id }) => id === facet.value))
   ).map((title) => ({
     title,
     value: q.sort === "random" ? randomKey(title.id, q.seed ?? 0) : sortValue(title, q.sort),
@@ -320,7 +385,8 @@ export function applyQuery<T extends Title>(titles: readonly T[], q: LibraryQuer
     const order = typeof a.value === "number" && typeof b.value === "number"
       ? a.value - b.value
       : compareText(fold(String(a.value ?? "")), fold(String(b.value ?? "")));
-    const tie = compareText(titleKey(a.title.title), titleKey(b.title.title)) || compareText(a.title.id, b.title.id);
+    const tie = compareText(titleKey(a.title.title), titleKey(b.title.title)) ||
+      compareText(a.title.id, b.title.id);
     return (q.descending ? -order : order) || tie;
   }).map(({ title }) => title);
 }
@@ -344,9 +410,16 @@ export function optionsOf(titles: readonly Title[]): LibraryOptions {
   });
   return {
     filters,
-    fields: (Object.keys(fieldLabels) as FacetField[]).filter((field) => titles.some((title) => valuesOf(title, field).length)),
+    fields: (Object.keys(fieldLabels) as FacetField[]).filter((field) =>
+      titles.some((title) => valuesOf(title, field).length)
+    ),
     sorts: (Object.keys(sortLabels) as SortField[]).filter((sort) =>
-      sort === "random" ? titles.length > 0 : titles.some((title) => sortValue(title, sort) !== undefined)),
-    types: [...new Map(titles.map(({ kind }) => [sampleTypes[kind].id, sampleTypes[kind]])).values()],
+      sort === "random"
+        ? titles.length > 0
+        : titles.some((title) => sortValue(title, sort) !== undefined)
+    ),
+    types: [
+      ...new Map(titles.map(({ kind }) => [sampleTypes[kind].id, sampleTypes[kind]])).values(),
+    ],
   };
 }

@@ -1,7 +1,7 @@
 // The rows of the settings pages. Settings sit in grouped cards: a heading,
 // then rows divided by rules. A row is an on/off switch, a choice among a few
 // options, or a label beside its own control.
-import { Text, View, type JSX, type Signal } from "nsh";
+import { type JSX, type Signal, Text, View } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { center, compact, ink, radius, ring, row, type } from "../../theme";
 import { Tap } from "../../components/Controls";
@@ -15,20 +15,27 @@ const divided = {
     return ink.rule;
   },
 };
-const heading = () => [type.mono, { fontSize: 12, letterSpacing: 2.4, fontWeight: 650, color: ink.text }];
+const heading =
+  () => [type.mono, { fontSize: 12, letterSpacing: 2.4, fontWeight: 650, color: ink.text }];
 
 /** A group of settings under a mono heading, in one card. */
-export function Group(p: { title?: string; note?: string; footer?: string; children: JSX.Element }) {
+export function Group(
+  p: { title?: string; note?: string; footer?: string; children: JSX.Element },
+) {
   return (
     <View style={{ gap: 10 }}>
-      {p.title ? (
-        <View style={[row, { gap: 10, paddingHorizontal: 2, flexWrap: "wrap" }]}>
-          <Text role="header" style={heading()}>
-            {p.title.toUpperCase()}
-          </Text>
-          {p.note ? <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4 }]}>{p.note}</Text> : null}
-        </View>
-      ) : null}
+      {p.title
+        ? (
+          <View style={[row, { gap: 10, paddingHorizontal: 2, flexWrap: "wrap" }]}>
+            <Text role="header" style={heading()}>
+              {p.title.toUpperCase()}
+            </Text>
+            {p.note
+              ? <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4 }]}>{p.note}</Text>
+              : null}
+          </View>
+        )
+        : null}
       <View
         style={{
           borderRadius: radius.card,
@@ -41,7 +48,9 @@ export function Group(p: { title?: string; note?: string; footer?: string; child
         {/* Every row draws the rule above it; the card hides the first one. */}
         <View style={{ marginTop: -1 }}>{p.children}</View>
       </View>
-      {p.footer ? <Text style={[type.meta, { lineHeight: 19, paddingHorizontal: 2 }]}>{p.footer}</Text> : null}
+      {p.footer
+        ? <Text style={[type.meta, { lineHeight: 19, paddingHorizontal: 2 }]}>{p.footer}</Text>
+        : null}
     </View>
   );
 }
@@ -51,7 +60,9 @@ function Label(p: { name: string; description?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={[type.title, { fontSize: 15 }]}>{p.name}</Text>
-      {p.description ? <Text style={[type.meta, { fontSize: 13, lineHeight: 19 }]}>{p.description}</Text> : null}
+      {p.description
+        ? <Text style={[type.meta, { fontSize: 13, lineHeight: 19 }]}>{p.description}</Text>
+        : null}
     </View>
   );
 }
@@ -70,13 +81,22 @@ export function Knob(p: { on: boolean }) {
         alignItems: p.on ? "flex-end" : "flex-start",
       }}
     >
-      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: p.on ? ink.onPrimary : ink.secondary }} />
+      <View
+        style={{
+          width: 18,
+          height: 18,
+          borderRadius: 9,
+          backgroundColor: p.on ? ink.onPrimary : ink.secondary,
+        }}
+      />
     </View>
   );
 }
 
 /** An on/off setting. The whole row toggles it. */
-export function Setting(p: { name: string; description: string; state: Signal<boolean>; id?: string }) {
+export function Setting(
+  p: { name: string; description: string; state: Signal<boolean>; id?: string },
+) {
   // The switch rows and the segments (Tap) are stops of the TV layout's arrow
   // keys. A swatch's `ref` does not take the focus, so Tab reaches the swatches.
   const target = focusTarget();
@@ -91,7 +111,13 @@ export function Setting(p: { name: string; description: string; state: Signal<bo
       onPress={() => p.state.update((v) => !v)}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusVisibleStyle={ring()}
-      style={[row, divided, { gap: 16, paddingHorizontal: 18, paddingVertical: 14, minHeight: 64, cursor: "pointer" }]}
+      style={[row, divided, {
+        gap: 16,
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+        minHeight: 64,
+        cursor: "pointer",
+      }]}
     >
       <Label name={p.name} description={p.description} />
       <Knob on={p.state()} />
@@ -100,12 +126,21 @@ export function Setting(p: { name: string; description: string; state: Signal<bo
 }
 
 /** Options shown side by side, one selected. Test IDs are `<id>-<option>`. */
-export function Segments(p: { name: string; id: string; options: string[]; value: string; choose: (v: string) => void }) {
+export function Segments(
+  p: { name: string; id: string; options: string[]; value: string; choose: (v: string) => void },
+) {
   return (
     <View
       role="radiogroup"
       accessibilityLabel={p.name}
-      style={[row, { alignSelf: "flex-start", flexWrap: "wrap", gap: 3, padding: 3, borderRadius: radius.button + 3, backgroundColor: ink.page }]}
+      style={[row, {
+        alignSelf: "flex-start",
+        flexWrap: "wrap",
+        gap: 3,
+        padding: 3,
+        borderRadius: radius.button + 3,
+        backgroundColor: ink.page,
+      }]}
     >
       <Each of={p.options}>
         {(opt) => (
@@ -125,7 +160,14 @@ export function Segments(p: { name: string; id: string; options: string[]; value
               },
             ]}
           >
-            <Text style={[type.label, { fontSize: 13, color: opt() === p.value ? ink.accent : ink.secondary }]}>{opt()}</Text>
+            <Text
+              style={[type.label, {
+                fontSize: 13,
+                color: opt() === p.value ? ink.accent : ink.secondary,
+              }]}
+            >
+              {opt()}
+            </Text>
           </Tap>
         )}
       </Each>
@@ -149,18 +191,32 @@ export function Choice(p: {
   return (
     <View style={[divided, { paddingHorizontal: 18, paddingVertical: 16, gap: 12 }]}>
       <Label name={p.name} description={p.description} />
-      <Segments name={p.name} id={p.id ?? "filter"} options={p.options} value={p.value} choose={p.choose} />
+      <Segments
+        name={p.name}
+        id={p.id ?? "filter"}
+        options={p.options}
+        value={p.value}
+        choose={p.choose}
+      />
       {p.children ?? null}
     </View>
   );
 }
 
 /** A setting's name beside a control of its own, or a fact beside its value. */
-export function Row(p: { name: string; description?: string; children?: JSX.Element; id?: string }) {
+export function Row(
+  p: { name: string; description?: string; children?: JSX.Element; id?: string },
+) {
   return (
     <View
       testID={p.id}
-      style={[row, divided, { gap: 16, paddingHorizontal: 18, paddingVertical: 12, minHeight: 56, flexWrap: "wrap" }]}
+      style={[row, divided, {
+        gap: 16,
+        paddingHorizontal: 18,
+        paddingVertical: 12,
+        minHeight: 56,
+        flexWrap: "wrap",
+      }]}
     >
       <Label name={p.name} description={p.description} />
       {p.children ?? null}
@@ -170,11 +226,21 @@ export function Row(p: { name: string; description?: string; children?: JSX.Elem
 
 /** A plain value at the end of a row. */
 export function Value(p: { text: string; tone?: "good" | "fair" | "quiet" }) {
-  const color = p.tone === "good" ? ink.good : p.tone === "fair" ? ink.fair : p.tone === "quiet" ? ink.muted : ink.secondary;
+  const color = p.tone === "good"
+    ? ink.good
+    : p.tone === "fair"
+    ? ink.fair
+    : p.tone === "quiet"
+    ? ink.muted
+    : ink.secondary;
   return (
     <View style={[row, { gap: 7, flexShrink: 1 }]}>
-      {p.tone && p.tone !== "quiet" ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} /> : null}
-      <Text style={[type.label, { color, fontWeight: 560, textAlign: "right", flexShrink: 1 }]}>{p.text}</Text>
+      {p.tone && p.tone !== "quiet"
+        ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
+        : null}
+      <Text style={[type.label, { color, fontWeight: 560, textAlign: "right", flexShrink: 1 }]}>
+        {p.text}
+      </Text>
     </View>
   );
 }
@@ -246,7 +312,13 @@ export function SwitchChoice(p: {
       onPress={() => p.change(!p.checked)}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusVisibleStyle={ring()}
-      style={[row, divided, { gap: 16, paddingHorizontal: 18, paddingVertical: 14, minHeight: 64, cursor: "pointer" }]}
+      style={[row, divided, {
+        gap: 16,
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+        minHeight: 64,
+        cursor: "pointer",
+      }]}
     >
       <Label name={p.name} description={p.description} />
       <Knob on={p.checked} />
@@ -277,12 +349,23 @@ export function Swatches<K extends string>(p: {
             onChange={() => p.choose(option.id)}
             focusVisibleStyle={ring()}
             hoverStyle={{ backgroundColor: ink.hover }}
-            style={[center, { borderRadius: radius.button, minWidth: 54, minHeight: 58, cursor: "pointer", gap: 4 }]}
+            style={[center, {
+              borderRadius: radius.button,
+              minWidth: 54,
+              minHeight: 58,
+              cursor: "pointer",
+              gap: 4,
+            }]}
           >
             <View
               style={[
                 center,
-                { width: 30, height: 30, borderRadius: radius.swatch, backgroundColor: option.color },
+                {
+                  width: 30,
+                  height: 30,
+                  borderRadius: radius.swatch,
+                  backgroundColor: option.color,
+                },
               ]}
             >
               {option.id === p.value ? <Icon name="check" size={17} color={option.check} /> : null}

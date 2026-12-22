@@ -1,4 +1,4 @@
-import { Text, View, mount, signal } from "nsh";
+import { mount, signal, Text, View } from "nsh";
 import { FilterBar } from "../components/Layout";
 import { ink, type } from "../theme";
 

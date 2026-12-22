@@ -16,7 +16,9 @@ let serial = 0;
 
 /** `items-<id>-poster-320-<version>`. Unversioned paths stay in memory. */
 function nameOf(path: string) {
-  const m = /^\/v1\/(items|files)\/([a-f0-9-]{36})\/artwork(?:\/([a-z]+)\?w=(\d{1,4})&|\?)v=([a-z0-9]{1,32})$/.exec(path);
+  const m =
+    /^\/v1\/(items|files)\/([a-f0-9-]{36})\/artwork(?:\/([a-z]+)\?w=(\d{1,4})&|\?)v=([a-z0-9]{1,32})$/
+      .exec(path);
   return m ? m.slice(1).filter(Boolean).join("-") : undefined;
 }
 
@@ -32,7 +34,12 @@ function current() {
   const account = untracked(server) + "\n" + untracked(username);
   if (folder?.account !== account) {
     const id = crypto.createHash("sha256").update(account).digest("hex").slice(0, 16);
-    const next: Folder = { account, path: root + "/" + id, bytes: 0, files: Promise.resolve(new Map()) };
+    const next: Folder = {
+      account,
+      path: root + "/" + id,
+      bytes: 0,
+      files: Promise.resolve(new Map()),
+    };
     next.files = scan(next, id);
     folder = next;
   }
@@ -46,7 +53,9 @@ async function prune(keep?: string) {
   for (const name of await fs.readdir(base).catch(() => [])) {
     if (name === keep) continue;
     const dir = base + "/" + name;
-    for (const file of await fs.readdir(dir).catch(() => [])) await fs.unlink(dir + "/" + file).catch(() => {});
+    for (const file of await fs.readdir(dir).catch(() => [])) {
+      await fs.unlink(dir + "/" + file).catch(() => {});
+    }
     await fs.rmdir(dir).catch(() => fs.unlink(dir)).catch(() => {});
   }
 }
@@ -61,7 +70,8 @@ async function scan(at: Folder, id: string) {
     for (const name of await fs.readdir(at.path)) {
       const path = at.path + "/" + name;
       if (name.endsWith(".tmp")) await fs.unlink(path).catch(() => {});
-      else await fs.stat(path).then((s) => void found.push([name, { size: s.size, time: s.mtimeMs }]), () => {});
+      else {await fs.stat(path).then((s) =>
+          void found.push([name, { size: s.size, time: s.mtimeMs }]), () => {});}
     }
     for (const [name, entry] of found.sort((a, b) => a[1].time - b[1].time)) {
       files.set(name, entry);

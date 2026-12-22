@@ -28,28 +28,33 @@ serverTest("Home uses the server's bounded shelves and artwork", async () => {
   expect(shows(app, "RECENTLY ADDED MOVIES")).toBe(true);
   expect(app.shows("id:top-" + seededItem("severance"))).toBe(true);
   expect(app.shows("id:hero-play")).toBe(true);
-  expect(app.requests().some((r) => new URL(r.url).pathname.endsWith("/artwork/backdrop"))).toBe(true);
+  expect(app.requests().some((r) => new URL(r.url).pathname.endsWith("/artwork/backdrop"))).toBe(
+    true,
+  );
 });
 
-serverTest("A–Z library reads 60 titles at a time and uses the server's letter offsets", async () => {
-  const app = await serverApp();
-  await movies(app);
-  const first = requests(app, "library")[0];
-  expect([first.get("group"), first.get("sort"), first.get("order"), first.get("limit")])
-    .toEqual(["movies", "title", "asc", "60"]);
-  expect(requests(app, "library").length).toBe(1);
-  expect(app.shows("id:next-page")).toBe(false);
-  expect(Number(app.accessibility("id:library-count")?.label?.split(" ")[0])).toBeGreaterThan(60);
-  expect(app.shows("id:letter-B")).toBe(true);
-  expect(app.shows("id:letter-Z")).toBe(true);
-  expect(app.shows("id:" + tile("zebra"))).toBe(false);
-  await app.press("id:letter-Z");
-  await wait(app, tile("zebra"));
-  expect(requests(app, "library").slice(1).map((query) => query.get("offset"))).toEqual(["60"]);
-  await app.press("id:letter-B");
-  await wait(app, tile("blade-runner"));
-  expect(requests(app, "library").length).toBe(2);
-});
+serverTest(
+  "A–Z library reads 60 titles at a time and uses the server's letter offsets",
+  async () => {
+    const app = await serverApp();
+    await movies(app);
+    const first = requests(app, "library")[0];
+    expect([first.get("group"), first.get("sort"), first.get("order"), first.get("limit")])
+      .toEqual(["movies", "title", "asc", "60"]);
+    expect(requests(app, "library").length).toBe(1);
+    expect(app.shows("id:next-page")).toBe(false);
+    expect(Number(app.accessibility("id:library-count")?.label?.split(" ")[0])).toBeGreaterThan(60);
+    expect(app.shows("id:letter-B")).toBe(true);
+    expect(app.shows("id:letter-Z")).toBe(true);
+    expect(app.shows("id:" + tile("zebra"))).toBe(false);
+    await app.press("id:letter-Z");
+    await wait(app, tile("zebra"));
+    expect(requests(app, "library").slice(1).map((query) => query.get("offset"))).toEqual(["60"]);
+    await app.press("id:letter-B");
+    await wait(app, tile("blade-runner"));
+    expect(requests(app, "library").length).toBe(2);
+  },
+);
 
 serverTest("A failed later page keeps the library open and retries the same offset", async () => {
   const app = await serverApp();
@@ -66,7 +71,10 @@ serverTest("A failed later page keeps the library open and retries the same offs
   await app.press("id:list-retry");
   await app.waitFor("id:list-retry", { state: "gone" });
   await app.waitUntil(() => requests(app, "library").length >= 3);
-  expect(requests(app, "library").slice(1).map((query) => query.get("offset"))).toEqual(["60", "60"]);
+  expect(requests(app, "library").slice(1).map((query) => query.get("offset"))).toEqual([
+    "60",
+    "60",
+  ]);
   await app.press("id:letter-Z");
   await wait(app, tile("zebra"));
   expect(requests(app, "library").length).toBe(3);
@@ -79,7 +87,9 @@ serverTest("Search asks the server for the full term and shows an episode hit", 
   await app.type("id:query", "blade runner");
   await wait(app, tile("blade-runner-2049"));
   expect(app.shows("id:" + tile("blade-runner"))).toBe(true);
-  expect(requests(app, "search").map((query) => query.get("q")).filter(Boolean)).toEqual(["blade runner"]);
+  expect(requests(app, "search").map((query) => query.get("q")).filter(Boolean)).toEqual([
+    "blade runner",
+  ]);
   await app.clear("id:query");
   await app.type("id:query", "half loop");
   await wait(app, "episode-hit-" + seededItem("severance-s1e2"));

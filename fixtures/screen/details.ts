@@ -705,7 +705,12 @@ export const details: Record<string, Details> = {
         character: "Jessica",
         photo: peopleRebeccaFerguson,
       },
-      { person: "javier-bardem", name: "Javier Bardem", character: "Stilgar", photo: peopleJavierBardem },
+      {
+        person: "javier-bardem",
+        name: "Javier Bardem",
+        character: "Stilgar",
+        photo: peopleJavierBardem,
+      },
       {
         person: "josh-brolin",
         name: "Josh Brolin",
@@ -787,8 +792,18 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsDune2ClipU2Qp5Pl3Ova,
       },
-      { id: "_YUzQa_1RCE", title: "Official Trailer 2", kind: "Trailer", thumb: clipsDune2ClipYuzqa1Rce },
-      { id: "Way9Dexny3w", title: "Official Trailer", kind: "Trailer", thumb: clipsDune2ClipWay9Dexny3W },
+      {
+        id: "_YUzQa_1RCE",
+        title: "Official Trailer 2",
+        kind: "Trailer",
+        thumb: clipsDune2ClipYuzqa1Rce,
+      },
+      {
+        id: "Way9Dexny3w",
+        title: "Official Trailer",
+        kind: "Trailer",
+        thumb: clipsDune2ClipWay9Dexny3W,
+      },
       {
         id: "oOKHVtgPJ00",
         title: "In IMAX One Week Only - Tickets On Sale Now",
@@ -800,7 +815,12 @@ export const details: Record<string, Details> = {
     ],
     related: [
       { id: "dune", title: "Dune", year: 2021, owned: "dune" },
-      { id: "dune-part-three", title: "Dune: Part Three", year: 2026, poster: postersDunePartThree },
+      {
+        id: "dune-part-three",
+        title: "Dune: Part Three",
+        year: 2026,
+        poster: postersDunePartThree,
+      },
       { id: "chaos-walking", title: "Chaos Walking", year: 2021, poster: postersChaosWalking },
       {
         id: "prince-of-persia-the-sands-of-time",
@@ -808,7 +828,12 @@ export const details: Record<string, Details> = {
         year: 2010,
         poster: postersPrinceOfPersiaTheSandsOfTime,
       },
-      { id: "star-trek-beyond", title: "Star Trek Beyond", year: 2016, poster: postersStarTrekBeyond },
+      {
+        id: "star-trek-beyond",
+        title: "Star Trek Beyond",
+        year: 2016,
+        poster: postersStarTrekBeyond,
+      },
       {
         id: "star-wars-episode-iii-revenge-of-the-sith",
         title: "Star Wars: Episode III - Revenge of the Sith",
@@ -867,7 +892,12 @@ export const details: Record<string, Details> = {
         character: "Duke Leto Atreides",
         photo: peopleOscarIsaac,
       },
-      { person: "jason-momoa", name: "Jason Momoa", character: "Duncan Idaho", photo: peopleJasonMomoa },
+      {
+        person: "jason-momoa",
+        name: "Jason Momoa",
+        character: "Duncan Idaho",
+        photo: peopleJasonMomoa,
+      },
       {
         person: "stellan-skarsgard",
         name: "Stellan Skarsgård",
@@ -886,7 +916,12 @@ export const details: Record<string, Details> = {
         character: "Gurney Halleck",
         photo: peopleJoshBrolin,
       },
-      { person: "javier-bardem", name: "Javier Bardem", character: "Stilgar", photo: peopleJavierBardem },
+      {
+        person: "javier-bardem",
+        name: "Javier Bardem",
+        character: "Stilgar",
+        photo: peopleJavierBardem,
+      },
       {
         person: "sharon-duncan-brewster",
         name: "Sharon Duncan-Brewster",
@@ -938,14 +973,24 @@ export const details: Record<string, Details> = {
       "dystopia",
     ],
     clips: [
-      { id: "w0HgHet0sxg", title: "Final Trailer", kind: "Trailer", thumb: clipsDuneClipW0Hghet0Sxg },
+      {
+        id: "w0HgHet0sxg",
+        title: "Final Trailer",
+        kind: "Trailer",
+        thumb: clipsDuneClipW0Hghet0Sxg,
+      },
       {
         id: "8g18jFHCLXk",
         title: "Official Main Trailer",
         kind: "Trailer",
         thumb: clipsDuneClip8G18Jfhclxk,
       },
-      { id: "n9xhJrPXop4", title: "Official Trailer", kind: "Trailer", thumb: clipsDuneClipN9Xhjrpxop4 },
+      {
+        id: "n9xhJrPXop4",
+        title: "Official Trailer",
+        kind: "Trailer",
+        thumb: clipsDuneClipN9Xhjrpxop4,
+      },
       {
         id: "oOKHVtgPJ00",
         title: "In IMAX One Week Only - Tickets On Sale Now",
@@ -957,7 +1002,12 @@ export const details: Record<string, Details> = {
     ],
     related: [
       { id: "dune-part-two", title: "Dune: Part Two", year: 2024, owned: "dune-2" },
-      { id: "dune-part-three", title: "Dune: Part Three", year: 2026, poster: postersDunePartThree },
+      {
+        id: "dune-part-three",
+        title: "Dune: Part Three",
+        year: 2026,
+        poster: postersDunePartThree,
+      },
       {
         id: "the-hunger-games-the-ballad-of-songbirds-snakes",
         title: "The Hunger Games: The Ballad of Songbirds & Snakes",
@@ -1002,7 +1052,12 @@ export const details: Record<string, Details> = {
         character: "Cooper",
         photo: peopleMatthewMcconaughey,
       },
-      { person: "anne-hathaway", name: "Anne Hathaway", character: "Brand", photo: peopleAnneHathaway },
+      {
+        person: "anne-hathaway",
+        name: "Anne Hathaway",
+        character: "Brand",
+        photo: peopleAnneHathaway,
+      },
       {
         person: "michael-caine",
         name: "Michael Caine",
@@ -1015,9 +1070,19 @@ export const details: Record<string, Details> = {
         character: "Murph",
         photo: peopleJessicaChastain,
       },
-      { person: "casey-affleck", name: "Casey Affleck", character: "Tom", photo: peopleCaseyAffleck },
+      {
+        person: "casey-affleck",
+        name: "Casey Affleck",
+        character: "Tom",
+        photo: peopleCaseyAffleck,
+      },
       { person: "wes-bentley", name: "Wes Bentley", character: "Doyle", photo: peopleWesBentley },
-      { person: "topher-grace", name: "Topher Grace", character: "Getty", photo: peopleTopherGrace },
+      {
+        person: "topher-grace",
+        name: "Topher Grace",
+        character: "Getty",
+        photo: peopleTopherGrace,
+      },
       {
         person: "mackenzie-foy",
         name: "Mackenzie Foy",
@@ -1030,8 +1095,18 @@ export const details: Record<string, Details> = {
         character: "Murph (older)",
         photo: peopleEllenBurstyn,
       },
-      { person: "john-lithgow", name: "John Lithgow", character: "Donald", photo: peopleJohnLithgow },
-      { person: "bill-irwin", name: "Bill Irwin", character: "TARS (voice)", photo: peopleBillIrwin },
+      {
+        person: "john-lithgow",
+        name: "John Lithgow",
+        character: "Donald",
+        photo: peopleJohnLithgow,
+      },
+      {
+        person: "bill-irwin",
+        name: "Bill Irwin",
+        character: "TARS (voice)",
+        photo: peopleBillIrwin,
+      },
       { person: "david-gyasi", name: "David Gyasi", character: "Romilly", photo: peopleDavidGyasi },
     ],
     crew: [
@@ -1059,15 +1134,30 @@ export const details: Record<string, Details> = {
       "family relationships",
     ],
     clips: [
-      { id: "LY19rHKAaAg", title: "Trailer 4", kind: "Trailer", thumb: clipsInterstellarClipLy19Rhkaaag },
+      {
+        id: "LY19rHKAaAg",
+        title: "Trailer 4",
+        kind: "Trailer",
+        thumb: clipsInterstellarClipLy19Rhkaaag,
+      },
       {
         id: "R8teZZ-loaI",
         title: ":60 International Trailer",
         kind: "Trailer",
         thumb: clipsInterstellarClipR8TezzLoai,
       },
-      { id: "ePbKGoIGAXY", title: "Trailer 3", kind: "Trailer", thumb: clipsInterstellarClipEpbkgoigaxy },
-      { id: "zSWdZVtXT7E", title: "Trailer", kind: "Trailer", thumb: clipsInterstellarClipZswdzvtxt7E },
+      {
+        id: "ePbKGoIGAXY",
+        title: "Trailer 3",
+        kind: "Trailer",
+        thumb: clipsInterstellarClipEpbkgoigaxy,
+      },
+      {
+        id: "zSWdZVtXT7E",
+        title: "Trailer",
+        kind: "Trailer",
+        thumb: clipsInterstellarClipZswdzvtxt7E,
+      },
       {
         id: "827FNDpQWrQ",
         title: "Teaser Trailer",
@@ -1082,7 +1172,12 @@ export const details: Record<string, Details> = {
     ],
     related: [
       { id: "the-creator", title: "The Creator", year: 2023, poster: postersTheCreator },
-      { id: "klara-and-the-sun", title: "Klara and the Sun", year: 2026, poster: postersKlaraAndTheSun },
+      {
+        id: "klara-and-the-sun",
+        title: "Klara and the Sun",
+        year: 2026,
+        poster: postersKlaraAndTheSun,
+      },
       { id: "stowaway", title: "Stowaway", year: 2021, poster: postersStowaway },
       {
         id: "planet-of-the-apes",
@@ -1148,8 +1243,18 @@ export const details: Record<string, Details> = {
         character: "Mariette",
         photo: peopleMackenzieDavis,
       },
-      { person: "jared-leto", name: "Jared Leto", character: "Niander Wallace", photo: peopleJaredLeto },
-      { person: "carla-juri", name: "Carla Juri", character: "Dr. Ana Stelline", photo: peopleCarlaJuri },
+      {
+        person: "jared-leto",
+        name: "Jared Leto",
+        character: "Niander Wallace",
+        photo: peopleJaredLeto,
+      },
+      {
+        person: "carla-juri",
+        name: "Carla Juri",
+        character: "Dr. Ana Stelline",
+        photo: peopleCarlaJuri,
+      },
       { person: "hiam-abbass", name: "Hiam Abbass", character: "Freysa", photo: peopleHiamAbbass },
       {
         person: "lennie-james",
@@ -1222,7 +1327,7 @@ export const details: Record<string, Details> = {
       },
       {
         id: "UgsS3nhRRzQ",
-        title: "\"2036: Nexus Dawn\" Short",
+        title: '"2036: Nexus Dawn" Short',
         kind: "Featurette",
         thumb: clipsBladeRunner2049ClipUgss3Nhrrzq,
       },
@@ -1280,7 +1385,12 @@ export const details: Record<string, Details> = {
         character: "Arthur",
         photo: peopleJosephGordonLevitt,
       },
-      { person: "ken-watanabe", name: "Ken Watanabe", character: "Saito", photo: peopleKenWatanabe },
+      {
+        person: "ken-watanabe",
+        name: "Ken Watanabe",
+        character: "Saito",
+        photo: peopleKenWatanabe,
+      },
       { person: "tom-hardy", name: "Tom Hardy", character: "Eames", photo: peopleTomHardy },
       { person: "elliot-page", name: "Elliot Page", character: "Ariadne", photo: peopleElliotPage },
       { person: "dileep-rao", name: "Dileep Rao", character: "Yusuf", photo: peopleDileepRao },
@@ -1358,9 +1468,24 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsInceptionClipJvurpf91Omw,
       },
-      { id: "HO5v3RhO8ek", title: "TV Spot #9", kind: "Teaser", thumb: clipsInceptionClipHo5V3Rho8Ek },
-      { id: "CJXn7hNtblE", title: "TV Spot #8", kind: "Teaser", thumb: clipsInceptionClipCjxn7Hntble },
-      { id: "niw40pVKctc", title: "TV Spot #7", kind: "Teaser", thumb: clipsInceptionClipNiw40Pvkctc },
+      {
+        id: "HO5v3RhO8ek",
+        title: "TV Spot #9",
+        kind: "Teaser",
+        thumb: clipsInceptionClipHo5V3Rho8Ek,
+      },
+      {
+        id: "CJXn7hNtblE",
+        title: "TV Spot #8",
+        kind: "Teaser",
+        thumb: clipsInceptionClipCjxn7Hntble,
+      },
+      {
+        id: "niw40pVKctc",
+        title: "TV Spot #7",
+        kind: "Teaser",
+        thumb: clipsInceptionClipNiw40Pvkctc,
+      },
     ],
     related: [
       { id: "paycheck", title: "Paycheck", year: 2003, poster: postersPaycheck },
@@ -1380,7 +1505,12 @@ export const details: Record<string, Details> = {
         poster: postersSoloAStarWarsStory,
       },
       { id: "gemini-man", title: "Gemini Man", year: 2019, poster: postersGeminiMan },
-      { id: "minority-report", title: "Minority Report", year: 2002, poster: postersMinorityReport },
+      {
+        id: "minority-report",
+        title: "Minority Report",
+        year: 2002,
+        poster: postersMinorityReport,
+      },
     ],
     sites: [
       { name: "IMDb", url: "https://www.imdb.com/title/tt1375666/" },
@@ -1422,7 +1552,12 @@ export const details: Record<string, Details> = {
         character: "Agent Smith",
         photo: peopleHugoWeaving,
       },
-      { person: "gloria-foster", name: "Gloria Foster", character: "Oracle", photo: peopleGloriaFoster },
+      {
+        person: "gloria-foster",
+        name: "Gloria Foster",
+        character: "Oracle",
+        photo: peopleGloriaFoster,
+      },
       {
         person: "joe-pantoliano",
         name: "Joe Pantoliano",
@@ -1568,7 +1703,12 @@ export const details: Record<string, Details> = {
       { source: "TMDB", value: 8.2, scale: 10, votes: 17336 },
     ],
     cast: [
-      { person: "tom-skerritt", name: "Tom Skerritt", character: "Dallas", photo: peopleTomSkerritt },
+      {
+        person: "tom-skerritt",
+        name: "Tom Skerritt",
+        character: "Dallas",
+        photo: peopleTomSkerritt,
+      },
       {
         person: "sigourney-weaver",
         name: "Sigourney Weaver",
@@ -1589,8 +1729,18 @@ export const details: Record<string, Details> = {
       },
       { person: "john-hurt", name: "John Hurt", character: "Kane", photo: peopleJohnHurt },
       { person: "ian-holm", name: "Ian Holm", character: "Ash", photo: peopleIanHolm },
-      { person: "yaphet-kotto", name: "Yaphet Kotto", character: "Parker", photo: peopleYaphetKotto },
-      { person: "bolaji-badejo", name: "Bolaji Badejo", character: "Alien", photo: peopleBolajiBadejo },
+      {
+        person: "yaphet-kotto",
+        name: "Yaphet Kotto",
+        character: "Parker",
+        photo: peopleYaphetKotto,
+      },
+      {
+        person: "bolaji-badejo",
+        name: "Bolaji Badejo",
+        character: "Alien",
+        photo: peopleBolajiBadejo,
+      },
       {
         person: "helen-horton",
         name: "Helen Horton",
@@ -1609,7 +1759,11 @@ export const details: Record<string, Details> = {
       { person: "david-giler", name: "David Giler", job: "Producer" },
       { person: "walter-hill", name: "Walter Hill", job: "Producer" },
     ],
-    studios: ["Brandywine Productions", "Twentieth Century-Fox Productions", "Ronald Shusett Productions"],
+    studios: [
+      "Brandywine Productions",
+      "Twentieth Century-Fox Productions",
+      "Ronald Shusett Productions",
+    ],
     keywords: [
       "alien",
       "android",
@@ -1623,9 +1777,24 @@ export const details: Record<string, Details> = {
       "parasite",
     ],
     clips: [
-      { id: "sVwH0hIvV5k", title: "Modern Trailer", kind: "Trailer", thumb: clipsAlienClipSvwh0Hivv5K },
-      { id: "MNZPs5AKibU", title: "#TBT Trailer", kind: "Trailer", thumb: clipsAlienClipMnzps5Akibu },
-      { id: "L2VWfWC-wI4", title: "Throwback Trailer", kind: "Trailer", thumb: clipsAlienClipL2VwfwcWi4 },
+      {
+        id: "sVwH0hIvV5k",
+        title: "Modern Trailer",
+        kind: "Trailer",
+        thumb: clipsAlienClipSvwh0Hivv5K,
+      },
+      {
+        id: "MNZPs5AKibU",
+        title: "#TBT Trailer",
+        kind: "Trailer",
+        thumb: clipsAlienClipMnzps5Akibu,
+      },
+      {
+        id: "L2VWfWC-wI4",
+        title: "Throwback Trailer",
+        kind: "Trailer",
+        thumb: clipsAlienClipL2VwfwcWi4,
+      },
       {
         id: "m9_4qmDys4A",
         title: "Back in Theaters April 26",
@@ -1682,14 +1851,24 @@ export const details: Record<string, Details> = {
         character: "Bruce Wayne",
         photo: peopleChristianBale,
       },
-      { person: "heath-ledger", name: "Heath Ledger", character: "Joker", photo: peopleHeathLedger },
+      {
+        person: "heath-ledger",
+        name: "Heath Ledger",
+        character: "Joker",
+        photo: peopleHeathLedger,
+      },
       {
         person: "aaron-eckhart",
         name: "Aaron Eckhart",
         character: "Harvey Dent",
         photo: peopleAaronEckhart,
       },
-      { person: "michael-caine", name: "Michael Caine", character: "Alfred", photo: peopleMichaelCaine },
+      {
+        person: "michael-caine",
+        name: "Michael Caine",
+        character: "Alfred",
+        photo: peopleMichaelCaine,
+      },
       {
         person: "maggie-gyllenhaal",
         name: "Maggie Gyllenhaal",
@@ -1728,7 +1907,11 @@ export const details: Record<string, Details> = {
       { person: "christopher-nolan", name: "Christopher Nolan", job: "Director" },
       { person: "christopher-nolan", name: "Christopher Nolan", job: "Screenplay" },
       { person: "jonathan-nolan", name: "Jonathan Nolan", job: "Screenplay" },
-      { person: "james-newton-howard", name: "James Newton Howard", job: "Original Music Composer" },
+      {
+        person: "james-newton-howard",
+        name: "James Newton Howard",
+        job: "Original Music Composer",
+      },
       { person: "hans-zimmer", name: "Hans Zimmer", job: "Original Music Composer" },
       { person: "wally-pfister", name: "Wally Pfister", job: "Director of Photography" },
       { person: "lee-smith", name: "Lee Smith", job: "Editor" },
@@ -1756,7 +1939,12 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsTheDarkKnightClipPzpmtj1Q8Q,
       },
-      { id: "LDG9bisJEaI", title: "Trailer", kind: "Trailer", thumb: clipsTheDarkKnightClipLdg9Bisjeai },
+      {
+        id: "LDG9bisJEaI",
+        title: "Trailer",
+        kind: "Trailer",
+        thumb: clipsTheDarkKnightClipLdg9Bisjeai,
+      },
       {
         id: "jXAYAN6jO5k",
         title: "Official Trailer 3",
@@ -1794,7 +1982,12 @@ export const details: Record<string, Details> = {
       { id: "the-batman", title: "The Batman", year: 2022, poster: postersTheBatman },
       { id: "the-flash", title: "The Flash", year: 1990, poster: postersTheFlash },
       { id: "indemnity", title: "Indemnity", year: 2022, poster: postersIndemnity },
-      { id: "batman-year-one", title: "Batman: Year One", year: 2011, poster: postersBatmanYearOne },
+      {
+        id: "batman-year-one",
+        title: "Batman: Year One",
+        year: 2011,
+        poster: postersBatmanYearOne,
+      },
       {
         id: "batman-and-harley-quinn",
         title: "Batman and Harley Quinn",
@@ -1829,7 +2022,12 @@ export const details: Record<string, Details> = {
         character: "Chihiro (voice)",
         photo: peopleRumiHiiragi,
       },
-      { person: "miyu-irino", name: "Miyu Irino", character: "Haku (voice)", photo: peopleMiyuIrino },
+      {
+        person: "miyu-irino",
+        name: "Miyu Irino",
+        character: "Haku (voice)",
+        photo: peopleMiyuIrino,
+      },
       {
         person: "mari-natsuki",
         name: "Mari Natsuki",
@@ -1860,8 +2058,18 @@ export const details: Record<string, Details> = {
         character: "Boh (voice)",
         photo: peopleRyunosukeKamiki,
       },
-      { person: "yumi-tamai", name: "Yumi Tamai", character: "Rin (voice)", photo: peopleYumiTamai },
-      { person: "yo-oizumi", name: "Yo Oizumi", character: "Bandai Frog (voice)", photo: peopleYoOizumi },
+      {
+        person: "yumi-tamai",
+        name: "Yumi Tamai",
+        character: "Rin (voice)",
+        photo: peopleYumiTamai,
+      },
+      {
+        person: "yo-oizumi",
+        name: "Yo Oizumi",
+        character: "Bandai Frog (voice)",
+        photo: peopleYoOizumi,
+      },
       {
         person: "koba-hayashi",
         name: "Koba Hayashi",
@@ -1937,8 +2145,18 @@ export const details: Record<string, Details> = {
     related: [
       { id: "hexed", title: "Hexed", year: 2026, poster: postersHexed },
       { id: "the-wonderland", title: "The Wonderland", year: 2019, poster: postersTheWonderland },
-      { id: "a-letter-to-momo", title: "A Letter to Momo", year: 2012, poster: postersALetterToMomo },
-      { id: "sleeping-beauty", title: "Sleeping Beauty", year: 1959, poster: postersSleepingBeauty },
+      {
+        id: "a-letter-to-momo",
+        title: "A Letter to Momo",
+        year: 2012,
+        poster: postersALetterToMomo,
+      },
+      {
+        id: "sleeping-beauty",
+        title: "Sleeping Beauty",
+        year: 1959,
+        poster: postersSleepingBeauty,
+      },
       {
         id: "earwig-and-the-witch",
         title: "Earwig and the Witch",
@@ -1985,8 +2203,18 @@ export const details: Record<string, Details> = {
       { source: "TMDB", value: 7.9, scale: 10, votes: 15846 },
     ],
     cast: [
-      { person: "harrison-ford", name: "Harrison Ford", character: "Deckard", photo: peopleHarrisonFord },
-      { person: "rutger-hauer", name: "Rutger Hauer", character: "Batty", photo: peopleRutgerHauer },
+      {
+        person: "harrison-ford",
+        name: "Harrison Ford",
+        character: "Deckard",
+        photo: peopleHarrisonFord,
+      },
+      {
+        person: "rutger-hauer",
+        name: "Rutger Hauer",
+        character: "Batty",
+        photo: peopleRutgerHauer,
+      },
       { person: "sean-young", name: "Sean Young", character: "Rachael", photo: peopleSeanYoung },
       {
         person: "edward-james-olmos",
@@ -1994,7 +2222,12 @@ export const details: Record<string, Details> = {
         character: "Gaff",
         photo: peopleEdwardJamesOlmos,
       },
-      { person: "m-emmet-walsh", name: "M. Emmet Walsh", character: "Bryant", photo: peopleMEmmetWalsh },
+      {
+        person: "m-emmet-walsh",
+        name: "M. Emmet Walsh",
+        character: "Bryant",
+        photo: peopleMEmmetWalsh,
+      },
       { person: "daryl-hannah", name: "Daryl Hannah", character: "Pris", photo: peopleDarylHannah },
       {
         person: "william-sanderson",
@@ -2011,7 +2244,12 @@ export const details: Record<string, Details> = {
         photo: peopleJoannaCassidy,
       },
       { person: "james-hong", name: "James Hong", character: "Chew", photo: peopleJamesHong },
-      { person: "morgan-paull", name: "Morgan Paull", character: "Holden", photo: peopleMorganPaull },
+      {
+        person: "morgan-paull",
+        name: "Morgan Paull",
+        character: "Holden",
+        photo: peopleMorganPaull,
+      },
     ],
     crew: [
       { person: "ridley-scott", name: "Ridley Scott", job: "Director" },
@@ -2056,7 +2294,12 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsBladeRunnerClip6Ilbh612Ruc,
       },
-      { id: "eogpIG53Cis", title: "Trailer", kind: "Trailer", thumb: clipsBladeRunnerClipEogpig53Cis },
+      {
+        id: "eogpIG53Cis",
+        title: "Trailer",
+        kind: "Trailer",
+        thumb: clipsBladeRunnerClipEogpig53Cis,
+      },
       {
         id: "iYhJ7Mf2Oxs",
         title: "30th Anniversary Trailer",
@@ -2071,7 +2314,12 @@ export const details: Record<string, Details> = {
       },
     ],
     related: [
-      { id: "blade-runner-2049", title: "Blade Runner 2049", year: 2017, owned: "blade-runner-2049" },
+      {
+        id: "blade-runner-2049",
+        title: "Blade Runner 2049",
+        year: 2017,
+        owned: "blade-runner-2049",
+      },
       { id: "the-terminator", title: "The Terminator", year: 1984, poster: postersTheTerminator },
       { id: "upgrade", title: "Upgrade", year: 2018, poster: postersUpgrade },
       { id: "cloud-atlas", title: "Cloud Atlas", year: 2012, poster: postersCloudAtlas },
@@ -2083,7 +2331,12 @@ export const details: Record<string, Details> = {
         year: 2009,
         poster: postersTerminatorSalvation,
       },
-      { id: "a-scanner-darkly", title: "A Scanner Darkly", year: 2006, poster: postersAScannerDarkly },
+      {
+        id: "a-scanner-darkly",
+        title: "A Scanner Darkly",
+        year: 2006,
+        poster: postersAScannerDarkly,
+      },
     ],
     sites: [
       { name: "IMDb", url: "https://www.imdb.com/title/tt0083658/" },
@@ -2119,7 +2372,12 @@ export const details: Record<string, Details> = {
         character: "Marla Singer",
         photo: peopleHelenaBonhamCarter,
       },
-      { person: "meat-loaf", name: "Meat Loaf", character: "Robert Paulson", photo: peopleMeatLoaf },
+      {
+        person: "meat-loaf",
+        name: "Meat Loaf",
+        character: "Robert Paulson",
+        photo: peopleMeatLoaf,
+      },
       { person: "jared-leto", name: "Jared Leto", character: "Angel Face", photo: peopleJaredLeto },
       {
         person: "zach-grenier",
@@ -2191,7 +2449,12 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsFightClubClipDfeuzm6Kf4G,
       },
-      { id: "BdJKm16Co6M", title: "#TBT Trailer", kind: "Trailer", thumb: clipsFightClubClipBdjkm16Co6M },
+      {
+        id: "BdJKm16Co6M",
+        title: "#TBT Trailer",
+        kind: "Trailer",
+        thumb: clipsFightClubClipBdjkm16Co6M,
+      },
       {
         id: "tiWCNtGDGEY",
         title: "Mark Kermode introduces Fight Club | Film4 Interview",
@@ -2246,7 +2509,8 @@ export const details: Record<string, Details> = {
     revenue: 100853753,
   },
   "forrest-gump": {
-    tagline: "The world will never be the same once you've seen it through the eyes of Forrest Gump.",
+    tagline:
+      "The world will never be the same once you've seen it through the eyes of Forrest Gump.",
     released: "1994-06-23",
     ratings: [
       { source: "IMDb", value: 8.8, scale: 10, votes: 2542224 },
@@ -2274,7 +2538,12 @@ export const details: Record<string, Details> = {
         character: "Bubba Blue",
         photo: peopleMykeltiWilliamson,
       },
-      { person: "sally-field", name: "Sally Field", character: "Mrs. Gump", photo: peopleSallyField },
+      {
+        person: "sally-field",
+        name: "Sally Field",
+        character: "Mrs. Gump",
+        photo: peopleSallyField,
+      },
       {
         person: "sam-anderson",
         name: "Sam Anderson",
@@ -2351,7 +2620,7 @@ export const details: Record<string, Details> = {
       },
       {
         id: "m-btyJIYLyI",
-        title: "\"Now Playing\" Theatrical Trailer (35mm)",
+        title: '"Now Playing" Theatrical Trailer (35mm)',
         kind: "Trailer",
         thumb: clipsForrestGumpClipMBtyjiylyi,
       },
@@ -2361,7 +2630,12 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsForrestGumpClipMj9Ia9Ttfio,
       },
-      { id: "bLvqoHBptjg", title: "Trailer", kind: "Trailer", thumb: clipsForrestGumpClipBlvqohbptjg },
+      {
+        id: "bLvqoHBptjg",
+        title: "Trailer",
+        kind: "Trailer",
+        thumb: clipsForrestGumpClipBlvqohbptjg,
+      },
       {
         id: "P79DWE_GrCo",
         title: "25th Anniversary Spot",
@@ -2383,7 +2657,12 @@ export const details: Record<string, Details> = {
         poster: postersAsGoodAsItGets,
       },
       { id: "the-holdovers", title: "The Holdovers", year: 2023, poster: postersTheHoldovers },
-      { id: "waiting-to-exhale", title: "Waiting to Exhale", year: 1995, poster: postersWaitingToExhale },
+      {
+        id: "waiting-to-exhale",
+        title: "Waiting to Exhale",
+        year: 1995,
+        poster: postersWaitingToExhale,
+      },
       { id: "the-bachelors", title: "The Bachelors", year: 2017, poster: postersTheBachelors },
       { id: "the-way-we-were", title: "The Way We Were", year: 1973, poster: postersTheWayWeWere },
       {
@@ -2433,7 +2712,12 @@ export const details: Record<string, Details> = {
         character: "Jules Winnfield",
         photo: peopleSamuelLJackson,
       },
-      { person: "uma-thurman", name: "Uma Thurman", character: "Mia Wallace", photo: peopleUmaThurman },
+      {
+        person: "uma-thurman",
+        name: "Uma Thurman",
+        character: "Mia Wallace",
+        photo: peopleUmaThurman,
+      },
       {
         person: "bruce-willis",
         name: "Bruce Willis",
@@ -2551,7 +2835,12 @@ export const details: Record<string, Details> = {
         year: 1970,
         poster: postersCottonComesToHarlem,
       },
-      { id: "king-of-new-york", title: "King of New York", year: 1990, poster: postersKingOfNewYork },
+      {
+        id: "king-of-new-york",
+        title: "King of New York",
+        year: 1990,
+        poster: postersKingOfNewYork,
+      },
       { id: "smokin-aces", title: "Smokin' Aces", year: 2006, poster: postersSmokinAces },
       {
         id: "rise-of-the-footsoldier",
@@ -2589,14 +2878,24 @@ export const details: Record<string, Details> = {
         character: "Johnny D. Rico",
         photo: peopleCasperVanDien,
       },
-      { person: "dina-meyer", name: "Dina Meyer", character: "Dizzy Flores", photo: peopleDinaMeyer },
+      {
+        person: "dina-meyer",
+        name: "Dina Meyer",
+        character: "Dizzy Flores",
+        photo: peopleDinaMeyer,
+      },
       {
         person: "denise-richards",
         name: "Denise Richards",
         character: "Carmen Ibañez",
         photo: peopleDeniseRichards,
       },
-      { person: "jake-busey", name: "Jake Busey", character: "Private Ace Levy", photo: peopleJakeBusey },
+      {
+        person: "jake-busey",
+        name: "Jake Busey",
+        character: "Private Ace Levy",
+        photo: peopleJakeBusey,
+      },
       {
         person: "neil-patrick-harris",
         name: "Neil Patrick Harris",
@@ -2944,7 +3243,12 @@ export const details: Record<string, Details> = {
         character: "Merovingian",
         photo: peopleLambertWilson,
       },
-      { person: "bruce-spence", name: "Bruce Spence", character: "Trainman", photo: peopleBruceSpence },
+      {
+        person: "bruce-spence",
+        name: "Bruce Spence",
+        character: "Trainman",
+        photo: peopleBruceSpence,
+      },
     ],
     crew: [
       { person: "lana-wachowski", name: "Lana Wachowski", job: "Director" },
@@ -3063,10 +3367,20 @@ export const details: Record<string, Details> = {
         character: "Walter White",
         photo: peopleBryanCranston,
       },
-      { person: "aaron-paul", name: "Aaron Paul", character: "Jesse Pinkman", photo: peopleAaronPaul },
+      {
+        person: "aaron-paul",
+        name: "Aaron Paul",
+        character: "Jesse Pinkman",
+        photo: peopleAaronPaul,
+      },
       { person: "anna-gunn", name: "Anna Gunn", character: "Skyler White", photo: peopleAnnaGunn },
       { person: "rj-mitte", name: "RJ Mitte", character: "Walter White Jr.", photo: peopleRjMitte },
-      { person: "dean-norris", name: "Dean Norris", character: "Hank Schrader", photo: peopleDeanNorris },
+      {
+        person: "dean-norris",
+        name: "Dean Norris",
+        character: "Hank Schrader",
+        photo: peopleDeanNorris,
+      },
       {
         person: "betsy-brandt",
         name: "Betsy Brandt",
@@ -3118,7 +3432,11 @@ export const details: Record<string, Details> = {
       { person: "george-mastras", name: "George Mastras", job: "Writer" },
       { person: "dave-porter", name: "Dave Porter", job: "Original Music Composer" },
       { person: "michael-slovis", name: "Michael Slovis", job: "Director of Photography" },
-      { person: "reynaldo-villalobos", name: "Reynaldo Villalobos", job: "Director of Photography" },
+      {
+        person: "reynaldo-villalobos",
+        name: "Reynaldo Villalobos",
+        job: "Director of Photography",
+      },
       { person: "kelley-dixon", name: "Kelley Dixon", job: "Editor" },
       { person: "skip-macdonald", name: "Skip Macdonald", job: "Editor" },
       { person: "melissa-bernstein", name: "Melissa Bernstein", job: "Producer" },
@@ -3187,7 +3505,8 @@ export const details: Record<string, Details> = {
             title: "Pilot",
             aired: "2008-01-20",
             minutes: 59,
-            summary: "When an unassuming high school chemistry teacher discovers he has a rare form of lung cancer, he decides to team up with a former student and create a top of the line crystal meth in a used RV, to provide for his family once he is gone.",
+            summary:
+              "When an unassuming high school chemistry teacher discovers he has a rare form of lung cancer, he decides to team up with a former student and create a top of the line crystal meth in a used RV, to provide for his family once he is gone.",
             still: stillsBreakingBadS1E1,
           },
           {
@@ -3195,7 +3514,8 @@ export const details: Record<string, Details> = {
             title: "Cat's in the Bag...",
             aired: "2008-01-27",
             minutes: 49,
-            summary: "Walt and Jesse attempt to tie up loose ends. The desperate situation gets more complicated with the flip of a coin. Walt's wife, Skyler, becomes suspicious of Walt's strange behavior.",
+            summary:
+              "Walt and Jesse attempt to tie up loose ends. The desperate situation gets more complicated with the flip of a coin. Walt's wife, Skyler, becomes suspicious of Walt's strange behavior.",
             still: stillsBreakingBadS1E2,
           },
           {
@@ -3203,7 +3523,8 @@ export const details: Record<string, Details> = {
             title: "...And the Bag's in the River",
             aired: "2008-02-10",
             minutes: 49,
-            summary: "Walter fights with Jesse over his drug use, causing him to leave Walter alone with their captive, Krazy-8. Meanwhile, Hank has a scared straight moment with Walter Jr. after his aunt discovers he has been smoking pot. Also, Skylar is upset when Walter stays away from home.",
+            summary:
+              "Walter fights with Jesse over his drug use, causing him to leave Walter alone with their captive, Krazy-8. Meanwhile, Hank has a scared straight moment with Walter Jr. after his aunt discovers he has been smoking pot. Also, Skylar is upset when Walter stays away from home.",
             still: stillsBreakingBadS1E3,
           },
           {
@@ -3211,7 +3532,8 @@ export const details: Record<string, Details> = {
             title: "Cancer Man",
             aired: "2008-02-17",
             minutes: 49,
-            summary: "Walter finally tells his family that he has been stricken with cancer. Meanwhile, the DEA believes Albuquerque has a new, big time player to worry about. Meanwhile, a worthy recipient is the target of a depressed Walter's anger, and Jesse makes a surprise visit to his parents home.",
+            summary:
+              "Walter finally tells his family that he has been stricken with cancer. Meanwhile, the DEA believes Albuquerque has a new, big time player to worry about. Meanwhile, a worthy recipient is the target of a depressed Walter's anger, and Jesse makes a surprise visit to his parents home.",
             still: stillsBreakingBadS1E4,
           },
           {
@@ -3219,7 +3541,8 @@ export const details: Record<string, Details> = {
             title: "Gray Matter",
             aired: "2008-02-24",
             minutes: 49,
-            summary: "Walter and Skyler attend a former colleague's party. Jesse tries to free himself from the drugs, while Skyler organizes an intervention.",
+            summary:
+              "Walter and Skyler attend a former colleague's party. Jesse tries to free himself from the drugs, while Skyler organizes an intervention.",
             still: stillsBreakingBadS1E5,
           },
           {
@@ -3227,7 +3550,8 @@ export const details: Record<string, Details> = {
             title: "Crazy Handful of Nothin'",
             aired: "2008-03-02",
             minutes: 49,
-            summary: "The side effects of chemo begin to plague Walt. Meanwhile, the DEA rounds up suspected dealers.",
+            summary:
+              "The side effects of chemo begin to plague Walt. Meanwhile, the DEA rounds up suspected dealers.",
             still: stillsBreakingBadS1E6,
           },
           {
@@ -3235,7 +3559,8 @@ export const details: Record<string, Details> = {
             title: "A No Rough Stuff Type Deal",
             aired: "2008-03-09",
             minutes: 48,
-            summary: "Walter accepts his new identity as a drug dealer after a PTA meeting. Elsewhere, Jesse decides to put his aunt's house on the market and Skyler is the recipient of a baby shower.",
+            summary:
+              "Walter accepts his new identity as a drug dealer after a PTA meeting. Elsewhere, Jesse decides to put his aunt's house on the market and Skyler is the recipient of a baby shower.",
             still: stillsBreakingBadS1E7,
           },
         ],
@@ -3309,9 +3634,24 @@ export const details: Record<string, Details> = {
         character: "Jonathan Byers",
         photo: peopleCharlieHeaton,
       },
-      { person: "joe-keery", name: "Joe Keery", character: "Steve Harrington", photo: peopleJoeKeery },
-      { person: "noah-schnapp", name: "Noah Schnapp", character: "Will Byers", photo: peopleNoahSchnapp },
-      { person: "cara-buono", name: "Cara Buono", character: "Karen Wheeler", photo: peopleCaraBuono },
+      {
+        person: "joe-keery",
+        name: "Joe Keery",
+        character: "Steve Harrington",
+        photo: peopleJoeKeery,
+      },
+      {
+        person: "noah-schnapp",
+        name: "Noah Schnapp",
+        character: "Will Byers",
+        photo: peopleNoahSchnapp,
+      },
+      {
+        person: "cara-buono",
+        name: "Cara Buono",
+        character: "Karen Wheeler",
+        photo: peopleCaraBuono,
+      },
     ],
     crew: [
       { person: "ross-duffer", name: "Ross Duffer", job: "Creator" },
@@ -3370,7 +3710,7 @@ export const details: Record<string, Details> = {
       },
       {
         id: "5lY5NJgJMBs",
-        title: "\"Eleven\" - Featurette",
+        title: '"Eleven" - Featurette',
         kind: "Featurette",
         thumb: clipsStrangerThingsClip5Ly5Njgjmbs,
       },
@@ -3475,7 +3815,12 @@ export const details: Record<string, Details> = {
         character: "Sansa Stark",
         photo: peopleSophieTurner,
       },
-      { person: "iain-glen", name: "Iain Glen", character: "Ser Jorah Mormont", photo: peopleIainGlen },
+      {
+        person: "iain-glen",
+        name: "Iain Glen",
+        character: "Ser Jorah Mormont",
+        photo: peopleIainGlen,
+      },
       {
         person: "john-bradley",
         name: "John Bradley",
@@ -3488,7 +3833,12 @@ export const details: Record<string, Details> = {
         character: "Davos Seaworth",
         photo: peopleLiamCunningham,
       },
-      { person: "alfie-allen", name: "Alfie Allen", character: "Theon Greyjoy", photo: peopleAlfieAllen },
+      {
+        person: "alfie-allen",
+        name: "Alfie Allen",
+        character: "Theon Greyjoy",
+        photo: peopleAlfieAllen,
+      },
     ],
     crew: [
       { person: "david-benioff", name: "David Benioff", job: "Creator" },
@@ -3550,7 +3900,11 @@ export const details: Record<string, Details> = {
     related: [
       { id: "house-of-the-dragon", title: "House of the Dragon", poster: postersHouseOfTheDragon },
       { id: "emerald-city", title: "Emerald City", poster: postersEmeraldCity },
-      { id: "legend-of-the-seeker", title: "Legend of the Seeker", poster: postersLegendOfTheSeeker },
+      {
+        id: "legend-of-the-seeker",
+        title: "Legend of the Seeker",
+        poster: postersLegendOfTheSeeker,
+      },
       { id: "the-witcher", title: "The Witcher", poster: postersTheWitcher },
       { id: "the-wheel-of-time", title: "The Wheel of Time", poster: postersTheWheelOfTime },
       { id: "dune-prophecy", title: "Dune: Prophecy", poster: postersDuneProphecy },
@@ -3778,7 +4132,8 @@ export const details: Record<string, Details> = {
             title: "Ryomen Sukuna",
             aired: "2020-10-03",
             minutes: 24,
-            summary: "After visiting his beloved grandfather in the hospital, Yuji Itadori encounters an apprentice sorcerer who demands that Yuji hand over a cursed relic.",
+            summary:
+              "After visiting his beloved grandfather in the hospital, Yuji Itadori encounters an apprentice sorcerer who demands that Yuji hand over a cursed relic.",
             still: stillsJujutsuKaisenS1E1,
           },
           {
@@ -3786,7 +4141,8 @@ export const details: Record<string, Details> = {
             title: "For Myself",
             aired: "2020-10-10",
             minutes: 24,
-            summary: "Yuji manages to control the curse of Ryomen Sukuna. Later, he awakens in a room with Jujutsu High teacher Satoru Gojo, who offers him a deadly choice.",
+            summary:
+              "Yuji manages to control the curse of Ryomen Sukuna. Later, he awakens in a room with Jujutsu High teacher Satoru Gojo, who offers him a deadly choice.",
             still: stillsJujutsuKaisenS1E2,
           },
           {
@@ -3794,7 +4150,8 @@ export const details: Record<string, Details> = {
             title: "Girl of Steel",
             aired: "2020-10-17",
             minutes: 24,
-            summary: "Nobara Kugisaki joins the class on a trip to Roppongi where Gojo gives her and Yuji their first test: dispel a curse from an abandoned building.",
+            summary:
+              "Nobara Kugisaki joins the class on a trip to Roppongi where Gojo gives her and Yuji their first test: dispel a curse from an abandoned building.",
             still: stillsJujutsuKaisenS1E3,
           },
           {
@@ -3802,7 +4159,8 @@ export const details: Record<string, Details> = {
             title: "Curse Womb Must Die",
             aired: "2020-10-24",
             minutes: 24,
-            summary: "When a curse womb attacks a juvenile detention center, Yuji's group is called upon to rescue any remaining survivors — but combat isn’t an option.",
+            summary:
+              "When a curse womb attacks a juvenile detention center, Yuji's group is called upon to rescue any remaining survivors — but combat isn’t an option.",
             still: stillsJujutsuKaisenS1E4,
           },
           {
@@ -3810,7 +4168,8 @@ export const details: Record<string, Details> = {
             title: "Curse Womb Must Die -II-",
             aired: "2020-10-31",
             minutes: 24,
-            summary: "As Sukuna gruesomely holds Yuji's body hostage, Fushiguro struggles against the sheer strength of Sukuna's curse to buy time until Yuji can awaken.",
+            summary:
+              "As Sukuna gruesomely holds Yuji's body hostage, Fushiguro struggles against the sheer strength of Sukuna's curse to buy time until Yuji can awaken.",
             still: stillsJujutsuKaisenS1E5,
           },
           {
@@ -3818,7 +4177,8 @@ export const details: Record<string, Details> = {
             title: "After Rain",
             aired: "2020-11-07",
             minutes: 24,
-            summary: "Sukuna tells Yuji that he will bring him back to life on two conditions. Meanwhile, Suguru Geto and a cursed spirit discuss their plans for Gojo.",
+            summary:
+              "Sukuna tells Yuji that he will bring him back to life on two conditions. Meanwhile, Suguru Geto and a cursed spirit discuss their plans for Gojo.",
             still: stillsJujutsuKaisenS1E6,
           },
           {
@@ -3826,7 +4186,8 @@ export const details: Record<string, Details> = {
             title: "Assault",
             aired: "2020-11-14",
             minutes: 24,
-            summary: "The cursed spirit Jogo attacks Gojo, who has such little trouble fighting back that he leaves and brings back a student to observe the battle.",
+            summary:
+              "The cursed spirit Jogo attacks Gojo, who has such little trouble fighting back that he leaves and brings back a student to observe the battle.",
             still: stillsJujutsuKaisenS1E7,
           },
           {
@@ -3834,7 +4195,8 @@ export const details: Record<string, Details> = {
             title: "Boredom",
             aired: "2020-11-21",
             minutes: 24,
-            summary: "As Kugisaki and Fushiguro train for the exchange event, two older students from the Kyoto Jujutsu school arrive in Tokyo and pick a fight with them.",
+            summary:
+              "As Kugisaki and Fushiguro train for the exchange event, two older students from the Kyoto Jujutsu school arrive in Tokyo and pick a fight with them.",
             still: stillsJujutsuKaisenS1E8,
           },
         ],
@@ -3851,7 +4213,8 @@ export const details: Record<string, Details> = {
             title: "Hidden Inventory",
             aired: "2023-07-06",
             minutes: 24,
-            summary: "The jujutsu sorcerers Iori Utahime and Mei Mei are dispatched to an ominous manor where several people have gone missing. They infiltrate the manor and attempt to destroy the cursed spirit's barrier, but suddenly the building starts to crumble.",
+            summary:
+              "The jujutsu sorcerers Iori Utahime and Mei Mei are dispatched to an ominous manor where several people have gone missing. They infiltrate the manor and attempt to destroy the cursed spirit's barrier, but suddenly the building starts to crumble.",
             still: stillsJujutsuKaisenS2E1,
           },
           {
@@ -3859,7 +4222,8 @@ export const details: Record<string, Details> = {
             title: "Hidden Inventory 2",
             aired: "2023-07-13",
             minutes: 24,
-            summary: "Gojo and Geto are assigned to the mission of escorting and erasing the young girl compatible with the Tengen - the Star Plasma Vessel. Amanai Riko is being targeted by the Curse User Group Q, and the religious cult the Star Religious Group.",
+            summary:
+              "Gojo and Geto are assigned to the mission of escorting and erasing the young girl compatible with the Tengen - the Star Plasma Vessel. Amanai Riko is being targeted by the Curse User Group Q, and the religious cult the Star Religious Group.",
             still: stillsJujutsuKaisenS2E2,
           },
           {
@@ -3867,7 +4231,8 @@ export const details: Record<string, Details> = {
             title: "Hidden Inventory 3",
             aired: "2023-07-20",
             minutes: 24,
-            summary: "Gojo and Geto beat back the curse users after the bounty placed on Amanai's head when her cell phone rings. A captured Kuroi is displayed on her phone. Gojo tries to bring Amanai back to Jujutsu High, but she insists on going to the negotiations herself.",
+            summary:
+              "Gojo and Geto beat back the curse users after the bounty placed on Amanai's head when her cell phone rings. A captured Kuroi is displayed on her phone. Gojo tries to bring Amanai back to Jujutsu High, but she insists on going to the negotiations herself.",
             still: stillsJujutsuKaisenS2E3,
           },
           {
@@ -3875,7 +4240,8 @@ export const details: Record<string, Details> = {
             title: "Hidden Inventory 4",
             aired: "2023-07-27",
             minutes: 24,
-            summary: "\"Let's go home, Riko-chan.\" The moment Geto extends a hand to Amanai, the worst that could possibly happen does. Geto is left dumbstruck as Toji Fushiguro makes his appearance. Toji then declares that he killed Satoru Gojo.",
+            summary:
+              '"Let\'s go home, Riko-chan." The moment Geto extends a hand to Amanai, the worst that could possibly happen does. Geto is left dumbstruck as Toji Fushiguro makes his appearance. Toji then declares that he killed Satoru Gojo.',
             still: stillsJujutsuKaisenS2E4,
           },
           {
@@ -3883,7 +4249,8 @@ export const details: Record<string, Details> = {
             title: "Premature Death",
             aired: "2023-08-03",
             minutes: 24,
-            summary: "August 2007. Gojo starts to handle missions on his own, causing Geto to, as well. One day a certain individual appears before Geto. What's the conclusion that led to Gojo becoming the strongest jujutsu sorcerer, and Geto becoming the most evil curse user?",
+            summary:
+              "August 2007. Gojo starts to handle missions on his own, causing Geto to, as well. One day a certain individual appears before Geto. What's the conclusion that led to Gojo becoming the strongest jujutsu sorcerer, and Geto becoming the most evil curse user?",
             still: stillsJujutsuKaisenS2E5,
           },
           {
@@ -3891,7 +4258,8 @@ export const details: Record<string, Details> = {
             title: "It's Like That",
             aired: "2023-08-31",
             minutes: 24,
-            summary: "2018. After finishing a mission one day, Itadori decides to go to the movies, Kugisaki decides to go shopping, and Fushiguro tells them he's going home. After parting ways Kugisaki is approached by a woman who suddenly asks if she was with Itadori-kun.",
+            summary:
+              "2018. After finishing a mission one day, Itadori decides to go to the movies, Kugisaki decides to go shopping, and Fushiguro tells them he's going home. After parting ways Kugisaki is approached by a woman who suddenly asks if she was with Itadori-kun.",
             still: stillsJujutsuKaisenS2E6,
           },
           {
@@ -3899,7 +4267,8 @@ export const details: Record<string, Details> = {
             title: "Evening Festival",
             aired: "2023-09-07",
             minutes: 24,
-            summary: "The battle between Muta and Mahito continues and reaches its conclusion. Later, on October 31st, a veil is lowered over Shibuya and various jujutsu sorcerer teams assemble around the area.",
+            summary:
+              "The battle between Muta and Mahito continues and reaches its conclusion. Later, on October 31st, a veil is lowered over Shibuya and various jujutsu sorcerer teams assemble around the area.",
             still: stillsJujutsuKaisenS2E7,
           },
           {
@@ -3907,7 +4276,8 @@ export const details: Record<string, Details> = {
             title: "Shibuya Incident",
             aired: "2023-09-15",
             minutes: 24,
-            summary: "Team Mei Mei are reassigned to a veil that has been lowered over Meiji Shrine Station. The team splits up and Yuji encounters a grasshopper curse assigned to protecting the veil. Elsewhere Satoru Gojo encounters Jogo, Hanami, and Choso.",
+            summary:
+              "Team Mei Mei are reassigned to a veil that has been lowered over Meiji Shrine Station. The team splits up and Yuji encounters a grasshopper curse assigned to protecting the veil. Elsewhere Satoru Gojo encounters Jogo, Hanami, and Choso.",
             still: stillsJujutsuKaisenS2E8,
           },
         ],
@@ -4082,7 +4452,7 @@ export const details: Record<string, Details> = {
       },
       {
         id: "even-given-the-worthless-appraiser-class-i-m-actually-the-strongest",
-        title: "Even Given the Worthless \"Appraiser\" Class, I'm Actually the Strongest",
+        title: 'Even Given the Worthless "Appraiser" Class, I\'m Actually the Strongest',
         poster: postersEvenGivenTheWorthlessAppraiserClassIMActuallyTheStrongest,
       },
     ],
@@ -4130,7 +4500,12 @@ export const details: Record<string, Details> = {
         character: "Connie Springer (voice)",
         photo: peopleHiroShimono,
       },
-      { person: "yuki-kaji", name: "Yuki Kaji", character: "Eren Yeager (voice)", photo: peopleYukiKaji },
+      {
+        person: "yuki-kaji",
+        name: "Yuki Kaji",
+        character: "Eren Yeager (voice)",
+        photo: peopleYukiKaji,
+      },
       {
         person: "kisho-taniyama",
         name: "Kisho Taniyama",
@@ -4167,7 +4542,12 @@ export const details: Record<string, Details> = {
         character: "Reiner Braun (voice)",
         photo: peopleYoshimasaHosoya,
       },
-      { person: "romi-park", name: "Romi Park", character: "Hange Zoë (voice)", photo: peopleRomiPark },
+      {
+        person: "romi-park",
+        name: "Romi Park",
+        character: "Hange Zoë (voice)",
+        photo: peopleRomiPark,
+      },
       {
         person: "hiroshi-kamiya",
         name: "Hiroshi Kamiya",
@@ -4308,7 +4688,12 @@ export const details: Record<string, Details> = {
         character: "Rick Sanchez / Morty Smith (voice)",
         photo: peopleJustinRoiland,
       },
-      { person: "kari-wahlgren", name: "Kari Wahlgren", character: "(voice)", photo: peopleKariWahlgren },
+      {
+        person: "kari-wahlgren",
+        name: "Kari Wahlgren",
+        character: "(voice)",
+        photo: peopleKariWahlgren,
+      },
       {
         person: "kari-wahlgren",
         name: "Kari Wahlgren",
@@ -4366,7 +4751,11 @@ export const details: Record<string, Details> = {
       { person: "lee-harting", name: "Lee Harting", job: "Producer" },
       { person: "j-michael-mendel", name: "J. Michael Mendel", job: "Producer" },
     ],
-    studios: ["Williams Street", "Harmonious Claptrap", "Justin Roiland's Solo Vanity Card Productions"],
+    studios: [
+      "Williams Street",
+      "Harmonious Claptrap",
+      "Justin Roiland's Solo Vanity Card Productions",
+    ],
     keywords: [
       "adult animation",
       "alcoholism",
@@ -4490,7 +4879,12 @@ export const details: Record<string, Details> = {
         character: "John Watson",
         photo: peopleMartinFreeman,
       },
-      { person: "una-stubbs", name: "Una Stubbs", character: "Mrs. Hudson", photo: peopleUnaStubbs },
+      {
+        person: "una-stubbs",
+        name: "Una Stubbs",
+        character: "Mrs. Hudson",
+        photo: peopleUnaStubbs,
+      },
       {
         person: "rupert-graves",
         name: "Rupert Graves",
@@ -4724,7 +5118,12 @@ export const details: Record<string, Details> = {
         kind: "Clip",
         thumb: clipsTheOfficeClipHlzyi24Z90A,
       },
-      { id: "96ix3P9WaRc", title: "i'll kill you", kind: "Clip", thumb: clipsTheOfficeClip96Ix3P9Warc },
+      {
+        id: "96ix3P9WaRc",
+        title: "i'll kill you",
+        kind: "Clip",
+        thumb: clipsTheOfficeClip96Ix3P9Warc,
+      },
       {
         id: "c_NeL9Ng2Mg",
         title: "Dwight Betrays Michael",
@@ -4738,9 +5137,17 @@ export const details: Record<string, Details> = {
       { id: "less-than-perfect", title: "Less than Perfect", poster: postersLessThanPerfect },
       { id: "w1a", title: "W1A", poster: postersW1A },
       { id: "the-it-crowd", title: "The IT Crowd", poster: postersTheItCrowd },
-      { id: "parks-and-recreation", title: "Parks and Recreation", poster: postersParksAndRecreation },
+      {
+        id: "parks-and-recreation",
+        title: "Parks and Recreation",
+        poster: postersParksAndRecreation,
+      },
       { id: "30-rock", title: "30 Rock", poster: posters30Rock },
-      { id: "archie-bunker-s-place", title: "Archie Bunker's Place", poster: postersArchieBunkerSPlace },
+      {
+        id: "archie-bunker-s-place",
+        title: "Archie Bunker's Place",
+        poster: postersArchieBunkerSPlace,
+      },
       { id: "better-off-ted", title: "Better Off Ted", poster: postersBetterOffTed },
     ],
     sites: [
@@ -4800,8 +5207,18 @@ export const details: Record<string, Details> = {
         character: "Aki Hayakawa (voice)",
         photo: peopleShogoSakata,
       },
-      { person: "fairouz-ai", name: "Fairouz Ai", character: "Power (voice)", photo: peopleFairouzAi },
-      { person: "mariya-ise", name: "Mariya Ise", character: "Himeno (voice)", photo: peopleMariyaIse },
+      {
+        person: "fairouz-ai",
+        name: "Fairouz Ai",
+        character: "Power (voice)",
+        photo: peopleFairouzAi,
+      },
+      {
+        person: "mariya-ise",
+        name: "Mariya Ise",
+        character: "Himeno (voice)",
+        photo: peopleMariyaIse,
+      },
       {
         person: "karin-takahashi",
         name: "Karin Takahashi",
@@ -4832,7 +5249,12 @@ export const details: Record<string, Details> = {
         character: "Samurai Sword (voice)",
         photo: peopleDaikiHamano,
       },
-      { person: "you-taichi", name: "You Taichi", character: "Sawatari (voice)", photo: peopleYouTaichi },
+      {
+        person: "you-taichi",
+        name: "You Taichi",
+        character: "Sawatari (voice)",
+        photo: peopleYouTaichi,
+      },
       {
         person: "marina-inoue",
         name: "Marina Inoue",
@@ -5076,7 +5498,12 @@ export const details: Record<string, Details> = {
         kind: "Trailer",
         thumb: clipsDemonSlayerClipSl2K7Bfbecw,
       },
-      { id: "VQGCKyvzIM4", title: "Trailer 1", kind: "Trailer", thumb: clipsDemonSlayerClipVqgckyvzim4 },
+      {
+        id: "VQGCKyvzIM4",
+        title: "Trailer 1",
+        kind: "Trailer",
+        thumb: clipsDemonSlayerClipVqgckyvzim4,
+      },
     ],
     related: [
       {
@@ -5132,7 +5559,12 @@ export const details: Record<string, Details> = {
     seasonInfo: [
       { number: 1, title: "Unwavering Resolve Arc", year: 2019, poster: seasonsDemonSlayerSeason1 },
       { number: 2, title: "Mugen Train Arc", year: 2021, poster: seasonsDemonSlayerSeason2 },
-      { number: 3, title: "Entertainment District Arc", year: 2021, poster: seasonsDemonSlayerSeason3 },
+      {
+        number: 3,
+        title: "Entertainment District Arc",
+        year: 2021,
+        poster: seasonsDemonSlayerSeason3,
+      },
       { number: 4, title: "Swordsmith Village Arc", year: 2023, poster: seasonsDemonSlayerSeason4 },
       { number: 5, title: "Hashira Training Arc", year: 2024, poster: seasonsDemonSlayerSeason5 },
       { number: 0, title: "Specials", year: 2020, poster: seasonsDemonSlayerSeason0 },

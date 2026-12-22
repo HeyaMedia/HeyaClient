@@ -168,8 +168,14 @@ pub struct Api {
 pub unsafe fn skip_frame(api: &Api, context: *mut RenderContext) {
     let mut skip: c_int = 1;
     let mut params = [
-        RenderParam { kind: RENDER_PARAM_SKIP_RENDERING, data: (&mut skip as *mut c_int).cast() },
-        RenderParam { kind: RENDER_PARAM_INVALID, data: std::ptr::null_mut() },
+        RenderParam {
+            kind: RENDER_PARAM_SKIP_RENDERING,
+            data: (&mut skip as *mut c_int).cast(),
+        },
+        RenderParam {
+            kind: RENDER_PARAM_INVALID,
+            data: std::ptr::null_mut(),
+        },
     ];
     // SAFETY: the render thread has its context current and the parameters
     // live for the duration of this call.
@@ -205,7 +211,9 @@ mod loader {
             format!("{path} could not be loaded")
         } else {
             // SAFETY: a NUL-terminated message from the loader.
-            unsafe { CStr::from_ptr(message) }.to_string_lossy().into_owned()
+            unsafe { CStr::from_ptr(message) }
+                .to_string_lossy()
+                .into_owned()
         })
     }
 
@@ -245,7 +253,10 @@ mod loader {
         let handle = unsafe { LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), flags) };
         if handle.is_null() {
             // SAFETY: reads this thread's last error.
-            Err(format!("{path} could not be loaded (Windows error {})", unsafe { GetLastError() }))
+            Err(format!(
+                "{path} could not be loaded (Windows error {})",
+                unsafe { GetLastError() }
+            ))
         } else {
             Ok(handle)
         }
@@ -288,14 +299,19 @@ fn candidates() -> Vec<String> {
     let list = {
         let names = ["libmpv-2.dll", "mpv-2.dll"];
         let mut folders: Vec<std::path::PathBuf> = Vec::new();
-        if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Into::into)) {
+        if let Some(dir) = std::env::current_exe()
+            .ok()
+            .and_then(|e| e.parent().map(Into::into))
+        {
             folders.push(dir);
         }
         let env = |name: &str| std::env::var_os(name).map(std::path::PathBuf::from);
         folders.extend(env("ProgramFiles").map(|d| d.join("mpv")));
         folders.extend(env("LOCALAPPDATA").map(|d| d.join("Programs").join("mpv")));
         folders.extend(env("LOCALAPPDATA").map(|d| d.join("mpv")));
-        folders.extend(env("USERPROFILE").map(|d| d.join("scoop").join("apps").join("mpv").join("current")));
+        folders.extend(
+            env("USERPROFILE").map(|d| d.join("scoop").join("apps").join("mpv").join("current")),
+        );
         let mut list: Vec<String> = folders
             .iter()
             .flat_map(|dir| names.map(|n| dir.join(n).to_string_lossy().into_owned()))
@@ -316,7 +332,9 @@ pub fn api() -> Result<&'static Api, String> {
     if let Some(api) = API.get() {
         return Ok(api);
     }
-    let _loading = LOADING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _loading = LOADING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(api) = API.get() {
         return Ok(api);
     }
@@ -390,7 +408,9 @@ impl Api {
             return format!("error {code}");
         }
         // SAFETY: a static NUL-terminated string.
-        unsafe { CStr::from_ptr(text) }.to_string_lossy().into_owned()
+        unsafe { CStr::from_ptr(text) }
+            .to_string_lossy()
+            .into_owned()
     }
 }
 

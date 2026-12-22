@@ -1,15 +1,25 @@
 import { computed, signal, Text, untracked, View } from "nsh";
-import { SeeAll } from "./Library";
-import { AlbumTile, RankedTile, ResumeTile, SectionRail, resumeWidth } from "./Sections";
+import { SeeAll } from "../components/BrowseControls";
+import { AlbumTile, RankedTile, ResumeTile, resumeWidth, SectionRail } from "./Sections";
 import { Button, Empty } from "../components/Controls";
-import { albums, books, home, movies, refresh, shows, status, videos, type HomeSection } from "../api/catalog";
+import {
+  albums,
+  books,
+  home,
+  type HomeSection,
+  movies,
+  refresh,
+  shows,
+  status,
+  videos,
+} from "../api/catalog";
 import { fixtures } from "../api/client";
 import { Section } from "../components/Details";
 import { continuing, current, homeRows, openLibrary, openSection, type Resume } from "../store";
-import { compact, cardWidth, ink, radius, row, type, width } from "../theme";
+import { cardWidth, compact, ink, radius, row, type, width } from "../theme";
 import { Page, Rail } from "../components/Layout";
 import { TitleCard } from "../components/Cards";
-import { Hero, Cinema } from "../components/Hero";
+import { Cinema, Hero } from "../components/Hero";
 import type { ScreenTitle, Title } from "../model";
 
 const picks = ["dune-2", "inception", "frieren", "the-matrix"];
@@ -27,7 +37,9 @@ const features = computed(() => {
 const sampleRating = (t: Title) =>
   "ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb") ?? t.ratings?.[0]) : undefined;
 const scaled = (t: Title) => sampleRating(t)!.value / sampleRating(t)!.scale;
-const sampleTop = computed(() => videos().filter((v) => sampleRating(v)).sort((a, b) => scaled(b) - scaled(a)).slice(0, 12));
+const sampleTop = computed(() =>
+  videos().filter((v) => sampleRating(v)).sort((a, b) => scaled(b) - scaled(a)).slice(0, 12)
+);
 
 function ServerRow(p: { section: HomeSection }) {
   const s = () => p.section;
@@ -35,15 +47,39 @@ function ServerRow(p: { section: HomeSection }) {
     const destination = s().more;
     if (destination) openLibrary(destination);
   };
-  return <SectionRail section={s()} items={home().homeItemsOn(s().shelf ?? "")} page={home().page} more={s().more ? more : undefined} />;
+  return (
+    <SectionRail
+      section={s()}
+      items={home().homeItemsOn(s().shelf ?? "")}
+      page={home().page}
+      query={{ view: "home", section: s().id }}
+      more={s().more ? more : undefined}
+    />
+  );
 }
 
-function SamplePosters(p: { id: string; title: string; items: Title[]; note: string; more: () => void }) {
-  return <>{p.items.length ? (
-    <Rail id={p.id} title={p.title} note={p.note} items={p.items} itemWidth={cardWidth(width())}
-      more={p.more} extra={<SeeAll id={"see-all-" + p.id} label={p.title} press={p.more} />}
-      keyOf={(item) => item.id} cell={(item) => <TitleCard prefix={p.id} item={item} />} />
-  ) : null}</>;
+function SamplePosters(
+  p: { id: string; title: string; items: Title[]; note: string; more: () => void },
+) {
+  return (
+    <>
+      {p.items.length
+        ? (
+          <Rail
+            id={p.id}
+            title={p.title}
+            note={p.note}
+            items={p.items}
+            itemWidth={cardWidth(width())}
+            more={p.more}
+            extra={<SeeAll id={"see-all-" + p.id} label={p.title} press={p.more} />}
+            keyOf={(item) => item.id}
+            cell={(item) => <TitleCard prefix={p.id} item={item} />}
+          />
+        )
+        : null}
+    </>
+  );
 }
 
 function SampleRows() {
@@ -52,45 +88,124 @@ function SampleRows() {
   const anime = () => shows().filter((s) => s.kind === "anime");
   const recent = () => movies().slice(1).reverse();
   const rows = {
-    watching: () => continuing().length ? (
-      <Rail id="watching" title={continuing().every((r) => r.kind === "video") ? "Continue watching" : "Continue"}
-        note={continuing().length + " in progress"} items={continuing()} itemWidth={resumeWidth()}
-        keyOf={resumeKey} cell={(r) => <ResumeTile item={r} />} />
-    ) : (
-      <View style={{ marginTop: compact() ? 14 : 20 }}>
-        <Section title="Continue watching" count={0}>
-          <View testID="empty-watching" style={[row, { gap: 16, padding: 16, borderRadius: radius.card,
-            backgroundColor: ink.surface, flexWrap: "wrap", justifyContent: "space-between" }]}>
-            <View style={{ flex: 1, minWidth: 200, gap: 4 }}>
-              <Text style={type.title}>Nothing in progress</Text>
-              <Text style={type.meta}>Start a movie or episode to pick up where you left off.</Text>
-            </View>
-            <Button small id="empty-watching-browse" label="Browse movies" press={() => openSection("Movies")} />
+    watching: () =>
+      continuing().length
+        ? (
+          <Rail
+            id="watching"
+            title={continuing().every((r) => r.kind === "video") ? "Continue watching" : "Continue"}
+            note={continuing().length + " in progress"}
+            items={continuing()}
+            itemWidth={resumeWidth()}
+            keyOf={resumeKey}
+            cell={(r) => <ResumeTile item={r} />}
+          />
+        )
+        : (
+          <View style={{ marginTop: compact() ? 14 : 20 }}>
+            <Section title="Continue watching" count={0}>
+              <View
+                testID="empty-watching"
+                style={[row, {
+                  gap: 16,
+                  padding: 16,
+                  borderRadius: radius.card,
+                  backgroundColor: ink.surface,
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                }]}
+              >
+                <View style={{ flex: 1, minWidth: 200, gap: 4 }}>
+                  <Text style={type.title}>Nothing in progress</Text>
+                  <Text style={type.meta}>
+                    Start a movie or episode to pick up where you left off.
+                  </Text>
+                </View>
+                <Button
+                  small
+                  id="empty-watching-browse"
+                  label="Browse movies"
+                  press={() => openSection("Movies")}
+                />
+              </View>
+            </Section>
           </View>
-        </Section>
-      </View>
+        ),
+    movies: () => (
+      <SamplePosters
+        id="movies"
+        title="Recently added movies"
+        items={recent()}
+        note={movies().length + " movies"}
+        more={() => openSection("Movies", "Library")}
+      />
     ),
-    movies: () => <SamplePosters id="movies" title="Recently added movies" items={recent()} note={movies().length + " movies"}
-      more={() => openSection("Movies", "Library")} />,
-    "top-rated": () => sampleTop().length ? (
-      <Rail id="top-rated" title="Top rated in your library" note={sampleTop().length + " · " +
-        (sampleTop().every((t) => sampleRating(t)!.source === "IMDb") ? "By IMDb score" : "By rating")}
-        items={sampleTop()} itemWidth={cardWidth(width())} keyOf={(t) => t.id}
-        cell={(t) => <RankedTile title={t} sample />} />
-    ) : null,
-    series: () => <SamplePosters id="series" title="TV shows" items={series()} note={series().length + " shows"}
-      more={() => openSection("TV", "Library")} />,
-    albums: () => albums().length ? (
-      <Rail id="albums" title="Recently added albums" note={albums().length + " albums"} items={albums()}
-        itemWidth={cardWidth(width(), true)} keyOf={(v) => v.album.id}
-        more={() => openSection("Music", "Albums")}
-        extra={<SeeAll id="see-all-albums" label="albums" press={() => openSection("Music", "Albums")} />}
-        cell={({ artist, album }) => <AlbumTile artist={artist} album={album} square />} />
-    ) : null,
-    anime: () => <SamplePosters id="anime" title="Anime" items={anime()} note={anime().length + " anime"}
-      more={() => openSection("TV", "Anime")} />,
-    books: () => <SamplePosters id="books" title="On the bookshelf" items={books()} note={books().length + " books"}
-      more={() => openSection("Books", "Library")} />,
+    "top-rated": () =>
+      sampleTop().length
+        ? (
+          <Rail
+            id="top-rated"
+            title="Top rated in your library"
+            note={sampleTop().length + " · " +
+              (sampleTop().every((t) => sampleRating(t)!.source === "IMDb")
+                ? "By IMDb score"
+                : "By rating")}
+            items={sampleTop()}
+            itemWidth={cardWidth(width())}
+            keyOf={(t) => t.id}
+            cell={(t) => <RankedTile title={t} sample />}
+          />
+        )
+        : null,
+    series: () => (
+      <SamplePosters
+        id="series"
+        title="TV shows"
+        items={series()}
+        note={series().length + " shows"}
+        more={() => openSection("TV", "Library")}
+      />
+    ),
+    albums: () =>
+      albums().length
+        ? (
+          <Rail
+            id="albums"
+            title="Recently added albums"
+            note={albums().length + " albums"}
+            items={albums()}
+            itemWidth={cardWidth(width(), true)}
+            keyOf={(v) => v.album.id}
+            more={() => openSection("Music", "Albums")}
+            extra={
+              <SeeAll
+                id="see-all-albums"
+                label="albums"
+                press={() => openSection("Music", "Albums")}
+              />
+            }
+            cell={({ artist, album }) => <AlbumTile artist={artist} album={album} square />}
+          />
+        )
+        : null,
+    anime: () => (
+      <SamplePosters
+        id="anime"
+        title="Anime"
+        items={anime()}
+        note={anime().length + " anime"}
+        more={() => openSection("TV", "Anime")}
+      />
+    ),
+    books: () => (
+      <SamplePosters
+        id="books"
+        title="On the bookshelf"
+        items={books()}
+        note={books().length + " books"}
+        more={() => openSection("Books", "Library")}
+      />
+    ),
   };
   return (
     <View style={{ marginTop: 6 }}>
@@ -102,9 +217,21 @@ function SampleRows() {
 }
 
 const emptyMessages = {
-  no_grants: { title: "No shared libraries", text: "Ask the server owner to give you access to a library.", action: "Refresh" },
-  no_titles: { title: "No titles yet", text: "Ask the server owner to scan your libraries for media.", action: "Refresh" },
-  all_hidden: { title: "All Home rows are hidden", text: "Choose which rows to show in Home settings.", action: "Open Home settings" },
+  no_grants: {
+    title: "No shared libraries",
+    text: "Ask the server owner to give you access to a library.",
+    action: "Refresh",
+  },
+  no_titles: {
+    title: "No titles yet",
+    text: "Ask the server owner to scan your libraries for media.",
+    action: "Refresh",
+  },
+  all_hidden: {
+    title: "All Home rows are hidden",
+    text: "Choose which rows to show in Home settings.",
+    action: "Open Home settings",
+  },
 };
 
 export function Home() {
@@ -112,31 +239,60 @@ export function Home() {
   const slide = signal(page.slide);
   const shown = () => Math.min(slide(), features().length - 1);
   const empty = () => fixtures() ? null : home().home?.empty;
-  const message = () => { const reason = empty(); return reason ? emptyMessages[reason] : undefined; };
-  const body = () => fixtures() ? <SampleRows /> : (
-    <View style={{ marginTop: 6 }}>
-      <Each of={home().home?.sections ?? []} key={(section) => section.id}>
-        {(section) => <ServerRow section={section()} />}
-      </Each>
-    </View>
+  const message = () => {
+    const reason = empty();
+    return reason ? emptyMessages[reason] : undefined;
+  };
+  const body = () =>
+    fixtures() ? <SampleRows /> : (
+      <View style={{ marginTop: 6 }}>
+        <Each of={home().home?.sections ?? []} key={(section) => section.id}>
+          {(section) => <ServerRow section={section()} />}
+        </Each>
+      </View>
+    );
+  return (
+    <>
+      {message()
+        ? (
+          <Empty
+            {...message()!}
+            press={() =>
+              empty() === "all_hidden" ? openSection("Settings", "Home") : void refresh()}
+          />
+        )
+        : !fixtures() && status().error && !home().home
+        ? (
+          <Empty
+            title="Could not load Home"
+            text={status().error!}
+            action="Retry"
+            press={status().retry}
+          />
+        )
+        : features().length
+        ? (
+          <Cinema item={features()[shown()]}>
+            <View testID="home-hero">
+              <Hero
+                item={features()[shown()]}
+                index={shown()}
+                count={features().length}
+                select={(i) => {
+                  page.slide = i;
+                  slide.set(i);
+                }}
+              />
+            </View>
+            {body()}
+          </Cinema>
+        )
+        : (
+          <Page flush>
+            <View style={{ height: 18 }} />
+            {body()}
+          </Page>
+        )}
+    </>
   );
-  return <>
-    {message() ? (
-      <Empty {...message()!} press={() => empty() === "all_hidden" ? openSection("Settings", "Home") : void refresh()} />
-    ) : !fixtures() && status().error && !home().home ? (
-      <Empty title="Could not load Home" text={status().error!} action="Retry" press={status().retry} />
-    ) : features().length ? (
-      <Cinema item={features()[shown()]}>
-        <View testID="home-hero">
-          <Hero item={features()[shown()]} index={shown()} count={features().length} select={(i) => {
-            page.slide = i;
-            slide.set(i);
-          }} />
-        </View>
-        {body()}
-      </Cinema>
-    ) : (
-      <Page flush><View style={{ height: 18 }} />{body()}</Page>
-    )}
-  </>;
 }

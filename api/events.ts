@@ -1,6 +1,79 @@
 // One foreground stream per signed-in app.
-import { effect, lifecycle, untracked, wakeCount } from "nsh";
-import { failure, fixtures, openEventStream, server, sessionVersion, signedIn } from "./client";
+import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
+import {
+  failure,
+  fixtures,
+  openEventSocket,
+  openEventStream,
+  request,
+  server,
+  sessionVersion,
+  signedIn,
+} from "./client";
+import {
+  listening,
+  type PlayerCommand,
+  players,
+  receiveCommand,
+  type RemotePlayer,
+} from "./players";
+
+const activityCategories = ["scan", "matching", "audio", "intro", "job"] as const;
+const activityStates = [
+  "queued",
+  "running",
+  "completed",
+  "failed",
+  "cancelled",
+  "interrupted",
+] as const;
+const activityMetrics = [
+  "files_seen",
+  "done",
+  "total",
+  "pending",
+  "catalog_items",
+  "remaining_seconds",
+  "rate_per_minute",
+] as const;
+export const activityCountKeys = [
+  "processed",
+  "added",
+  "changed",
+  "missing",
+  "reused",
+  "detected",
+  "failed",
+] as const;
+
+export interface AdminActivity
+  extends Partial<Record<typeof activityMetrics[number], number | null>> {
+  id: string;
+  kind: string;
+  category: typeof activityCategories[number];
+  state: typeof activityStates[number];
+  library_id: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  counts: Record<typeof activityCountKeys[number], number> | null;
+  /** Such as listing, inspecting or matching. Newer servers can add phases. */
+  phase?: string | null;
+  /** What the job is working on: "Wings (1990)", with `detail` "Season 06". */
+  current?: string | null;
+  detail?: string | null;
+  /** What `done` and `total` count, such as files or folders. */
+  unit?: string | null;
+  waiting_for?: string | null;
+  error_code?: string | null;
+}
+
+const emptyActivity: readonly AdminActivity[] = [];
+const activity = signal<{ active: AdminActivity[]; recent: AdminActivity[] } | undefined>();
+const socketState = signal<"connecting" | "live" | "disconnected">("disconnected");
+export const adminActivity = computed(() => activity()?.active ?? emptyActivity);
+export const recentAdminActivity = computed(() => activity()?.recent ?? emptyActivity);
+export const adminActivityStatus = computed(() => activity() ? socketState() : "idle");
+export const eventStreamLive = computed(() => socketState() === "live");
 
 export type CatalogAddition = {
   id: string;
@@ -9,30 +82,226 @@ export type CatalogAddition = {
   kind: string;
   added_at: string;
 };
-type Snapshot = { library: string; profile: string; jobs: string | null; admin: string | null; items_added?: CatalogAddition[] };
-export type Change = { library: boolean; profile: boolean; jobs: boolean; admin: boolean; demoted: boolean; added: readonly CatalogAddition[] };
+type Snapshot = {
+  library: string;
+  profile: string;
+  jobs: string | null;
+  admin: string | null;
+  items_added?: CatalogAddition[];
+};
+export type Change = {
+  library: boolean;
+  profile: boolean;
+  jobs: boolean;
+  admin: boolean;
+  demoted: boolean;
+  browse?: BrowseEvent;
+  scope?: boolean;
+  gap?: boolean;
+  added: readonly CatalogAddition[];
+};
+const unchanged: Change = {
+  library: false,
+  profile: false,
+  jobs: false,
+  admin: false,
+  demoted: false,
+  added: [],
+};
+
+const sections = ["home", "movies", "tv", "anime", "music", "books", "audiobooks"] as const;
+export type CatalogSection = typeof sections[number];
+const kinds = [
+  "movie",
+  "series",
+  "season",
+  "episode",
+  "artist",
+  "album",
+  "track",
+  "book",
+  "audiobook",
+] as const;
+export type CatalogKind = typeof kinds[number];
+
+interface MediaChange {
+  id: string;
+  library_id: string;
+  kind: CatalogKind;
+}
+interface CatalogChange extends MediaChange {
+  op: "add" | "update" | "remove";
+  parent_id: string | null;
+  previous_parent_id: string | null;
+  sections: CatalogSection[];
+}
+interface WatchChange extends MediaChange {
+  position: number | null;
+  finished: boolean;
+  continue_hidden: boolean;
+}
+interface UpNext {
+  series_id: string;
+  episode_id: string | null;
+  library_id?: string | null;
+}
+export type BrowseEvent =
+  | { type: "catalog"; changes: CatalogChange[] }
+  | { type: "watch"; changes: WatchChange[]; up_next: UpNext[] };
+type SocketEvent =
+  | BrowseEvent
+  | { type: "resync"; reason: "connected" | "gap" | "scope_changed" }
+  | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
+  | { type: "queue" }
+  | { type: "players"; players: Omit<RemotePlayer, "at">[] }
+  | { type: "command"; command: PlayerCommand };
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
+  values.some((choice) => choice === value);
+const uuid = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+const nullableId = (value: unknown) => value === null || uuid(value);
+const nullableText = (value: unknown) => value === null || typeof value === "string";
+const whole = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const mediaChange = (row: unknown): row is MediaChange & Record<string, unknown> =>
+  record(row) && uuid(row.id) && uuid(row.library_id) && oneOf(kinds, row.kind);
+const catalogChange = (row: unknown): row is CatalogChange =>
+  mediaChange(row) && oneOf(["add", "update", "remove"], row.op) && nullableId(row.parent_id) &&
+  nullableId(row.previous_parent_id) && Array.isArray(row.sections) && row.sections.length > 0 &&
+  row.sections.length <= sections.length && row.sections.every((section) =>
+    oneOf(sections, section)
+  );
+const watchChange = (row: unknown): row is WatchChange =>
+  mediaChange(row) && (row.position === null || whole(row.position)) &&
+  typeof row.finished === "boolean" && typeof row.continue_hidden === "boolean";
+const upNext = (row: unknown): row is UpNext =>
+  record(row) && uuid(row.series_id) && nullableId(row.episode_id) &&
+  (row.library_id === undefined || nullableId(row.library_id));
+const token = (value: unknown) => typeof value === "string" && /^[a-z][a-z_]{0,31}$/.test(value);
+// Folder names only: no separators, control or direction characters.
+const folderLabel = (value: unknown) =>
+  value == null ||
+  typeof value === "string" && value.length <= 200 && !/[/\\\p{Cc}\p{Bidi_Control}]/u.test(value);
+function activityEntry(row: unknown): row is AdminActivity {
+  if (!record(row)) return false;
+  const { counts, phase, current, detail, unit, waiting_for, error_code } = row;
+  return typeof row.id === "string" && typeof row.kind === "string" &&
+    oneOf(activityCategories, row.category) && oneOf(activityStates, row.state) &&
+    nullableId(row.library_id) && nullableText(row.started_at) && nullableText(row.finished_at) &&
+    (counts === null || record(counts) && activityCountKeys.every((key) => whole(counts[key]))) &&
+    activityMetrics.every((key) => row[key] == null || whole(row[key])) &&
+    (phase == null || token(phase)) &&
+    folderLabel(current) && folderLabel(detail) &&
+    (unit == null || token(unit)) &&
+    (waiting_for == null || uuid(waiting_for)) &&
+    (error_code == null ||
+      typeof error_code === "string" && /^[a-z][a-z0-9_]{0,47}$/.test(error_code));
+}
+const level = (value: unknown): value is number =>
+  typeof value === "number" && value >= 0 && value <= 1;
+const playerRow = (row: unknown): row is Omit<RemotePlayer, "at"> =>
+  record(row) && uuid(row.id) && typeof row.this === "boolean" && level(row.volume) &&
+  (row.name == null || typeof row.name === "string") && (row.item == null || uuid(row.item)) &&
+  (row.position_ms === undefined || whole(row.position_ms)) &&
+  (row.duration_ms == null || whole(row.duration_ms)) &&
+  (row.paused === undefined || typeof row.paused === "boolean");
+function playerCommand(value: Record<string, unknown>): PlayerCommand | undefined {
+  const { command, position_ms, level: volume, item } = value;
+  switch (command) {
+    case "play":
+    case "pause":
+    case "next":
+    case "previous":
+    case "stop":
+      return { command };
+    case "seek":
+      return whole(position_ms) ? { command, position_ms } : undefined;
+    case "start":
+      return { command, position_ms: whole(position_ms) ? position_ms : undefined };
+    case "volume":
+      return level(volume) ? { command, level: volume } : undefined;
+    case "select":
+      return uuid(item) ? { command, item } : undefined;
+  }
+}
+const rowsOf = <T>(value: unknown, check: (row: unknown) => row is T): value is T[] =>
+  Array.isArray(value) && value.length <= 64 && value.every(check);
+
+export function decodeSocket(frame: unknown): SocketEvent | undefined {
+  if (typeof frame !== "string" || frame.length > 256 * 1024) throw new Error("event_size");
+  const value: unknown = JSON.parse(frame);
+  if (!record(value)) throw new Error("event_format");
+  switch (value.type) {
+    case "resync":
+      if (oneOf(["connected", "gap", "scope_changed"] as const, value.reason)) {
+        return { type: "resync", reason: value.reason };
+      }
+      break;
+    case "catalog":
+      return rowsOf(value.changes, catalogChange)
+        ? { type: "catalog", changes: value.changes }
+        : { type: "resync", reason: "gap" };
+    case "watch":
+      return rowsOf(value.changes, watchChange) && rowsOf(value.up_next, upNext)
+        ? { type: "watch", changes: value.changes, up_next: value.up_next }
+        : { type: "resync", reason: "gap" };
+    case "activity":
+      if (rowsOf(value.active, activityEntry) && rowsOf(value.recent, activityEntry)) {
+        return { type: "activity", active: value.active, recent: value.recent };
+      }
+      break;
+    case "queue":
+      return { type: "queue" };
+    case "players":
+      if (rowsOf(value.players, playerRow)) return { type: "players", players: value.players };
+      break;
+    case "command": {
+      const command = playerCommand(value);
+      return command && { type: "command", command };
+    }
+    default:
+      return; // A newer server may add events this client does not use.
+  }
+  throw new Error("event_format");
+}
 const MAX_FRAME = 16384;
 const listeners = new Set<(change: Change) => void>();
 export function onRevision(listener: (change: Change) => void) {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 function decode(frame: string): Snapshot | undefined {
   const lines = frame.split("\n");
   if (lines.every((line) => !line || line.startsWith(":"))) return;
   const data = lines.find((line) => line.startsWith("data:"));
-  if (!data || !lines.some((line) => /^event:\s*revision$/.test(line))) throw new Error("event_format");
+  if (!data || !lines.some((line) => /^event:\s*revision$/.test(line))) {
+    throw new Error("event_format");
+  }
   const value = JSON.parse(data.slice(5)) as Snapshot;
   const marker = (v: unknown) => typeof v === "string" && /^[a-f0-9]{32}$/.test(v);
-  if (!marker(value.library) || !marker(value.profile) ||
-      !(value.admin === null && value.jobs === null || marker(value.admin) && marker(value.jobs)))
+  if (
+    !marker(value.library) || !marker(value.profile) ||
+    !(value.admin === null && value.jobs === null || marker(value.admin) && marker(value.jobs))
+  ) {
     throw new Error("event_marker");
+  }
   const id = (v: unknown) => typeof v === "string" && /^[a-f0-9-]{36}$/.test(v);
-  if (value.items_added !== undefined && (!Array.isArray(value.items_added) || value.items_added.length > 72 ||
-      value.items_added.some((item) => !item || !id(item.id) || !id(item.library_id) ||
+  if (
+    value.items_added !== undefined &&
+    (!Array.isArray(value.items_added) || value.items_added.length > 72 ||
+      value.items_added.some((item) =>
+        !item || !id(item.id) || !id(item.library_id) ||
         !(item.parent_id === null || id(item.parent_id)) || typeof item.kind !== "string" ||
-        !/^[a-z][a-z_-]{0,31}$/.test(item.kind) || typeof item.added_at !== "string"))) {
+        !/^[a-z][a-z_-]{0,31}$/.test(item.kind) || typeof item.added_at !== "string"
+      ))
+  ) {
     throw new Error("catalog_event");
   }
   return value;
@@ -43,15 +312,20 @@ export function keepEvents() {
   let previous: Snapshot | undefined;
   let version = -1;
   let endpoint = "";
+  let needsSync = false;
+  const foreground = computed(() => lifecycle() !== "background" || listening());
   effect(() => {
     const epoch = sessionVersion();
     const base = server();
     if (version !== epoch || endpoint !== base) {
       previous = undefined;
+      needsSync = false;
+      // Writing a signal in an effect reruns the graph; only clear what is there.
+      if (untracked(activity) !== undefined) activity.set(undefined);
       version = epoch;
       endpoint = base;
     }
-    if (!signedIn() || fixtures() || lifecycle() === "background") return;
+    if (!signedIn() || fixtures() || !foreground()) return;
     wakeCount();
     closeCurrent?.();
     let active = true;
@@ -59,38 +333,150 @@ export function keepEvents() {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
-    const valid = () => active && epoch === untracked(sessionVersion) && base === untracked(server)
-      && untracked(signedIn) && !untracked(fixtures) && untracked(lifecycle) !== "background";
-    function close() {
-      active = false;
+    let socket: WebSocket | undefined;
+    let handshake: ReturnType<typeof setTimeout> | undefined;
+    let socketRetry: ReturnType<typeof setTimeout> | undefined;
+    let socketFailures = 0;
+    const valid = () =>
+      active && epoch === untracked(sessionVersion) && base === untracked(server) &&
+      untracked(signedIn) && !untracked(fixtures) && untracked(foreground);
+    function stopFallback() {
       clearTimeout(retry);
+      retry = undefined;
       clearTimeout(watchdog);
       controller?.abort();
+    }
+    function stopSocket() {
+      clearTimeout(handshake);
+      if (!socket) return;
+      const closing = socket;
+      socket = undefined;
+      if (untracked(players).length) players.set([]);
+      closing.onclose = null;
+      closing.onerror = null;
+      closing.onmessage = null;
+      if (closing.readyState < 2) closing.close();
+    }
+    function close() {
+      active = false;
+      clearTimeout(socketRetry);
+      stopSocket();
+      stopFallback();
+      socketState.set("disconnected");
       if (closeCurrent === close) closeCurrent = undefined;
     }
     closeCurrent = close;
-    function receive(next: Snapshot) {
-      const old = previous;
-      previous = next;
-      // Startup reads already own the first snapshot. Compare across reconnects,
-      // including foreground returns, to collapse any missed changes into one read.
-      if (!old) return;
-      const change: Change = {
-        library: old.library !== next.library,
-        profile: old.profile !== next.profile,
-        jobs: old.jobs !== next.jobs,
-        admin: old.admin !== next.admin,
-        demoted: old.admin !== null && next.admin === null,
-        added: next.items_added ?? [],
-      };
-      if (!change.library && !change.profile && !change.jobs && !change.admin && !change.added.length) return;
+    function emit(fields: Partial<Change>) {
+      const change = { ...unchanged, ...fields };
       for (const listener of [...listeners]) {
         if (!valid()) return;
         listener(change);
       }
     }
-    async function connect() {
+    function connectSocket() {
       if (!valid()) return;
+      socketState.set("connecting");
+      let connected = false;
+      function lost() {
+        stopSocket();
+        if (!valid()) return;
+        socketState.set("disconnected");
+        needsSync = true;
+        socketFailures = Math.min(socketFailures + 1, 6);
+        const delay = Math.min(60000, 1000 * 2 ** socketFailures);
+        socketRetry = setTimeout(connectSocket, delay * (0.8 + Math.random() * 0.4));
+        if (!controller && retry === undefined) void connect();
+      }
+      try {
+        const transport = openEventSocket();
+        socket = transport;
+        handshake = setTimeout(lost, 15000);
+        transport.onclose = lost;
+        transport.onerror = lost;
+        transport.onmessage = ({ data }) => {
+          if (!valid() || socket !== transport) return;
+          let event: SocketEvent | undefined;
+          try {
+            event = decodeSocket(data);
+            if (!connected && (event?.type !== "resync" || event.reason !== "connected")) {
+              throw new Error("event_handshake");
+            }
+          } catch {
+            lost();
+            return;
+          }
+          if (!event) return;
+          if (event.type === "resync") {
+            const scope = event.reason === "scope_changed";
+            const reconnect = !connected && needsSync;
+            const gap = event.reason === "gap" || reconnect;
+            if (!connected) {
+              clearTimeout(handshake);
+              connected = true;
+              needsSync = true;
+              socketFailures = 0;
+              stopFallback();
+              previous = undefined;
+            }
+            const resetActivity = scope || reconnect;
+            const checkRole = resetActivity && !!untracked(activity);
+            batch(() => {
+              if (resetActivity) activity.set(undefined);
+              socketState.set("live");
+            });
+            if (scope || gap) emit({ scope, gap, profile: true });
+            if (checkRole) {
+              void request("GET", "/v1/sessions/current").then((session) => {
+                if (valid() && socket === transport && !session.admin && !untracked(activity)) {
+                  emit({ demoted: true });
+                }
+              }).catch(() => undefined);
+            }
+          } else if (event.type === "activity") {
+            const previousActivity = untracked(activity);
+            activity.set({ active: event.active, recent: event.recent });
+            if (previousActivity) emit({ admin: true, jobs: true });
+          } else if (event.type === "queue") {
+            emit({ profile: true });
+          } else if (event.type === "players") {
+            const at = Date.now();
+            players.set(event.players.map((player) => ({ ...player, at })));
+          } else if (event.type === "command") {
+            receiveCommand(event.command);
+          } else {
+            emit({ browse: event });
+          }
+        };
+      } catch {
+        lost();
+      }
+    }
+    function receive(next: Snapshot) {
+      const old = previous;
+      previous = next;
+      // Startup reads already own the first snapshot. Compare across reconnects,
+      // including foreground returns, to collapse any missed changes into one read.
+      const demoted = next.admin === null && (!!untracked(activity) || !!old?.admin);
+      if (demoted) activity.set(undefined);
+      if (!old && !demoted) return;
+      const change: Change = {
+        library: !!old && old.library !== next.library,
+        profile: !!old && old.profile !== next.profile,
+        jobs: !!old && old.jobs !== next.jobs,
+        admin: !!old && old.admin !== next.admin,
+        demoted,
+        scope: demoted,
+        added: next.items_added ?? [],
+      };
+      if (
+        !change.library && !change.profile && !change.jobs && !change.admin && !demoted &&
+        !change.added.length
+      ) return;
+      emit(change);
+    }
+    async function connect() {
+      retry = undefined;
+      if (!valid() || untracked(eventStreamLive)) return;
       const abort = new AbortController();
       controller = abort;
       const arm = (ms: number) => {
@@ -124,14 +510,15 @@ export function keepEvents() {
       } finally {
         clearTimeout(watchdog);
         abort.abort();
-        if (valid()) {
+        if (controller === abort) controller = undefined;
+        if (valid() && !untracked(eventStreamLive)) {
           failures = Date.now() - started > 45000 ? 0 : Math.min(failures + 1, 6);
           const delay = unavailable ? 300000 : Math.min(60000, 1000 * 2 ** failures);
           retry = setTimeout(connect, delay * (0.8 + Math.random() * 0.4));
         }
       }
     }
-    void connect();
+    connectSocket();
     return close;
   });
 }

@@ -17,9 +17,19 @@ test("Continue lists books and audiobooks beside movies and episodes", async () 
   const app = await open("./App.tsx", wide);
   expect(app.texts()).toContain("CONTINUE");
   expect(app.texts()).not.toContain("CONTINUE WATCHING");
-  for (const id of ["breaking-bad", "inception", "book-weather-archive", "audiobook-alice-in-wonderland"])
+  for (
+    const id of [
+      "breaking-bad",
+      "inception",
+      "book-weather-archive",
+      "audiobook-alice-in-wonderland",
+    ]
+  ) {
     expect(app.shows("id:resume-" + id)).toBe(true);
-  expect(app.accessibility("id:resume-book-weather-archive")?.name).toMatch(/^The Weather Archive, .+, Page 54 of 272$/);
+  }
+  expect(app.accessibility("id:resume-book-weather-archive")?.name).toMatch(
+    /^The Weather Archive, .+, Page 54 of 272$/,
+  );
   expect(app.accessibility("id:resume-audiobook-alice-in-wonderland")?.name).toBe(
     "Alice's Adventures in Wonderland, Lewis Carroll, Chapter 3 of 12",
   );
@@ -49,8 +59,9 @@ test("Remove from Continue keeps the progress, and Undo shows the title again", 
   const drawn = await app.screenshot().then(() => true, () => false);
   const before = app.accessibility("id:resume-inception")?.name;
   await app.rightClick("id:resume-inception");
-  for (const label of ["Mark as watched", "Remove from Continue", "Clear progress"])
+  for (const label of ["Mark as watched", "Remove from Continue", "Clear progress"]) {
     expect(app.shows("id:action-" + label)).toBe(true);
+  }
   await app.press("id:action-Remove from Continue");
   expect(app.shows("id:resume-inception")).toBe(false);
   expect(app.texts()).toContain("Removed Inception from Continue");
@@ -72,10 +83,12 @@ test("Remove from Continue keeps the progress, and Undo shows the title again", 
   }
 
   // A book and an audiobook leave and come back the same way.
-  for (const [id, title] of [
-    ["book-weather-archive", "The Weather Archive"],
-    ["audiobook-alice-in-wonderland", "Alice's Adventures in Wonderland"],
-  ]) {
+  for (
+    const [id, title] of [
+      ["book-weather-archive", "The Weather Archive"],
+      ["audiobook-alice-in-wonderland", "Alice's Adventures in Wonderland"],
+    ]
+  ) {
     await app.rightClick("id:resume-" + id);
     await app.press("id:action-Remove from Continue");
     expect(app.shows("id:resume-" + id)).toBe(false);
@@ -95,16 +108,21 @@ test("a movie poster shows how far through the movie the viewer is", async () =>
   expect(app.accessibility("id:result-dune-2")?.name).toBe("Dune: Part Two");
 });
 
-for (const [platform, keys] of [
-  ["macos", ["shift+f10", "ctrl+enter"]],
-  ["windows", ["shift+f10"]],
-  ["linux", ["shift+f10"]],
-] as const)
+for (
+  const [platform, keys] of [
+    ["macos", ["shift+f10", "ctrl+enter"]],
+    ["windows", ["shift+f10"]],
+    ["linux", ["shift+f10"]],
+  ] as const
+) {
   test("on " + platform + ", " + keys.join(" and ") + " open a focused card's menu", async () => {
     const app = await open("./App.tsx", { ...wide, platform });
     const drawn = await app.screenshot().then(() => true, () => false);
     if (drawn && (platform !== "macos" || await app.forward().then(() => true, () => false))) {
-      console.log("Skipping " + platform + " card shortcuts because the drawn host runs a different desktop platform.");
+      console.log(
+        "Skipping " + platform +
+          " card shortcuts because the drawn host runs a different desktop platform.",
+      );
       return;
     }
     if (drawn) await revealMovieRail(app);
@@ -133,3 +151,4 @@ for (const [platform, keys] of [
       expect(app.shows("id:action-Remove from Continue")).toBe(false);
     }
   });
+}

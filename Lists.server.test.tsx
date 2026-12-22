@@ -3,17 +3,28 @@
 // edits between sessions.
 import { expect } from "nsh/test";
 import { opId } from "./api/profile";
-import { seededItem, serverApp, serverRequest, serverTarget, serverTest, setFaults } from "./testing/server";
+import {
+  seededItem,
+  serverApp,
+  serverRequest,
+  serverTarget,
+  serverTest,
+  setFaults,
+} from "./testing/server";
 
 type App = Awaited<ReturnType<typeof serverApp>>;
-type ListState = { revision: string; entries: Record<string, { name: string; items: string[]; count: number }> };
+type ListState = {
+  revision: string;
+  entries: Record<string, { name: string; items: string[]; count: number }>;
+};
 type Op = Record<string, unknown> & { op_id: string; op: string };
 
 const slow = { timeout: 15000 };
 const shows = (app: App, text: string) => app.texts().some((line) => line.includes(text));
 const api = <T,>(app: App, method: string, path: string, body?: unknown) =>
   serverRequest<T>(method, path, app.storage()["heya.token"], body);
-const lists = async (app: App) => (await api<ListState>(app, "GET", "/v1/profile/lists?format=operations&limit=50")).data;
+const lists = async (app: App) =>
+  (await api<ListState>(app, "GET", "/v1/profile/lists?format=operations&limit=50")).data;
 const named = async (app: App, name: string) =>
   Object.entries((await lists(app)).entries).find(([, list]) => list.name === name);
 /** An edit from another device: the same account, straight to the server. */
@@ -49,86 +60,94 @@ async function createInDialog(app: App, name: string) {
 async function addFromCard(app: App, title: string, list: string) {
   await app.rightClick("id:result-" + title);
   // A platform host opens a submenu by its row; the headless engine by hovering it.
-  await (serverTarget() ? app.press("id:action-Add to list…") : app.hover("id:action-Add to list…"));
+  await (serverTarget()
+    ? app.press("id:action-Add to list…")
+    : app.hover("id:action-Add to list…"));
   await app.waitFor("id:action-" + list);
   await app.press("id:action-" + list);
 }
 
-serverTest("the server names lists, refuses bad names, and applies each edit and its Undo", async () => {
-  const app = await serverApp();
-  await overview(app);
+serverTest(
+  "the server names lists, refuses bad names, and applies each edit and its Undo",
+  async () => {
+    const app = await serverApp();
+    await overview(app);
 
-  await createInDialog(app, "  Weekend ");
-  await app.waitUntil(() => shows(app, "Created list “Weekend”"), slow);
-  const [id] = (await named(app, "Weekend"))!;
-  expect(id).toMatch(/^list-/);
-  expect(app.shows("id:list-card-" + id)).toBe(true);
-  const create = sent(app)[0];
-  expect([create.op, create.name, create.items]).toEqual(["create", "  Weekend ", []]);
-  expect(create.op_id).toMatch(uuidv7);
+    await createInDialog(app, "  Weekend ");
+    await app.waitUntil(() => shows(app, "Created list “Weekend”"), slow);
+    const [id] = (await named(app, "Weekend"))!;
+    expect(id).toMatch(/^list-/);
+    expect(app.shows("id:list-card-" + id)).toBe(true);
+    const create = sent(app)[0];
+    expect([create.op, create.name, create.items]).toEqual(["create", "  Weekend ", []]);
+    expect(create.op_id).toMatch(uuidv7);
 
-  // The server checks names; the dialog stays open with its answer.
-  await createInDialog(app, "my list");
-  await app.waitFor("id:list-form-error", slow);
-  expect(shows(app, "The server refused this name.")).toBe(true);
-  // The refusal is announced and read with its field.
-  expect(app.accessibility("id:list-form-error")?.role).toBe("alert");
-  await app.clear("id:list-name-input");
-  await app.type("id:list-name-input", "WEEKEND");
-  await app.press("id:list-form-save");
-  await app.waitUntil(() => shows(app, "A list named “WEEKEND” already exists."), slow);
-  expect(Object.keys((await lists(app)).entries)).toEqual([id]);
-  await app.press("id:list-form-cancel");
+    // The server checks names; the dialog stays open with its answer.
+    await createInDialog(app, "my list");
+    await app.waitFor("id:list-form-error", slow);
+    expect(shows(app, "The server refused this name.")).toBe(true);
+    // The refusal is announced and read with its field.
+    expect(app.accessibility("id:list-form-error")?.role).toBe("alert");
+    await app.clear("id:list-name-input");
+    await app.type("id:list-name-input", "WEEKEND");
+    await app.press("id:list-form-save");
+    await app.waitUntil(() => shows(app, "A list named “WEEKEND” already exists."), slow);
+    expect(Object.keys((await lists(app)).entries)).toEqual([id]);
+    await app.press("id:list-form-cancel");
 
-  // Card menus add titles; the list page shows the server's rows and count.
-  const first = seededItem("blade-runner");
-  const second = seededItem("blade-runner-2049");
-  await app.press("id:tab-Movies");
-  await app.press("id:side-Library");
-  await app.waitFor("id:result-" + second, slow);
-  await addFromCard(app, first, "Weekend");
-  await app.waitUntil(() => shows(app, "to Weekend"), slow);
-  await addFromCard(app, second, "Weekend");
-  await eventually(async () => (await named(app, "Weekend"))?.[1].count === 2);
-  await app.waitUntil(() => sent(app).filter((o) => o.op === "add").length === 2, slow);
-  expect(sent(app).filter((o) => o.op === "add").map((o) => o.items)).toEqual([[first], [second]]);
-  await app.press("id:profile");
-  await app.waitFor("id:profile-list-" + id, slow);
-  expect(app.accessibility("id:profile-list-" + id)?.name).toBe("Weekend, 2 titles");
-  await app.press("id:profile-list-" + id);
-  await app.waitFor("id:result-" + second, slow);
-  expect(app.shows("id:result-" + first)).toBe(true);
-  expect(shows(app, "2 TITLES")).toBe(true);
+    // Card menus add titles; the list page shows the server's rows and count.
+    const first = seededItem("blade-runner");
+    const second = seededItem("blade-runner-2049");
+    await app.press("id:tab-Movies");
+    await app.press("id:side-Library");
+    await app.waitFor("id:result-" + second, slow);
+    await addFromCard(app, first, "Weekend");
+    await app.waitUntil(() => shows(app, "to Weekend"), slow);
+    await addFromCard(app, second, "Weekend");
+    await eventually(async () => (await named(app, "Weekend"))?.[1].count === 2);
+    await app.waitUntil(() => sent(app).filter((o) => o.op === "add").length === 2, slow);
+    expect(sent(app).filter((o) => o.op === "add").map((o) => o.items)).toEqual([[first], [
+      second,
+    ]]);
+    await app.press("id:profile");
+    await app.waitFor("id:profile-list-" + id, slow);
+    expect(app.accessibility("id:profile-list-" + id)?.name).toBe("Weekend, 2 titles");
+    await app.press("id:profile-list-" + id);
+    await app.waitFor("id:result-" + second, slow);
+    expect(app.shows("id:result-" + first)).toBe(true);
+    expect(shows(app, "2 TITLES")).toBe(true);
 
-  // Undo puts a removed title back before the one that followed it.
-  await app.press("id:remove-item-" + first);
-  await app.waitFor("id:result-" + first, { ...slow, state: "gone" });
-  await app.waitUntil(() => shows(app, "Removed Blade Runner from Weekend"), slow);
-  await app.press("label:Undo");
-  await app.waitUntil(() => sent(app).some((o) => o.op === "add" && o.before === second), slow);
-  await app.waitFor("id:result-" + first, slow);
-  expect((await named(app, "Weekend"))![1].items).toEqual([first, second]);
+    // Undo puts a removed title back before the one that followed it.
+    await app.press("id:remove-item-" + first);
+    await app.waitFor("id:result-" + first, { ...slow, state: "gone" });
+    await app.waitUntil(() => shows(app, "Removed Blade Runner from Weekend"), slow);
+    await app.press("label:Undo");
+    await app.waitUntil(() => sent(app).some((o) => o.op === "add" && o.before === second), slow);
+    await app.waitFor("id:result-" + first, slow);
+    expect((await named(app, "Weekend"))![1].items).toEqual([first, second]);
 
-  await app.press("id:rename-list");
-  await app.clear("id:list-name-input");
-  await app.type("id:list-name-input", "Long weekend");
-  await app.press("id:list-form-save");
-  await app.waitUntil(() => shows(app, "Renamed list to “Long weekend”"), slow);
-  expect((await lists(app)).entries[id].name).toBe("Long weekend");
+    await app.press("id:rename-list");
+    await app.clear("id:list-name-input");
+    await app.type("id:list-name-input", "Long weekend");
+    await app.press("id:list-form-save");
+    await app.waitUntil(() => shows(app, "Renamed list to “Long weekend”"), slow);
+    expect((await lists(app)).entries[id].name).toBe("Long weekend");
 
-  // Delete names the revision it saw. Undo makes a new list with the same titles.
-  await app.press("id:delete-list");
-  await app.press("id:confirm-action");
-  await app.waitUntil(() => shows(app, "Deleted list “Long weekend”"), slow);
-  const removal = sent(app).find((o) => o.op === "delete")!;
-  expect(removal.expected_revision).toMatch(/^\d+$/);
-  expect((await lists(app)).entries[id]).toBeUndefined();
-  await app.press("label:Undo");
-  await eventually(async () => !!(await named(app, "Long weekend")));
-  const [restored, list] = (await named(app, "Long weekend"))!;
-  expect(restored).not.toBe(id);
-  expect(list.items).toEqual([first, second]);
-}, 90000);
+    // Delete names the revision it saw. Undo makes a new list with the same titles.
+    await app.press("id:delete-list");
+    await app.press("id:confirm-action");
+    await app.waitUntil(() => shows(app, "Deleted list “Long weekend”"), slow);
+    const removal = sent(app).find((o) => o.op === "delete")!;
+    expect(removal.expected_revision).toMatch(/^\d+$/);
+    expect((await lists(app)).entries[id]).toBeUndefined();
+    await app.press("label:Undo");
+    await eventually(async () => !!(await named(app, "Long weekend")));
+    const [restored, list] = (await named(app, "Long weekend"))!;
+    expect(restored).not.toBe(id);
+    expect(list.items).toEqual([first, second]);
+  },
+  90000,
+);
 
 serverTest("two sessions see each other's list edits through the change feed", async () => {
   const one = await serverApp();
@@ -145,15 +164,23 @@ serverTest("two sessions see each other's list edits through the change feed", a
   await two.clear("id:list-name-input");
   await two.type("id:list-name-input", "Shared favorites");
   await two.press("id:list-form-save");
-  await one.waitUntil(() => one.accessibility("id:list-card-" + id)?.name?.startsWith("Shared favorites") ?? false, slow);
+  await one.waitUntil(
+    () => one.accessibility("id:list-card-" + id)?.name?.startsWith("Shared favorites") ?? false,
+    slow,
+  );
   // Each session follows the account's cursor, not a section poll.
-  const feed = one.requests().map((r) => new URL(r.url)).filter((u) => u.pathname === "/v1/profile/changes");
+  const feed = one.requests().map((r) => new URL(r.url)).filter((u) =>
+    u.pathname === "/v1/profile/changes"
+  );
   expect(feed[0].searchParams.has("since")).toBe(false);
   expect(feed.at(-1)!.searchParams.get("since")).toMatch(/^[0-9a-f-]{36}$/);
   expect(one.requests().some((r) => r.method === "PATCH")).toBe(false);
 
   await elsewhere(one, { op: "add", id, items: [seededItem("zebra")] });
-  await two.waitUntil(() => two.accessibility("id:list-card-" + id)?.name === "Shared favorites, 1 title", slow);
+  await two.waitUntil(
+    () => two.accessibility("id:list-card-" + id)?.name === "Shared favorites, 1 title",
+    slow,
+  );
 }, 60000);
 
 serverTest("a guarded delete is reviewed after another device changed the lists", async () => {

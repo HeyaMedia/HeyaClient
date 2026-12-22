@@ -1,109 +1,112 @@
-// Server administration (/v1/admin). Every call uses the session token; the
-// server checks the account's role on each request.
-import { failure, request } from "./client";
-import type {
-  AccountChanges,
-  AdminLibrary,
-  Attempt,
-  Delivery,
-  Diagnostics,
-  Event,
-  Issue,
-  Job,
-  LibrarySettings,
-  Lookup,
-  NewLibrary,
-  Overview,
-  Playback,
-  QueueStatus,
-  ResourceSample,
-  Run,
-  Schedule,
-  ScanOptions,
-  SignIn,
-  SonicLibrary,
-  SonicOptions,
-  SupportReport,
-  User,
-} from "./types";
+// Server administration (/v1/admin). The server checks the account's role on each request.
+import { failure, request, type Schema } from "./client";
+import type { operations } from "./openapi";
 
-function path(base: string, query?: object) {
-  const parts = Object.entries((query ?? {}) as Record<string, string | number | boolean | null | undefined>)
-    .filter(([, v]) => v !== undefined && v !== null && v !== "")
-    .map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(String(v)));
-  return "/v1/admin/" + base + (parts.length ? "?" + parts.join("&") : "");
-}
-const id = (value: string | number) => encodeURIComponent(String(value));
+export type AdminLibrary = Schema["AdminLibrary"];
+export type Attempt = Schema["Attempt"];
+export type Event = Schema["Event"];
+export type Overview = Schema["Overview"];
+export type Playback = Schema["Playback"];
+export type LibraryPath = Schema["LibraryPath"];
+export type LibraryPathInput = Schema["LibraryPathInput"];
+export type Issue = Schema["Issue"];
 
-export const overview = () => request<Overview>("GET", path("overview"));
-export const activity = (before?: number, limit = 50) => request<Event[]>("GET", path("activity", { before, limit }));
+export const overview = () => request("GET", "/v1/admin/overview");
+export const activity = (before?: Event["id"], limit = 50) =>
+  request("GET", "/v1/admin/activity", { query: { before, limit } });
 
-export const roots = () => request<string[]>("GET", path("roots"));
-export const libraries = () => request<AdminLibrary[]>("GET", path("libraries"));
-export const addLibrary = (input: NewLibrary) => request<{ id: string }>("POST", path("libraries"), input);
-export const configureLibrary = (library: string, changes: LibrarySettings) =>
-  request<void>("PATCH", path("libraries/" + id(library)), changes);
-export const removeLibrary = (library: string) => request<void>("DELETE", path("libraries/" + id(library)));
-export const detectMarkers = (library: string) =>
-  request<{job_id: number}>("POST", path("libraries/" + id(library) + "/markers"));
-export const startScan = (library: string, options: ScanOptions) =>
-  request<{ job_id: number }>("POST", path("libraries/" + id(library) + "/scans"), options);
-export const issues = (library: string, offset = 0, limit = 50) =>
-  request<Issue[]>("GET", path("libraries/" + id(library) + "/issues", { offset, limit }));
-export const scans = (filter: { library_id?: string; job_id?: number; active?: boolean; before?: number; limit?: number }) =>
-  request<Attempt[]>("GET", path("scans", filter));
+export const roots = () => request("GET", "/v1/admin/roots");
+export const libraries = () => request("GET", "/v1/admin/libraries");
+// Registration checks SMB paths in order, with up to 15 seconds per check.
+const pathCheckMs = 15000;
+export const addLibrary = (body: Schema["NewLibrary"]) =>
+  request("POST", "/v1/admin/libraries", {
+    body,
+    timeout: pathCheckMs * (1 + body.paths.filter((path) => path.storage === "smb").length),
+  });
+export const configureLibrary = (id: string, body: Schema["LibrarySettings"]) =>
+  request("PATCH", "/v1/admin/libraries/{id}", { path: { id }, body });
+export const removeLibrary = (id: string) =>
+  request("DELETE", "/v1/admin/libraries/{id}", { path: { id } });
+export const addLibraryPath = (id: string, body: LibraryPathInput) =>
+  request("POST", "/v1/admin/libraries/{id}/paths", {
+    path: { id },
+    body,
+    timeout: body.storage === "smb" ? 2 * pathCheckMs : undefined,
+  });
+export const configureLibraryPath = (id: string, pathId: string, body: LibraryPathInput) =>
+  request("PATCH", "/v1/admin/libraries/{id}/paths/{path_id}", {
+    path: { id, path_id: pathId },
+    body,
+  });
+export const removeLibraryPath = (id: string, pathId: string) =>
+  request("DELETE", "/v1/admin/libraries/{id}/paths/{path_id}", { path: { id, path_id: pathId } });
+export const detectMarkers = (id: string) =>
+  request("POST", "/v1/admin/libraries/{id}/markers", { path: { id } });
+export const startScan = (id: string, body: Schema["ScanOptions"]) =>
+  request("POST", "/v1/admin/libraries/{id}/scans", { path: { id }, body });
+export const startProbes = (id: string) =>
+  request("POST", "/v1/admin/libraries/{id}/probes", { path: { id }, body: {} });
 
-export const queues = () => request<QueueStatus[]>("GET", path("queues"));
-export const pauseQueue = (name: string, paused: boolean) => request<void>("PUT", path("queues/" + id(name)), { paused });
-export interface JobFilter {
-  queue?: string;
-  kind?: string;
-  state?: string;
-  before?: number;
-  limit?: number;
-}
-export const jobs = (filter: JobFilter) => request<Job[]>("GET", path("jobs", filter));
+type IssueQuery = NonNullable<operations["adminLibraryIssues"]["parameters"]["query"]>;
+
+export const issues = (id: string, query: IssueQuery) =>
+  request("GET", "/v1/admin/libraries/{id}/issues", { path: { id }, query });
+export const scans = (query: NonNullable<operations["adminScans"]["parameters"]["query"]>) =>
+  request("GET", "/v1/admin/scans", { query });
+
+export const queues = () => request("GET", "/v1/admin/queues");
+export const pauseQueue = (name: string, paused: boolean) =>
+  request("PUT", "/v1/admin/queues/{name}", { path: { name }, body: { paused } });
+export type JobFilter = NonNullable<operations["adminJobs"]["parameters"]["query"]>;
+export const jobs = (query: JobFilter) => request("GET", "/v1/admin/jobs", { query });
 /** River can expire a job while a client is watching it. */
-export async function job(jobId: number) {
+export async function job(id: number) {
   try {
-    return await request<Job>("GET", path("jobs/" + id(jobId)));
+    return await request("GET", "/v1/admin/jobs/{id}", { path: { id } });
   } catch (error) {
     if (failure(error).kind === "missing") return undefined;
     throw error;
   }
 }
-export const jobAction = (jobId: number, action: "cancel" | "retry") =>
-  request<Delivery>("POST", path("jobs/" + id(jobId)), { action });
-export const schedules = () => request<Schedule[]>("GET", path("schedules"));
+export const jobAction = (id: number, action: "cancel" | "retry") =>
+  request("POST", "/v1/admin/jobs/{id}", { path: { id }, body: { action } });
+export const schedules = () => request("GET", "/v1/admin/schedules");
 export const setSchedule = (name: string, enabled?: boolean, expression?: string) =>
-  request<void>("PUT", path("schedules/" + id(name)), { enabled, expression });
-export const runSchedule = (name: string) => request<Delivery>("POST", path("schedules/" + id(name) + "/runs"));
-export const runs = (before?: number, limit = 50) => request<Run[]>("GET", path("runs", { before, limit }));
-export const lookups = (filter: { library_id?: string; state?: string; offset?: number; limit?: number }) =>
-  request<Lookup[]>("GET", path("metadata", filter));
-export const lookup = (item: string) => request<Lookup>("GET", path("metadata/" + id(item)));
-export const refreshItem = (item: string) =>
-  request<{ queued: number }>("POST", path("metadata/" + id(item) + "/refresh"));
-export const refreshLibrary = (library: string) =>
-  request<{ queued: number }>("POST", path("libraries/" + id(library) + "/metadata/refresh"));
-export const retryLookup = (item: string) => request<void>("POST", path("metadata/" + id(item) + "/retry"));
-export const selectLookup = (item: string, choice: string) =>
-  request<void>("POST", path("metadata/" + id(item) + "/select"), { choice });
+  request("PUT", "/v1/admin/schedules/{name}", { path: { name }, body: { enabled, expression } });
+export const runSchedule = (name: string) =>
+  request("POST", "/v1/admin/schedules/{name}/runs", { path: { name } });
+export const runs = (before?: number, limit = 50) =>
+  request("GET", "/v1/admin/runs", { query: { before, limit } });
+export const lookups = (query: NonNullable<operations["adminLookups"]["parameters"]["query"]>) =>
+  request("GET", "/v1/admin/metadata", { query });
+export const lookup = (id: string) => request("GET", "/v1/admin/metadata/{id}", { path: { id } });
+export const refreshItem = (id: string) =>
+  request("POST", "/v1/admin/metadata/{id}/refresh", { path: { id } });
+export const refreshLibrary = (id: string) =>
+  request("POST", "/v1/admin/libraries/{id}/metadata/refresh", { path: { id } });
+export const retryLookup = (id: string) =>
+  request("POST", "/v1/admin/metadata/{id}/retry", { path: { id } });
+export const selectLookup = (id: string, choice: string) =>
+  request("POST", "/v1/admin/metadata/{id}/select", { path: { id }, body: { choice } });
 
-export const users = () => request<User[]>("GET", path("users"));
+export const users = () => request("GET", "/v1/admin/users");
 export const createUser = (username: string, password: string) =>
-  request<{ id: string }>("POST", path("users"), { username, password });
-export const changeUser = (user: string, changes: AccountChanges) =>
-  request<void>("PATCH", path("users/" + id(user)), changes);
-export const deleteUser = (user: string) => request<void>("DELETE", path("users/" + id(user)));
-export const sessions = () => request<SignIn[]>("GET", path("sessions"));
-export const revokeSession = (session: string) => request<void>("DELETE", path("sessions/" + id(session)));
+  request("POST", "/v1/admin/users", { body: { username, password } });
+export const changeUser = (id: string, body: Schema["AccountChanges"]) =>
+  request("PATCH", "/v1/admin/users/{id}", { path: { id }, body });
+export const deleteUser = (id: string) =>
+  request("DELETE", "/v1/admin/users/{id}", { path: { id } });
+export const sessions = () => request("GET", "/v1/admin/sessions");
+export const revokeSession = (id: string) =>
+  request("DELETE", "/v1/admin/sessions/{id}", { path: { id } });
 
-export const hardware = () => request<Diagnostics>("GET", path("hardware"));
-export const playback = () => request<Playback[]>("GET", path("playback"));
-export const stopPlayback = (session: string) => request<void>("DELETE", path("playback/" + id(session)));
-export const sonic = () => request<SonicLibrary[]>("GET", path("sonic"));
-export const startSonic = (library: string, options: SonicOptions) =>
-  request<{ queued: number }>("POST", path("libraries/" + id(library) + "/sonic"), options);
-export const resources = () => request<ResourceSample[]>("GET", path("resources"));
-export const diagnostics = () => request<SupportReport>("GET", path("diagnostics"));
+export const hardware = () => request("GET", "/v1/admin/hardware");
+export const playback = () => request("GET", "/v1/admin/playback");
+export const stopPlayback = (id: string) =>
+  request("DELETE", "/v1/admin/playback/{id}", { path: { id } });
+export const sonic = () => request("GET", "/v1/admin/sonic");
+export const startSonic = (id: string, body: Schema["SonicOptions"]) =>
+  request("POST", "/v1/admin/libraries/{id}/sonic", { path: { id }, body });
+export const resources = () => request("GET", "/v1/admin/resources");
+export const diagnostics = () => request("GET", "/v1/admin/diagnostics");

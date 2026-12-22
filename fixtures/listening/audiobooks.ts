@@ -90,7 +90,13 @@ export const librivox: LibrivoxBook[] = [
       url_text_source: "https://www.gutenberg.org/ebooks/11",
       language: "English",
       copyright_year: "1865",
-      authors: [{ id: "carroll", first_name: "Lewis", last_name: "Carroll", dob: "1832", dod: "1898" }],
+      authors: [{
+        id: "carroll",
+        first_name: "Lewis",
+        last_name: "Carroll",
+        dob: "1832",
+        dod: "1898",
+      }],
       genres: [
         { id: "children", name: "Children's Fiction" },
         { id: "fantasy", name: "Fantasy" },
@@ -121,7 +127,13 @@ export const librivox: LibrivoxBook[] = [
       url_text_source: "https://www.gutenberg.org/ebooks/1661",
       language: "English",
       copyright_year: "1892",
-      authors: [{ id: "doyle", first_name: "Arthur Conan", last_name: "Doyle", dob: "1859", dod: "1930" }],
+      authors: [{
+        id: "doyle",
+        first_name: "Arthur Conan",
+        last_name: "Doyle",
+        dob: "1859",
+        dod: "1930",
+      }],
       genres: [{ id: "detective", name: "Detective Fiction" }],
     },
     [
@@ -149,7 +161,13 @@ export const librivox: LibrivoxBook[] = [
       url_text_source: "https://www.gutenberg.org/ebooks/215",
       language: "English",
       copyright_year: "1903",
-      authors: [{ id: "london", first_name: "Jack", last_name: "London", dob: "1876", dod: "1916" }],
+      authors: [{
+        id: "london",
+        first_name: "Jack",
+        last_name: "London",
+        dob: "1876",
+        dod: "1916",
+      }],
       genres: [{ id: "adventure", name: "Action & Adventure Fiction" }],
     },
     [
@@ -175,7 +193,9 @@ const covers: Record<string, Art> = {
 /** Maps a LibriVox record to the client's model. */
 export function fromLibrivox(record: LibrivoxBook, cover?: Art): Audiobook {
   const id = "audiobook-" + record.id;
-  const readers = [...new Set(record.sections.flatMap((s) => s.readers.map((r) => r.display_name)))];
+  const readers = [
+    ...new Set(record.sections.flatMap((s) => s.readers.map((r) => r.display_name))),
+  ];
   return {
     id,
     title: record.title,
@@ -200,5 +220,8 @@ export function fromLibrivox(record: LibrivoxBook, cover?: Art): Audiobook {
 export const audiobooks: Audiobook[] = librivox.map((r) => fromLibrivox(r, covers[r.id]));
 
 /** Chapters the sample listener finished, and a saved position in seconds. */
-export const chaptersFinished = ["audiobook-alice-in-wonderland/01", "audiobook-alice-in-wonderland/02"];
+export const chaptersFinished = [
+  "audiobook-alice-in-wonderland/01",
+  "audiobook-alice-in-wonderland/02",
+];
 export const chaptersListened: Record<string, number> = { "audiobook-alice-in-wonderland/03": 254 };

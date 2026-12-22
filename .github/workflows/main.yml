@@ -17,6 +17,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
       - name: Check committed inputs and private file exclusions
         shell: bash
         run: |
@@ -41,5 +45,4 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/registry/index
           key: client-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ext/heya-native/Cargo.lock') }}
-      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - run: cargo fetch --locked --manifest-path ext/heya-native/Cargo.toml --target aarch64-apple-darwin

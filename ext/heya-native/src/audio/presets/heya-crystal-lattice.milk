@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.330000
 fWaveScale=1.150000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -99,6 +99,12 @@ comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
 comp_4=`    float3 d = tex2D(sampler_main, float2(uv.y, uv.x)).xyz;
-comp_5=`    ret = lerp(c, max(c, d*0.75), 0.5 + 0.25*q1);
-comp_6=`    ret = saturate(ret * 1.12);
-comp_7=`}
+comp_5=`    float hit = saturate((treb - 0.7) * 0.55);
+comp_6=`    float2 p = (uv - 0.5) * aspect.xy;
+comp_7=`    float2 diamond = float2(p.x + p.y, p.x - p.y) * (9.5 - hit*0.7);
+comp_8=`    float2 edges = abs(frac(diamond + float2(time*0.12, -time*0.08)) - 0.5);
+comp_9=`    float seam = pow(saturate(1.0 - min(edges.x, edges.y)*8.0), 2.0);
+comp_10=`    float facet = 0.35 + 0.65*frac(floor(diamond.x)*0.618 + floor(diamond.y)*0.382);
+comp_11=`    float3 ice = float3(0.085, 0.30, 0.41)*seam*facet*(0.56 + 0.44*hit);
+comp_12=`    ret = lerp(c, max(c, d*0.7), 0.3 + 0.2*q1)*float3(0.55, 0.81, 0.9) + ice;
+comp_13=`}

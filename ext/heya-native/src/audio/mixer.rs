@@ -15,19 +15,35 @@ pub fn mix_decks(
     if out_ch == 0 {
         return;
     }
-    let outgoing_frames = if is_crossfading && pending.has_started_playing { pending.renderable(rate) } else { 0 };
+    let outgoing_frames = if is_crossfading && pending.has_started_playing {
+        pending.renderable(rate)
+    } else {
+        0
+    };
     for (frame_number, frame) in output.chunks_mut(out_ch).enumerate() {
-        let a_fade = active.fade_curve.as_ref().and_then(|c| c.current_gain()).unwrap_or(active.fade_gain);
+        let a_fade = active
+            .fade_curve
+            .as_ref()
+            .and_then(|c| c.current_gain())
+            .unwrap_or(active.fade_gain);
         let a_gain = a_fade * active.next_normalization_gain();
         let b_active = frame_number < outgoing_frames;
         let b_gain = if b_active {
-            let b_fade = pending.fade_curve.as_ref().and_then(|c| c.current_gain()).unwrap_or(pending.fade_gain);
+            let b_fade = pending
+                .fade_curve
+                .as_ref()
+                .and_then(|c| c.current_gain())
+                .unwrap_or(pending.fade_gain);
             b_fade * pending.next_normalization_gain()
         } else {
             0.0
         };
         let a = next_frame(active, rate);
-        let b = if b_active { next_frame(pending, rate) } else { [0.0; 2] };
+        let b = if b_active {
+            next_frame(pending, rate)
+        } else {
+            [0.0; 2]
+        };
         for (i, sample) in frame.iter_mut().enumerate() {
             let ch = usize::from(i == 1);
             *sample = a[ch] * a_gain + b[ch] * b_gain;
@@ -60,7 +76,14 @@ fn next_frame(deck: &mut DeckState, rate: f64) -> [f32; 2] {
         return [0.0; 2];
     }
     deck.played_frames = deck.played_frames.saturating_add(1);
-    deck.stretch.next(&deck.samples, deck.sample_offset, &mut deck.position, usize::from(deck.channels), deck.sample_rate, rate)
+    deck.stretch.next(
+        &deck.samples,
+        deck.sample_offset,
+        &mut deck.position,
+        usize::from(deck.channels),
+        deck.sample_rate,
+        rate,
+    )
 }
 
 #[cfg(test)]

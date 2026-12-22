@@ -11,7 +11,9 @@ const pad = 21;
 /** The first letters of a library in its order, quiet along the right edge.
  * A press on a letter, or a drag along the rail, jumps to the first title
  * of that letter. `active` is the letter of the first row in view. */
-export function LetterRail(p: { letters: readonly Letter[]; active?: string; jump: (letter: Letter) => void }) {
+export function LetterRail(
+  p: { letters: readonly Letter[]; active?: string; jump: (letter: Letter) => void },
+) {
   let node: ViewRef | undefined;
   let box = { top: 0, height: 0 };
   let last: string | undefined;
@@ -24,7 +26,8 @@ export function LetterRail(p: { letters: readonly Letter[]; active?: string; jum
     const n = p.letters.length;
     if (!n || !box.height) return;
     const size = Math.min(slot, (box.height - pad * 2) / n);
-    const letter = p.letters[Math.max(0, Math.min(n - 1, Math.floor((pageY - box.top - pad) / size)))];
+    const letter =
+      p.letters[Math.max(0, Math.min(n - 1, Math.floor((pageY - box.top - pad) / size)))];
     if (letter.letter === last) return;
     last = letter.letter;
     p.jump(letter);

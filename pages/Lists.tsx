@@ -1,31 +1,31 @@
 // Named lists ("My lists"): overview, list detail page with virtualized grid
 // and load-more, create/rename form modal, add-to-list menu button, and the
 // compact links shown on My list and Profile.
-import { List, Scroll, Text, View, batch, cleanup, computed, effect, signal, untracked } from "nsh";
+import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { MenuButton, type MenuButtonItem } from "nsh/base";
 import { caption, cover } from "../library";
 import { ApiError, fixtures } from "../api/client";
 import type { BrowseQuery } from "../api/catalog";
-import { useBrowseList, type Rows } from "../api/browseList";
+import { type Rows, useBrowseList } from "../api/browseList";
 import {
-  sampleSavedRows,
-  savedChoices,
-  useListDirectory,
-  type SavedRow,
   createList,
   deleteList,
   ensureLists,
   findList,
+  fixtureNameProblem,
+  type ListResult,
+  listsSection,
   listsStatus,
+  type NamedList,
   namedLists,
   refreshLists,
   removeFromList,
   renameList,
+  sampleSavedRows,
+  savedChoices,
+  type SavedRow,
   toggleListItem,
-  fixtureNameProblem,
-  listsSection,
-  type ListResult,
-  type NamedList,
+  useListDirectory,
 } from "../api/lists";
 import type { Title } from "../model";
 import {
@@ -39,17 +39,39 @@ import {
   playVideo,
   resumeAt,
   saved,
+  selectFilter,
 } from "../store";
-import { center, columns, compact, gap, ink, inset, radius, ring, row, tileWidth, type, width } from "../theme";
-import { Action, Actions, Card, Divider, MoreActions, NameField, TitleCard } from "../components/Cards";
+import {
+  center,
+  columns,
+  compact,
+  gap,
+  ink,
+  inset,
+  radius,
+  ring,
+  row,
+  tileWidth,
+  type,
+  width,
+} from "../theme";
+import {
+  Action,
+  Actions,
+  Card,
+  Divider,
+  MoreActions,
+  NameField,
+  TitleCard,
+} from "../components/Cards";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { FilterBar, Page, scrollGuard } from "../components/Layout";
 import { ListEnd } from "../components/BrowseControls";
 import { Modal } from "../components/Modal";
-import { Notice, confirmation } from "./admin/parts";
+import { confirmation, Notice } from "./admin/parts";
 import { Group, Value } from "./settings/controls";
-import { BrowseLoadState } from "./Library";
+import { BrowseLoadState } from "../components/BrowseLoadState";
 import { AudiobookCard } from "./Podcasts";
 
 const plural = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
@@ -71,12 +93,15 @@ const sorts = [
   { id: "title", label: "Title A–Z" },
   { id: "rating", label: "Rating" },
 ];
-const imdb = (t: Title) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
+const imdb = (
+  t: Title,
+) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
 const newest = (title: Title) =>
   "year" in title ? title.year : title.kind === "artist" ? (title.albums[0]?.year ?? 0) : 0;
 
 /** A refusal in words, for the confirmation dialog to show as it is. */
-const refusal = (text: string) => Object.assign(new ApiError("server", 0, "server"), { message: text });
+const refusal = (text: string) =>
+  Object.assign(new ApiError("server", 0, "server"), { message: text });
 
 /** The members a history entry last showed, so Back reads the rows again after an edit elsewhere. */
 const seenItems = new WeakMap<object, string>();
@@ -88,7 +113,9 @@ function openList(id = "", destination?: BrowseQuery) {
   batch(() => {
     openSection("My list", id);
     const page = current();
-    page.libraryScope = typeof destination?.library_id === "string" ? destination.library_id : scope;
+    page.libraryScope = typeof destination?.library_id === "string"
+      ? destination.library_id
+      : scope;
     if (destination) savedDestinations.set(page, destination);
   });
 }
@@ -128,7 +155,15 @@ export function ListFormModal(p: {
   }
 
   return (
-    <Modal form label={p.title} title={p.title} eyebrow="My lists" closeId="close-list-form" close={p.close} width={460}>
+    <Modal
+      form
+      label={p.title}
+      title={p.title}
+      eyebrow="My lists"
+      closeId="close-list-form"
+      close={p.close}
+      width={460}
+    >
       <View style={{ gap: 16 }}>
         <NameField
           id="list-name-input"
@@ -180,11 +215,19 @@ export function AddToListButton(p: { titleId: string; titleName: string }) {
     <>
       <MenuButton
         testID="add-to-list"
-        accessibilityLabel={count() === 0 ? "Add " + p.titleName + " to a list" : p.titleName + " is in " + plural(count(), "list")}
+        accessibilityLabel={count() === 0
+          ? "Add " + p.titleName + " to a list"
+          : p.titleName + " is in " + plural(count(), "list")}
         items={items()}
         onSelect={(e) => {
           if (e.id === "new-list") creating.set(true);
-          else if (e.id.startsWith("list:")) void toggleListItem(e.id.slice(5), p.titleId, p.titleName);
+          else if (e.id.startsWith("list:")) {
+            void toggleListItem(
+              e.id.slice(5),
+              p.titleId,
+              p.titleName,
+            );
+          }
         }}
         focusVisibleStyle={ring()}
         hoverStyle={{ backgroundColor: ink.raised }}
@@ -200,18 +243,26 @@ export function AddToListButton(p: { titleId: string; titleName: string }) {
           },
         ]}
       >
-        <Icon name={count() > 0 ? "bookmark" : "plus"} size={16} color={count() > 0 ? ink.accent : ink.text} />
-        <Text style={[type.label, { fontSize: 13.5, color: count() > 0 ? ink.accent : ink.text }]}>{label()}</Text>
+        <Icon
+          name={count() > 0 ? "bookmark" : "plus"}
+          size={16}
+          color={count() > 0 ? ink.accent : ink.text}
+        />
+        <Text style={[type.label, { fontSize: 13.5, color: count() > 0 ? ink.accent : ink.text }]}>
+          {label()}
+        </Text>
         <Icon name="sort" size={13} color={count() > 0 ? ink.accent : ink.muted} />
       </MenuButton>
-      {creating() ? (
-        <ListFormModal
-          title="New list"
-          submitLabel="Create list"
-          close={() => creating.set(false)}
-          onSubmit={(name) => createList(name, [p.titleId], p.titleName)}
-        />
-      ) : null}
+      {creating()
+        ? (
+          <ListFormModal
+            title="New list"
+            submitLabel="Create list"
+            close={() => creating.set(false)}
+            onSubmit={(name) => createList(name, [p.titleId], p.titleName)}
+          />
+        )
+        : null}
     </>
   );
 }
@@ -233,8 +284,7 @@ export function ListsOverview() {
   const confirmDelete = (list: NamedList): void =>
     ask.ask({
       title: "Delete “" + list.name + "”",
-      text:
-        "Delete the list “" +
+      text: "Delete the list “" +
         list.name +
         "” (" +
         plural(list.count, "title") +
@@ -255,35 +305,68 @@ export function ListsOverview() {
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 46, gap: 22 }}>
         <View style={[row, { gap: 16, alignItems: "flex-end", flexWrap: "wrap" }]}>
           <View style={{ gap: 6, flex: 1, minWidth: 200 }}>
-            <Text style={[type.mono, { color: ink.accent }]}>PROFILE  ·  MY LISTS</Text>
-            <Text role="header" style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>
+            <Text style={[type.mono, { color: ink.accent }]}>{"PROFILE  ·  MY LISTS"}</Text>
+            <Text
+              role="header"
+              style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
+            >
               My lists
             </Text>
-            <Text style={type.mono}>{totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}</Text>
+            <Text style={type.mono}>
+              {totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}
+            </Text>
           </View>
-          <Button id="new-list" primary icon="plus" label="New list" press={() => creating.set(true)} />
+          <Button
+            id="new-list"
+            primary
+            icon="plus"
+            label="New list"
+            press={() => creating.set(true)}
+          />
         </View>
 
-        {listsStatus().error ? (
-          <Notice
-            id="lists-error"
-            tone="poor"
-            text={"Could not load your lists. " + listsStatus().error}
-            action={<Button small id="lists-retry" icon="restart" label="Retry" press={() => void refreshLists()} />}
-          />
-        ) : !fixtures() && !listsStatus().loaded ? (
-          <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-            LOADING LISTS…
-          </Text>
-        ) : null}
+        {listsStatus().error
+          ? (
+            <Notice
+              id="lists-error"
+              tone="poor"
+              text={"Could not load your lists. " + listsStatus().error}
+              action={
+                <Button
+                  small
+                  id="lists-retry"
+                  icon="restart"
+                  label="Retry"
+                  press={() => void refreshLists()}
+                />
+              }
+            />
+          )
+          : !fixtures() && !listsStatus().loaded
+          ? (
+            <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
+              LOADING LISTS…
+            </Text>
+          )
+          : null}
 
-        {cards.directory.problem() ? (
-          <Notice tone="poor" text={cards.directory.problem()}
-            action={<Button small label="Retry" press={cards.directory.retry} />} />
-        ) : null}
+        {cards.directory.problem()
+          ? (
+            <Notice
+              tone="poor"
+              text={cards.directory.problem()}
+              action={<Button small label="Retry" press={cards.directory.retry} />}
+            />
+          )
+          : null}
         <View
           testID="lists-grid"
-          style={[row, { flexWrap: "wrap", columnGap: gap(), rowGap: 24, alignItems: "flex-start" }]}
+          style={[row, {
+            flexWrap: "wrap",
+            columnGap: gap(),
+            rowGap: 24,
+            alignItems: "flex-start",
+          }]}
         >
           <View style={{ width: size(), gap: 2 }}>
             <Card
@@ -315,14 +398,22 @@ export function ListsOverview() {
                     />
                   }
                 >
-                  <Action icon="info" label="Open" run={() => openList(l().id, cards.destination(l().id))} />
+                  <Action
+                    icon="info"
+                    label="Open"
+                    run={() => openList(l().id, cards.destination(l().id))}
+                  />
                   <Divider />
                   <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
                   <Action icon="close" label="Delete…" run={() => confirmDelete(l())} />
                 </Actions>
                 <View style={[row, { justifyContent: "flex-end", minHeight: 44 }]}>
                   <MoreActions id={"list-more-" + l().id} label={"Actions for " + l().name}>
-                    <Action icon="info" label="Open" run={() => openList(l().id, cards.destination(l().id))} />
+                    <Action
+                      icon="info"
+                      label="Open"
+                      run={() => openList(l().id, cards.destination(l().id))}
+                    />
                     <Divider />
                     <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
                     <Action icon="close" label="Delete…" run={() => confirmDelete(l())} />
@@ -332,30 +423,41 @@ export function ListsOverview() {
             )}
           </Each>
         </View>
-        {!fixtures() && cards.directory.first() && !cards.directory.done() ? (
-          cards.directory.failed() ? <ListEnd state={cards.directory} /> :
-          <Button label="More lists" press={cards.directory.loadMore} disabled={cards.directory.more()} />
-        ) : null}
+        {!fixtures() && cards.directory.first() && !cards.directory.done()
+          ? (
+            cards.directory.failed() ? <ListEnd state={cards.directory} /> : (
+              <Button
+                label="More lists"
+                press={cards.directory.loadMore}
+                disabled={cards.directory.more()}
+              />
+            )
+          )
+          : null}
       </View>
 
-      {creating() ? (
-        <ListFormModal
-          title="New list"
-          submitLabel="Create list"
-          close={() => creating.set(false)}
-          onSubmit={(name) => createList(name)}
-        />
-      ) : null}
-      {renaming() ? (
-        <ListFormModal
-          title="Rename list"
-          initial={renaming()!.name}
-          excludeId={renaming()!.id}
-          submitLabel="Save"
-          close={() => renaming.set(null)}
-          onSubmit={(name) => renameList(renaming()!.id, name)}
-        />
-      ) : null}
+      {creating()
+        ? (
+          <ListFormModal
+            title="New list"
+            submitLabel="Create list"
+            close={() => creating.set(false)}
+            onSubmit={(name) => createList(name)}
+          />
+        )
+        : null}
+      {renaming()
+        ? (
+          <ListFormModal
+            title="Rename list"
+            initial={renaming()!.name}
+            excludeId={renaming()!.id}
+            submitLabel="Save"
+            close={() => renaming.set(null)}
+            onSubmit={(name) => renameList(renaming()!.id, name)}
+          />
+        )
+        : null}
       {ask.view()}
     </Page>
   );
@@ -385,23 +487,37 @@ function ListTitleTile(p: { listId: string; listName: string; item: Title; badge
           />
         }
       >
-        {screen() ? (
-          <>
-            <Action icon="play" label={started() ? "Resume" : "Play"} run={() => playVideo(screen()!)} />
-            {started() ? (
-              <Action icon="restart" label="Play from start" run={() => playVideo(screen()!, next(), true)} />
-            ) : null}
-            <Divider />
-          </>
-        ) : null}
+        {screen()
+          ? (
+            <>
+              <Action
+                icon="play"
+                label={started() ? "Resume" : "Play"}
+                run={() => playVideo(screen()!)}
+              />
+              {started()
+                ? (
+                  <Action
+                    icon="restart"
+                    label="Play from start"
+                    run={() => playVideo(screen()!, next(), true)}
+                  />
+                )
+                : null}
+              <Divider />
+            </>
+          )
+          : null}
         <Action icon="info" label="Open" run={() => openTitle(p.item)} />
-        {screen() ? (
-          <Action
-            icon="check"
-            label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
-            run={() => markWatched(screen()!, !isWatched(screen()!))}
-          />
-        ) : null}
+        {screen()
+          ? (
+            <Action
+              icon="check"
+              label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
+              run={() => markWatched(screen()!, !isWatched(screen()!))}
+            />
+          )
+          : null}
         <Divider />
         <Action icon="close" label="Remove from list" run={remove} />
       </Actions>
@@ -412,7 +528,13 @@ function ListTitleTile(p: { listId: string; listName: string; item: Title; badge
         style={[
           row,
           center,
-          { gap: 6, minHeight: 36, paddingHorizontal: 10, borderRadius: radius.button, alignSelf: "flex-start" },
+          {
+            gap: 6,
+            minHeight: 36,
+            paddingHorizontal: 10,
+            borderRadius: radius.button,
+            alignSelf: "flex-start",
+          },
         ]}
       >
         <Icon name="close" size={13} color={ink.muted} />
@@ -424,20 +546,35 @@ function ListTitleTile(p: { listId: string; listName: string; item: Title; badge
 
 function SavedTile(p: { row: SavedRow; list?: NamedList }) {
   const remove = () => {
-    if (p.list && p.row.kind === "audiobook") void removeFromList(p.list.id, p.row.id, p.row.book.title);
+    if (p.list && p.row.kind === "audiobook") {
+      void removeFromList(p.list.id, p.row.id, p.row.book.title);
+    }
   };
   return (
     <>
-      {p.row.kind === "title" ? (
-        p.list ? <ListTitleTile listId={p.list.id} listName={p.list.name} item={p.row.title} badge />
-          : <TitleCard item={p.row.title} prefix="result" uniform badge />
-      ) : (
-        <View style={{ gap: 4 }}>
-          <AudiobookCard book={p.row.book} prefix="result" />
-          {p.list ? <Button small quiet icon="close" label="Remove"
-            id={"remove-item-" + p.row.id} press={remove} /> : null}
-        </View>
-      )}
+      {p.row.kind === "title"
+        ? (
+          p.list
+            ? <ListTitleTile listId={p.list.id} listName={p.list.name} item={p.row.title} badge />
+            : <TitleCard item={p.row.title} prefix="result" uniform badge />
+        )
+        : (
+          <View style={{ gap: 4 }}>
+            <AudiobookCard book={p.row.book} prefix="result" />
+            {p.list
+              ? (
+                <Button
+                  small
+                  quiet
+                  icon="close"
+                  label="Remove"
+                  id={"remove-item-" + p.row.id}
+                  press={remove}
+                />
+              )
+              : null}
+          </View>
+        )}
     </>
   );
 }
@@ -453,8 +590,14 @@ export function SavedPage(p: { listKey?: string }) {
   const link = savedDestinations.get(page);
   const preference = savedChoices(key, scope);
   const restored = seenItems.has(page);
-  const filter = signal((restored ? page.filter : page.browse?.group) || preference.previous?.group || String(link?.group ?? all));
-  const sort = signal((restored ? page.sort : page.browse?.sort) || preference.previous?.sort || String(link?.sort ?? (key ? "manual" : "newest")));
+  const filter = signal(
+    (restored ? page.filter : page.browse?.group) || preference.previous?.group ||
+      String(link?.group ?? all),
+  );
+  const sort = signal(
+    (restored ? page.sort : page.browse?.sort) || preference.previous?.sort ||
+      String(link?.sort ?? (key ? "manual" : "newest")),
+  );
   page.filter = untracked(filter);
   page.sort = untracked(sort);
   const renaming = signal(false);
@@ -464,20 +607,31 @@ export function SavedPage(p: { listKey?: string }) {
   const destination = signal<BrowseQuery>(link ?? { library_id: scope });
   const server = useBrowseList<SavedRow>({
     query: () => ({
-      ...destination(), view: "saved", list: key, group: filter(), sort: sort(), limit: 60,
+      ...destination(),
+      view: "saved",
+      list: key,
+      group: filter(),
+      sort: sort(),
+      limit: 60,
     }),
     pick: (model) => {
-      const shelves = model.page?.saved?.sections.map((s) => s.shelf) ?? ["results"];
-      return shelves.flatMap((shelf) => model.homeItemsOn(shelf)
-        .filter((row): row is SavedRow => row.kind === "title" || row.kind === "audiobook"));
+      const shelves = model.page?.saved?.sections.flatMap(({ shelf }) => shelf ?? []) ??
+        ["results"];
+      return shelves.flatMap((shelf) =>
+        model.homeItemsOn(shelf)
+          .filter((row): row is SavedRow => row.kind === "title" || row.kind === "audiobook")
+      );
     },
     key: (row) => row.id,
     place: page,
   });
   const layout = computed(() => server.first()?.page?.saved);
-  const options = () => local ? groups.map((group) => ({ id: group, title: group })) :
-    (layout()?.filters ?? []).map((g) => ({ id: g.id!, title: g.title + " · " + g.total }));
-  const choices = () => local ? sorts.filter((s) => key || s.id !== "manual") : layout()?.sorts ?? [];
+  const options = () =>
+    local
+      ? groups.map((group) => ({ id: group, title: group }))
+      : (layout()?.filters ?? []).map((g) => ({ id: g.id!, title: g.title + " · " + g.total }));
+  const choices = () =>
+    local ? sorts.filter((s) => key || s.id !== "manual") : layout()?.sorts ?? [];
   const selectedSort = () => choices().find((o) => o.id === sort())?.label ?? "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
@@ -503,40 +657,47 @@ export function SavedPage(p: { listKey?: string }) {
       return rows.slice().filter((t) => visible.has(t.id));
     }
     const matches = sampleSavedRows(ids() ?? []).filter((row) =>
-      filter() === all || (row.kind === "title" ? groupsByKind[row.title.kind] : "Audiobooks") === filter());
+      filter() === all ||
+      (row.kind === "title" ? groupsByKind[row.title.kind] : "Audiobooks") === filter()
+    );
     const title = (t: SavedRow) => t.kind === "title" ? t.title.title : t.book.title;
     const year = (t: SavedRow) => t.kind === "title" ? newest(t.title) : t.book.year ?? 0;
     const rating = (t: SavedRow) => t.kind === "title" ? imdb(t.title) : 0;
     switch (sort()) {
-      case "title": return matches.sort((a, b) => title(a).localeCompare(title(b)));
-      case "oldest": return matches.sort((a, b) => year(a) - year(b));
-      case "newest": return matches.sort((a, b) => year(b) - year(a));
-      case "rating": return matches.sort((a, b) => rating(b) - rating(a));
-      case "added": return matches.reverse();
-      default: return matches;
+      case "title":
+        return matches.sort((a, b) => title(a).localeCompare(title(b)));
+      case "oldest":
+        return matches.sort((a, b) => year(a) - year(b));
+      case "newest":
+        return matches.sort((a, b) => year(b) - year(a));
+      case "rating":
+        return matches.sort((a, b) => rating(b) - rating(a));
+      case "added":
+        return matches.reverse();
+      default:
+        return matches;
     }
   });
 
-  const count = computed(() => columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164));
+  const count = computed(() =>
+    columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
+  );
   const size = computed(() => tileWidth(width() - inset() * 2, count()));
   const tally = () => local ? result().length : server.first()?.page?.total;
   const empty = () => local ? (ids()?.length ? "no_matches" : "empty") : layout()?.empty;
-  const savedTotal = () => local ? saved().length : layout()?.filters.find((g) => g.id === "all")?.total;
+  const savedTotal = () =>
+    local ? saved().length : layout()?.filters.find((g) => g.id === "all")?.total;
 
   function choose(v: string) {
-    if (page.filter !== v) {
-      page.offsets.results = 0;
-      page.focus = undefined;
-    }
-    const next = layout()?.filters.find((g) => g.id === v)?.more;
-    page.filter = v;
-    preference.save(v, sort());
+    if (v === untracked(filter)) return;
+    const next = layout()?.filters.find((g) => g.id === v)?.more ?? untracked(destination);
+    preference.save(v, untracked(sort));
     batch(() => {
-      if (next) {
-        savedDestinations.set(page, next);
-        destination.set(next);
-      }
-      filter.set(v);
+      selectFilter(v, all, true);
+      const target = untracked(current);
+      savedDestinations.set(target, next);
+      const members = seenItems.get(page);
+      if (members !== undefined) seenItems.set(target, members);
     });
   }
 
@@ -545,8 +706,7 @@ export function SavedPage(p: { listKey?: string }) {
     if (!l) return;
     ask.ask({
       title: "Delete “" + l.name + "”",
-      text:
-        "Delete the list “" +
+      text: "Delete the list “" +
         l.name +
         "” (" +
         plural(l.count, "title") +
@@ -569,7 +729,14 @@ export function SavedPage(p: { listKey?: string }) {
       press={() => openList(":overview")}
       style={[
         row,
-        { gap: 5, alignSelf: "flex-start", marginLeft: -8, paddingHorizontal: 8, minHeight: 36, borderRadius: radius.button },
+        {
+          gap: 5,
+          alignSelf: "flex-start",
+          marginLeft: -8,
+          paddingHorizontal: 8,
+          minHeight: 36,
+          borderRadius: radius.button,
+        },
       ]}
     >
       <Icon name="left" size={14} color={ink.accent} />
@@ -579,143 +746,216 @@ export function SavedPage(p: { listKey?: string }) {
 
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      {key && listsStatus().error && !list() ? (
-        <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
-          {backLink}
-          <Notice
-            id="lists-error"
-            tone="poor"
-            text={"Could not load this list. " + listsStatus().error}
-            action={<Button small id="lists-retry" icon="restart" label="Retry" press={() => void refreshLists()} />}
-          />
-        </View>
-      ) : key && !listsStatus().loaded && !list() ? (
-        <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
-          {backLink}
-          <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-            LOADING LIST…
-          </Text>
-        </View>
-      ) : key && !list() ? (
-        <View style={{ flex: 1, paddingHorizontal: inset(), paddingTop: 26 }}>
-          {backLink}
-          <Empty
-            title="List not found"
-            text="This list was deleted or is no longer available."
-            action="View all lists"
-            press={() => openList(":overview")}
-          />
-        </View>
-      ) : (
-        <>
-          <View style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}>
-            <View style={{ gap: 6 }}>
-              {key ? backLink : <Text style={[type.mono, { color: ink.accent }]}>PROFILE  ·  MY LIST</Text>}
-              <Text role="header" style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>
-                {list()?.name ?? layout()?.title ?? "My list"}
-              </Text>
-              {!key ? <MyListsStrip count={savedTotal()} scope={scope} /> : null}
-            </View>
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              <Text style={[type.mono, compact() ? { width: "100%" } : { flex: 1 }]}>
-                {tally() == null ? "" : tally() + (tally() === 1 ? " TITLE" : " TITLES")}
-              </Text>
-              {choices().length ? <MenuButton
-                accessibilityLabel={"Sort by " + selectedSort()}
-                testID="sort"
-                items={choices().map((o) => ({ ...o, checked: o.id === sort() }))}
-                onSelect={(e) => {
-                  if (page.sort !== e.id) {
-                    page.offsets.results = 0;
-                    page.focus = undefined;
-                  }
-                  page.sort = e.id;
-                  preference.save(filter(), e.id);
-                  sort.set(e.id);
-                }}
-                focusVisibleStyle={ring()}
-                style={[
-                  row,
-                  {
-                    gap: 8,
-                    minHeight: 44,
-                    paddingHorizontal: 14,
-                    borderRadius: radius.button,
-                    backgroundColor: ink.glass,
-                  },
-                ]}
-              >
-                <Icon name="sort" size={15} color={ink.secondary} />
-                <Text style={[type.mono, { color: ink.text }]}>
-                  {selectedSort().toUpperCase()}
-                </Text>
-              </MenuButton> : null}
-              <Circle
-                id="density"
-                label={compactGrid() ? "Larger posters" : "Smaller posters"}
-                icon="grid"
-                size={17}
-                selected={compactGrid()}
-                press={() => compactGrid.update((v) => !v)}
-              />
-              {key ? <><Button small id="rename-list" icon="settings" label="Rename" press={() => renaming.set(true)} />
-              <Button small id="delete-list" icon="close" label="Delete" press={confirmDelete} /></> : null}
-            </View>
-            <View style={{ marginHorizontal: -5 }}>
-              <FilterBar items={options().map((g) => g.title)} keys={options().map((g) => g.id)} active={filter()} choose={choose} />
-            </View>
+      {key && listsStatus().error && !list()
+        ? (
+          <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
+            {backLink}
+            <Notice
+              id="lists-error"
+              tone="poor"
+              text={"Could not load this list. " + listsStatus().error}
+              action={
+                <Button
+                  small
+                  id="lists-retry"
+                  icon="restart"
+                  label="Retry"
+                  press={() => void refreshLists()}
+                />
+              }
+            />
           </View>
+        )
+        : key && !listsStatus().loaded && !list()
+        ? (
+          <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
+            {backLink}
+            <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
+              LOADING LIST…
+            </Text>
+          </View>
+        )
+        : key && !list()
+        ? (
+          <View style={{ flex: 1, paddingHorizontal: inset(), paddingTop: 26 }}>
+            {backLink}
+            <Empty
+              title="List not found"
+              text="This list was deleted or is no longer available."
+              action="View all lists"
+              press={() => openList(":overview")}
+            />
+          </View>
+        )
+        : (
+          <>
+            <View style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}>
+              <View style={{ gap: 6 }}>
+                {key
+                  ? backLink
+                  : <Text style={[type.mono, { color: ink.accent }]}>{"PROFILE  ·  MY LIST"}</Text>}
+                <Text
+                  role="header"
+                  style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
+                >
+                  {list()?.name ?? layout()?.title ?? "My list"}
+                </Text>
+                {!key ? <MyListsStrip count={savedTotal()} scope={scope} /> : null}
+              </View>
+              <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                <Text style={[type.mono, compact() ? { width: "100%" } : { flex: 1 }]}>
+                  {tally() == null ? "" : tally() + (tally() === 1 ? " TITLE" : " TITLES")}
+                </Text>
+                {choices().length
+                  ? (
+                    <MenuButton
+                      accessibilityLabel={"Sort by " + selectedSort()}
+                      testID="sort"
+                      items={choices().map((o) => ({ ...o, checked: o.id === sort() }))}
+                      onSelect={(e) => {
+                        if (page.sort !== e.id) {
+                          page.offsets.results = 0;
+                          page.focus = undefined;
+                        }
+                        page.sort = e.id;
+                        preference.save(filter(), e.id);
+                        sort.set(e.id);
+                      }}
+                      focusVisibleStyle={ring()}
+                      style={[
+                        row,
+                        {
+                          gap: 8,
+                          minHeight: 44,
+                          paddingHorizontal: 14,
+                          borderRadius: radius.button,
+                          backgroundColor: ink.glass,
+                        },
+                      ]}
+                    >
+                      <Icon name="sort" size={15} color={ink.secondary} />
+                      <Text style={[type.mono, { color: ink.text }]}>
+                        {selectedSort().toUpperCase()}
+                      </Text>
+                    </MenuButton>
+                  )
+                  : null}
+                <Circle
+                  id="density"
+                  label={compactGrid() ? "Larger posters" : "Smaller posters"}
+                  icon="grid"
+                  size={17}
+                  selected={compactGrid()}
+                  press={() => compactGrid.update((v) => !v)}
+                />
+                {key
+                  ? (
+                    <>
+                      <Button
+                        small
+                        id="rename-list"
+                        icon="settings"
+                        label="Rename"
+                        press={() => renaming.set(true)}
+                      />
+                      <Button
+                        small
+                        id="delete-list"
+                        icon="close"
+                        label="Delete"
+                        press={confirmDelete}
+                      />
+                    </>
+                  )
+                  : null}
+              </View>
+              <View style={{ marginHorizontal: -5 }}>
+                <FilterBar
+                  items={options().map((g) => g.title)}
+                  keys={options().map((g) => g.id)}
+                  active={filter()}
+                  choose={choose}
+                />
+              </View>
+            </View>
 
-          {!fixtures() && !server.first() ? (
-            <BrowseLoadState state={server} kind="grid" columns={count()} tileWidth={size()} square />
-          ) : result().length ? (
-            <List
-              testID="results"
-              each={result()}
-              keyExtractor={(t) => t.id}
-              numColumns={count()}
-              style={{ flex: 1, minHeight: 0 }}
-              estimatedItemSize={size() + (key ? 40 : 0)}
-              contentStyle={{
-                paddingHorizontal: inset(),
-                paddingTop: 21,
-                paddingBottom: 46,
-                columnGap: gap(),
-                rowGap: 22,
-              }}
-              contentOffset={{ y: page.offsets.results ?? 0 }}
-              onScroll={(e) => {
-                page.offsets.results = e.offset.y;
-              }}
-              onLoadMore={server.loadMore}
-              footer={<ListEnd state={server} />}
-            >
-              {(item) => <SavedTile row={item()} list={list()} />}
-            </List>
-          ) : empty() === "no_grants" ? (
-            <Empty title="No libraries available" text="Ask the server owner for library access."
-              action="Try again" press={server.reload} />
-          ) : empty() === "no_matches" ? (
-            <Empty title="No matching titles" text="Switch back to All to see the rest of this list."
-              action="Show all" press={() => choose(all)} />
-          ) : (
-            <Empty title={key ? "This list is empty" : "Your list is empty"}
-              text="Save movies, shows, music, books, or audiobooks from their page to find them here."
-              action="Browse movies" press={() => openSection("Movies")} />
-          )}
-        </>
-      )}
+            {!fixtures() && !server.first()
+              ? (
+                <BrowseLoadState
+                  state={server}
+                  kind="grid"
+                  columns={count()}
+                  tileWidth={size()}
+                  square
+                />
+              )
+              : result().length
+              ? (
+                <List
+                  testID="results"
+                  each={result()}
+                  keyExtractor={(t) => t.id}
+                  numColumns={count()}
+                  style={{ flex: 1, minHeight: 0 }}
+                  estimatedItemSize={size() + (key ? 40 : 0)}
+                  contentStyle={{
+                    paddingHorizontal: inset(),
+                    paddingTop: 21,
+                    paddingBottom: 46,
+                    columnGap: gap(),
+                    rowGap: 22,
+                  }}
+                  contentOffset={{ y: page.offsets.results ?? 0 }}
+                  onScroll={(e) => {
+                    page.offsets.results = e.offset.y;
+                  }}
+                  onLoadMore={server.loadMore}
+                  footer={<ListEnd state={server} />}
+                >
+                  {(item) => <SavedTile row={item()} list={list()} />}
+                </List>
+              )
+              : empty() === "no_grants"
+              ? (
+                <Empty
+                  title="No libraries available"
+                  text="Ask the server owner for library access."
+                  action="Try again"
+                  press={server.reload}
+                />
+              )
+              : empty() === "no_matches"
+              ? (
+                <Empty
+                  title="No matching titles"
+                  text="Switch back to All to see the rest of this list."
+                  action="Show all"
+                  press={() => choose(all)}
+                />
+              )
+              : (
+                <Empty
+                  title={key ? "This list is empty" : "Your list is empty"}
+                  text="Save movies, shows, music, books, or audiobooks from their page to find them here."
+                  action="Browse movies"
+                  press={() => openSection("Movies")}
+                />
+              )}
+          </>
+        )}
 
-      {renaming() && list() ? (
-        <ListFormModal
-          title="Rename list"
-          initial={list()!.name}
-          excludeId={list()!.id}
-          submitLabel="Save"
-          close={() => renaming.set(false)}
-          onSubmit={(name) => renameList(list()!.id, name)}
-        />
-      ) : null}
+      {renaming() && list()
+        ? (
+          <ListFormModal
+            title="Rename list"
+            initial={list()!.name}
+            excludeId={list()!.id}
+            submitLabel="Save"
+            close={() => renaming.set(false)}
+            onSubmit={(name) => renameList(list()!.id, name)}
+          />
+        )
+        : null}
       {ask.view()}
     </View>
   );
@@ -732,7 +972,12 @@ export function MyListsStrip(p: { count?: number; scope?: string }) {
         {...scrollGuard()}
         horizontal
         scrollbar={false}
-        contentStyle={{ flexDirection: "row", gap: 8, paddingHorizontal: inset(), alignItems: "center" }}
+        contentStyle={{
+          flexDirection: "row",
+          gap: 8,
+          paddingHorizontal: inset(),
+          alignItems: "center",
+        }}
       >
         <Tap
           id="list-chip-saved"
@@ -742,12 +987,20 @@ export function MyListsStrip(p: { count?: number; scope?: string }) {
           style={[
             row,
             center,
-            { gap: 7, minHeight: 38, paddingHorizontal: 14, borderRadius: radius.round, backgroundColor: ink.selected },
+            {
+              gap: 7,
+              minHeight: 38,
+              paddingHorizontal: 14,
+              borderRadius: radius.round,
+              backgroundColor: ink.selected,
+            },
           ]}
         >
           <Icon name="bookmark" size={14} color={ink.accent} />
           <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>My list</Text>
-          <Text style={[type.meta, { fontSize: 12, color: ink.accent }]}>{p.count == null ? "" : String(p.count)}</Text>
+          <Text style={[type.meta, { fontSize: 12, color: ink.accent }]}>
+            {p.count == null ? "" : String(p.count)}
+          </Text>
         </Tap>
         <Each of={cards.lists()} key={(l) => l.id}>
           {(l) => (
@@ -758,7 +1011,13 @@ export function MyListsStrip(p: { count?: number; scope?: string }) {
               style={[
                 row,
                 center,
-                { gap: 7, minHeight: 38, paddingHorizontal: 14, borderRadius: radius.round, backgroundColor: ink.surface },
+                {
+                  gap: 7,
+                  minHeight: 38,
+                  paddingHorizontal: 14,
+                  borderRadius: radius.round,
+                  backgroundColor: ink.surface,
+                },
               ]}
             >
               <Text style={[type.label, { fontSize: 13 }]}>{l().name}</Text>
@@ -773,7 +1032,13 @@ export function MyListsStrip(p: { count?: number; scope?: string }) {
           style={[
             row,
             center,
-            { gap: 6, minHeight: 38, paddingHorizontal: 14, borderRadius: radius.round, backgroundColor: ink.glass },
+            {
+              gap: 6,
+              minHeight: 38,
+              paddingHorizontal: 14,
+              borderRadius: radius.round,
+              backgroundColor: ink.glass,
+            },
           ]}
         >
           <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>All lists</Text>
@@ -786,21 +1051,29 @@ export function MyListsStrip(p: { count?: number; scope?: string }) {
           style={[
             row,
             center,
-            { gap: 6, minHeight: 38, paddingHorizontal: 14, borderRadius: radius.round, backgroundColor: ink.glass },
+            {
+              gap: 6,
+              minHeight: 38,
+              paddingHorizontal: 14,
+              borderRadius: radius.round,
+              backgroundColor: ink.glass,
+            },
           ]}
         >
           <Icon name="plus" size={14} color={ink.accent} />
           <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>New list</Text>
         </Tap>
       </Scroll>
-      {creating() ? (
-        <ListFormModal
-          title="New list"
-          submitLabel="Create list"
-          close={() => creating.set(false)}
-          onSubmit={(name) => createList(name)}
-        />
-      ) : null}
+      {creating()
+        ? (
+          <ListFormModal
+            title="New list"
+            submitLabel="Create list"
+            close={() => creating.set(false)}
+            onSubmit={(name) => createList(name)}
+          />
+        )
+        : null}
     </View>
   );
 }
@@ -817,7 +1090,13 @@ export function ProfileLists() {
           id="profile-list-saved"
           label={"My list, " + savedLabel()}
           press={() => openSection("My list")}
-          style={[row, { gap: 14, paddingHorizontal: 18, minHeight: 56, borderTopWidth: 1, borderColor: ink.rule }]}
+          style={[row, {
+            gap: 14,
+            paddingHorizontal: 18,
+            minHeight: 56,
+            borderTopWidth: 1,
+            borderColor: ink.rule,
+          }]}
         >
           <Icon name="bookmark" size={16} color={ink.accent} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -833,28 +1112,51 @@ export function ProfileLists() {
               id={"profile-list-" + l().id}
               label={l().name + ", " + plural(l().count, "title")}
               press={() => openSection("My list", l().id)}
-              style={[row, { gap: 14, paddingHorizontal: 18, minHeight: 56, borderTopWidth: 1, borderColor: ink.rule }]}
+              style={[row, {
+                gap: 14,
+                paddingHorizontal: 18,
+                minHeight: 56,
+                borderTopWidth: 1,
+                borderColor: ink.rule,
+              }]}
             >
               <Icon name="queue" size={16} color={ink.secondary} />
-              <Text style={[type.title, { flex: 1, fontSize: 15, numberOfLines: 1 }]}>{l().name}</Text>
+              <Text style={[type.title, { flex: 1, fontSize: 15, numberOfLines: 1 }]}>
+                {l().name}
+              </Text>
               <Value text={plural(l().count, "title")} />
               <Icon name="right" size={14} color={ink.muted} />
             </Tap>
           )}
         </Each>
       </Group>
-      {cards.directory.problem() ? (
-        <Notice tone="fair" text={cards.directory.problem()}
-          action={<Button small label="Retry" press={cards.directory.retry} />} />
-      ) : null}
-      {listsStatus().error ? (
-        <Notice
-          id="profile-lists-error"
-          tone="fair"
-          text={"Could not load your named lists. " + listsStatus().error}
-          action={<Button small id="profile-lists-retry" icon="restart" label="Retry" press={() => void refreshLists()} />}
-        />
-      ) : null}
+      {cards.directory.problem()
+        ? (
+          <Notice
+            tone="fair"
+            text={cards.directory.problem()}
+            action={<Button small label="Retry" press={cards.directory.retry} />}
+          />
+        )
+        : null}
+      {listsStatus().error
+        ? (
+          <Notice
+            id="profile-lists-error"
+            tone="fair"
+            text={"Could not load your named lists. " + listsStatus().error}
+            action={
+              <Button
+                small
+                id="profile-lists-retry"
+                icon="restart"
+                label="Retry"
+                press={() => void refreshLists()}
+              />
+            }
+          />
+        )
+        : null}
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button
           label={cards.savedCount() == null ? "My list" : "My list (" + cards.savedCount() + ")"}

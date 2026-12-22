@@ -99,5 +99,11 @@ comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
 comp_4=`    float3 s = tex2D(sampler_main, uv + float2(0.003, -0.003)).xyz;
-comp_5=`    ret = pow(saturate(c*0.75 + s*0.35), 0.94);
-comp_6=`}
+comp_5=`    float hit = saturate((mid - 0.65)*0.55);
+comp_6=`    float bias = uv.y + uv.x*0.64 + 0.16*sin(uv.x*6.4 + time*0.47);
+comp_7=`    float weave = bias*17.0 + 1.7*sin(bias*5.2 - time*0.52) + 0.6*hit;
+comp_8=`    float sheen = pow(0.5 + 0.5*cos(weave), 4.0);
+comp_9=`    float thread = 0.75 + 0.25*cos(uv.x*98.0 + bias*22.0);
+comp_10=`    ret = c*0.61 + s*0.18 + float3(0.12, 0.165, 0.37)*sheen*thread*(0.73 + 0.27*hit);
+comp_11=`    ret += float3(0.019, 0.023, 0.049);
+comp_12=`}

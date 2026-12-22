@@ -1,6 +1,6 @@
 import type { ServerItem } from "../api/library";
 import { waitFor } from "./library";
-import { accounts, serverRequest, type serverApp } from "./server";
+import { accounts, type serverApp, serverRequest } from "./server";
 
 export type App = Awaited<ReturnType<typeof serverApp>>;
 
@@ -53,7 +53,11 @@ export function writes(app: App) {
     .filter((r) => r.method === "PUT" || r.method === "POST" || r.method === "PATCH")
     .map((r) => {
       const url = new URL(r.url);
-      return { method: r.method, path: url.pathname + url.search, body: r.body ? JSON.parse(r.body) : undefined };
+      return {
+        method: r.method,
+        path: url.pathname + url.search,
+        body: r.body ? JSON.parse(r.body) : undefined,
+      };
     })
     .filter((w) => w.path.startsWith("/v1/items/"));
 }
@@ -61,15 +65,15 @@ export function writes(app: App) {
 /** Open the Shows library by ID and follow its dashboard to the full list. */
 export async function showsLibrary(app: App) {
   const { data } = await serverRequest<{ id: string; name: string }[]>(
-    "GET", "/v1/libraries", app.storage()["heya.token"],
+    "GET",
+    "/v1/libraries",
+    app.storage()["heya.token"],
   );
   const shows = data.find((l) => l.name === "Shows")!;
   await app.waitFor("id:tab-TV", { timeout: 10000 });
   await app.press("id:tab-TV");
   await waitFor(app, "side-" + shows.id);
   await app.press("id:side-" + shows.id);
-  await waitFor(app, "dashboard-library");
-  await app.press("id:dashboard-library");
   await waitFor(app, "library-count");
   return data;
 }
@@ -90,9 +94,12 @@ export async function startPlayer(app: App) {
     ["HTTP 409", "the cloned media differs from the scanned file"],
   ];
   await app.press("id:hero-play");
-  await app.waitUntil(() => app.shows("id:close-player") || reasons.some(([text]) => shown(app, text)), {
-    timeout: 15000,
-  });
+  await app.waitUntil(
+    () => app.shows("id:close-player") || reasons.some(([text]) => shown(app, text)),
+    {
+      timeout: 15000,
+    },
+  );
   if (app.shows("id:close-player")) return true;
   console.log("Skipping playback: " + reasons.find(([text]) => shown(app, text))![1] + ".");
   return false;

@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.480000
 fWaveScale=1.500000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -71,7 +71,7 @@ shapecode_0_ang=0.000000
 shapecode_0_r=1.000000
 shapecode_0_g=0.480000
 shapecode_0_b=0.080000
-shapecode_0_a=0.140000
+shapecode_0_a=0.042000
 shapecode_0_r2=0.200000
 shapecode_0_g2=0.100000
 shapecode_0_b2=0.000000
@@ -93,11 +93,20 @@ warp_2=`{
 warp_3=`    float2 d = uv - 0.5;
 warp_4=`    float r = length(d);
 warp_5=`    float2 w = uv - (d / max(r, 0.001)) * 0.008;
-warp_6=`    ret = tex2D(sampler_main, w).xyz * 0.976 - 0.004;
+warp_6=`    ret = tex2D(sampler_main, w).xyz * 0.947 - 0.005;
 warp_7=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float l = dot(c, float3(0.5, 0.35, 0.15));
-comp_5=`    ret = pow(saturate(c + float3(0.45, 0.18, 0.02)*l*l), 0.86);
-comp_6=`}
+comp_4=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_5=`    float r = length(p);
+comp_6=`    float a = atan2(p.y, p.x);
+comp_7=`    float hit = saturate((bass - 0.75)*0.65);
+comp_8=`    float limb = 0.115 + 0.04*hit + 0.008*cos(a*8.0 + time*1.1);
+comp_9=`    float stream = 0.5 + 0.5*cos(a*14.0 - r*18.0 + sin(a*5.0 - time)*2.2);
+comp_10=`    float corona = exp(-max(0.0, r - limb)*(9.0 - hit*3.0))*pow(stream, 3.4);
+comp_11=`    float disk = 1.0 - smoothstep(limb - 0.012, limb + 0.018, r);
+comp_12=`    float rumble = 0.72 + 0.28*sin(p.x*47.0 + time*1.8)*cos(p.y*39.0 - time*1.5);
+comp_13=`    ret = c*float3(0.58, 0.37, 0.14) + float3(0.63, 0.133, 0.018)*corona*(0.55 + 0.45*hit)*(1.0 - disk);
+comp_14=`    ret += float3(0.91, 0.43, 0.061)*disk*rumble*0.59;
+comp_15=`}

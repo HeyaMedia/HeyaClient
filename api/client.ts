@@ -1,15 +1,60 @@
 // The connection to a Heya server: its address and the session token from
 // signing in. Sample data is available only in fixture mode.
 //
-// The token goes only into the Authorization header and the app's storage.
+// The token goes into authenticated request headers and the app's storage.
 // Errors carry a kind, the HTTP status and the server's problem code, never
 // the request headers, so a message or log line cannot reveal the token.
-import { Storage, batch, computed, signal, untracked } from "nsh";
-import type { Login } from "./types";
+import { batch, computed, signal, Storage, untracked } from "nsh";
+import type { components, paths } from "./openapi";
+
+export type Schema = components["schemas"];
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+type Route<M extends Method> = {
+  [P in keyof paths]: paths[P][Lowercase<M>] extends object ? P : never;
+}[keyof paths];
+// Optional query fields from server-provided destinations can be null. Omit them on the wire.
+type Query<Q> = { [K in keyof Q]: undefined extends Q[K] ? Q[K] | null : Q[K] };
+type ParametersFor<P> = {
+  [K in keyof P as K extends "query" | "path" ? K : never]: K extends "query" ? Query<P[K]> : P[K];
+};
+type Options<O> = O extends { parameters: infer Params } ?
+    & ParametersFor<Params>
+    & { timeout?: number }
+    & (O extends { requestBody: { content: { "application/json": infer Body } } } ? { body: Body }
+      : { body?: never })
+  : never;
+type Arguments<O> = {} extends Options<O> ? [options?: Options<O>] : [options: Options<O>];
+type Json<R> = R extends { content: { "application/json": infer Body } } ? Body : void;
+type Result<O> = O extends { responses: infer R } ? Json<R[Extract<keyof R, 200 | 201 | 202 | 204>]>
+  : never;
+
+interface RequestOptions {
+  path?: Record<string, string | number>;
+  query?: object;
+  body?: unknown;
+  timeout?: number;
+}
+
+function url(route: string, { path, query }: RequestOptions) {
+  const resource = route.replace(/\{(\w+)\}/g, (_, key: string) => {
+    const value = path?.[key];
+    if (value == null) throw new ApiError("invalid", 0, "invalid_input");
+    return encodeURIComponent(String(value));
+  });
+  const params = Object.entries(query ?? {})
+    .filter(([, value]) => value != null && value !== "")
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+  return params.length ? resource + "?" + params.join("&") : resource;
+}
 
 export const mode = signal<"server" | "fixtures" | null>(null);
 export const fixtures = computed(() => mode() === "fixtures");
-const keys = { mode: "heya.mode", server: "heya.server", token: "heya.token", username: "heya.username" };
+const keys = {
+  mode: "heya.mode",
+  server: "heya.server",
+  token: "heya.token",
+  username: "heya.username",
+};
 
 export type Failure =
   | "address"
@@ -29,24 +74,30 @@ const messages: Record<string, string> = {
   offline: "The server does not answer. Check the address and that the server runs.",
   timeout: "The server took too long to answer. Try again.",
   unauthorized: "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
-  invalid_session: "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
+  invalid_session:
+    "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
   forbidden: "The server refused this request (HTTP 403).",
-  admin_required: "The server refused this request (HTTP 403): this account is not a server administrator.",
-  invalid_credentials: "Check your username and password or ask the administrator to check your access.",
+  admin_required:
+    "The server refused this request (HTTP 403): this account is not a server administrator.",
+  invalid_credentials:
+    "Check your username and password or ask the administrator to check your access.",
   scan_active: "A scan is running. Wait for it to finish or cancel it first.",
   episode_library_required: "Choose a TV or anime library to compare episodes.",
   music_library_required: "Choose a music library for audio analysis.",
   root_not_allowed: "That folder is outside the approved library folders (HTTP 403).",
   conflict: "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",
   already_exists: "That name is already in use (HTTP 409).",
-  cannot_remove_own_admin_access: "You cannot disable or demote the account you are signed in with (HTTP 409).",
+  cannot_remove_own_admin_access:
+    "You cannot disable or demote the account you are signed in with (HTTP 409).",
   not_retryable: "This item cannot be retried in its current state (HTTP 409).",
   job_finalized: "This job already finished (HTTP 409).",
-  run_schedule_again: "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).",
+  run_schedule_again:
+    "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).",
   task_active: "This task is already queued or running (HTTP 409).",
   match_required: "Choose a metadata match before refreshing this item.",
   invalid_candidate: "This choice is out of date (HTTP 409). The candidates were refreshed.",
-  enrichment_disabled: "Metadata lookups are off for this library (HTTP 409). Turn on Metadata in its settings.",
+  enrichment_disabled:
+    "Metadata lookups are off for this library (HTTP 409). Turn on Metadata in its settings.",
   missing: "The server cannot find this record (HTTP 404). Someone may have removed it.",
   not_found: "The server cannot find this record (HTTP 404). Someone may have removed it.",
   invalid: "The server did not accept this input (HTTP 400).",
@@ -75,7 +126,9 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-export const failure = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError("server", 0, "server"));
+export const failure = (
+  e: unknown,
+): ApiError => (e instanceof ApiError ? e : new ApiError("server", 0, "server"));
 export const describe = (e: unknown) => failure(e).message;
 
 function kindOf(status: number): Failure {
@@ -102,7 +155,8 @@ export function normalize(address: string) {
 export function exposed(address: string) {
   const match = /^(?:http:\/\/)?(\[[^\]]+\]|[^:/]+)/i.exec(address);
   return (
-    !/^https:/i.test(address) && !!match && !["localhost", "127.0.0.1", "[::1]"].includes(match[1].toLowerCase())
+    !/^https:/i.test(address) && !!match &&
+    !["localhost", "127.0.0.1", "[::1]"].includes(match[1].toLowerCase())
   );
 }
 
@@ -115,7 +169,9 @@ const listeners = new Set<(keepSettings: boolean) => void>();
 const signOutListeners = new Set<() => Promise<void>>();
 export function beforeSignOut(listener: () => Promise<void>) {
   signOutListeners.add(listener);
-  return () => { signOutListeners.delete(listener); };
+  return () => {
+    signOutListeners.delete(listener);
+  };
 }
 export function onLibraryChange(listener: (keepSettings: boolean) => void) {
   listeners.add(listener);
@@ -143,14 +199,14 @@ export type Link = "none" | "signedOut" | "online" | "offline" | "expired";
 export const link = signal<Link>("none");
 export const signedIn = computed(() => !!token());
 
-async function send<T>(
+async function send(
   base: string,
-  method: string,
+  method: Method,
   path: string,
   body: unknown,
   secret: string,
   timeout = 15000,
-): Promise<T> {
+): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (secret) headers.Authorization = "Bearer " + secret;
@@ -168,9 +224,9 @@ async function send<T>(
   }
   const text = await res.text().catch(() => "");
   if (res.ok) {
-    if (!text) return undefined as T;
+    if (!text && (res.status === 204 || res.status === 202)) return;
     try {
-      return JSON.parse(text) as T;
+      return JSON.parse(text);
     } catch {
       throw new ApiError("server", res.status, "server");
     }
@@ -179,8 +235,12 @@ async function send<T>(
   let detail: Record<string, unknown> = {};
   try {
     const problem = JSON.parse(text) as { code?: unknown };
-    if (typeof problem.code === "string" && /^[a-z_]{1,64}$/.test(problem.code)) code = problem.code;
-    if (problem && typeof problem === "object" && !Array.isArray(problem)) detail = problem as Record<string, unknown>;
+    if (typeof problem.code === "string" && /^[a-z_]{1,64}$/.test(problem.code)) {
+      code = problem.code;
+    }
+    if (problem && typeof problem === "object" && !Array.isArray(problem)) {
+      detail = problem as Record<string, unknown>;
+    }
   } catch {
     // A proxy's HTML error page has no problem code.
   }
@@ -188,32 +248,62 @@ async function send<T>(
   throw new ApiError(kind, res.status, code || kind, detail);
 }
 
+/** Both runtimes can authenticate the upgrade through a WebSocket subprotocol. */
+export function openEventSocket() {
+  const base = untracked(server);
+  const secret = untracked(token);
+  if (!base || !secret || untracked(fixtures)) {
+    throw new ApiError("unauthorized", 401, "unauthorized");
+  }
+  return new WebSocket(base.replace(/^http/, "ws") + "/v1/events/ws", [
+    "heya.events.v1",
+    "heya.bearer." + secret,
+  ]);
+}
+
 /** The event stream is optional. Its failure must not mark normal requests offline. */
 export async function openEventStream(signal: AbortSignal) {
   const base = untracked(server);
   const secret = untracked(token);
   const version = untracked(sessionVersion);
-  if (!base || !secret || untracked(fixtures)) throw new ApiError("unauthorized", 401, "unauthorized");
-  const response = await fetch(base + "/v1/events?catalog=true", {
+  if (!base || !secret || untracked(fixtures)) {
+    throw new ApiError("unauthorized", 401, "unauthorized");
+  }
+  const events = getUrl("/v1/events", { query: { catalog: true } });
+  const response = await fetch(base + events, {
     headers: { Accept: "text/event-stream", Authorization: "Bearer " + secret },
     redirect: "error",
     signal,
   });
-  if (signal.aborted || version !== untracked(sessionVersion) || base !== untracked(server) || secret !== untracked(token))
+  if (
+    signal.aborted || version !== untracked(sessionVersion) || base !== untracked(server) ||
+    secret !== untracked(token)
+  ) {
     throw new ApiError("unauthorized", 401, "invalid_session");
+  }
   if (response.status === 401) void end("expired");
-  if (!response.ok || !response.body || !response.headers.get("content-type")?.startsWith("text/event-stream"))
+  if (
+    !response.ok || !response.body ||
+    !response.headers.get("content-type")?.startsWith("text/event-stream")
+  ) {
     throw new ApiError("server", response.status, "events_unavailable");
+  }
   return response.body.getReader();
 }
 
 /** Calls the signed-in server with the session token. A 401 ends the session on this device. */
-export async function request<T>(method: string, path: string, body?: unknown, timeout?: number): Promise<T> {
+export function request<M extends Method, P extends Route<M>>(
+  method: M,
+  route: P,
+  ...args: Arguments<paths[P][Lowercase<M>]>
+): Promise<Result<paths[P][Lowercase<M>]>>;
+export async function request(method: Method, route: string, options: RequestOptions = {}) {
   const base = untracked(server);
   const secret = untracked(token);
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   try {
-    const result = await send<T>(base, method, path, body, secret, timeout);
+    const path = url(route, options);
+    const result = await send(base, method, path, options.body, secret, options.timeout);
     if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
     if (untracked(token) === secret && untracked(link) !== "online") link.set("online");
     return result;
@@ -237,6 +327,11 @@ async function end(state: "signedOut" | "expired") {
   await Storage.removeItem(keys.token).catch(() => {});
 }
 
+function isLogin(value: unknown): value is Schema["Login"] {
+  return typeof value === "object" && value !== null && "token" in value &&
+    typeof value.token === "string" && value.token.length > 0;
+}
+
 let restoring: Promise<void> | undefined;
 /** Reads the saved server and session once. It sends nothing: the first panel that needs the server uses them. */
 export function restore() {
@@ -247,7 +342,9 @@ export function restore() {
       Storage.getItem(keys.username),
       Storage.getItem(keys.mode),
     ]).catch(() => [null, null, null, null]);
-    if (secret && (!base || selected === "fixtures")) await Storage.removeItem(keys.token).catch(() => {});
+    if (secret && (!base || selected === "fixtures")) {
+      await Storage.removeItem(keys.token).catch(() => {});
+    }
     batch(() => {
       if (name) username.set(name);
       server.set(base ?? "");
@@ -263,14 +360,16 @@ export function restore() {
 /** Signs in (POST /v1/sessions) and keeps the server and token for the next launch. Nothing changes when it fails. */
 export async function signIn(address: string, name: string, password: string) {
   const base = normalize(address);
-  const login = await send<Login>(
-    base,
-    "POST",
-    "/v1/sessions",
-    { username: name, password, client_name: "Heya Desktop" },
-    "",
-  );
-  if (!login || typeof login.token !== "string" || !login.token) throw new ApiError("server", 200, "server");
+  const route = "/v1/sessions" satisfies Route<"POST">;
+  const credentials = {
+    username: name,
+    password,
+    client_name: "Heya Desktop",
+  } satisfies Options<paths[typeof route]["post"]>["body"];
+  const login = await send(base, "POST", route, credentials, "");
+  if (!isLogin(login)) {
+    throw new ApiError("server", 200, "server");
+  }
   batch(() => {
     server.set(base);
     setToken(login.token);
@@ -310,11 +409,12 @@ export async function signOut() {
 export async function selectMode(next: "server" | "fixtures") {
   if (untracked(token)) return;
   await Storage.setItem(keys.mode, next).catch(() => {});
-  if (!untracked(token))
+  if (!untracked(token)) {
     batch(() => {
       mode.set(next);
       changed(false);
     });
+  }
 }
 
 /** Removes the saved address. */
@@ -327,15 +427,26 @@ export async function forget() {
   await Storage.removeItem(keys.server).catch(() => {});
 }
 
+function getUrl<P extends Route<"GET">>(route: P, options: Options<paths[P]["get"]>) {
+  return url(route, options);
+}
+
 export function readDocument(file: string, signal?: AbortSignal) {
-  return readBinary("/v1/files/" + encodeURIComponent(file) + "/content", signal);
+  return readBinary(getUrl("/v1/files/{id}/content", { path: { id: file } }), signal);
+}
+
+export function readSeekFrame(file: string, at: number, signal: AbortSignal) {
+  const path = getUrl("/v1/files/{id}/preview", { path: { id: file }, query: { at_ms: at } });
+  return readBinary(path, signal);
 }
 
 export function readArtwork(path: string, signal?: AbortSignal) {
   const file = /^\/v1\/files\/[a-f0-9-]{36}\/artwork(?:\?v=[a-z0-9]+)?$/;
-  const item = /^\/v1\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
-  if (path.trim() !== path || (!file.test(path) && !item.test(path)))
+  const item =
+    /^\/v1\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
+  if (path.trim() !== path || (!file.test(path) && !item.test(path))) {
     throw new Error("Invalid artwork path");
+  }
   return readBinary(path, signal);
 }
 

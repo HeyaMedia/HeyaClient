@@ -13,13 +13,13 @@ import {
   paused,
   playing,
   repeat,
+  type Screen,
   shuffled,
   tabs,
   textScale,
   togglePause,
   toggleShuffle,
   volume,
-  type Screen,
 } from "../store";
 import { compact, sidebarHidden, tvLayout } from "../theme";
 import { enterPage } from "./focus";
@@ -40,7 +40,8 @@ export const onPage = (action: () => void) => () => {
   if (!expanded() && !overlayOpen()) action();
 };
 /** Opens a section and moves the keyboard focus into it (shell/focus.ts). */
-export const goTo = (name: Screen, area = "") => onPage(() => enterPage(() => openSection(name, area)));
+export const goTo = (name: Screen, area = "") =>
+  onPage(() => enterPage(() => openSection(name, area)));
 // Search focuses its own field.
 export const openSearch = onPage(() => openSection("Search"));
 export const openSettings = goTo("Settings");
@@ -76,7 +77,12 @@ const separator: MenuItem = { type: "separator" };
 export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem | false)[] {
   const ready = fixtures() || signedIn();
   const idle = !playing();
-  const item = (label: string, shortcut: string | undefined, action: () => void, disabled = !ready): MenuItem => ({
+  const item = (
+    label: string,
+    shortcut: string | undefined,
+    action: () => void,
+    disabled = !ready,
+  ): MenuItem => ({
     label,
     shortcut,
     when: "notEditing",
@@ -138,21 +144,18 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
         item("Actual size", "mod+0", () => textScale.set(0), !textScale()),
         separator,
         // macOS names and checks its own item. Elsewhere the item follows the window.
-        mac || !win
-          ? { role: "toggleFullScreen" }
-          : {
-              label: fullScreen ? "Exit full screen" : "Enter full screen",
-              shortcut: "f11",
-              onSelect: () => win.setMode(fullScreen ? "normal" : "fullScreen"),
-            },
+        mac || !win ? { role: "toggleFullScreen" } : {
+          label: fullScreen ? "Exit full screen" : "Enter full screen",
+          shortcut: "f11",
+          onSelect: () => win.setMode(fullScreen ? "normal" : "fullScreen"),
+        },
       ],
     },
     {
       label: "Playback",
       submenu: [
-        // macOS's menus take their keys from text fields too, so the keymap
-        // has Space there (shell/inputs.ts).
-        item(idle || paused() ? "Play" : "Pause", mac ? undefined : "space", togglePause, idle),
+        // The keymap leaves Space with the text field or player that owns it.
+        item(idle || paused() ? "Play" : "Pause", undefined, togglePause, idle),
         item("Next", "mod+right", () => advance(1), idle),
         item("Previous", "mod+left", () => advance(-1), idle),
         separator,

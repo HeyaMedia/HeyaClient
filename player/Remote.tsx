@@ -1,0 +1,352 @@
+// Playback across the account's devices. This client reports what it plays,
+// follows the commands of other devices, and controls them in turn.
+import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
+import { MenuButton, Slider } from "nsh/base";
+import * as catalog from "../api/catalog";
+import { describe } from "../api/client";
+import { eventStreamLive } from "../api/events";
+import {
+  commandPlayer,
+  listening,
+  onPlayerCommand,
+  otherPlayers,
+  type PlayerCommand,
+  playerName,
+  players,
+  type RemotePlayer,
+  remotePlayer,
+  remotePosition,
+  reportPlayer,
+} from "../api/players";
+import { resumeQueue } from "../api/userState";
+import { ArtView, Button, Circle } from "../components/Controls";
+import { Icon } from "../components/Icon";
+import { notify } from "../components/Toast";
+import { type Playable, time } from "../library";
+import {
+  advance,
+  canAdvance,
+  length,
+  paused,
+  playing,
+  position,
+  queue,
+  queueSection,
+  resumeServerQueue,
+  seek,
+  serverQueue,
+  start,
+  stop,
+  trackId,
+  volume,
+} from "../store";
+import { center, compact, ink, radius, row, type } from "../theme";
+
+const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+/** The server's ID of what plays here. Radio, podcasts and samples have none. */
+function playingId() {
+  const item = playing();
+  if (!item || item.live || item.podcast) return;
+  const id = trackId(item).split("/").at(-1)!;
+  return uuid.test(id) ? id : undefined;
+}
+
+async function playHere(from?: number) {
+  await queueSection.load();
+  if (!untracked(serverQueue)) return notify("The queue is empty.");
+  await resumeServerQueue(from);
+}
+
+function follow(command: PlayerCommand) {
+  switch (command.command) {
+    case "play":
+      if (playing()) paused.set(false);
+      else void resumeQueue();
+      break;
+    case "pause":
+      paused.set(true);
+      break;
+    case "next":
+      if (canAdvance(1)) advance(1);
+      break;
+    case "previous":
+      if (canAdvance(-1)) advance(-1);
+      break;
+    case "stop":
+      if (playing()) stop();
+      break;
+    case "seek":
+      if (playing()) seek(command.position_ms / 1000);
+      break;
+    case "volume":
+      volume.set(command.level);
+      break;
+    case "select": {
+      const at = queue().findIndex((item) => trackId(item) === command.item);
+      if (at >= 0) start(queue(), at, true);
+      break;
+    }
+    case "start":
+      void playHere(command.position_ms == null ? undefined : command.position_ms / 1000);
+  }
+}
+
+/** Reports this player and follows commands while the event stream is open. */
+export function RemoteControl() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let sent = { seconds: 0, at: 0 };
+  const live = () => untracked(eventStreamLive);
+  function report() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!live()) return;
+    untracked(() => {
+      sent = { seconds: position(), at: Date.now() };
+      const item = playingId();
+      const seconds = length();
+      // The server drops a player that stops reporting, so a lost report needs no retry.
+      void reportPlayer({
+        item,
+        position_ms: item ? Math.round(position() * 1000) : 0,
+        duration_ms: item && seconds > 0 ? Math.round(seconds * 1000) : undefined,
+        paused: paused(),
+        volume: volume(),
+      }).catch(() => undefined);
+    });
+  }
+  const soon = () => {
+    timer ??= setTimeout(report, 250);
+  };
+  effect(() => {
+    const active = !!playing() && !paused();
+    // Outside the effect: a signal written inside one runs the graph again.
+    queueMicrotask(() => listening.set(active));
+  });
+  effect(() => {
+    playingId();
+    paused();
+    volume();
+    length();
+    if (eventStreamLive()) soon();
+  });
+  // The other devices advance the position themselves. Only a seek needs a report.
+  effect(() => {
+    const seconds = position();
+    const expected = sent.seconds + (untracked(paused) ? 0 : (Date.now() - sent.at) / 1000);
+    if (Math.abs(seconds - expected) > 2.5) soon();
+  });
+  const beat = setInterval(report, 15_000);
+  cleanup(onPlayerCommand((command) => untracked(() => follow(command))));
+  cleanup(() => {
+    clearTimeout(timer);
+    clearInterval(beat);
+    listening.set(false);
+  });
+  return null;
+}
+
+const send = (player: RemotePlayer, command: PlayerCommand) =>
+  void commandPlayer(player.id, command).catch((e) =>
+    notify("Could not control " + playerName(player) + ". " + describe(e))
+  );
+
+/** Moves the queue's current song, at its position, to another device. */
+function moveTo(id: string) {
+  const target = players().find((player) => player.id === id);
+  if (!target) return;
+  const remote = remotePlayer();
+  const local = playing();
+  const item = local ? playingId() : remote?.item;
+  const inQueue = !!item && !!serverQueue()?.items.includes(item);
+  if ((local || remote) && !inQueue) {
+    return notify("Only the music queue can move between devices.");
+  }
+  const seconds = local ? position() : remote ? remotePosition(remote) : undefined;
+  if (target.this) return void playHere(seconds);
+  send(target, {
+    command: "start",
+    position_ms: seconds === undefined ? undefined : Math.round(seconds * 1000),
+  });
+}
+
+/** Chooses the device that plays. Hidden while no other device is connected. */
+export function Devices() {
+  const shown = computed(() => otherPlayers().length > 0);
+  const items = () => {
+    const here = !!playing();
+    const there = here ? undefined : remotePlayer()?.id;
+    return players().map((player) => ({
+      id: player.id,
+      label: player.this ? "This device" : playerName(player),
+      checked: player.this ? here : player.id === there,
+    }));
+  };
+  return (
+    <>
+      {shown()
+        ? (
+          <MenuButton
+            testID="devices"
+            accessibilityLabel="Play on another device"
+            items={items()}
+            onSelect={(e) => {
+              if (!items().find((item) => item.id === e.id)?.checked) moveTo(e.id);
+            }}
+            style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
+          >
+            <Icon
+              name="devices"
+              size={18}
+              color={!playing() && remotePlayer() ? ink.accent : ink.secondary}
+            />
+          </MenuButton>
+        )
+        : null}
+    </>
+  );
+}
+
+/** The player bar for music on another device, while nothing plays here. */
+export function RemoteBar() {
+  const player = () => remotePlayer()!;
+  const itemId = computed(() => player()?.item ?? "");
+  const item = signal<Playable | undefined>(undefined);
+  effect(() => {
+    const id = itemId();
+    if (!id) return;
+    void catalog.resolveQueueEntries([id]).then(([found]) => {
+      if (id === untracked(itemId)) item.set(found);
+    }).catch(() => undefined);
+  });
+  const now = signal(Date.now());
+  const timer = setInterval(() => now.set(Date.now()), 1000);
+  cleanup(() => clearInterval(timer));
+  const seconds = () => {
+    now();
+    return player() ? remotePosition(player()) : 0;
+  };
+  const total = () => (player()?.duration_ms ?? 0) / 1000;
+  const on = (command: PlayerCommand) => () => send(player(), command);
+  const slider = (style: object) => ({
+    trackStyle: { height: 32, justifyContent: "center" as const },
+    indicatorStyle: { height: 4, borderRadius: 2, backgroundColor: ink.track },
+    thumbStyle: { width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 },
+    ...style,
+  });
+  return (
+    <View
+      testID="remote-bar"
+      style={{
+        backgroundColor: ink.nav,
+        borderTopWidth: 1,
+        borderTopColor: ink.rule,
+        paddingHorizontal: compact() ? 10 : 20,
+        paddingVertical: 8,
+        gap: 4,
+      }}
+    >
+      <View style={[row, { gap: compact() ? 8 : 18 }]}>
+        <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
+          <View style={{ width: compact() ? 40 : 52, height: compact() ? 40 : 52 }}>
+            <ArtView src={item()?.image} radius={7} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <Text style={[type.title, { numberOfLines: 1 }]}>{item()?.title ?? "Playing"}</Text>
+            <Text style={[type.meta, { numberOfLines: 1, color: ink.accent }]}>
+              {(player()?.paused ? "Paused on " : "Playing on ") +
+                (player() ? playerName(player()) : "")}
+            </Text>
+          </View>
+        </View>
+        <Circle
+          id="remote-previous"
+          label="Previous"
+          icon="prev"
+          size={18}
+          press={on({ command: "previous" })}
+        />
+        <Circle
+          id="remote-play-pause"
+          label={player()?.paused ? "Play" : "Pause"}
+          icon={player()?.paused ? "play" : "pause"}
+          filled
+          press={() => send(player(), { command: player().paused ? "play" : "pause" })}
+        />
+        <Circle
+          id="remote-next"
+          label="Next"
+          icon="next"
+          size={18}
+          press={on({ command: "next" })}
+        />
+        {compact() ? null : (
+          <View style={[row, { flex: 1, justifyContent: "flex-end", gap: 6 }]}>
+            <Icon name="volume" size={18} color={ink.secondary} />
+            <Slider
+              accessibilityLabel="Volume on the other device"
+              style={{ width: 92, height: 32 }}
+              min={0}
+              max={1}
+              step={0.05}
+              value={player()?.volume ?? 0}
+              onChange={(e) => {
+                if (typeof e.value !== "number") return;
+                const { id } = player();
+                const level = e.value;
+                players.update((all) =>
+                  all.map((p) => (p.id === id ? { ...p, volume: level } : p))
+                );
+                send(player(), { command: "volume", level });
+              }}
+              {...slider({ rangeStyle: { backgroundColor: ink.secondary, borderRadius: 2 } })}
+            />
+            <Devices />
+            <Button
+              small
+              id="play-here"
+              label="Play here"
+              press={() => moveTo(players().find((p) => p.this)?.id ?? "")}
+            />
+          </View>
+        )}
+        {compact()
+          ? (
+            <Button
+              small
+              id="play-here"
+              label="Play here"
+              press={() => moveTo(players().find((p) => p.this)?.id ?? "")}
+            />
+          )
+          : null}
+      </View>
+      {total() > 0
+        ? (
+          <View style={[row, { gap: 9 }]}>
+            <Text style={type.time}>{time(seconds())}</Text>
+            <Slider
+              testID="remote-timeline"
+              accessibilityLabel="Playback position on the other device"
+              style={{ flex: 1, height: 28 }}
+              min={0}
+              max={total()}
+              step={1}
+              value={seconds()}
+              onChange={(e) => {
+                if (typeof e.value !== "number") return;
+                const { id } = player();
+                const position_ms = Math.round(e.value * 1000);
+                players.update((all) =>
+                  all.map((p) => (p.id === id ? { ...p, position_ms, at: Date.now() } : p))
+                );
+                send(player(), { command: "seek", position_ms });
+              }}
+              {...slider({ rangeStyle: { backgroundColor: ink.accent, borderRadius: 2 } })}
+            />
+            <Text style={type.time}>{time(total())}</Text>
+          </View>
+        )
+        : null}
+    </View>
+  );
+}

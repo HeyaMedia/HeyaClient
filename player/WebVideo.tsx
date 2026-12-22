@@ -1,4 +1,4 @@
-import { Video, computed, effect, signal, untracked, type Accessor, type VideoRef } from "nsh";
+import { type Accessor, computed, effect, signal, untracked, Video, type VideoRef } from "nsh";
 import { hasSelectedSubtitle } from "../api/files";
 import type { PlaySource, ServerPlayback } from "../api/library";
 import { discardNext, reachedEnd, restartable, streamStart } from "../api/play";
@@ -14,6 +14,7 @@ export function endWebVideo(remote: ServerPlayback, duration: number) {
 type Dimensions = { width: number; height: number };
 
 interface WebLoad {
+  serial: number;
   source: PlaySource;
   node?: VideoRef;
   pendingSeek?: number;
@@ -21,7 +22,8 @@ interface WebLoad {
   dimensions?: Dimensions;
 }
 
-const sameStream = (a: PlaySource, b: PlaySource) => a.playback.id === b.playback.id && a.url === b.url;
+const sameStream = (a: PlaySource, b: PlaySource) =>
+  a.playback.id === b.playback.id && a.url === b.url;
 
 // The browser plays the file itself, or a fragmented MP4 the server starts at
 // an offset. Player time 0 is then the stream's start in the file, and the
@@ -35,10 +37,14 @@ export function webSession(remote: ServerPlayback) {
   const captionTime = signal<number | null>(null);
   const captionUrl = computed(() => {
     const { playback: { plan }, subtitleUrl } = remote.source();
-    return plan.subtitle_delivery === "cues" && !plan.burn_subtitle && hasSelectedSubtitle(plan) ? subtitleUrl : undefined;
+    return plan.subtitle_delivery === "cues" && !plan.burn_subtitle && hasSelectedSubtitle(plan)
+      ? subtitleUrl
+      : undefined;
   });
   const dimensions = signal<Dimensions | undefined>(undefined);
+  let serial = 0;
   const opening = (source: PlaySource, seconds: number): WebLoad => ({
+    serial: ++serial,
     source,
     pendingSeek: restartable(source.playback.plan) ? undefined : seconds,
   });
@@ -89,7 +95,10 @@ export function webSession(remote: ServerPlayback) {
     const load = untracked(active);
     discardNext(untracked(remote.source).playback.id);
     const limit = duration() || seconds;
-    const target = Math.max(0, Math.min(restartable(untracked(remote.source).playback.plan) ? limit - 0.1 : limit, seconds));
+    const target = Math.max(
+      0,
+      Math.min(restartable(untracked(remote.source).playback.plan) ? limit - 0.1 : limit, seconds),
+    );
     position.set(target);
     remote.update(target);
     if (!restartable(untracked(remote.source).playback.plan)) {
@@ -101,13 +110,19 @@ export function webSession(remote: ServerPlayback) {
     void remote.restartAt(target);
   }
 
-  function renderLoad(load: WebLoad, rate: Accessor<number>, muted: Accessor<boolean>, title: string) {
+  function renderLoad(
+    load: WebLoad,
+    rate: Accessor<number>,
+    muted: Accessor<boolean>,
+    title: string,
+  ) {
     const { source } = load;
     const id = source.playback.id;
     const start = streamStart(source.playback.plan);
     const current = () => active() === load;
     const currentTicket = () => untracked(current) && sameStream(untracked(remote.source), source);
-    const candidate = () => staged === load && remote.qualitySwitch?.()?.candidate?.playback.id === id;
+    const candidate = () =>
+      staged === load && remote.qualitySwitch?.()?.candidate?.playback.id === id;
     const priming = signal(false);
     const failure = "The browser could not play this stream. Check the connection or try again.";
     return (
@@ -122,16 +137,26 @@ export function webSession(remote: ServerPlayback) {
         volume={volume()}
         rate={current() ? rate() : 1}
         progressUpdateInterval={150}
-        ref={(ref) => { load.node = ref; }}
+        ref={(ref) => {
+          load.node = ref;
+        }}
         onLoad={(e) => {
           const preparing = candidate();
           if (!preparing && !currentTicket()) return;
           // NSH's web host sends flat dimensions, while native hosts use `size`.
           const size = e.size ?? (e as typeof e & Partial<Dimensions>);
-          if (size.width && size.height) load.dimensions = { width: size.width, height: size.height };
+          if (size.width && size.height) {
+            load.dimensions = { width: size.width, height: size.height };
+          }
           const seekAt = load.pendingSeek;
           load.pendingSeek = undefined;
-          if (seekAt && (source.duration <= 0 || seekAt < source.duration)) seekVideo(load, seekAt, start);
+          if (seekAt && (source.duration <= 0 || seekAt < source.duration)) {
+            seekVideo(
+              load,
+              seekAt,
+              start,
+            );
+          }
           if (preparing) {
             // Metadata alone cannot confirm a playable stream. Decode silently
             // on the hidden element and promote it after its first progress tick.
@@ -152,22 +177,33 @@ export function webSession(remote: ServerPlayback) {
             remote.qualityReady?.(id);
             return;
           }
-          if (!currentTicket() || remote.qualitySwitch?.() || remote.seekTarget() !== undefined || load.pendingSeek !== undefined) return;
-          if (load.landing && Date.now() < load.landing.until && Math.abs(load.landing.target - seconds) > 1) return;
+          if (
+            !currentTicket() || remote.qualitySwitch?.() || remote.seekTarget() !== undefined ||
+            load.pendingSeek !== undefined
+          ) return;
+          if (
+            load.landing && Date.now() < load.landing.until &&
+            Math.abs(load.landing.target - seconds) > 1
+          ) return;
           load.landing = undefined;
           if (untracked(error)) error.set("");
           captionTime.set(seconds);
           position.set(seconds);
           remote.update(seconds);
         }}
-        onBuffer={(e) => { if (currentTicket() && !remote.qualitySwitch?.()) buffering.set(e.isBuffering); }}
+        onBuffer={(e) => {
+          if (currentTicket() && !remote.qualitySwitch?.()) buffering.set(e.isBuffering);
+        }}
         onEnd={() => {
           if (candidate()) {
             remote.qualityReady?.(id, "The replacement stream ended before it could play.");
             return;
           }
-          if (!currentTicket() || remote.qualitySwitch?.() || remote.seekTarget() !== undefined ||
-            (load.landing && Date.now() < load.landing.until && load.landing.target + 1.5 < duration())) return;
+          if (
+            !currentTicket() || remote.qualitySwitch?.() || remote.seekTarget() !== undefined ||
+            (load.landing && Date.now() < load.landing.until &&
+              load.landing.target + 1.5 < duration())
+          ) return;
           captionTime.set(null);
           if (duration() > 0 && untracked(position) + 1.5 < duration()) {
             buffering.set(false);
@@ -202,10 +238,21 @@ export function webSession(remote: ServerPlayback) {
       void remote.restartAt(position());
     },
     renderCaptions(height: Accessor<number>, controlsInset: Accessor<number>) {
-      return <Captions url={captionUrl} fileTime={captionTime} height={height} controlsInset={controlsInset} />;
+      return (
+        <Captions
+          url={captionUrl}
+          fileTime={captionTime}
+          height={height}
+          controlsInset={controlsInset}
+        />
+      );
     },
     render(rate: Accessor<number>, muted: Accessor<boolean>, title: string) {
-      return <Each of={loads()} key={(load) => load.source.url}>{(load) => renderLoad(untracked(load), rate, muted, title)}</Each>;
+      return (
+        <Each of={loads()} key={(load) => String(load.serial)}>
+          {(load) => renderLoad(untracked(load), rate, muted, title)}
+        </Each>
+      );
     },
   };
 }

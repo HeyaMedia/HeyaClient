@@ -1,7 +1,7 @@
 // The settings pages for this app: appearance, Home rows, playback and
 // music, reading defaults, keyboard shortcuts, and this device. Each one
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
-import { Text, View, appInfo, platform, signal } from "nsh";
+import { appInfo, platform, signal, Text, View } from "nsh";
 import { Slider } from "nsh/base";
 import { Audio, BookFile, Video } from "heya-native";
 import { videos } from "../../library";
@@ -14,25 +14,60 @@ import {
   choosePlaybackLanguage,
   compactGrid,
   crossfade,
-  equalizer,
   homeRows,
   normalize,
+  outputTone,
   preferredEdition,
   presets,
   radioStreams,
-  subtitleSize,
+  setOutputTone,
+  setOutputToneBand,
   subtitles,
+  subtitleSize,
   textScale,
 } from "../../store";
-import { fit, flow, leading, leadings, paperName, spread, textSize, textSizes, typeface } from "../../components/reader/settings";
 import {
-  accent, accentPresets, appearanceChoices, bookFonts, compact, corners, ink, inset, motion, paper, radius,
-  reduceTransparency, ring, row, surface, tvLayout, type, type PaperName,
+  fit,
+  flow,
+  leading,
+  leadings,
+  paperName,
+  spread,
+  textSize,
+  textSizes,
+  typeface,
+} from "../../components/reader/settings";
+import {
+  accent,
+  accentPresets,
+  appearanceChoices,
+  bookFonts,
+  compact,
+  corners,
+  ink,
+  inset,
+  motion,
+  paper,
+  type PaperName,
+  radius,
+  reduceTransparency,
+  ring,
+  row,
+  surface,
+  tvLayout,
+  type,
 } from "../../theme";
 import { ArtView, Button, Circle, Progress } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
+import { OutputEqualizer } from "../../components/OutputEqualizer";
 import { fixtures, server } from "../../api/client";
-import { fallbackLanguages, languageChoices, preferenceCode, type Language, type Languages } from "../../api/play";
+import {
+  fallbackLanguages,
+  type Language,
+  languageChoices,
+  type Languages,
+  preferenceCode,
+} from "../../api/play";
 import previewPoster from "../../fixtures/screen/art/catalog/dune-2-poster.webp";
 import { Choice, Group, Keys, Knob, Row, Setting, Swatches, SwitchChoice, Value } from "./controls";
 import { resetSettings } from "./prefs";
@@ -86,11 +121,30 @@ function AppearancePreview() {
         <Text style={type.eyebrow}>LIVE PREVIEW</Text>
         <Text style={compact() ? type.title : type.section}>Dune: Part Two</Text>
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-          <Text style={[type.meta, { color: ink.accent, backgroundColor: ink.selected, borderRadius: radius.round, padding: 5 }]}>Movie</Text>
-          <Text style={[type.meta, { backgroundColor: ink.glass, borderRadius: radius.round, padding: 5 }]}>4K</Text>
+          <Text
+            style={[type.meta, {
+              color: ink.accent,
+              backgroundColor: ink.selected,
+              borderRadius: radius.round,
+              padding: 5,
+            }]}
+          >
+            Movie
+          </Text>
+          <Text
+            style={[type.meta, {
+              backgroundColor: ink.glass,
+              borderRadius: radius.round,
+              padding: 5,
+            }]}
+          >
+            4K
+          </Text>
         </View>
         <View style={[row, { gap: 10, maxWidth: 300 }]}>
-          <View style={{ flex: 1 }}><Progress fraction={progress() / 100} /></View>
+          <View style={{ flex: 1 }}>
+            <Progress fraction={progress() / 100} />
+          </View>
           <Text style={type.time}>{progress()}%</Text>
         </View>
         <View style={{ alignSelf: "flex-start" }}>
@@ -120,7 +174,10 @@ export function AppearanceSettings() {
           description="Midnight uses pure black. Dim uses softer gray."
           options={appearanceChoices.surface.map(sentence)}
           value={sentence(surface())}
-          choose={(label) => surface.set(appearanceChoices.surface.find((value) => sentence(value) === label) ?? "dark")}
+          choose={(label) =>
+            surface.set(
+              appearanceChoices.surface.find((value) => sentence(value) === label) ?? "dark",
+            )}
         />
         <Choice
           id="corners"
@@ -128,7 +185,10 @@ export function AppearanceSettings() {
           description="Applies to cards and controls."
           options={appearanceChoices.corners.map(sentence)}
           value={sentence(corners())}
-          choose={(label) => corners.set(appearanceChoices.corners.find((value) => sentence(value) === label) ?? "rounded")}
+          choose={(label) =>
+            corners.set(
+              appearanceChoices.corners.find((value) => sentence(value) === label) ?? "rounded",
+            )}
         />
         <Setting
           id="reduce-transparency"
@@ -145,8 +205,16 @@ export function AppearanceSettings() {
         />
       </Group>
       <Group title="Display">
-        <Setting name="Ambient artwork" description="Extend the blurred backdrop behind your library." state={ambient} />
-        <Setting name="Compact grid" description="Fit more titles in each row." state={compactGrid} />
+        <Setting
+          name="Ambient artwork"
+          description="Extend the blurred backdrop behind your library."
+          state={ambient}
+        />
+        <Setting
+          name="Compact grid"
+          description="Fit more titles in each row."
+          state={compactGrid}
+        />
         <Setting
           id="tv-layout"
           name="TV layout"
@@ -184,7 +252,8 @@ export function HomeSettings() {
       next.splice(index + by, 0, item);
       return next;
     });
-  const toggle = (id: string) => homeRows.update((all) => all.map((r) => (r.id === id ? { ...r, shown: !r.shown } : r)));
+  const toggle = (id: string) =>
+    homeRows.update((all) => all.map((r) => (r.id === id ? { ...r, shown: !r.shown } : r)));
   return (
     <Column>
       <Group title="Rows" footer="Home shows these rows under the featured titles, in this order.">
@@ -192,10 +261,24 @@ export function HomeSettings() {
           {(r, i) => (
             <View
               testID={"home-row-" + r().id}
-              style={[row, { gap: 6, paddingLeft: 8, paddingRight: 18, minHeight: 58, borderTopWidth: 1, borderColor: ink.rule }]}
+              style={[row, {
+                gap: 6,
+                paddingLeft: 8,
+                paddingRight: 18,
+                minHeight: 58,
+                borderTopWidth: 1,
+                borderColor: ink.rule,
+              }]}
             >
               <View style={{ transform: [{ rotate: "90deg" }] }}>
-                <Circle id={"home-up-" + r().id} label={"Move " + rowNames[r().id] + " up"} icon="left" size={16} disabled={i() === 0} press={() => move(i(), -1)} />
+                <Circle
+                  id={"home-up-" + r().id}
+                  label={"Move " + rowNames[r().id] + " up"}
+                  icon="left"
+                  size={16}
+                  disabled={i() === 0}
+                  press={() => move(i(), -1)}
+                />
               </View>
               <View style={{ transform: [{ rotate: "90deg" }] }}>
                 <Circle
@@ -207,7 +290,13 @@ export function HomeSettings() {
                   press={() => move(i(), 1)}
                 />
               </View>
-              <Text style={[type.title, { flex: 1, marginLeft: 6, color: r().shown ? ink.text : ink.muted }]}>
+              <Text
+                style={[type.title, {
+                  flex: 1,
+                  marginLeft: 6,
+                  color: r().shown ? ink.text : ink.muted,
+                }]}
+              >
                 {rowNames[r().id] ?? r().id}
               </Text>
               <View
@@ -240,7 +329,9 @@ export function HomeSettings() {
   );
 }
 
-const editions = [...new Set(videos.flatMap((v) => v.files ?? []).flatMap((f) => (f.edition ? [f.edition] : [])))].sort();
+const editions = [
+  ...new Set(videos.flatMap((v) => v.files ?? []).flatMap((f) => (f.edition ? [f.edition] : []))),
+].sort();
 const bassLevels: [string, number][] = [
   ["Off", 0],
   ["Light", 0.33],
@@ -249,24 +340,28 @@ const bassLevels: [string, number][] = [
 ];
 
 function Equalizer() {
-  const set = (band: number, gain: number) =>
-    equalizer.update((e) => ({ ...e, on: true, preset: "Custom", gains: e.gains.map((g, i) => (i === band ? gain : g)) }));
   return (
     <Choice
       id="eq-preset"
       name="Equalizer"
-      description={equalizer().on ? "Ten bands from 31 Hz to 16 kHz. Moving a band switches to Custom." : "Off. Choose a preset to turn it on."}
-      options={["Off", ...Object.keys(presets), ...(equalizer().preset === "Custom" ? ["Custom"] : [])]}
-      value={equalizer().on ? equalizer().preset : "Off"}
+      description={outputTone().on
+        ? "Ten bands from 31 Hz to 16 kHz. Moving a band switches to Custom."
+        : "Tone EQ is off. Choose a preset to turn it on."}
+      options={[
+        "Off",
+        ...Object.keys(presets),
+        ...(outputTone().preset === "Custom" ? ["Custom"] : []),
+      ]}
+      value={outputTone().on ? outputTone().preset : "Off"}
       choose={(v) =>
-        v === "Off"
-          ? equalizer.update((e) => ({ ...e, on: false }))
-          : v === "Custom"
-            ? equalizer.update((e) => ({ ...e, on: true }))
-            : equalizer.set({ on: true, preset: v, gains: presets[v] })
-      }
+        setOutputTone(
+          v === "Off" || v === "Custom"
+            ? { ...outputTone(), on: v === "Custom" }
+            : { on: true, preset: v, gains: presets[v] },
+        )}
     >
-      <View style={{ gap: 2, opacity: equalizer().on ? 1 : 0.5, paddingTop: 4 }}>
+      <OutputEqualizer id="settings-eq" />
+      <View style={{ gap: 2, opacity: outputTone().on ? 1 : 0.5, paddingTop: 4 }}>
         <Each of={bands}>
           {(band, i) => (
             <View style={[row, { gap: 12 }]}>
@@ -277,9 +372,9 @@ function Equalizer() {
                 min={-12}
                 max={12}
                 step={1}
-                value={equalizer().gains[i()]}
+                value={outputTone().gains[i()]}
                 onChange={(e) => {
-                  if (typeof e.value === "number") set(i(), e.value);
+                  if (typeof e.value === "number") setOutputToneBand(i(), e.value);
                 }}
                 trackStyle={{ height: 28, justifyContent: "center" }}
                 indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
@@ -287,7 +382,7 @@ function Equalizer() {
                 thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
               />
               <Text style={[type.time, { width: 48, textAlign: "right", color: ink.secondary }]}>
-                {(equalizer().gains[i()] > 0 ? "+" : "") + equalizer().gains[i()] + " dB"}
+                {(outputTone().gains[i()] > 0 ? "+" : "") + outputTone().gains[i()] + " dB"}
               </Text>
             </View>
           )}
@@ -301,14 +396,16 @@ function Equalizer() {
 const languageList = signal<Languages>(fallbackLanguages);
 const labelOf = (list: Language[], value: string) =>
   list.find((l) => l.code === preferenceCode(value))?.label ?? value;
-const codeOf = (list: Language[], label: string) => list.find((l) => l.label === label)?.code ?? label;
+const codeOf = (list: Language[], label: string) =>
+  list.find((l) => l.label === label)?.code ?? label;
 
 export function PlaybackSettings() {
   const engine = Audio.unavailableReason();
-  if (!fixtures())
+  if (!fixtures()) {
     void languageChoices()
       .then((list) => languageList.set(list))
       .catch(() => {});
+  }
   return (
     <Column>
       <Group title="Video">
@@ -329,27 +426,35 @@ export function PlaybackSettings() {
         <Choice
           id="subtitle-size"
           name="Subtitle size"
-          description="The size of subtitles in the player. Native video keeps libmpv's size for now."
+          description="The size of subtitles in the player. The player's subtitle menu changes it too."
           options={["Small", "Medium", "Large"]}
           value={subtitleSize()}
           choose={(v) => subtitleSize.set(v as "Small" | "Medium" | "Large")}
         />
-        <Setting name="Play the next episode" description="Start the following episode when one ends." state={autoplay} />
-        {fixtures() && editions.length ? (
-          <Choice
-            id="edition"
-            name="Preferred edition"
-            description="Open a title at this edition when it has several. Otherwise it opens at its first."
-            options={["First", ...editions]}
-            value={preferredEdition() || "First"}
-            choose={(v) => preferredEdition.set(v === "First" ? "" : v)}
-          />
-        ) : null}
+        <Setting
+          name="Play the next episode"
+          description="Start the following episode when one ends."
+          state={autoplay}
+        />
+        {fixtures() && editions.length
+          ? (
+            <Choice
+              id="edition"
+              name="Preferred edition"
+              description="Open a title at this edition when it has several. Otherwise it opens at its first."
+              options={["First", ...editions]}
+              value={preferredEdition() || "First"}
+              choose={(v) => preferredEdition.set(v === "First" ? "" : v)}
+            />
+          )
+          : null}
       </Group>
       <Group
         title="Music"
         note={engine ? "DESKTOP APP" : undefined}
-        footer={engine ? sentence(engine) + ". These settings apply where the app plays music natively." : undefined}
+        footer={engine
+          ? sentence(engine) + ". These settings apply where the app plays music natively."
+          : undefined}
       >
         <Choice
           name="Crossfade"
@@ -360,11 +465,9 @@ export function PlaybackSettings() {
         />
         <Setting
           name="Loudness normalization"
-          description={
-            fixtures()
-              ? "Play every song at a similar volume, from ReplayGain tags or a measurement of the file."
-              : "Use ReplayGain tags to adjust the volume when available."
-          }
+          description={fixtures()
+            ? "Play every song at a similar volume, from ReplayGain tags or a measurement of the file."
+            : "Use ReplayGain tags to adjust the volume when available."}
           state={normalize}
         />
         <Choice
@@ -372,20 +475,26 @@ export function PlaybackSettings() {
           name="Bass boost"
           description="Reinforce deep bass without lifting vocals."
           options={bassLevels.map((b) => b[0])}
-          value={bassLevels.reduce((best, b) => (Math.abs(b[1] - bass()) < Math.abs(best[1] - bass()) ? b : best))[0]}
+          value={bassLevels.reduce((
+            best,
+            b,
+          ) => (Math.abs(b[1] - bass()) < Math.abs(best[1] - bass()) ? b : best))[0]}
           choose={(v) => bass.set(bassLevels.find((b) => b[0] === v)?.[1] ?? 0)}
         />
         <Equalizer />
       </Group>
-      {fixtures() ? (
-        <Group title="Radio">
-          <Setting
-            name="Play radio streams"
-            description="Open a station's public stream over the network. When this is off, stations play a silent preview."
-            state={radioStreams}
-          />
-        </Group>
-      ) : null}
+      <ShortcutGroup title="Playback shortcuts" rows={playbackShortcuts} />
+      {fixtures()
+        ? (
+          <Group title="Radio">
+            <Setting
+              name="Play radio streams"
+              description="Open a station's public stream over the network. When this is off, stations play a silent preview."
+              state={radioStreams}
+            />
+          </Group>
+        )
+        : null}
     </Column>
   );
 }
@@ -401,12 +510,20 @@ export function ReadingSettings() {
   return (
     <Column>
       <View style={{ gap: 10 }}>
-        <Text style={type.body}>The reader opens books with these settings. Changes in the reader also show here.</Text>
+        <Text style={type.body}>
+          The reader opens books with these settings. Changes in the reader also show here.
+        </Text>
         <View
           testID="reading-preview"
           accessible
           accessibilityLabel="Reading preview"
-          style={{ padding: 26, borderRadius: radius.card, backgroundColor: page().page, borderWidth: 1, borderColor: page().rule }}
+          style={{
+            padding: 26,
+            borderRadius: radius.card,
+            backgroundColor: page().page,
+            borderWidth: 1,
+            borderColor: page().rule,
+          }}
         >
           <Text
             style={{
@@ -416,7 +533,8 @@ export function ReadingSettings() {
               color: page().text,
             }}
           >
-            Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do.
+            Alice was beginning to get very tired of sitting by her sister on the bank, and of
+            having nothing to do.
           </Text>
         </View>
       </View>
@@ -456,7 +574,10 @@ export function ReadingSettings() {
               disabled={textSize() <= textSizes.min}
               press={() => textSize.set(Math.max(textSizes.min, textSize() - 1))}
             />
-            <Text testID="reading-size" style={[type.figure, { fontSize: 17, width: 58, textAlign: "center" }]}>
+            <Text
+              testID="reading-size"
+              style={[type.figure, { fontSize: 17, width: 58, textAlign: "center" }]}
+            >
               {textSize() + " pt"}
             </Text>
             <Button
@@ -488,8 +609,20 @@ export function ReadingSettings() {
         />
         <Row name="Pages at a time" description="One page, or a two-page spread.">
           <View style={[row, { gap: 6 }]}>
-            <Button small id="comic-single" label="Single page" selected={spread() === "single"} press={() => spread.set("single")} />
-            <Button small id="comic-double" label="Two-page spread" selected={spread() === "double"} press={() => spread.set("double")} />
+            <Button
+              small
+              id="comic-single"
+              label="Single page"
+              selected={spread() === "single"}
+              press={() => spread.set("single")}
+            />
+            <Button
+              small
+              id="comic-double"
+              label="Two-page spread"
+              selected={spread() === "double"}
+              press={() => spread.set("double")}
+            />
           </View>
         </Row>
       </Group>
@@ -497,35 +630,41 @@ export function ReadingSettings() {
   );
 }
 
-const mod = platform.os === "macos" ? "⌘" : "Ctrl";
+const mod = platform.os === "macos" || platform.os === "ios" ? "⌘" : "Ctrl";
+const playbackShortcuts: [string, string][] = [
+  ["Space", "Play or pause music and spoken audio"],
+  ["← / →", "Seek back or forward 10 seconds"],
+  [mod + " ← / " + mod + " →", "Previous or next track"],
+  ["↑ / ↓", "Volume up or down"],
+  ["L", "Toggle love for the playing song"],
+  ["Q", "Open the queue"],
+  ["M", "Mute or unmute"],
+];
 const shortcuts: { title: string; rows: [string, string][] }[] = [
   {
     title: "Anywhere",
     rows: [
-      [mod + " K", "Search"],
+      [mod + " K", "Open the command palette"],
       ["/ / " + mod + " F", "Find"],
       [mod + " ,", "Open Settings"],
       ["?", "Keyboard shortcuts"],
-      ["Space", "Play or pause music and spoken audio"],
       ["Esc", "Close the dialog or view on top, or go back"],
       ["F6", "Go to the action of the latest message, such as Undo"],
-      ...(platform.os === "web"
-        ? []
-        : ([
-            [mod + " [", "Back"],
-            [mod + " ]", "Forward"],
-            ["Alt ← / Alt →", "Back and forward"],
-            [mod + " 1–7", "Home, Movies, TV, Music, Books, Podcasts, Radio"],
-            [mod + " ← / " + mod + " →", "Previous or next track"],
-            [mod + " ↑ / " + mod + " ↓", "Volume up or down"],
-            ["Shift " + mod + " ↓", "Mute or unmute"],
-            [mod + " + / " + mod + " - / " + mod + " 0", "Bigger, smaller, or actual text size"],
-            [platform.os === "macos" ? "⌃ ⌘ S" : "Ctrl B", "Show or hide the sidebar"],
-            [platform.os === "macos" ? "⌃ ⌘ F" : "F11", "Full screen"],
-          ] as [string, string][])),
+      ...(platform.os === "web" ? [] : ([
+        [mod + " [", "Back"],
+        [mod + " ]", "Forward"],
+        ["Alt ← / Alt →", "Back and forward"],
+        [mod + " 1–7", "Home, Movies, TV, Music, Books, Podcasts, Radio"],
+        [mod + " ↑ / " + mod + " ↓", "Volume up or down"],
+        ["Shift " + mod + " ↓", "Mute or unmute"],
+        [mod + " + / " + mod + " - / " + mod + " 0", "Bigger, smaller, or actual text size"],
+        [platform.os === "macos" ? "⌃ ⌘ S" : "Ctrl B", "Show or hide the sidebar"],
+        [platform.os === "macos" ? "⌃ ⌘ F" : "F11", "Full screen"],
+      ] as [string, string][])),
       ["← ↑ → ↓", "Move between items in the TV layout"],
     ],
   },
+  { title: "Audio playback", rows: playbackShortcuts },
   {
     title: "Video player",
     rows: [
@@ -543,6 +682,9 @@ const shortcuts: { title: string; rows: [string, string][] }[] = [
     title: "Now playing",
     rows: [
       ["V", "Next visualizer mode"],
+      ["← / →", "Previous or next MilkDrop preset"],
+      ["R", "A random MilkDrop preset"],
+      ["F", "Add the MilkDrop preset to favorites, or remove it"],
       ["Esc", "Close the visualizer or the now playing view"],
     ],
   },
@@ -558,27 +700,40 @@ const shortcuts: { title: string; rows: [string, string][] }[] = [
   },
 ];
 
+function ShortcutGroup(p: { title: string; rows: [string, string][] }) {
+  return (
+    <Group title={p.title}>
+      <Each of={p.rows} key={(r) => r[1]}>
+        {(r) => (
+          <View
+            testID={"shortcut-" + r()[1]}
+            accessible
+            accessibilityLabel={r()[1] + ": " + r()[0].split(" / ").join(" or ")}
+            style={[row, {
+              gap: 16,
+              paddingHorizontal: 18,
+              paddingVertical: 10,
+              minHeight: 50,
+              borderTopWidth: 1,
+              borderColor: ink.rule,
+            }]}
+          >
+            <Text style={[type.label, { flex: 1, fontWeight: 520, color: ink.secondary }]}>
+              {r()[1]}
+            </Text>
+            <Keys combo={r()[0]} />
+          </View>
+        )}
+      </Each>
+    </Group>
+  );
+}
+
 export function KeyboardSettings() {
   return (
     <Column>
       <Each of={shortcuts} key={(g) => g.title}>
-        {(g) => (
-          <Group title={g().title}>
-            <Each of={g().rows} key={(r) => r[1]}>
-              {(r) => (
-                <View
-                  testID={"shortcut-" + r()[1]}
-                  accessible
-                  accessibilityLabel={r()[1] + ": " + r()[0].split(" / ").join(" or ")}
-                  style={[row, { gap: 16, paddingHorizontal: 18, paddingVertical: 10, minHeight: 50, borderTopWidth: 1, borderColor: ink.rule }]}
-                >
-                  <Text style={[type.label, { flex: 1, fontWeight: 520, color: ink.secondary }]}>{r()[1]}</Text>
-                  <Keys combo={r()[0]} />
-                </View>
-              )}
-            </Each>
-          </Group>
-        )}
+        {(g) => <ShortcutGroup title={g().title} rows={g().rows} />}
       </Each>
     </Column>
   );
@@ -613,10 +768,16 @@ export function DeviceSettings() {
       </Group>
       <Group title="Playback and reading">
         <Row name="Music">
-          <Value text={music ? sentence(music) : "Native audio engine"} tone={music ? "fair" : "good"} />
+          <Value
+            text={music ? sentence(music) : "Native audio engine"}
+            tone={music ? "fair" : "good"}
+          />
         </Row>
         <Row name="Video">
-          <Value text={video ? sentence(video) : "Native video (libmpv)"} tone={video ? "fair" : "good"} />
+          <Value
+            text={video ? sentence(video) : "Native video (libmpv)"}
+            tone={video ? "fair" : "good"}
+          />
         </Row>
         <Row name="PDF pages">
           <Value
@@ -629,34 +790,56 @@ export function DeviceSettings() {
         <Row name="Server">
           <Value text={fixtures() ? "Offline fixtures" : server() || "No connection"} />
         </Row>
-        <Row name="Settings" description="Appearance, Home rows, playback, music and reading settings.">
+        <Row
+          name="Settings"
+          description="Appearance, Home rows, playback, music and reading settings."
+        >
           <Value text="Kept on this device" />
         </Row>
-        <Row name="Reset settings" description="Put this app's settings back to their defaults. The server connection stays.">
-          <Button small id="reset-settings" icon="restart" label="Reset" press={() => resetting.set(true)} />
+        <Row
+          name="Reset settings"
+          description="Put this app's settings back to their defaults. The server connection stays."
+        >
+          <Button
+            small
+            id="reset-settings"
+            icon="restart"
+            label="Reset"
+            press={() => resetting.set(true)}
+          />
         </Row>
       </Group>
-      {resetting() ? (
-        <Modal label="Reset settings" title="Reset settings" eyebrow="This device" closeId="close-reset-settings" close={() => resetting.set(false)} width={460}>
-          <View style={{ gap: 16 }}>
-            <Text style={[type.body, { color: ink.text }]}>
-              Put appearance, Home rows, playback, music and reading settings back to their defaults on this device? The server connection stays.
-            </Text>
-            <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-              <Button quiet label="Keep" press={() => resetting.set(false)} />
-              <Button
-                id="reset-settings-confirm"
-                primary
-                label="Reset settings"
-                press={() => {
-                  resetSettings();
-                  resetting.set(false);
-                }}
-              />
+      {resetting()
+        ? (
+          <Modal
+            label="Reset settings"
+            title="Reset settings"
+            eyebrow="This device"
+            closeId="close-reset-settings"
+            close={() => resetting.set(false)}
+            width={460}
+          >
+            <View style={{ gap: 16 }}>
+              <Text style={[type.body, { color: ink.text }]}>
+                Put appearance, Home rows, playback, music and reading settings back to their
+                defaults on this device? The server connection stays.
+              </Text>
+              <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
+                <Button quiet label="Keep" press={() => resetting.set(false)} />
+                <Button
+                  id="reset-settings-confirm"
+                  primary
+                  label="Reset settings"
+                  press={() => {
+                    resetSettings();
+                    resetting.set(false);
+                  }}
+                />
+              </View>
             </View>
-          </View>
-        </Modal>
-      ) : null}
+          </Modal>
+        )
+        : null}
     </Column>
   );
 }

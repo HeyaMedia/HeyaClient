@@ -1,52 +1,64 @@
-import { List, Text, View, computed, signal, untracked } from "nsh";
+import { computed, List, signal, Text, untracked, View } from "nsh";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { Page, Rail } from "../components/Layout";
-import { Card, TitleCard, ResumeCard } from "../components/Cards";
-import { ListEnd } from "../components/BrowseControls";
+import { Card, ResumeCard, TitleCard } from "../components/Cards";
+import { ListEnd, SeeAll } from "../components/BrowseControls";
+import { BrowseLoadState } from "../components/BrowseLoadState";
 import { BookCover } from "../components/BookCover";
 import { Button, Empty, Progress, Tap } from "../components/Controls";
-import { Cinema, Hero } from "../components/Hero";
-import { selectTitles, type Domain } from "../fixtures/libraries";
-import type { Art, ScreenTitle, Title } from "../model";
-import { Ledger, Section, type Cell } from "../components/Details";
-import { cover, landscape, seriesEpisodes } from "../library";
-import { describe, fixtures, sessionVersion } from "../api/client";
+import { type Domain, selectTitles } from "../fixtures/libraries";
+import type { Art, Title } from "../model";
+import { type Cell, Ledger, Section } from "../components/Details";
+import { cover, landscape } from "../library";
+import { fixtures, sessionVersion } from "../api/client";
 import { notify } from "../components/Toast";
 import {
   audiobooks,
   browse,
-  libraries,
-  shared,
+  type BrowseQuery,
   type DashboardBrowse,
   type DashboardDestination,
   type DashboardSection,
+  libraries,
+  type PageModel,
+  shared,
 } from "../api/catalog";
+import { useSectionPages } from "../api/sectionPages";
+import { loadFacets } from "../api/facets";
+import { facetsOf } from "../api/libraryQuery";
+import { TileSkeleton } from "../components/LibraryViews";
 import type { Library as ServerLibrary } from "../api/types";
 import { useBrowseList, useBrowseRecords } from "../api/browseList";
+import { continueReading, current, openLibrary, openSection, readBook, unfinished } from "../store";
 import {
-  isWatched,
-  playbackError,
-  continueReading,
-  current,
-  openAudiobook,
-  openLibrary,
-  openSection,
-  openTitle,
-  readBook,
-  saved,
-  unfinished,
-} from "../store";
-import { cardWidth, compact, gap, ink, inset, mainWidth, radius, row, tileWidth, type } from "../theme";
-import { BrowseLoadState, Library, SeeAll } from "./Library";
+  cardWidth,
+  compact,
+  gap,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  row,
+  tileWidth,
+  type,
+} from "../theme";
+import { Library } from "./Library";
+import { Roulette, type RouletteFilters, sampleMatches } from "./Roulette";
 import { AudiobookCard } from "./Podcasts";
 import { SectionRail } from "./Sections";
 
 export function Dashboard(p: { name: Domain }) {
-  return untracked(fixtures) ? <SampleDashboard name={p.name} /> : <ServerDashboard name={p.name} />;
+  return untracked(fixtures)
+    ? <SampleDashboard name={p.name} />
+    : <ServerDashboard name={p.name} />;
 }
 
 const groups: Record<Domain, string> = { Movies: "movies", TV: "tv", Books: "books" };
-const kinds: Record<string, string[]> = { movies: ["movies"], tv: ["tv", "anime"], books: ["books", "audiobooks"] };
+const kinds: Record<string, string[]> = {
+  movies: ["movies"],
+  tv: ["tv", "anime"],
+  books: ["books", "audiobooks"],
+};
 const nouns: Record<Domain, string> = { Movies: "movies", TV: "TV shows", Books: "books" };
 const icons: Record<string, "movie" | "tv" | "anime" | "book" | "headphones"> = {
   movies: "movie",
@@ -55,11 +67,14 @@ const icons: Record<string, "movie" | "tv" | "anime" | "book" | "headphones"> = 
   books: "book",
   audiobooks: "headphones",
 };
-type Roulette = DashboardBrowse["roulette"];
+type RouletteQuery = DashboardBrowse["roulette"];
 // Each group's latest libraries and roulette, so a library list beside the
 // dashboard shows the same sidebar without asking for the dashboard again.
 // Undefined roulette is not known yet.
-const sidebars = new Map<string, { version: number; libraries: ServerLibrary[]; roulette?: Roulette }>();
+const sidebars = new Map<
+  string,
+  { version: number; libraries: ServerLibrary[]; roulette?: RouletteQuery }
+>();
 
 /** Opens where a section's See all or a collection leads. The server sends a null library. */
 function follow(more: DashboardDestination, label?: string) {
@@ -87,7 +102,8 @@ function ServerDashboard(p: { name: Domain }) {
   const chosen = area.startsWith("dashboard:") ? area.slice(10) : undefined;
   const board = !area || chosen != null;
   const audio = !board && (area === "Audiobooks" || page.browse?.group === "audiobooks");
-  const listed = page.browse?.library_id ?? (area.startsWith("library:") ? area.slice(8) : undefined);
+  const listed = page.browse?.library_id ??
+    (area.startsWith("library:") ? area.slice(8) : undefined);
   const cached = sidebars.get(group);
   const known = cached?.version === untracked(sessionVersion) ? cached : undefined;
   // One request for the dashboard, or for the sidebar when a list opens first.
@@ -126,8 +142,12 @@ function ServerDashboard(p: { name: Domain }) {
             disabled: !side().roulette,
             note: side().roulette === null ? "Every title is started" : undefined,
           },
-          ...(titled().length ? [{ name: "Library", icon: "grid", count: count(titled()) } as const] : []),
-          ...(spoken().length ? [{ name: "Audiobooks", icon: "headphones", count: count(spoken()) } as const] : []),
+          ...(titled().length
+            ? [{ name: "Library", icon: "grid", count: count(titled()) } as const]
+            : []),
+          ...(spoken().length
+            ? [{ name: "Audiobooks", icon: "headphones", count: count(spoken()) } as const]
+            : []),
         ],
       },
       {
@@ -150,20 +170,37 @@ function ServerDashboard(p: { name: Domain }) {
     if (item?.kind === "title") return landscape(item.title);
     if (item?.kind === "audiobook") return item.book.cover;
   };
-  function spin(roulette: NonNullable<Roulette>) {
-    void browse({ ...roulette, library_id: roulette.library_id ?? undefined })
-      .then((result) => {
-        const pick = result.homeItemsOn("results")[0];
-        if (untracked(current) !== page || !pick) return;
-        if (pick.kind === "title") openTitle(pick.title);
-        else if (pick.kind === "audiobook") openAudiobook(pick.book);
-      })
-      .catch((e) => playbackError.set(describe(e)));
+  // Roulette draws from the server's shuffle of unstarted titles, narrowed by its chips.
+  const rouletteReady = computed(() => side().roulette !== undefined);
+  const draw = async (f: RouletteFilters, count: number) => {
+    const roulette = untracked(side).roulette;
+    if (!roulette) return [];
+    const result = await browse({
+      ...roulette,
+      filter: f.everyone ? "unwatched_everyone" : roulette.filter,
+      library_id: roulette.library_id ?? undefined,
+      limit: count,
+      genre: f.genre,
+      decade: f.decade,
+      min_rating: f.minRating,
+      max_minutes: f.maxMinutes,
+    });
+    return result.homeItemsOn("results").flatMap((item) =>
+      item.kind === "title" ? [item.title] : []
+    );
+  };
+  const genres = signal<string[]>([]);
+  if (area === "Roulette") {
+    void loadFacets(group, chosen, "genre", "", 0, 30)
+      .then((facets) =>
+        genres.set([...facets.values].sort((a, b) => b.count - a.count).map((v) => v.id))
+      )
+      .catch(() => {});
   }
   const listName = () =>
     page.browse?.collection_label ??
-    libs().find((l) => l.id === listed)?.name ??
-    (tab === "TV" ? "All TV shows" : "All " + tab.toLowerCase());
+      libs().find((l) => l.id === listed)?.name ??
+      (tab === "TV" ? "All TV shows" : "All " + tab.toLowerCase());
   return (
     <Sidebar
       groups={links()}
@@ -173,19 +210,27 @@ function ServerDashboard(p: { name: Domain }) {
       onSelect={(key) => {
         const roulette = side().roulette;
         if (key === "Roulette") {
-          if (roulette) spin(roulette);
+          if (roulette) openSection(tab, "Roulette");
           else if (roulette === null) notify("You have started every title here.");
-        } else if (libs().some((l) => l.id === key)) openSection(tab, "dashboard:" + key);
-        else openSection(tab, key === "Browse" ? "" : key);
+        } else {
+          // A library lists its own titles, as Library lists the whole group's.
+          const library = libs().find((l) => l.id === key);
+          if (library) {
+            openLibrary({
+              group: library.kind === "audiobooks" ? "audiobooks" : group,
+              library_id: library.id,
+            });
+          } else openSection(tab, key === "Browse" ? "" : key);
+        }
       }}
     >
-      {board ? (
-        <DashboardBody tab={tab} records={records} />
-      ) : audio ? (
-        <AudiobookList libraries={libs()} />
-      ) : (
-        <Library name={listName()} available={mainWidth()} />
-      )}
+      {area === "Roulette"
+        ? (rouletteReady() ? <Roulette tab={tab} draw={draw} genres={genres} shared /> : null)
+        : board
+        ? <DashboardBody tab={tab} records={records} />
+        : audio
+        ? <AudiobookList libraries={libs()} />
+        : <Library name={listName()} available={mainWidth()} />}
     </Sidebar>
   );
 }
@@ -193,155 +238,191 @@ function ServerDashboard(p: { name: Domain }) {
 const emptyText = (tab: Domain, d: DashboardBrowse) =>
   d.empty === "no_grants"
     ? {
-        title: "No " + nouns[tab] + " shared with you",
-        text: "Ask the server owner for access to a " + (tab === "TV" ? "TV" : tab.toLowerCase()) + " library.",
-      }
+      title: "No " + nouns[tab] + " shared with you",
+      text: "Ask the server owner for access to a " + (tab === "TV" ? "TV" : tab.toLowerCase()) +
+        " library.",
+    }
     : {
-        title: d.library_id ? d.title + " is empty" : "No " + nouns[tab] + " yet",
-        text: "Titles appear here once the library is scanned.",
-      };
+      title: d.library_id ? d.title + " is empty" : "No " + nouns[tab] + " yet",
+      text: "Titles appear here once the library is scanned.",
+    };
 
-function summaryCells(tab: Domain, s: DashboardBrowse["summary"]): Cell[] {
+function summaryCells(s: DashboardBrowse["summary"]): Cell[] {
   return [
-    { label: tab === "TV" ? "Shows" : tab, value: String(s.titles) },
+    { label: "Books", value: String(s.titles) },
     { label: "In progress", value: String(s.in_progress), color: ink.accent },
     { label: "Saved", value: String(s.saved) },
-    ...(tab === "TV" ? [{ label: "Episodes", value: String(s.episodes) }] : []),
-    ...(tab === "Books" ? [{ label: "Audiobooks", value: String(s.audiobooks) }] : []),
+    { label: "Audiobooks", value: String(s.audiobooks) },
   ];
 }
 
 function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRecords> }) {
-  const page = untracked(current);
   const dash = () => p.records.model()?.page?.dashboard;
   const loaded = computed(() => !!dash());
   const empty = computed(() => dash()?.empty ?? null);
-  // The hero's screen titles in the server's order.
-  const heroes = computed(() =>
-    (dash()?.hero ?? []).flatMap((id): ScreenTitle[] => {
-      const item = p.records.model()?.homeItem(id);
-      if (item?.kind !== "title") return [];
-      const t = item.title;
-      return t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? [t] : [];
-    }),
-  );
-  const featured = computed(() => heroes().length > 0);
+  // Movies and TV open straight on their rows; Books keeps its heading and summary.
+  const books = p.tab === "Books";
   // Every title of the group or the chosen library, in the list's own order.
   const everything = () => {
     const d = dash()!;
-    const books = d.summary.titles === 0 && d.summary.audiobooks > 0;
-    const count = books ? d.summary.audiobooks : d.summary.titles;
+    const spoken = d.summary.titles === 0 && d.summary.audiobooks > 0;
+    const count = spoken ? d.summary.audiobooks : d.summary.titles;
     if (!count) return;
     const library_id = d.library_id ?? undefined;
     return {
-      label: "All " + count + " " + (books ? "audiobooks" : count === 1 ? "title" : "titles"),
-      press: () => openLibrary({ group: books ? "audiobooks" : d.group, library_id }),
+      label: "All " + count + " " + (spoken ? "audiobooks" : count === 1 ? "title" : "titles"),
+      press: () => openLibrary({ group: spoken ? "audiobooks" : d.group, library_id }),
     };
   };
-  const slide = signal(page.slide);
-  const shown = () => Math.min(slide(), heroes().length - 1);
-  const body = () => (
+  const heading = () => (
     <>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 22, gap: 8 }}>
-        <Text style={[type.mono, { color: ink.accent }]}>
-          {"LIBRARY · " + (p.tab === "TV" ? "TV" : p.tab.toUpperCase())}
-        </Text>
-        <View style={[row, { gap: 16, flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end" }]}>
+        <Text style={[type.mono, { color: ink.accent }]}>LIBRARY · BOOKS</Text>
+        <View
+          style={[row, {
+            gap: 16,
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+          }]}
+        >
           <Text style={compact() ? type.page : type.display}>{dash()!.title}</Text>
-          {everything() ? (
-            <Button small id="dashboard-library" label={everything()!.label} press={everything()!.press} />
-          ) : null}
+          {everything()
+            ? (
+              <Button
+                small
+                id="dashboard-library"
+                label={everything()!.label}
+                press={everything()!.press}
+              />
+            )
+            : null}
         </View>
       </View>
       <View testID="dashboard-summary">
-        <Ledger cells={summaryCells(p.tab, dash()!.summary)} />
-      </View>
-      <View style={{ marginTop: 6 }}>
-        <Each of={dash()!.sections} key={(s) => s.id}>
-          {(s) => <DashboardRow section={s()} records={p.records} />}
-        </Each>
+        <Ledger cells={summaryCells(dash()!.summary)} />
       </View>
     </>
   );
   return (
     <>
-      {!loaded() ? (
-        <BrowseLoadState state={p.records} kind="rail" />
-      ) : empty() ? (
-        <Page flush>
-          <Empty
-            {...emptyText(p.tab, dash()!)}
-            action={empty() === "no_grants" ? "Go to Home" : "Open Settings"}
-            press={() => openSection(empty() === "no_grants" ? "Home" : "Settings")}
-          />
-        </Page>
-      ) : featured() ? (
-        <Cinema item={heroes()[shown()]}>
-          <Hero
-            item={heroes()[shown()]}
-            index={shown()}
-            count={heroes().length}
-            select={(i) => {
-              page.slide = i;
-              slide.set(i);
-            }}
-          />
-          {body()}
-        </Cinema>
-      ) : (
-        <Page flush>{body()}</Page>
-      )}
+      {!loaded() ? <BrowseLoadState state={p.records} kind="rail" /> : empty()
+        ? (
+          <Page flush>
+            <Empty
+              {...emptyText(p.tab, dash()!)}
+              action={empty() === "no_grants" ? "Go to Home" : "Open Settings"}
+              press={() => openSection(empty() === "no_grants" ? "Home" : "Settings")}
+            />
+          </Page>
+        )
+        : (
+          <Page flush>
+            {books ? heading() : <View style={{ height: 18 }} />}
+            <View testID="dashboard-rows" style={{ marginTop: 6 }}>
+              <Each of={dash()!.sections} key={(s) => s.id}>
+                {(s) => <DashboardRow section={s()} records={p.records} />}
+              </Each>
+            </View>
+          </Page>
+        )}
     </>
   );
 }
 
-function DashboardRow(p: { section: DashboardSection; records: ReturnType<typeof useBrowseRecords> }) {
+function DashboardRow(
+  p: { section: DashboardSection; records: ReturnType<typeof useBrowseRecords> },
+) {
   const collections = computed(() => p.section.layout === "collections");
   const more = () => {
     const destination = p.section.more;
     if (destination) follow(destination);
   };
+  // The section's later pages, in the dashboard's group and library.
+  const query = (): BrowseQuery | undefined => {
+    const d = p.records.model()?.page?.dashboard;
+    return d
+      ? {
+        view: "dashboard",
+        group: d.group,
+        library_id: d.library_id ?? undefined,
+        section: p.section.id,
+      }
+      : undefined;
+  };
   return (
     <>
-      {collections() ? (
-        <CollectionRail section={p.section} records={p.records} />
-      ) : (
-        <SectionRail
-          section={p.section}
-          items={p.records.model()?.homeItemsOn(p.section.shelf) ?? []}
-          page={p.records.model()?.page}
-          more={p.section.more ? more : undefined}
-          available={mainWidth()}
-        />
-      )}
+      {collections()
+        ? <CollectionRail section={p.section} records={p.records} query={query()} />
+        : (
+          <SectionRail
+            section={p.section}
+            items={p.records.model()?.homeItemsOn(p.section.shelf) ?? []}
+            page={p.records.model()?.page}
+            query={query()}
+            more={p.section.more ? more : undefined}
+            available={mainWidth()}
+          />
+        )}
     </>
   );
 }
 
+type Collection = DashboardBrowse["collections"][number];
+/** A collection with its cover from the page that listed it. */
+const withCover = (model: PageModel | undefined, c: Collection) => {
+  const item = model?.homeItem(c.cover_item_id);
+  return { ...c, art: item?.kind === "title" ? cover(item.title) : undefined };
+};
+
 /** Collections as cards with their cover poster; each opens the library filtered to it. */
-function CollectionRail(p: { section: DashboardSection; records: ReturnType<typeof useBrowseRecords> }) {
-  const list = () => p.records.model()?.page?.dashboard?.collections ?? [];
+function CollectionRail(
+  p: {
+    section: DashboardSection;
+    records: ReturnType<typeof useBrowseRecords>;
+    query?: BrowseQuery;
+  },
+) {
+  const pages = useSectionPages({
+    query: () => p.query,
+    head: () => {
+      const model = p.records.model();
+      return (model?.page?.dashboard?.collections ?? []).map((c) => withCover(model, c));
+    },
+    page: () => p.records.model()?.page,
+    total: () => p.section.total,
+    pick: (model) => (model.page?.collections ?? []).map((c) => withCover(model, c)),
+    key: (c) => c.id,
+    place: untracked(current),
+  });
+  const tile = () => cardWidth(mainWidth());
   return (
     <Rail
       id={p.section.id}
       title={p.section.title}
       note={String(p.section.total)}
-      itemWidth={cardWidth(mainWidth())}
-      items={list()}
+      itemWidth={tile()}
+      items={pages.rows()}
       keyOf={(c) => c.id}
-      cell={(c) => {
-        const item = p.records.model()?.homeItem(c.cover_item_id);
-        return (
-          <Card
-            id={"collection-" + c.id}
-            title={c.name}
-            subtitle={c.count + (c.count === 1 ? " title" : " titles")}
-            src={item?.kind === "title" ? cover(item.title) : undefined}
-            icon="bookmark"
-            press={() => follow(c.more, c.name)}
-          />
-        );
-      }}
+      onEnd={pages.more}
+      end={pages.done() ? undefined : (
+        <TileSkeleton
+          testID={p.section.id + "-loading"}
+          width={tile()}
+          height={tile() * 1.5}
+          label="Loading more collections"
+        />
+      )}
+      cell={(c) => (
+        <Card
+          id={"collection-" + c.id}
+          title={c.name}
+          subtitle={c.count + (c.count === 1 ? " title" : " titles")}
+          src={c.art}
+          icon="bookmark"
+          press={() => follow(c.more, c.name)}
+        />
+      )}
     />
   );
 }
@@ -349,7 +430,8 @@ function CollectionRail(p: { section: DashboardSection; records: ReturnType<type
 /** The audiobooks of the group, or of one library, in the order a See all chose. */
 function AudiobookList(p: { libraries: ServerLibrary[] }) {
   const page = untracked(current);
-  const library = page.browse?.library_id ?? (page.area.startsWith("library:") ? page.area.slice(8) : undefined);
+  const library = page.browse?.library_id ??
+    (page.area.startsWith("library:") ? page.area.slice(8) : undefined);
   const order = page.library;
   const booksPage = useBrowseList({
     query: () => ({
@@ -368,42 +450,61 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
   const tile = () => tileWidth(mainWidth() - inset() * 2, columns());
   const total = () => booksPage.first()?.page?.total;
   // The server's count until the last page; then the rows it sent.
-  const bookCount = () => (booksPage.done() ? booksPage.rows().length : (total() ?? booksPage.rows().length));
+  const bookCount =
+    () => (booksPage.done() ? booksPage.rows().length : (total() ?? booksPage.rows().length));
   const title = () => p.libraries.find((l) => l.id === library)?.name ?? "Audiobooks";
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
         <Text style={type.page}>{title()}</Text>
-        <Text style={type.mono}>{bookCount() + (bookCount() === 1 ? " AUDIOBOOK" : " AUDIOBOOKS")}</Text>
+        <Text style={type.mono}>
+          {bookCount() + (bookCount() === 1 ? " AUDIOBOOK" : " AUDIOBOOKS")}
+        </Text>
       </View>
-      {!booksPage.first() ? (
-        <BrowseLoadState state={booksPage} kind="grid" columns={columns()} tileWidth={tile()} square />
-      ) : booksPage.rows().length ? (
-        <List
-          testID="audiobooks"
-          each={booksPage.rows()}
-          keyExtractor={(book) => book.id}
-          numColumns={columns()}
-          estimatedItemSize={tile() + 52}
-          style={{ flex: 1, minHeight: 0 }}
-          contentStyle={{ paddingHorizontal: inset(), paddingTop: 22, paddingBottom: 46, columnGap: gap(), rowGap: 26 }}
-          contentOffset={{ y: page.offsets.audiobooks ?? 0 }}
-          onScroll={(e) => {
-            page.offsets.audiobooks = e.offset.y;
-          }}
-          onLoadMore={booksPage.loadMore}
-          footer={<ListEnd state={booksPage} />}
-        >
-          {(book) => <AudiobookCard book={book()} prefix="audiobook" />}
-        </List>
-      ) : (
-        <Empty
-          title="No audiobooks yet"
-          text="Add an audiobook library on the server, or ask the server owner for access."
-          action="Browse books"
-          press={() => openSection("Books")}
-        />
-      )}
+      {!booksPage.first()
+        ? (
+          <BrowseLoadState
+            state={booksPage}
+            kind="grid"
+            columns={columns()}
+            tileWidth={tile()}
+            square
+          />
+        )
+        : booksPage.rows().length
+        ? (
+          <List
+            testID="audiobooks"
+            each={booksPage.rows()}
+            keyExtractor={(book) => book.id}
+            numColumns={columns()}
+            estimatedItemSize={tile() + 52}
+            style={{ flex: 1, minHeight: 0 }}
+            contentStyle={{
+              paddingHorizontal: inset(),
+              paddingTop: 22,
+              paddingBottom: 46,
+              columnGap: gap(),
+              rowGap: 26,
+            }}
+            contentOffset={{ y: page.offsets.audiobooks ?? 0 }}
+            onScroll={(e) => {
+              page.offsets.audiobooks = e.offset.y;
+            }}
+            onLoadMore={booksPage.loadMore}
+            footer={<ListEnd state={booksPage} />}
+          >
+            {(book) => <AudiobookCard book={book()} prefix="audiobook" />}
+          </List>
+        )
+        : (
+          <Empty
+            title="No audiobooks yet"
+            text="Add an audiobook library on the server, or ask the server owner for access."
+            action="Browse books"
+            press={() => openSection("Books")}
+          />
+        )}
     </View>
   );
 }
@@ -414,23 +515,29 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
 function Shelf(p: { items: Title[]; name: string; id: string; more?: () => void; note?: string }) {
   return (
     <>
-      {p.items.length ? (
-        <Rail
-          title={p.name}
-          note={p.note ?? p.items.length + (p.items.length === 1 ? " title" : " titles")}
-          id={p.id}
-          more={p.more}
-          extra={p.more ? <SeeAll id={"see-all-" + p.id} label={p.name} press={p.more} /> : undefined}
-          itemWidth={cardWidth(mainWidth())}
-          items={p.items}
-          keyOf={(t) => t.id}
-          cell={(t) => <TitleCard prefix={p.id} item={t} />}
-        />
-      ) : null}
+      {p.items.length
+        ? (
+          <Rail
+            title={p.name}
+            note={p.note ?? p.items.length + (p.items.length === 1 ? " title" : " titles")}
+            id={p.id}
+            more={p.more}
+            extra={p.more
+              ? <SeeAll id={"see-all-" + p.id} label={p.name} press={p.more} />
+              : undefined}
+            itemWidth={cardWidth(mainWidth())}
+            items={p.items}
+            keyOf={(t) => t.id}
+            cell={(t) => <TitleCard prefix={p.id} item={t} />}
+          />
+        )
+        : null}
     </>
   );
 }
-function GroupList(p: { tab: Domain; active: string; sets: Record<string, string[]>; all: Title[] }) {
+function GroupList(
+  p: { tab: Domain; active: string; sets: Record<string, string[]>; all: Title[] },
+) {
   const entries = Object.entries(p.sets);
   return (
     <Page flush>
@@ -438,61 +545,43 @@ function GroupList(p: { tab: Domain; active: string; sets: Record<string, string
         <Text style={type.page}>{p.active}</Text>
         <Text style={type.mono}>{entries.length + " " + p.active.toUpperCase()}</Text>
       </View>
-      {entries.length ? (
-        <Each of={entries}>
-          {(pair) => (
-            <Shelf
-              id={"group-" + pair()[0]}
-              name={pair()[0]}
-              items={selectTitles(p.all, pair()[1])}
-              more={() => openSection(p.tab, pair()[0])}
-            />
-          )}
-        </Each>
-      ) : (
-        <Empty
-          title={"No " + p.active.toLowerCase() + " yet"}
-          text={"Titles grouped into " + p.active.toLowerCase() + " appear here."}
-          action={"Browse " + p.tab.toLowerCase()}
-          press={() => openSection(p.tab)}
-        />
-      )}
+      {entries.length
+        ? (
+          <Each of={entries}>
+            {(pair) => (
+              <Shelf
+                id={"group-" + pair()[0]}
+                name={pair()[0]}
+                items={selectTitles(p.all, pair()[1])}
+                more={() => openSection(p.tab, pair()[0])}
+              />
+            )}
+          </Each>
+        )
+        : (
+          <Empty
+            title={"No " + p.active.toLowerCase() + " yet"}
+            text={"Titles grouped into " + p.active.toLowerCase() + " appear here."}
+            action={"Browse " + p.tab.toLowerCase()}
+            press={() => openSection(p.tab)}
+          />
+        )}
     </Page>
   );
 }
-// The old dashboard ledger: library size, what is unwatched, and its span.
-function summary(tab: Domain, all: Title[], reading: number): Cell[] {
+// The sample Books ledger: its size, what is being read, authors, pages and span.
+function summary(all: Title[], reading: number): Cell[] {
   const years = all.map((t) => ("year" in t ? t.year : 0)).filter(Boolean);
-  const started = all.filter((t) => unfinished().some((u) => u.video?.id === t.id)).length;
-  const span = years.length ? [{ label: "Span", value: Math.min(...years) + "–" + Math.max(...years) }] : [];
-  if (tab === "Books") {
-    const authors = new Set(all.map((t) => (t.kind === "book" ? t.author : "")).filter(Boolean)).size;
-    const pages = all.reduce((n, t) => n + (t.kind === "book" ? t.pages : 0), 0);
-    return [
-      { label: "Books", value: String(all.length) },
-      { label: "Reading", value: String(reading), color: ink.accent },
-      ...(authors ? [{ label: "Authors", value: String(authors) }] : []),
-      ...(pages ? [{ label: "Pages", value: String(pages) }] : []),
-      ...span,
-    ];
-  }
-  const screen = all.filter(
-    (t): t is ScreenTitle => t.kind !== "artist" && t.kind !== "book" && t.kind !== "podcast",
-  );
-  const minutes = screen.reduce(
-    (n, t) => n + (t.kind === "movie" ? t.minutes : seriesEpisodes(t).reduce((m, x) => m + x.episode.minutes, 0)),
-    0,
-  );
+  const span = years.length
+    ? [{ label: "Span", value: Math.min(...years) + "–" + Math.max(...years) }]
+    : [];
+  const authors = new Set(all.map((t) => (t.kind === "book" ? t.author : "")).filter(Boolean)).size;
+  const pages = all.reduce((n, t) => n + (t.kind === "book" ? t.pages : 0), 0);
   return [
-    { label: tab === "Movies" ? "Movies" : "Shows", value: String(all.length) },
-    {
-      label: "Unwatched",
-      value: String(screen.length - started - screen.filter(isWatched).length),
-      color: ink.accent,
-    },
-    { label: "In progress", value: String(started) },
-    { label: "Saved", value: String(all.filter((t) => saved().includes(t.id)).length) },
-    ...(minutes >= 60 ? [{ label: "Runtime", value: Math.round(minutes / 60) + "h", note: "total" }] : []),
+    { label: "Books", value: String(all.length) },
+    { label: "Reading", value: String(reading), color: ink.accent },
+    ...(authors ? [{ label: "Authors", value: String(authors) }] : []),
+    ...(pages ? [{ label: "Pages", value: String(pages) }] : []),
     ...span,
   ];
 }
@@ -508,10 +597,14 @@ function SampleDashboard(p: { name: Domain }) {
     ...data().collections,
     ...data().playlists,
   }));
-  const items = computed(() => (active === "Library" ? all() : selectTitles(all(), sets()[active] ?? [])));
+  const items = computed(
+    () => (active === "Library" ? all() : selectTitles(all(), sets()[active] ?? [])),
+  );
   const spoken = computed(() => (tab === "Books" ? audiobooks() : []));
   // The samples' own Continue entries on this shelf.
-  const reading = computed(() => continueReading().filter((r) => all().some((t) => t.id === r.book.id)));
+  const reading = computed(() =>
+    continueReading().filter((r) => all().some((t) => t.id === r.book.id))
+  );
   const groups = computed(() => {
     const list: SideGroup[] = [
       {
@@ -519,8 +612,12 @@ function SampleDashboard(p: { name: Domain }) {
           { name: "Browse", icon: "home" },
           ...(all().length ? [{ name: "Roulette", icon: "shuffle" } as const] : []),
           { name: "Library", icon: "grid", count: all().length },
-          ...(Object.keys(data().collections).length ? [{ name: "Collections", icon: "bookmark" } as const] : []),
-          ...(Object.keys(data().playlists).length ? [{ name: "Playlists", icon: "queue" } as const] : []),
+          ...(Object.keys(data().collections).length
+            ? [{ name: "Collections", icon: "bookmark" } as const]
+            : []),
+          ...(Object.keys(data().playlists).length
+            ? [{ name: "Playlists", icon: "queue" } as const]
+            : []),
         ],
       },
       {
@@ -528,7 +625,13 @@ function SampleDashboard(p: { name: Domain }) {
         links: Object.entries(data().libraries).map(([name, ids]) => ({
           name,
           count: ids.length,
-          icon: name === "Anime" ? "anime" : tab === "Movies" ? "movie" : tab === "Books" ? "book" : "tv",
+          icon: name === "Anime"
+            ? "anime"
+            : tab === "Movies"
+            ? "movie"
+            : tab === "Books"
+            ? "book"
+            : "tv",
         })),
       },
       {
@@ -542,7 +645,22 @@ function SampleDashboard(p: { name: Domain }) {
     // A group without links would leave an empty heading.
     return list.filter((g) => g.links.length);
   });
-  const resume = computed(() => unfinished().filter((item) => all().some((t) => t.id === item.video?.id)));
+  const resume = computed(() =>
+    unfinished().filter((item) => all().some((t) => t.id === item.video?.id))
+  );
+  // Roulette draws from the samples nobody has started.
+  const sampleDraw = async (f: RouletteFilters, count: number) => {
+    const pool = all().filter((t) =>
+      !unfinished().some((u) => u.video?.id === t.id) && sampleMatches(t, f)
+    );
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, count);
+  };
+  const sampleGenres = () =>
+    facetsOf(all(), "genre").sort((a, b) => b.count - a.count).map((v) => v.label);
   const art = () => {
     const first = items()[0] ?? all()[0];
     return first ? landscape(first) : undefined;
@@ -557,7 +675,13 @@ function SampleDashboard(p: { name: Domain }) {
       id="audiobooks"
       note={spoken().length + (spoken().length === 1 ? " audiobook" : " audiobooks")}
       more={() => openSection("Podcasts", "Audiobooks")}
-      extra={<SeeAll id="see-all-audiobooks" label="audiobooks" press={() => openSection("Podcasts", "Audiobooks")} />}
+      extra={
+        <SeeAll
+          id="see-all-audiobooks"
+          label="audiobooks"
+          press={() => openSection("Podcasts", "Audiobooks")}
+        />
+      }
       itemWidth={cardWidth(mainWidth(), true)}
       items={spoken()}
       keyOf={(b) => b.id}
@@ -570,159 +694,189 @@ function SampleDashboard(p: { name: Domain }) {
       tab={tab}
       active={active}
       art={art()}
-      onSelect={(name) => {
-        // Roulette opens a random title you have not started.
-        if (name === "Roulette") {
-          const fresh = all().filter((t) => !unfinished().some((u) => u.video?.id === t.id));
-          const pick = fresh[Math.floor(Math.random() * fresh.length)] ?? all()[0];
-          if (pick) openTitle(pick);
-        } else openSection(tab, name === "Browse" ? "" : name);
-      }}
+      onSelect={(name) => openSection(tab, name === "Browse" ? "" : name)}
     >
-      {active === "Browse" ? (
-        <Page flush>
-          <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 22, gap: 8 }}>
-            <Text style={[type.mono, { color: ink.accent }]}>
-              LIBRARY · {tab === "Movies" ? "MOVIES" : tab === "TV" ? "TV" : "BOOKS"}
-            </Text>
-            <Text style={compact() ? type.page : type.display}>{tab}</Text>
-          </View>
-          {all().length ? (
-            <Ledger cells={summary(tab, all(), reading().length)} />
-          ) : !spoken().length ? (
-            <Empty
-              title={"No " + (tab === "TV" ? "TV shows" : tab.toLowerCase()) + " yet"}
-              text="Scan a library in Settings, or ask the server owner for access."
-              action="Open Settings"
-              press={() => openSection("Settings")}
-            />
-          ) : null}
-          {tab === "Books" ? (
-            reading().length ? (
-              <Rail
-                title="Continue reading"
-                id="reading"
-                note={reading().length + " in progress"}
-                itemWidth={wide()}
-                items={reading()}
-                keyOf={(r) => r.book.id}
-                cell={({ book, place }) => (
-                  <Tap
-                    id={"reading-" + book.id}
-                    label={"Resume " + book.title + ", " + place.label}
-                    press={() => readBook(book)}
-                    style={[
-                      row,
-                      { backgroundColor: ink.mutedGlass, padding: 12, gap: 14, borderRadius: radius.card },
-                    ]}
-                  >
-                    <View style={{ width: 70, height: 105 }}>
-                      <BookCover cover={book.cover} title={book.title} author={book.author} radius={6} />
-                    </View>
-                    <View style={{ flex: 1, gap: 11 }}>
-                      <Text style={type.title}>{book.title}</Text>
-                      <Text style={[type.meta, { numberOfLines: 1 }]}>{place.label}</Text>
-                      <Progress fraction={place.fraction} />
-                    </View>
-                  </Tap>
-                )}
-              />
-            ) : null
-          ) : resume().length ? (
-            <Rail
-              title="Continue watching"
-              id="watching"
-              note={resume().length + " in progress"}
-              itemWidth={wide()}
-              items={resume()}
-              keyOf={(v) => v.id}
-              cell={(v) => <ResumeCard item={v} />}
-            />
-          ) : all().length ? (
-            <View style={{ marginTop: compact() ? 14 : 20 }}>
-              <Section title="Continue watching" count={0}>
+      {active === "Roulette"
+        ? <Roulette tab={tab} draw={sampleDraw} genres={sampleGenres} />
+        : active === "Browse"
+        ? (
+          <Page flush>
+            {tab === "Books"
+              ? (
                 <View
-                  testID="empty-watching"
-                  style={[
-                    row,
-                    {
-                      gap: 16,
-                      padding: 16,
-                      borderRadius: radius.card,
-                      backgroundColor: ink.surface,
-                      flexWrap: "wrap",
-                      justifyContent: "space-between",
-                    },
-                  ]}
+                  style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 22, gap: 8 }}
                 >
-                  <View style={{ flex: 1, minWidth: 200, gap: 4 }}>
-                    <Text style={type.title}>Nothing in progress</Text>
-                    <Text style={type.meta}>
-                      {"Start " + (tab === "TV" ? "an episode" : "a movie") + " to pick up where you left off."}
-                    </Text>
-                  </View>
-                  <Button
-                    small
-                    label={"Browse all " + (tab === "TV" ? "TV shows" : "movies")}
-                    press={() => openSection(tab, "Library")}
-                  />
+                  <Text style={[type.mono, { color: ink.accent }]}>LIBRARY · BOOKS</Text>
+                  <Text style={compact() ? type.page : type.display}>{tab}</Text>
                 </View>
-              </Section>
-            </View>
-          ) : null}
-          <Shelf
-            name="Suggested for you"
-            note={selectTitles(all(), data().suggested).length + " picks · Ranked by your taste"}
-            id="suggested"
-            items={selectTitles(all(), data().suggested)}
-          />
-          <Shelf
-            name="Recently added"
-            note={all().length + " total"}
-            id="recent"
-            items={all().slice().reverse()}
-            more={() => openSection(tab, "Library")}
-          />
-          {spoken().length ? audioShelf() : null}
-          <Each of={Object.entries(data().libraries)}>
-            {(library) => (
-              <Shelf
-                id={"shelf-" + library()[0]}
-                name={library()[0]}
-                items={selectTitles(all(), library()[1])}
-                more={() => openSection(tab, library()[0])}
-              />
-            )}
-          </Each>
-        </Page>
-      ) : active === "Audiobooks" ? (
-        <Page flush>
-          {spoken().length ? (
-            audioShelf()
-          ) : (
-            <Empty
-              title="No audiobooks yet"
-              text="Add an audiobook library on the server, or ask the server owner for access."
-              action="Browse books"
-              press={() => openSection("Books")}
+              )
+              : <View style={{ height: 18 }} />}
+            {all().length
+              ? (tab === "Books" ? <Ledger cells={summary(all(), reading().length)} /> : null)
+              : !spoken().length
+              ? (
+                <Empty
+                  title={"No " + (tab === "TV" ? "TV shows" : tab.toLowerCase()) + " yet"}
+                  text="Scan a library in Settings, or ask the server owner for access."
+                  action="Open Settings"
+                  press={() => openSection("Settings")}
+                />
+              )
+              : null}
+            {tab === "Books"
+              ? (
+                reading().length
+                  ? (
+                    <Rail
+                      title="Continue reading"
+                      id="reading"
+                      note={reading().length + " in progress"}
+                      itemWidth={wide()}
+                      items={reading()}
+                      keyOf={(r) => r.book.id}
+                      cell={({ book, place }) => (
+                        <Tap
+                          id={"reading-" + book.id}
+                          label={"Resume " + book.title + ", " + place.label}
+                          press={() => readBook(book)}
+                          style={[
+                            row,
+                            {
+                              backgroundColor: ink.mutedGlass,
+                              padding: 12,
+                              gap: 14,
+                              borderRadius: radius.card,
+                            },
+                          ]}
+                        >
+                          <View style={{ width: 70, height: 105 }}>
+                            <BookCover
+                              cover={book.cover}
+                              title={book.title}
+                              author={book.author}
+                              radius={6}
+                            />
+                          </View>
+                          <View style={{ flex: 1, gap: 11 }}>
+                            <Text style={type.title}>{book.title}</Text>
+                            <Text style={[type.meta, { numberOfLines: 1 }]}>{place.label}</Text>
+                            <Progress fraction={place.fraction} />
+                          </View>
+                        </Tap>
+                      )}
+                    />
+                  )
+                  : null
+              )
+              : resume().length
+              ? (
+                <Rail
+                  title="Continue watching"
+                  id="watching"
+                  note={resume().length + " in progress"}
+                  itemWidth={wide()}
+                  items={resume()}
+                  keyOf={(v) => v.id}
+                  cell={(v) => <ResumeCard item={v} />}
+                />
+              )
+              : all().length
+              ? (
+                <View style={{ marginTop: compact() ? 14 : 20 }}>
+                  <Section title="Continue watching" count={0}>
+                    <View
+                      testID="empty-watching"
+                      style={[
+                        row,
+                        {
+                          gap: 16,
+                          padding: 16,
+                          borderRadius: radius.card,
+                          backgroundColor: ink.surface,
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                        },
+                      ]}
+                    >
+                      <View style={{ flex: 1, minWidth: 200, gap: 4 }}>
+                        <Text style={type.title}>Nothing in progress</Text>
+                        <Text style={type.meta}>
+                          {"Start " + (tab === "TV" ? "an episode" : "a movie") +
+                            " to pick up where you left off."}
+                        </Text>
+                      </View>
+                      <Button
+                        small
+                        label={"Browse all " + (tab === "TV" ? "TV shows" : "movies")}
+                        press={() => openSection(tab, "Library")}
+                      />
+                    </View>
+                  </Section>
+                </View>
+              )
+              : null}
+            <Shelf
+              name="Suggested for you"
+              note={selectTitles(all(), data().suggested).length + " picks · Ranked by your taste"}
+              id="suggested"
+              items={selectTitles(all(), data().suggested)}
             />
-          )}
-        </Page>
-      ) : active === "Collections" || active === "Playlists" ? (
-        <GroupList
-          tab={tab}
-          active={active}
-          sets={active === "Collections" ? data().collections : data().playlists}
-          all={all()}
-        />
-      ) : (
-        <Library
-          name={active === "Library" ? (tab === "TV" ? "All TV shows" : "All " + tab.toLowerCase()) : active}
-          items={items()}
-          available={mainWidth()}
-          ordered={active in data().playlists}
-        />
-      )}
+            <Shelf
+              name="Recently added"
+              note={all().length + " total"}
+              id="recent"
+              items={all().slice().reverse()}
+              more={() => openSection(tab, "Library")}
+            />
+            {spoken().length ? audioShelf() : null}
+            <Each of={Object.entries(data().libraries)}>
+              {(library) => (
+                <Shelf
+                  id={"shelf-" + library()[0]}
+                  name={library()[0]}
+                  items={selectTitles(all(), library()[1])}
+                  more={() => openSection(tab, library()[0])}
+                />
+              )}
+            </Each>
+          </Page>
+        )
+        : active === "Audiobooks"
+        ? (
+          <Page flush>
+            {spoken().length
+              ? (
+                audioShelf()
+              )
+              : (
+                <Empty
+                  title="No audiobooks yet"
+                  text="Add an audiobook library on the server, or ask the server owner for access."
+                  action="Browse books"
+                  press={() => openSection("Books")}
+                />
+              )}
+          </Page>
+        )
+        : active === "Collections" || active === "Playlists"
+        ? (
+          <GroupList
+            tab={tab}
+            active={active}
+            sets={active === "Collections" ? data().collections : data().playlists}
+            all={all()}
+          />
+        )
+        : (
+          <Library
+            name={active === "Library"
+              ? (tab === "TV" ? "All TV shows" : "All " + tab.toLowerCase())
+              : active}
+            items={items()}
+            available={mainWidth()}
+            ordered={active in data().playlists}
+          />
+        )}
     </Sidebar>
   );
 }

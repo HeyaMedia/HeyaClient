@@ -1,7 +1,6 @@
 import { cast } from "./credits";
 import type { Episode, Season, Series } from "../../model";
 
-
 function season(titleId: string, number: number, episodes: Omit<Episode, "id">[]): Season {
   const id = `${titleId}-s${number}`;
   return {
@@ -19,7 +18,8 @@ export const series: Series[] = [
     year: 2008,
     genres: ["Crime", "Drama", "Thriller"],
     rating: "TV-MA",
-    summary: "A chemistry teacher facing a cancer diagnosis teams up with a former student to earn money for his family.",
+    summary:
+      "A chemistry teacher facing a cancer diagnosis teams up with a former student to earn money for his family.",
     cast: cast("Bryan Cranston", "Aaron Paul", "Anna Gunn", "Dean Norris"),
     seasons: [
       season("breaking-bad", 1, [
@@ -53,7 +53,8 @@ export const series: Series[] = [
           number: 2,
           title: "Grilled",
           minutes: 48,
-          summary: "Tuco takes Walt and Jesse to a remote house, and Hank follows a lead on their disappearance.",
+          summary:
+            "Tuco takes Walt and Jesse to a remote house, and Hank follows a lead on their disappearance.",
         },
         {
           number: 3,
@@ -71,7 +72,8 @@ export const series: Series[] = [
     year: 2016,
     genres: ["Science Fiction", "Mystery", "Horror"],
     rating: "TV-14",
-    summary: "A boy vanishes from a small Indiana town. His friends find a girl who may know what happened to him.",
+    summary:
+      "A boy vanishes from a small Indiana town. His friends find a girl who may know what happened to him.",
     cast: cast("Millie Bobby Brown", "Finn Wolfhard", "Winona Ryder", "David Harbour"),
     seasons: [
       season("stranger-things", 1, [
@@ -103,7 +105,8 @@ export const series: Series[] = [
     year: 2011,
     genres: ["Fantasy", "Drama", "Adventure"],
     rating: "TV-MA",
-    summary: "Noble families contest the Iron Throne while the Night's Watch faces a danger beyond the northern border.",
+    summary:
+      "Noble families contest the Iron Throne while the Night's Watch faces a danger beyond the northern border.",
     cast: cast("Emilia Clarke", "Peter Dinklage", "Kit Harington", "Lena Headey"),
     seasons: [
       season("game-of-thrones", 1, [
@@ -123,7 +126,8 @@ export const series: Series[] = [
           number: 3,
           title: "Lord Snow",
           minutes: 58,
-          summary: "Ned attends his first council meeting in King's Landing and Jon trains with the Night's Watch.",
+          summary:
+            "Ned attends his first council meeting in King's Landing and Jon trains with the Night's Watch.",
         },
       ]),
     ],
@@ -135,7 +139,8 @@ export const series: Series[] = [
     year: 2020,
     genres: ["Action", "Supernatural", "Fantasy"],
     rating: "TV-MA",
-    summary: "High school athlete Yuji Itadori swallows a cursed relic and enters a school for sorcerers who fight dangerous spirits.",
+    summary:
+      "High school athlete Yuji Itadori swallows a cursed relic and enters a school for sorcerers who fight dangerous spirits.",
     cast: cast("Junya Enoki", "Yuma Uchida", "Asami Seto", "Yuichi Nakamura"),
     seasons: [
       season("jujutsu-kaisen", 1, [
@@ -187,7 +192,8 @@ export const series: Series[] = [
     year: 2023,
     genres: ["Fantasy", "Adventure", "Drama"],
     rating: "TV-14",
-    summary: "An elf mage retraces her old party's journey decades after their victory and learns what the trip meant to her shorter-lived companions.",
+    summary:
+      "An elf mage retraces her old party's journey decades after their victory and learns what the trip meant to her shorter-lived companions.",
     cast: cast("Atsumi Tanezaki", "Kana Ichinose", "Chiaki Kobayashi", "Nobuhiko Okamoto"),
     seasons: [
       season("frieren", 1, [
@@ -195,7 +201,8 @@ export const series: Series[] = [
           number: 1,
           title: "The Journey's End",
           minutes: 25,
-          summary: "Frieren reunites with her former companions fifty years after they return from their adventure.",
+          summary:
+            "Frieren reunites with her former companions fifty years after they return from their adventure.",
         },
         {
           number: 2,
@@ -207,7 +214,8 @@ export const series: Series[] = [
           number: 3,
           title: "Killing Magic",
           minutes: 24,
-          summary: "Frieren and Fern visit a village where a demon the old party sealed is about to awaken.",
+          summary:
+            "Frieren and Fern visit a village where a demon the old party sealed is about to awaken.",
         },
       ]),
     ],
@@ -219,7 +227,8 @@ export const series: Series[] = [
     year: 2013,
     genres: ["Action", "Fantasy", "Drama"],
     rating: "TV-MA",
-    summary: "After giants breach the walls of his hometown, Eren joins the military alongside his friends Mikasa and Armin.",
+    summary:
+      "After giants breach the walls of his hometown, Eren joins the military alongside his friends Mikasa and Armin.",
     cast: cast("Yuki Kaji", "Yui Ishikawa", "Marina Inoue", "Hiroshi Kamiya"),
     seasons: [
       season("attack-on-titan", 1, [

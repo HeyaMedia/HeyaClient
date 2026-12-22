@@ -1,4 +1,4 @@
-import { Text, View, effect, keymap, signal, type ViewRef } from "nsh";
+import { effect, keymap, signal, Text, View, type ViewRef } from "nsh";
 import { center, ink, radius, reduceMotion, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
@@ -80,7 +80,14 @@ export function Toasts() {
     <View
       testID="toasts"
       accessibilityLiveRegion="polite"
-      style={{ position: "absolute", bottom: 20, alignSelf: "center", maxWidth: "100%", paddingHorizontal: 16, zIndex: 10 }}
+      style={{
+        position: "absolute",
+        bottom: 20,
+        alignSelf: "center",
+        maxWidth: "100%",
+        paddingHorizontal: 16,
+        zIndex: 10,
+      }}
     >
       <Each of={note() ? [note()!] : []} key={(n) => n.id}>
         {(n) => <Toast note={n()} />}
@@ -132,23 +139,29 @@ function Toast(p: { note: Note }) {
         },
       ]}
     >
-      {p.note.tone ? (
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ink[p.note.tone] }} />
-      ) : null}
+      {p.note.tone
+        ? (
+          <View
+            style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ink[p.note.tone] }}
+          />
+        )
+        : null}
       <Text style={[type.label, { flexShrink: 1, fontWeight: 520 }]}>{p.note.text}</Text>
-      {action ? (
-        <Tap
-          label={action.label}
-          node={(node) => (actionNode = node)}
-          press={() => {
-            dismiss();
-            action.run();
-          }}
-          style={[center, { paddingHorizontal: 12, minHeight: 40, borderRadius: radius.button }]}
-        >
-          <Text style={[type.label, { color: ink.accent }]}>{action.label}</Text>
-        </Tap>
-      ) : null}
+      {action
+        ? (
+          <Tap
+            label={action.label}
+            node={(node) => (actionNode = node)}
+            press={() => {
+              dismiss();
+              action.run();
+            }}
+            style={[center, { paddingHorizontal: 12, minHeight: 40, borderRadius: radius.button }]}
+          >
+            <Text style={[type.label, { color: ink.accent }]}>{action.label}</Text>
+          </Tap>
+        )
+        : null}
       <Circle label="Dismiss notification" icon="close" size={16} press={dismiss} />
     </View>
   );

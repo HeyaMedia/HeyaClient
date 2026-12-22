@@ -1,11 +1,25 @@
 /** Both sources build the same screen models. All identities are local Heya
  * IDs, even when two libraries share a metadata match. */
-import { batch, computed, effect, signal, untracked } from "nsh";
-import { describe, fixtures, onLibraryChange, request, sessionVersion, signedIn } from "./client";
-import { onRevision } from "./events";
+import { batch, computed, effect, lifecycle, signal, untracked } from "nsh";
+import {
+  ApiError,
+  describe,
+  fixtures,
+  onLibraryChange,
+  request,
+  sessionVersion,
+  signedIn,
+} from "./client";
+import {
+  advanceBrowseClock,
+  type BrowseClock,
+  emptyBrowseClock,
+  scopedBrowseRevision,
+} from "./browseScope";
+import { type BrowseEvent, eventStreamLive, onRevision } from "./events";
 import type { Library } from "./types";
-import type { Letter, LibraryOptions } from "./libraryQuery";
-import type { ChapterRecord, MediaSource, ServerItem } from "./library";
+import type { Schema } from "./client";
+import { chapterRecord, type MediaSource, type ServerItem, serverItem } from "./itemRecords";
 import type {
   Album,
   Artist,
@@ -22,7 +36,7 @@ import type {
   Title,
 } from "../model";
 import * as samples from "../library";
-import { shelves, type Domain } from "../fixtures/libraries";
+import { type Domain, shelves } from "../fixtures/libraries";
 
 type Shelf = {
   titles: Title[];
@@ -32,7 +46,13 @@ type Shelf = {
   suggested: string[];
 };
 type LibraryMap = Record<Domain, Shelf>;
-const none = (): Shelf => ({ titles: [], libraries: {}, collections: {}, playlists: {}, suggested: [] });
+const none = (): Shelf => ({
+  titles: [],
+  libraries: {},
+  collections: {},
+  playlists: {},
+  suggested: [],
+});
 const serverShelves: LibraryMap = { Movies: none(), TV: none(), Books: none() };
 
 const codecs: Record<string, string> = {
@@ -55,8 +75,8 @@ function fileInfo(file: MediaSource): MediaFile {
         codec: codecLabel(s.codec_name),
         language: samples.languageName(s.tags?.language ?? ""),
         title: s.tags?.title,
-        channels:
-          s.channel_layout || (s.channels ? s.channels + (s.channels === 1 ? " channel" : " channels") : undefined),
+        channels: s.channel_layout ||
+          (s.channels ? s.channels + (s.channels === 1 ? " channel" : " channels") : undefined),
       }));
   return {
     id: file.id,
@@ -72,11 +92,26 @@ function fileInfo(file: MediaSource): MediaFile {
 }
 const year = (r: ServerItem) => Number(r.release_date?.slice(0, 4)) || r.year || 0;
 function common(r: ServerItem) {
-  return { id: r.id, title: r.title, server: r, year: year(r), genres: r.genres ?? [], summary: r.overview ?? "" };
+  return {
+    id: r.id,
+    title: r.title,
+    server: r,
+    year: year(r),
+    genres: r.genres ?? [],
+    summary: r.overview ?? "",
+  };
 }
 // The item's flags describe its best file.
 const hdrLabel = (r: ServerItem) =>
   r.dolby_vision ? "Dolby Vision" : r.hdr10_plus ? "HDR10+" : r.hdr ? "HDR" : undefined;
+function videoFiles(r: ServerItem) {
+  return r.files?.map((file, index) => {
+    const info = fileInfo(file);
+    const version = r.video_versions?.find((v) => v.file_id === file.id);
+    if (version) return { ...info, hdr: version.hdr ? "HDR" : undefined };
+    return index === 0 && !r.video_versions ? { ...info, hdr: hdrLabel(r) } : info;
+  });
+}
 function movieData(r: ServerItem) {
   const collection = r.details?.collection;
   return {
@@ -90,99 +125,23 @@ function movieData(r: ServerItem) {
     tagline: r.tagline ?? undefined,
     rating: r.content_rating ?? undefined,
     ratings: r.ratings ?? (r.rating ? [{ source: "TMDB", value: r.rating, scale: 10 }] : []),
-    files: r.files?.map((f, i) => (i || !hdrLabel(r) ? fileInfo(f) : { ...fileInfo(f), hdr: hdrLabel(r) })),
+    files: videoFiles(r),
   };
 }
-interface Revision {
-  grants: string;
-  content: string;
-}
-export interface HomeSection {
-  id: string;
-  title: string;
-  shelf: string | null;
-  total: number;
-  more: { group: string; sort: string } | null;
-  layout: string;
-}
-export interface HomeBrowse {
-  sections: HomeSection[];
-  hero: string[];
-  empty: "no_grants" | "no_titles" | "all_hidden" | null;
-}
-/** Where a dashboard section's See all or a collection leads: a library or the saved titles. */
-export interface DashboardDestination {
-  view: "library" | "saved";
-  group: string;
-  sort: string;
-  library_id?: string | null;
-  collection?: string;
-}
-export interface DashboardSection {
-  id: string;
-  title: string;
-  layout: string;
-  shelf: string;
-  total: number;
-  more: DashboardDestination | null;
-}
-/** A section dashboard (view=dashboard): Movies, TV or Books, or one of their libraries. */
-export interface DashboardBrowse {
-  group: "movies" | "tv" | "books";
-  title: string;
-  library_id: string | null;
-  hero: string[];
-  empty: "no_grants" | "no_titles" | null;
-  /** TV titles include anime; Books titles are books, with audiobooks apart. */
-  summary: { titles: number; in_progress: number; saved: number; episodes: number; audiobooks: number };
-  /** The query for a random title nobody has started, or null when every title is started. */
-  roulette: { view: string; group: string; library_id: string | null; limit: number; filter: string } | null;
-  sections: DashboardSection[];
-  /** The cover IDs are also on shelves.collections, in the same order. */
-  collections: {
-    id: string;
-    name: string;
-    count: number;
-    cover_item_id: string;
-    more: DashboardDestination;
-  }[];
-}
+export type HomeSection = Schema["HomeSection"];
+export type HomeBrowse = Schema["Home"];
+export type DashboardDestination = Schema["Destination"];
+export type DashboardSection = Schema["DashboardSection"];
+export type DashboardBrowse = Schema["Dashboard"];
 export type HomeItem =
   | { kind: "title"; id: string; title: Title }
   | { kind: "album"; id: string; artist: Artist; album: Album }
   | { kind: "audiobook"; id: string; book: Audiobook }
   | { kind: "episode"; id: string; series: Series; episode: Episode };
-/** Where a detail section's See all goes: a filtered library, a person, or the rest of a season. */
-export type DetailMore =
-  | { view: "library"; group: string; sort?: string; library_id?: string; collection?: string }
-  | { view: "person"; person: string; library_id?: string }
-  | { view: "detail"; id: string; offset?: number; library_id?: string };
-/** One section of a title's page, in the server's order. */
-export interface DetailSection {
-  id: string;
-  title: string;
-  layout: "seasons" | "episodes" | "cast" | "extras" | "posters";
-  shelf: string | null;
-  total: number;
-  more: DetailMore | null;
-}
-/** What the page's Play button does: the server's pick, resumed or from the start. */
-export interface DetailPrimary {
-  action: "play" | "resume" | "replay";
-  item_id: string;
-  /** A saved part can resume even when an earlier part has no known duration. */
-  position_ms: number | null;
-  season: number | null;
-  number: number | null;
-}
-/** A movie, series, season or episode page as the server lays it out (`view=detail`). */
-export interface DetailView {
-  item_id: string;
-  primary: DetailPrimary | null;
-  previous_id: string | null;
-  next_id: string | null;
-  sections: DetailSection[];
-}
+export type DetailMore = Schema["DetailDestination"];
+export type DetailSection = Schema["DetailSection"];
+export type DetailPrimary = Schema["DetailPrimary"];
+export type DetailView = Schema["VideoDetail"];
 /** A detail view with its sections' records, for the page of `item_id`. */
 export interface TitleDetail {
   view: DetailView;
@@ -195,99 +154,21 @@ const details = new WeakMap<object, TitleDetail>();
 /** The server's detail view for a movie, series, season or episode record, when its page loaded one. */
 export const detailOf = (record: object | undefined) => (record ? details.get(record) : undefined);
 
-export type SearchQuery = {
-  view: "search";
-  group: string;
-  q: string;
-  sort: string;
-  limit: number;
-  library_id?: string;
-  genre?: string;
-  id?: string;
-};
-export interface SearchSection {
-  id: string;
-  title: string;
-  layout: "posters" | "artists" | "albums" | "audiobooks" | "people" | "episodes" | "tracks" | "collections";
-  shelf: string | null;
-  total: number;
-  more: SearchQuery | null;
-}
-export interface SearchView {
-  collections?: DashboardBrowse["collections"];
-  group: string;
-  total: number;
-  sections: SearchSection[];
-  filters: { id: string; title: string }[];
+export type SearchQuery = Schema["SearchDestination"];
+export type SearchSection = Schema["SearchSection"];
+export type SearchView = Schema["Search"];
+export type ListCard = Schema["ListCard"];
+export type SavedView = Schema["Saved"];
+export type MediaShelf = Schema["MediaShelf"];
+export type MusicView = Schema["Music"];
+export type ReadingView = Schema["ReadingDetail"];
+
+export type BrowsePage = Omit<Schema["BrowsePage"], "items"> & { items: ServerItem[] };
+
+function browsePage(page: Schema["BrowsePage"]): BrowsePage {
+  return { ...page, items: page.items.map(serverItem) };
 }
 
-export interface ListCard {
-  id: string | null;
-  title: string;
-  total: number;
-  cover_item_id: string | null;
-  more: BrowseQuery;
-}
-export interface SavedView {
-  title: string;
-  group: string;
-  sort: string;
-  sorts: { id: string; label: string }[];
-  filters: ListCard[];
-  sections: (ListCard & { shelf: string })[];
-  empty: "empty" | "no_grants" | "no_matches" | null;
-}
-
-export interface MediaShelf {
-  title: string;
-  shelf: string;
-  total: number;
-  more: { view: "library"; group: string; sort: string; library_id?: string };
-}
-export interface MusicView {
-  artists: number;
-  albums: number;
-  songs: number;
-  shuffle: boolean;
-  radio_seed: string | null;
-  top_genre: string | null;
-  genre_artists: number;
-  sections: MediaShelf[];
-}
-export interface ReadingView {
-  item_id: string;
-  library_total: number;
-  primary: "read" | "continue" | "play" | "resume" | "replay" | null;
-  restart: boolean;
-  sections: MediaShelf[];
-}
-
-export interface BrowsePage {
-  music?: MusicView;
-  reading?: ReadingView;
-  lists?: ListCard[];
-  saved?: SavedView;
-  revision?: Revision;
-  /** A detail page's layout: sections, the Play button and the pager. */
-  detail?: DetailView;
-  home?: HomeBrowse;
-  dashboard?: DashboardBrowse;
-  search?: SearchView;
-  people?: (Person & { titles: number })[];
-  items: ServerItem[];
-  chapters?: (ChapterRecord & { kind: "chapter"; parent_id: string })[];
-  shelves: Record<string, string[]>;
-  totals: Record<string, number>;
-  libraries: Library[];
-  genres: string[];
-  next_offset?: number | null;
-  /** The exact number of matches in a library or search group. */
-  total?: number;
-  /** A library's first page in title order: where each first letter starts. */
-  letters?: Letter[];
-  /** A library's first page: the filters, fields, sorts and types it offers. */
-  options?: LibraryOptions;
-}
 export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
   // Public origin fields remain in the API. Signed-in screens prefer the
   // authenticated, bounded preview chosen by the server.
@@ -295,11 +176,11 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
     const a = row.artwork;
     return a
       ? {
-          ...row,
-          poster: a.poster ?? a.cover ?? a.portrait ?? row.poster,
-          backdrop: a.backdrop ?? a.still ?? row.backdrop,
-          logo: a.logo ?? row.logo,
-        }
+        ...row,
+        poster: a.poster ?? a.cover ?? a.portrait ?? row.poster,
+        backdrop: a.backdrop ?? a.still ?? row.backdrop,
+        logo: a.logo ?? row.logo,
+      }
       : row;
   });
   const children = new Map<string, ServerItem[]>();
@@ -317,12 +198,14 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
     spoken: Audiobook[] = [];
   for (const r of rows) {
     if (r.parent_id) continue;
-    if (r.kind === "movie")
+    if (r.kind === "movie") {
       films.push({
         ...movieData(r),
         kind: "movie",
-        minutes: r.runtime_minutes || (r.duration_ms ? Math.max(1, Math.round(r.duration_ms / 60000)) : 0),
+        minutes: r.runtime_minutes ||
+          (r.duration_ms ? Math.max(1, Math.round(r.duration_ms / 60000)) : 0),
       });
+    }
     if (r.kind === "tv" || r.kind === "anime") {
       const seasons = parts(r.id).map((s) => ({
         id: s.id,
@@ -342,7 +225,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
             summary: e.overview ?? undefined,
             still: e.backdrop ?? e.poster ?? undefined,
             aired: e.release_date ?? undefined,
-            files: e.files?.map(fileInfo),
+            files: videoFiles(e),
           }),
         ),
       }));
@@ -393,7 +276,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         format: r.reader?.format,
       });
     }
-    if (r.kind === "audiobook")
+    if (r.kind === "audiobook") {
       spoken.push({
         ...common(r),
         author: r.creator ?? "",
@@ -402,6 +285,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         cover: r.poster ?? undefined,
         chapters: [],
       });
+    }
   }
   const screens: ScreenTitle[] = [...films, ...tv];
   const all: Title[] = [...screens, ...music, ...reading];
@@ -418,7 +302,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
     tv.flatMap((series) =>
       samples
         .seriesEpisodes(series)
-        .map(({ season, episode }) => [episode.id, { series, season, episode }] as const),
+        .map(({ season, episode }) => [episode.id, { series, season, episode }] as const)
     ),
   );
   const episodesOn = (key: string) => shelfIds(key).flatMap((id) => byEpisode.get(id) ?? []);
@@ -436,16 +320,16 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
   const homeItemsOn = (key: string) => shelfIds(key).flatMap((id) => homeItem(id) ?? []);
   const view = page?.detail;
   if (view) {
-    const target =
-      byTitle.get(view.item_id) ??
+    const target = byTitle.get(view.item_id) ??
       tv.flatMap((t) => t.seasons).find((s) => s.id === view.item_id) ??
       byEpisode.get(view.item_id)?.episode;
-    if (target)
+    if (target) {
       details.set(target, {
         view,
         titles: (section) => (section.shelf ? titlesOn(section.shelf) : []),
         episodes: (section) => (section.shelf ? episodesOn(section.shelf) : []),
       });
+    }
   }
   return {
     page,
@@ -517,7 +401,9 @@ export function latest<T extends ServerItem | undefined>(record: T): T {
 export function hold(items: Record<string, Partial<ServerItem>>) {
   written.update((all) => {
     const next = { ...all };
-    for (const [id, fields] of Object.entries(items)) next[id] = { fields: { ...all[id]?.fields, ...fields }, at: 0 };
+    for (const [id, fields] of Object.entries(items)) {
+      next[id] = { fields: { ...all[id]?.fields, ...fields }, at: 0 };
+    }
     return next;
   });
   return () =>
@@ -531,7 +417,9 @@ export function hold(items: Record<string, Partial<ServerItem>>) {
 export function noteItem(item: ServerItem, held: string[] = []) {
   const at = ++answers;
   const fields: Partial<ServerItem> = {};
-  for (const key of progressFields) if (key in item) (fields as Record<string, unknown>)[key] = item[key];
+  for (const key of progressFields) {
+    if (key in item) (fields as Record<string, unknown>)[key] = item[key];
+  }
   written.update((all) => {
     const next = { ...all, [item.id]: { fields, at } };
     for (const id of held) if (next[id]?.at === 0) next[id] = { ...next[id], at };
@@ -559,8 +447,19 @@ function settle(asked: number, rows: ServerItem[]) {
 }
 const error = signal<string | undefined>();
 let serial = 0;
+let homeRead: Promise<void> | undefined;
+// A page captures the latest notices when its read starts. Other views
+// observe those notices once the authoritative Home refresh is published.
+let browseClock = emptyBrowseClock;
+let grantGeneration = 0;
+const visibleClock = signal(emptyBrowseClock);
+export const browseRevision = (query?: BrowseQuery, page?: BrowsePage) =>
+  scopedBrowseRevision(visibleClock(), query, page);
 onLibraryChange(() => {
   serial++;
+  homeRead = undefined;
+  browseClock = emptyBrowseClock;
+  visibleClock.set(browseClock);
   written.set({});
   data.set(build([], []));
   loaded.set(false);
@@ -577,13 +476,18 @@ export const podcasts = () => (fixtures() ? samples.podcasts : []);
 export const stations = () => (fixtures() ? samples.stations : []);
 export const titles = () => (fixtures() ? samples.titles : data().all);
 export const songs = computed(() =>
-  fixtures() ? samples.songs() : albums().flatMap(({ artist, album }) => samples.albumQueue(artist, album)),
+  fixtures()
+    ? samples.songs()
+    : albums().flatMap(({ artist, album }) => samples.albumQueue(artist, album))
 );
 /** The sample sections' libraries, collections and playlists, by name. A server's come with its dashboard. */
 export const libraries = (): LibraryMap => (fixtures() ? shelves : serverShelves);
 export const shared = () => data().libs;
 export const home = () => data();
-export const total = (kind: string, fallback: number) => (fixtures() ? fallback : (data().page?.totals[kind] ?? 0));
+export const total = (
+  kind: string,
+  fallback: number,
+) => (fixtures() ? fallback : (data().page?.totals[kind] ?? 0));
 export const resolve = <T extends Title>(item: T): T => item;
 export const status = () => ({
   loading: !fixtures() && !loaded() && !error(),
@@ -593,16 +497,44 @@ export const status = () => ({
 export const ready = () => fixtures() || loaded();
 export const find = (query: string) => (fixtures() ? samples.find(query) : []);
 const credits = computed(() => samples.castIndex(videos()));
-export const creditsOf = (id: string) => (fixtures() ? samples.creditsOf(id) : (credits().get(id) ?? []));
-export const person = (id: string) => (fixtures() ? samples.person(id) : samples.creditPerson(id, creditsOf(id)));
-export const findPeople = (query: string): Person[] => (fixtures() ? samples.findPeople(query) : []);
+export const creditsOf = (
+  id: string,
+) => (fixtures() ? samples.creditsOf(id) : (credits().get(id) ?? []));
+export const person = (
+  id: string,
+) => (fixtures() ? samples.person(id) : samples.creditPerson(id, creditsOf(id)));
+export const findPeople = (
+  query: string,
+): Person[] => (fixtures() ? samples.findPeople(query) : []);
 export async function refresh(discard = false) {
   if (!untracked(signedIn)) return;
-  if (discard)
+  if (discard) {
+    grantGeneration++;
+    homeRead = undefined;
     batch(() => {
       loaded.set(false);
+      written.set({});
       data.set(build([], []));
     });
+  }
+  const version = untracked(sessionVersion);
+  if (homeRead) {
+    await homeRead;
+    if (version !== untracked(sessionVersion)) return;
+    // Several requests during the same read share its one follow-up.
+    if (homeRead) return homeRead;
+  }
+  const read = loadHome();
+  homeRead = read;
+  try {
+    await read;
+  } finally {
+    if (homeRead === read) homeRead = undefined;
+  }
+}
+
+async function loadHome() {
+  let seen = browseClock;
   const version = untracked(sessionVersion);
   const mine = ++serial;
   const current = () => mine === serial && version === untracked(sessionVersion);
@@ -610,8 +542,21 @@ export async function refresh(discard = false) {
   try {
     const next = await browse({ view: "home" });
     if (!current()) return;
+    const previous = untracked(data).page?.revision?.content;
+    const content = next.page?.revision?.content;
+    if (
+      previous && content && previous !== content && seen === browseClock &&
+      seen.catalog === untracked(visibleClock).catalog
+    ) {
+      // A manual read can discover a catalog change before any notice does.
+      seen = browseClock = advanceBrowseClock(seen);
+      const page = next.page!;
+      const read = pageReads.get(page);
+      if (read) pageReads.set(page, { ...read, clock: seen });
+    }
     batch(() => {
       data.set(next);
+      visibleClock.set(seen);
       applyProgress?.(next, false);
       loaded.set(true);
     });
@@ -621,20 +566,29 @@ export async function refresh(discard = false) {
 }
 
 export type PageModel = ReturnType<typeof build>;
-export type BrowseQuery = Record<string, string | number | undefined>;
+export type BrowseQuery = Schema["Browse"];
 let reads = 0;
-const pageReads = new WeakMap<BrowsePage, number>();
+const pageReads = new WeakMap<BrowsePage, { read: number; clock: BrowseClock }>();
 /** Compare a shelf read with the last request started when a write finished. */
-export const browseRead = (page?: BrowsePage) => page ? (pageReads.get(page) ?? 0) : reads;
+export const browseRead = (page?: BrowsePage) => page ? (pageReads.get(page)?.read ?? 0) : reads;
+/** A page's local revision for the requested scope, including account progress. */
+export function browseGeneration(page?: BrowsePage, query?: BrowseQuery) {
+  const read = page && pageReads.get(page);
+  return read ? scopedBrowseRevision(read.clock, query, page) : undefined;
+}
 export async function browse(query: BrowseQuery): Promise<PageModel> {
-  const params = Object.entries(query)
-    .filter(([, v]) => v !== undefined && v !== "")
-    .map(([k, v]) => k + "=" + encodeURIComponent(String(v)))
-    .join("&");
   const asked = answers;
   const read = ++reads;
-  const page = await request<BrowsePage>("GET", "/v1/browse?" + params);
-  pageReads.set(page, read);
+  const clock = browseClock;
+  const session = untracked(sessionVersion);
+  const scope = grantGeneration;
+  const response = await request("GET", "/v1/browse", { query });
+  if (session !== untracked(sessionVersion) || scope !== grantGeneration) {
+    throw new ApiError("forbidden", 403, "forbidden");
+  }
+  if (!("items" in response)) throw new Error("Expected a catalogue page");
+  const page = browsePage(response);
+  pageReads.set(page, { read, clock });
   settle(asked, page.items);
   return build(page.libraries, page.items, page);
 }
@@ -645,7 +599,9 @@ export function songPage(model: PageModel, query: BrowseQuery) {
   const songs = model.tracksOn("results");
   const offset = model.page?.next_offset;
   const last = songs.at(-1);
-  if (last && offset != null && offset > Number(query.offset ?? 0)) moreSongs.set(last, { ...query, offset });
+  if (last && offset != null && offset > Number(query.offset ?? 0)) {
+    moreSongs.set(last, { ...query, offset });
+  }
   return songs;
 }
 export async function songQueue(query: BrowseQuery) {
@@ -655,7 +611,7 @@ export const nextSongs = (last: samples.Playable) => moreSongs.get(last);
 
 export async function hydrate(ids: string[]) {
   const asked = answers;
-  const page = await request<BrowsePage>("POST", "/v1/browse/resolve", { ids });
+  const page = browsePage(await request("POST", "/v1/browse/resolve", { body: { ids } }));
   settle(asked, page.items);
   return build([], page.items, page);
 }
@@ -671,17 +627,27 @@ export async function resolveQueueEntries(ids: string[]): Promise<samples.Playab
     for (const track of model.tracksOn("results")) playable.set(track.serverAudio!.id, track);
     for (const film of model.films) playable.set(film.id, samples.movieItem(film));
     for (const { series, episode } of model.episodesOn("results")) {
-      playable.set(episode.id, { ...samples.movieItem(series, episode), queueReference: episode.id });
+      playable.set(episode.id, {
+        ...samples.movieItem(series, episode),
+        queueReference: episode.id,
+      });
     }
     const books = new Map(model.spoken.map((book) => [book.id, book]));
     for (const book of books.values()) {
       const chapter = samples.nextAudiobookChapter(book, latest(book.server));
-      if (chapter) playable.set(book.id, { ...chapter, queueReference: book.id, continueChapters: false });
+      if (chapter) {
+        playable.set(book.id, { ...chapter, queueReference: book.id, continueChapters: false });
+      }
     }
     for (const chapter of model.page?.chapters ?? []) {
       const book = books.get(chapter.parent_id);
       const record = latest(book?.server);
-      if (book && record) playable.set(chapter.id, { ...samples.audiobookChapter(book, record, chapter), continueChapters: false });
+      if (book && record) {
+        playable.set(chapter.id, {
+          ...samples.audiobookChapter(book, record, chapterRecord(chapter)),
+          continueChapters: false,
+        });
+      }
     }
     for (const id of model.page?.shelves.results ?? []) {
       const item = playable.get(id);
@@ -690,42 +656,63 @@ export async function resolveQueueEntries(ids: string[]): Promise<samples.Playab
   }
   return entries;
 }
-/** A small revision check catches completed scans and metadata refreshes.
- * A grant change immediately discards all protected navigation and artwork. */
+/** Live events coalesce into one authoritative browse refresh. Poll while
+ * disconnected so progress also catches up on older servers. */
 export function watchCatalog(revoke: () => void) {
+  const foreground = computed(() => lifecycle() !== "background");
   effect(() => {
-    if (!signedIn() || !loaded()) return;
+    if (!signedIn() || !loaded() || !foreground()) return;
     const rev = sessionVersion();
+    const grants = untracked(data).page?.revision?.grants;
     let timer: ReturnType<typeof setTimeout>;
     let active = true;
     const valid = () => active && untracked(sessionVersion) === rev;
     let checking = false;
     let pending = false;
+    let resync = false;
+    let checkScope = false;
+    let changes: BrowseEvent[] = [];
     const tick = async () => {
       if (!valid() || checking) return;
+      const live = untracked(eventStreamLive);
+      const full = resync || !live;
+      const verify = checkScope || !pending || full;
+      const notices = changes;
+      changes = [];
       checking = true;
-      pending = false;
+      pending = resync = checkScope = false;
       try {
         const previous = untracked(data).page?.revision;
-        if (!previous) return;
-        const latest = await request<Revision>("GET", "/v1/browse/revision");
-        if (!valid() || untracked(data).page?.revision !== previous) return;
-        if (previous.grants !== latest.grants) revoke();
-        if (previous.content !== latest.content || previous.grants !== latest.grants)
-          await refresh(previous.grants !== latest.grants);
+        const latest = verify ? await request("GET", "/v1/browse/revision") : undefined;
+        if (!valid()) return;
+        const current = untracked(data).page?.revision ?? previous;
+        const discard = !!latest && grants !== undefined && grants !== latest.grants;
+        const unknownContent = latest && current?.content !== latest.content &&
+          !notices.some((event) => event.type === "catalog") &&
+          browseClock.catalog === untracked(visibleClock).catalog;
+        if (full || discard || unknownContent) browseClock = advanceBrowseClock(browseClock);
+        else if (notices.length) {
+          browseClock = advanceBrowseClock(browseClock, notices, untracked(data).page);
+        }
+        if (discard) revoke();
+        if (discard || browseClock !== untracked(visibleClock)) await refresh(discard);
       } catch {
         /* Network outages retain the current screen and retry on the next tick. */
+        resync ||= full || notices.length > 0;
+        checkScope ||= verify;
       } finally {
         checking = false;
         if (valid()) timer = setTimeout(tick, pending ? 150 : 30000);
       }
     };
-    const unsubscribe = onRevision(({ library, added }) => {
-      if ((!library && !added.length) || !valid()) return;
-      if (checking) {
-        pending = true;
-        return;
-      }
+    const unsubscribe = onRevision(({ library, added, browse, scope, gap }) => {
+      if ((!library && !added.length && !browse && !scope && !gap) || !valid()) return;
+      resync ||= !!(gap || scope) || changes.length >= 64;
+      if (browse && !resync) changes.push(browse);
+      checkScope ||= !!(scope || gap || library || added.length || browse?.type === "catalog");
+      if (pending) return;
+      pending = true;
+      if (checking) return;
       clearTimeout(timer);
       timer = setTimeout(tick, 150);
     });

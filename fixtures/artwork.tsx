@@ -1,11 +1,12 @@
-import { Text, View, mount } from "nsh";
+import { mount, Text, View } from "nsh";
 import { useArt } from "../api/artwork";
 import { restore, signOut } from "../api/client";
 
 // A test-only screen for ArtworkCache.test.tsx: a versioned and an
 // unversioned poster that report when their picture is ready, and sign-out.
 
-const versioned = "/v1/items/7b1d1c1e-0000-4000-8000-0000000000a1/artwork/poster?w=320&v=0123456789ab";
+const versioned =
+  "/v1/items/7b1d1c1e-0000-4000-8000-0000000000a1/artwork/poster?w=320&v=0123456789ab";
 const plain = "/v1/items/7b1d1c1e-0000-4000-8000-0000000000a2/artwork/poster?w=320";
 
 function Poster(p: { id: string; path: string }) {

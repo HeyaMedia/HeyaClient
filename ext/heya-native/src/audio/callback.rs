@@ -12,11 +12,11 @@ use std::sync::{
 use crossbeam_channel::{Receiver, Sender};
 
 use super::crossfade::{
-    CrossfadeParams, CrossfadeSettings, Scheduler, SchedulerAction, SchedulerMode, TransitionPlan, compute_skip_duck,
-    compute_transition, should_suppress_crossfade,
+    CrossfadeParams, CrossfadeSettings, Scheduler, SchedulerAction, SchedulerMode, TransitionPlan,
+    compute_skip_duck, compute_transition, should_suppress_crossfade,
 };
 use super::deck::{DeckManager, DeckState, FadeCurve};
-use super::dsp::DspChain;
+use super::dsp::{DspChain, EqScene};
 use super::envelope::PlaybackEnvelope;
 use super::loudness;
 use super::mixer;
@@ -110,7 +110,11 @@ impl SharedAtomics {
     }
 
     pub fn active_deck(&self) -> DeckId {
-        if self.active_deck.load(Ordering::SeqCst) == 0 { DeckId::A } else { DeckId::B }
+        if self.active_deck.load(Ordering::SeqCst) == 0 {
+            DeckId::A
+        } else {
+            DeckId::B
+        }
     }
 
     pub fn load_id(&self, deck: DeckId) -> &AtomicU64 {
@@ -233,7 +237,8 @@ impl AudioCallbackState {
         if rendered > 0 {
             self.dsp_chain.process(&mut data[..rendered], self.channels);
         }
-        self.playback_envelope.apply(&mut data[..rendered], self.channels);
+        self.playback_envelope
+            .apply(&mut data[..rendered], self.channels);
         data[rendered..].fill(0.0);
         // The visualizer sees the music before the volume: muting keeps it moving.
         if rendered > 0 {
@@ -241,23 +246,47 @@ impl AudioCallbackState {
             self.dsp_chain.apply_volume(&mut data[..rendered]);
         }
         let active = self.deck_mgr.active_deck();
-        self.atomics.normalization_gain.store(active.norm_gain.to_bits(), Ordering::Relaxed);
+        self.atomics
+            .normalization_gain
+            .store(active.norm_gain.to_bits(), Ordering::Relaxed);
         if self.paused && active.position >= active.samples.len() {
             self.playback_envelope.silence();
         }
-        if self.paused && self.waiting_for_play && self.is_crossfading && !self.playback_envelope.is_fading_out() {
+        if self.paused
+            && self.waiting_for_play
+            && self.is_crossfading
+            && !self.playback_envelope.is_fading_out()
+        {
             self.crossfade_remaining_frames = 0;
             self.check_crossfade_complete(0);
         }
         self.finish_seek_fade(false);
         self.update_position_atomics();
-        self.atomics.crossfading.store(self.is_crossfading, Ordering::SeqCst);
-        self.atomics.output_idle.store(self.output_is_idle(), Ordering::Relaxed);
+        self.atomics
+            .crossfading
+            .store(self.is_crossfading, Ordering::SeqCst);
+        self.atomics
+            .output_idle
+            .store(self.output_is_idle(), Ordering::Relaxed);
     }
 
     /// Paused or stopped, with no fade running.
+    pub fn set_output_eq(&mut self, scene: EqScene, new_stream: bool) {
+        if new_stream {
+            self.dsp_chain.replace_output_scene(scene);
+        } else {
+            let frames = if self.state() == EngineState::Playing && !self.paused {
+                self.sample_rate / 40
+            } else {
+                0
+            };
+            self.dsp_chain.apply_prepared_eq(scene, frames);
+        }
+    }
+
     pub fn output_is_idle(&self) -> bool {
-        (self.paused || self.state() == EngineState::Stopped) && !self.playback_envelope.is_fading_out()
+        (self.paused || self.state() == EngineState::Stopped)
+            && !self.playback_envelope.is_fading_out()
     }
 
     /// Takes commands and PCM while no output device renders.
@@ -274,8 +303,12 @@ impl AudioCallbackState {
         }
         self.check_decode_failure();
         self.update_position_atomics();
-        self.atomics.crossfading.store(self.is_crossfading, Ordering::SeqCst);
-        self.atomics.output_idle.store(self.output_is_idle(), Ordering::Relaxed);
+        self.atomics
+            .crossfading
+            .store(self.is_crossfading, Ordering::SeqCst);
+        self.atomics
+            .output_idle
+            .store(self.output_is_idle(), Ordering::Relaxed);
     }
 
     pub fn output_disconnected(&mut self) {
@@ -301,14 +334,22 @@ impl AudioCallbackState {
             let mut frames = ((data.len() - offset) / out_ch).min(available);
             if self.paused || self.seek_after_fade_ms.is_some() {
                 // Stop exactly where the fade-out ends.
-                frames = frames.min((self.playback_envelope.remaining_frames() as usize).saturating_sub(offset / out_ch));
+                frames = frames.min(
+                    (self.playback_envelope.remaining_frames() as usize)
+                        .saturating_sub(offset / out_ch),
+                );
             }
             if self.is_crossfading {
                 frames = frames.min(self.crossfade_remaining_frames as usize);
             } else if !self.waiting_for_play && !self.paused && self.seek_after_fade_ms.is_none() {
-                let position_frames = ((active.sample_offset + active.position) / active.channels.max(1) as usize) as u64;
-                if let Some(until) = self.scheduler.frames_until_crossfade(position_frames, active.sample_rate) {
-                    frames = frames.min(active.stretch.until_source_frame(until, self.playback_rate));
+                let position_frames = ((active.sample_offset + active.position)
+                    / active.channels.max(1) as usize) as u64;
+                if let Some(until) = self
+                    .scheduler
+                    .frames_until_crossfade(position_frames, active.sample_rate)
+                {
+                    frames =
+                        frames.min(active.stretch.until_source_frame(until, self.playback_rate));
                 }
             }
             if frames == 0 {
@@ -316,7 +357,14 @@ impl AudioCallbackState {
             }
             let end = offset + frames * out_ch;
             let (active, pending) = self.deck_mgr.both_decks_mut();
-            mixer::mix_decks(active, pending, &mut data[offset..end], self.channels, self.is_crossfading, self.playback_rate);
+            mixer::mix_decks(
+                active,
+                pending,
+                &mut data[offset..end],
+                self.channels,
+                self.is_crossfading,
+                self.playback_rate,
+            );
             self.report_track_started();
             self.check_crossfade_complete(frames);
             offset = end;
@@ -451,7 +499,9 @@ impl AudioCallbackState {
                     || deck == self.deck_mgr.active_id()
                     || self.is_crossfading
                     || (!preload && !self.waiting_for_play)
-                    || meta.preload_revision.is_some_and(|revision| revision != self.atomics.preload_revision.load(Ordering::SeqCst))
+                    || meta.preload_revision.is_some_and(|revision| {
+                        revision != self.atomics.preload_revision.load(Ordering::SeqCst)
+                    })
                 {
                     return;
                 }
@@ -464,11 +514,12 @@ impl AudioCallbackState {
                 d.channels = channels;
                 d.meta = Some(meta);
                 d.loaded = true;
-                d.norm_gain = if self.normalization_enabled && norm_gain.is_finite() && norm_gain >= 0.0 {
-                    norm_gain.min(1000.0)
-                } else {
-                    1.0
-                };
+                d.norm_gain =
+                    if self.normalization_enabled && norm_gain.is_finite() && norm_gain >= 0.0 {
+                        norm_gain.min(1000.0)
+                    } else {
+                        1.0
+                    };
                 d.generation = generation;
                 d.samples = initial_samples.into();
                 d.batches = Some(batches);
@@ -496,7 +547,9 @@ impl AudioCallbackState {
             }
             AudioCommand::Pause => {
                 if !self.paused {
-                    if self.state() == EngineState::Playing && self.deck_mgr.active_deck().played_frames > 0 {
+                    if self.state() == EngineState::Playing
+                        && self.deck_mgr.active_deck().played_frames > 0
+                    {
                         self.playback_envelope.fade_out(self.sample_rate);
                     } else {
                         self.playback_envelope.silence();
@@ -520,11 +573,13 @@ impl AudioCallbackState {
                 }
                 let active = self.deck_mgr.active_deck();
                 if active.loaded && !active.is_finished() {
-                    self.set_state(if self.waiting_for_play || active.position >= active.samples.len() {
-                        EngineState::Buffering
-                    } else {
-                        EngineState::Playing
-                    });
+                    self.set_state(
+                        if self.waiting_for_play || active.position >= active.samples.len() {
+                            EngineState::Buffering
+                        } else {
+                            EngineState::Playing
+                        },
+                    );
                 } else if self.waiting_for_play {
                     self.set_state(EngineState::Buffering);
                 }
@@ -534,7 +589,8 @@ impl AudioCallbackState {
                     return;
                 }
                 self.waiting_for_play = false;
-                let allow_outgoing_fade = !self.paused && self.deck_mgr.active_deck().played_frames > 0;
+                let allow_outgoing_fade =
+                    !self.paused && self.deck_mgr.active_deck().played_frames > 0;
                 self.paused = self.pending_play_paused;
                 if self.paused || !allow_outgoing_fade {
                     self.playback_envelope.silence();
@@ -546,7 +602,9 @@ impl AudioCallbackState {
                 if self.paused {
                     self.set_state(EngineState::Paused);
                 }
-                self.atomics.crossfading.store(self.is_crossfading, Ordering::SeqCst);
+                self.atomics
+                    .crossfading
+                    .store(self.is_crossfading, Ordering::SeqCst);
                 if let Some(position_ms) = self.pending_seek_ms.take() {
                     self.handle_command(AudioCommand::Seek { position_ms });
                 }
@@ -579,24 +637,27 @@ impl AudioCallbackState {
             AudioCommand::SetRate(rate) => {
                 if self.is_crossfading && self.crossfade_out_reason == TrackEndReason::Natural {
                     let ratio = self.playback_rate / rate;
-                    self.crossfade_remaining_frames = (self.crossfade_remaining_frames as f64 * ratio).ceil() as u64;
+                    self.crossfade_remaining_frames =
+                        (self.crossfade_remaining_frames as f64 * ratio).ceil() as u64;
                     let (active, outgoing) = self.deck_mgr.both_decks_mut();
-                    for curve in [&mut active.fade_curve, &mut outgoing.fade_curve].into_iter().flatten() {
+                    for curve in [&mut active.fade_curve, &mut outgoing.fade_curve]
+                        .into_iter()
+                        .flatten()
+                    {
                         curve.stretch_remaining(ratio as f32);
                     }
                 }
                 self.playback_rate = rate;
             }
-            AudioCommand::ApplyEq(scene) => {
-                let frames = if self.state() == EngineState::Playing && !self.paused { self.sample_rate / 40 } else { 0 };
-                self.dsp_chain.apply_prepared_eq(*scene, frames);
-            }
             AudioCommand::SetNormalization(enabled) => {
                 self.normalization_enabled = enabled;
                 for id in [DeckId::A, DeckId::B] {
                     let deck = self.deck_mgr.deck_mut(id);
-                    let target =
-                        if enabled { loudness::replay_gain(deck.meta.as_ref().and_then(|m| m.gain_db)) } else { 1.0 };
+                    let target = if enabled {
+                        loudness::replay_gain(deck.meta.as_ref().and_then(|m| m.gain_db))
+                    } else {
+                        1.0
+                    };
                     deck.set_normalization_gain(target);
                 }
                 if !self.is_crossfading {
@@ -639,7 +700,12 @@ impl AudioCallbackState {
         let should_duck = has_active
             && user_skip
             && self.deck_mgr.pending_deck().loaded
-            && !self.deck_mgr.pending_deck().meta.as_ref().is_none_or(|m| m.skip_crossfade)
+            && !self
+                .deck_mgr
+                .pending_deck()
+                .meta
+                .as_ref()
+                .is_none_or(|m| m.skip_crossfade)
             && self.crossfade_settings.window_ms > 0;
         if should_duck {
             let plan = compute_skip_duck(SKIP_DUCK_MS);
@@ -648,7 +714,8 @@ impl AudioCallbackState {
             self.crossfade_out_reason = TrackEndReason::Skipped;
             self.swap_decks();
             self.is_crossfading = true;
-            self.crossfade_remaining_frames = (plan.duration_sec * self.sample_rate as f32).ceil() as u64;
+            self.crossfade_remaining_frames =
+                (plan.duration_sec * self.sample_rate as f32).ceil() as u64;
             let (active, old) = self.deck_mgr.both_decks_mut();
             apply_fade_start(active, old, &plan, self.crossfade_remaining_frames as usize);
         } else {
@@ -661,7 +728,11 @@ impl AudioCallbackState {
             self.is_crossfading = false;
         }
         self.atomics.pending_key.store(0, Ordering::SeqCst);
-        self.set_state(if self.paused { EngineState::Paused } else { EngineState::Playing });
+        self.set_state(if self.paused {
+            EngineState::Paused
+        } else {
+            EngineState::Playing
+        });
         self.compute_and_set_schedule();
     }
 
@@ -672,7 +743,10 @@ impl AudioCallbackState {
             return;
         }
         let active = self.deck_mgr.active_deck();
-        if no_output || !self.playback_envelope.is_fading_out() || active.renderable(self.playback_rate) == 0 {
+        if no_output
+            || !self.playback_envelope.is_fading_out()
+            || active.renderable(self.playback_rate) == 0
+        {
             let position = self.seek_after_fade_ms.take().unwrap_or(0);
             self.playback_envelope.silence();
             self.apply_seek(position);
@@ -689,8 +763,17 @@ impl AudioCallbackState {
             self.crossfade_remaining_frames = 0;
             self.check_crossfade_complete(0);
         }
-        let duration = self.deck_mgr.active_deck().meta.as_ref().map_or(0, |m| m.duration_ms);
-        let position_ms = if duration > 0 { position_ms.min(duration) } else { position_ms };
+        let duration = self
+            .deck_mgr
+            .active_deck()
+            .meta
+            .as_ref()
+            .map_or(0, |m| m.duration_ms);
+        let position_ms = if duration > 0 {
+            position_ms.min(duration)
+        } else {
+            position_ms
+        };
         let active_id = self.deck_mgr.active_id();
         let paused = self.paused;
         let rate = self.sample_rate;
@@ -698,7 +781,8 @@ impl AudioCallbackState {
         let mut buffering = false;
         active.stretch = Default::default();
         if active.loaded && active.channels > 0 && active.sample_rate > 0 {
-            let target = ((position_ms as u128 * active.sample_rate as u128 / 1000) * active.channels as u128)
+            let target = ((position_ms as u128 * active.sample_rate as u128 / 1000)
+                * active.channels as u128)
                 .min(usize::MAX as u128) as usize;
             let buffer_end = active.sample_offset + active.samples.len();
             if target >= active.sample_offset && target <= buffer_end {
@@ -712,7 +796,9 @@ impl AudioCallbackState {
                 active.position = 0;
                 active.fully_decoded = true;
                 active.generation = new_gen;
-                self.atomics.generation(active_id).store(new_gen, Ordering::SeqCst);
+                self.atomics
+                    .generation(active_id)
+                    .store(new_gen, Ordering::SeqCst);
             } else if let Some(seek_tx) = active.seek_tx.clone() {
                 // Outside the decoded window: the decoder seeks.
                 let frames = (position_ms as u128 * rate as u128 / 1000) as usize;
@@ -722,17 +808,32 @@ impl AudioCallbackState {
                 active.position = 0;
                 active.fully_decoded = false;
                 active.generation = new_gen;
-                if seek_tx.try_send(SeekRequest { position_ms, generation: new_gen }).is_err() {
-                    active.decode_error = Some("The audio decoder is unavailable for seeking".into());
+                if seek_tx
+                    .try_send(SeekRequest {
+                        position_ms,
+                        generation: new_gen,
+                    })
+                    .is_err()
+                {
+                    active.decode_error =
+                        Some("The audio decoder is unavailable for seeking".into());
                 }
-                self.atomics.generation(active_id).store(new_gen, Ordering::SeqCst);
+                self.atomics
+                    .generation(active_id)
+                    .store(new_gen, Ordering::SeqCst);
                 buffering = true;
             } else {
-                active.position = target.saturating_sub(active.sample_offset).min(active.samples.len());
+                active.position = target
+                    .saturating_sub(active.sample_offset)
+                    .min(active.samples.len());
             }
         }
         if buffering {
-            self.set_state(if paused { EngineState::Paused } else { EngineState::Buffering });
+            self.set_state(if paused {
+                EngineState::Paused
+            } else {
+                EngineState::Buffering
+            });
         }
         self.dsp_chain.reset();
         self.scheduled_transition = None;
@@ -742,7 +843,11 @@ impl AudioCallbackState {
 
     fn tick_scheduler(&mut self) {
         self.discard_stale_preload();
-        if self.waiting_for_play || self.seek_after_fade_ms.is_some() || self.paused || self.state() != EngineState::Playing {
+        if self.waiting_for_play
+            || self.seek_after_fade_ms.is_some()
+            || self.paused
+            || self.state() != EngineState::Playing
+        {
             return;
         }
         if self.is_crossfading && self.deck_mgr.active_deck().is_finished() {
@@ -753,9 +858,13 @@ impl AudioCallbackState {
         if !active.loaded {
             return;
         }
-        let position_frames = ((active.sample_offset + active.position) / active.channels.max(1) as usize) as u64;
+        let position_frames =
+            ((active.sample_offset + active.position) / active.channels.max(1) as usize) as u64;
         let rate = active.sample_rate;
-        let action = if active.is_finished() && !self.is_crossfading && self.deck_mgr.pending_deck().loaded {
+        let action = if active.is_finished()
+            && !self.is_crossfading
+            && self.deck_mgr.pending_deck().loaded
+        {
             Some(SchedulerAction::GaplessPoint)
         } else {
             self.scheduler.check_crossfade_frame(position_frames, rate)
@@ -795,7 +904,8 @@ impl AudioCallbackState {
             self.atomics.pending_key.store(0, Ordering::SeqCst);
             self.is_crossfading = true;
             let remaining = (plan.duration_sec as f64 * f64::from(self.sample_rate)).ceil();
-            self.crossfade_remaining_frames = (remaining / self.playback_rate).ceil().max(1.0) as u64;
+            self.crossfade_remaining_frames =
+                (remaining / self.playback_rate).ceil().max(1.0) as u64;
             let (active, old) = self.deck_mgr.both_decks_mut();
             apply_fade_start(active, old, &plan, self.crossfade_remaining_frames as usize);
             self.compute_and_set_schedule();
@@ -818,13 +928,18 @@ impl AudioCallbackState {
         if !self.is_crossfading {
             return;
         }
-        self.crossfade_remaining_frames = self.crossfade_remaining_frames.saturating_sub(frames as u64);
+        self.crossfade_remaining_frames = self
+            .crossfade_remaining_frames
+            .saturating_sub(frames as u64);
         if self.crossfade_remaining_frames == 0 {
             self.is_crossfading = false;
             let pending_key = self.deck_mgr.pending_deck().key();
             // Reset only the outgoing track, never a preload that replaced it.
             if pending_key == self.crossfade_out_key || pending_key == 0 {
-                self.report_track_ended(self.deck_mgr.active_id().other(), self.crossfade_out_reason);
+                self.report_track_ended(
+                    self.deck_mgr.active_id().other(),
+                    self.crossfade_out_reason,
+                );
                 self.deck_mgr.pending_deck_mut().reset();
             }
             self.crossfade_out_key = 0;
@@ -836,23 +951,37 @@ impl AudioCallbackState {
 
     fn check_decode_failure(&mut self) {
         let active = self.deck_mgr.active_deck();
-        if !self.waiting_for_play && active.loaded && active.position >= active.samples.len()
+        if !self.waiting_for_play
+            && active.loaded
+            && active.position >= active.samples.len()
             && let Some(message) = active.decode_error.clone()
         {
             let epoch = self.atomics.request_epoch.load(Ordering::SeqCst);
-            self.handle_command(AudioCommand::FailPlay { message, epoch, id: None });
+            self.handle_command(AudioCommand::FailPlay {
+                message,
+                epoch,
+                id: None,
+            });
             return;
         }
         if !self.is_crossfading && self.deck_mgr.pending_deck().decode_error.is_some() {
-            self.emit(EngineEvent::PreloadDecodeFailed { key: self.deck_mgr.pending_deck().key() });
+            self.emit(EngineEvent::PreloadDecodeFailed {
+                key: self.deck_mgr.pending_deck().key(),
+            });
             self.clear_pending();
         }
     }
 
     fn discard_stale_preload(&mut self) {
         let revision = self.atomics.preload_revision.load(Ordering::SeqCst);
-        if !self.is_crossfading && self.deck_mgr.pending_deck().meta.as_ref()
-            .and_then(|meta| meta.preload_revision).is_some_and(|loaded| loaded != revision)
+        if !self.is_crossfading
+            && self
+                .deck_mgr
+                .pending_deck()
+                .meta
+                .as_ref()
+                .and_then(|meta| meta.preload_revision)
+                .is_some_and(|loaded| loaded != revision)
         {
             self.clear_pending();
         }
@@ -878,13 +1007,18 @@ impl AudioCallbackState {
     fn update_position_atomics(&self) {
         for id in [DeckId::A, DeckId::B] {
             let deck = self.deck_mgr.deck(id);
-            self.atomics
-                .playhead(id)
-                .store(((deck.sample_offset + deck.position) / deck.channels.max(1) as usize) as u64, Ordering::Release);
+            self.atomics.playhead(id).store(
+                ((deck.sample_offset + deck.position) / deck.channels.max(1) as usize) as u64,
+                Ordering::Release,
+            );
         }
         let active = self.deck_mgr.active_deck();
         if active.loaded {
-            self.atomics.set_clock(active.key(), active.position_ms(), active.meta.as_ref().map_or(0, |m| m.duration_ms));
+            self.atomics.set_clock(
+                active.key(),
+                active.position_ms(),
+                active.meta.as_ref().map_or(0, |m| m.duration_ms),
+            );
         } else if self.atomics.active_key.load(Ordering::Relaxed) != 0 {
             self.atomics.set_clock(0, 0, 0);
         }
@@ -892,7 +1026,11 @@ impl AudioCallbackState {
 
     fn swap_decks(&mut self) {
         self.deck_mgr.swap_roles();
-        let id = if self.deck_mgr.active_id() == DeckId::A { 0 } else { 1 };
+        let id = if self.deck_mgr.active_id() == DeckId::A {
+            0
+        } else {
+            1
+        };
         self.atomics.active_deck.store(id, Ordering::SeqCst);
         self.update_position_atomics();
     }
@@ -905,7 +1043,11 @@ impl AudioCallbackState {
         }
         let active = self.deck_mgr.active_deck();
         let pending = self.deck_mgr.pending_deck();
-        if !active.loaded || !pending.loaded || active.duration_secs() <= 0.0 || pending.duration_secs() <= 0.0 {
+        if !active.loaded
+            || !pending.loaded
+            || active.duration_secs() <= 0.0
+            || pending.duration_secs() <= 0.0
+        {
             return;
         }
         let album_playback = active.meta.as_ref().is_some_and(|m| m.album_playback)
@@ -926,7 +1068,10 @@ impl AudioCallbackState {
                 in_album: pending.album(),
                 album_playback,
                 settings: self.crossfade_settings,
-                mixramp_overlap_sec: active.meta.as_ref().and_then(|m| m.mixramp_end)
+                mixramp_overlap_sec: active
+                    .meta
+                    .as_ref()
+                    .and_then(|m| m.mixramp_end)
                     .zip(pending.meta.as_ref().and_then(|m| m.mixramp_start))
                     .map(|(tail, intro)| tail + intro),
             })
@@ -964,7 +1109,11 @@ impl AudioCallbackState {
         if deck.played_frames == 0 || deck.end_reported {
             return;
         }
-        let event = EngineEvent::TrackEnded { key: deck.key(), position_ms: deck.position_ms(), reason };
+        let event = EngineEvent::TrackEnded {
+            key: deck.key(),
+            position_ms: deck.position_ms(),
+            reason,
+        };
         if self.event_tx.try_send(event).is_ok() {
             deck.end_reported = true;
         }
@@ -983,7 +1132,12 @@ impl AudioCallbackState {
 }
 
 /// Installs the fade curves of a transition on both decks.
-fn apply_fade_start(new_active: &mut DeckState, old_active: &mut DeckState, plan: &TransitionPlan, total_frames: usize) {
+fn apply_fade_start(
+    new_active: &mut DeckState,
+    old_active: &mut DeckState,
+    plan: &TransitionPlan,
+    total_frames: usize,
+) {
     new_active.fade_gain = 0.0;
     new_active.fade_curve = Some(FadeCurve::new(plan.fade_in_curve, total_frames));
     old_active.fade_gain = 1.0;

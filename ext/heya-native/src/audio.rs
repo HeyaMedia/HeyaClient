@@ -6,7 +6,7 @@
 //!
 //! TSX controls the engine with the `Audio` module, hears it with
 //! `AudioEvents`, and pulls visualizer data (`Audio.spectrum`,
-//! `Audio.scope`, `Audio.waveform`):
+//! `Audio.scope`, `Audio.levels`, `Audio.waveform`):
 //!
 //! ```tsx
 //! if (Audio.available()) Audio.play({ path, id: item.id }, 0);
@@ -31,18 +31,18 @@ use nsh_core::{JsonValue, fake::Fake, prelude::*};
 mod bass;
 #[cfg(not(target_arch = "wasm32"))]
 mod callback;
+#[cfg(target_os = "macos")]
+mod coreaudio_route;
 #[cfg(not(target_arch = "wasm32"))]
 mod crossfade;
 #[cfg(not(target_arch = "wasm32"))]
 mod deck;
 #[cfg(not(target_arch = "wasm32"))]
 mod decode;
+#[cfg(not(target_arch = "wasm32"))]
+mod device_eq;
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod device_rate;
-#[cfg(not(target_arch = "wasm32"))]
-mod remote;
-#[cfg(not(target_arch = "wasm32"))]
-mod source;
 #[cfg(not(target_arch = "wasm32"))]
 mod dsp;
 #[cfg(not(target_arch = "wasm32"))]
@@ -53,14 +53,22 @@ mod envelope;
 mod he_aac;
 #[cfg(not(target_arch = "wasm32"))]
 mod loudness;
-#[cfg(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux"))]
+#[cfg(any(
+    all(target_os = "macos", not(target_os = "ios")),
+    target_os = "windows",
+    target_os = "linux"
+))]
 mod milkdrop;
 #[cfg(not(target_arch = "wasm32"))]
 mod mixer;
 #[cfg(not(target_arch = "wasm32"))]
 mod output;
 #[cfg(not(target_arch = "wasm32"))]
+mod remote;
+#[cfg(not(target_arch = "wasm32"))]
 mod resample;
+#[cfg(not(target_arch = "wasm32"))]
+mod source;
 #[cfg(not(target_arch = "wasm32"))]
 mod spectrum;
 #[cfg(not(target_arch = "wasm32"))]
@@ -76,7 +84,11 @@ mod waveform;
 pub fn register(registry: &mut Registry) {
     registry.register::<AudioEvents>().module::<Audio>();
     registry.fake("heya-native/audio", Arc::new(Headless));
-    #[cfg(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux"))]
+    #[cfg(any(
+        all(target_os = "macos", not(target_os = "ios")),
+        target_os = "windows",
+        target_os = "linux"
+    ))]
     {
         use nsh_gpu::GpuRegistry;
         registry.gpu_renderer("heya-native/milkdrop", milkdrop::MilkdropView::default);
@@ -127,6 +139,47 @@ pub struct AudioTrack {
     pub gain_db: Option<f64>,
 }
 
+/// The system output currently in use by the native audio engine.
+#[derive(Debug, Clone, PartialEq, Eq, JsObject)]
+pub struct AudioOutputDevice {
+    pub id: String,
+    pub name: String,
+    /// Whether this ID identifies hardware rather than a system route alias.
+    pub stable: bool,
+    pub transport: Option<String>,
+}
+
+/// The listener's ten-band EQ.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioToneEq {
+    pub gains: Vec<f64>,
+    pub on: bool,
+}
+
+/// One enabled AutoEQ filter (PK, LSC or HSC).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct AudioCorrectionFilter {
+    pub kind: String,
+    pub frequency: f64,
+    pub gain_db: f64,
+    pub q: f64,
+}
+
+/// Parametric device correction, with the preamp in decibels.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct AudioCorrection {
+    pub preamp_db: f64,
+    pub filters: Vec<AudioCorrectionFilter>,
+}
+
+/// EQ and correction for a stable output ID. Missing tone uses the default EQ.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct AudioDeviceEq {
+    pub id: String,
+    pub tone: Option<AudioToneEq>,
+    pub correction: Option<AudioCorrection>,
+}
+
 /// What the engine plays now.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct AudioStatus {
@@ -152,12 +205,19 @@ mod live {
     /// The engine, started on first use; or why it could not start.
     static ENGINE: Mutex<Option<Result<Arc<Engine>, String>>> = Mutex::new(None);
 
-    pub fn blocked() -> Option<String> {
+    fn test_block() -> Option<String> {
         if HEADLESS.load(Ordering::Relaxed) {
-            return Some("headless test run".into());
+            Some("headless test run".into())
+        } else if under_test() {
+            Some("test run (set HEYA_NATIVE_AUDIO_TESTS=1 to play)".into())
+        } else {
+            None
         }
-        if under_test() {
-            return Some("test run (set HEYA_NATIVE_AUDIO_TESTS=1 to play)".into());
+    }
+
+    pub fn blocked() -> Option<String> {
+        if let Some(reason) = test_block() {
+            return Some(reason);
         }
         match &*ENGINE.lock().unwrap_or_else(|e| e.into_inner()) {
             Some(Ok(_)) => return None,
@@ -168,7 +228,14 @@ mod live {
     }
 
     pub fn engine() -> Option<Arc<Engine>> {
-        if blocked().is_some() {
+        // The output thread retries when the app launches without a device.
+        if test_block().is_some()
+            || !cfg!(any(
+                target_os = "macos",
+                target_os = "windows",
+                target_os = "linux"
+            ))
+        {
             return None;
         }
         let mut slot = ENGINE.lock().unwrap_or_else(|e| e.into_inner());
@@ -180,7 +247,12 @@ mod live {
 
     /// The engine if it already runs (controls never start one).
     pub fn running() -> Option<Arc<Engine>> {
-        ENGINE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|r| r.as_ref().ok()).cloned()
+        ENGINE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .and_then(|r| r.as_ref().ok())
+            .cloned()
     }
 
     pub fn track(t: AudioTrack) -> engine::Track {
@@ -203,9 +275,20 @@ fn sample_dir() -> PathBuf {
     )
 }
 
-const AUDIO_EXTENSIONS: [&str; 11] = ["flac", "mp3", "ogg", "oga", "opus", "wav", "m4a", "aiff", "aif", "caf", "mka"];
+const AUDIO_EXTENSIONS: [&str; 11] = [
+    "flac", "mp3", "ogg", "oga", "opus", "wav", "m4a", "aiff", "aif", "caf", "mka",
+];
 
 static WAVEFORMS: Mutex<Option<HashMap<(String, u32), Vec<f64>>>> = Mutex::new(None);
+
+/// Recent stereo amplitudes, measured before the playback volume.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioLevels {
+    pub left_rms: f64,
+    pub right_rms: f64,
+    pub left_peak: f64,
+    pub right_peak: f64,
+}
 
 /// Native music: Hibiki's audio engine playing local files (macOS and Windows).
 #[module]
@@ -241,14 +324,16 @@ impl Audio {
     /// `fixtures/media/music`; `HEYA_SAMPLE_MUSIC` names another folder),
     /// sorted by name. Empty when there are none.
     pub fn sample_paths() -> Vec<String> {
-        let Ok(entries) = std::fs::read_dir(sample_dir()) else { return Vec::new() };
+        let Ok(entries) = std::fs::read_dir(sample_dir()) else {
+            return Vec::new();
+        };
         let mut paths: Vec<String> = entries
             .filter_map(|e| e.ok().map(|e| e.path()))
             .filter(|p| {
                 p.is_file()
-                    && p.extension()
-                        .and_then(|e| e.to_str())
-                        .is_some_and(|e| AUDIO_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+                    && p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                        AUDIO_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str())
+                    })
             })
             .filter_map(|p| p.canonicalize().ok())
             .map(|p| p.to_string_lossy().into_owned())
@@ -348,6 +433,25 @@ impl Audio {
         let _ = (gains, on);
     }
 
+    /// The open output, or null until the engine opens one.
+    pub fn output_device() -> Option<AudioOutputDevice> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::running() {
+            return engine.output_device();
+        }
+        None
+    }
+
+    /// Supplies the local hardware profiles and the default tone EQ together.
+    pub fn set_device_equalizers(default_tone: AudioToneEq, profiles: Vec<AudioDeviceEq>) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::engine() {
+            engine.set_device_equalizers(default_tone, profiles);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = (default_tone, profiles);
+    }
+
     /// Sets the bass enhancer, from 0 (off) to 1.
     pub fn set_bass(amount: f64) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -407,7 +511,11 @@ impl Audio {
     pub fn spectrum(bands: u32) -> Vec<f64> {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            return engine.bands(bands as usize).into_iter().map(f64::from).collect();
+            return engine
+                .bands(bands as usize)
+                .into_iter()
+                .map(f64::from)
+                .collect();
         }
         vec![0.0; bands.clamp(1, 512) as usize]
     }
@@ -417,9 +525,23 @@ impl Audio {
     pub fn scope(points: u32) -> Vec<f64> {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            return engine.wave(points as usize).into_iter().map(f64::from).collect();
+            return engine
+                .wave(points as usize)
+                .into_iter()
+                .map(f64::from)
+                .collect();
         }
         vec![0.0; points.clamp(2, 2048) as usize]
+    }
+
+    /// Stereo RMS and peak amplitudes from the most recent PCM, before volume.
+    /// All four values are between 0 and 1, and zero when audio stops.
+    pub fn levels() -> AudioLevels {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::running() {
+            return engine.levels();
+        }
+        AudioLevels::default()
     }
 
     /// The MilkDrop presets the GPU view `heya-native/milkdrop` cycles
@@ -427,11 +549,22 @@ impl Audio {
     /// `.milk` files in `fixtures/media/milkdrop` (`HEYA_MILKDROP_PRESETS`
     /// names another folder). Empty where the view does not draw.
     pub fn milkdrop_presets() -> Vec<String> {
-        #[cfg(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux"))]
+        #[cfg(any(
+            all(target_os = "macos", not(target_os = "ios")),
+            target_os = "windows",
+            target_os = "linux"
+        ))]
         {
-            milkdrop::presets().into_iter().map(|(name, _)| name).collect()
+            milkdrop::presets()
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect()
         }
-        #[cfg(not(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux")))]
+        #[cfg(not(any(
+            all(target_os = "macos", not(target_os = "ios")),
+            target_os = "windows",
+            target_os = "linux"
+        )))]
         {
             Vec::new()
         }
@@ -441,14 +574,19 @@ impl Audio {
     /// from 0 to 1. Decodes the whole file once, off the UI thread; cached.
     pub async fn waveform(path: String, points: u32) -> Result<Vec<f64>, String> {
         let key = (path.clone(), points);
-        if let Some(cached) = WAVEFORMS.lock().ok().and_then(|w| w.as_ref().and_then(|w| w.get(&key).cloned())) {
+        if let Some(cached) = WAVEFORMS
+            .lock()
+            .ok()
+            .and_then(|w| w.as_ref().and_then(|w| w.get(&key).cloned()))
+        {
             return Ok(cached);
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let levels = blocking(move || waveform::analyze(Path::new(&path), points as usize, || true))
-                .await
-                .map_err(|e| e.to_string())??;
+            let levels =
+                blocking(move || waveform::analyze(Path::new(&path), points as usize, || true))
+                    .await
+                    .map_err(|e| e.to_string())??;
             let levels: Vec<f64> = levels.into_iter().map(f64::from).collect();
             if let Ok(mut cache) = WAVEFORMS.lock() {
                 let cache = cache.get_or_insert_with(HashMap::new);
@@ -499,6 +637,9 @@ pub enum AudioEventsEvent {
     /// A queued track could not be decoded.
     #[args(id)]
     PreloadFailed(String),
+    /// The output changed, or is temporarily unavailable.
+    #[args(device)]
+    Output(Option<AudioOutputDevice>),
 }
 
 /// Reports what the native audio engine does, while it is mounted, starting
@@ -520,8 +661,13 @@ pub fn AudioEvents(props: AudioEventsProps, cx: Scope<AudioEventsEvent>) -> impl
                     engine::Update::Track { id, duration } => AudioEventsEvent::Track(id, duration),
                     engine::Update::Ended { id } => AudioEventsEvent::End(id),
                     engine::Update::Error { message, id } => AudioEventsEvent::Error(message, id),
-                    engine::Update::Retired { id, seconds, finished } => AudioEventsEvent::Retired(id, seconds, finished),
+                    engine::Update::Retired {
+                        id,
+                        seconds,
+                        finished,
+                    } => AudioEventsEvent::Retired(id, seconds, finished),
                     engine::Update::PreloadFailed { id } => AudioEventsEvent::PreloadFailed(id),
+                    engine::Update::Output(device) => AudioEventsEvent::Output(device),
                 });
             }
         });

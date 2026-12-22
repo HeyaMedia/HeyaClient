@@ -17,7 +17,9 @@ use std::sync::{
 use nsh_core::JsonValue;
 use nsh_gpu::{GpuContext, GpuFrame, GpuRenderer, GpuWaker, wgpu};
 #[cfg(target_os = "macos")]
-use objc2_metal::{MTLDevice, MTLPixelFormat, MTLTextureDescriptor, MTLTextureType, MTLTextureUsage};
+use objc2_metal::{
+    MTLDevice, MTLPixelFormat, MTLTextureDescriptor, MTLTextureType, MTLTextureUsage,
+};
 
 use super::software::{Picture, Pixels};
 #[cfg(target_os = "macos")]
@@ -82,7 +84,12 @@ impl Source {
             #[cfg(target_os = "macos")]
             Source::Surfaces(frames) => {
                 let state = frames.lock();
-                (state.rendered, state.pool.as_ref().map(|p| (p.width, p.height)))
+                let size = if state.hdr.is_some() {
+                    Some(state.want)
+                } else {
+                    state.pool.as_ref().map(|p| (p.width, p.height))
+                };
+                (state.rendered, size)
             }
             Source::Pixels(pixels) => {
                 let state = pixels.lock();
@@ -163,7 +170,11 @@ impl SurfaceView {
         self.source = source;
     }
 
-    fn pipeline(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat) -> Option<&wgpu::RenderPipeline> {
+    fn pipeline(
+        &mut self,
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+    ) -> Option<&wgpu::RenderPipeline> {
         if self.pipeline.as_ref().is_none_or(|(f, _)| *f != format) {
             let layout = self.layout.as_ref()?;
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -206,7 +217,12 @@ impl SurfaceView {
     }
 
     /// `texture` with the view's sampler, as the shader's bind group.
-    fn bind(&self, device: &wgpu::Device, texture: wgpu::Texture, size: (u32, u32)) -> Option<Bound> {
+    fn bind(
+        &self,
+        device: &wgpu::Device,
+        texture: wgpu::Texture,
+        size: (u32, u32),
+    ) -> Option<Bound> {
         let view = texture.create_view(&Default::default());
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("heya video frame"),
@@ -222,7 +238,11 @@ impl SurfaceView {
                 },
             ],
         });
-        Some(Bound { texture, group, size })
+        Some(Bound {
+            texture,
+            group,
+            size,
+        })
     }
 
     /// The bind group of `surface`'s texture, imported once per set of
@@ -251,7 +271,12 @@ impl SurfaceView {
     }
 
     /// Uploads `picture` into the view's texture, made again at a new size.
-    fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, picture: &Picture) -> Option<()> {
+    fn upload(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        picture: &Picture,
+    ) -> Option<()> {
         let size = (picture.width, picture.height);
         let extent = wgpu::Extent3d {
             width: size.0,
@@ -331,27 +356,29 @@ impl SurfaceView {
 impl GpuRenderer for SurfaceView {
     fn prepare(&mut self, cx: &GpuContext<'_>) {
         let device = cx.device();
-        self.layout = Some(device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("heya video"),
-            entries: &[
-                wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D2,
-                        multisampled: false,
+        self.layout = Some(
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("heya video"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
                     },
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 1,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                    count: None,
-                },
-            ],
-        }));
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                ],
+            }),
+        );
         self.sampler = Some(device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("heya video"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -368,7 +395,12 @@ impl GpuRenderer for SurfaceView {
             let source = value
                 .and_then(JsonValue::as_f64)
                 .and_then(|id| (self.lookup)(id as u64));
-            self.attach(source);
+            match (&self.source, &source) {
+                #[cfg(target_os = "macos")]
+                (Some(Source::Surfaces(a)), Some(Source::Surfaces(b))) if Arc::ptr_eq(a, b) => {}
+                (Some(Source::Pixels(a)), Some(Source::Pixels(b))) if Arc::ptr_eq(a, b) => {}
+                _ => self.attach(source),
+            }
         }
     }
 
@@ -380,29 +412,32 @@ impl GpuRenderer for SurfaceView {
         let ready = self.pipeline(&device, format).is_some();
 
         let target = frame.target().clone();
-        let mut pass = frame.encoder().begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("heya video"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &target,
-                depth_slice: None,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
+        let mut pass = frame
+            .encoder()
+            .begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("heya video"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &target,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
         let bound = match show {
             #[cfg(target_os = "macos")]
             Some(Show::Slot(slot)) => self.imported.get(slot).and_then(Option::as_ref),
             Some(Show::Uploaded) => self.uploaded.as_ref(),
             None => None,
         };
-        let (Some(bound), Some((_, pipeline)), true) = (bound, self.pipeline.as_ref(), ready) else {
+        let (Some(bound), Some((_, pipeline)), true) = (bound, self.pipeline.as_ref(), ready)
+        else {
             return;
         };
         // libmpv drew the picture to fit its target; a target of another
@@ -434,17 +469,23 @@ impl Drop for SurfaceView {
 
 #[cfg(target_os = "macos")]
 /// `surface` as a texture of `device`, through Metal.
-fn import(device: &wgpu::Device, surface: &Surface, width: u32, height: u32) -> Option<wgpu::Texture> {
+fn import(
+    device: &wgpu::Device,
+    surface: &Surface,
+    width: u32,
+    height: u32,
+) -> Option<wgpu::Texture> {
     // SAFETY: the raw device is only read, to make a texture of it.
     let hal = unsafe { device.as_hal::<wgpu::hal::api::Metal>() }?;
     // SAFETY: a 2D texture the size and format of the surface, sampled only.
     let raw = unsafe {
-        let descriptor = MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(
-            MTLPixelFormat::BGRA8Unorm,
-            width as usize,
-            height as usize,
-            false,
-        );
+        let descriptor =
+            MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(
+                MTLPixelFormat::BGRA8Unorm,
+                width as usize,
+                height as usize,
+                false,
+            );
         descriptor.setUsage(MTLTextureUsage::ShaderRead);
         hal.raw_device()
             .newTextureWithDescriptor_iosurface_plane(&descriptor, &surface.0, 0)?

@@ -134,13 +134,25 @@ const library: Artist[] = [
         cover: theLifeOfAShowgirlCover,
         tracks: [
           // These durations are approximate fixture values.
-          { id: "taylor-swift-the-life-of-a-showgirl-01", title: "The Fate of Ophelia", seconds: 226 },
+          {
+            id: "taylor-swift-the-life-of-a-showgirl-01",
+            title: "The Fate of Ophelia",
+            seconds: 226,
+          },
           { id: "taylor-swift-the-life-of-a-showgirl-02", title: "Elizabeth Taylor", seconds: 208 },
           { id: "taylor-swift-the-life-of-a-showgirl-03", title: "Opalite", seconds: 235 },
           { id: "taylor-swift-the-life-of-a-showgirl-04", title: "Father Figure", seconds: 212 },
           { id: "taylor-swift-the-life-of-a-showgirl-05", title: "Eldest Daughter", seconds: 246 },
-          { id: "taylor-swift-the-life-of-a-showgirl-06", title: "Ruin the Friendship", seconds: 220 },
-          { id: "taylor-swift-the-life-of-a-showgirl-07", title: "Actually Romantic", seconds: 163 },
+          {
+            id: "taylor-swift-the-life-of-a-showgirl-06",
+            title: "Ruin the Friendship",
+            seconds: 220,
+          },
+          {
+            id: "taylor-swift-the-life-of-a-showgirl-07",
+            title: "Actually Romantic",
+            seconds: 163,
+          },
           { id: "taylor-swift-the-life-of-a-showgirl-08", title: "Wi$h Li$t", seconds: 207 },
           { id: "taylor-swift-the-life-of-a-showgirl-09", title: "Wood", seconds: 150 },
           { id: "taylor-swift-the-life-of-a-showgirl-10", title: "CANCELLED!", seconds: 211 },
@@ -209,7 +221,11 @@ const library: Artist[] = [
           { id: "the-beatles-abbey-road-10", title: "Sun King", seconds: 146 },
           { id: "the-beatles-abbey-road-11", title: "Mean Mr Mustard", seconds: 66 },
           { id: "the-beatles-abbey-road-12", title: "Polythene Pam", seconds: 72 },
-          { id: "the-beatles-abbey-road-13", title: "She Came In Through the Bathroom Window", seconds: 118 },
+          {
+            id: "the-beatles-abbey-road-13",
+            title: "She Came In Through the Bathroom Window",
+            seconds: 118,
+          },
           { id: "the-beatles-abbey-road-14", title: "Golden Slumbers", seconds: 91 },
           { id: "the-beatles-abbey-road-15", title: "Carry That Weight", seconds: 96 },
           { id: "the-beatles-abbey-road-16", title: "The End", seconds: 141 },
@@ -223,7 +239,11 @@ const library: Artist[] = [
         type: "Album",
         cover: pleasePleaseMeCover,
         tracks: [
-          { id: "the-beatles-please-please-me-01", title: "I Saw Her Standing There", seconds: 172 },
+          {
+            id: "the-beatles-please-please-me-01",
+            title: "I Saw Her Standing There",
+            seconds: 172,
+          },
           { id: "the-beatles-please-please-me-02", title: "Misery", seconds: 108 },
           { id: "the-beatles-please-please-me-03", title: "Anna (Go to Him)", seconds: 177 },
           { id: "the-beatles-please-please-me-04", title: "Chains", seconds: 145 },
@@ -233,7 +253,11 @@ const library: Artist[] = [
           { id: "the-beatles-please-please-me-08", title: "Love Me Do", seconds: 141 },
           { id: "the-beatles-please-please-me-09", title: "P.S. I Love You", seconds: 124 },
           { id: "the-beatles-please-please-me-10", title: "Baby It's You", seconds: 160 },
-          { id: "the-beatles-please-please-me-11", title: "Do You Want to Know a Secret", seconds: 117 },
+          {
+            id: "the-beatles-please-please-me-11",
+            title: "Do You Want to Know a Secret",
+            seconds: 117,
+          },
           { id: "the-beatles-please-please-me-12", title: "A Taste of Honey", seconds: 123 },
           { id: "the-beatles-please-please-me-13", title: "There's a Place", seconds: 110 },
           { id: "the-beatles-please-please-me-14", title: "Twist and Shout", seconds: 153 },
@@ -258,7 +282,11 @@ const library: Artist[] = [
         cover: missionaryCover,
         tracks: [
           // These durations are approximate fixture values.
-          { id: "snoop-dogg-missionary-01", title: "Fore Play (feat. BJ the Chicago Kid)", seconds: 102 },
+          {
+            id: "snoop-dogg-missionary-01",
+            title: "Fore Play (feat. BJ the Chicago Kid)",
+            seconds: 102,
+          },
           { id: "snoop-dogg-missionary-02", title: "Shangri-La", seconds: 213 },
           { id: "snoop-dogg-missionary-03", title: "Outta Da Blue (feat. Alus)", seconds: 161 },
           { id: "snoop-dogg-missionary-04", title: "Hard Knocks", seconds: 190 },
@@ -270,16 +298,32 @@ const library: Artist[] = [
           },
           { id: "snoop-dogg-missionary-07", title: "Thank You", seconds: 222 },
           { id: "snoop-dogg-missionary-08", title: "Pressure (feat. K.A.A.N.)", seconds: 184 },
-          { id: "snoop-dogg-missionary-09", title: "Another Part of Me (feat. Sting)", seconds: 180 },
-          { id: "snoop-dogg-missionary-10", title: "Skyscrapers (feat. Method Man & Smitty)", seconds: 250 },
+          {
+            id: "snoop-dogg-missionary-09",
+            title: "Another Part of Me (feat. Sting)",
+            seconds: 180,
+          },
+          {
+            id: "snoop-dogg-missionary-10",
+            title: "Skyscrapers (feat. Method Man & Smitty)",
+            seconds: 250,
+          },
           { id: "snoop-dogg-missionary-11", title: "Fire (feat. Cocoa Sarai)", seconds: 179 },
-          { id: "snoop-dogg-missionary-12", title: "Gunz N Smoke (feat. 50 Cent & Eminem)", seconds: 212 },
+          {
+            id: "snoop-dogg-missionary-12",
+            title: "Gunz N Smoke (feat. 50 Cent & Eminem)",
+            seconds: 212,
+          },
           {
             id: "snoop-dogg-missionary-13",
             title: "Sticcy Situation (feat. K.A.A.N. & Cocoa Sarai)",
             seconds: 213,
           },
-          { id: "snoop-dogg-missionary-14", title: "Now or Never (feat. BJ the Chicago Kid)", seconds: 182 },
+          {
+            id: "snoop-dogg-missionary-14",
+            title: "Now or Never (feat. BJ the Chicago Kid)",
+            seconds: 182,
+          },
           {
             id: "snoop-dogg-missionary-15",
             title: "Gangsta Pose (feat. Dem Jointz, Stalone & Fat Money)",

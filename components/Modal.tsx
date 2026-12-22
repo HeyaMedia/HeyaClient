@@ -1,4 +1,4 @@
-import { Text, View, context, signal, type JSX, type ViewRef } from "nsh";
+import { context, type JSX, signal, Text, View, type ViewRef } from "nsh";
 import { Dialog } from "nsh/base";
 import { center, ink, radius, reduceMotion, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
@@ -79,25 +79,56 @@ export function Modal(p: {
         overflow: "hidden",
       }}
     >
-      <View style={[row, { gap: 10, paddingLeft: 20, paddingRight: 10, paddingVertical: 12, borderBottomWidth: 1, borderColor: ink.rule }]}>
+      <View
+        style={[row, {
+          gap: 10,
+          paddingLeft: 20,
+          paddingRight: 10,
+          paddingVertical: 12,
+          borderBottomWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
         <View style={{ flex: 1, gap: 4 }}>
-          {p.eyebrow ? <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow.toUpperCase()}</Text> : null}
+          {p.eyebrow
+            ? <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow.toUpperCase()}</Text>
+            : null}
           <Text style={[type.section, { fontSize: 20 }]}>{p.title}</Text>
         </View>
         {p.actions ?? null}
-        <Circle id={p.closeId} label={"Close " + p.title.toLowerCase()} icon="close" press={p.close} />
+        <Circle
+          id={p.closeId}
+          label={"Close " + p.title.toLowerCase()}
+          icon="close"
+          press={p.close}
+        />
       </View>
-      {asking() ? (
-        <View
-          testID="discard-changes"
-          accessibilityLiveRegion="polite"
-          style={[row, { gap: 10, paddingLeft: 20, paddingRight: 10, paddingVertical: 10, backgroundColor: ink.fairWash, borderBottomWidth: 1, borderColor: ink.rule }]}
-        >
-          <Text style={[type.label, { flex: 1 }]}>Discard changes?</Text>
-          <Choice id="discard-keep" label="Keep editing" press={resume} node={(n) => (keep = n)} />
-          <Choice id="discard-confirm" label="Discard" press={p.close} />
-        </View>
-      ) : null}
+      {asking()
+        ? (
+          <View
+            testID="discard-changes"
+            accessibilityLiveRegion="polite"
+            style={[row, {
+              gap: 10,
+              paddingLeft: 20,
+              paddingRight: 10,
+              paddingVertical: 10,
+              backgroundColor: ink.fairWash,
+              borderBottomWidth: 1,
+              borderColor: ink.rule,
+            }]}
+          >
+            <Text style={[type.label, { flex: 1 }]}>Discard changes?</Text>
+            <Choice
+              id="discard-keep"
+              label="Keep editing"
+              press={resume}
+              node={(n) => (keep = n)}
+            />
+            <Choice id="discard-confirm" label="Discard" press={p.close} />
+          </View>
+        )
+        : null}
       <View style={{ padding: p.tall ? 0 : 20, flex: p.tall ? 1 : undefined, minHeight: 0 }}>
         <modalScope.Provider value={scope}>{p.children}</modalScope.Provider>
       </View>
@@ -105,14 +136,21 @@ export function Modal(p: {
   );
 }
 
-function Choice(p: { id: string; label: string; press: () => void; node?: (node: ViewRef) => void }) {
+function Choice(
+  p: { id: string; label: string; press: () => void; node?: (node: ViewRef) => void },
+) {
   return (
     <Tap
       id={p.id}
       label={p.label}
       press={p.press}
       node={p.node}
-      style={[row, center, { paddingHorizontal: 14, minHeight: 39, borderRadius: radius.button, backgroundColor: ink.glass }]}
+      style={[row, center, {
+        paddingHorizontal: 14,
+        minHeight: 39,
+        borderRadius: radius.button,
+        backgroundColor: ink.glass,
+      }]}
     >
       <Text style={[type.label, { fontSize: 13 }]}>{p.label}</Text>
     </Tap>

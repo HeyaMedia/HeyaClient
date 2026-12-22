@@ -4,7 +4,7 @@
 import { expect, open, test } from "nsh/test";
 import type { MediaSource, ServerItem } from "./api/library";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
-import { signedInStorage } from "./fixtures/server";
+import { origin, signedInStorage } from "./fixtures/server";
 
 const file = (id: string, seconds = 7200): MediaSource => ({
   id,
@@ -13,7 +13,10 @@ const file = (id: string, seconds = 7200): MediaSource => ({
   extension: "mkv",
   available: true,
   markers: [],
-  probe: { format: { duration: String(seconds) }, streams: [{ codec_type: "video", codec_name: "hevc", height: 2160 }] },
+  probe: {
+    format: { duration: String(seconds) },
+    streams: [{ codec_type: "video", codec_name: "hevc", height: 2160 }],
+  },
 });
 const item = (
   id: string,
@@ -25,8 +28,13 @@ const item = (
 
 function catalog(): Catalog {
   // Seventy older films first, so the named titles count as the latest additions.
-  const fillers = Array.from({ length: 70 }, (_, n) =>
-    item("f" + String(n).padStart(3, "0"), "movies", "movie", "Feature " + n, { year: 1900 + n, files: [file("ff" + n)] }),
+  const fillers = Array.from(
+    { length: 70 },
+    (_, n) =>
+      item("f" + String(n).padStart(3, "0"), "movies", "movie", "Feature " + n, {
+        year: 1900 + n,
+        files: [file("ff" + n)],
+      }),
   );
   return {
     libraries: [
@@ -56,16 +64,40 @@ function catalog(): Catalog {
         playable: true,
         files: [file("f2", 9840)],
       }),
-      item("m3", "movies", "movie", "Night on Earth", { year: 1991, runtime_minutes: 129, files: [file("f3")] }),
+      item("m3", "movies", "movie", "Night on Earth", {
+        year: 1991,
+        runtime_minutes: 129,
+        files: [file("f3")],
+      }),
       // Rated highest, but the server cannot play it: it stays out of the hero.
-      item("m4", "movies", "movie", "Ghost Print", { year: 2001, rating: 9.5, backdrop: "/art/m4.jpg", playable: false }),
+      item("m4", "movies", "movie", "Ghost Print", {
+        year: 2001,
+        rating: 9.5,
+        backdrop: "/art/m4.jpg",
+        playable: false,
+      }),
       item("show", "shows", "tv", "Night train", { year: 2024, genres: ["Drama"], children: 1 }),
       item("s1", "shows", "season", "Season 1", { parent_id: "show", number: 1, children: 2 }),
-      item("e1", "shows", "episode", "Departure", { parent_id: "s1", number: 1, runtime_minutes: 48, files: [file("f4", 2880)] }),
-      item("e2", "shows", "episode", "Night shift", { parent_id: "s1", number: 2, runtime_minutes: 51, files: [file("f5", 3060)] }),
+      item("e1", "shows", "episode", "Departure", {
+        parent_id: "s1",
+        number: 1,
+        runtime_minutes: 48,
+        files: [file("f4", 2880)],
+      }),
+      item("e2", "shows", "episode", "Night shift", {
+        parent_id: "s1",
+        number: 2,
+        runtime_minutes: 51,
+        files: [file("f5", 3060)],
+      }),
       item("a1", "records", "artist", "Nightwish", { children: 1 }),
       item("al1", "records", "album", "Once", { parent_id: "a1", year: 2004, children: 1 }),
-      item("t1", "records", "track", "Nemo", { parent_id: "al1", number: 1, creator: "Nightwish", duration_ms: 276000 }),
+      item("t1", "records", "track", "Nemo", {
+        parent_id: "al1",
+        number: 1,
+        creator: "Nightwish",
+        duration_ms: 276000,
+      }),
       item("b1", "shelf", "book", "The Night Circus", { creator: "Erin Morgenstern", year: 2011 }),
     ],
   };
@@ -162,6 +194,52 @@ test("a later page that fails offers a retry over the list", async () => {
   await app.waitFor("id:result-m3");
 });
 
+test("a Home rail reads the rest of its section as it scrolls, retries a failed page and stops at the total", async () => {
+  // The first section page fails; the rail asks again by itself.
+  let failures = 1;
+  const network = browseNetwork(catalog());
+  const get = network["GET " + origin + "/*"];
+  network["GET " + origin + "/*"] = (r) =>
+    new URL(r.url).searchParams.has("section") && failures-- > 0
+      ? { status: 500, body: { code: "server_error" } }
+      : get(r);
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network,
+  });
+  const pages = () =>
+    app
+      .requests()
+      .map((r) => new URL(r.url).searchParams)
+      .filter((q) => q.get("view") === "home" && q.get("section") === "movies");
+  await app.waitFor("id:movies-m4");
+  expect(pages().length).toBe(0);
+  // 74 films, newest first: Home sends 16, then each scroll to the end reads
+  // 24 more, whose first card takes the place of the loading tile.
+  for (const next of ["f057", "f033", "f009"]) {
+    await app.scroll("id:movies", 100000);
+    await app.waitFor("id:movies-" + next, { timeout: 10000 });
+  }
+  await app.scroll("id:movies", 100000);
+  await app.waitFor("id:movies-f000");
+  await app.waitFor("id:movies-loading", { state: "gone" });
+  expect(pages().map((q) => q.get("offset"))).toEqual(["16", "16", "40", "64"]);
+  // The long rail keeps only the cards near the view.
+  expect(app.layout("id:movies-m4")).toBeUndefined();
+  expect(
+    app
+      .requests()
+      .filter((r) =>
+        new URL(r.url).searchParams.get("view") === "home" &&
+        !new URL(r.url).searchParams.has("section")
+      )
+      .length,
+  ).toBe(1);
+});
+
 test("Search waits for typing to pause, then finds titles, episodes and songs on the server", async () => {
   const { app, shown, browses } = await client();
   await app.waitFor("id:movies-m4");
@@ -170,7 +248,9 @@ test("Search waits for typing to pause, then finds titles, episodes and songs on
   await app.waitFor("id:result-show");
   // One request for the finished word, none for each keystroke.
   expect(browses("search").map((q) => q.get("q")).filter(Boolean)).toEqual(["night"]);
-  for (const id of ["result-m3", "result-a1", "result-b1"]) expect(app.shows("id:" + id)).toBe(true);
+  for (const id of ["result-m3", "result-a1", "result-b1"]) {
+    expect(app.shows("id:" + id)).toBe(true);
+  }
   expect(app.shows("id:result-m1")).toBe(false);
   // Episodes and songs are hits of their own beside their series and artist.
   expect(app.shows("id:episode-hit-e2")).toBe(true);

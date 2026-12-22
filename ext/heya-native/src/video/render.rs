@@ -39,7 +39,11 @@ unsafe impl Send for Raw {}
 impl Renderer {
     /// Starts the render thread for `handle` and waits until libmpv's
     /// render context exists (it must before a file loads).
-    pub fn start(api: &'static Api, handle: *mut Handle, frames: Arc<Frames>) -> Result<Renderer, String> {
+    pub fn start(
+        api: &'static Api,
+        handle: *mut Handle,
+        frames: Arc<Frames>,
+    ) -> Result<Renderer, String> {
         let (ready, started) = std::sync::mpsc::sync_channel(1);
         let shared = frames.clone();
         let raw = Raw(handle);
@@ -99,23 +103,90 @@ fn run(
     // SAFETY: `frames` outlives the callback, which is removed below before
     // this thread lets go of it.
     unsafe {
-        (api.render_context_set_update_callback)(render, Some(on_update), Arc::as_ptr(&frames) as *mut c_void);
+        (api.render_context_set_update_callback)(
+            render,
+            Some(on_update),
+            Arc::as_ptr(&frames) as *mut c_void,
+        );
     }
     let _ = ready.send(Ok(()));
 
     let mut targets = context.targets();
+    let mut hdr: Option<super::edr::Presenter> = None;
     while let Some(due) = frames.wait() {
         // SAFETY: the render context of this thread, its context current.
-        let flags = if due { unsafe { (api.render_context_update)(render) } } else { 0 };
+        let flags = if due {
+            unsafe { (api.render_context_update)(render) }
+        } else {
+            0
+        };
+        let new_frame = flags & mpv::RENDER_UPDATE_FRAME != 0;
+        let (output, switching, (width, height)) = {
+            let mut state = frames.lock();
+            // libmpv wakes us for non-frame updates too. Only a resize or
+            // target change needs to resubmit a previous HDR frame.
+            if state.hdr.is_some() && !state.switching {
+                if !new_frame && !state.pending {
+                    continue;
+                }
+                state.pending = false;
+            }
+            (state.hdr.clone(), state.switching, state.want)
+        };
+        if switching || width == 0 || height == 0 {
+            if new_frame {
+                // SAFETY: advance libmpv's clock while the view cannot draw.
+                unsafe { mpv::skip_frame(api, render) };
+            }
+            continue;
+        }
+        if let Some((output, peak)) = output {
+            if hdr
+                .as_ref()
+                .is_none_or(|presenter| !Arc::ptr_eq(&presenter.output, &output))
+            {
+                hdr = super::edr::Presenter::new(output.clone());
+            }
+            let framebuffer = hdr
+                .as_ref()
+                .map_or(0, |p| p.framebuffer(width, height, peak));
+            if framebuffer == 0 {
+                if new_frame {
+                    unsafe { mpv::skip_frame(api, render) };
+                }
+                output.fail();
+                continue;
+            }
+            const RGBA16F: u32 = 0x881a;
+            if !draw(api, render, framebuffer, width, height, RGBA16F) {
+                output.fail();
+                continue;
+            }
+            let state = frames.lock();
+            let current = !state.switching
+                && state
+                    .hdr
+                    .as_ref()
+                    .is_some_and(|(active, _)| Arc::ptr_eq(active, &output));
+            drop(state);
+            if current && hdr.as_ref().is_some_and(|p| p.present()) {
+                frames.lock().rendered += 1;
+            } else if current {
+                output.fail();
+            }
+            continue;
+        }
+        hdr = None;
         frames.draw(
             &mut targets,
-            flags & mpv::RENDER_UPDATE_FRAME != 0,
-            |framebuffer, width, height| draw(api, render, framebuffer, width, height),
+            new_frame,
+            |framebuffer, width, height| draw(api, render, framebuffer, width, height, gl::RGBA8),
             // SAFETY: the context is live and current on this thread.
             || unsafe { mpv::skip_frame(api, render) },
         );
     }
 
+    drop(hdr);
     drop(targets);
     // SAFETY: removes the callback before `frames` can go, then frees the
     // render context with its OpenGL context current, as libmpv requires
@@ -151,18 +222,28 @@ fn open(api: &'static Api, handle: *mut Handle) -> Result<*mut RenderContext, St
     // SAFETY: valid parameters, an OpenGL context current.
     let status = unsafe { (api.render_context_create)(&mut render, handle, params.as_mut_ptr()) };
     if status < 0 || render.is_null() {
-        return Err(format!("libmpv could not render with OpenGL: {}", api.error(status)));
+        return Err(format!(
+            "libmpv could not render with OpenGL: {}",
+            api.error(status)
+        ));
     }
     Ok(render)
 }
 
 /// Draws libmpv's frame into `framebuffer`; false when it failed.
-fn draw(api: &'static Api, render: *mut RenderContext, framebuffer: u32, width: u32, height: u32) -> bool {
+fn draw(
+    api: &'static Api,
+    render: *mut RenderContext,
+    framebuffer: u32,
+    width: u32,
+    height: u32,
+    format: u32,
+) -> bool {
     let mut fbo = mpv::OpenGlFbo {
         fbo: framebuffer as c_int,
         w: width as c_int,
         h: height as c_int,
-        internal_format: gl::RGBA8 as c_int,
+        internal_format: format as c_int,
     };
     // Rendered into a framebuffer, libmpv's first row is the picture's top,
     // which is the first row Metal reads.

@@ -1,4 +1,4 @@
-import { open, test, type OpenOptions } from "nsh/test";
+import { open, type OpenOptions, test } from "nsh/test";
 
 type Role = "admin" | "viewer";
 type Credentials = { username: string; password: string };
@@ -34,7 +34,12 @@ export function serverTest(name: string, body: () => Promise<void>, timeout = 30
 }
 
 /** Register only the case assigned to this disposable clone. */
-export function isolatedServerTest(key: string, name: string, body: () => Promise<void>, timeout = 60000) {
+export function isolatedServerTest(
+  key: string,
+  name: string,
+  body: () => Promise<void>,
+  timeout = 60000,
+) {
   if (config?.case === key) test(name, body, timeout);
 }
 
@@ -47,12 +52,16 @@ async function control<T>(body: unknown, timeout = 8000): Promise<T> {
   const app = await open("../../testing/ServerControl.tsx", {
     network: "live",
     platform: "macos",
-    storage: { command: JSON.stringify({ url: connection().url + connection().control, body, timeout }) },
+    storage: {
+      command: JSON.stringify({ url: connection().url + connection().control, body, timeout }),
+    },
   });
   try {
     await app.waitFor("id:server-control-done", { timeout: timeout + 2000 });
     const reply = JSON.parse(app.storage().reply) as { status?: number; data?: T; error?: string };
-    if (reply.status !== 200) throw new Error(`Server harness control failed (${reply.status ?? reply.error})`);
+    if (reply.status !== 200) {
+      throw new Error(`Server harness control failed (${reply.status ?? reply.error})`);
+    }
     return reply.data as T;
   } finally {
     app.dispose();
@@ -74,10 +83,23 @@ export function serverAction(action: "start_worker" | "advance_scan" | "advance_
   return control<void>({ action }, 12000);
 }
 
-export async function waitForJob<T extends { state: string }>(id: number, token: string, timeout = 30) {
-  const result = await control<{ status: number; data: T }>({ action: "wait_job", id, token, timeout }, timeout * 1000 + 5000);
+export async function waitForJob<T extends { state: string }>(
+  id: number,
+  token: string,
+  timeout = 30,
+) {
+  const result = await control<{ status: number; data: T }>({
+    action: "wait_job",
+    id,
+    token,
+    timeout,
+  }, timeout * 1000 + 5000);
   if (result.status !== 200 || result.data.state !== "completed") {
-    throw new Error(`Job ${id} did not complete (HTTP ${result.status}, state ${result.data?.state ?? "unknown"})`);
+    throw new Error(
+      `Job ${id} did not complete (HTTP ${result.status}, state ${
+        result.data?.state ?? "unknown"
+      })`,
+    );
   }
   return result.data;
 }
@@ -117,9 +139,13 @@ export function setFaults(...rules: Fault[]) {
 /** Open Heya with a new API session. Paths are relative to the frontend directory. */
 export async function serverApp(
   path = "./App.tsx",
-  { account = "viewer", storage, ...options }: Omit<OpenOptions, "network"> & { account?: Role } = {},
+  { account = "viewer", storage, ...options }: Omit<OpenOptions, "network"> & { account?: Role } =
+    {},
 ) {
-  const { token, username } = await control<{ token: string; username: string }>({ action: "login", account });
+  const { token, username } = await control<{ token: string; username: string }>({
+    action: "login",
+    account,
+  });
   return open("../../" + path, {
     width: 1440,
     height: 900,

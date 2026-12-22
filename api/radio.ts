@@ -4,43 +4,35 @@
 // The list lives here for the session; favorites also show in the store's
 // `favorites`, which the playbar's heart reads.
 import { batch, computed, signal, untracked } from "nsh";
-import { describe, failure, onLibraryChange, request, sessionVersion, type ApiError } from "./client";
+import {
+  type ApiError,
+  describe,
+  failure,
+  onLibraryChange,
+  request,
+  type Schema,
+  sessionVersion,
+} from "./client";
 import type { Station } from "../model";
 import { favorites } from "../store";
 
-export interface RadioStation {
-  id: string;
-  title: string;
-  stream_url: string;
-  genre?: string | null;
-  description?: string | null;
-  favorite: boolean;
-}
-export interface NewStation {
-  title: string;
-  stream_url: string;
-  genre?: string;
-  description?: string;
-  favorite?: boolean;
-}
-/** A page of a listening list. */
-export interface Paged<T> {
-  items: T[];
-  next_offset: number | null;
-}
-
-const path = (id: string) => "/v1/radio/" + encodeURIComponent(id);
+export type RadioStation = Schema["RadioStation"];
+export type NewStation = Schema["StationInput"];
 
 const reasons: Record<string, string> = {
-  invalid_source_url: "The server did not accept this address. Use a public https:// address on port 443 (HTTP 400).",
-  source_limit: "You reached the limit of 128 stations or 64 podcasts. Remove one first (HTTP 409).",
+  invalid_source_url:
+    "The server did not accept this address. Use a public https:// address on port 443 (HTTP 400).",
+  source_limit:
+    "You reached the limit of 128 stations or 64 podcasts. Remove one first (HTTP 409).",
   invalid_feed: "This address is not an RSS or Atom podcast feed the server can read (HTTP 422).",
   feed_too_large: "The feed is larger than 2 MiB, so the server stopped reading it (HTTP 422).",
   feed_unavailable: "The server could not download the feed. Check the address (HTTP 502).",
   feed_timeout: "The feed took longer than eight seconds to answer. Try again later (HTTP 504).",
-  feed_rate_limited: "The server reads one feed every ten seconds per account. Try again in a moment (HTTP 429).",
+  feed_rate_limited:
+    "The server reads one feed every ten seconds per account. Try again in a moment (HTTP 429).",
   feed_import_busy: "The server is reading other feeds. Try again in a moment (HTTP 429).",
-  feed_recently_fetched: "This show was checked less than a minute ago. Try again in a minute (HTTP 429).",
+  feed_recently_fetched:
+    "This show was checked less than a minute ago. Try again in a minute (HTTP 429).",
 };
 /** A failure of a radio or podcast request in words. */
 export const listenProblem = (e: unknown) => reasons[failure(e).code] ?? describe(e);
@@ -51,7 +43,9 @@ export function addressProblem(text: string) {
   if (!url) return "Enter the address.";
   if (!/^https:\/\//i.test(url)) return "Use an address that starts with https://.";
   const match = /^https:\/\/([^/?#\s]+)([^#\s]*)$/i.exec(url);
-  if (!match || match[1].includes("@") || url.length > 2048) return "Check the address. It must be a public https:// address.";
+  if (!match || match[1].includes("@") || url.length > 2048) {
+    return "Check the address. It must be a public https:// address.";
+  }
   const port = /:(\d+)$/.exec(match[1])?.[1];
   if (port && port !== "443") return "Use the standard HTTPS port. The server opens only port 443.";
   return "";
@@ -77,20 +71,16 @@ export function stationModel(s: RadioStation): Station {
     stream: s.stream_url,
   };
 }
-interface RadioBrowse {
-  total: number;
-  favorites: string[];
-  genres: { title: string; ids: string[] }[];
-  actions: { id: string; listen: boolean; related: string[] }[];
-}
-export const radioBrowse = signal<RadioBrowse | undefined>();
+export const radioBrowse = signal<Schema["RadioBrowse"] | undefined>();
 export const stationAction = (id: string) => radioBrowse()?.actions.find((a) => a.id === id);
 export const serverStations = computed(() => records().map(stationModel));
 export const stationRecord = (id: string) => untracked(records).find((s) => s.id === id);
 /** Loading, loaded and the last failure of the station list for this session. */
 export const radioStatus = computed(() => {
   const s = state();
-  return s.session === sessionVersion() ? s : { session: sessionVersion(), loading: false, loaded: false };
+  return s.session === sessionVersion()
+    ? s
+    : { session: sessionVersion(), loading: false, loaded: false };
 });
 
 function show(list: RadioStation[]) {
@@ -109,20 +99,24 @@ export async function loadStations(refresh = false) {
   if (untracked(state).session !== session) show([]);
   state.set({ ...untracked(radioStatus), session, loading: true, error: undefined });
   try {
-    const first = await request<Paged<RadioStation> & { radio: RadioBrowse }>("GET", "/v1/radio?limit=100&offset=0&browse=true");
+    const first = await request("GET", "/v1/radio", {
+      query: { limit: 100, offset: 0, browse: true },
+    });
     if (session !== untracked(sessionVersion) || read !== stationRead) return;
-    const second = first.next_offset == null ? undefined :
-      await request<Paged<RadioStation>>("GET", "/v1/radio?limit=100&offset=" + first.next_offset);
+    const second = first.next_offset == null ? undefined : await request("GET", "/v1/radio", {
+      query: { limit: 100, offset: first.next_offset },
+    });
     if (session !== untracked(sessionVersion) || read !== stationRead) return;
     const all = new Map([...first.items, ...(second?.items ?? [])].map((s) => [s.id, s]));
     batch(() => {
-      radioBrowse.set(first.radio);
+      radioBrowse.set(first.radio ?? undefined);
       show([...all.values()]);
       state.set({ session, loading: false, loaded: true });
     });
   } catch (e) {
-    if (session === untracked(sessionVersion) && read === stationRead)
+    if (session === untracked(sessionVersion) && read === stationRead) {
       state.set({ session, loading: false, loaded: untracked(state).loaded, error: failure(e) });
+    }
   }
 }
 onLibraryChange(() => {
@@ -141,7 +135,7 @@ export function ensureStations() {
 /** Adds a station (POST /v1/radio) and shows it in the list. */
 export async function addStation(station: NewStation) {
   const session = untracked(sessionVersion);
-  const made = await request<RadioStation>("POST", "/v1/radio", station);
+  const made = await request("POST", "/v1/radio", { body: station });
   if (session === untracked(sessionVersion) && made?.id) {
     show([...untracked(records).filter((s) => s.id !== made.id), made]);
     void loadStations(true);
@@ -157,12 +151,14 @@ export async function saveFavorite(id: string, favorite: boolean) {
   const change = (on: boolean) => {
     batch(() => {
       records.update((list) => list.map((s) => (s.id === id ? { ...s, favorite: on } : s)));
-      favorites.update((list) => (on ? [id, ...list.filter((i) => i !== id)] : list.filter((i) => i !== id)));
+      favorites.update((
+        list,
+      ) => (on ? [id, ...list.filter((i) => i !== id)] : list.filter((i) => i !== id)));
     });
   };
   change(favorite);
   try {
-    await request<RadioStation | undefined>("PUT", path(id) + "/favorite", { favorite });
+    await request("PUT", "/v1/radio/{id}/favorite", { path: { id }, body: { favorite } });
     if (session === untracked(sessionVersion)) void loadStations(true);
   } catch (e) {
     if (session === untracked(sessionVersion)) change(old.favorite);
@@ -174,7 +170,7 @@ export async function saveFavorite(id: string, favorite: boolean) {
 export async function removeStation(id: string) {
   const session = untracked(sessionVersion);
   const old = untracked(records).find((s) => s.id === id);
-  await request<void>("DELETE", path(id));
+  await request("DELETE", "/v1/radio/{id}", { path: { id } });
   if (session === untracked(sessionVersion)) {
     show(untracked(records).filter((s) => s.id !== id));
     void loadStations(true);

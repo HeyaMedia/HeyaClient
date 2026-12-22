@@ -22,7 +22,7 @@ bBrighten=0
 bDarken=0
 bSolarize=0
 bInvert=0
-fWaveAlpha=0.900000
+fWaveAlpha=0.270000
 fWaveScale=1.450000
 fWaveSmoothing=0.650000
 fWaveParam=0.000000
@@ -98,6 +98,14 @@ warp_8=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float3 c = tex2D(sampler_main, uv).xyz;
-comp_4=`    float scan = 0.88 + 0.12*cos(uv.y * 220.0 + time*3.0);
-comp_5=`    ret = saturate(c * scan * 1.15);
-comp_6=`}
+comp_4=`    float hit = saturate((treb - 0.7)*0.6);
+comp_5=`    float2 p = (uv - 0.5)*aspect.xy;
+comp_6=`    float r = length(float2(p.x, p.y*(1.22 + 0.34*sin(time*0.63))));
+comp_7=`    float a = atan2(p.y, p.x);
+comp_8=`    float band = abs(frac(r*12.0 - 0.68*time - 0.19*hit) - 0.5);
+comp_9=`    float dial = saturate(1.0 - band*16.0)*smoothstep(0.055, 0.16, r)*(1.0 - smoothstep(0.3, 0.58, r));
+comp_10=`    float tick = 0.35 + 0.65*pow(0.5 + 0.5*cos(a*20.0 - time*1.8), 3.0);
+comp_11=`    float scan = 0.83 + 0.17*cos(uv.y*220.0 + time*3.0);
+comp_12=`    ret = (c*float3(0.4, 0.73, 0.83) + float3(0.04, 0.69, 0.77)*dial*tick*(0.62 + 0.38*hit))*scan;
+comp_13=`    ret += float3(0.017, 0.05, 0.078)*(1.0 - saturate(r));
+comp_14=`}

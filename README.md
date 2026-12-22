@@ -9,7 +9,7 @@ You can also explore the bundled sample library offline without an account.
 
 ## Run locally
 
-Run this command from the Heya workspace, `v3`, or this directory.
+Run this command from the Heya workspace or this directory.
 
 ```sh
 make frontend
@@ -21,6 +21,12 @@ Install Rust and the Xcode command line tools before the first build.
 Other platforms need a matching `nsh` on the path.
 The first run compiles the native host. Later runs reuse the build cache. Save a TSX file to reload the running app.
 Press Control+C in that terminal to stop the client. The metadata service runs independently.
+
+## Update the API types
+
+The server exports its OpenAPI contract with `heya openapi`. From `frontend/`, run `make api` to regenerate `api/openapi.d.ts` and `make api-check` to check for drift. Both commands use Deno and the sibling backend checkout. Set `HEYA` to the path of a built server binary to skip Cargo. Neither command connects to a server or database.
+
+Use `request` in `api/client.ts` with the HTTP method and the literal route template. Pass path parameters, query fields and the JSON body in the options object. The route determines the result type. Keep UI-specific conversions in the API module that owns the data.
 
 ## Connect to Heya Server
 
@@ -69,8 +75,14 @@ Podcasts and radio are available in fixtures.
 5. Choose **Play** or **Resume**.
    To play another version of the file, choose **Play version** in the player.
 
-The server chooses the file and selects the playback format. It maps HDR to SDR for the desktop renderer.
-When a stream has multiple video qualities, choose **Auto** in the player to follow connection changes or select a specific resolution.
+Open **Video quality** to see the choices available for the current file.
+**Auto** lets the server select the delivery format. **Original** keeps a compatible file at source quality.
+Choose a resolution to limit the video size and bitrate. The player keeps your position when it switches streams.
+
+On macOS, the native player displays compatible HDR10 and hybrid log-gamma video on a high dynamic range (HDR) screen.
+The output follows the screen that contains the player window. The player maps HDR to standard dynamic range (SDR) on SDR screens.
+Manual H.264 conversions deliver SDR. Check **Delivered range** and **Display output** in playback statistics to see both stages.
+
 The player shows a skip button during a marked intro, recap, or credits sequence.
 It saves your place every 15 seconds during playback and when you close the player.
 When the video ends, the player reports the end. The server marks a video watched at 95 percent or at final credits.
@@ -116,6 +128,7 @@ The server checks administrator privileges on every administration request.
 The [administration guide](https://github.com/HeyaMedia/HeyaServer/blob/main/docs/admin.md) lists permissions and server settings.
 
 Use **Libraries** to scan a folder or find intros and credits in TV and anime.
+Under **SMB servers** on the same page, save a network share and its sign-in, then choose **SMB share** when you add a library.
 Use **Jobs** to follow progress, cancel work, or retry a failure.
 Use **Metadata** to choose a match or recheck a matched item.
 Use **Streaming** to see the player, title, output format, measured segment bitrate, and hardware activity.

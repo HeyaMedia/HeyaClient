@@ -1,4 +1,4 @@
-import { expect, open, test, type StubResponse } from "nsh/test";
+import { expect, open, type StubResponse, test } from "nsh/test";
 import { origin, signedInStorage, testToken } from "./fixtures/server";
 
 // A stand-in cache directory, as a desktop host gives the app. Bytes cross
@@ -7,25 +7,34 @@ import { origin, signedInStorage, testToken } from "./fixtures/server";
 type App = Awaited<ReturnType<typeof open>>;
 type Disk = Map<string, number[]>;
 const cacheDir = "/caches/media.heya.client";
-const saved = /^\/caches\/media\.heya\.client\/artwork\/[a-f0-9]{16}\/items-7b1d1c1e-0000-4000-8000-0000000000a1-poster-320-0123456789ab$/;
+const saved =
+  /^\/caches\/media\.heya\.client\/artwork\/[a-f0-9]{16}\/items-7b1d1c1e-0000-4000-8000-0000000000a1-poster-320-0123456789ab$/;
 
 function disk(files: Disk) {
   const missing = (): never => {
     throw new Error("ENOENT");
   };
   const children = (dir: string) => [
-    ...new Set([...files.keys()].filter((p) => p.startsWith(dir + "/")).map((p) => p.slice(dir.length + 1).split("/")[0])),
+    ...new Set(
+      [...files.keys()].filter((p) => p.startsWith(dir + "/")).map((p) =>
+        p.slice(dir.length + 1).split("/")[0]
+      ),
+    ),
   ];
   return {
     "default.mkdir": () => undefined,
     "default.readdir": children,
     "default.readFile": (path: string) => files.get(path) ?? missing(),
-    "default.writeFile": (path: string, data: Record<string, number>) => void files.set(path, Object.values(data)),
+    "default.writeFile": (path: string, data: Record<string, number>) =>
+      void files.set(path, Object.values(data)),
     "default.rename": (from: string, to: string) => {
       files.set(to, files.get(from) ?? missing());
       files.delete(from);
     },
-    "default.stat": (path: string) => ({ size: (files.get(path) ?? missing()).length, mtimeMs: Date.now() }),
+    "default.stat": (path: string) => ({
+      size: (files.get(path) ?? missing()).length,
+      mtimeMs: Date.now(),
+    }),
     "default.unlink": (path: string) => void files.delete(path),
     "default.rmdir": () => undefined,
   };
@@ -34,7 +43,10 @@ function disk(files: Disk) {
 const launch = (files: Disk, art: StubResponse) =>
   open("./fixtures/artwork.tsx", {
     storage: signedInStorage,
-    network: { [`GET ${origin}/v1/items/*`]: art, [`DELETE ${origin}/v1/sessions/current`]: { status: 204 } },
+    network: {
+      [`GET ${origin}/v1/items/*`]: art,
+      [`DELETE ${origin}/v1/sessions/current`]: { status: 204 },
+    },
     modules: { process: { "default.cacheDir": cacheDir }, "fs/promises": disk(files) },
   });
 const artwork = (app: App) =>
@@ -45,7 +57,9 @@ test("Versioned artwork is read from the cache directory on the next launch", as
   const first = await launch(files, { body: "PNG", headers: { "content-type": "image/png" } });
   await first.waitFor("id:versioned-ready");
   await first.waitFor("id:plain-ready");
-  await first.waitUntil(() => files.size > 0 && [...files.keys()].every((path) => !path.endsWith(".tmp")));
+  await first.waitUntil(() =>
+    files.size > 0 && [...files.keys()].every((path) => !path.endsWith(".tmp"))
+  );
   expect([...files.keys()].map((path) => saved.test(path))).toEqual([true]);
   expect([...files.keys()].some((path) => path.includes(testToken))).toBe(false);
   expect(artwork(first).length).toBe(2);
@@ -53,7 +67,9 @@ test("Versioned artwork is read from the cache directory on the next launch", as
   const second = await launch(files, { status: 500 });
   await second.waitFor("id:versioned-ready");
   await second.waitUntil(() => artwork(second).length > 0);
-  expect(artwork(second)).toEqual(["/v1/items/7b1d1c1e-0000-4000-8000-0000000000a2/artwork/poster"]);
+  expect(artwork(second)).toEqual([
+    "/v1/items/7b1d1c1e-0000-4000-8000-0000000000a2/artwork/poster",
+  ]);
   expect(second.shows("id:plain-ready")).toBe(false);
 
   await second.press("id:sign-out");

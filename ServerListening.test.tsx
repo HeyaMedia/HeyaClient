@@ -9,7 +9,12 @@ import type { DeviceSession } from "./api/sessions";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
 
-const station = (id: string, title: string, genre: string | null, favorite = false): RadioStation => ({
+const station = (
+  id: string,
+  title: string,
+  genre: string | null,
+  favorite = false,
+): RadioStation => ({
   id,
   title,
   stream_url: "https://streams.example.net/" + id + ".mp3",
@@ -33,10 +38,13 @@ const episodes = (prefix: string): EpisodeRecord[] =>
     id: prefix + "-" + n,
     title: "Field note " + (45 - n),
     summary: "Notes for part " + (45 - n) + ".",
-    published_at: "2026-" + String(12 - Math.floor(n / 28)).padStart(2, "0") + "-" + String(28 - (n % 28)).padStart(2, "0") + "T08:00:00Z",
+    published_at: "2026-" + String(12 - Math.floor(n / 28)).padStart(2, "0") + "-" +
+      String(28 - (n % 28)).padStart(2, "0") + "T08:00:00Z",
     duration_seconds: 1800,
     audio_url: "https://cdn.example.net/" + prefix + "/" + n + ".mp3",
-    progress: n === 1 ? { position_ms: 20_000, finished: false, updated_at: "2026-12-19T20:00:00Z" } : null,
+    progress: n === 1
+      ? { position_ms: 20_000, finished: false, updated_at: "2026-12-19T20:00:00Z" }
+      : null,
   }));
 const sessions = (): DeviceSession[] => [
   {
@@ -85,15 +93,21 @@ async function client(extra: Partial<Catalog> = {}, clock = false) {
       const unplayed = episodes.filter((e) => !e.progress?.finished);
       const started = unplayed.filter((e) => (e.progress?.position_ms ?? 0) > 0);
       const watched = episodes.length - unplayed.length;
-      const next = started.sort((a, b) => (b.progress?.updated_at ?? "").localeCompare(a.progress?.updated_at ?? ""))[0]
-        ?? unplayed[0] ?? null;
+      const next = started.sort((a, b) =>
+        (b.progress?.updated_at ?? "").localeCompare(a.progress?.updated_at ?? "")
+      )[0] ??
+        unplayed[0] ?? null;
       return {
         body: {
           ...show,
           total_count: episodes.length,
           watched_count: watched,
           started_count: started.length,
-          watch_state: episodes.length && watched === episodes.length ? "watched" : watched || started.length ? "in_progress" : "unwatched",
+          watch_state: episodes.length && watched === episodes.length
+            ? "watched"
+            : watched || started.length
+            ? "in_progress"
+            : "unwatched",
           next: next?.id ?? null,
           next_episode: next,
         } satisfies PodcastDetail,
@@ -104,7 +118,8 @@ async function client(extra: Partial<Catalog> = {}, clock = false) {
   await app.waitFor("id:tab-Radio");
   const calls = (method: string, part: string) =>
     app.requests().filter((r) => r.method === method && new URL(r.url).pathname.includes(part));
-  const bodies = (method: string, part: string) => calls(method, part).map((r) => JSON.parse(r.body ?? "null"));
+  const bodies = (method: string, part: string) =>
+    calls(method, part).map((r) => JSON.parse(r.body ?? "null"));
   return { app, catalog, calls, bodies };
 }
 
@@ -130,12 +145,16 @@ test("server radio: favorites first, genres, and a favorite saved to the server"
   expect(catalog.radio!.find((s) => s.id === "r-jazz")?.favorite).toBe(true);
   // A station plays its public stream directly.
   if (await app.screenshot().then(() => true, () => false)) {
-    console.log("Skipping radio stream commands because app.audio() requires the headless harness.");
+    console.log(
+      "Skipping radio stream commands because app.audio() requires the headless harness.",
+    );
     return;
   }
   await app.press("id:r-jazz");
   await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
-  expect(app.audio().find((c) => c.command === "open")?.src).toBe("https://streams.example.net/r-jazz.mp3");
+  expect(app.audio().find((c) => c.command === "open")?.src).toBe(
+    "https://streams.example.net/r-jazz.mp3",
+  );
   expect(app.requests().every((r) => !r.url.startsWith("https://streams.example.net"))).toBe(true);
 });
 
@@ -214,7 +233,12 @@ test("server podcasts: add a feed by its address", async () => {
   const feed = "https://feeds.example.net/new.xml";
   const { app, bodies } = await client({
     feeds: {
-      [feed]: { title: "New Ground", publisher: "Example Radio", summary: "Fresh.", episodes: episodes("p-new").slice(0, 2) },
+      [feed]: {
+        title: "New Ground",
+        publisher: "Example Radio",
+        summary: "Fresh.",
+        episodes: episodes("p-new").slice(0, 2),
+      },
     },
   });
   await app.press("id:tab-Podcasts");
@@ -237,7 +261,10 @@ test("server podcasts: the episode list loads the next page as it scrolls", asyn
   await app.waitFor("id:side-p-field");
   await app.press("id:side-p-field");
   await app.waitFor("id:episode-p-field-0");
-  const pages = () => calls("GET", "/v1/podcasts/p-field/episodes").map((r) => new URL(r.url).searchParams.get("offset"));
+  const pages = () =>
+    calls("GET", "/v1/podcasts/p-field/episodes").map((r) =>
+      new URL(r.url).searchParams.get("offset")
+    );
   expect(pages()).toEqual(["0"]);
   // The half-heard episode resumes at the server's place.
   expect(app.texts()).toContain("Resume");
@@ -256,7 +283,9 @@ test("server podcasts: the episode list loads the next page as it scrolls", asyn
 test("server podcasts: playing an episode saves its place while it plays, at its end and when marked", async () => {
   const { app, bodies, catalog } = await client({}, true);
   if (await app.screenshot().then(() => true, () => false)) {
-    console.log("Skipping podcast playback progress because app.audio() and app.endAudio() require the headless harness.");
+    console.log(
+      "Skipping podcast playback progress because app.audio() and app.endAudio() require the headless harness.",
+    );
     return;
   }
   await app.press("id:tab-Podcasts");
@@ -268,7 +297,9 @@ test("server podcasts: playing an episode saves its place while it plays, at its
   expect(app.texts()).toContain("Field note 44");
   expect(app.texts()).toContain("0:20");
   await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
-  expect(app.audio().find((c) => c.command === "open")?.src).toBe("https://cdn.example.net/p-field/1.mp3");
+  expect(app.audio().find((c) => c.command === "open")?.src).toBe(
+    "https://cdn.example.net/p-field/1.mp3",
+  );
   expect(app.audio().find((c) => c.command === "seek")?.position).toBe(20);
   expect(app.requests().every((r) => !r.url.startsWith("https://cdn.example.net"))).toBe(true);
   const saves = () => bodies("PUT", "/v1/podcasts/p-field/episodes/p-field-1/progress");
@@ -284,9 +315,14 @@ test("server podcasts: playing an episode saves its place while it plays, at its
   await app.endAudio();
   await app.waitUntil(() => saves().some((b) => b.finished));
   expect(saves().at(-1)).toEqual({ position_ms: 1_800_000, finished: true });
-  expect(catalog.episodes!["p-field"][1].progress).toMatchObject({ position_ms: 1_800_000, finished: true });
+  expect(catalog.episodes!["p-field"][1].progress).toMatchObject({
+    position_ms: 1_800_000,
+    finished: true,
+  });
   // The queue goes on to the newer episode.
-  await app.waitUntil(() => app.audio().some((c) => c.command === "open" && c.src.endsWith("/p-field/0.mp3")));
+  await app.waitUntil(() =>
+    app.audio().some((c) => c.command === "open" && c.src.endsWith("/p-field/0.mp3"))
+  );
   expect(app.accessibility("id:played-p-field-1")?.selected).toBe(true);
   await app.press("id:played-p-field-1");
   await app.waitUntil(() => saves().length === 3);
@@ -301,7 +337,9 @@ test("server podcasts: removing a show confirms first", async () => {
   await app.waitFor("id:show-p-quiet");
   await app.press("id:show-p-quiet");
   await app.press("id:show-remove");
-  expect(app.texts().some((t) => t.includes("To keep your progress, unsubscribe instead."))).toBe(true);
+  expect(app.texts().some((t) => t.includes("To keep your progress, unsubscribe instead."))).toBe(
+    true,
+  );
   await app.press("id:confirm-action");
   await app.waitUntil(() => calls("DELETE", "/v1/podcasts/p-quiet").length === 1);
   expect(catalog.podcasts!.some((s) => s.id === "p-quiet")).toBe(false);
@@ -369,13 +407,40 @@ test("server audio: an embedded chapter resumes at its file offset and both spee
     files: [audioFile],
     total_count: 2,
     started_count: 1,
-    next: { id: "ab1-c2", file_id: audioFile.id, kind: "chapter", title: "The second room", number: 2,
-      start_ms: 120_000, position: 45_000, duration_ms: 480_000, unit: "ms" },
+    next: {
+      id: "ab1-c2",
+      file_id: audioFile.id,
+      kind: "chapter",
+      title: "The second room",
+      number: 2,
+      start_ms: 120_000,
+      position: 45_000,
+      duration_ms: 480_000,
+      unit: "ms",
+    },
   };
-  const firstChapter = { id: "ab1-c1", file_id: audioFile.id, title: "The first room", number: 1,
-    start_ms: 0, duration_ms: 120_000, resume_position: 0, finished: false, progress_fraction: 0 };
-  const secondChapter = { id: "ab1-c2", file_id: audioFile.id, title: "The second room", number: 2,
-    start_ms: 120_000, duration_ms: 480_000, resume_position: 45_000, finished: false, progress_fraction: 0.09375 };
+  const firstChapter = {
+    id: "ab1-c1",
+    file_id: audioFile.id,
+    title: "The first room",
+    number: 1,
+    start_ms: 0,
+    duration_ms: 120_000,
+    resume_position: 0,
+    finished: false,
+    progress_fraction: 0,
+  };
+  const secondChapter = {
+    id: "ab1-c2",
+    file_id: audioFile.id,
+    title: "The second room",
+    number: 2,
+    start_ms: 120_000,
+    duration_ms: 480_000,
+    resume_position: 45_000,
+    finished: false,
+    progress_fraction: 0.09375,
+  };
   const session = {
     id: "session-f-ab1-1",
     markers: [],
@@ -405,7 +470,9 @@ test("server audio: an embedded chapter resumes at its file offset and both spee
     modules: {
       "heya-native": {
         "Audio.available": true,
-        "Audio.play": (_track: unknown, from: number) => { starts.push(from); },
+        "Audio.play": (_track: unknown, from: number) => {
+          starts.push(from);
+        },
         "Audio.setRate": (value: number) => {
           rates.push(value);
         },
@@ -419,13 +486,27 @@ test("server audio: an embedded chapter resumes at its file offset and both spee
       (r) => {
         const path = new URL(r.url).pathname;
         if (path === "/v1/items/ab1") return { body: { item: audiobook, sources: [audioFile] } };
-        if (path === "/v1/items/ab1/chapters") return { body: { items: [firstChapter, secondChapter], total: 2, next_offset: null } };
-        if (path === "/v1/play/audio") return { status: 201, body: {
-          item: audiobook, file_id: audioFile.id, playback: session,
-          chapter: { ...secondChapter, resume_position: 44_000 }, position_ms: 44_000, file_position_ms: 164_000,
-          context: { kind: "audiobook", id: audiobook.id, purpose: null, revision: null },
-          index: 1, total: 2, previous_id: firstChapter.id, next_id: null,
-        } };
+        if (path === "/v1/items/ab1/chapters") {
+          return { body: { items: [firstChapter, secondChapter], total: 2, next_offset: null } };
+        }
+        if (path === "/v1/play/audio") {
+          return {
+            status: 201,
+            body: {
+              item: audiobook,
+              file_id: audioFile.id,
+              playback: session,
+              chapter: { ...secondChapter, resume_position: 44_000 },
+              position_ms: 44_000,
+              file_position_ms: 164_000,
+              context: { kind: "audiobook", id: audiobook.id, purpose: null, revision: null },
+              index: 1,
+              total: 2,
+              previous_id: firstChapter.id,
+              next_id: null,
+            },
+          };
+        }
         if (path === "/v1/items/ab1/progress") return { body: audiobook };
         if (path.startsWith("/v1/playback/")) return { status: 204 };
         return undefined;
@@ -444,7 +525,11 @@ test("server audio: an embedded chapter resumes at its file offset and both spee
   await app.waitUntil(() => starts.length > 0);
   expect(starts).toEqual([164]);
   const play = app.requests().find((r) => new URL(r.url).pathname === "/v1/play/audio")!;
-  expect(JSON.parse(play.body!)).toMatchObject({ item: audiobook.id, intent: "resume", member: secondChapter.id });
+  expect(JSON.parse(play.body!)).toMatchObject({
+    item: audiobook.id,
+    intent: "resume",
+    member: secondChapter.id,
+  });
   await app.waitUntil(() => rates.length > 0);
   expect(rates.at(-1)).toBe(1);
   await app.press("id:speed");
@@ -458,11 +543,19 @@ test("server audio: an embedded chapter resumes at its file offset and both spee
   expect(app.accessibility("id:filter-2.0×")?.selected).toBe(true);
   await app.press("id:skip-forward");
   await app.press("id:play-pause");
-  const writes = () => app.requests().filter((r) => r.method === "PUT" && new URL(r.url).pathname === "/v1/items/ab1/progress");
+  const writes = () =>
+    app.requests().filter((r) =>
+      r.method === "PUT" && new URL(r.url).pathname === "/v1/items/ab1/progress"
+    );
   await app.waitUntil(() => writes().length > 0);
   const write = writes().at(-1)!;
   expect(new URL(write.url).search).toBe("?return_item=true");
-  expect(JSON.parse(write.body!)).toMatchObject({ chapter_id: "ab1-c2", position: 74000, unit: "ms", finished: false });
+  expect(JSON.parse(write.body!)).toMatchObject({
+    chapter_id: "ab1-c2",
+    position: 74000,
+    unit: "ms",
+    finished: false,
+  });
 });
 
 test("server radio: failed stream shows Stream unavailable with Retry and no preview wording", async () => {
@@ -524,7 +617,9 @@ test("server podcasts: overview loads episodes for all subscribed shows past 12"
         id: "ep-" + n,
         title: i === 14 ? "Latest from show 15" : "Episode " + n,
         summary: "Summary " + n,
-        published_at: i === 14 ? "2026-12-20T12:00:00Z" : "2026-11-" + String(i + 1).padStart(2, "0") + "T08:00:00Z",
+        published_at: i === 14
+          ? "2026-12-20T12:00:00Z"
+          : "2026-11-" + String(i + 1).padStart(2, "0") + "T08:00:00Z",
         duration_seconds: 1200,
         audio_url: "https://cdn.example.net/p-" + n + "/0.mp3",
         progress: null,

@@ -1,11 +1,31 @@
-import { Image, List, Scroll, Text, View, computed, effect, signal, type ListRef, type ScrollRef } from "nsh";
+import {
+  computed,
+  effect,
+  Image,
+  List,
+  type ListRef,
+  Scroll,
+  type ScrollRef,
+  signal,
+  Text,
+  View,
+} from "nsh";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../store";
 import { center, compact, ink, radius, row, type } from "../../theme";
 import { Tap } from "../Controls";
 import { Heading } from "../Layout";
-import { type OpenedBook, type ReaderPlace, pageImages, pageStart } from "./file";
-import { Frame, PanelNote, PanelRow, Segments, Setting, TurnZones, pageKeys } from "./Frame";
+import { type OpenedBook, pageImages, pageStart, type ReaderPlace } from "./file";
+import {
+  Frame,
+  pageKeys,
+  PanelNote,
+  PanelRow,
+  readerPanel,
+  Segments,
+  Setting,
+  TurnZones,
+} from "./Frame";
 import { direction, fit, spread } from "./settings";
 
 /**
@@ -16,7 +36,7 @@ export function spreads(pages: { width: number; height: number }[], double: bool
   if (!double) return pages.map((_, i) => [i]);
   const wide = (i: number) => pages[i].width > pages[i].height;
   const out: number[][] = [];
-  for (let i = 0; i < pages.length; ) {
+  for (let i = 0; i < pages.length;) {
     if (i === 0 || wide(i) || i + 1 >= pages.length || wide(i + 1)) out.push([i++]);
     else {
       out.push([i, i + 1]);
@@ -33,13 +53,15 @@ const STRIP = 86;
  * width, read left to right or right to left (manga), with a strip of pages.
  * The native module reads each page image out of the archive.
  */
-export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: ReaderPlace) => void }) {
+export function ComicReader(
+  p: { book: Book; file: OpenedBook; save: (place: ReaderPlace) => void },
+) {
   const file = p.file;
   const pages = file.pages;
   const count = pages.length;
   const index = signal(pageStart(p.book, count));
   const view = signal({ width: 0, height: 0 });
-  const tab = signal<string | undefined>();
+  const { tab, choose } = readerPanel();
   const images = pageImages(file);
   let scroll: ScrollRef | undefined;
   let strip: ListRef | undefined;
@@ -60,12 +82,21 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
   const previous = () => go(current() - 1);
   const left = () => (rtl() ? next() : previous());
   const right = () => (rtl() ? previous() : next());
-  pageKeys({ left, right, next, previous, first: () => go(0), last: () => go(groups().length - 1) });
+  pageKeys({
+    left,
+    right,
+    next,
+    previous,
+    first: () => go(0),
+    last: () => go(groups().length - 1),
+  });
 
   // Page heights and widths for the fit, the pages side by side.
   const layout = () => {
     const v = view();
-    const aspects = shownPages().map((i) => (pages[i].width && pages[i].height ? pages[i].width / pages[i].height : 0.7));
+    const aspects = shownPages().map((
+      i,
+    ) => (pages[i].width && pages[i].height ? pages[i].width / pages[i].height : 0.7));
     const sum = aspects.reduce((a, b) => a + b, 0);
     const room = { width: Math.max(80, v.width - 32), height: Math.max(80, v.height - 32) };
     let height = fit() === "height" ? room.height : room.width / sum;
@@ -74,7 +105,9 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
   };
 
   const place = () =>
-    shownPages().length > 1 ? `Pages ${index() + 1}–${last() + 1} of ${count}` : `Page ${index() + 1} of ${count}`;
+    shownPages().length > 1
+      ? `Pages ${index() + 1}–${last() + 1} of ${count}`
+      : `Page ${index() + 1} of ${count}`;
   effect(() => {
     const [at, end] = [index(), last() + 1];
     queueMicrotask(() => p.save({ at, fraction: end / count, label: `Page ${end} of ${count}` }));
@@ -88,7 +121,8 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
 
   const marks = () => bookmarks()[p.book.id] ?? [];
   const here = () => marks().find((m) => shownPages().includes(m.at));
-  const mark = () => toggleBookmark(p.book.id, here() ?? { at: index(), label: `Page ${index() + 1}` });
+  const mark = () =>
+    toggleBookmark(p.book.id, here() ?? { at: index(), label: `Page ${index() + 1}` });
 
   const fitChoice = () => (
     <Segments
@@ -108,7 +142,8 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
       choose={(s) => spread.set(s === "Double" ? "double" : "single")}
     />
   );
-  const setDirection = (right: boolean) => direction.update((all) => ({ ...all, [p.book.id]: right }));
+  const setDirection = (right: boolean) =>
+    direction.update((all) => ({ ...all, [p.book.id]: right }));
   const tools = () => (
     <View style={[row, { gap: 8 }]}>
       {fitChoice()}
@@ -120,50 +155,59 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
         press={() => setDirection(!rtl())}
         style={[
           center,
-          { minHeight: 44, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: rtl() ? ink.selected : ink.surface },
+          {
+            minHeight: 44,
+            paddingHorizontal: 12,
+            borderRadius: radius.button,
+            backgroundColor: rtl() ? ink.selected : ink.surface,
+          },
         ]}
       >
-        <Text style={[type.label, { fontSize: 13, color: rtl() ? ink.accent : ink.secondary }]}>Right to left</Text>
+        <Text style={[type.label, { fontSize: 13, color: rtl() ? ink.accent : ink.secondary }]}>
+          Right to left
+        </Text>
       </Tap>
     </View>
   );
 
   const panel = () =>
-    tab() === "Display" ? (
-      <View style={{ gap: 18, paddingVertical: 16 }}>
-        <Setting label="Fit pages to">{fitChoice()}</Setting>
-        <Setting label="Pages at once">{spreadChoice()}</Setting>
-        <Setting label="Reading direction">
-          <Segments
-            id="direction"
-            label="Reading direction"
-            items={["Left to right", "Right to left"]}
-            active={rtl() ? "Right to left" : "Left to right"}
-            choose={(d) => setDirection(d === "Right to left")}
-          />
-        </Setting>
-      </View>
-    ) : (
-      <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
-        <View style={{ paddingHorizontal: 8 }}>
-          <Heading mono title="Bookmarks" count={marks().length} />
+    tab() === "Display"
+      ? (
+        <View style={{ gap: 18, paddingVertical: 16 }}>
+          <Setting label="Fit pages to">{fitChoice()}</Setting>
+          <Setting label="Pages at once">{spreadChoice()}</Setting>
+          <Setting label="Reading direction">
+            <Segments
+              id="direction"
+              label="Reading direction"
+              items={["Left to right", "Right to left"]}
+              active={rtl() ? "Right to left" : "Left to right"}
+              choose={(d) => setDirection(d === "Right to left")}
+            />
+          </Setting>
         </View>
-        {marks().length ? (
-          <Each of={marks()} key={(m) => String(m.at)}>
-            {(m) => (
-              <PanelRow
-                id={"mark-" + m().at}
-                label={m().label}
-                current={shownPages().includes(m().at)}
-                press={() => go(groups().findIndex((g) => g.includes(m().at)))}
-              />
-            )}
-          </Each>
-        ) : (
-          <PanelNote text="Add a bookmark with the bookmark button to return to a page." />
-        )}
-      </View>
-    );
+      )
+      : (
+        <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
+          <View style={{ paddingHorizontal: 8 }}>
+            <Heading mono title="Bookmarks" count={marks().length} />
+          </View>
+          {marks().length
+            ? (
+              <Each of={marks()} key={(m) => String(m.at)}>
+                {(m) => (
+                  <PanelRow
+                    id={"mark-" + m().at}
+                    label={m().label}
+                    current={shownPages().includes(m().at)}
+                    press={() => go(groups().findIndex((g) => g.includes(m().at)))}
+                  />
+                )}
+              </Each>
+            )
+            : <PanelNote text="Add a bookmark with the bookmark button to return to a page." />}
+        </View>
+      );
 
   const order = () => (rtl() ? pages.map((_, i) => count - 1 - i) : pages.map((_, i) => i));
 
@@ -178,7 +222,7 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
       mark={mark}
       tabs={["Bookmarks", "Display"]}
       tab={tab()}
-      choose={(t) => tab.set(t)}
+      choose={choose}
       panel={panel()}
       previous={left}
       next={right}
@@ -187,7 +231,14 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
       canNext={rtl() ? current() > 0 : current() < groups().length - 1}
       stage={ink.stage}
       strip={
-        <View style={{ height: STRIP + 22, backgroundColor: ink.nav, borderTopWidth: 1, borderColor: ink.rule }}>
+        <View
+          style={{
+            height: STRIP + 22,
+            backgroundColor: ink.nav,
+            borderTopWidth: 1,
+            borderColor: ink.rule,
+          }}
+        >
           <List
             ref={(v) => {
               strip = v;
@@ -211,7 +262,9 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
                 <View
                   style={{
                     height: STRIP - 16,
-                    width: Math.round(((STRIP - 16) * (pages[i()].width || 7)) / (pages[i()].height || 10)),
+                    width: Math.round(
+                      ((STRIP - 16) * (pages[i()].width || 7)) / (pages[i()].height || 10),
+                    ),
                     borderWidth: 2,
                     borderRadius: 4,
                     overflow: "hidden",
@@ -219,9 +272,16 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
                     backgroundColor: ink.surface,
                   }}
                 >
-                  {images.url(i()) ? <Image src={images.url(i())} style={{ width: "100%", height: "100%" }} /> : null}
+                  {images.url(i())
+                    ? <Image src={images.url(i())} style={{ width: "100%", height: "100%" }} />
+                    : null}
                 </View>
-                <Text style={[type.mono, { fontSize: 10, color: shownPages().includes(i()) ? ink.accent : ink.muted }]}>
+                <Text
+                  style={[type.mono, {
+                    fontSize: 10,
+                    color: shownPages().includes(i()) ? ink.accent : ink.muted,
+                  }]}
+                >
                   {i() + 1}
                 </Text>
               </Tap>
@@ -230,14 +290,22 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
         </View>
       }
     >
-      <View style={{ flex: 1 }} onLayout={(e) => view.set({ width: e.bounds.size.width, height: e.bounds.size.height })}>
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => view.set({ width: e.bounds.size.width, height: e.bounds.size.height })}
+      >
         <Scroll
           testID="comic-page"
           ref={(v) => {
             scroll = v;
           }}
           style={{ flex: 1 }}
-          contentStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 16 }}
+          contentStyle={{
+            flexGrow: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 16,
+          }}
         >
           <View style={{ flexDirection: rtl() ? "row-reverse" : "row" }}>
             <Each of={shownPages()} key={(i) => i}>
@@ -254,13 +322,19 @@ export function ComicReader(p: { book: Book; file: OpenedBook; save: (place: Rea
                     },
                   ]}
                 >
-                  {images.url(i()) ? (
-                    <Image src={images.url(i())} fadeDuration={0} style={{ width: "100%", height: "100%" }} />
-                  ) : (
-                    <Text style={[type.mono, { color: ink.muted }]}>
-                      {images.error(i()) ? images.error(i()) : "OPENING PAGE " + (i() + 1) + "…"}
-                    </Text>
-                  )}
+                  {images.url(i())
+                    ? (
+                      <Image
+                        src={images.url(i())}
+                        fadeDuration={0}
+                        style={{ width: "100%", height: "100%" }}
+                      />
+                    )
+                    : (
+                      <Text style={[type.mono, { color: ink.muted }]}>
+                        {images.error(i()) ? images.error(i()) : "OPENING PAGE " + (i() + 1) + "…"}
+                      </Text>
+                    )}
                 </View>
               )}
             </Each>

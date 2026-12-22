@@ -1,5 +1,5 @@
-import { Text, View, cleanup, computed, untracked } from "nsh";
-import { playbackNotice, saveReading, serverDetail, type ReadingObservation } from "../api/library";
+import { cleanup, computed, Text, untracked, View } from "nsh";
+import { playbackNotice, type ReadingObservation, saveReading, serverDetail } from "../api/library";
 import { sessionVersion } from "../api/client";
 import { noteItem } from "../api/catalog";
 import { savePlace } from "../store";
@@ -9,7 +9,14 @@ import { ArtView } from "../components/Controls";
 import { ComicReader } from "../components/reader/Comic";
 import { EpubReader } from "../components/reader/Epub";
 import { Excerpt } from "../components/reader/Excerpt";
-import { Unavailable, bookByteLimit, closeFile, openFile, type OpenedBook, type ReaderPlace } from "../components/reader/file";
+import {
+  bookByteLimit,
+  closeFile,
+  type OpenedBook,
+  openFile,
+  type ReaderPlace,
+  Unavailable,
+} from "../components/reader/file";
 import { PdfReader } from "../components/reader/Pdf";
 
 /**
@@ -38,23 +45,31 @@ export function Reader(p: { book: Book }) {
     if (key === last) return;
     last = key;
     pending = {
-      unit, position, locator: place.locator, file_id: untracked(opened)?.selected.serverFile,
+      unit,
+      position,
+      locator: place.locator,
+      file_id: untracked(opened)?.selected.serverFile,
       observed_at: new Date().toISOString(),
     };
     clearTimeout(timer);
     timer = setTimeout(flush, 650);
   }
-  if (!id && (!book.file || !book.format || book.format === "text"))
+  if (!id && (!book.file || !book.format || book.format === "text")) {
     return <Excerpt book={book} />;
+  }
   const opened = computed(async (info) => {
     let selected = book;
     if (id) {
       const { item, sources } = await serverDetail(id);
-      if (info.signal.aborted || version !== untracked(sessionVersion)) throw new Error("The reader closed.");
+      if (info.signal.aborted || version !== untracked(sessionVersion)) {
+        throw new Error("The reader closed.");
+      }
       const reader = item.reader;
       if (!reader) throw new Unavailable("No readable file is available for this book.");
       const source = sources.find((file) => file.id === reader.file_id);
-      if (source && source.size_bytes > bookByteLimit) throw new Unavailable("This book exceeds the 256 MiB reader limit.");
+      if (source && source.size_bytes > bookByteLimit) {
+        throw new Unavailable("This book exceeds the 256 MiB reader limit.");
+      }
       noteItem(item);
       selected = { ...book, server: item, serverFile: reader.file_id, format: reader.format };
     }
@@ -69,38 +84,45 @@ export function Reader(p: { book: Book }) {
   });
   const failure = () => {
     const error = opened.error();
-    if (error instanceof Unavailable)
+    if (error instanceof Unavailable) {
       return error.message + (id ? "" : " The excerpt shows here instead.");
+    }
     const reason = error instanceof Error ? error.message : String(error);
     return `${book.title} could not be opened: ${reason}`;
   };
   const show = ({ selected, file }: { selected: Book; file: OpenedBook }) =>
-    selected.format === "epub" ? (
-      <EpubReader book={selected} file={file} save={save} />
-    ) : selected.format === "pdf" ? (
-      <PdfReader book={selected} file={file} save={save} />
-    ) : (
-      <ComicReader book={selected} file={file} save={save} />
-    );
+    selected.format === "epub"
+      ? <EpubReader book={selected} file={file} save={save} />
+      : selected.format === "pdf"
+      ? <PdfReader book={selected} file={file} save={save} />
+      : <ComicReader book={selected} file={file} save={save} />;
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      {opened.state() === "errored" ? (
-        <Excerpt
-          book={book}
-          notice={failure()}
-          retry={opened.error() instanceof Unavailable ? undefined : () => opened.refetch()}
-        />
-      ) : opened() ? (
-        show(opened()!)
-      ) : (
-        <View style={[center, { flex: 1, gap: 18, backgroundColor: ink.page }]}>
-          <View style={{ width: 120, height: 180 }}>
-            <ArtView src={book.cover} radius={8} fallback={book.title} />
+      {opened.state() === "errored"
+        ? (
+          <Excerpt
+            book={book}
+            notice={failure()}
+            retry={opened.error() instanceof Unavailable ? undefined : () => opened.refetch()}
+          />
+        )
+        : opened()
+        ? (
+          show(opened()!)
+        )
+        : (
+          <View style={[center, { flex: 1, gap: 18, backgroundColor: ink.page }]}>
+            <View style={{ width: 120, height: 180 }}>
+              <ArtView src={book.cover} radius={8} fallback={book.title} />
+            </View>
+            <Text style={[type.mono, { color: ink.accent }]}>
+              OPENING {book.title.toUpperCase()}…
+            </Text>
           </View>
-          <Text style={[type.mono, { color: ink.accent }]}>OPENING {book.title.toUpperCase()}…</Text>
-        </View>
-      )}
-      {id && playbackNotice(id) ? <Text style={type.meta} accessibilityLiveRegion="polite">{playbackNotice(id)}</Text> : null}
+        )}
+      {id && playbackNotice(id)
+        ? <Text style={type.meta} accessibilityLiveRegion="polite">{playbackNotice(id)}</Text>
+        : null}
     </View>
   );
 }
