@@ -221,6 +221,20 @@ const actions: Record<string, string> = {
   "session.revoked": "Session revoked",
   "sonic.requested": "Music analysis requested",
   "playback.stopped": "Playback stopped",
+  "library.file_assigned": "File placed by hand",
+  "library.file_unassigned": "File follows its name again",
+  "library.season_renumbered": "Episodes moved in a season",
+  "library.season_renumber_undone": "Moved episodes put back",
+  "library.season_numbering_kept": "Season numbering confirmed",
+  "metadata.artwork_pinned": "Artwork chosen",
+  "metadata.artwork_uploaded": "Artwork uploaded",
+  "metadata.artwork_reset": "Artwork reset",
+  "metadata.fields_edited": "Details edited",
+  "metadata.fingerprint_requested": "Recognition by sound requested",
+  "metadata.overview_edited": "Description edited",
+  "metadata.overview_reset": "Description reset",
+  "metadata.year_edited": "Year edited",
+  "metadata.year_reset": "Year reset",
 };
 export const action = (a: string) => actions[a] ?? a;
 

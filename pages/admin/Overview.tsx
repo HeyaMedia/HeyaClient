@@ -5,6 +5,7 @@ import { computed, signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
+import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
@@ -21,6 +22,7 @@ import type { SonicLibrary } from "../../api/types";
 import {
   Badge,
   Card,
+  confirmation,
   Figure,
   Freshness,
   Meter,
@@ -259,6 +261,7 @@ function ServerFacts(p: { o: () => Overview }) {
     ].filter(Boolean).join(", ");
   const started = () =>
     Math.min(...online().filter((x) => x.http).map((x) => stamp(x.started_at) ?? Infinity));
+  const confirm = confirmation();
   return (
     <Part
       id="card-processes"
@@ -279,6 +282,26 @@ function ServerFacts(p: { o: () => Overview }) {
           ["Signed in", plural(p.o().counts.sessions, "device")],
         ]}
       />
+      <View style={row}>
+        <Button
+          small
+          id="restart-server"
+          icon="restart"
+          label="Restart server"
+          press={() =>
+            confirm.ask({
+              title: "Restart the server?",
+              text:
+                "Playback on other devices can pause for a few seconds. Running scans and jobs start again.",
+              action: "Restart",
+              run: async () => {
+                await admin.restartServer();
+                notify("The server is restarting. It is back in a few seconds.");
+              },
+            })}
+        />
+      </View>
+      {confirm.view()}
     </Part>
   );
 }

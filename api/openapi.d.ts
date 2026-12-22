@@ -2519,6 +2519,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop running work and start the serving process again */
+        post: operations["adminRestart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/stations/queue": {
         parameters: {
             query?: never;
@@ -3734,6 +3751,18 @@ export interface components {
              * @default null
              */
             after?: string | null;
+            /**
+             * Format: int32
+             * @description The slowest tagged tempo, for the same song views.
+             * @default null
+             */
+            bpm_from?: number | null;
+            /**
+             * Format: int32
+             * @description The fastest tagged tempo, for the same song views.
+             * @default null
+             */
+            bpm_to?: number | null;
             /** @default null */
             collection?: string | null;
             /** @default null */
@@ -3803,6 +3832,12 @@ export interface components {
              * @default null
              */
             min_rating?: number | null;
+            /**
+             * @description Library and shuffle views of songs: relaxed, happy, sad, aggressive,
+             *     party, acoustic, electronic or instrumental.
+             * @default null
+             */
+            mood?: string | null;
             /**
              * Format: uint32
              * @default 0
@@ -4701,6 +4736,11 @@ export interface components {
              */
             id: string;
             /**
+             * @description A frame of the video, as an artwork path. Null until the server has
+             *     made it: reading the item asks for it, so read the item again.
+             */
+            picture?: string | null;
+            /**
              * Format: int32
              * @description Set when the file is in a season folder of a series.
              */
@@ -4716,10 +4756,20 @@ export interface components {
          * @enum {string}
          */
         ExtraType: "trailer" | "featurette" | "behind_the_scenes" | "deleted_scene" | "interview" | "scene" | "short" | "opening" | "ending" | "other";
-        FacetField: ("genre" | "year" | "decade" | "content_rating" | "collection" | "director" | "actor" | "writer" | "producer" | "country" | "studio" | "network" | "resolution" | "hdr" | "video_codec" | "audio_codec" | "audio_language" | "subtitle_language") | "status";
+        FacetField: ("genre" | "year" | "decade" | "content_rating" | "collection" | "director" | "actor" | "writer" | "producer" | "country" | "studio" | "network" | "resolution" | "hdr" | "video_codec" | "audio_codec" | "audio_language" | "subtitle_language") | "status" | "mood" | "tempo";
         FacetPage: {
+            /**
+             * Format: int64
+             * @description Mood and tempo facets: the songs in scope that have a value.
+             */
+            measured?: number | null;
             /** Format: uint32 */
             next_offset?: number | null;
+            /**
+             * Format: int64
+             * @description Mood and tempo facets: the songs in scope.
+             */
+            songs?: number | null;
             values: components["schemas"]["FacetValue"][];
         };
         FacetValue: {
@@ -5418,6 +5468,20 @@ export interface components {
              * @description Changes whenever the item changes.
              */
             revision: string;
+        };
+        ItemQuery: {
+            /**
+             * Format: uuid
+             * @description A local extra of this movie or series, for the `still` role.
+             */
+            extra?: string | null;
+            /** @description Source revision from the browse response. */
+            v?: string | null;
+            /**
+             * Format: uint32
+             * @description Requested width in pixels. The server selects the nearest preview size.
+             */
+            w?: number | null;
         };
         ItemSubtitles: {
             /**
@@ -8588,7 +8652,7 @@ export interface components {
             /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
             slot: string;
         };
-        SmartField: "loved" | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar";
+        SmartField: "loved" | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar" | "mood" | "tempo";
         /** @enum {string} */
         SmartMatch: "all" | "any";
         SmartRule: {
@@ -8623,6 +8687,10 @@ export interface components {
          *     Do not persist a general browse request, a library grant, or resolved IDs.
          */
         SongPage: {
+            /** Format: int32 */
+            bpm_from?: number | null;
+            /** Format: int32 */
+            bpm_to?: number | null;
             genre?: string | null;
             group: string;
             /** Format: uuid */
@@ -8632,6 +8700,7 @@ export interface components {
             /** Format: uint32 */
             limit: number;
             list?: string | null;
+            mood?: string | null;
             /** Format: uint32 */
             offset: number;
             order?: string | null;
@@ -10122,6 +10191,10 @@ export interface operations {
             query?: {
                 /** @description Continue a catalog page after the last result from the prior page. */
                 after?: string;
+                /** @description The slowest tagged tempo, for the same song views. */
+                bpm_from?: number;
+                /** @description The fastest tagged tempo, for the same song views. */
+                bpm_to?: number;
                 collection?: string;
                 content_rating?: string;
                 country?: string;
@@ -10155,6 +10228,11 @@ export interface operations {
                 max_minutes?: number;
                 /** @description Roulette only: the lowest primary rating, 0 to 100. */
                 min_rating?: number;
+                /**
+                 * @description Library and shuffle views of songs: relaxed, happy, sad, aggressive,
+                 *     party, acoustic, electronic or instrumental.
+                 */
+                mood?: string;
                 offset?: number;
                 order?: components["schemas"]["Direction"];
                 person?: string;
@@ -10326,6 +10404,8 @@ export interface operations {
     itemArtwork: {
         parameters: {
             query?: {
+                /** @description A local extra of this movie or series, for the `still` role. */
+                extra?: string;
                 /** @description Source revision from the browse response. */
                 v?: string;
                 /** @description Requested width in pixels. The server selects the nearest preview size. */
@@ -20886,6 +20966,60 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Line"][];
                 };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRestart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Problem codes include invalid_input. */
             400: {
