@@ -1,4 +1,5 @@
 import { EditItemButton } from "./admin/EditItem";
+import { FixMatchButton } from "./admin/FixMatch";
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import {
   albumQueue,
@@ -684,7 +685,17 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               />
               <Save id={artist.id} />
               {artist.server
-                ? <EditItemButton round id={artist.id} kind="artist" title={artist.title} />
+                ? (
+                  <>
+                    <EditItemButton round id={artist.id} kind="artist" title={artist.title} />
+                    <FixMatchButton
+                      round
+                      id={artist.id}
+                      library={artist.server.library_id}
+                      title={artist.title}
+                    />
+                  </>
+                )
                 : null}
             </View>
           </View>
@@ -962,7 +973,17 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   : null}
                 {/* Secondary actions are icons with tooltips, so the row stays on one line. */}
                 {album.server
-                  ? <EditItemButton round id={album.id} kind="album" title={album.title} />
+                  ? (
+                    <>
+                      <EditItemButton round id={album.id} kind="album" title={album.title} />
+                      <FixMatchButton
+                        round
+                        id={album.id}
+                        library={album.server.library_id}
+                        title={album.title}
+                      />
+                    </>
+                  )
                   : null}
                 <Circle
                   filled

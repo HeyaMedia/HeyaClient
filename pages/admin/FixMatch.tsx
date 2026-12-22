@@ -2,7 +2,7 @@
 // administrator sees the button. The server checks the role again.
 import { signal, Text, untracked } from "nsh";
 import { ink, radius, row, type } from "../../theme";
-import { Tap } from "../../components/Controls";
+import { Circle, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
 import { describe } from "../../api/client";
@@ -10,7 +10,13 @@ import { adminActivityStatus } from "../../api/events";
 import * as review from "../../api/libraryReview";
 import { ReviewEditor } from "./Metadata";
 
-export function FixMatchButton(p: { id: string; library: string; title: string }) {
+export function FixMatchButton(p: {
+  id: string;
+  library: string;
+  title: string;
+  /** A round icon, for a row of icons. */
+  round?: boolean;
+}) {
   const open = signal<review.ReviewRow[]>([]);
   const busy = signal(false);
   async function load() {
@@ -29,8 +35,17 @@ export function FixMatchButton(p: { id: string; library: string; title: string }
   }
   return (
     <>
-      {adminActivityStatus() !== "idle"
+      {adminActivityStatus() === "idle" ? null : p.round
         ? (
+          <Circle
+            filled
+            id="fix-match"
+            icon="settings"
+            label={"Fix the match of " + p.title}
+            press={() => void load()}
+          />
+        )
+        : (
           <Tap
             id="fix-match"
             label={"Fix the match or metadata of " + p.title}
@@ -52,8 +67,7 @@ export function FixMatchButton(p: { id: string; library: string; title: string }
             <Icon name="settings" size={16} color={ink.text} />
             <Text style={[type.label, { fontSize: 13.5, color: ink.text }]}>Fix match</Text>
           </Tap>
-        )
-        : null}
+        )}
       <Each of={open().slice(-1)} key={(item) => item.id}>
         {(item) => (
           <ReviewEditor
