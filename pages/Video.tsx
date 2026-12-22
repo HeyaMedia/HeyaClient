@@ -332,7 +332,8 @@ const hasFacets = (t: ScreenTitle, f?: MediaFile) =>
     t.keywords?.length ||
     t.sites?.length ||
     t.ratings?.length ||
-    (t.kind !== "movie" && (t.airing || t.server))
+    t.server ||
+    (t.kind !== "movie" && t.airing)
   );
 
 // Ratings, credits, file details, keywords, and links beside the main column.
@@ -342,7 +343,7 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
   const credits = creditRows(t);
   const sources = [...new Set((t.ratings ?? []).map((r) => r.source))];
   const airing = t.kind !== "movie" && !!t.airing;
-  if (t.server && t.kind !== "movie") void loadLanguageRules();
+  if (t.server) void loadLanguageRules();
   return (
     <View style={{ gap: 26 }}>
       {t.ratings?.length ? <RatingCards ratings={t.ratings} accent={p.accent} /> : null}
@@ -383,15 +384,24 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
           </View>
         )
         : null}
-      {t.server && t.kind !== "movie"
+      {t.server
         ? (
-          <View testID="series-languages" style={{ gap: 12 }}>
+          <View testID="title-languages" style={{ gap: 12 }}>
             <Label text="Languages" accent={p.accent} />
             <LanguagePicks
               stacked
               wider="As in Settings"
-              target={{ id: t.server.id, kind: "series", title: t.title }}
+              target={{
+                id: t.server.id,
+                kind: t.kind === "movie" ? "movie" : "series",
+                title: t.title,
+              }}
             />
+            <Text style={type.meta}>
+              {t.kind === "movie"
+                ? "Changing a track in the player changes these."
+                : "Used for every episode. Changing a track in the player changes these."}
+            </Text>
           </View>
         )
         : null}

@@ -1,4 +1,4 @@
-// The audio and subtitle choices of a library or a series.
+// The audio and subtitle choices of a library, a series or a film.
 import { signal, Text, View } from "nsh";
 import { describe, fixtures } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
@@ -35,7 +35,14 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
         { id: same, label: p.wider },
         ...list()[kind].map((l) => ({ id: l.code, label: l.label })),
       ]}
-      choose={(code) => save({ [kind]: code === same ? null : code })}
+      choose={(code) =>
+        save(
+          code !== same
+            ? { [kind]: code }
+            : kind === "audio"
+            ? { audio: null, commentary: null }
+            : { subtitles: null, subtitles_foreign_only: null },
+        )}
     />
   );
   // Off and forced already say when; a language can show always or only when needed.

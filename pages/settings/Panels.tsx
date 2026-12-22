@@ -423,14 +423,14 @@ const subtitleFormats = { any: "Any", text: "Plain text", styled: "Styled", imag
 /** Languages that differ by library or by series. */
 function OwnLanguages() {
   void loadLanguageRules();
-  const series = () => (languageRules() ?? []).filter((r) => r.kind === "series");
+  const titles = () => (languageRules() ?? []).filter((r) => r.kind !== "library");
   return (
     <>
       {languageRules() && videoLibraries().length
         ? (
           <Group
             title="Languages by library"
-            footer="A series can have its own languages too. Set them on its page; they are listed here."
+            footer="Series and films keep the tracks you choose in the player. They are listed here, and you can change them on their page too."
           >
             <Each of={videoLibraries()} key={(l) => l.id}>
               {(l) => (
@@ -442,9 +442,9 @@ function OwnLanguages() {
                 </Row>
               )}
             </Each>
-            <Each of={series()} key={(r) => r.id}>
+            <Each of={titles()} key={(r) => r.id}>
               {(r) => (
-                <Row name={r().title} description="Series">
+                <Row name={r().title} description={r().kind === "movie" ? "Film" : "Series"}>
                   <LanguagePicks target={r()} wider="As the library" />
                 </Row>
               )}
