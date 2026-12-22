@@ -142,7 +142,8 @@ test("end of a short preview queue, restart and close", async () => {
     expect(app.texts()).toContain("0:00");
   }
   await app.press("id:stop");
-  expect(app.shows("id:play-pause")).toBe(false);
+  expect(app.shows("id:stop")).toBe(false);
+  expect(app.shows("id:idle-bar")).toBe(true);
 });
 
 test("album tracks are visible and the audio queue follows navigation", async () => {

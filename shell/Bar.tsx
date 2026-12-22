@@ -109,9 +109,7 @@ export function TabBar() {
     <View
       testID="tab-bar"
       style={{
-        backgroundColor: ink.nav,
-        borderTopWidth: 1,
-        borderTopColor: ink.rule,
+        backgroundColor: ink.frame,
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
@@ -206,7 +204,7 @@ function Menus() {
   );
 }
 
-export function Bar(p: { ambient: boolean }) {
+export function Bar() {
   const adjustment = () => (isAvailable ? (titleBar().right - titleBar().left) / 2 : 0);
   const content = (
     <View
@@ -354,10 +352,8 @@ export function Bar(p: { ambient: boolean }) {
     <View
       ref={topBar}
       style={{
-        backgroundColor: p.ambient ? ink.ambientNav : ink.nav,
+        backgroundColor: ink.frame,
         zIndex: 2,
-        borderBottomWidth: 1,
-        borderBottomColor: ink.rule,
       }}
     >
       {isAvailable

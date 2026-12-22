@@ -335,8 +335,8 @@ serverTest(
     });
     await second.waitFor("id:tab-Music");
     await second.press("id:tab-Music");
-    await second.waitFor("label:Resume queue", { timeout: 15000 });
-    await second.press("label:Resume queue");
+    await second.waitFor("id:play-pause", { timeout: 15000 });
+    await second.press("id:play-pause");
     await second.waitUntil(() => matching(second, "POST", "/v1/play/audio").length > 0);
     expect(JSON.parse(matching(second, "POST", "/v1/play/audio")[0].body!)).toMatchObject({
       item: seededItem("the-hobbit-audio"),

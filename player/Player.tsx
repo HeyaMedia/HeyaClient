@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   fontScale,
-  Image,
   inputModality,
   keymap,
   linkedSignal,
@@ -94,7 +93,6 @@ import {
   inset,
   radius,
   reduceMotion,
-  reduceTransparency,
   ring,
   row,
   type,
@@ -134,7 +132,6 @@ import {
 import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
 import { ListeningControls } from "../components/ListeningControls";
-import { useArt } from "../api/artwork";
 import { pendingAudio, retryAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { engineError, engineFormat, nativeActive } from "./audio";
@@ -1229,9 +1226,7 @@ export function PlayerSidePanel() {
               style={{
                 width: musicDockWidth,
                 minHeight: 0,
-                backgroundColor: ink.sidebar,
-                borderLeftWidth: 1,
-                borderColor: ink.rule,
+                backgroundColor: ink.frame,
               }}
             >
               <View
@@ -1298,43 +1293,101 @@ function useNotices() {
   });
 }
 
+/** The player bar with nothing in it. Play continues the saved queue, or shuffles the library. */
 export function IdleBar(p: { shuffle: () => void }) {
   useNotices();
+  const play = () => hasQueue() ? void resumeQueue() : p.shuffle();
+  const shuffle = () => (
+    <Circle
+      id="idle-shuffle"
+      label="Shuffle library"
+      icon="shuffle"
+      size={18}
+      color={ink.secondary}
+      press={p.shuffle}
+    />
+  );
+  const playButton = () => (
+    <Tap
+      label={hasQueue() ? "Resume queue" : "Play your library"}
+      tip
+      id="play-pause"
+      press={play}
+      style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+      hover={{ backgroundColor: ink.text }}
+    >
+      <Icon name="play" color={ink.onPrimary} size={19} />
+    </Tap>
+  );
   return (
     <View
-      style={[
-        row,
-        {
-          gap: 14,
-          backgroundColor: ink.nav,
-          borderTopWidth: 1,
-          borderTopColor: ink.rule,
-          paddingHorizontal: compact() ? 10 : 20,
-          paddingVertical: 10,
-        },
-      ]}
+      testID="idle-bar"
+      style={[row, {
+        gap: compact() ? 6 : 18,
+        backgroundColor: ink.frame,
+        paddingHorizontal: compact() ? 10 : 20,
+        paddingVertical: 8,
+      }]}
     >
-      <View
-        style={[
-          center,
-          {
-            width: compact() ? 40 : 52,
-            height: compact() ? 40 : 52,
+      <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
+        <View
+          style={[center, {
+            width: compact() ? 40 : 56,
+            aspectRatio: 1,
             borderRadius: 7,
-            backgroundColor: ink.surface,
-          },
-        ]}
-      >
-        <Icon name="music" size={20} color={ink.muted} />
+            backgroundColor: ink.selected,
+          }]}
+        >
+          <Icon name="music" size={22} color={ink.muted} />
+        </View>
+        <View style={{ flexShrink: 1, minWidth: 0, gap: 3 }}>
+          <Text style={[type.title, { numberOfLines: 1, color: ink.secondary }]}>
+            Nothing playing
+          </Text>
+          <Text style={[type.meta, { numberOfLines: 1 }]}>
+            {hasQueue() ? "Your queue is ready." : "Choose something, or shuffle your music."}
+          </Text>
+        </View>
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[type.title, { color: ink.secondary }]}>Nothing playing</Text>
-        <Text style={type.meta}>Choose a song, or shuffle your library.</Text>
-      </View>
-      {hasQueue()
-        ? <Button small icon="play" label="Resume queue" press={() => void resumeQueue()} />
-        : null}
-      <Button small icon="shuffle" id="idle-shuffle" label="Shuffle library" press={p.shuffle} />
+      {compact()
+        ? (
+          <View style={[row, { gap: 2 }]}>
+            {shuffle()}
+            {playButton()}
+          </View>
+        )
+        : (
+          <View style={{ flex: 1, maxWidth: 600, minWidth: tight() ? 260 : 360 }}>
+            <View style={[row, center, { gap: 6 }]}>
+              {shuffle()}
+              <Circle id="previous-item" label="Previous" icon="prev" disabled press={() => {}} />
+              {playButton()}
+              <Circle id="next-item" label="Next" icon="next" disabled press={() => {}} />
+              <Toggle
+                id="repeat"
+                label={repeat() === "off"
+                  ? "Repeat"
+                  : repeat() === "all"
+                  ? "Repeat one"
+                  : "Stop repeating"}
+                icon={repeat() === "one" ? "repeatOne" : "repeat"}
+                on={repeat() !== "off"}
+                press={cycleRepeat}
+              />
+            </View>
+            <View style={[row, { gap: 9, height: 32 }]}>
+              <Text style={[type.time, { color: ink.muted }]}>0:00</Text>
+              <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: ink.track }} />
+              <Text style={[type.time, { color: ink.muted }]}>0:00</Text>
+            </View>
+          </View>
+        )}
+      {compact() ? null : (
+        <View style={[row, { flex: 1, justifyContent: "flex-end", gap: 2 }]}>
+          <Devices />
+          <Volume />
+        </View>
+      )}
     </View>
   );
 }
@@ -1643,7 +1696,6 @@ export function NowPlayingView() {
   };
   const playbackPlan = () => planText(p());
   const loudness = () => loudnessText(p());
-  const art = useArt(() => p().image);
   const page = untracked(current);
   const view = page.views?.["now-playing"] ?? "next";
   const lyrics = () => (resolved()?.item ?? p().serverAudio)?.has_lyrics === true;
@@ -1661,17 +1713,7 @@ export function NowPlayingView() {
   onEscape(closeNowPlaying);
   const upcoming = () => queue().slice(queueIndex() + 1);
   return (
-    <View style={[fill, { zIndex: 4, backgroundColor: ink.page }]}>
-      {art() && !reduceTransparency()
-        ? (
-          <Image
-            src={art()}
-            blurRadius={60}
-            style={[fill, { objectFit: "cover", opacity: 0.85 }]}
-          />
-        )
-        : null}
-      <View style={[fill, { backgroundImage: ink.wash }]} />
+    <View style={[fill, { zIndex: 4 }]}>
       <View style={[row, { paddingHorizontal: inset(), paddingTop: 14, gap: 10 }]}>
         <Circle
           id="close-now-playing"
@@ -1967,9 +2009,7 @@ export function AudioBar() {
   return (
     <View
       style={{
-        backgroundColor: ink.nav,
-        borderTopWidth: 1,
-        borderTopColor: ink.rule,
+        backgroundColor: ink.frame,
         paddingHorizontal: compact() ? 10 : 20,
         paddingVertical: 8,
       }}

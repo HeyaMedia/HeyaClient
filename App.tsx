@@ -7,6 +7,7 @@ import * as catalog from "./api/catalog";
 import { clearArtwork } from "./api/artwork";
 import { rereadProfile } from "./api/userState";
 import { Button, Tap } from "./components/Controls";
+import { Backdrop } from "./components/Backdrop";
 import { Toasts } from "./components/Toast";
 import { PageEnd, PageStatus } from "./components/BrowseControls";
 import { onPageEnd } from "./components/Layout";
@@ -56,6 +57,7 @@ import {
   forward,
   nowOpen,
   openingVideo,
+  parked,
   playbackError,
   playbackRetry,
   resetLibrary,
@@ -220,12 +222,8 @@ function LibraryContent(
       return <Library name={r.name} />;
   }
 }
-function cinematic(route: Route) {
-  return route.page === "section"
-    ? route.name === "Home"
-    : ["person", "season", "episode"].includes(route.page) ||
-      (route.page === "detail" && ["tv", "anime", "movie"].includes(route.title.kind));
-}
+// A saved queue that only waits to be continued shows in Music alone.
+const barOpen = computed(() => audioActive() && (!parked() || activeSection() === "Music"));
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
 function Shell() {
   const inputs = navigationInputs();
@@ -285,7 +283,8 @@ function Shell() {
         ? <VisualizerView close={back} />
         : (
           <View style={{ flex: 1, minHeight: 0 }}>
-            <Bar ambient={catalog.ready() && cinematic(current().route)} />
+            <Backdrop />
+            <Bar />
             <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Each
@@ -362,14 +361,13 @@ function Shell() {
                   : null}
                 <Toasts />
               </View>
-              {audioActive() ? <PlayerSidePanel /> : null}
+              {barOpen() ? <PlayerSidePanel /> : null}
             </View>
-            {audioActive()
+            {barOpen()
               ? <AudioBar />
               : remoteOpen()
               ? <RemoteBar />
-              : catalog.ready() && activeSection() === "Music" &&
-                  catalog.total("track", catalog.songs().length)
+              : activeSection() === "Music" && (fixtures() || signedIn())
               ? <IdleBar shuffle={shuffleLibrary} />
               : null}
             {tabBar() ? <TabBar /> : null}

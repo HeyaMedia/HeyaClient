@@ -45,6 +45,7 @@ import { collectTracks } from "../components/MusicTracks";
 import { Rows, useBrowseList, useBrowseRecords } from "../api/browseList";
 import type { Album, Art, Artist } from "../model";
 import {
+  audioActive,
   createPlaylist,
   current,
   deletePlaylist,
@@ -975,7 +976,7 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
     <Sidebar
       active={p.active}
       tab="Music"
-      art={p.art ?? (fixtures()
+      art={p.art ?? (audioActive() ? playing()?.image : undefined) ?? (fixtures()
         ? artists()[1]?.backdrop
         : featuredArtists(p.model).find((a) => a.backdrop)?.backdrop)}
       groups={sections(p.model)}

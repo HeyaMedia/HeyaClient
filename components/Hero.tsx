@@ -15,12 +15,12 @@ import { MenuButton } from "nsh/base";
 import { Icon } from "./Icon";
 import type { ServerItem } from "../api/library";
 import { useArt } from "../api/artwork";
+import { useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
 import type { Art, MediaFile, ScreenTitle, Series } from "../model";
 import { landscape, minutes, movieItem, seriesEpisodes, time } from "../library";
 import { watchUrl } from "./Details";
 import {
-  ambient,
   canPlay,
   current,
   episodeLabel,
@@ -31,19 +31,7 @@ import {
   playVideo,
   resumeAt,
 } from "../store";
-import {
-  barHeight,
-  compact,
-  fill,
-  ink,
-  inset,
-  radius,
-  reduceTransparency,
-  row,
-  splitBar,
-  type,
-  width,
-} from "../theme";
+import { barHeight, compact, fill, ink, inset, radius, row, splitBar, type, width } from "../theme";
 import { toggleWatched } from "./Cards";
 import { ArtView, Button, Circle, Save, Tap } from "./Controls";
 
@@ -202,7 +190,7 @@ export function Cinema(
   const sharp = y.interpolate({ inputRange: [0, 300], outputRange: [1, 0] });
   const dim = y.interpolate({ inputRange: [0, 300], outputRange: [0, 0.64] });
   const backdrop = useArt(() => p.art ?? p.item.backdrop);
-  const blur = useArt(() => p.art ?? landscape(p.item));
+  useBackdrop(() => p.art ?? landscape(p.item));
   const bar = p.bar ? CollapseBar({ y, at: 380, children: p.bar }) : undefined;
   return (
     <View style={{ flex: 1 }}>
@@ -213,9 +201,6 @@ export function Cinema(
           pointerEvents: "none",
         }]}
       >
-        {ambient() && !reduceTransparency() && blur()
-          ? <Image src={blur()} blurRadius={26} style={[fill, { objectFit: "cover" }]} />
-          : null}
         {backdrop()
           ? (
             <View style={[fill, { maskImage: ink.ambientMask, opacity: sharp }]}>

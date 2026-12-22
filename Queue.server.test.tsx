@@ -190,8 +190,8 @@ serverTest(
     const other = await serverApp();
     await other.waitFor("id:tab-Music", slow);
     await other.press("id:tab-Music");
-    await other.waitFor("label:Resume queue", slow);
-    await other.press("label:Resume queue");
+    await other.waitFor("id:play-pause", slow);
+    await other.press("id:play-pause");
     await other.waitFor("id:open-queue", slow);
     await other.press("id:open-queue");
     await other.waitUntil(() => shows(other, "UP NEXT · " + (list.length - 3)), slow);

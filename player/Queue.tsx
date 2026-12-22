@@ -622,9 +622,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
     <View
       style={p.dialog || p.docked ? { flex: 1, minHeight: 0 } : {
         width: 360,
-        backgroundColor: ink.sidebar,
-        borderLeftWidth: 1,
-        borderColor: ink.rule,
+        backgroundColor: ink.frame,
         paddingTop: 14,
       }}
     >

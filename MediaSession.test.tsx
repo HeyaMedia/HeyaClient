@@ -59,5 +59,5 @@ test("the system session host starts, pauses, and clears a fixture track", async
   await app.press("id:play-pause");
   expect(app.accessibility("id:play-pause")?.name).toBe("Play");
   await app.press("id:stop");
-  expect(app.shows("id:play-pause")).toBe(false);
+  expect(app.shows("id:stop")).toBe(false);
 });

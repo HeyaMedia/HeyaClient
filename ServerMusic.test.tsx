@@ -726,3 +726,32 @@ test("automatic lists fill themselves, and a smart playlist keeps its rules", as
   expect(app.shows("Plays")).toBe(true);
   expect(app.shows("Description")).toBe(false);
 });
+
+test("a saved queue waits paused in Music and plays from its place", async () => {
+  const { app, resolved } = await client(1440, {
+    profile: { queue: { active: { items: ["t1", "t3", "t4"], index: 1 } } },
+  });
+  const played = () =>
+    app.requests()
+      .filter((r) => r.method === "POST" && new URL(r.url).pathname === "/v1/play/audio")
+      .map((r) => JSON.parse(r.body!));
+  await app.waitUntil(() => resolved().length > 0);
+  // Other sections have no bar until something plays.
+  expect(app.shows("id:play-pause")).toBe(false);
+  await app.press("id:tab-Music");
+  await app.waitFor("label:Open Amaranth");
+  expect(app.accessibility("id:play-pause")?.name).toBe("Play");
+  expect(played()).toEqual([]);
+  await app.press("id:play-pause");
+  await app.waitUntil(() => played().length === 1);
+  expect(played()[0]).toMatchObject({ item: "t3", context: "queue", intent: "resume" });
+  await app.waitFor("text:Audio playback needs a desktop audio output.");
+  await app.press("id:tab-Home");
+  expect(app.shows("id:play-pause")).toBe(true);
+  // Stop empties the bar. Play then continues the same queue.
+  await app.press("id:stop");
+  await app.press("id:tab-Music");
+  await app.waitFor("id:idle-bar");
+  expect(app.accessibility("id:play-pause")?.name).toBe("Resume queue");
+  expect(app.shows("id:previous-item")).toBe(true);
+});

@@ -1,20 +1,8 @@
-import { cleanup, computed, Image, type JSX, signal, Text, View } from "nsh";
+import { cleanup, computed, type JSX, signal, Text, View } from "nsh";
 import type { Art } from "../model";
-import { useArt } from "../api/artwork";
-import { ambient, openSection, type Tab } from "../store";
-import {
-  center,
-  compact,
-  fill,
-  ink,
-  radius,
-  reduceTransparency,
-  row,
-  sidebarHidden,
-  sideWidth,
-  tv,
-  type,
-} from "../theme";
+import { useBackdrop } from "./Backdrop";
+import { openSection, type Tab } from "../store";
+import { center, compact, ink, radius, row, sidebarHidden, sideWidth, tv, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { LiquidArt, type LiquidMark } from "./PlaylistArt";
 import { Icon, type SymbolName } from "./Icon";
@@ -132,7 +120,7 @@ export function Sidebar(p: {
   art?: Art;
   children: JSX.Element;
 }) {
-  const art = useArt(() => p.art);
+  useBackdrop(() => p.art);
   const links = (): SideLink[] =>
     p.groups.flatMap((g) => g.page && g.heading ? [{ name: g.heading }, ...g.links] : g.links)
       .filter((link) => !link.again);
@@ -152,14 +140,6 @@ export function Sidebar(p: {
   });
   return (
     <View style={{ flex: 1, minHeight: 0, flexDirection: compact() ? "column" : "row" }}>
-      {ambient() && !reduceTransparency() && art()
-        ? (
-          <View style={[fill, { pointerEvents: "none", overflow: "hidden" }]}>
-            <Image src={art()} blurRadius={42} style={[fill, { objectFit: "cover" }]} />
-            <View style={[fill, { backgroundImage: ink.wash }]} />
-          </View>
-        )
-        : null}
       {compact()
         ? (
           <View style={{ height: 52 }}>
@@ -174,7 +154,7 @@ export function Sidebar(p: {
         : sidebarHidden()
         ? null
         : (
-          <View testID="side-column" style={{ backgroundColor: ink.sidebar, width: sideWidth() }}>
+          <View testID="side-column" style={{ backgroundColor: ink.frame, width: sideWidth() }}>
             <Page id="sidebar" flush>
               <View style={{ padding: 13, gap: 18 }}>
                 <Each of={p.groups}>

@@ -831,6 +831,7 @@ function beginPlayback(
     : (positions()[item.id] ?? 0);
   batch(() => {
     requestedAudio.set(audio ?? null);
+    parked.set(null);
     activeAudio.set(null);
     if (audio) audioStart.update((n) => n + 1);
     queueSource.set(source);
@@ -1046,6 +1047,7 @@ export function stop() {
     ordered = [];
     shuffled.set(false);
     requestedAudio.set(null);
+    parked.set(null);
     localPodcastQueue.set(false);
     queueSource.set(null);
     queue.set([]);
@@ -1061,7 +1063,10 @@ export function advance(by: number) {
     audioMoves = moves;
     moves.done = moves.done.then(async () => {
       if (moves.turn !== audioTurn) return;
-      const command = untracked(requestedAudio);
+      const waiting = untracked(parked);
+      const command = waiting
+        ? { intent: queueIntent(waiting, "resume") }
+        : untracked(requestedAudio);
       // The next press can arrive before the first track has a deck.
       // Read the order of the selection that the server just accepted.
       const audio = untracked(activeAudio)
@@ -1090,6 +1095,7 @@ export function advance(by: number) {
 }
 export function canAdvance(by: number) {
   if (playing()?.serverAudio && !localPodcastQueue()) {
+    if (parked()) return !!queue()[queueIndex() + by];
     const audio = activeAudio();
     return !!audio && (!currentAudioOrder(audio) || !!(by > 0 ? audio.next_id : audio.previous_id));
   }
@@ -1768,6 +1774,7 @@ async function entries(ids: string[], known: Playable[] = []) {
 // The server's queue replaces the local one. What plays here keeps playing
 // while the queue still holds it; otherwise the server's current entry plays.
 async function follow(entry: QueueEntry) {
+  if (untracked(parked)) return void parkServerQueue().catch(() => {});
   const turn = ++following;
   const version = untracked(sessionVersion);
   const local = untracked(queue);
@@ -1805,6 +1812,53 @@ async function follow(entry: QueueEntry) {
     if (wasPaused) paused.set(true);
   });
 }
+/** The saved queue's song, shown paused before anyone pressed play. The server
+ * opens no stream for it until then. */
+export const parked = signal<Playable | null>(null);
+let parkedAt = 0;
+
+/** Shows the account's saved queue in the player, paused at its place. */
+export async function parkServerQueue() {
+  const entry = untracked(serverQueue);
+  // A queue that is about to play does not wait first.
+  if (!entry || openingQueue || untracked(selectingAudio)) return;
+  const turn = audioTurn;
+  const version = untracked(sessionVersion);
+  const placed = await entries(entry.items);
+  if (
+    turn !== audioTurn || version !== untracked(sessionVersion) ||
+    entry !== untracked(serverQueue) || (untracked(playing) && !untracked(parked))
+  ) return;
+  const items = placed.filter((p): p is Playable => !!p);
+  const index = Math.max(0, items.indexOf(placed[entry.index]!));
+  if (!items[index]?.serverAudio) return;
+  shared.items = items;
+  shared.current = trackId(items[index]);
+  continuingQueuePage = undefined;
+  batch(() => {
+    localPodcastQueue.set(false);
+    beginPlayback(items, index, false, undefined, null);
+    paused.set(true);
+    parked.set(items[index]);
+    parkedAt = untracked(position);
+  });
+}
+
+/** Plays the parked queue, from where someone dragged the position to. */
+export function startParked() {
+  const item = untracked(parked);
+  if (!item) return;
+  parked.set(null);
+  if (item !== untracked(playing)) return;
+  audioTurn++;
+  const at = untracked(position);
+  beginPlayback(untracked(queue), untracked(queueIndex), false, {
+    intent: queueIntent(item, "resume"),
+    queueRevision: queueSection.revision(),
+    seek: at === parkedAt ? undefined : at,
+  }, null);
+}
+
 /** Plays the account's queue from the server at its current entry, from `seek` seconds when given. */
 export async function resumeServerQueue(seek?: number) {
   const entry = untracked(serverQueue);

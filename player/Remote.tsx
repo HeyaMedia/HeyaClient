@@ -29,6 +29,7 @@ import {
   advance,
   canAdvance,
   length,
+  parked,
   paused,
   playing,
   position,
@@ -104,7 +105,8 @@ export function RemoteControl() {
     if (!live()) return;
     untracked(() => {
       sent = { seconds: position(), at: Date.now() };
-      const item = playingId();
+      // A queue that only waits here is not something to control.
+      const item = parked() ? undefined : playingId();
       const seconds = length();
       // The server drops a player that stops reporting, so a lost report needs no retry.
       void reportPlayer({
@@ -126,6 +128,7 @@ export function RemoteControl() {
   });
   effect(() => {
     playingId();
+    parked();
     paused();
     volume();
     length();
@@ -324,9 +327,7 @@ export function RemoteBar() {
     <View
       testID="remote-bar"
       style={{
-        backgroundColor: ink.nav,
-        borderTopWidth: 1,
-        borderTopColor: ink.rule,
+        backgroundColor: ink.frame,
         paddingHorizontal: compact() ? 10 : 20,
         paddingVertical: 8,
         gap: 4,

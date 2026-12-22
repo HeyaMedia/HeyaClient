@@ -5,6 +5,7 @@
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
 import { describe, failure, fixtures, sessionVersion, signedIn } from "./client";
 import { keepEvents, onRevision } from "./events";
+import { remotePlayer } from "./players";
 import {
   accountProfile,
   newer,
@@ -27,7 +28,11 @@ import {
   lovedAlbumsSection,
   lovedArtistsSection,
   lovedSection,
+  parked,
+  parkServerQueue,
+  paused,
   playbackError,
+  playing,
   playlistSection,
   queue,
   queueIndex,
@@ -39,6 +44,8 @@ import {
   selectingAudio,
   serverQueue,
   shuffled,
+  startParked,
+  stop,
   subscriptions,
   trackId,
 } from "../store";
@@ -364,6 +371,32 @@ export function keepProfile() {
     (v) => audioBookmarks.set(Object.entries(v).map(([id, a]) => ({ ...a, id }))),
   );
   followChanges();
+  // The saved queue waits in the player, paused, unless another device has something open.
+  let offered = -1;
+  effect(() => {
+    const version = sessionVersion();
+    const saved = signedIn() && !fixtures() ? serverQueue() : undefined;
+    const elsewhere = !!remotePlayer();
+    const item = playing();
+    const waiting = parked();
+    const resumed = !!waiting && !paused();
+    queueMicrotask(() => {
+      if (version !== untracked(sessionVersion) || waiting !== untracked(parked)) return;
+      if (waiting) {
+        if (item !== waiting) parked.set(null);
+        else if (resumed) startParked();
+        else if (elsewhere || !saved) {
+          offered = -1;
+          stop();
+        }
+      } else if (item) offered = version;
+      else if (saved && !elsewhere && offered !== version) {
+        offered = version;
+        // After a failed read, Play in the bar reads the queue again.
+        void parkServerQueue().catch(() => {});
+      }
+    });
+  });
   // A music queue continues with the server's next page as it nears its end.
   let requestedPage = "";
   effect(() => {
@@ -377,6 +410,7 @@ export function keepProfile() {
     }
     if (selectingAudio() || !saved || saved.items[saved.index] !== trackId(current)) return;
     if (current.serverAudio.kind === "track") shuffled.set(!!saved.shuffled);
+    if (parked()) return;
     if (!saved.has_more_songs || (repeat() === "one" && !fillingQueue())) return;
     if (!fillingQueue() && saved.items.length - saved.index > 6) return;
     const revision = queueSection.revision();
