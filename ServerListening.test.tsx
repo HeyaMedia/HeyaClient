@@ -210,6 +210,81 @@ test("server radio: removing a station confirms, and Undo adds it again", async 
   expect(calls("POST", "/v1/radio").length).toBe(1);
 });
 
+test("server radio: discover searches, plays before saving, and adds with the details", async () => {
+  const found = (id: string, title: string, genre: string, country: string) => ({
+    title,
+    stream_url: "https://live.example.net/" + id,
+    genre,
+    country,
+    codec: "MP3",
+    bitrate_kbps: 192,
+    image_url: "https://live.example.net/" + id + ".png",
+  });
+  const { app, catalog, bodies } = await client({
+    stationDirectory: [
+      found("p1", "Bluebird Jazz", "Jazz", "Denmark"),
+      found("p2", "Harbour News", "News", "Norway"),
+    ],
+  });
+  await app.press("id:tab-Radio");
+  await app.press("id:side-Discover");
+  await app.waitFor("text:Harbour News");
+  await app.press("id:filter-Jazz");
+  await app.waitUntil(() => !app.texts().includes("Harbour News"));
+  await app.press("id:directory-0");
+  await app.waitFor("id:favorite-playing");
+  expect(bodies("POST", "/radio")).toEqual([]);
+  // The playbar's heart saves the station first.
+  await app.press("id:favorite-playing");
+  await app.waitUntil(() => app.accessibility("id:favorite-playing")?.selected === true);
+  expect(bodies("POST", "/radio")).toEqual([{
+    title: "Bluebird Jazz",
+    stream_url: "https://live.example.net/p1",
+    genre: "Jazz",
+    country: "Denmark",
+    image_url: "https://live.example.net/p1.png",
+    favorite: true,
+  }]);
+  await app.waitUntil(() => app.accessibility("id:add-directory-0")?.selected === true);
+  // Later presses change the saved station.
+  await app.press("id:favorite-playing");
+  await app.waitUntil(() =>
+    catalog.radio?.find((s) => s.title === "Bluebird Jazz")?.favorite === false
+  );
+});
+
+test("server radio: an unreachable directory explains itself and retries", async () => {
+  const { app, catalog } = await client();
+  await app.press("id:tab-Radio");
+  await app.press("id:side-Discover");
+  await app.waitFor("id:directory-error");
+  catalog.stationDirectory = [{ title: "Back again", stream_url: "https://live.example.net/b" }];
+  await app.press("id:directory-retry");
+  await app.waitFor("text:Back again");
+});
+
+test("server podcasts: discover shows the chart, and subscribing reads the feed", async () => {
+  const feed = "https://feeds.example.net/tides.xml";
+  const { app, bodies } = await client({
+    podcastDirectory: [
+      { title: "Tides", publisher: "Coast Audio", feed_url: feed, genre: "Science", episodes: 12 },
+      { title: "Goals", feed_url: "https://feeds.example.net/goals.xml", genre: "Sports" },
+    ],
+    feeds: { [feed]: { title: "Tides", publisher: "Coast Audio", summary: "", episodes: [] } },
+  });
+  await app.press("id:tab-Podcasts");
+  await app.press("id:side-Discover");
+  await app.waitFor("text:Goals");
+  await app.press("id:filter-Science");
+  await app.waitUntil(() => !app.texts().includes("Goals"));
+  await app.press("id:directory-0");
+  await app.waitFor("text:12 EPISODES");
+  await app.press("id:show-preview-subscribe");
+  await app.waitUntil(() => app.texts().includes("Subscribed to Tides."));
+  expect(bodies("POST", "/podcasts")).toEqual([{ feed_url: feed, subscribed: true }]);
+  expect(app.shows("id:show-preview-subscribe")).toBe(false);
+});
+
 test("server podcasts: subscribe saves the subscription", async () => {
   const { app, bodies } = await client();
   await app.press("id:tab-Podcasts");

@@ -8,13 +8,14 @@ import {
   type ApiError,
   describe,
   failure,
+  fixtures,
   onLibraryChange,
   request,
   type Schema,
   sessionVersion,
 } from "./client";
 import type { Station } from "../model";
-import { favorites } from "../store";
+import { favorites, toggleFavorite, tuneIn } from "../store";
 
 export type RadioStation = Schema["RadioStation"];
 export type NewStation = Schema["StationInput"];
@@ -31,6 +32,7 @@ const reasons: Record<string, string> = {
   feed_rate_limited:
     "The server reads one feed every ten seconds per account. Try again in a moment (HTTP 429).",
   feed_import_busy: "The server is reading other feeds. Try again in a moment (HTTP 429).",
+  directory_unavailable: "The public directory did not answer. Try again in a moment (HTTP 502).",
   feed_recently_fetched:
     "This show was checked less than a minute ago. Try again in a minute (HTTP 429).",
 };
@@ -58,23 +60,49 @@ const state = signal<{ session: number; loading: boolean; loaded: boolean; error
   loaded: false,
 });
 
-/** The station as the shared screens show it. Server stations have no artwork or playlist. */
+const host = (url: string) => /^https:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? "";
+/** The station as the shared screens show it. Server stations have no playlist. */
 export function stationModel(s: RadioStation): Station {
-  const host = /^https:\/\/([^/:?#]+)/i.exec(s.stream_url)?.[1] ?? "";
   return {
     id: s.id,
     title: s.title,
     genre: s.genre?.trim() ?? "",
-    cover: "",
-    now: s.description?.trim().split("\n")[0] || host,
+    cover: s.image_url ?? "",
+    country: s.country ?? undefined,
+    now: s.description?.trim().split("\n")[0] || host(s.stream_url),
     description: s.description?.trim() || undefined,
     stream: s.stream_url,
   };
+}
+/** A station of the public directory as the player and the station page show it. */
+export const directoryStation = (s: Schema["DirectoryStation"]): Station => ({
+  id: "directory:" + s.stream_url,
+  title: s.title,
+  genre: s.genre ?? "",
+  country: s.country ?? undefined,
+  language: s.language ?? undefined,
+  cover: s.image_url ?? "",
+  now: host(s.stream_url),
+  stream: s.stream_url,
+  codec: s.codec ?? undefined,
+  bitrate: s.bitrate_kbps ?? undefined,
+});
+// Directory stations played this session. "Recently played" lists only IDs.
+const tried = new Map<string, Station>();
+export const triedStation = (id: string) => tried.get(id);
+export function tryStation(s: Station) {
+  if (s.id.startsWith("directory:")) tried.set(s.id, s);
+  tuneIn(s);
 }
 export const radioBrowse = signal<Schema["RadioBrowse"] | undefined>();
 export const stationAction = (id: string) => radioBrowse()?.actions.find((a) => a.id === id);
 export const serverStations = computed(() => records().map(stationModel));
 export const stationRecord = (id: string) => untracked(records).find((s) => s.id === id);
+/** The account's record of a station, also when `s` comes from the public directory (reactive). */
+export const savedStation = (s: Station) =>
+  records().find((r) => r.id === s.id || r.stream_url === s.stream);
+export const isFavoriteStation = (s: Station) =>
+  fixtures() ? favorites().includes(s.id) : !!savedStation(s)?.favorite;
 /** Loading, loaded and the last failure of the station list for this session. */
 export const radioStatus = computed(() => {
   const s = state();
@@ -122,6 +150,7 @@ export async function loadStations(refresh = false) {
 onLibraryChange(() => {
   stationRead++;
   radioBrowse.set(undefined);
+  tried.clear();
   records.set([]);
   state.set({ session: -1, loading: false, loaded: false });
 });
@@ -166,6 +195,25 @@ export async function saveFavorite(id: string, favorite: boolean) {
   }
 }
 
+/** Saves a station from the public directory with its details. */
+export const addDirectoryStation = (s: Station, favorite?: boolean) =>
+  addStation({
+    title: s.title,
+    stream_url: s.stream ?? "",
+    genre: s.genre || undefined,
+    country: s.country,
+    image_url: s.cover ? String(s.cover) : undefined,
+    favorite,
+  });
+
+/** Adds or removes a favorite. A directory station is saved first. */
+export async function setFavoriteStation(s: Station, favorite: boolean) {
+  if (untracked(fixtures)) return toggleFavorite(s.id);
+  const saved = untracked(() => savedStation(s));
+  if (saved) await saveFavorite(saved.id, favorite);
+  else if (favorite) await addDirectoryStation(s, true);
+}
+
 /** Removes a station (DELETE /v1/radio/{id}). The record comes back for an Undo. */
 export async function removeStation(id: string) {
   const session = untracked(sessionVersion);
@@ -184,5 +232,7 @@ export const restoreStation = (s: RadioStation) =>
     stream_url: s.stream_url,
     genre: s.genre ?? undefined,
     description: s.description ?? undefined,
+    country: s.country ?? undefined,
+    image_url: s.image_url ?? undefined,
     favorite: s.favorite,
   });

@@ -2,12 +2,12 @@ import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "ns
 import { Menu, MenuItem } from "nsh/base";
 import { minutes, type Playable, time } from "../library";
 import { fixtures } from "../api/client";
+import { isFavoriteStation, listenProblem, setFavoriteStation } from "../api/radio";
 import { latest } from "../api/catalog";
 import type { Chapter, Station } from "../model";
 import {
   addAudioBookmark,
   chooseRate,
-  favorites,
   length,
   openAudiobook,
   openStation,
@@ -22,7 +22,6 @@ import {
   spoken,
   spokenRates,
   tick,
-  toggleFavorite,
   volume,
 } from "../store";
 import { center, compact, ink, radius, ring, row, type } from "../theme";
@@ -393,7 +392,7 @@ function SpokenControls(p: { item: Playable }) {
 function LiveControls(p: { item: Playable }) {
   const station = p.item.station;
   const now = () => (station ? onAir(station, position()) : undefined);
-  const liked = () => !!station && favorites().includes(station.id);
+  const liked = () => !!station && isFavoriteStation(station);
   const failed = () => streamState() === "failed";
   const serverFailed = () => failed() && !fixtures();
   const state = () =>
@@ -487,7 +486,10 @@ function LiveControls(p: { item: Playable }) {
             size={16}
             selected={liked()}
             color={liked() ? ink.accent : ink.secondary}
-            press={() => toggleFavorite(station.id)}
+            press={() =>
+              void setFavoriteStation(station, !untracked(liked)).catch((e) =>
+                notify("Could not save the favorite. " + listenProblem(e), { tone: "poor" })
+              )}
           />
         )
         : null}

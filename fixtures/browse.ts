@@ -72,6 +72,9 @@ export interface Catalog {
   podcasts?: PodcastShow[];
   /** Each show's episodes, newest first, by show ID. */
   episodes?: Record<string, EpisodeRecord[]>;
+  /** The public directories; `saved` comes from the account's own lists. */
+  stationDirectory?: Schema["DirectoryStation"][];
+  podcastDirectory?: Schema["DirectoryPodcast"][];
   /** What POST /v1/podcasts reads at a feed address; other addresses fail as unavailable. */
   feeds?: Record<
     string,
@@ -1039,6 +1042,42 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
   if (url.pathname === "/v1/sessions" && c.sessions && r.method === "GET") {
     return { body: c.sessions };
   }
+  if (parts[2] === "directory" && r.method === "GET") {
+    const ask = (name: string) => (url.searchParams.get(name) ?? "").toLowerCase();
+    const list = parts[1] === "radio" ? c.stationDirectory : c.podcastDirectory;
+    if (!list) return no(502, "directory_unavailable");
+    if (parts[3] === "countries") {
+      const names = (c.stationDirectory ?? []).flatMap((s) => s.country ? [s.country] : []);
+      return {
+        body: [...new Set(names)].map((name) => ({
+          name,
+          code: name.slice(0, 2).toUpperCase(),
+          stations: names.filter((n) => n === name).length,
+        })),
+      };
+    }
+    const found = <T extends { title: string }>(rows: T[] = []) =>
+      rows.filter((row) => row.title.toLowerCase().includes(ask("q")));
+    if (parts[1] === "podcasts") {
+      const category = ask("category").replaceAll("_", " ");
+      return {
+        body: found(c.podcastDirectory).filter((s) =>
+          !category || s.genre?.toLowerCase() === category
+        ),
+      };
+    }
+    const rows = found(c.stationDirectory).filter((s) =>
+      (!ask("tag") || s.genre?.toLowerCase().includes(ask("tag"))) &&
+      (!ask("country") || s.country?.toLowerCase().startsWith(ask("country")))
+    );
+    const offset = Number(ask("offset"));
+    return {
+      body: {
+        items: rows.slice(offset, offset + 60),
+        next_offset: rows.length > offset + 60 ? offset + 60 : null,
+      },
+    };
+  }
   if (parts[1] === "radio" && c.radio) {
     const station = c.radio.find((s) => s.id === parts[2]);
     if (parts.length === 2 && r.method === "GET") {
@@ -1072,6 +1111,8 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
         stream_url?: string;
         genre?: string;
         description?: string;
+        country?: string;
+        image_url?: string;
         favorite?: boolean;
       };
       if (!input.title?.trim()) return no(400, "invalid_input");
@@ -1084,6 +1125,8 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
         stream_url: input.stream_url!,
         genre: input.genre ?? null,
         description: input.description ?? null,
+        country: input.country ?? null,
+        image_url: input.image_url ?? null,
         favorite: input.favorite ?? same?.favorite ?? false,
       };
       c.radio = [...c.radio.filter((s) => s !== same), saved];

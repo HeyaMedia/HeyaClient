@@ -689,6 +689,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/radio/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the public radio directory, most played first */
+        get: operations["searchRadioDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/radio/directory/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the countries of the public radio directory */
+        get: operations["listRadioCountries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/podcasts/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the public podcast directory, or read its chart */
+        get: operations["searchPodcastDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/podcasts": {
         parameters: {
             query?: never;
@@ -3028,6 +3079,42 @@ export interface components {
         };
         /** @enum {string} */
         Direction: "asc" | "desc";
+        DirectoryCountry: {
+            code: string;
+            name: string;
+            /** Format: uint64 */
+            stations: number;
+        };
+        DirectoryPodcast: {
+            /** Format: uint32 */
+            episodes?: number | null;
+            feed_url: string;
+            genre?: string | null;
+            image_url?: string | null;
+            publisher?: string | null;
+            /**
+             * Format: uuid
+             * @description The account's show with the same feed.
+             */
+            saved?: string | null;
+            title: string;
+        };
+        DirectoryStation: {
+            /** Format: uint32 */
+            bitrate_kbps?: number | null;
+            codec?: string | null;
+            country?: string | null;
+            genre?: string | null;
+            image_url?: string | null;
+            language?: string | null;
+            /**
+             * Format: uuid
+             * @description The account's station with the same stream.
+             */
+            saved?: string | null;
+            stream_url: string;
+            title: string;
+        };
         Discovery: {
             languages: components["schemas"]["PlaybackLanguage"][];
             preferred: string;
@@ -4605,6 +4692,11 @@ export interface components {
             /** Format: int64 */
             unplayed: number;
         };
+        /**
+         * @description Apple's main podcast categories.
+         * @enum {string}
+         */
+        PodcastCategory: "arts" | "business" | "comedy" | "education" | "fiction" | "health" | "history" | "kids" | "leisure" | "music" | "news" | "religion" | "science" | "society" | "sports" | "technology" | "true_crime" | "tv_and_film";
         PodcastEpisode: {
             audio_url: string;
             /** Format: int32 */
@@ -4703,6 +4795,14 @@ export interface components {
             watch_state: string;
             /** Format: int64 */
             watched_count: number;
+        };
+        PodcastQuery: {
+            /** @description The chart's category. A search ignores it. */
+            category?: components["schemas"]["PodcastCategory"] | null;
+            /** @description The two-letter country of the chart or the search. The default is US. */
+            country?: string | null;
+            /** @description Words from a show's title or publisher. Without them the answer is the chart. */
+            q?: string | null;
         };
         Predictions: {
             styles: components["schemas"]["Style"][];
@@ -4908,11 +5008,13 @@ export interface components {
             total: number;
         };
         RadioStation: {
+            country?: string | null;
             description?: string | null;
             favorite: boolean;
             genre?: string | null;
             /** Format: uuid */
             id: string;
+            image_url?: string | null;
             stream_url: string;
             title: string;
         };
@@ -5538,18 +5640,36 @@ export interface components {
             listen: boolean;
             related: string[];
         };
+        StationDirectory: {
+            items: components["schemas"]["DirectoryStation"][];
+            /** Format: uint */
+            next_offset?: number | null;
+        };
         StationGroup: {
             ids: string[];
             title: string;
         };
         StationInput: {
+            country?: string | null;
             description?: string | null;
             favorite?: boolean | null;
             genre?: string | null;
+            /** @description The public address of the station's logo. */
+            image_url?: string | null;
             stream_url: string;
             title: string;
         };
         StationQuery: {
+            /** @description A two-letter country code. */
+            country?: string | null;
+            /** Format: uint */
+            offset?: number | null;
+            /** @description Part of a station's name. */
+            q?: string | null;
+            /** @description A genre or another tag, such as "jazz". */
+            tag?: string | null;
+        };
+        StationQuery2: {
             /**
              * Format: int32
              * @description A decade start such as 1980. Only accepted for Time Travel.
@@ -8307,6 +8427,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchRadioDirectory: {
+        parameters: {
+            query?: {
+                /** @description A two-letter country code. */
+                country?: string;
+                offset?: number;
+                /** @description Part of a station's name. */
+                q?: string;
+                /** @description A genre or another tag, such as "jazz". */
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationDirectory"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRadioCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryCountry"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchPodcastDirectory: {
+        parameters: {
+            query?: {
+                /** @description The chart's category. A search ignores it. */
+                category?: components["schemas"]["PodcastCategory"];
+                /** @description The two-letter country of the chart or the search. The default is US. */
+                country?: string;
+                /** @description Words from a show's title or publisher. Without them the answer is the chart. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryPodcast"][];
+                };
             };
             /** @description Invalid request parameters or body */
             400: {

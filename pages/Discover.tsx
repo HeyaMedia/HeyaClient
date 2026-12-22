@@ -1,0 +1,456 @@
+// Discover: the public radio and podcast directories, on the Radio and
+// Podcasts tabs of a server. A station plays before it is saved. A show is
+// subscribed to first, because the server reads its feed.
+import { type JSX, signal, Text, untracked, View } from "nsh";
+import { Input } from "nsh/base";
+import type { ApiError } from "../api/client";
+import {
+  type DirectoryPodcast,
+  type DirectoryStation,
+  ensureCountries,
+  podcastCategories,
+  podcastSearch,
+  radioCountries,
+  stationSearch,
+  stationTags,
+} from "../api/directory";
+import { addShow, serverShows, showModel, showRecord } from "../api/podcasts";
+import {
+  addDirectoryStation,
+  directoryStation,
+  listenProblem,
+  savedStation,
+  tryStation,
+} from "../api/radio";
+import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
+import { Card } from "../components/Cards";
+import { Icon } from "../components/Icon";
+import { FilterBar, Page } from "../components/Layout";
+import { Modal } from "../components/Modal";
+import { notify } from "../components/Toast";
+import { openStation, openTitle, paused, playing, togglePause } from "../store";
+import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
+import { Notice, Pick } from "./admin/parts";
+
+function SearchField(p: {
+  id: string;
+  label: string;
+  value: string;
+  change: (text: string) => void;
+  submit: () => void;
+}) {
+  return (
+    <View
+      style={[row, {
+        flex: 1,
+        minWidth: 200,
+        maxWidth: 520,
+        paddingLeft: 14,
+        paddingRight: 4,
+        gap: 10,
+        height: 46,
+        borderRadius: radius.button,
+        backgroundColor: ink.glass,
+      }]}
+      focusWithinStyle={ring()}
+    >
+      <Icon name="search" size={17} color={ink.secondary} />
+      <Input
+        testID={p.id}
+        accessibilityLabel={p.label}
+        placeholder={p.label}
+        value={p.value}
+        onChange={(e) => p.change(e.value)}
+        onSubmit={p.submit}
+        submitBehavior="submit"
+        autoCorrect={false}
+        style={{
+          flex: 1,
+          height: 44,
+          fontSize: 15,
+          color: ink.text,
+          caretColor: ink.accent,
+          placeholderColor: ink.muted,
+        }}
+      />
+      {p.value
+        ? (
+          <Circle
+            id={p.id + "-clear"}
+            label="Clear search"
+            icon="close"
+            size={14}
+            press={() => {
+              p.change("");
+              p.submit();
+            }}
+          />
+        )
+        : null}
+    </View>
+  );
+}
+
+/** The page around either directory: heading, search, filters, results and their states. */
+function Directory<T>(p: {
+  eyebrow: string;
+  title: string;
+  text: string;
+  tools: JSX.Element;
+  chips: JSX.Element | null;
+  items: () => T[];
+  keyOf: (item: T) => string;
+  cell: (item: T) => JSX.Element;
+  loading: () => boolean;
+  error: () => ApiError | undefined;
+  retry: () => void;
+  clear: () => void;
+  more?: () => (() => void) | undefined;
+}) {
+  const tile = () => cardWidth(mainWidth(), true);
+  const waiting = () => p.loading() && !p.items().length;
+  const none = () => !p.loading() && !p.error() && !p.items().length;
+  return (
+    <Page flush>
+      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 8 }}>
+        <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow}</Text>
+        <Text role="header" style={compact() ? type.page : type.display}>{p.title}</Text>
+        <Text style={[type.body, { maxWidth: 640, color: ink.secondary }]}>{p.text}</Text>
+      </View>
+      <View
+        style={[row, { gap: 10, flexWrap: "wrap", paddingHorizontal: inset(), paddingTop: 20 }]}
+      >
+        {p.tools}
+      </View>
+      <View style={{ paddingHorizontal: inset() - 5, paddingTop: 10 }}>{p.chips}</View>
+      {p.error()
+        ? (
+          <View style={{ paddingHorizontal: inset(), paddingTop: 16 }}>
+            <Notice
+              id="directory-error"
+              tone="poor"
+              text={"Could not read the directory. " + listenProblem(p.error())}
+              action={
+                <Button
+                  small
+                  id="directory-retry"
+                  icon="restart"
+                  label="Retry"
+                  press={p.retry}
+                />
+              }
+            />
+          </View>
+        )
+        : null}
+      {waiting()
+        ? (
+          <Text
+            accessibilityState={{ busy: true }}
+            style={[type.mono, { color: ink.accent, paddingHorizontal: inset(), paddingTop: 24 }]}
+          >
+            SEARCHING…
+          </Text>
+        )
+        : null}
+      {none()
+        ? (
+          <Empty
+            title="Nothing found"
+            text="Try fewer words, or clear the filters."
+            action="Clear search"
+            press={p.clear}
+          />
+        )
+        : null}
+      <View
+        style={{
+          paddingHorizontal: inset(),
+          paddingTop: 20,
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: gap(),
+          rowGap: 22,
+          opacity: p.loading() ? 0.6 : 1,
+        }}
+      >
+        <Each of={p.items()} key={p.keyOf}>
+          {(item) => <View style={{ width: tile() }}>{p.cell(item())}</View>}
+        </Each>
+      </View>
+      {p.more?.()
+        ? (
+          <View style={{ alignItems: "center", paddingTop: 26 }}>
+            <Button
+              id="directory-more"
+              label={p.loading() ? "Loading…" : "Show more"}
+              disabled={p.loading()}
+              press={() => p.more?.()?.()}
+            />
+          </View>
+        )
+        : null}
+    </Page>
+  );
+}
+
+// Stations --------------------------------------------------------------------
+
+const adding = signal<readonly string[]>([]);
+/** Runs one save per address at a time and says what went wrong. */
+async function once(key: string, title: string, run: () => Promise<unknown>) {
+  if (untracked(adding).includes(key)) return;
+  adding.set([...untracked(adding), key]);
+  try {
+    await run();
+  } catch (e) {
+    notify("Could not add " + title + ". " + listenProblem(e), {
+      tone: "poor",
+      action: { label: "Retry", run: () => void once(key, title, run) },
+    });
+  } finally {
+    adding.set(untracked(adding).filter((k) => k !== key));
+  }
+}
+
+function StationTile(p: { station: DirectoryStation; index: number }) {
+  const s = p.station;
+  const model = directoryStation(s);
+  const saved = () => savedStation(model);
+  const on = () => playing()?.station?.stream === s.stream_url;
+  const quality = [s.codec, s.bitrate_kbps ? s.bitrate_kbps + " kbps" : ""]
+    .filter(Boolean).join(" ");
+  const add = () =>
+    once(s.stream_url, s.title, async () => {
+      await addDirectoryStation(model);
+      notify("Added " + s.title + " to your stations.", { tone: "good" });
+    });
+  return (
+    <View style={{ gap: 4 }}>
+      <Card
+        id={"directory-" + p.index}
+        title={s.title}
+        subtitle={[s.genre, s.country].filter(Boolean).join("  ·  ")}
+        label={(on() && !paused() ? "Pause " : "Play ") + s.title}
+        shape="square"
+        icon="radio"
+        src={s.image_url ?? undefined}
+        badge={on() ? "On air" : undefined}
+        press={() => (on() ? togglePause() : tryStation(model))}
+      />
+      <View style={[row, { gap: 4 }]}>
+        <Tap
+          id={"open-directory-" + p.index}
+          label={"Open " + s.title}
+          press={() => openStation(model)}
+          style={[row, {
+            flex: 1,
+            minWidth: 0,
+            minHeight: 44,
+            gap: 4,
+            paddingHorizontal: 2,
+            borderRadius: radius.button,
+          }]}
+          hover={{ opacity: 0.75 }}
+        >
+          <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, fontSize: 12 }]}>
+            {quality || "Details"}
+          </Text>
+          <Icon name="right" size={12} color={ink.muted} />
+        </Tap>
+        <Circle
+          id={"add-directory-" + p.index}
+          label={saved()
+            ? "Open " + s.title + " in your stations"
+            : "Add " + s.title + " to your stations"}
+          icon={saved() ? "check" : "plus"}
+          size={16}
+          selected={!!saved()}
+          disabled={adding().includes(s.stream_url)}
+          color={saved() ? ink.accent : ink.secondary}
+          press={() => (saved() ? openStation(model) : void add())}
+        />
+      </View>
+    </View>
+  );
+}
+
+export function DiscoverStations() {
+  void ensureCountries();
+  stationSearch.ensure();
+  const query = stationSearch.query;
+  const countries = () => [
+    { id: "all", label: "Everywhere" },
+    ...radioCountries().slice(0, 60).map((c) => ({ id: c.code, label: c.name })),
+  ];
+  return (
+    <Directory
+      eyebrow="RADIO-BROWSER.INFO  ·  PUBLIC DIRECTORY"
+      title="Discover stations"
+      text="Press a station to hear it. Add the ones you like to your stations."
+      tools={
+        <>
+          <SearchField
+            id="station-search"
+            label="Search stations by name"
+            value={query().q}
+            change={(q) => stationSearch.set({ q }, true)}
+            submit={stationSearch.submit}
+          />
+          <Pick
+            id="station-country"
+            label="Country"
+            value={query().country || "all"}
+            items={countries()}
+            choose={(id) => stationSearch.set({ country: id === "all" ? "" : id })}
+          />
+        </>
+      }
+      chips={
+        <FilterBar
+          items={["All", ...stationTags]}
+          active={query().tag || "All"}
+          choose={(tag) => stationSearch.set({ tag: tag === "All" ? "" : tag })}
+        />
+      }
+      items={stationSearch.items}
+      keyOf={(s) => s.stream_url}
+      cell={(s) => (
+        <StationTile
+          station={s}
+          index={untracked(stationSearch.items).findIndex((i) => i.stream_url === s.stream_url)}
+        />
+      )}
+      loading={stationSearch.loading}
+      error={stationSearch.error}
+      retry={stationSearch.retry}
+      clear={() => stationSearch.set({ q: "", tag: "", country: "" })}
+      more={() => (stationSearch.hasMore() ? stationSearch.more : undefined)}
+    />
+  );
+}
+
+// Shows -----------------------------------------------------------------------
+
+const savedShow = (feed: string, id?: string | null) =>
+  serverShows().find((show) => {
+    const record = showRecord(show.id);
+    return record?.subscribed && (record.feed_url === feed || record.id === id);
+  });
+
+function subscribe(show: DirectoryPodcast, done?: () => void) {
+  return once(show.feed_url, show.title, async () => {
+    const made = await addShow(show.feed_url);
+    done?.();
+    notify("Subscribed to " + made.title + ".", {
+      tone: "good",
+      action: { label: "Open", run: () => openTitle(showModel(made)) },
+    });
+  });
+}
+
+function ShowPreview(p: { show: DirectoryPodcast; close: () => void }) {
+  const s = p.show;
+  const busy = () => adding().includes(s.feed_url);
+  return (
+    <Modal
+      label={s.title}
+      title={s.title}
+      eyebrow={(s.genre ?? "Podcast").toUpperCase()}
+      closeId="close-show-preview"
+      close={p.close}
+      width={560}
+    >
+      <View style={[row, { gap: 20, alignItems: "flex-start" }]}>
+        <View style={{ width: compact() ? 110 : 168, aspectRatio: 1 }}>
+          <ArtView src={s.image_url ?? undefined} radius={radius.art} fallbackIcon="podcast" />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "flex-start" }}>
+          {s.publisher ? <Text style={type.body}>{s.publisher}</Text> : null}
+          {s.episodes
+            ? (
+              <Text style={type.mono}>
+                {s.episodes === 1 ? "1 EPISODE" : s.episodes + " EPISODES"}
+              </Text>
+            )
+            : null}
+          <Text style={type.meta}>
+            Your server reads the show's feed when you subscribe, and then lists its episodes.
+          </Text>
+          <Button
+            id="show-preview-subscribe"
+            primary
+            icon="plus"
+            label={busy() ? "Reading the feed…" : "Subscribe"}
+            disabled={busy()}
+            press={() => void subscribe(s, p.close)}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export function DiscoverShows() {
+  podcastSearch.ensure();
+  const query = podcastSearch.query;
+  const preview = signal<DirectoryPodcast | undefined>(undefined);
+  const labels = ["Popular", ...podcastCategories.map((c) => c.label)];
+  const chosen = () => podcastCategories.find((c) => c.id === query().category)?.label ?? labels[0];
+  const searching = () => !!query().q.trim();
+  return (
+    <>
+      <Directory
+        eyebrow="APPLE PODCASTS  ·  PUBLIC DIRECTORY"
+        title="Discover podcasts"
+        text="Search for a show, or see what is popular in a category."
+        tools={
+          <SearchField
+            id="podcast-search"
+            label="Search podcasts"
+            value={query().q}
+            change={(q) => podcastSearch.set({ q }, true)}
+            submit={podcastSearch.submit}
+          />
+        }
+        chips={searching() ? null : (
+          <FilterBar
+            items={labels}
+            active={chosen()}
+            choose={(label) =>
+              podcastSearch.set({
+                category: podcastCategories.find((c) => c.label === label)?.id ?? "",
+              })}
+          />
+        )}
+        items={podcastSearch.items}
+        keyOf={(s) => s.feed_url}
+        cell={(s) => {
+          const mine = () => savedShow(s.feed_url, s.saved);
+          return (
+            <Card
+              id={"directory-" +
+                untracked(podcastSearch.items).findIndex((i) => i.feed_url === s.feed_url)}
+              title={s.title}
+              subtitle={s.publisher ?? s.genre ?? ""}
+              shape="square"
+              icon="podcast"
+              src={s.image_url ?? undefined}
+              badge={mine() ? "Subscribed" : undefined}
+              press={() => {
+                const show = untracked(mine);
+                if (show) openTitle(show);
+                else preview.set(s);
+              }}
+            />
+          );
+        }}
+        loading={podcastSearch.loading}
+        error={podcastSearch.error}
+        retry={podcastSearch.retry}
+        clear={() => podcastSearch.set({ q: "", category: "" })}
+      />
+      {preview() ? <ShowPreview show={preview()!} close={() => preview.set(undefined)} /> : null}
+    </>
+  );
+}

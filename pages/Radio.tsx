@@ -3,18 +3,23 @@ import { stations, time } from "../library";
 import type { Station } from "../model";
 import { fixtures } from "../api/client";
 import {
+  addDirectoryStation,
   addressProblem,
   addStation,
   ensureStations,
+  isFavoriteStation,
   listenProblem,
   loadStations,
   radioBrowse,
   radioStatus,
   removeStation,
   restoreStation,
-  saveFavorite,
+  savedStation,
   serverStations,
+  setFavoriteStation,
   stationAction,
+  triedStation,
+  tryStation,
 } from "../api/radio";
 import {
   back,
@@ -28,7 +33,6 @@ import {
   radioStreams,
   selectFilter,
   stop,
-  toggleFavorite,
   togglePause,
   tunedIn,
   tuneIn,
@@ -57,6 +61,7 @@ import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
 import { confirmation, Field, Notice } from "./admin/parts";
+import { DiscoverStations } from "./Discover";
 
 // Stations browse by three facets. Each value is a sidebar link and an
 // area of the Radio tab.
@@ -77,11 +82,13 @@ const values = (of: (s: Station) => string | undefined) =>
 const counted = (of: (s: Station) => string | undefined, value: string) =>
   all().filter((s) => of(s) === value).length;
 const stationIndex = computed(() => new Map(all().map((s) => [s.id, s])));
-const byId = (ids: string[]) => ids.flatMap((id) => stationIndex().get(id) ?? []);
+const byId = (ids: string[]) =>
+  ids.flatMap((id) => stationIndex().get(id) ?? triedStation(id) ?? []);
 /** Stations open their real stream: on a server always, in fixtures while the setting is on. */
 const streams = () => radioStreams() || !fixtures();
-/** Facets with at least one value. Server stations have genres only. */
-const shownFacets = () => fixtures() ? facets.filter((f) => values(f.of).length) : [];
+/** Facets with at least one value. The server groups the genres of its stations itself. */
+const shownFacets = () =>
+  facets.filter((f) => (fixtures() || f !== facets[0]) && values(f.of).length);
 const genres = () =>
   fixtures() ? values((s) => s.genre) : (radioBrowse()?.genres ?? []).map((g) => g.title);
 const genreStations = (name: string) =>
@@ -94,9 +101,7 @@ const available = (s: Station) => fixtures() || (stationAction(s.id)?.listen ?? 
 
 /** Adds or removes a favorite. A server saves it; a failure puts it back and offers a retry. */
 function favorite(s: Station) {
-  if (fixtures()) return toggleFavorite(s.id);
-  const on = !favorites().includes(s.id);
-  void saveFavorite(s.id, on).catch((e) =>
+  void setFavoriteStation(s, !untracked(() => isFavoriteStation(s))).catch((e) =>
     notify("Could not save the favorite. " + listenProblem(e), {
       tone: "poor",
       action: { label: "Retry", run: () => favorite(s) },
@@ -111,6 +116,7 @@ function groups(): SideGroup[] {
     {
       links: [
         { name: "Browse", icon: "home" },
+        ...(fixtures() ? [] : [{ name: "Discover", icon: "globe" as const }]),
         { name: "Favorites", icon: "heart", count: favoriteIds().length },
         { name: "Recently played", icon: "restart", count: byId(tunedIn()).length },
       ],
@@ -313,7 +319,7 @@ function nowLine(s: Station) {
 function StationTile(p: { station: Station; id?: string }) {
   const s = p.station;
   const on = () => playing()?.id === s.id;
-  const liked = () => favorites().includes(s.id);
+  const liked = () => isFavoriteStation(s);
   return (
     <View style={{ gap: 4 }}>
       <Card
@@ -321,7 +327,8 @@ function StationTile(p: { station: Station; id?: string }) {
         title={s.title}
         subtitle={[s.genre, s.country].filter(Boolean).join("  ·  ")}
         shape="square"
-        src={s.cover}
+        icon="radio"
+        src={s.cover || undefined}
         badge={on() ? "On air" : undefined}
         press={() => {
           if (available(s)) tuneIn(s);
@@ -459,16 +466,16 @@ function Browse() {
         eyebrow={"LIBRARY  ·  " + stationCount() +
           (stationCount() === 1 ? " STATION" : " STATIONS")}
         title="Internet radio"
-        action={none() ? undefined : addButton()}
+        action={addButton()}
       />
       <ServerStatus />
       {none()
         ? (
           <Empty
             title="No stations yet"
-            text="Add the public stream address of an internet radio station to listen to it here."
-            action="Add station"
-            press={() => adding.set(true)}
+            text="Find stations from around the world, or add the stream address of one you know."
+            action="Discover stations"
+            press={() => openSection("Radio", "Discover")}
           />
         )
         : null}
@@ -581,12 +588,16 @@ export function Radio() {
   const page = untracked(current);
   if (!untracked(fixtures)) ensureStations();
   const active = page.area || "Browse";
-  const facet = fixtures() ? facets.find((f) => values(f.of).includes(active)) : facets[0];
+  const facet = facets.find((f) => values(f.of).includes(active)) ??
+    (fixtures() ? undefined : facets[0]);
   const list = active === "Favorites"
     ? () => byId(favoriteIds())
     : active === "Recently played"
     ? () => byId(tunedIn())
-    : () => fixtures() ? all().filter((s) => facet?.of(s) === active) : genreStations(active);
+    : () =>
+      !fixtures() && facet === facets[0]
+        ? genreStations(active)
+        : all().filter((s) => facet?.of(s) === active);
   const eyebrow = () =>
     (facet ? facet.one : "Radio").toUpperCase() +
     "  ·  " +
@@ -594,31 +605,35 @@ export function Radio() {
     (list().length === 1 ? " STATION" : " STATIONS");
   return (
     <RadioFrame active={active} art={(list()[0] ?? all()[0])?.cover || undefined}>
-      {active === "Browse" ? <Browse /> : (
-        <Page flush>
-          <Heading eyebrow={eyebrow()} title={active} />
-          <ServerStatus />
-          <View style={{ paddingHorizontal: inset() }}>
-            {list().length ? <Grid items={list()} /> : active === "Favorites"
-              ? (
-                <Empty
-                  title="No favorite stations"
-                  text="Press the heart under a station to keep it here."
-                  action="Browse stations"
-                  press={() => openSection("Radio")}
-                />
-              )
-              : (
-                <Empty
-                  title="Nothing played yet"
-                  text="Stations you tune in to appear here, newest first."
-                  action="Browse stations"
-                  press={() => openSection("Radio")}
-                />
-              )}
-          </View>
-        </Page>
-      )}
+      {active === "Browse"
+        ? <Browse />
+        : active === "Discover" && !fixtures()
+        ? <DiscoverStations />
+        : (
+          <Page flush>
+            <Heading eyebrow={eyebrow()} title={active} />
+            <ServerStatus />
+            <View style={{ paddingHorizontal: inset() }}>
+              {list().length ? <Grid items={list()} /> : active === "Favorites"
+                ? (
+                  <Empty
+                    title="No favorite stations"
+                    text="Press the heart under a station to keep it here."
+                    action="Browse stations"
+                    press={() => openSection("Radio")}
+                  />
+                )
+                : (
+                  <Empty
+                    title="Nothing played yet"
+                    text="Stations you tune in to appear here, newest first."
+                    action="Browse stations"
+                    press={() => openSection("Radio")}
+                  />
+                )}
+            </View>
+          </Page>
+        )}
     </RadioFrame>
   );
 }
@@ -680,7 +695,7 @@ function NowPlayingCard(p: { station: Station }) {
       ]}
     >
       <View style={{ width: compact() ? 72 : 104, aspectRatio: 1 }}>
-        <ArtView src={s.cover} radius={radius.art} />
+        <ArtView src={s.cover} radius={radius.art} fallbackIcon="radio" />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
         <View style={[row, { gap: 10 }]}>
@@ -736,12 +751,26 @@ export function StationPage(p: { station: Station }) {
   const s = p.station;
   const server = !untracked(fixtures);
   if (server) ensureStations();
+  const saved = () => (server ? savedStation(s) : undefined);
+  const adding = signal(false);
+  async function add() {
+    if (untracked(adding)) return;
+    adding.set(true);
+    try {
+      await addDirectoryStation(s);
+      notify("Added " + s.title + " to your stations.", { tone: "good" });
+    } catch (e) {
+      notify("Could not add " + s.title + ". " + listenProblem(e), { tone: "poor" });
+    } finally {
+      adding.set(false);
+    }
+  }
   const on = () => playing()?.id === s.id;
-  const liked = () => favorites().includes(s.id);
-  const listen = () => (on() ? togglePause() : tuneIn(s));
+  const liked = () => isFavoriteStation(s);
+  const listen = () => (on() ? togglePause() : tryStation(s));
   const label = () => (on() ? (paused() ? "Resume" : "Pause") : "Listen live");
   const format = s.codec
-    ? s.codec + "  ·  " + s.bitrate + " kbps"
+    ? s.codec + (s.bitrate ? "  ·  " + s.bitrate + " kbps" : "")
     : server
     ? "Live stream"
     : "Sample";
@@ -749,16 +778,18 @@ export function StationPage(p: { station: Station }) {
   const airing = () => (on() ? onAir(s, position())?.index : undefined);
   const similar = () =>
     server
-      ? byId(stationAction(s.id)?.related ?? [])
+      ? byId(stationAction(saved()?.id ?? s.id)?.related ?? [])
       : s.genre
       ? stations.filter((x) => x.genre === s.genre && x.id !== s.id)
       : [];
   const cells = (): Cell[] => [
     ...(s.genre || !server ? [{ label: "Genre", value: s.genre || "None" }] : []),
-    ...(server ? [] : [{ label: "Country", value: s.country ?? "Unknown" }, {
-      label: "Language",
-      value: s.language ?? "Unknown",
-    }]),
+    ...(server
+      ? s.country ? [{ label: "Country", value: s.country }] : []
+      : [{ label: "Country", value: s.country ?? "Unknown" }, {
+        label: "Language",
+        value: s.language ?? "Unknown",
+      }]),
     { label: "Format", value: format },
     {
       label: "Playback",
@@ -775,7 +806,7 @@ export function StationPage(p: { station: Station }) {
       text: "Remove " + s.title + " from your stations? You can undo this right after.",
       action: "Remove station",
       run: async () => {
-        const old = await removeStation(s.id);
+        const old = await removeStation(untracked(saved)?.id ?? s.id);
         if (playing()?.id === s.id) stop();
         back();
         notify("Removed " + s.title + ".", {
@@ -824,7 +855,7 @@ export function StationPage(p: { station: Station }) {
           ]}
         >
           <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
-            <ArtView src={s.cover} radius={radius.card} fallback={s.title} />
+            <ArtView src={s.cover} radius={radius.card} fallbackIcon="radio" />
           </View>
           <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
@@ -860,7 +891,18 @@ export function StationPage(p: { station: Station }) {
                 selected={liked()}
                 press={() => favorite(s)}
               />
-              {server
+              {server && !saved()
+                ? (
+                  <Button
+                    id="station-add"
+                    small={compact()}
+                    icon="plus"
+                    label={adding() ? "Adding…" : "Add to your stations"}
+                    disabled={adding()}
+                    press={() => void add()}
+                  />
+                )
+                : server
                 ? (
                   <Button
                     id="station-remove"

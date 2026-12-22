@@ -72,6 +72,7 @@ import {
   type,
 } from "../theme";
 import { Card } from "../components/Cards";
+import { DiscoverShows } from "./Discover";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, Section } from "../components/Details";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
@@ -162,6 +163,7 @@ function serverGroups(): SideGroup[] {
     {
       links: [
         { name: "Overview", icon: "home" },
+        { name: "Discover", icon: "globe" },
         { name: "Shows", icon: "podcast", count: podcastBrowse()?.total },
       ],
     },
@@ -1258,9 +1260,9 @@ function NoShows() {
   return (
     <Empty
       title="No podcasts yet"
-      text="Add a podcast by its feed address to follow new episodes here."
-      action="Add podcast"
-      press={() => adding.set(true)}
+      text="Find shows to follow, or add one by its feed address."
+      action="Discover podcasts"
+      press={() => openSection("Podcasts", "Discover")}
     />
   );
 }
@@ -1297,7 +1299,7 @@ function ServerOverview() {
           <Text style={[type.mono, { color: ink.accent }]}>LIBRARY · LISTENING</Text>
           <Text style={compact() ? type.page : type.display}>Podcasts</Text>
         </View>
-        {podcastStatus().loaded && !serverShows().length ? null : addPodcast()}
+        {addPodcast()}
       </View>
       <ShowStatus />
       {podcastStatus().loaded && !serverShows().length ? <NoShows /> : serverShows().length
@@ -1420,7 +1422,7 @@ function ServerPodcasts() {
   void loadShows();
   return (
     <ListenFrame active={active} art={serverShows()[0]?.cover || undefined}>
-      {active === "Shows"
+      {active === "Discover" ? <DiscoverShows /> : active === "Shows"
         ? (
           <Page flush>
             <View
@@ -1438,7 +1440,7 @@ function ServerPodcasts() {
                   {" SUBSCRIBED"}
                 </Text>
               </View>
-              {podcastStatus().loaded && !serverShows().length ? null : addPodcast()}
+              {addPodcast()}
             </View>
             <View style={{ height: 18 }} />
             <ShowStatus />
