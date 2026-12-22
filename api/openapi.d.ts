@@ -8810,12 +8810,17 @@ export interface components {
             /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
             slot: string;
         };
-        SmartField: ("loved" | "subtitle_language" | "country" | "studio" | "network" | "content_rating") | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar" | "mood" | "tempo" | "keyword" | "rating" | "watched" | "resolution" | "hdr" | "audio_language" | "person" | "collection" | "status" | "saved";
+        SmartField: ("loved" | "subtitle_language" | "country" | "studio" | "network" | "content_rating" | "video_codec" | "audio_codec" | "actor" | "writer" | "producer") | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar" | "mood" | "tempo" | "keyword" | "rating" | "watched" | "resolution" | "hdr" | "audio_language" | "person" | "collection" | "status" | "saved" | "decade" | "director";
         /** @enum {string} */
         SmartMatch: "all" | "any";
         /** @description What a list of titles holds. Rules without it pick songs. */
         SmartMedia: ("movies" | "anime") | "shows" | "video";
         SmartRule: {
+            /**
+             * @description Several values, any of which is enough, in place of `text`. Only for the
+             *     fields of movies and series that `view=facets` lists, and `watched`.
+             */
+            any?: string[];
             /** Format: int32 */
             days?: number | null;
             field: components["schemas"]["SmartField"];

@@ -12,8 +12,8 @@ import { center, ink, radius, ring, row, type } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 
-/** What a rule takes: numbers, words, one of a few choices, or a value that the library has. */
-type Kind = "days" | "range" | "text" | "seed" | "flag" | "choice" | "facet" | "person";
+/** What a rule takes: numbers, words, one or several of a few choices, or values that the library has. */
+type Kind = "days" | "range" | "text" | "seed" | "flag" | "choice" | "choices" | "facet" | "person";
 export interface RuleField {
   id: SmartField;
   label: string;
@@ -46,8 +46,8 @@ export interface Draft {
   to: string;
   text: string;
   seed?: { id: string; title: string };
-  /** The name of the value in `text`, where that is an ID. */
-  named?: string;
+  /** The values of a field with several, any of which is enough. */
+  values: { id: string; label: string }[];
 }
 let keys = 0;
 export const blank = (field: SmartField, more: Partial<Draft> = {}): Draft => ({
@@ -58,6 +58,7 @@ export const blank = (field: SmartField, more: Partial<Draft> = {}): Draft => ({
   from: "",
   to: "",
   text: "",
+  values: [],
   ...more,
 });
 
@@ -82,7 +83,8 @@ export function pageOf(kit: RuleKit, saved: SmartRules): RulePage {
       from: text(rule.from),
       to: text(rule.to),
       text: rule.text ?? "",
-      named: rule.text ? "…" : undefined,
+      values: (rule.any?.length ? rule.any : rule.text ? [rule.text] : [])
+        .map((id) => ({ id, label: "…" })),
       seed: rule.id ? { id: rule.id, title: "…" } : undefined,
     })
   );
@@ -117,8 +119,13 @@ function ruleOf(kit: RuleKit, d: Draft): SmartRule | undefined {
         ...(to === undefined ? {} : { to }),
       };
     }
+    case "choices":
+    case "facet": {
+      const ids = d.values.map((value) => value.id);
+      if (!ids.length) return;
+      return ids.length === 1 ? { ...base, text: ids[0] } : { ...base, any: ids };
+    }
     case "choice":
-    case "facet":
     case "text":
       return d.text.trim() ? { ...base, text: d.text.trim() } : undefined;
     case "seed":
@@ -299,7 +306,41 @@ const facetGroup = (
   media: SmartRules["media"],
 ) => (media === "shows" ? "series" : media ?? undefined);
 
-/** Picks a value that titles in the library have: the most used first, or by name. */
+interface Value {
+  id: string;
+  label: string;
+}
+
+/** A small pill: a value to choose, or one that is chosen. */
+function Pill(p: { id: string; value: Value; count?: number; on?: boolean; press: () => void }) {
+  return (
+    <Tap
+      id={p.id}
+      label={p.value.label +
+        (p.count == null ? "" : ", " + p.count + (p.count === 1 ? " title" : " titles"))}
+      selected={p.on}
+      press={p.press}
+      hover={{ backgroundColor: p.on ? ink.selected : ink.raised }}
+      style={[row, {
+        gap: 6,
+        minHeight: 32,
+        paddingHorizontal: 12,
+        borderRadius: radius.round,
+        backgroundColor: p.on ? ink.selected : ink.glass,
+      }]}
+    >
+      <Text style={[type.label, { fontSize: 12.5 }, p.on ? { color: ink.accent } : null]}>
+        {p.value.label}
+      </Text>
+      {p.count == null
+        ? null
+        : <Text style={[type.meta, { fontSize: 11.5 }]}>{String(p.count)}</Text>}
+      {p.on && p.count == null ? <Icon name="close" size={10} color={ink.accent} /> : null}
+    </Tap>
+  );
+}
+
+/** Picks values that titles in the library have: the most used first, or by name. */
 function ValuePicker(p: {
   rule: Draft;
   label: string;
@@ -307,26 +348,34 @@ function ValuePicker(p: {
   media: SmartRules["media"];
   /** The facets to ask, such as every role of a person. */
   from: FilterField[];
-  value?: string;
-  choose: (value?: { id: string; label: string }) => void;
+  /** Any of these is enough. */
+  chosen: Value[];
+  /** Takes one value, not several. */
+  single?: boolean;
+  change: (values: Value[]) => void;
 }) {
   const query = signal("");
   const found = signal<FacetValue[]>([]);
   const problem = signal("");
-  // The value itself and typing do not ask again.
-  const chosen = computed(() => !!p.value);
+  // One value closes the search. More open it again.
+  const open = signal(untracked(() => !p.chosen.length));
+  const left = computed(() => {
+    const taken = new Set(p.chosen.map((value) => value.id));
+    return found().filter((value) => !taken.has(value.id)).slice(0, 12);
+  });
   effect(() => {
-    if (chosen()) return;
+    if (!open()) return;
     const words = query().trim();
     const group = facetGroup(p.media);
+    const from = untracked(() => p.from);
     let active = true;
     const timer = setTimeout(() => {
-      void Promise.all(p.from.map((field) => loadFacets(group, undefined, field, words, 0, 100)))
+      void Promise.all(from.map((field) => loadFacets(group, undefined, field, words, 0, 100)))
         .then((pages) => {
           if (!active) return;
           const values = new Map(pages.flatMap((page) => page.values).map((v) => [v.id, v]));
           problem.set(values.size ? "" : words ? "Nothing matches." : "No titles have a value.");
-          found.set([...values.values()].sort((a, b) => b.count - a.count).slice(0, 12));
+          found.set([...values.values()].sort((a, b) => b.count - a.count));
         })
         .catch((e) => {
           if (active) problem.set(describe(e));
@@ -337,24 +386,41 @@ function ValuePicker(p: {
       clearTimeout(timer);
     };
   });
+  const change = (values: Value[]) => {
+    query.set("");
+    open.set(!values.length);
+    p.change(values);
+  };
   return (
     <View style={{ flex: 1, minWidth: 220, gap: 8 }}>
-      {chosen()
+      {p.chosen.length
         ? (
-          <View style={[row, { gap: 4, minHeight: 40 }]}>
-            <Text style={[type.label, { flexShrink: 1, numberOfLines: 1, color: ink.accent }]}>
-              {p.value}
-            </Text>
-            <Circle
-              id={"rule-value-clear-" + p.rule.key}
-              label="Choose another"
-              icon="close"
-              size={14}
-              press={() => p.choose()}
-            />
+          <View style={[row, { gap: 6, minHeight: 40, flexWrap: "wrap" }]}>
+            <Each of={p.chosen} key={(value) => value.id}>
+              {(value) => (
+                <Pill
+                  id={"rule-chosen-" + value().id}
+                  value={value()}
+                  on
+                  press={() => change(p.chosen.filter((other) => other.id !== value().id))}
+                />
+              )}
+            </Each>
+            {p.single || open() ? null : (
+              <Button
+                small
+                quiet
+                id={"rule-value-more-" + p.rule.key}
+                icon="plus"
+                label="Or"
+                press={() => open.set(true)}
+              />
+            )}
           </View>
         )
-        : (
+        : null}
+      {open()
+        ? (
           <>
             <Input
               testID={"rule-value-" + p.rule.key}
@@ -367,30 +433,24 @@ function ValuePicker(p: {
             />
             {problem() ? <Text style={type.meta}>{problem()}</Text> : null}
             <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-              <Each of={found()} key={(value) => value.id}>
+              <Each of={left()} key={(value) => value.id}>
                 {(value) => (
-                  <Tap
+                  <Pill
                     id={"rule-choice-" + value().id}
-                    label={value().label + ", " + value().count +
-                      (value().count === 1 ? " title" : " titles")}
-                    press={() => p.choose({ id: value().id, label: value().label })}
-                    hover={{ backgroundColor: ink.raised }}
-                    style={[row, {
-                      gap: 6,
-                      minHeight: 32,
-                      paddingHorizontal: 12,
-                      borderRadius: radius.round,
-                      backgroundColor: ink.glass,
-                    }]}
-                  >
-                    <Text style={[type.label, { fontSize: 12.5 }]}>{value().label}</Text>
-                    <Text style={[type.meta, { fontSize: 11.5 }]}>{String(value().count)}</Text>
-                  </Tap>
+                    value={value()}
+                    count={value().count}
+                    press={() =>
+                      change([
+                        ...(p.single ? [] : p.chosen),
+                        { id: value().id, label: value().label },
+                      ])}
+                  />
                 )}
               </Each>
             </View>
           </>
-        )}
+        )
+        : null}
     </View>
   );
 }
@@ -479,6 +539,30 @@ function RuleRow(p: { kit: RuleKit; draft: Signal<RulePage>; rule: Draft }) {
             choose={(text) => edit({ text })}
           />
         )
+        : kind() === "choices"
+        ? (
+          <View style={[row, { gap: 6, paddingVertical: 4, flexShrink: 1, flexWrap: "wrap" }]}>
+            <Each of={field().choices ?? []} key={(value) => value.id}>
+              {(value) => {
+                const on = () => p.rule.values.some((other) => other.id === value().id);
+                return (
+                  <Pill
+                    id={"rule-choice-" + value().id}
+                    value={value()}
+                    count={undefined}
+                    on={on()}
+                    press={() =>
+                      edit({
+                        values: on()
+                          ? p.rule.values.filter((other) => other.id !== value().id)
+                          : [...p.rule.values, value()],
+                      })}
+                  />
+                );
+              }}
+            </Each>
+          </View>
+        )
         : kind() === "facet"
         ? (
           <ValuePicker
@@ -486,8 +570,8 @@ function RuleRow(p: { kit: RuleKit; draft: Signal<RulePage>; rule: Draft }) {
             label={field().label}
             media={draft().media}
             from={[p.rule.field as FilterField]}
-            value={p.rule.text ? p.rule.named ?? p.rule.text : undefined}
-            choose={(value) => edit({ text: value?.id ?? "", named: value?.label })}
+            chosen={p.rule.values}
+            change={(values) => edit({ values })}
           />
         )
         : kind() === "person"
@@ -498,8 +582,9 @@ function RuleRow(p: { kit: RuleKit; draft: Signal<RulePage>; rule: Draft }) {
             hint="Search actors, directors and writers"
             media={draft().media}
             from={["actor", "director", "writer"]}
-            value={p.rule.seed?.title}
-            choose={(value) => edit({ seed: value && { id: value.id, title: value.label } })}
+            single
+            chosen={p.rule.seed ? [{ id: p.rule.seed.id, label: p.rule.seed.title }] : []}
+            change={([value]) => edit({ seed: value && { id: value.id, title: value.label } })}
           />
         )
         : kind() === "text"

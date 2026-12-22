@@ -99,7 +99,7 @@ import {
 } from "../components/LibraryViews";
 import { notify } from "../components/Toast";
 import { ListsOverview, SavedPage } from "./Lists";
-import { smartListArea, SmartListPage } from "./SmartList";
+import { canSaveFilters, saveFilters, smartListArea, SmartListPage } from "./SmartList";
 import {
   Hit,
   openSearchHit,
@@ -499,6 +499,10 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                 fixtures()
                   ? sampleFacets(p.items ?? [], field, q, offset)
                   : loadFacets(group, libraryId, field, q, offset)}
+              saveFilters={() =>
+                canSaveFilters(group, query())
+                  ? () => saveFilters(group, untracked(query))
+                  : undefined}
               filterValues={(field, q, offset) => loadFacets(group, libraryId, field, q, offset)}
               play={total() ? play : undefined}
               shuffle={total() > 1 ? shuffle : undefined}

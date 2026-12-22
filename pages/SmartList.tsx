@@ -10,7 +10,7 @@ import {
   setListRules,
 } from "../api/lists";
 import { loadFacets } from "../api/facets";
-import type { FilterField } from "../api/libraryQuery";
+import type { FilterField, LibraryQuery, QuickFilter, SortField } from "../api/libraryQuery";
 import { request } from "../api/client";
 import { smartQuery, type SmartRules } from "../api/smart";
 import { ListEnd, PageStatus } from "../components/BrowseControls";
@@ -19,6 +19,7 @@ import { Button, Empty } from "../components/Controls";
 import {
   blank,
   changePage,
+  type Draft,
   fieldOf,
   pageOf,
   Pick,
@@ -26,6 +27,7 @@ import {
   type RuleKit,
   type RulePage,
   rulesOf,
+  type RuleSort,
 } from "../components/RuleEditor";
 import { notify } from "../components/Toast";
 import { fixtures } from "../api/client";
@@ -36,6 +38,7 @@ import { ListFormModal } from "./Lists";
 /** The area of My list that edits a smart list. Without an ID it makes one. */
 export const smartListArea = "smart:";
 
+const unwatched = { id: "unwatched", label: "Unwatched" };
 const kit: RuleKit = {
   noun: "titles",
   fields: [
@@ -43,7 +46,7 @@ const kit: RuleKit = {
     {
       id: "watched",
       label: "Watched",
-      kind: "choice",
+      kind: "choices",
       is: "is",
       not: "is not",
       choices: [
@@ -55,7 +58,7 @@ const kit: RuleKit = {
     {
       id: "resolution",
       label: "Resolution",
-      kind: "choice",
+      kind: "choices",
       is: "is",
       not: "is not",
       choices: [
@@ -68,7 +71,7 @@ const kit: RuleKit = {
     {
       id: "hdr",
       label: "HDR",
-      kind: "choice",
+      kind: "choices",
       is: "is",
       not: "is not",
       choices: [
@@ -98,6 +101,8 @@ const kit: RuleKit = {
       not: "not in the last",
     },
     { id: "person", label: "Person", kind: "person", is: "is", not: "is not" },
+    { id: "director", label: "Director", kind: "facet", is: "is", not: "is not" },
+    { id: "actor", label: "Actor", kind: "facet", is: "is", not: "is not" },
     { id: "saved", label: "In My list", kind: "flag", is: "yes", not: "no" },
     {
       id: "audio_language",
@@ -135,6 +140,11 @@ const kit: RuleKit = {
     { id: "studio", label: "Studio", kind: "facet", is: "is", not: "is not" },
     { id: "collection", label: "Collection", kind: "facet", is: "is", not: "is not" },
     { id: "country", label: "Country", kind: "facet", is: "is", not: "is not" },
+    { id: "decade", label: "Decade", kind: "facet", is: "is", not: "is not" },
+    { id: "writer", label: "Writer", kind: "facet", is: "is", not: "is not" },
+    { id: "producer", label: "Producer", kind: "facet", is: "is", not: "is not" },
+    { id: "video_codec", label: "Video format", kind: "facet", is: "has", not: "does not have" },
+    { id: "audio_codec", label: "Audio format", kind: "facet", is: "has", not: "does not have" },
   ],
   sorts: [
     { id: "added", label: "Newest in the library" },
@@ -152,8 +162,8 @@ const kit: RuleKit = {
       label: "Unwatched in 4K",
       make: () => ({
         rules: [
-          blank("watched", { text: "unwatched" }),
-          blank("resolution", { text: "2160p" }),
+          blank("watched", { values: [unwatched] }),
+          blank("resolution", { values: [{ id: "2160p", label: "4K" }] }),
         ],
         sort: "rating",
       }),
@@ -162,7 +172,7 @@ const kit: RuleKit = {
       id: "best",
       label: "Best unseen",
       make: () => ({
-        rules: [blank("watched", { text: "unwatched" }), blank("rating", { from: "80" })],
+        rules: [blank("watched", { values: [unwatched] }), blank("rating", { from: "80" })],
         sort: "rating",
       }),
     },
@@ -171,7 +181,7 @@ const kit: RuleKit = {
       label: "Under 100 minutes",
       make: () => ({
         media: "movies",
-        rules: [blank("length", { to: "100" }), blank("watched", { text: "unwatched" })],
+        rules: [blank("length", { to: "100" }), blank("watched", { values: [unwatched] })],
         sort: "random",
       }),
     },
@@ -199,39 +209,151 @@ const empty = (): RulePage => ({
 // A new list keeps its rules while the app runs, until it is saved.
 const unsaved = signal<RulePage>(empty());
 
+const person = (id: string) =>
+  request("GET", "/v1/people/{id}", { path: { id } })
+    .then((found) => found.name, () => "No longer in the library");
+const roles = new Set<string>(["director", "actor", "writer", "producer"]);
+
 /** Saved rules hold IDs. Reads the names to show for them. */
 async function nameValues(draft: typeof unsaved) {
   const media = untracked(draft).media;
   const group = media === "shows" ? "series" : media ?? undefined;
-  for (const rule of untracked(draft).rules) {
-    const kind = fieldOf(kit, rule.field).kind;
-    let name: string | undefined;
-    if (kind === "person" && rule.seed) {
-      name = await request("GET", "/v1/people/{id}", { path: { id: rule.seed.id } })
-        .then((person) => person.name, () => "No longer in the library");
-    } else if (kind === "facet" && rule.text) {
-      // Most values are their own name. Codes and collections are looked up.
-      name = rule.text;
-      const field = rule.field as FilterField;
-      let offset: number | null = /language$|^collection$/.test(field) ? 0 : null;
-      while (offset !== null) {
-        const page = await loadFacets(group, undefined, field, "", offset, 100)
-          .catch(() => ({ values: [], next: null }));
-        const found = page.values.find((value) => value.id === rule.text);
-        if (found) name = found.label;
-        offset = found ? null : page.next;
-      }
-    } else continue;
-    changePage(draft, {
-      rules: untracked(draft).rules.map((r) =>
-        r.key !== rule.key
-          ? r
-          : kind === "person"
-          ? { ...r, seed: r.seed && { ...r.seed, title: name! } }
-          : { ...r, named: name }
-      ),
-    });
+  await Promise.all(
+    untracked(draft).rules.map(async (rule) => {
+      const field = fieldOf(kit, rule.field);
+      const names = new Map<string, string>();
+      if (field.kind === "person" && rule.seed) {
+        names.set(rule.seed.id, await person(rule.seed.id));
+      } else if (field.kind === "choices") {
+        for (const { id, label } of field.choices ?? []) names.set(id, label);
+      } else if (roles.has(rule.field)) {
+        await Promise.all(
+          rule.values.map(async ({ id }) => void names.set(id, await person(id))),
+        );
+      } else if (field.kind === "facet") {
+        // Most values are their own name. Codes and collections are looked up.
+        const coded = /language$|codec$|^collection$|^decade$/.test(rule.field);
+        let offset: number | null = coded ? 0 : null;
+        while (offset !== null) {
+          const page = await loadFacets(
+            group,
+            undefined,
+            rule.field as FilterField,
+            "",
+            offset,
+            100,
+          ).catch(() => ({ values: [], next: null }));
+          for (const value of page.values) names.set(value.id, value.label);
+          offset = rule.values.every(({ id }) => names.has(id)) ? null : page.next;
+        }
+      } else return;
+      changePage(draft, {
+        rules: untracked(draft).rules.map((r) =>
+          r.key !== rule.key ? r : {
+            ...r,
+            seed: r.seed && { ...r.seed, title: names.get(r.seed.id) ?? r.seed.title },
+            values: r.values.map(({ id, label }) => ({
+              id,
+              label: names.get(id) ?? (label === "…" ? id : label),
+            })),
+          }
+        ),
+      });
+    }),
+  );
+}
+
+const quickRules: Partial<Record<QuickFilter, () => Draft>> = {
+  unwatched: () => blank("watched", { values: [unwatched] }),
+  in_progress: () => blank("watched", { values: [{ id: "in_progress", label: "In progress" }] }),
+  watched: () => blank("watched", { values: [{ id: "watched", label: "Watched" }] }),
+  uhd: () => blank("resolution", { values: [{ id: "2160p", label: "4K" }] }),
+  hdr: () => blank("hdr", { values: [{ id: "hdr", label: "Any HDR" }] }),
+  dolby_vision: () => blank("hdr", { values: [{ id: "dolby_vision", label: "Dolby Vision" }] }),
+  hdr10_plus: () => blank("hdr", { values: [{ id: "hdr10_plus", label: "HDR10+" }] }),
+  atmos: () => blank("audio_codec", { values: [{ id: "atmos", label: "Dolby Atmos" }] }),
+};
+const quickSorts: Partial<Record<SortField, RuleSort>> = {
+  title: "title",
+  year: "year",
+  release: "year",
+  rating: "rating",
+  viewed: "played",
+  duration: "length",
+  random: "random",
+};
+const media: Record<string, RulePage["media"]> = {
+  movies: "movies",
+  series: "shows",
+  shows: "shows",
+  anime: "anime",
+};
+
+/** What a library shows now, as the rules of a smart list. Undefined if no
+ * rules say the same. */
+function rulesFrom(group = "", q: LibraryQuery): RulePage | undefined {
+  const rules: Draft[] = [];
+  if (!media[group]) return;
+  if (q.quick !== "all") {
+    const quick = quickRules[q.quick];
+    if (!quick) return;
+    rules.push(quick());
   }
+  const years = (values: { id: string }[]) => {
+    const list = values.map((value) => Number(value.id)).sort((a, b) => a - b);
+    // A rule takes one span of years.
+    if (list.at(-1)! - list[0] !== list.length - 1) return false;
+    rules.push(blank("year", { from: String(list[0]), to: String(list.at(-1)) }));
+    return true;
+  };
+  if (q.field) {
+    const { field, value, label } = q.field;
+    const values = [{ id: value, label }];
+    if (field === "year") years(values);
+    else if (field === "keyword") rules.push(blank("keyword", { text: value }));
+    else if (kit.fields.some((known) => known.id === field)) {
+      rules.push(blank(field as Draft["field"], { values }));
+    } else return;
+  }
+  const set = q.filters;
+  if (set?.watched?.length) {
+    const choices = fieldOf(kit, "watched").choices!;
+    rules.push(
+      blank("watched", { values: choices.filter((c) => set.watched!.includes(c.id)) }),
+    );
+  }
+  if (set?.yearFrom || set?.yearTo) {
+    rules.push(
+      blank("year", { from: String(set.yearFrom ?? ""), to: String(set.yearTo ?? "") }),
+    );
+  }
+  if (set?.minRating) rules.push(blank("rating", { from: String(set.minRating) }));
+  if (set?.maxMinutes) rules.push(blank("length", { to: String(set.maxMinutes) }));
+  for (const [field, values] of Object.entries(set?.values ?? {})) {
+    if (!values?.length) continue;
+    if (field === "year") {
+      if (!years(values)) return;
+    } else rules.push(blank(field as Draft["field"], { values }));
+  }
+  if (!rules.length || rules.length > 20) return;
+  return {
+    match: "all",
+    rules,
+    sort: quickSorts[q.sort] ?? "added",
+    limit: 0,
+    media: media[group],
+  };
+}
+
+/** Whether what a library shows can become a smart list. */
+export const canSaveFilters = (group: string | undefined, q: LibraryQuery) =>
+  !fixtures() && !q.type && !!rulesFrom(group, q);
+/** Opens a new smart list with what a library shows. */
+export function saveFilters(group: string | undefined, q: LibraryQuery) {
+  const page = rulesFrom(group, q);
+  if (!page) return;
+  unsaved.set(page);
+  openSection("My list", smartListArea);
 }
 
 /** Makes a smart list, or edits the rules of the list `id`. */

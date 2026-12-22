@@ -39,6 +39,8 @@ type LoadFacets = (field: FacetField, q: string, offset: number) => Promise<Face
 interface ToolbarProps {
   query: () => LibraryQuery;
   setQuery: (q: LibraryQuery) => void;
+  /** Makes a smart list of the filters, where rules can say the same. */
+  saveFilters?: () => (() => void) | undefined;
   look: () => LibraryLook;
   setLook: (l: LibraryLook) => void;
   options: () => LibraryOptions | undefined;
@@ -825,6 +827,7 @@ export function LibraryToolbar(p: ToolbarProps) {
         filters={p.query().filters}
         open={(start) => dialog.set({ start })}
         change={(filters) => p.setQuery({ ...p.query(), filters })}
+        save={p.saveFilters?.()}
       />
       {dialog()
         ? (

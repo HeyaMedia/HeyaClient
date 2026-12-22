@@ -78,7 +78,13 @@ export function withoutPane(set: FilterSet, pane: Pane): FilterSet {
 
 /** The active filters as chips. Pressing one opens it; its cross removes it. */
 export function FilterChips(
-  p: { filters?: FilterSet; open: (pane: Pane) => void; change: (set?: FilterSet) => void },
+  p: {
+    filters?: FilterSet;
+    open: (pane: Pane) => void;
+    change: (set?: FilterSet) => void;
+    /** Makes a smart list of the filters. */
+    save?: () => void;
+  },
 ) {
   const active = computed(() => describeFilters(p.filters));
   return (
@@ -138,6 +144,21 @@ export function FilterChips(
                 >
                   <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
                     Clear all
+                  </Text>
+                </Tap>
+              )
+              : null}
+            {p.save
+              ? (
+                <Tap
+                  id="filter-save"
+                  label="Save these filters as a smart list"
+                  press={p.save}
+                  style={[row, { height: 36, gap: 6, paddingHorizontal: 8 }]}
+                >
+                  <Icon name="plus" size={13} color={ink.secondary} />
+                  <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
+                    Save as smart list
                   </Text>
                 </Tap>
               )
