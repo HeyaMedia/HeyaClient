@@ -250,6 +250,8 @@ export function LiquidArt(p: {
 export function PlaylistArt(p: {
   /** The playlist's ID, which fixes its shape. */
   id: string;
+  /** The listener's own picture, in place of the drawn art. */
+  picture?: Art;
   /** Covers of its picked songs. */
   covers: readonly Art[];
   /** Covers for the still collage where the GPU cannot draw. */
@@ -268,7 +270,9 @@ export function PlaylistArt(p: {
         overflow: "hidden",
       }}
     >
-      <LiquidArt id={p.id} covers={p.covers} collage={p.collage} mark={p.mark} />
+      {p.picture
+        ? <ArtView src={p.picture} radius={radius.card} />
+        : <LiquidArt id={p.id} covers={p.covers} collage={p.collage} mark={p.mark} />}
     </View>
   );
 }

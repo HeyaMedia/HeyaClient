@@ -13,7 +13,7 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
-import { exportPlaylist, importPlaylist } from "./music/Files";
+import { chooseCover, exportPlaylist, importPlaylist, removeCover } from "./music/Files";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
 import { isMusic, nativeActive } from "../player/audio";
 import { SignalPath } from "../player/SignalPath";
@@ -68,6 +68,7 @@ import {
   openLibrary,
   openSection,
   openTitle,
+  pinPlaylist,
   playing,
   type Playlist,
   playlistArea,
@@ -81,6 +82,7 @@ import {
   start,
   toggleLovedAlbum,
   trackId,
+  unpinPlaylist,
 } from "../store";
 import {
   cardWidth,
@@ -292,6 +294,9 @@ type ShelfPlaylist = {
   mark?: LiquidMark;
   auto?: AutoList;
   smart?: boolean;
+  /** The listener's own picture, in place of the drawn art. */
+  picture?: Art;
+  pinned?: boolean;
 };
 const previewCovers = (seen?: { songs: Playable[] }) => [
   ...new Set((seen?.songs ?? []).flatMap((song) => song.image ?? [])),
@@ -334,8 +339,22 @@ const smartCard = (p: Playlist): ShelfPlaylist => {
     cover: covers[0],
     collage: covers,
     smart: true,
+    picture: p.cover,
+    pinned: p.pinned !== undefined,
   };
 };
+const serverCards = (): ShelfPlaylist[] =>
+  playlists().map((p) =>
+    p.rules ? smartCard(p) : ({
+      name: p.name,
+      area: playlistArea(p.id),
+      size: p.count,
+      cover: p.tracks[0] ? trackCover(p.tracks[0]) : undefined,
+      collage: coversOf(p.tracks),
+      picture: p.cover,
+      pinned: p.pinned !== undefined,
+    })
+  );
 export const shelfPlaylists = (): ShelfPlaylist[] =>
   fixtures()
     ? [
@@ -360,6 +379,7 @@ export const shelfPlaylists = (): ShelfPlaylist[] =>
       }),
     ]
     : [
+      ...serverCards().filter((p) => p.pinned),
       // Until Loved songs arrives, its card has no count, as on its page.
       {
         name: "Loved songs",
@@ -370,15 +390,7 @@ export const shelfPlaylists = (): ShelfPlaylist[] =>
         mark: "heart" as const,
       },
       ...autoCards(),
-      ...playlists().map((p) =>
-        p.rules ? smartCard(p) : ({
-          name: p.name,
-          area: playlistArea(p.id),
-          size: p.count,
-          cover: p.tracks[0] ? trackCover(p.tracks[0]) : undefined,
-          collage: coversOf(p.tracks),
-        })
-      ),
+      ...serverCards().filter((p) => !p.pinned),
     ];
 /** Music's own pages, which a playlist's name never replaces. */
 const pages = [
@@ -533,6 +545,8 @@ function PlaylistMenu(p: { list: () => Playlist }) {
     });
     return null;
   };
+  const change = async (run: (id: string) => ReturnType<typeof renamePlaylist>) =>
+    tell(await run(untracked(p.list).id));
   const remove = () => {
     const { id, name, count: songs, rules } = untracked(p.list);
     confirm.ask({
@@ -558,6 +572,42 @@ function PlaylistMenu(p: { list: () => Playlist }) {
     <>
       <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
         <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
+        {fixtures() ? null : (
+          <>
+            <Action
+              icon="pin"
+              label={p.list().pinned === undefined ? "Pin" : "Unpin"}
+              run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
+            />
+            {p.list().pinned
+              ? (
+                <Action
+                  icon="sort"
+                  label="Move up"
+                  run={() => {
+                    const { id, pinned } = untracked(p.list);
+                    const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
+                    void change(() => pinPlaylist(id, above));
+                  }}
+                />
+              )
+              : null}
+            <Action
+              icon="grid"
+              label={p.list().cover ? "Change cover" : "Add a cover"}
+              run={() => void chooseCover(untracked(p.list))}
+            />
+            {p.list().cover
+              ? (
+                <Action
+                  icon="close"
+                  label="Remove cover"
+                  run={() => void removeCover(untracked(p.list))}
+                />
+              )
+              : null}
+          </>
+        )}
         {fixtures() ? null : (
           <Action
             icon="right"
@@ -649,7 +699,7 @@ const sidePlaylists = () =>
     .map((p) => ({
       name: p.name,
       id: p.area,
-      cover: p.cover,
+      cover: p.picture ?? p.cover,
       icon: "queue" as const,
       liquid: p.mark ? { id: artId(p.area), covers: p.collage ?? [], mark: p.mark } : undefined,
       // Your library has a link to Loved songs too.
@@ -898,7 +948,7 @@ const artId = (
 
 export function PlaylistCard(p: { list: ShelfPlaylist }) {
   // Built-in playlists have their art before they have songs.
-  const drawn = computed(() => !!p.list.mark || !!p.list.size);
+  const drawn = computed(() => !p.list.picture && (!!p.list.mark || !!p.list.size));
   return (
     <Card
       id={"playlist-" + p.list.name}
@@ -909,8 +959,8 @@ export function PlaylistCard(p: { list: ShelfPlaylist }) {
         : lovedSection.problem()
         ? "Could not load"
         : "Loading…"}
-      src={p.list.cover}
-      collage={p.list.collage}
+      src={p.list.picture ?? p.list.cover}
+      collage={p.list.picture ? undefined : p.list.collage}
       icon={p.list.area === "Loved songs" ? "heart" : "queue"}
       art={drawn()
         ? (over) => (
@@ -2028,10 +2078,11 @@ function ServerTracks(p: {
                 : "PLAYLIST"}
               backdrop={state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist
                 ?.backdrop}
-              cover={picked()[0]}
+              cover={own()?.cover ?? picked()[0]}
               art={
                 <PlaylistArt
                   id={artKey()}
+                  picture={own()?.cover}
                   covers={picked()}
                   collage={covers()}
                   mark={p.loved ? "heart" : p.auto?.mark}

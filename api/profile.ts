@@ -336,6 +336,10 @@ export interface PlaylistEntry {
   count: number;
   /** A smart playlist has rules in place of tracks. */
   rules?: Schema["SmartRules"];
+  /** Its place among the pinned playlists, from 0. */
+  pinned?: number;
+  /** The address of its own cover. */
+  cover?: string;
 }
 export type MusicSource = Schema["MusicSource"];
 

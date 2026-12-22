@@ -1,7 +1,7 @@
 import { Clipboard, Picker, untracked } from "nsh";
 import { exists, writeFile } from "fs/promises";
 import { homedir } from "os";
-import { describe, request, requestText } from "../../api/client";
+import { describe, request, requestText, upload } from "../../api/client";
 import { opId } from "../../api/profile";
 import { notify } from "../../components/Toast";
 import { newPlaylistName, openPlaylist, type Playlist, playlistSection } from "../../store";
@@ -29,6 +29,30 @@ export async function exportPlaylist(list: Playlist) {
     const copied = await Clipboard.writeText(text).catch(() => "failed");
     if (copied === "failed") notify("Could not save " + list.name + ".", { tone: "poor" });
     else notify("Copied " + list.name + " as M3U8 text");
+  }
+}
+
+/** Gives a playlist a picture that the listener picks. */
+export async function chooseCover(list: Playlist) {
+  try {
+    const [picked] = await Picker.pickFiles({
+      maxSize: 15 * 1024 * 1024,
+      filters: [{ name: "Pictures", extensions: ["jpg", "jpeg", "png", "webp"] }],
+    });
+    if (!picked) return;
+    if (!picked.file) return notify("That picture is larger than 15 MB.", { tone: "fair" });
+    await upload("/v1/playlists/" + encodeURIComponent(list.id) + "/cover", picked.file);
+    await playlistSection.load();
+  } catch (e) {
+    notify("Could not change the cover. " + describe(e), { tone: "poor" });
+  }
+}
+export async function removeCover(list: Playlist) {
+  try {
+    await request("DELETE", "/v1/playlists/{id}/cover", { path: { id: list.id } });
+    await playlistSection.load();
+  } catch (e) {
+    notify("Could not remove the cover. " + describe(e), { tone: "poor" });
   }
 }
 

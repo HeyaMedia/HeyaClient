@@ -9,6 +9,7 @@ import {
   importListens,
   listenImport,
   scrobbling,
+  sendLoves,
 } from "../../api/sessions";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
@@ -16,7 +17,7 @@ import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
 import { count, when } from "./format";
-import { confirmation, Field, Notice, Pending } from "./parts";
+import { confirmation, Field, Notice, Pending, Switch } from "./parts";
 
 type Connection = NonNullable<Schema["Scrobbling"]["listenbrainz"]>;
 
@@ -167,6 +168,14 @@ export function ScrobblingGroup() {
       },
     });
   const connection = () => state.data()?.listenbrainz;
+  const loves = async (on: boolean) => {
+    try {
+      await sendLoves(on);
+      await state.refresh();
+    } catch (e) {
+      notify(failure(e).message, { tone: "poor" });
+    }
+  };
   return (
     <>
       <Pending live={state} id="scrobbling" what="listening services" />
@@ -213,6 +222,17 @@ export function ScrobblingGroup() {
                   />
                 )}
             </Row>
+            {connection()
+              ? (
+                <Switch
+                  id="listenbrainz-loves"
+                  name="Send loved songs"
+                  description="Loving a song here loves it on ListenBrainz too. Applies from now on."
+                  on={connection()!.loves}
+                  change={(on) => void loves(on)}
+                />
+              )
+              : null}
             {connection() && !connection()!.refused ? <ImportHistory /> : null}
           </Group>
         )

@@ -26,9 +26,42 @@ import {
   Panel,
   Part,
   Pending,
+  Pick,
   Switch,
   Table,
 } from "./parts";
+
+/** Languages with good coverage. The command line accepts more. */
+const metadataLanguages = [
+  { id: "en-US", label: "English" },
+  { id: "ar-SA", label: "Arabic" },
+  { id: "zh-CN", label: "Chinese (Simplified)" },
+  { id: "zh-TW", label: "Chinese (Traditional)" },
+  { id: "cs-CZ", label: "Czech" },
+  { id: "da-DK", label: "Danish" },
+  { id: "nl-NL", label: "Dutch" },
+  { id: "fi-FI", label: "Finnish" },
+  { id: "fr-FR", label: "French" },
+  { id: "de-DE", label: "German" },
+  { id: "el-GR", label: "Greek" },
+  { id: "he-IL", label: "Hebrew" },
+  { id: "hu-HU", label: "Hungarian" },
+  { id: "it-IT", label: "Italian" },
+  { id: "ja-JP", label: "Japanese" },
+  { id: "ko-KR", label: "Korean" },
+  { id: "no-NO", label: "Norwegian" },
+  { id: "pl-PL", label: "Polish" },
+  { id: "pt-BR", label: "Portuguese (Brazil)" },
+  { id: "pt-PT", label: "Portuguese (Portugal)" },
+  { id: "ro-RO", label: "Romanian" },
+  { id: "ru-RU", label: "Russian" },
+  { id: "es-ES", label: "Spanish" },
+  { id: "sv-SE", label: "Swedish" },
+  { id: "th-TH", label: "Thai" },
+  { id: "tr-TR", label: "Turkish" },
+  { id: "uk-UA", label: "Ukrainian" },
+  { id: "vi-VN", label: "Vietnamese" },
+];
 
 const watchReasons: Record<string, string> = {
   folder_unavailable: "A folder of this library cannot be reached.",
@@ -487,6 +520,7 @@ function SettingsTab(p: {
   const interval = signal<AdminLibrary["metadata_refresh_days"]>(
     initial.metadata_refresh_days ?? 0,
   );
+  const language = signal(initial.metadata_language);
   const busy = signal(false);
   const error = signal("");
   const editing = signal<{ path?: LibraryPath } | null>(null);
@@ -494,7 +528,8 @@ function SettingsTab(p: {
   const dirty = () =>
     name().trim() !== l().name || scheduled() !== l().scheduled ||
     enrich() !== l().enrich || watch() !== l().watch ||
-    interval() !== (l().metadata_refresh_days ?? 0);
+    interval() !== (l().metadata_refresh_days ?? 0) ||
+    language() !== l().metadata_language;
 
   function reset() {
     const saved = untracked(l);
@@ -503,6 +538,7 @@ function SettingsTab(p: {
     enrich.set(saved.enrich);
     watch.set(saved.watch);
     interval.set(saved.metadata_refresh_days ?? 0);
+    language.set(saved.metadata_language);
     error.set("");
   }
 
@@ -522,6 +558,9 @@ function SettingsTab(p: {
         metadata_refresh_days: untracked(interval) === (saved.metadata_refresh_days ?? 0)
           ? undefined
           : untracked(interval),
+        metadata_language: untracked(language) === saved.metadata_language
+          ? undefined
+          : untracked(language),
       });
       p.say.say("Library settings saved.");
       p.refresh();
@@ -615,6 +654,25 @@ function SettingsTab(p: {
               <Text style={type.meta}>
                 Heya always checks new items and updates from heya.media. This interval adds a
                 routine check for saved items.
+              </Text>
+              <View style={[row, { marginTop: 6 }]}>
+                <Pick
+                  id="library-language"
+                  label="Metadata language"
+                  value={language()}
+                  items={metadataLanguages.some((x) => x.id === l().metadata_language)
+                    ? metadataLanguages
+                    : [
+                      { id: l().metadata_language, label: l().metadata_language },
+                      ...metadataLanguages,
+                    ]}
+                  choose={(id) => language.set(id)}
+                />
+              </View>
+              <Text style={type.meta}>
+                {language() === l().metadata_language
+                  ? "The language of titles, descriptions and artwork."
+                  : "Heya reads the library's titles again in the background after you save. Your own edits stay."}
               </Text>
             </View>
           )

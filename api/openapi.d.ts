@@ -691,7 +691,8 @@ export interface paths {
         delete: operations["disconnectListenBrainz"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Turn the sending of loved songs on or off */
+        patch: operations["configureListenBrainz"];
         trace?: never;
     };
     "/v1/account/scrobbling/listenbrainz/import": {
@@ -779,6 +780,25 @@ export interface paths {
         head?: never;
         /** Apply changes at the supplied section revision */
         patch: operations["changeProfileSection"];
+        trace?: never;
+    };
+    "/v1/playlists/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a sized preview of a playlist's own cover */
+        get: operations["playlistCover"];
+        put?: never;
+        /** Upload a JPEG, PNG or WebP cover for a playlist */
+        post: operations["uploadPlaylistCover"];
+        /** Remove a playlist's own cover */
+        delete: operations["removePlaylistCover"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/players": {
@@ -2947,6 +2967,8 @@ export interface components {
             id: string;
             kind: components["schemas"]["Kind"];
             last_scan?: components["schemas"]["Attempt"] | null;
+            /** @description Language of titles, descriptions and artwork. */
+            metadata_language: string;
             /**
              * Format: int32
              * @description Zero disables periodic rechecks. New items and change events still sync.
@@ -4372,6 +4394,15 @@ export interface components {
             op: "delete";
         } | {
             before?: string | null;
+            id: string;
+            /** @constant */
+            op: "pin";
+        } | {
+            id: string;
+            /** @constant */
+            op: "unpin";
+        } | {
+            before?: string | null;
             id?: string | null;
             items: string[];
             /** @constant */
@@ -4804,6 +4835,11 @@ export interface components {
         LibrarySettings: {
             enrich?: boolean | null;
             /**
+             * @description A language such as `de-DE`. `default` returns to the server's language.
+             *     Omit to keep the current one.
+             */
+            metadata_language?: string | null;
+            /**
              * Format: int32
              * @description Set to 0 for no periodic refresh. Omit to keep the current interval.
              * @enum {integer|null}
@@ -4907,6 +4943,8 @@ export interface components {
         ListenBrainzScrobbling: {
             /** Format: date-time */
             last_sent_at?: string | null;
+            /** @description Whether loved and unloved songs are sent. */
+            loves: boolean;
             /** @description ListenBrainz refused the token. Listens wait until a new one is stored. */
             refused: boolean;
             /**
@@ -4920,6 +4958,10 @@ export interface components {
              * @description Completed songs that are not sent yet.
              */
             waiting: number;
+        };
+        ListenBrainzSettings: {
+            /** @description Send loved and unloved songs. */
+            loves: boolean;
         };
         Listener: {
             /** Format: uuid */
@@ -6127,6 +6169,10 @@ export interface components {
             smart: boolean;
         };
         PlaylistPath: {
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
+        };
+        PlaylistPath2: {
             /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
             id: string;
         };
@@ -10290,6 +10336,81 @@ export interface operations {
             };
         };
     };
+    configureListenBrainz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListenBrainzSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scrobbling"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     readListenBrainzImport: {
         parameters: {
             query?: never;
@@ -10695,6 +10816,154 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    playlistCover: {
+        parameters: {
+            query?: {
+                /** @description Source revision from the browse response. */
+                v?: string;
+                /** @description Requested width in pixels. The server selects the nearest preview size. */
+                w?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadPlaylistCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": unknown;
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removePlaylistCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

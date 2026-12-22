@@ -1409,6 +1409,10 @@ export interface Playlist {
   count: number;
   /** A smart playlist: the server picks its songs by these on each read, so `tracks` is empty. */
   rules?: SmartRules;
+  /** Its place among the pinned playlists, from 0. */
+  pinned?: number;
+  /** The listener's own picture for it. */
+  cover?: string;
 }
 /** The playlists that songs can be added to. */
 export const songPlaylists = () => playlists().filter((p) => !p.rules);
@@ -1437,7 +1441,9 @@ export const playlistSection = ownedSection(
         tracks: p.tracks,
         count: p.count ?? p.tracks.length,
         rules: p.rules,
-      })),
+        pinned: p.pinned,
+        cover: p.cover?.replace("?v=", "?w=480&v="),
+      })).sort((a, b) => (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || 0),
     ),
   () => {
     const shown = untracked(playlists);
@@ -1553,6 +1559,23 @@ export async function renamePlaylist(id: string, name: string): Promise<EditFail
     () => playlistSection.run({ op: "rename", id, name }),
     (e) => playlistError(e, name),
   );
+}
+/** Pins a playlist before another pinned one, or last. Resolves to null, or to why it failed. */
+export async function pinPlaylist(id: string, before?: string): Promise<EditFailure | null> {
+  const failed = await attempt(
+    () => playlistSection.run({ op: "pin", id, before }),
+    (e) => playlistError(e),
+  );
+  if (!failed) await playlistSection.load();
+  return failed;
+}
+export async function unpinPlaylist(id: string): Promise<EditFailure | null> {
+  const failed = await attempt(
+    () => playlistSection.run({ op: "unpin", id }),
+    (e) => playlistError(e),
+  );
+  if (!failed) await playlistSection.load();
+  return failed;
 }
 /** Changes the rules of a smart playlist. Resolves to null, or to why it failed. */
 export async function setPlaylistRules(id: string, rules: SmartRules): Promise<EditFailure | null> {

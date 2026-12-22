@@ -295,6 +295,7 @@ export function serverState() {
       scheduled: true,
       enrich: true,
       metadata_refresh_days: 0,
+      metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
     },
@@ -311,6 +312,7 @@ export function serverState() {
       scheduled: false,
       enrich: false,
       metadata_refresh_days: 0,
+      metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
     },
@@ -333,6 +335,7 @@ export function serverState() {
       scheduled: true,
       enrich: true,
       metadata_refresh_days: 0,
+      metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
     },
@@ -352,6 +355,7 @@ export function serverState() {
       scheduled: false,
       enrich: false,
       metadata_refresh_days: 0,
+      metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
     },
@@ -1286,6 +1290,7 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     scheduled: false,
     enrich: false,
     metadata_refresh_days: 0,
+    metadata_language: "en-US",
     watch: false,
     watch_status: { state: "off" },
   });
@@ -1400,6 +1405,7 @@ function upkeep(
           last_sent_at: null,
           waiting: 0,
           refused: false,
+          loves: true,
         },
       };
       return { body: s.scrobbling };
