@@ -2142,6 +2142,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/languages/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the libraries and series with their own languages */
+        get: operations["languageRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/languages/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the languages of a library or a series for this account */
+        put: operations["setLanguageRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/{id}/subtitles": {
         parameters: {
             query?: never;
@@ -3705,6 +3739,24 @@ export interface components {
         JobOperation: "cancel" | "retry";
         /** @enum {string} */
         Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
+        LanguageRule: {
+            /** @description Null follows the library, then the account. */
+            audio?: string | null;
+            /**
+             * Format: uuid
+             * @description The ID of the library or the series.
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "library" | "series";
+            subtitles?: string | null;
+            title: string;
+        };
+        LanguageRuleChange: {
+            /** @description A code from `GET /v1/languages`. Null removes the rule. */
+            audio?: string | null;
+            subtitles?: string | null;
+        };
         Letter: {
             letter: string;
             /** Format: int64 */
@@ -15356,6 +15408,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    languageRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageRule"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setLanguageRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRuleChange"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

@@ -762,6 +762,10 @@ export const audioLanguage = signal("original");
 export function choosePlaybackLanguage(kind: "audio" | "subtitles", code: string) {
   (kind === "audio" ? audioLanguage : subtitles).set(preferenceCode(code));
 }
+/** Hide full subtitles while the audio is in the same language. */
+export const subtitlesForeignOnly = signal(false);
+/** The kind of subtitle to choose when a language has several. */
+export const subtitleFormat = signal<"any" | "text" | "styled" | "image">("any");
 /** Start the following episode when one ends. */
 export const autoplay = signal(true);
 /** Jump over each intro and recap once, when playback reaches it. */

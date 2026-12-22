@@ -24,7 +24,9 @@ import {
   setOutputTone,
   setOutputToneBand,
   skipIntros,
+  subtitleFormat,
   subtitles,
+  subtitlesForeignOnly,
   subtitleSize,
   subtitleStyle,
   textScale,
@@ -64,14 +66,11 @@ import { ArtView, Button, Circle, Progress } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { HeadphonePicker, OutputEqualizer } from "../../components/OutputEqualizer";
 import { fixtures, server } from "../../api/client";
-import {
-  fallbackLanguages,
-  type Language,
-  languageChoices,
-  type Languages,
-  preferenceCode,
-} from "../../api/play";
+import { preferenceCode } from "../../api/play";
 import previewPoster from "../../fixtures/screen/art/catalog/dune-2-poster.webp";
+import { languageRules, loadLanguageRules, videoLibraries } from "../../api/languages";
+import { Pick } from "../admin/parts";
+import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePicks";
 import { Choice, Group, Keys, Knob, Row, Setting, Swatches, SwitchChoice, Value } from "./controls";
 import { resetSettings } from "./prefs";
 
@@ -396,38 +395,86 @@ function Equalizer() {
   );
 }
 
-// The server lists the language choices. Until it answers, and with samples, the usual ones show.
-const languageList = signal<Languages>(fallbackLanguages);
-const labelOf = (list: Language[], value: string) =>
-  list.find((l) => l.code === preferenceCode(value))?.label ?? value;
-const codeOf = (list: Language[], label: string) =>
-  list.find((l) => l.label === label)?.code ?? label;
+const subtitleFormats = { any: "Any", text: "Plain text", styled: "Styled", image: "Image" };
+
+/** Languages that differ by library or by series. */
+function OwnLanguages() {
+  void loadLanguageRules();
+  const series = () => (languageRules() ?? []).filter((r) => r.kind === "series");
+  return (
+    <>
+      {languageRules() && videoLibraries().length
+        ? (
+          <Group
+            title="Languages by library"
+            footer="A series can have its own languages too. Set them on its page; they are listed here."
+          >
+            <Each of={videoLibraries()} key={(l) => l.id}>
+              {(l) => (
+                <Row name={l().name}>
+                  <LanguagePicks
+                    target={{ id: l().id, kind: "library", title: l().name }}
+                    wider="As above"
+                  />
+                </Row>
+              )}
+            </Each>
+            <Each of={series()} key={(r) => r.id}>
+              {(r) => (
+                <Row name={r().title} description="Series">
+                  <LanguagePicks target={r()} wider="As the library" />
+                </Row>
+              )}
+            </Each>
+          </Group>
+        )
+        : null}
+    </>
+  );
+}
 
 export function PlaybackSettings() {
   const engine = Audio.unavailableReason();
   const nativeVideo = platform.os !== "web" && Video.available() &&
     (!fixtures() || Video.samplePath());
-  if (!fixtures()) {
-    void languageChoices()
-      .then((list) => languageList.set(list))
-      .catch(() => {});
-  }
+  const languageList = useLanguageChoices();
   return (
     <Column>
       <Group title="Video">
-        <Choice
-          name="Audio language"
-          description="Choose this audio track when a file has it."
-          options={languageList().audio.map((l) => l.label)}
-          value={labelOf(languageList().audio, audioLanguage())}
-          choose={(v) => choosePlaybackLanguage("audio", codeOf(languageList().audio, v))}
+        <Row name="Audio language" description="Choose this audio track when a file has it.">
+          <Pick
+            id="language-audio"
+            label="Language"
+            value={preferenceCode(audioLanguage())}
+            items={languageList().audio.map((l) => ({ id: l.code, label: l.label }))}
+            choose={(code) => choosePlaybackLanguage("audio", code)}
+          />
+        </Row>
+        <Row name="Subtitles" description="Show these subtitles when a file has them.">
+          <Pick
+            id="language-subtitles"
+            label="Language"
+            value={preferenceCode(subtitles())}
+            items={languageList().subtitles.map((l) => ({ id: l.code, label: l.label }))}
+            choose={(code) => choosePlaybackLanguage("subtitles", code)}
+          />
+        </Row>
+        <Setting
+          id="subtitles-foreign-only"
+          name="Hide subtitles for audio in the same language"
+          description="Only the foreign parts keep their subtitles. Other audio shows them in full."
+          state={subtitlesForeignOnly}
         />
         <Choice
-          name="Subtitles"
-          description="Show these subtitles when a file has them."
-          options={languageList().subtitles.map((l) => l.label)}
-          value={labelOf(languageList().subtitles, subtitles())}
-          choose={(v) => choosePlaybackLanguage("subtitles", codeOf(languageList().subtitles, v))}
+          id="subtitle-format"
+          name="Preferred subtitle type"
+          description="Used when a file has several subtitles in your language. Image subtitles can need a conversion."
+          options={Object.values(subtitleFormats)}
+          value={subtitleFormats[subtitleFormat()]}
+          choose={(v) => {
+            const found = Object.entries(subtitleFormats).find(([, label]) => label === v);
+            if (found) subtitleFormat.set(found[0] as keyof typeof subtitleFormats);
+          }}
         />
         <Choice
           id="subtitle-size"
@@ -470,6 +517,7 @@ export function PlaybackSettings() {
           )
           : null}
       </Group>
+      <OwnLanguages />
       <Group
         title="Music"
         note={engine ? "DESKTOP APP" : undefined}

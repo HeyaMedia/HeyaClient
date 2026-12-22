@@ -56,6 +56,8 @@ export interface Catalog {
   mixes?: { id: string; title: string; description: string; available: boolean }[];
   /** Track IDs each mix queues; a radio's key is `radio:<seed id>`. */
   queues?: Record<string, string[]>;
+  /** GET and PUT /v1/languages/rules. */
+  languageRules?: Schema["LanguageRule"][];
   /** GET /v1/upcoming. */
   upcoming?: Schema["Upcoming"];
   /** GET /v1/profile/stats, by its query. */
@@ -1453,6 +1455,24 @@ export function browseAnswer(
       return { body: { revision: String(revs[section]) } };
     }
     return { body: { entries, revision: rev, next: null } };
+  }
+  if (path === "/v1/libraries" && r.method === "GET") return { body: c.libraries };
+  if (path === "/v1/languages/rules") return { body: c.languageRules ?? [] };
+  if (path.startsWith("/v1/languages/rules/")) {
+    const id = path.slice(path.lastIndexOf("/") + 1);
+    const change = JSON.parse(r.body ?? "{}");
+    const library = c.libraries.find((l) => l.id === id);
+    const series = c.items.find((i) => i.id === id);
+    const rest = (c.languageRules ?? []).filter((rule) => rule.id !== id);
+    c.languageRules = change.audio || change.subtitles
+      ? [...rest, {
+        id,
+        kind: library ? "library" : "series",
+        title: library?.name ?? series?.title ?? "",
+        ...change,
+      }]
+      : rest;
+    return { status: 204 };
   }
   if (path === "/v1/upcoming") return { body: c.upcoming ?? { coming: [], missing: [] } };
   if (path !== "/v1/browse" && path !== "/v1/browse/resolve") return undefined;

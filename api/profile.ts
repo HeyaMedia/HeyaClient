@@ -20,6 +20,8 @@ export interface ProfilePreferences {
   homeRows: { id: string; shown: boolean }[];
   audioLanguage: string;
   subtitles: string;
+  subtitlesForeignOnly: boolean;
+  subtitleFormat: "any" | "text" | "styled" | "image";
   subtitleSize: "Small" | "Medium" | "Large";
   subtitleStyle: SubtitleStyle;
   autoplay: boolean;
@@ -106,6 +108,8 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
     Array.isArray(v) && v.every((row) => isRecord(row) && isString(row.id) && isBoolean(row.shown)),
   audioLanguage: isString,
   subtitles: isString,
+  subtitlesForeignOnly: isBoolean,
+  subtitleFormat: (v) => oneOf(v, "any", "text", "styled", "image"),
   subtitleSize: (v) => oneOf(v, "Small", "Medium", "Large"),
   subtitleStyle: isSubtitleStyle,
   autoplay: isBoolean,

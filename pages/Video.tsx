@@ -40,6 +40,8 @@ import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
 import { SeeAll } from "../components/BrowseControls";
 import { AddToListButton } from "./Lists";
+import { loadLanguageRules } from "../api/languages";
+import { LanguagePicks } from "../components/LanguagePicks";
 import { listsContaining } from "../api/lists";
 import { EpisodeRows, SeasonGrid, titleTone, toneOf } from "./Season";
 import { detailPlayback } from "./videoDetailPlayback";
@@ -325,7 +327,7 @@ const hasFacets = (t: ScreenTitle, f?: MediaFile) =>
     t.keywords?.length ||
     t.sites?.length ||
     t.ratings?.length ||
-    (t.kind !== "movie" && t.airing)
+    (t.kind !== "movie" && (t.airing || t.server))
   );
 
 // Ratings, credits, file details, keywords, and links beside the main column.
@@ -335,6 +337,7 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
   const credits = creditRows(t);
   const sources = [...new Set((t.ratings ?? []).map((r) => r.source))];
   const airing = t.kind !== "movie" && !!t.airing;
+  if (t.server && t.kind !== "movie") void loadLanguageRules();
   return (
     <View style={{ gap: 26 }}>
       {t.ratings?.length ? <RatingCards ratings={t.ratings} accent={p.accent} /> : null}
@@ -371,6 +374,18 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
                 ["Audio", streams(f.audio)],
                 ["Subtitles", streams(f.subtitles)],
               ]}
+            />
+          </View>
+        )
+        : null}
+      {t.server && t.kind !== "movie"
+        ? (
+          <View testID="series-languages" style={{ gap: 12 }}>
+            <Label text="Languages" accent={p.accent} />
+            <LanguagePicks
+              stacked
+              wider="As in Settings"
+              target={{ id: t.server.id, kind: "series", title: t.title }}
             />
           </View>
         )
