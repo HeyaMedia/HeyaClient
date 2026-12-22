@@ -1,5 +1,6 @@
 // Administration data for component, accessibility and screenshot tests.
 // Library and folder forms use the same request and response shapes as Heya.
+import type { Schema } from "../api/client";
 import { kinds } from "../api/types";
 import type {
   AdminLibrary,
@@ -56,6 +57,82 @@ const retiredWorker = fixtureId(603);
 const owner = "a0000000-0000-4000-8000-000000000001";
 const viewer = "a0000000-0000-4000-8000-000000000002";
 
+function loadSamples(): Schema["LoadSample"][] {
+  const end = Date.parse("2026-12-19T21:52:00Z");
+  return Array.from({ length: 240 }, (_, i) => ({
+    at: new Date(end - (239 - i) * 15_000).toISOString(),
+    cpu_percent: 14 + 8 * Math.sin(i / 9) + (i > 130 ? 34 + 9 * Math.sin(i / 3) : 0),
+    memory_used_bytes: 31e9 + 2.2e9 * Math.sin(i / 40) + (i > 130 ? 3e9 : 0),
+    memory_total_bytes: 64e9,
+    media_bytes_per_second: i > 130 ? 5.6e6 + 1.4e6 * Math.sin(i / 2) : i > 60 && i < 90 ? 2e6 : 0,
+    requests: 12,
+    streams: i > 185 ? 2 : i > 130 ? 1 : 0,
+    video_jobs: i > 130 ? 1 : 0,
+  }));
+}
+
+function storageReport(): Schema["StorageReport"] {
+  const library = (n: number, name: string, kind: string, files: number, size: number) => ({
+    id: "70000000-0000-4000-8000-00000000000" + n,
+    name,
+    kind,
+    files,
+    bytes: size,
+  });
+  return {
+    data_path: "/srv/heya",
+    measured_at: "2026-12-19 21:50:00.0+00",
+    database_bytes: 1_240_000_000,
+    folders: [
+      { name: "artwork", bytes: 6_410_000_000, files: 48_211 },
+      { name: "video", bytes: 4_900_000_000, files: 812 },
+      { name: "previews-v1", bytes: 1_730_000_000, files: 640 },
+      { name: "models", bytes: 912_000_000, files: 7 },
+      { name: "backups", bytes: 240_000_000, files: 2 },
+      { name: "metadata", bytes: 96_000_000, files: 3_310 },
+    ],
+    disks: [
+      { mount: "/", total_bytes: 994e9, available_bytes: 312e9, data: true, libraries: [] },
+      {
+        mount: "/srv/media",
+        total_bytes: 16e12,
+        available_bytes: 210e9,
+        data: false,
+        libraries: ["Films", "Music", "Shows"],
+      },
+    ],
+    libraries: [
+      library(1, "Films", "movies", 1184, 9.4e12),
+      library(2, "Shows", "tv", 5210, 4.9e12),
+      library(3, "Music", "music", 9021, 612e9),
+      library(4, "Archive", "movies", 0, 0),
+    ],
+  };
+}
+
+function logLines(): Schema["Line"][] {
+  const rows: [Schema["Severity"], string, string, string][] = [
+    ["info", "heya::http", "request", "method=GET path=/v1/home status=200 elapsed_ms=18"],
+    ["info", "heya::library::scan", "scan started", "library=Films"],
+    ["warn", "heya::metadata", "lookup will be retried", "attempt=2 error=timed out"],
+    ["info", "heya::http::playback", "stream opened", "action=transcode encoder=h264_videotoolbox"],
+    ["error", "heya::library::scan", "scan failed", "library=Films error=Library folder offline"],
+    ["info", "heya::scheduler", "task queued", "task=cleanup"],
+    ["info", "heya::sonic", "track analyzed", "elapsed_ms=2140"],
+  ];
+  return Array.from({ length: 140 }, (_, i) => {
+    const [level, source, message, details] = rows[i % rows.length];
+    return {
+      sequence: 140 - i,
+      at: new Date(Date.parse("2026-12-19T21:52:00Z") - i * 7_300).toISOString(),
+      level,
+      source,
+      message,
+      details,
+    };
+  });
+}
+
 export function serverState() {
   const libraries: AdminLibrary[] = [
     {
@@ -66,6 +143,8 @@ export function serverState() {
       scheduled: true,
       enrich: true,
       metadata_refresh_days: 0,
+      watch: false,
+      watch_status: { state: "off" },
     },
     {
       id: music,
@@ -80,6 +159,8 @@ export function serverState() {
       scheduled: false,
       enrich: false,
       metadata_refresh_days: 0,
+      watch: false,
+      watch_status: { state: "off" },
     },
     {
       id: shows,
@@ -100,6 +181,8 @@ export function serverState() {
       scheduled: true,
       enrich: true,
       metadata_refresh_days: 0,
+      watch: false,
+      watch_status: { state: "off" },
     },
     {
       id: archive,
@@ -117,6 +200,8 @@ export function serverState() {
       scheduled: false,
       enrich: false,
       metadata_refresh_days: 0,
+      watch: false,
+      watch_status: { state: "off" },
     },
   ];
   const issues: Issue[] = [
@@ -519,6 +604,8 @@ export function serverState() {
       id: "90000000-0000-4000-8000-000000000001",
       file_id: "91000000-0000-4000-8000-000000000001",
       title: "The Arrival",
+      entity_kind: "movie",
+      position_ms: 2_520_000,
       client_name: "Living room",
       username: "viewer",
       created_at: "2026-12-19 21:31:00.0+00",
@@ -536,6 +623,11 @@ export function serverState() {
     {
       id: "90000000-0000-4000-8000-000000000002",
       file_id: "91000000-0000-4000-8000-000000000002",
+      title: "Ozymandias",
+      entity_kind: "episode",
+      parent_title: "Breaking Bad",
+      position_ms: 1_120_000,
+      client_name: "Heya Desktop",
       username: "owner",
       created_at: "2026-12-19 21:45:00.0+00",
       last_read_at: "2026-12-19 21:52:01.0+00",
@@ -698,6 +790,9 @@ export function serverState() {
     issues,
     occupiedPaths: new Set([filmPath, musicPath, showShare, showLocal]),
     nextId: 1000,
+    load: loadSamples(),
+    storage: storageReport(),
+    logs: logLines(),
     roots: ["/srv/media"],
     queues,
     jobs,
@@ -1001,6 +1096,8 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     scheduled: false,
     enrich: false,
     metadata_refresh_days: 0,
+    watch: false,
+    watch_status: { state: "off" },
   });
   return { status: 201, body: { id: created } };
 }
@@ -1110,6 +1207,22 @@ function answer(s: ServerState, r: Request): Response {
       );
       const offset = Number(q.get("offset") ?? 0);
       return { body: rows.slice(offset, offset + Number(q.get("limit") ?? 50)) };
+    }
+    case "load":
+      return { body: s.load };
+    case "storage":
+      return { body: s.storage };
+    case "logs": {
+      const least = ["debug", "info", "warn", "error"].indexOf(q.get("level") ?? "info");
+      const text = (q.get("q") ?? "").toLowerCase();
+      const before = Number(q.get("before") ?? Infinity);
+      return {
+        body: s.logs.filter((line) =>
+          ["debug", "info", "warn", "error"].indexOf(line.level) >= least &&
+          line.sequence < before &&
+          (line.message + line.details + line.source).toLowerCase().includes(text)
+        ).slice(0, Number(q.get("limit") ?? 50)),
+      };
     }
     case "resources":
       return { body: s.resources };

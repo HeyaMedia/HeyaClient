@@ -227,6 +227,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke every other session of this account and their file tickets */
+        delete: operations["signOutOtherSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own password and end your other sessions */
+        put: operations["changeOwnPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/libraries": {
         parameters: {
             query?: never;
@@ -861,6 +895,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect the largest tables, the cache hit rate and the last vacuum */
+        get: operations["adminDatabase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/database/vacuum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run VACUUM (ANALYZE) as one background job */
+        post: operations["adminVacuumDatabase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/video-cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the size and limit of the video cache */
+        get: operations["adminVideoCache"];
+        /** Set or reset the video cache limit */
+        put: operations["adminSetVideoCache"];
+        post?: never;
+        /** Remove cached video files that no playback session uses */
+        delete: operations["adminClearVideoCache"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read how video is converted and the detected engines */
+        get: operations["adminConversions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the video job limit or the preferred engine */
+        patch: operations["adminSetConversions"];
+        trace?: never;
+    };
+    "/v1/admin/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read timeline preview coverage of each video library */
+        get: operations["adminPreviews"];
+        /** Choose when timeline previews are prepared */
+        put: operations["adminSetPreviews"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue the missing timeline previews of a video library */
+        post: operations["adminQueuePreviews"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/music-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read analysis models, concurrency and text search coverage */
+        get: operations["adminMusicAnalysis"];
+        /** Change how many tracks are analyzed at once */
+        put: operations["adminSetMusicAnalysis"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/music-analysis/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download the missing analysis models in the background */
+        post: operations["adminDownloadModels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1099,8 +1274,31 @@ export interface paths {
         /** Follow active scans and review earlier attempts */
         get: operations["adminScans"];
         put?: never;
+        /** Queue a scan of every library */
+        post: operations["adminScanAllLibraries"];
+        /** Cancel all running and waiting library scans */
+        delete: operations["adminCancelScans"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the files and titles that are gone from disk */
+        get: operations["adminMissingFiles"];
+        put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Remove the records of missing files
+         * @description Refuses when a library folder is offline, unreadable or empty. Titles with watch progress, list entries or local edits are kept and stay hidden. Files that hold a bookmark or queued chapter are kept.
+         */
+        delete: operations["adminRemoveMissingFiles"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1151,6 +1349,24 @@ export interface paths {
         get: operations["adminJobs"];
         put?: never;
         post?: never;
+        /** Remove completed, cancelled and failed jobs */
+        delete: operations["adminRemoveFinishedJobs"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/jobs/retries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry all failed jobs */
+        post: operations["adminRetryFailedJobs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1408,6 +1624,57 @@ export interface paths {
         put?: never;
         /** Choose a candidate from this item's current result */
         post: operations["adminSelectLookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the load of the serving host over the last hour, oldest first */
+        get: operations["adminLoad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read disk use of libraries, server data and the database */
+        get: operations["adminStorage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read recent log lines of the serving process, newest first */
+        get: operations["adminLogs"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1987,6 +2254,20 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
+        AdminDatabase: {
+            /**
+             * Format: double
+             * @description Share of block reads that the PostgreSQL cache served, from 0 to 1.
+             *     Null before the first read.
+             */
+            cache_hit_rate?: number | null;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description The largest tables by total size. */
+            tables: components["schemas"]["DatabaseTable"][];
+            /** @description The most recent vacuum that this server queued. */
+            vacuum?: components["schemas"]["DatabaseVacuum"] | null;
+        };
         AdminLibrary: {
             enrich: boolean;
             /** Format: uuid */
@@ -2004,6 +2285,9 @@ export interface components {
             /** Format: date-time */
             scanned_at?: string | null;
             scheduled: boolean;
+            /** @description Scan soon after files change in a local folder. */
+            watch: boolean;
+            watch_status: components["schemas"]["WatchStatus"];
         };
         Applied: {
             applied_revision: string;
@@ -2429,6 +2713,22 @@ export interface components {
         ContinueVisibility: {
             hidden: boolean;
         };
+        Conversions: {
+            /**
+             * Format: int32
+             * @description Video jobs that this process runs now.
+             */
+            active_jobs: number;
+            /** @description `auto`, `software` or the ID of a detected engine. */
+            engine: string;
+            /** @description Detected hardware engines. */
+            engines: components["schemas"]["Device"][];
+            /**
+             * Format: uint
+             * @description Video jobs that may run at once, from 1 to 16.
+             */
+            video_jobs: number;
+        };
         Counts: {
             /** Format: int64 */
             failed_scans_24h: number;
@@ -2507,6 +2807,13 @@ export interface components {
             /** Format: int64 */
             titles: number;
         };
+        DataFolder: {
+            /** Format: uint64 */
+            bytes: number;
+            /** Format: uint64 */
+            files: number;
+            name: string;
+        };
         Database: {
             /** Format: int64 */
             connections: number;
@@ -2535,6 +2842,42 @@ export interface components {
             version: string;
             /** Format: int64 */
             waiting_on_lock: number;
+        };
+        DatabaseTable: {
+            /** Format: int64 */
+            dead_rows: number;
+            /** Format: int64 */
+            index_bytes: number;
+            /**
+             * Format: date-time
+             * @description Manual or automatic.
+             */
+            last_analyze?: string | null;
+            /**
+             * Format: date-time
+             * @description Manual or automatic.
+             */
+            last_vacuum?: string | null;
+            name: string;
+            /**
+             * Format: int64
+             * @description Null until the table is analyzed.
+             */
+            rows_estimate?: number | null;
+            /** Format: int64 */
+            table_bytes: number;
+        };
+        DatabaseVacuum: {
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: int64 */
+            job_id: number;
+            /** Format: date-time */
+            queued_at: string;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** @enum {string} */
+            state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
         };
         DeferredProbeOptions: {
             /**
@@ -2696,6 +3039,18 @@ export interface components {
             /** Format: uuid */
             choice: string;
         };
+        Disk: {
+            /** Format: uint64 */
+            available_bytes: number;
+            /** @description Whether the server's own data is on this disk. */
+            data: boolean;
+            /** @description Libraries with a local folder on this disk. */
+            libraries: string[];
+            /** @description Where the disk is mounted. */
+            mount: string;
+            /** Format: uint64 */
+            total_bytes: number;
+        };
         DisplayRating: {
             /** Format: double */
             scale: number;
@@ -2799,6 +3154,7 @@ export interface components {
             /** Format: uint32 */
             padding_samples?: number | null;
         };
+        Generation: "on_demand" | "all";
         GuestDj: "echo" | "flow" | "voyage" | "encore" | "spotlight" | "timewarp";
         GuestDjChoice: {
             /** @description The DJ to turn on, or null to turn it off. */
@@ -3200,6 +3556,22 @@ export interface components {
             storage: "smb";
             username?: string | null;
         };
+        LibraryPreviews: {
+            /**
+             * Format: uint64
+             * @description Files that can have preview pictures.
+             */
+            eligible: number;
+            kind: string;
+            /** Format: uuid */
+            library_id: string;
+            name: string;
+            /**
+             * Format: uint64
+             * @description Files with preview pictures.
+             */
+            ready: number;
+        };
         LibrarySettings: {
             enrich?: boolean | null;
             /**
@@ -3210,6 +3582,18 @@ export interface components {
             metadata_refresh_days?: 0 | 30 | 60 | 90 | null;
             name?: string | null;
             scheduled?: boolean | null;
+            /** @description Watch local folders for changes. A library with only SMB paths refuses `true`. */
+            watch?: boolean | null;
+        };
+        LibrarySize: {
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            files: number;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            name: string;
         };
         /** @enum {string} */
         LibraryStation: "library" | "deep_cuts" | "time_travel" | "random_album";
@@ -3237,6 +3621,23 @@ export interface components {
             id: string;
             label: string;
         };
+        /** @enum {string} */
+        LimitSource: "setting" | "environment" | "default";
+        Line: {
+            /** Format: date-time */
+            at: string;
+            /** @description Structured values as `name=value`, separated by spaces. */
+            details: string;
+            level: components["schemas"]["Severity"];
+            message: string;
+            /**
+             * Format: uint64
+             * @description Rises by one for each line since this process started.
+             */
+            sequence: number;
+            /** @description The module that wrote the line. */
+            source: string;
+        };
         ListCard: {
             /** Format: uuid */
             cover_item_id?: string | null;
@@ -3260,10 +3661,55 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        LoadSample: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: float
+             * @description Use of all processors together, from 0 to 100.
+             */
+            cpu_percent: number;
+            /**
+             * Format: uint64
+             * @description Media file bytes read into responses since the previous sample, per second.
+             */
+            media_bytes_per_second: number;
+            /** Format: uint64 */
+            memory_total_bytes: number;
+            /** Format: uint64 */
+            memory_used_bytes: number;
+            /**
+             * Format: uint64
+             * @description HTTP requests answered since the previous sample.
+             */
+            requests: number;
+            /** Format: uint32 */
+            streams: number;
+            /** Format: int32 */
+            video_jobs: number;
+        };
         Locator: {
             href: string;
             /** Format: double */
             progression: number;
+        };
+        LogPage: {
+            /**
+             * Format: uint64
+             * @description Return only lines newer than this sequence number.
+             */
+            after?: number | null;
+            /**
+             * Format: uint64
+             * @description Return lines older than this sequence number.
+             */
+            before?: number | null;
+            /** @description The least severe level to return. The default is `info`. */
+            level?: components["schemas"]["Severity"] | null;
+            /** Format: int64 */
+            limit?: number | null;
+            /** @description Text to find in the message, its details or its source. */
+            q?: string | null;
         };
         Login: {
             token: string;
@@ -3392,6 +3838,50 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        MissingFiles: {
+            /**
+             * Format: int64
+             * @description File records with status missing, including sidecars and artwork.
+             */
+            files: number;
+            /**
+             * Format: int64
+             * @description The titles that removal keeps for their progress, list entries or local edits.
+             */
+            kept_titles: number;
+            /**
+             * Format: date-time
+             * @description The earliest recorded change among the gone titles. A later edit of a title
+             *     moves its time forward. Null when no title is gone.
+             */
+            since?: string | null;
+            /**
+             * Format: int64
+             * @description Movies, episodes, tracks and books with no file left on disk.
+             */
+            titles: number;
+        };
+        MissingRemoved: {
+            /**
+             * Format: int64
+             * @description Missing files kept because a bookmark or queued chapter points at them.
+             */
+            kept_files: number;
+            /**
+             * Format: uint64
+             * @description Titles kept, and hidden, for their progress, list entries, local edits or kept files.
+             */
+            kept_titles: number;
+            /** Format: uint64 */
+            removed_files: number;
+            /**
+             * Format: uint64
+             * @description Seasons, series, albums and artists that had no title left.
+             */
+            removed_groups: number;
+            /** Format: uint64 */
+            removed_titles: number;
+        };
         /** @enum {string} */
         Mix: "daily" | "favorites" | "rediscover" | "discovery" | "radio";
         MixCover: {
@@ -3415,6 +3905,32 @@ export interface components {
         };
         /** @enum {string} */
         Mode: "album" | "track";
+        /** @description One pinned model file and whether this server has it. */
+        Model: {
+            /** @description The file is present and matches its pinned checksum. */
+            installed: boolean;
+            name: string;
+            purpose: string;
+            /**
+             * Format: uint64
+             * @description The size on disk when installed. Otherwise the download size.
+             */
+            size_bytes: number;
+            /** @description False when `size_bytes` is only an upper bound for the download. */
+            size_exact: boolean;
+        };
+        ModelDownload: {
+            /**
+             * Format: int64
+             * @description The download job. Null when nothing is missing.
+             */
+            job_id?: number | null;
+            /**
+             * Format: uint
+             * @description Models that were not installed when the request arrived.
+             */
+            missing: number;
+        };
         Music: {
             /** Format: int64 */
             albums: number;
@@ -3429,6 +3945,15 @@ export interface components {
             /** Format: int64 */
             songs: number;
             top_genre?: string | null;
+        };
+        MusicAnalysis: {
+            libraries: components["schemas"]["TextCoverage"][];
+            models: components["schemas"]["Model"][];
+            /**
+             * Format: uint
+             * @description Tracks analyzed at once by each worker, from 1 to 8.
+             */
+            tracks_at_once: number;
         };
         /** @enum {string} */
         MusicLabelKind: "genre" | "mood" | "style";
@@ -3452,6 +3977,13 @@ export interface components {
             id: string;
             /** @constant */
             kind: "track";
+        } | {
+            /** Format: uuid */
+            from: string;
+            /** @constant */
+            kind: "journey";
+            /** Format: uuid */
+            to: string;
         } | {
             /** @constant */
             kind: "genre";
@@ -3596,6 +4128,10 @@ export interface components {
             /** @description A zero-based segment number followed by .ts. */
             part: string;
         };
+        PasswordChange: {
+            current_password: string;
+            password: string;
+        };
         PathIdentity: {
             /** Format: uuid */
             id: string;
@@ -3613,6 +4149,11 @@ export interface components {
             titles: number;
         };
         Playback: {
+            /**
+             * Format: uuid
+             * @description The entity with the poster or cover: the series, the album or the title.
+             */
+            art_id?: string | null;
             client_name?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -3620,6 +4161,12 @@ export interface components {
             /** Format: int64 */
             delivered_bytes: number;
             encoder?: string | null;
+            /**
+             * Format: uuid
+             * @description The title that plays, when the file belongs to one.
+             */
+            entity_id?: string | null;
+            entity_kind?: string | null;
             error_code?: string | null;
             /** Format: date-time */
             expires_at: string;
@@ -3636,7 +4183,14 @@ export interface components {
              * @description Transport stream bytes multiplied by eight, divided by segment duration in milliseconds.
              */
             last_segment_kbps?: number | null;
+            /** @description The series, or the artist, of the title. */
+            parent_title?: string | null;
             plan: components["schemas"]["PlaybackPlan"];
+            /**
+             * Format: int64
+             * @description Where the account last reported to be in the title.
+             */
+            position_ms?: number | null;
             /** Format: int32 */
             seeks: number;
             title?: string | null;
@@ -4116,6 +4670,10 @@ export interface components {
              */
             w?: number | null;
         };
+        Previews: {
+            generation: components["schemas"]["Generation"];
+            libraries: components["schemas"]["LibraryPreviews"][];
+        };
         Problem: {
             code: string;
         };
@@ -4228,6 +4786,13 @@ export interface components {
             /** Format: int64 */
             waiting: number;
         };
+        QueueFilter: {
+            /**
+             * @description Limit the action to one queue. Omit for every queue.
+             * @default null
+             */
+            queue?: string | null;
+        };
         /** @enum {string} */
         QueuePurpose: "album_playback";
         QueueQuery: {
@@ -4259,6 +4824,18 @@ export interface components {
         Queued: {
             /** Format: int64 */
             job_id: number;
+        };
+        QueuedPreviews: {
+            /**
+             * Format: uint64
+             * @description Missing files that already had a job waiting or running.
+             */
+            already_queued: number;
+            /**
+             * Format: uint64
+             * @description Jobs added by this request.
+             */
+            queued: number;
         };
         RadioBrowse: {
             actions: components["schemas"]["StationAction"][];
@@ -4326,6 +4903,22 @@ export interface components {
             /** Format: uint32 */
             preparation: number;
         };
+        /** @description What a removal took from the video cache. */
+        Removed: {
+            /**
+             * Format: uint64
+             * @description Files that stayed because a playback session uses them.
+             */
+            kept_files: number;
+            /** Format: uint64 */
+            removed_bytes: number;
+            /** Format: uint64 */
+            removed_files: number;
+        };
+        RemovedJobs: {
+            /** Format: uint64 */
+            removed: number;
+        };
         Rendition: {
             /** Format: uint32 */
             height: number;
@@ -4389,6 +4982,15 @@ export interface components {
             /** Format: uint64 */
             restored: number;
             /** Format: uint64 */
+            skipped: number;
+        };
+        Retried: {
+            /** Format: uint32 */
+            retried: number;
+            /**
+             * Format: uint32
+             * @description Scheduled tasks, and jobs that an identical waiting or running job replaces.
+             */
             skipped: number;
         };
         ReturnItem: {
@@ -4571,6 +5173,22 @@ export interface components {
             /** @default false */
             verify?: boolean;
         };
+        ScansCancelled: {
+            /**
+             * Format: uint32
+             * @description Waiting scans that are now cancelled.
+             */
+            cancelled: number;
+            /**
+             * Format: uint32
+             * @description Running scans that were told to stop.
+             */
+            stopping: number;
+        };
+        ScansQueued: {
+            /** @description One scan job per library. A library with a scan already queued keeps that job. */
+            job_ids: number[];
+        };
         Schedule: {
             /**
              * Format: int64
@@ -4674,6 +5292,27 @@ export interface components {
             /** Format: int64 */
             workers: number;
         };
+        SetConversions: {
+            engine?: string | null;
+            /** Format: uint64 */
+            video_jobs?: number | null;
+        };
+        SetMusicAnalysis: {
+            /** Format: uint64 */
+            tracks_at_once: number;
+        };
+        SetPreviews: {
+            generation: components["schemas"]["Generation"];
+        };
+        SetVideoCache: {
+            /**
+             * Format: uint64
+             * @description From 64 MiB to 16 TiB. Null returns to the environment or default.
+             */
+            limit_bytes?: number | null;
+        };
+        /** @enum {string} */
+        Severity: "debug" | "info" | "warn" | "error";
         ShowQuery: {
             /** @default false */
             return_item?: boolean;
@@ -4692,6 +5331,10 @@ export interface components {
             username: string;
             /** Format: int64 */
             valid_tickets: number;
+        };
+        SignedOut: {
+            /** Format: int64 */
+            revoked: number;
         };
         SimilarItem: {
             approximate: boolean;
@@ -4863,6 +5506,17 @@ export interface components {
             service: string;
             version: string;
         };
+        StorageReport: {
+            data_path: string;
+            /** Format: int64 */
+            database_bytes: number;
+            disks: components["schemas"]["Disk"][];
+            /** @description Folders in the data directory. The server measures them at most every ten minutes. */
+            folders: components["schemas"]["DataFolder"][];
+            libraries: components["schemas"]["LibrarySize"][];
+            /** Format: date-time */
+            measured_at: string;
+        };
         Style: {
             name: string;
             /** Format: float */
@@ -4932,6 +5586,19 @@ export interface components {
             next_poll?: string | null;
             /** Format: int64 */
             pending_snapshots: number;
+        };
+        /** @description Tracks of one music library that search by description can find. */
+        TextCoverage: {
+            /** Format: uuid */
+            library_id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Tracks that can be analyzed.
+             */
+            tracks: number;
+            /** Format: int64 */
+            with_text_embedding: number;
         };
         Ticket: {
             /** Format: uint32 */
@@ -5019,6 +5686,24 @@ export interface components {
             sessions: number;
             username: string;
         };
+        VacuumQueued: {
+            /** Format: int64 */
+            job_id: number;
+        };
+        VideoCache: {
+            /** Format: uint64 */
+            files: number;
+            /** Format: uint64 */
+            limit_bytes: number;
+            limit_source: components["schemas"]["LimitSource"];
+            /** Format: uint64 */
+            size_bytes: number;
+        };
+        VideoCacheChange: {
+            cache: components["schemas"]["VideoCache"];
+            /** @description Files removed to fit the new limit. */
+            removed: components["schemas"]["Removed"];
+        };
         VideoDetail: {
             /** Format: uuid */
             item_id: string;
@@ -5093,6 +5778,15 @@ export interface components {
             width?: number | null;
         };
         View: ("home" | "dashboard" | "library" | "search" | "detail" | "saved" | "lists" | "music" | "shuffle" | "playlist" | "person" | "facets") | "smart";
+        WatchStatus: {
+            /**
+             * @description Set when the state is failed.
+             * @enum {string|null}
+             */
+            reason?: "folder_unavailable" | "permission_denied" | "watch_limit_reached" | "watch_failed" | "not_running" | null;
+            /** @enum {string} */
+            state: "watching" | "off" | "unsupported" | "failed";
+        };
         Watched: {
             finished: boolean;
         };
@@ -5938,6 +6632,124 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    signOutOtherSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeOwnPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include wrong_password. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include busy. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8114,6 +8926,718 @@ export interface operations {
             };
         };
     };
+    adminDatabase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDatabase"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminVacuumDatabase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacuumQueued"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include vacuum_running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminVideoCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoCache"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetVideoCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetVideoCache"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoCacheChange"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminClearVideoCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What a removal took from the video cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Removed"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminConversions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversions"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetConversions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetConversions"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversions"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminPreviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Previews"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetPreviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPreviews"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminQueuePreviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuedPreviews"];
+                };
+            };
+            /** @description Problem codes include video_library_required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminMusicAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicAnalysis"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetMusicAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMusicAnalysis"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDownloadModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDownload"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminUsers: {
         parameters: {
             query?: never;
@@ -9622,6 +11146,239 @@ export interface operations {
             };
         };
     };
+    adminScanAllLibraries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScansQueued"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminCancelScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScansCancelled"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminMissingFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingFiles"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveMissingFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingRemoved"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include scan_active, library_folder_unavailable, library_folder_empty. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminQueues: {
         parameters: {
             query?: never;
@@ -9799,6 +11556,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveFinishedJobs: {
+        parameters: {
+            query?: {
+                /** @description Limit the action to one queue. Omit for every queue. */
+                queue?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedJobs"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRetryFailedJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueFilter"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Retried"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */
@@ -11016,6 +12899,163 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadSample"][];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageReport"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminLogs: {
+        parameters: {
+            query?: {
+                /** @description Return only lines newer than this sequence number. */
+                after?: number;
+                /** @description Return lines older than this sequence number. */
+                before?: number;
+                /** @description The least severe level to return. The default is `info`. */
+                level?: components["schemas"]["Severity"];
+                limit?: number;
+                /** @description Text to find in the message, its details or its source. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Line"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */

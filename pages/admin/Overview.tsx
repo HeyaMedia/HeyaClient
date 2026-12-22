@@ -1,13 +1,22 @@
-// Settings › Dashboard: what the server does now. The overview and running
-// jobs refresh every five seconds and active scans every second while this
-// panel shows; a failed refresh keeps the last data with its time.
+// Administration › Dashboard: what needs an administrator, who plays what, the
+// host's load, and the server's work. It refreshes every five seconds while it
+// shows; a failed refresh keeps the last data with its time.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { ink, row, type } from "../../theme";
-import { Button } from "../../components/Controls";
+import { ink, radius, row, type } from "../../theme";
+import { Button, Tap } from "../../components/Controls";
+import { Icon } from "../../components/Icon";
+import { openSection } from "../../store";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
 import { type Live, live } from "../../api/live";
-import type { AdminLibrary, Attempt, Event, Overview, Playback } from "../../api/admin";
+import type {
+  AdminLibrary,
+  Attempt,
+  Event,
+  LoadSample,
+  Overview,
+  StorageReport,
+} from "../../api/admin";
 import type { SonicLibrary } from "../../api/types";
 import {
   Badge,
@@ -16,174 +25,250 @@ import {
   Freshness,
   Meter,
   More,
-  narrow,
   Notice,
+  outcome,
   Pairs,
   Panel,
   Part,
   Pending,
   Table,
 } from "./parts";
-import { Resources } from "./Diagnostics";
+import { Trend } from "./charts";
+import { Playing } from "./Playing";
+import { lowDisk } from "./Storage";
 import {
   action,
   ago,
   bytes,
-  cadence,
-  clock,
   count,
-  jobState,
   lookupState,
   named,
   plural,
-  span,
   stage,
   stamp,
   when,
 } from "./format";
 
-function Traffic(p: { o: () => Overview }) {
-  const t = () => p.o().traffic;
-  return (
-    <Card
-      id="card-traffic"
-      title="HTTP traffic"
-      icon="activity"
-      tone={t().server_errors ? "poor" : undefined}
-    >
-      <Figure value={count(t().requests)} note="requests since the process started" />
-      <Pairs
-        rows={[
-          ["Client errors", count(t().client_errors), t().client_errors ? "fair" : undefined],
-          ["Server errors", count(t().server_errors), t().server_errors ? "poor" : undefined],
-          ["Active transfers", count(t().active_transfers)],
-          ["Transfers", count(t().transfers)],
-          ["Media read", bytes(t().media_bytes_read)],
-        ]}
-      />
-    </Card>
-  );
+interface Need {
+  id: string;
+  text: string;
+  tone: "fair" | "poor";
+  page: string;
+}
+/** What an administrator should look at, the most urgent first. */
+function needs(o: Overview, disks?: StorageReport): Need[] {
+  const list: (Need | false | undefined)[] = [
+    !o.processes.some((x) => x.online && x.worker) && {
+      id: "worker",
+      text: "No worker is online. Scans and other jobs wait until one starts.",
+      tone: "poor",
+      page: "Jobs",
+    },
+    ...(disks?.disks ?? []).filter(lowDisk).map((d): Need => ({
+      id: "disk-" + d.mount,
+      text: d.mount + " has only " + bytes(d.available_bytes) + " free.",
+      tone: "poor",
+      page: "Storage",
+    })),
+    o.counts.failed_scans_24h > 0 && {
+      id: "scans",
+      text: plural(o.counts.failed_scans_24h, "library scan") + " failed in the last 24 hours.",
+      tone: "poor",
+      page: "Libraries",
+    },
+    (stamp(o.metadata.last_error_at) ?? 0) > (stamp(o.metadata.last_sync_at) ?? 0) && {
+      id: "metadata",
+      text: "The last metadata sync failed.",
+      tone: "fair",
+      page: "Metadata",
+    },
+    ...o.queues.filter((q) => q.paused).map((q): Need => ({
+      id: "paused-" + q.name,
+      text: named(q.name) + " is paused" +
+        (q.waiting ? " with " + plural(q.waiting, "job") + " waiting." : "."),
+      tone: "fair",
+      page: "Jobs",
+    })),
+    o.queues.some((q) => q.discarded > 0) && {
+      id: "jobs",
+      text: plural(o.queues.reduce((n, q) => n + q.discarded, 0), "job") +
+        " failed and will not run again by themselves.",
+      tone: "fair",
+      page: "Jobs",
+    },
+    (o.metadata.lookup_counts?.needs_review ?? 0) > 0 && {
+      id: "review",
+      text: plural(o.metadata.lookup_counts.needs_review, "title") +
+        " waiting for you to pick a match.",
+      tone: "fair",
+      page: "Metadata",
+    },
+    o.stats.library.invalid_media > 0 && {
+      id: "files",
+      text: plural(o.stats.library.invalid_media, "file") + " cannot be played.",
+      tone: "fair",
+      page: "Libraries",
+    },
+  ];
+  return list.filter((x): x is Need => !!x);
 }
 
-function Processes(p: { o: () => Overview }) {
-  const all = () => p.o().processes;
-  const online = () => all().filter((x) => x.online).length;
-  const roles = (x: Overview["processes"][number]) =>
-    [x.http && "HTTP", x.worker && "Worker", x.cron && "Scheduler"].filter(Boolean).join(" · ") ||
-    "No role";
+function Attention(p: { needs: () => Need[] }) {
   return (
-    <Card
-      id="card-processes"
-      title="Processes"
-      icon="server"
-      tone={online() < all().length ? "fair" : undefined}
+    <View
+      testID="attention"
+      style={{
+        borderRadius: radius.card,
+        backgroundColor: ink.surface,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        overflow: "hidden",
+      }}
     >
-      <Figure
-        value={online() + " online"}
-        note={all().length > online()
-          ? plural(all().length - online(), "process", "processes") + " offline"
-          : "heartbeat every 5 s"}
-      />
-      <View style={{ gap: 8 }}>
-        <Each of={all()} key={(x) => x.id}>
-          {(x) => (
-            <View
-              style={[row, { gap: 10 }]}
-              accessible
-              accessibilityLabel={roles(x()) + ", " + (x().online ? "online" : "offline")}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[type.label, { fontSize: 13, numberOfLines: 1 }]}>{roles(x())}</Text>
-                <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-                  {"v" + x().version + " · seen " + span(x().last_seen_seconds) + " ago"}
-                </Text>
-              </View>
-              <Badge
-                label={x().online ? "Online" : "Offline"}
-                tone={x().online ? "good" : "poor"}
-              />
-            </View>
-          )}
-        </Each>
-        {all().length ? null : <Text style={type.meta}>No process has reported a heartbeat.</Text>}
-        {all().some((x) => x.online && x.worker)
-          ? null
-          : (
-            <Text style={[type.meta, { fontSize: 12, color: ink.fair }]}>
-              No worker is online. Scans and jobs wait until one starts.
+      {p.needs().length
+        ? (
+          <Each of={p.needs()} key={(n) => n.id}>
+            {(n) => (
+              <Tap
+                id={"need-" + n().id}
+                label={n().text + " Open " + n().page}
+                press={() => openSection("Settings", n().page)}
+                style={[row, {
+                  gap: 12,
+                  minHeight: 46,
+                  paddingHorizontal: 16,
+                  borderBottomWidth: 1,
+                  borderColor: ink.rule,
+                }]}
+              >
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: n().tone === "poor" ? ink.poor : ink.fair,
+                  }}
+                />
+                <Text style={[type.label, { flex: 1, fontWeight: 540 }]}>{n().text}</Text>
+                <Text style={[type.meta, { fontSize: 12.5 }]}>{n().page}</Text>
+                <Icon name="right" size={13} color={ink.muted} />
+              </Tap>
+            )}
+          </Each>
+        )
+        : (
+          <View style={[row, { gap: 12, minHeight: 50, paddingHorizontal: 16 }]}>
+            <Icon name="check" size={17} color={ink.good} />
+            <Text style={[type.label, { fontWeight: 540 }]}>
+              Everything runs as it should. Nothing needs you.
             </Text>
-          )}
+          </View>
+        )}
+    </View>
+  );
+}
+
+function Load(p: { samples: Live<LoadSample[]> }) {
+  const all = () => p.samples.data() ?? [];
+  const points = (read: (s: LoadSample) => number) => () =>
+    all().map((s) => ({ at: stamp(s.at) ?? 0, value: read(s) }));
+  const cpu = computed(points((s) => s.cpu_percent));
+  const memory = computed(points((s) => s.memory_used_bytes));
+  const sent = computed(points((s) => s.media_bytes_per_second));
+  const streams = computed(points((s) => s.streams));
+  const last = () => all()[all().length - 1];
+  return (
+    <Part id="load" title="Load" note="LAST HOUR">
+      <Pending live={p.samples} id="load" what="the load history" />
+      {p.samples.data() && !all().length
+        ? (
+          <Text style={type.meta}>
+            The first sample arrives 15 seconds after the server starts.
+          </Text>
+        )
+        : null}
+      <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
+        <Trend
+          id="load-cpu"
+          title="Processor"
+          icon="gauge"
+          points={cpu()}
+          top={100}
+          say={(n) => Math.round(n) + "%"}
+          note={last()?.video_jobs ? plural(last()!.video_jobs, "conversion") : "all cores"}
+        />
+        <Trend
+          id="load-memory"
+          title="Memory"
+          icon="server"
+          points={memory()}
+          top={last()?.memory_total_bytes}
+          say={bytes}
+          note={last() ? "of " + bytes(last()!.memory_total_bytes) : ""}
+        />
+        <Trend
+          id="load-sent"
+          title="Media read"
+          icon="activity"
+          points={sent()}
+          say={(n) => bytes(n) + "/s"}
+        />
+        <Trend
+          id="load-streams"
+          title="Streams"
+          icon="play"
+          points={streams()}
+          say={count}
+          note="reading now"
+        />
       </View>
-    </Card>
+    </Part>
   );
 }
 
-function Database(p: { o: () => Overview }) {
-  const d = () => p.o().database;
+function ServerFacts(p: { o: () => Overview }) {
+  const online = () => p.o().processes.filter((x) => x.online);
+  const roles = () =>
+    [
+      online().some((x) => x.http) && "web",
+      online().some((x) => x.worker) && "worker",
+      online().some((x) => x.cron) && "scheduler",
+    ].filter(Boolean).join(", ");
+  const started = () =>
+    Math.min(...online().filter((x) => x.http).map((x) => stamp(x.started_at) ?? Infinity));
   return (
-    <Card id="card-database" title="Database" icon="server">
-      <Figure value={bytes(d().size_bytes)} note="on disk" />
+    <Part
+      id="card-processes"
+      title="Server"
+      note={Number.isFinite(started()) ? "STARTED " + ago(started()).toUpperCase() : undefined}
+    >
       <Pairs
         rows={[
-          ["Connections", count(d().connections) + " (" + count(d().idle) + " idle)"],
-          ["PostgreSQL", d().postgres_version],
-          ["Migration", String(d().migration)],
+          ["Version", p.o().stats.version],
+          ["Running", roles() || "nothing", roles() ? undefined : "poor"],
+          ["Database", bytes(p.o().database.size_bytes)],
+          ["Requests since the start", count(p.o().traffic.requests)],
+          [
+            "Server errors",
+            count(p.o().traffic.server_errors),
+            p.o().traffic.server_errors ? "poor" : undefined,
+          ],
+          ["Signed in", plural(p.o().counts.sessions, "device")],
         ]}
       />
-    </Card>
+    </Part>
   );
 }
 
-function LibraryTotals(p: { o: () => Overview }) {
-  const l = () => p.o().stats.library;
+function LibraryTotals(p: { o: () => Overview; storage: Live<StorageReport> }) {
+  const list = () => p.storage.data()?.libraries ?? [];
   return (
-    <Card
-      id="card-library"
-      title="Library"
-      icon="folder"
-      tone={l().invalid_media ? "fair" : undefined}
-    >
+    <Card id="card-library" title="Libraries" icon="folder">
       <Figure
-        value={count(l().files)}
-        note={"files in " + plural(l().libraries, "library", "libraries")}
+        value={count(p.o().stats.library.files)}
+        note={"files in " + plural(p.o().stats.library.libraries, "library", "libraries")}
       />
-      <Pairs
-        rows={[
-          ["Identified", count(l().identified)],
-          ["Needs review", count(l().needs_review), l().needs_review ? "fair" : undefined],
-          ["Not playable", count(l().invalid_media), l().invalid_media ? "fair" : undefined],
-          [
-            "Bad sidecar files",
-            count(l().invalid_sidecars),
-            l().invalid_sidecars ? "fair" : undefined,
-          ],
-        ]}
-      />
-    </Card>
-  );
-}
-
-function People(p: { o: () => Overview }) {
-  const c = () => p.o().counts;
-  return (
-    <Card
-      id="card-sessions"
-      title="Sessions"
-      icon="users"
-      tone={c().failed_scans_24h ? "fair" : undefined}
-    >
-      <Figure value={count(c().sessions)} note="signed in" />
-      <Pairs
-        rows={[
-          ["Accounts", count(c().users)],
-          ["Running scans", count(c().running_scans)],
-          [
-            "Failed scans, 24 h",
-            count(c().failed_scans_24h),
-            c().failed_scans_24h ? "poor" : undefined,
-          ],
-        ]}
-      />
+      <Pairs rows={list().slice(0, 5).map((l): [string, string] => [l.name, bytes(l.bytes)])} />
     </Card>
   );
 }
@@ -261,30 +346,6 @@ function Queues(p: { o: () => Overview }) {
   );
 }
 
-function Schedules(p: { o: () => Overview }) {
-  const s = () => p.o().stats.schedules;
-  return (
-    <Card id="card-schedules" title="Schedules" icon="settings">
-      <View style={{ gap: 9 }}>
-        <Each of={s()} key={(x) => x.name}>
-          {(x) => (
-            <View style={{ gap: 3 }}>
-              <View style={[row, { gap: 8 }]}>
-                <Text style={[type.label, { fontSize: 13, flex: 1 }]}>{named(x().name)}</Text>
-                <Badge label={jobState(x().state)[0]} tone={jobState(x().state)[1]} />
-              </View>
-              <Text style={[type.meta, { fontSize: 11.5 }]}>
-                {(x().next_run ? "Next " + when(x().next_run) : "Paused") + " · " +
-                  cadence(x().expression)}
-              </Text>
-            </View>
-          )}
-        </Each>
-      </View>
-    </Card>
-  );
-}
-
 function Metadata(p: { o: () => Overview }) {
   const m = () => p.o().metadata;
   const configured = () =>
@@ -327,46 +388,6 @@ function Metadata(p: { o: () => Overview }) {
           ...counts(),
         ]}
       />
-    </Card>
-  );
-}
-
-function PlaybackCard(p: { sessions: Live<Playback[]> }) {
-  const list = () => p.sessions.data() ?? [];
-  const by = (a: string) => list().filter((s) => s.plan.action === a).length;
-  return (
-    <Card
-      id="card-playback"
-      title="Playback"
-      icon="play"
-      tone={list().some((s) => s.error_code) ? "poor" : undefined}
-    >
-      {p.sessions.data()
-        ? (
-          <>
-            <Figure
-              value={count(list().length)}
-              note={list().length === 1 ? "session" : "sessions"}
-            />
-            <Pairs
-              rows={[
-                ["Direct play", count(by("direct"))],
-                ["Remux", count(by("remux"))],
-                ["Audio conversion", count(by("convert_audio"))],
-                ["Transcode", count(by("transcode")), by("transcode") ? "fair" : undefined],
-                ["Sent", bytes(list().reduce((n, s) => n + s.delivered_bytes, 0))],
-              ]}
-            />
-          </>
-        )
-        : p.sessions.error()
-        ? (
-          <View style={{ gap: 10, alignItems: "flex-start" }}>
-            <Text style={type.meta}>{p.sessions.error()!.message}</Text>
-            <Button small icon="restart" label="Retry" press={() => void p.sessions.refresh()} />
-          </View>
-        )
-        : <Text style={type.meta}>Loading…</Text>}
     </Card>
   );
 }
@@ -579,57 +600,45 @@ export function OverviewPanel() {
   const libraries = live(admin.libraries);
   const sessions = live(admin.playback, () => 5000);
   const sonic = live(admin.sonic, () => 15000);
+  const samples = live(admin.load, () => 15000);
+  const storage = live(admin.storage, () => 60_000);
+  const say = outcome();
   const observed = () => stamp(overview.data()?.observed_at);
   return (
     <Panel wide>
-      <View style={[row, { gap: 12, flexWrap: "wrap", marginTop: -8 }]}>
-        <Badge
-          id="dashboard-state"
-          label={overview.error()
-            ? (overview.data() ? "Out of date" : "Unavailable")
-            : overview.data()
-            ? "Live"
-            : "Loading"}
-          tone={overview.error()
-            ? (overview.data() ? "fair" : "poor")
-            : overview.data()
-            ? "good"
-            : "quiet"}
-        />
-        <Text testID="observed-at" style={[type.mono, { fontSize: 10.5 }]}>
-          {observed() ? "SERVER TIME " + clock(observed()!) : ""}
-        </Text>
-        <View style={{ flex: 1 }} />
-        <Button
-          small
-          id="dashboard-refresh"
-          icon="restart"
-          label="Refresh"
-          press={() => void overview.refresh()}
-        />
-      </View>
       <Freshness live={overview} id="overview" observed={observed} />
       <Pending live={overview} id="overview" what="the dashboard" />
+      {say.view("dashboard-outcome")}
+      <If when={overview.data()}>
+        {(o) => <Attention needs={() => needs(o(), storage.data())} />}
+      </If>
+      <Part
+        id="now-playing"
+        title="Playing now"
+        note={sessions.data()?.length ? String(sessions.data()!.length) : undefined}
+      >
+        <Pending live={sessions} id="playback" what="playback" />
+        <Freshness live={sessions} id="playback" />
+        {sessions.data() && !sessions.data()!.length
+          ? <Text style={type.meta}>Nobody is playing anything.</Text>
+          : null}
+        <Playing sessions={sessions} say={say} />
+      </Part>
+      <Load samples={samples} />
       <If when={overview.data()}>
         {(o) => (
-          <View style={[row, { flexWrap: "wrap", gap: narrow() ? 12 : 16, alignItems: "stretch" }]}>
-            <Traffic o={o} />
-            <Processes o={o} />
-            <Database o={o} />
-            <LibraryTotals o={o} />
-            <People o={o} />
+          <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
+            <LibraryTotals o={o} storage={storage} />
             <Queues o={o} />
-            <Schedules o={o} />
             <Metadata o={o} />
-            <PlaybackCard sessions={sessions} />
             <SonicCard sonic={sonic} />
           </View>
         )}
       </If>
-      <Resources processes={() => overview.data()?.processes} />
       <ActiveScans running={() => overview.data()?.counts.running_scans ?? 0} />
       <RunningJobs libraries={libraries.data} />
       <Activity recent={() => overview.data()?.activity} />
+      <If when={overview.data()}>{(o) => <ServerFacts o={o} />}</If>
     </Panel>
   );
 }

@@ -365,3 +365,44 @@ test("a library needs one folder and can be removed after a confirmation", async
   expect(sent(app, "DELETE", route)).toEqual([null]);
   expect(state.libraries.some((library) => library.id === archive.id)).toBe(false);
 });
+
+test("the dashboard names what needs attention and stops a stream after a confirmation", async () => {
+  const state = serverState();
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, "Dashboard");
+  await app.waitFor("id:need-jobs");
+  expect(shown(app, "4 jobs failed")).toBe(true);
+  expect(shown(app, "/srv/media has only")).toBe(true);
+  expect(app.accessibility("id:load-cpu")?.name).toContain("Processor");
+  await press(app, "stop-playback-" + state.playback[0].id);
+  expect(shown(app, "Stop “The Arrival” for viewer on Living room")).toBe(true);
+  await app.press("label:Keep");
+  await press(app, "need-disk-/srv/media");
+  await app.waitFor("id:storage-disks");
+  expect(shown(app, "Films")).toBe(true);
+});
+
+test("logs filter by level and text, open a line and page back", async () => {
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(serverState()),
+    storage: signedInStorage,
+  });
+  await settings(app, "Logs");
+  await app.waitFor("id:log-140");
+  await press(app, "log-136");
+  expect(shown(app, "heya::library::scan")).toBe(true);
+  await press(app, "log-level-error");
+  await app.wait(100);
+  expect(app.shows("id:log-140")).toBe(false);
+  expect(app.shows("id:log-136")).toBe(true);
+  await press(app, "log-level-info");
+  await app.type("id:log-search", "retried");
+  await app.wait(400);
+  expect(app.shows("id:log-138")).toBe(true);
+  expect(app.shows("id:log-136")).toBe(false);
+});

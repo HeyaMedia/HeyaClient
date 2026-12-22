@@ -21,6 +21,8 @@ import { AccountsPanel } from "./admin/Accounts";
 import { SonicPanel } from "./admin/Sonic";
 import { StreamingPanel } from "./admin/Streaming";
 import { DiagnosticsPanel } from "./admin/Diagnostics";
+import { LogsPanel } from "./admin/Logs";
+import { StoragePanel } from "./admin/Storage";
 import { Blocked } from "./admin/parts";
 import {
   AppearanceSettings,
@@ -45,6 +47,8 @@ const administration = [
   "Music analysis",
   "Streaming",
   "Accounts",
+  "Storage",
+  "Logs",
   "Diagnostics",
 ];
 const groups: SideGroup[] = [
@@ -78,6 +82,8 @@ const groups: SideGroup[] = [
       { name: "Music analysis", icon: "equalizer" },
       { name: "Streaming", icon: "broadcast" },
       { name: "Accounts", icon: "users" },
+      { name: "Storage", icon: "server" },
+      { name: "Logs", icon: "libraryList" },
       { name: "Diagnostics", icon: "activity" },
     ],
   },
@@ -91,7 +97,7 @@ const descriptions: Record<string, string> = {
   Playback: "Video, music and radio playback.",
   Reading: "How books open in the reader.",
   Keyboard: "Keyboard shortcuts. They work while no text field has the focus.",
-  Dashboard: "What the server does now. Refreshes every five seconds while it shows.",
+  Dashboard: "Who is playing, what the server is doing and what needs you.",
   Libraries: "Registered folders, scans and file issues.",
   Jobs: "Background work queues and the jobs in them.",
   Schedules: "Recurring server tasks and their history.",
@@ -99,6 +105,8 @@ const descriptions: Record<string, string> = {
   Accounts: "Accounts, library access and sign-ins.",
   "Music analysis": "Sonic analysis of music libraries.",
   Streaming: "Playback sessions and the server's conversion hardware.",
+  Storage: "Free space, library sizes and the server's own data.",
+  Logs: "What the server reports while it runs.",
   Diagnostics: "A support report to copy. It leaves out names, paths and tokens.",
 };
 
@@ -177,6 +185,10 @@ function Administration(p: { area: string }) {
       ? <SonicPanel />
       : p.area === "Streaming"
       ? <StreamingPanel />
+      : p.area === "Storage"
+      ? <StoragePanel />
+      : p.area === "Logs"
+      ? <LogsPanel />
       : p.area === "Diagnostics"
       ? <DiagnosticsPanel />
       : <AccountsPanel />;

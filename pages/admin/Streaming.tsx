@@ -10,34 +10,11 @@ import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
 import type { Playback } from "../../api/admin";
 import type { Diagnostics } from "../../api/types";
-import { Badge, confirmation, Freshness, outcome, Panel, Part, Pending, Table } from "./parts";
-import {
-  ago,
-  bytes,
-  count,
-  engine,
-  playbackAction,
-  plural,
-  problem,
-  reason,
-  stamp,
-  when,
-} from "./format";
-
-const describePlan = (p: Playback) => {
-  const media = p.plan.output;
-  if (!media && p.plan.action !== "direct") return "Waiting for output details";
-  const { container, video_codec, height, audio_codec, channels, kbps } = media ?? p.plan;
-  return [
-    container === "mpegts" ? "HLS" : container.toUpperCase(),
-    video_codec ? video_codec.toUpperCase() + (height ? " " + height + "p" : "") : "",
-    audio_codec ? audio_codec.toUpperCase() + (channels ? " " + channels + " ch" : "") : "",
-    kbps ? count(kbps) + " kb/s" + (p.plan.action === "direct" ? "" : " target") : "",
-  ].filter(Boolean).join(" · ");
-};
+import { Playing } from "./Playing";
+import { Badge, Freshness, outcome, Panel, Part, Pending, Table } from "./parts";
+import { count, engine } from "./format";
 
 function Sessions(p: { say: ReturnType<typeof outcome>; sessions: Live<Playback[]> }) {
-  const confirm = confirmation();
   const sessions = p.sessions;
   return (
     <Part
@@ -56,134 +33,14 @@ function Sessions(p: { say: ReturnType<typeof outcome>; sessions: Live<Playback[
     >
       <Pending live={sessions} id="playback" what="playback sessions" />
       <Freshness live={sessions} id="playback" />
-      {sessions.data()
+      {sessions.data() && !sessions.data()!.length
         ? (
-          <Table
-            id="playback-table"
-            long
-            rows={sessions.data()!}
-            keyOf={(s) => s.id}
-            empty="Nothing plays through the server right now. Active streams appear here as clients start playback."
-            actionsWidth={96}
-            columns={[
-              {
-                label: "Session",
-                flex: 1.2,
-                cell: (s) => (
-                  <View style={{ gap: 4 }}>
-                    <Text style={[type.title, { fontSize: 14 }]}>{s.title || s.username}</Text>
-                    {s.title || s.client_name
-                      ? (
-                        <Text style={type.meta}>
-                          {[s.title ? s.username : "", s.client_name].filter(Boolean).join(" · ")}
-                        </Text>
-                      )
-                      : null}
-                    <Text style={[type.meta, { fontSize: 11.5 }]}>
-                      {"Started " + when(s.created_at)}
-                    </Text>
-                  </View>
-                ),
-              },
-              {
-                label: "Method",
-                flex: 1.5,
-                cell: (s) => (
-                  <View style={{ gap: 4 }}>
-                    <Badge
-                      id={"playback-action-" + s.id}
-                      label={playbackAction(s.plan.action)[0]}
-                      tone={playbackAction(s.plan.action)[1]}
-                    />
-                    {s.plan.reasons.length
-                      ? (
-                        <Text style={[type.meta, { fontSize: 11.5 }]}>
-                          {"Because of " + s.plan.reasons.map(reason).join(", ")}
-                        </Text>
-                      )
-                      : null}
-                  </View>
-                ),
-              },
-              {
-                label: "Output",
-                flex: 1.6,
-                text: (s) =>
-                  describePlan(s) + (s.plan.tone_map ? " · tone mapped" : "") +
-                  (s.plan.action === "transcode" && s.plan.deinterlace ? " · deinterlaced" : ""),
-              },
-              {
-                label: "Activity",
-                flex: 1.3,
-                cell: (s) => (
-                  <View style={{ gap: 4 }}>
-                    <Text style={type.meta}>
-                      {bytes(s.delivered_bytes) + " sent" +
-                        (s.seeks ? " · " + plural(s.seeks, "seek") : "")}
-                    </Text>
-                    {s.last_segment != null
-                      ? (
-                        <Text style={type.meta}>
-                          {"Segment " + count(s.last_segment) + (s.last_segment_kbps != null
-                            ? " · " + count(s.last_segment_kbps) + " kb/s"
-                            : "")}
-                        </Text>
-                      )
-                      : null}
-                    {s.last_read_at
-                      ? <Text style={type.meta}>{"Read " + ago(stamp(s.last_read_at))}</Text>
-                      : null}
-                  </View>
-                ),
-              },
-              {
-                label: "Devices",
-                flex: 1.1,
-                cell: (s) =>
-                  s.error_code ? <Badge label={problem(s.error_code)} tone="poor" /> : (
-                    <Text
-                      style={[type.label, {
-                        fontSize: 13,
-                        fontWeight: 480,
-                        color: ink.secondary,
-                      }]}
-                    >
-                      {s.decoder || s.encoder
-                        ? [s.decoder, s.encoder].filter(Boolean).join(" → ")
-                        : s.plan.action === "direct"
-                        ? "Original file"
-                        : "Not started"}
-                    </Text>
-                  ),
-              },
-            ]}
-            actions={(s) => (
-              <Button
-                small
-                id={"stop-playback-" + s.id}
-                icon="close"
-                label="Stop"
-                press={() =>
-                  confirm.ask({
-                    title: "Stop playback",
-                    text: "Stop " + (s.title ? "“" + s.title + "”" : "playback") + " for " +
-                      s.username +
-                      (s.client_name ? " on " + s.client_name : "") + " from " +
-                      when(s.created_at) +
-                      "? Its link stops working and segment work ends. The player can still play what it buffered.",
-                    action: "Stop playback",
-                    run: async () => {
-                      await admin.stopPlayback(s.id);
-                      p.say.say("The playback session of " + s.username + " is stopped.");
-                      await sessions.refresh();
-                    },
-                  })}
-              />
-            )}
-          />
+          <Text style={type.meta}>
+            Nothing plays through the server right now. Streams appear here as they start.
+          </Text>
         )
         : null}
-      {confirm.view()}
+      <Playing sessions={sessions} say={p.say} />
     </Part>
   );
 }

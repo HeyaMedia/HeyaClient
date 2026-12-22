@@ -10,6 +10,10 @@ export type Playback = Schema["Playback"];
 export type LibraryPath = Schema["LibraryPath"];
 export type LibraryPathInput = Schema["LibraryPathInput"];
 export type Issue = Schema["Issue"];
+export type LoadSample = Schema["LoadSample"];
+export type StorageReport = Schema["StorageReport"];
+export type LogLine = Schema["Line"];
+export type LogLevel = Schema["Severity"];
 
 export const overview = () => request("GET", "/v1/admin/overview");
 export const activity = (before?: Event["id"], limit = 50) =>
@@ -110,3 +114,7 @@ export const startSonic = (id: string, body: Schema["SonicOptions"]) =>
   request("POST", "/v1/admin/libraries/{id}/sonic", { path: { id }, body });
 export const resources = () => request("GET", "/v1/admin/resources");
 export const diagnostics = () => request("GET", "/v1/admin/diagnostics");
+export const load = () => request("GET", "/v1/admin/load");
+export const storage = () => request("GET", "/v1/admin/storage");
+export const logs = (query: NonNullable<operations["adminLogs"]["parameters"]["query"]>) =>
+  request("GET", "/v1/admin/logs", { query });
