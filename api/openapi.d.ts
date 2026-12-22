@@ -89,6 +89,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/profile/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current account's plays, newest first */
+        get: operations["listPlays"];
+        put?: never;
+        post?: never;
+        /** Remove the current account's play history, or its older part */
+        delete: operations["clearPlays"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/profile/plays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one play of the current account */
+        delete: operations["removePlay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/continue": {
         parameters: {
             query?: never;
@@ -2116,7 +2151,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept the items that have exactly one candidate, or count them */
+        /** Accept the items whose only candidate agrees, or count them */
         post: operations["adminApproveMatches"];
         delete?: never;
         options?: never;
@@ -2625,7 +2660,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the films of a collection that are not in this account’s libraries */
+        /** Read how much of a film collection this account has and watched, and the films it lacks */
         get: operations["missingCollectionFilms"];
         put?: never;
         post?: never;
@@ -3189,6 +3224,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Accepted: {
+            artist?: string | null;
             candidate: string;
             candidate_artist?: string | null;
             /** Format: int32 */
@@ -3196,6 +3232,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+            /** Format: int32 */
+            year?: number | null;
         };
         Access: {
             ticket?: string | null;
@@ -3743,18 +3781,28 @@ export interface components {
              * @description Send this to `/v1/admin/metadata/{id}/select`.
              */
             choice: string;
+            /** @description The record is still being read. Ask again for the rest. */
+            details_pending: boolean;
             kind: string;
+            /** @description What tells records of one name apart, such as type, country or comment. */
+            note?: string | null;
             poster?: string | null;
             /** Format: uuid */
             provider_id?: string | null;
             /** Format: int32 */
             runtime_minutes?: number | null;
-            /** @description Title, year or runtime agree and no other candidate has this title. */
+            /**
+             * @description Title, and year, runtime or artist agree and no other candidate has
+             *     this title.
+             */
             sure: boolean;
             title: string;
             /** @description Why it is or is not a sure match, one fact per entry. */
             why: string[];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Release year. Artists have none.
+             */
             year?: number | null;
         };
         CatalogWatched: {
@@ -3830,6 +3878,13 @@ export interface components {
              * @description Use the provider candidate token when present, otherwise the catalog ID.
              */
             choice: string;
+        };
+        ClearQuery: {
+            /**
+             * Format: date-time
+             * @description Remove only the plays that started before this time.
+             */
+            before?: string | null;
         };
         CollectionDestination: {
             collection: string;
@@ -5837,15 +5892,29 @@ export interface components {
             year?: number | null;
         };
         MissingFilms: {
+            /** @description The first film in release order that is in the libraries and not finished. */
+            next?: components["schemas"]["NextCollectionFilm"] | null;
             overview?: string | null;
+            /**
+             * Format: uint
+             * @description The films of the collection that are in the account's libraries, each
+             *     counted once.
+             */
+            owned: number;
             /** @description The films that are not in the library, oldest first. Undated films are last. */
             parts: components["schemas"]["MissingFilm"][];
             state: components["schemas"]["MissingFilmsState"];
             /**
              * Format: uint
-             * @description All films of the collection, including those in the library.
+             * @description All films of the collection, including those in the library. Zero while
+             *     the state is not `ready`.
              */
             total: number;
+            /**
+             * Format: uint
+             * @description The films in the libraries that this account has finished.
+             */
+            watched: number;
         };
         MissingFilmsState: ("ready" | "unavailable") | "pending";
         MissingRemoved: {
@@ -6180,6 +6249,15 @@ export interface components {
             title: string;
             unit: string;
         };
+        NextCollectionFilm: {
+            /** Format: date */
+            date?: string | null;
+            /** Format: uuid */
+            item_id: string;
+            title: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
         NextEpisode: {
             /** Format: int64 */
             duration_ms?: number | null;
@@ -6395,6 +6473,59 @@ export interface components {
             /** Format: uuid */
             item_id: string;
         };
+        /** @description The artwork of an item, for answers that list something else. */
+        Play: {
+            /** Format: uuid */
+            album_id?: string | null;
+            album_title?: string | null;
+            /** Format: uuid */
+            artist_id?: string | null;
+            artist_title?: string | null;
+            artwork: {
+                [key: string]: string;
+            };
+            backdrop?: string | null;
+            /** @description The play counted: half a song or four minutes, or a title's end. */
+            completed: boolean;
+            /** @description The credited performers of a song or the authors of a book. */
+            creator?: string | null;
+            device?: string | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            item_id: string;
+            kind: string;
+            logo?: string | null;
+            /**
+             * Format: int32
+             * @description The episode or track number.
+             */
+            number?: number | null;
+            /**
+             * Format: int64
+             * @description Time really played, without pauses and seeks.
+             */
+            played_ms: number;
+            poster?: string | null;
+            /** Format: int32 */
+            season?: number | null;
+            /** Format: uuid */
+            season_id?: string | null;
+            /** Format: uuid */
+            series_id?: string | null;
+            series_title?: string | null;
+            /** Format: date-time */
+            started_at: string;
+            title: string;
+        };
+        PlayHistory: {
+            entries: components["schemas"]["Play"][];
+            next?: string | null;
+        };
+        /** @enum {string} */
+        PlayKind: "video" | "music" | "all";
         PlayStats: {
             hours: components["schemas"]["StatsHour"][];
             labels: components["schemas"]["StatsLabel"][];
@@ -6892,6 +7023,18 @@ export interface components {
         PlaylistSyncState: {
             /** @description Null when the playlist is not synced. */
             sync?: components["schemas"]["PlaylistSync"] | null;
+        };
+        PlaysQuery: {
+            /** @description The `next` value of the page before. */
+            before?: string | null;
+            kind?: components["schemas"]["PlayKind"] | null;
+            /**
+             * Format: int64
+             * @description From 1 to 100. The default is 50.
+             */
+            limit?: number | null;
+            /** @description Part of a title, series, artist or album, ignoring case. */
+            q?: string | null;
         };
         Podcast: {
             feed_url: string;
@@ -7550,6 +7693,8 @@ export interface components {
             absolute_order: boolean;
             /** @description Filled while the item waits for a selection. */
             candidates: components["schemas"]["Candidate"][];
+            /** @description The candidates are still being read. Ask again. */
+            candidates_pending: boolean;
             context?: string | null;
             duplicates: string[];
             enabled: boolean;
@@ -7903,7 +8048,10 @@ export interface components {
         Skipped: {
             /** Format: uuid */
             id: string;
-            /** @description no_candidates, several_candidates, kind_mismatch, candidates_unavailable or review_changed. */
+            /**
+             * @description no_candidates, several_candidates, kind_mismatch, title_differs,
+             *     artist_differs, year_differs, candidates_unavailable or review_changed.
+             */
             reason: string;
             title: string;
         };
@@ -8932,6 +9080,146 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    listPlays: {
+        parameters: {
+            query?: {
+                /** @description The `next` value of the page before. */
+                before?: string;
+                kind?: components["schemas"]["PlayKind"];
+                /** @description From 1 to 100. The default is 50. */
+                limit?: number;
+                /** @description Part of a title, series, artist or album, ignoring case. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayHistory"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    clearPlays: {
+        parameters: {
+            query?: {
+                /** @description Remove only the plays that started before this time. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removePlay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

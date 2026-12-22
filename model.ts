@@ -159,6 +159,8 @@ interface Video {
   language?: string;
   countries?: string[];
   collection?: string;
+  /** What the library lists this collection by. */
+  collectionId?: string;
   files?: MediaFile[];
 }
 

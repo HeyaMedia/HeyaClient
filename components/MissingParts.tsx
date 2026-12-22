@@ -1,8 +1,11 @@
 // The films of a collection that are not in the library, under its grid.
 import { computed, Text, View } from "nsh";
-import { type MissingPart, useMissingParts } from "../api/collections";
+import { hydrate } from "../api/catalog";
+import type { MissingPart, MissingParts as MissingPartsAnswer } from "../api/collections";
+import { openTitle } from "../store";
 import { compact, ink, radius, row, type } from "../theme";
-import { ArtView } from "./Controls";
+import { ArtView, Tap } from "./Controls";
+import { Icon } from "./Icon";
 
 function Part(p: { part: MissingPart; width: number }) {
   const note = () => p.part.year ? String(p.part.year) : p.part.released ? "" : "No date yet";
@@ -34,9 +37,60 @@ function Part(p: { part: MissingPart; width: number }) {
   );
 }
 
+/** Above a collection: how much of it is here and watched, and the film to go on with. */
+export function CollectionState(p: { answer: () => MissingPartsAnswer | undefined }) {
+  const facts = () => {
+    const a = p.answer();
+    if (!a?.owned) return "";
+    return [
+      a.total > a.owned ? a.owned + " of " + a.total + " films here" : a.owned + " films",
+      a.watched >= a.owned ? "all watched" : a.watched ? a.watched + " watched" : "",
+    ].filter(Boolean).join("  ·  ");
+  };
+  const next = () => p.answer()?.next;
+  return (
+    <>
+      {facts()
+        ? (
+          <View testID="collection-state" style={[row, { gap: 14, flexWrap: "wrap" }]}>
+            <Text style={[type.meta, { fontSize: 14 }]}>{facts()}</Text>
+            {next()
+              ? (
+                <Tap
+                  id="collection-next"
+                  label={"Next: " + next()!.title}
+                  press={() => {
+                    const id = next()!.item_id;
+                    void hydrate([id]).then((model) => {
+                      const title = model.titlesOn("results")[0];
+                      if (title) openTitle(title);
+                    }).catch(() => {});
+                  }}
+                  style={[row, {
+                    gap: 6,
+                    paddingVertical: 6,
+                    paddingHorizontal: 12,
+                    borderRadius: radius.round,
+                    backgroundColor: ink.selected,
+                  }]}
+                >
+                  <Text style={[type.label, { color: ink.accent }]}>
+                    {"Next: " + next()!.title + (next()!.year ? " (" + next()!.year + ")" : "")}
+                  </Text>
+                  <Icon name="right" size={14} color={ink.accent} />
+                </Tap>
+              )
+              : null}
+          </View>
+        )
+        : null}
+    </>
+  );
+}
+
 /** Shows nothing until the server knows the collection, or when every film is here. */
-export function MissingParts(p: { collection: string }) {
-  const answer = useMissingParts(p.collection);
+export function MissingParts(p: { answer: () => MissingPartsAnswer | undefined }) {
+  const answer = p.answer;
   const parts = computed(() => answer()?.parts ?? []);
   const any = computed(() => parts().length > 0);
   const width = () => compact() ? 104 : 124;

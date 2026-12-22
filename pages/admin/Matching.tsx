@@ -1,6 +1,6 @@
 // The decisions that wait for a person: items with several possible records,
 // and files whose name says too little to place them.
-import { computed, Scroll, signal, Text, untracked, View } from "nsh";
+import { computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { describe } from "../../api/client";
 import type { ReviewRow } from "../../api/libraryReview";
@@ -86,8 +86,9 @@ function CandidateCard(p: {
             p.item.artist,
             p.item.year,
             p.item.runtime_minutes && p.item.runtime_minutes + " min",
-          ]) || named(p.item.kind)}
+          ]) || (p.item.note ? "" : p.item.details_pending ? "Reading…" : named(p.item.kind))}
         </Text>
+        {p.item.note ? <Text style={[type.meta, { numberOfLines: 2 }]}>{p.item.note}</Text> : null}
         <Text style={[type.meta, { fontSize: 12, numberOfLines: 3 }]}>
           {p.item.why.join(" ")}
         </Text>
@@ -185,6 +186,14 @@ export function MatchQueue(p: {
   const gone = signal<string[]>([]);
   const rows = computed(() => (state.data()?.rows ?? []).filter((r) => !gone().includes(r.id)));
   const total = () => Math.max(0, (state.data()?.counts?.total ?? 0) - gone().length);
+  // The list arrives before the server has read every record, so ask a few more times.
+  let asks = 0;
+  effect(() => {
+    if (!state.data()?.rows.some((r) => r.candidates.some((c) => c.details_pending))) return;
+    if (asks++ >= 6) return;
+    const timer = setTimeout(() => void state.refresh(), 2500);
+    return () => clearTimeout(timer);
+  });
   const result = outcome();
   const confirm = confirmation();
   const checking = signal(false);

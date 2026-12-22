@@ -22,7 +22,8 @@ import { describe, fixtures, server as serverAddress, username } from "../api/cl
 import { ListEnd, PageEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { overlayOpen } from "../components/Escape";
-import { MissingParts } from "../components/MissingParts";
+import { CollectionState, MissingParts } from "../components/MissingParts";
+import { useMissingParts } from "../api/collections";
 import {
   browse,
   type BrowseQuery,
@@ -469,11 +470,8 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
       ? q.field.value
       : "";
   });
-  const footer = (
-    <Each of={collection() ? [collection()] : []}>
-      {(key) => <MissingParts collection={key()} />}
-    </Each>
-  );
+  const films = useMissingParts(collection);
+  const footer = <MissingParts answer={films} />;
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 6, gap: 16 }}>
@@ -485,6 +483,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
             {p.name}
           </Text>
         </View>
+        <CollectionState answer={films} />
         {p.ordered
           ? <Text style={type.mono}>{total() + (total() === 1 ? " TITLE" : " TITLES")}</Text>
           : (

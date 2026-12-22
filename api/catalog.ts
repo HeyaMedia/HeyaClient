@@ -111,6 +111,7 @@ function movieData(r: ServerItem) {
     ...r.details,
     ...common(r),
     collection: typeof collection === "string" ? collection : collection?.label,
+    collectionId: typeof collection === "string" ? undefined : collection?.id,
     poster: r.poster ?? undefined,
     backdrop: r.backdrop ?? undefined,
     logo: r.logo ?? undefined,

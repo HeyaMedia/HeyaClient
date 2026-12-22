@@ -285,6 +285,9 @@ export function openLibrary(destination: LibraryDestination) {
         value: destination.collection,
         label: destination.collection_label ?? destination.collection,
       };
+      // The order the films came out in.
+      query.sort = "year";
+      query.descending = false;
     }
     next.library = query;
   }

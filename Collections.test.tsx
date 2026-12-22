@@ -29,6 +29,8 @@ test("a collection shows its missing films once the server has read them", async
     state: "ready",
     overview: null,
     total: 5,
+    owned: 3,
+    watched: 0,
     parts: [
       {
         title: "Dr. No",

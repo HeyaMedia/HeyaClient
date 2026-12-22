@@ -229,6 +229,53 @@ function eyebrow(t: ScreenTitle) {
   );
 }
 
+/** The line above the title. On a film's own page its collection opens the whole of it. */
+function Eyebrow(p: { item: ScreenTitle; featured: boolean }) {
+  const style = [type.mono, { color: ink.accent }];
+  const collection = () => {
+    const t = p.item;
+    return !p.featured && t.kind === "movie" && t.collection && t.collectionId
+      ? { id: t.collectionId, name: t.collection }
+      : undefined;
+  };
+  return (
+    <>
+      {collection()
+        ? (
+          <View style={[row, { gap: 6 }]}>
+            <Text style={style}>MOVIE</Text>
+            <Text style={style}>·</Text>
+            <Tap
+              id="title-collection"
+              label={"Open " + collection()!.name}
+              press={() =>
+                openLibrary({
+                  group: "movies",
+                  collection: collection()!.id,
+                  collection_label: collection()!.name,
+                })}
+              style={[row, {
+                gap: 4,
+                marginVertical: -5,
+                paddingVertical: 5,
+                paddingHorizontal: 7,
+                borderRadius: radius.button,
+              }]}
+            >
+              <Text style={style}>{collection()!.name.toUpperCase()}</Text>
+              <Icon name="right" size={12} color={ink.accent} />
+            </Tap>
+          </View>
+        )
+        : (
+          <Text style={style}>
+            {((p.featured ? "Featured  ·  " : "") + eyebrow(p.item)).toUpperCase()}
+          </Text>
+        )}
+    </>
+  );
+}
+
 export interface HeroPlayback {
   subtitle: string;
   action?: {
@@ -317,9 +364,7 @@ export function Hero(p: {
           )
           : null}
         <View style={{ flex: 1, minWidth: 0, gap: 16, alignItems: "flex-start" }}>
-          <Text style={[type.mono, { color: ink.accent }]}>
-            {((featured ? "Featured  ·  " : "") + eyebrow(item())).toUpperCase()}
-          </Text>
+          <Eyebrow item={item()} featured={featured} />
           {item().logo
             ? (
               <View
