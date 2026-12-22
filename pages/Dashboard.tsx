@@ -46,6 +46,7 @@ import { Library } from "./Library";
 import { Roulette, type RouletteFilters, sampleMatches } from "./Roulette";
 import { AudiobookCard } from "./Podcasts";
 import { SectionRail } from "./Sections";
+import { ComingRail, Upcoming } from "./Upcoming";
 
 export function Dashboard(p: { name: Domain }) {
   return untracked(fixtures)
@@ -136,6 +137,7 @@ function ServerDashboard(p: { name: Domain }) {
       {
         links: [
           { name: "Browse", icon: "home" },
+          ...(tab === "TV" ? [{ name: "Coming up", icon: "calendar" } as const] : []),
           {
             name: "Roulette",
             icon: "shuffle",
@@ -226,6 +228,8 @@ function ServerDashboard(p: { name: Domain }) {
     >
       {area === "Roulette"
         ? (rouletteReady() ? <Roulette tab={tab} draw={draw} genres={genres} shared /> : null)
+        : area === "Coming up"
+        ? <Upcoming />
         : board
         ? <DashboardBody tab={tab} records={records} />
         : audio
@@ -321,7 +325,12 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
             {books ? heading() : <View style={{ height: 18 }} />}
             <View testID="dashboard-rows" style={{ marginTop: 6 }}>
               <Each of={dash()!.sections} key={(s) => s.id}>
-                {(s) => <DashboardRow section={s()} records={p.records} />}
+                {(s, i) => (
+                  <>
+                    <DashboardRow section={s()} records={p.records} />
+                    {p.tab === "TV" && i() === 0 && !dash()!.library_id ? <ComingRail /> : null}
+                  </>
+                )}
               </Each>
             </View>
           </Page>

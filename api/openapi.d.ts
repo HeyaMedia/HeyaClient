@@ -1954,6 +1954,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the next episodes of the library's running series */
+        get: operations["upcomingEpisodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio": {
         parameters: {
             query?: never;
@@ -2374,6 +2391,30 @@ export interface components {
             /** @description Scan soon after files change in a local folder. */
             watch: boolean;
             watch_status: components["schemas"]["WatchStatus"];
+        };
+        Airing: {
+            /**
+             * Format: date-time
+             * @description The exact time, when it is known.
+             */
+            airs_at?: string | null;
+            /** @description The network or the streaming service. */
+            channel?: string | null;
+            /**
+             * Format: date
+             * @description The day it airs where it is first shown.
+             */
+            date: string;
+            name?: string | null;
+            /** Format: int32 */
+            number?: number | null;
+            /** Format: int32 */
+            season?: number | null;
+            /** Format: uuid */
+            series_id: string;
+            /** @description The account started the series. */
+            started: boolean;
+            title: string;
         };
         Applied: {
             applied_revision: string;
@@ -2799,6 +2840,23 @@ export interface components {
         ContinueVisibility: {
             hidden: boolean;
         };
+        Contributor: {
+            /** Format: uuid */
+            artist_id?: string | null;
+            /** Format: uuid */
+            id: string;
+            instrument?: string | null;
+            join_phrase?: string | null;
+            label: string;
+            /** Format: uuid */
+            mbid?: string | null;
+            name: string;
+            /** Format: int32 */
+            ordinal: number;
+            role: components["schemas"]["MusicRole"];
+            scope: components["schemas"]["CreditScope"];
+            source: components["schemas"]["CreditSource"];
+        };
         Conversions: {
             /**
              * Format: int32
@@ -2846,6 +2904,10 @@ export interface components {
         };
         /** @enum {string} */
         CreditRole: "director" | "actor" | "writer" | "producer";
+        /** @enum {string} */
+        CreditScope: "album" | "track";
+        /** @enum {string} */
+        CreditSource: "local" | "provider" | "user";
         Current: string | null;
         Dashboard: {
             collections: components["schemas"]["DashboardCollection"][];
@@ -2991,6 +3053,8 @@ export interface components {
             item: components["schemas"]["Item"];
             local_edits: unknown;
             metadata?: unknown;
+            /** @description Album credits and per-track credits and works. Only expanded on music detail pages. */
+            music?: components["schemas"]["MusicDetail"] | null;
             /** @description Song credits, release tags and recording identifiers. Only present for tracks. */
             recording?: components["schemas"]["RecordingInfo"] | null;
             sources: components["schemas"]["Source"][];
@@ -4077,6 +4141,13 @@ export interface components {
              */
             tracks_at_once: number;
         };
+        MusicDetail: {
+            credits: components["schemas"]["Contributor"][];
+            /** @description Keyed by local track ID, including the requested track on track pages. */
+            tracks: {
+                [key: string]: components["schemas"]["TrackCredits"];
+            };
+        };
         /** @enum {string} */
         MusicLabelKind: "genre" | "mood" | "style";
         MusicMixRequest: {
@@ -4119,6 +4190,8 @@ export interface components {
             kind: "style";
             value: string;
         };
+        /** @enum {string} */
+        MusicRole: "composer" | "lyricist" | "conductor" | "orchestra" | "ensemble" | "performer" | "producer" | "engineer" | "mixer" | "remixer" | "arranger" | "featured" | "other";
         MusicSeedQuery: {
             kind: components["schemas"]["MusicLabelKind"];
             /** Format: uint */
@@ -4127,6 +4200,19 @@ export interface components {
         };
         /** @enum {string} */
         MusicSource: "similar" | "history" | "continue" | "stop";
+        MusicWork: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mbid?: string | null;
+            movement?: string | null;
+            /** Format: int32 */
+            number?: number | null;
+            source: components["schemas"]["CreditSource"];
+            title?: string | null;
+            /** Format: int32 */
+            total?: number | null;
+        };
         Named: {
             name: string;
         };
@@ -5898,6 +5984,14 @@ export interface components {
             /** Format: int32 */
             subtitle_track?: number | null;
         };
+        TrackCredits: {
+            credits: components["schemas"]["Contributor"][];
+            disc_subtitle?: string | null;
+            isrcs: string[];
+            /** Format: uuid */
+            recording_id?: string | null;
+            works: components["schemas"]["MusicWork"][];
+        };
         Traffic: {
             /** Format: uint64 */
             active_transfers: number;
@@ -5934,6 +6028,12 @@ export interface components {
             show_at_ms?: number | null;
             /** Format: uint32 */
             still_watching_after: number;
+        };
+        Upcoming: {
+            /** @description The next episode of each series, soonest first. */
+            coming: components["schemas"]["Airing"][];
+            /** @description Episodes of the last 14 days that are not on the server, newest first. */
+            missing: components["schemas"]["Airing"][];
         };
         User: {
             admin: boolean;
@@ -14210,6 +14310,41 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upcomingEpisodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Upcoming"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

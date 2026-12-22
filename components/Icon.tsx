@@ -2,6 +2,7 @@ import shuffle from "../assets/icons/shuffle.svg";
 import more from "../assets/icons/more.svg";
 import keyboard from "../assets/icons/keyboard.svg";
 import broadcast from "../assets/icons/broadcast.svg";
+import calendar from "../assets/icons/calendar.svg";
 import gauge from "../assets/icons/gauge.svg";
 import user from "../assets/icons/user.svg";
 import book from "../assets/icons/book.svg";
@@ -117,6 +118,7 @@ const icons = {
   more,
   keyboard,
   broadcast,
+  calendar,
   gauge,
 };
 export type SymbolName = keyof typeof icons;

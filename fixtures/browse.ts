@@ -56,6 +56,8 @@ export interface Catalog {
   mixes?: { id: string; title: string; description: string; available: boolean }[];
   /** Track IDs each mix queues; a radio's key is `radio:<seed id>`. */
   queues?: Record<string, string[]>;
+  /** GET /v1/upcoming. */
+  upcoming?: Schema["Upcoming"];
   /** GET /v1/profile/stats, by its query. */
   stats?: (query: URLSearchParams) => Schema["PlayStats"];
   /** Profile sections, as their entries. */
@@ -1452,6 +1454,7 @@ export function browseAnswer(
     }
     return { body: { entries, revision: rev, next: null } };
   }
+  if (path === "/v1/upcoming") return { body: c.upcoming ?? { coming: [], missing: [] } };
   if (path !== "/v1/browse" && path !== "/v1/browse/resolve") return undefined;
   if (c.status) return no(c.status, c.status === 401 ? "invalid_session" : "server_error");
   const page = blank();
