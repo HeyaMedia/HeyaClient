@@ -30,6 +30,12 @@ export const roles: Record<MusicRole, [one: string, many: string]> = {
 const roleOrder = Object.keys(roles) as MusicRole[];
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** A tag often names several people in one text. The catalog's own list replaces it. */
+const listed = (credits: Contributor[]) =>
+  credits.filter((c) =>
+    c.source !== "local" || !credits.some((x) => x.source !== "local" && x.role === c.role)
+  );
+
 /** The address of a contributor's page. A person without a MusicBrainz ID goes by name. */
 export const personKey = (c: { mbid?: string | null; name: string }) =>
   c.mbid ? "mbid:" + c.mbid : "name:" + c.name.trim().toLowerCase();
@@ -90,9 +96,9 @@ export function creditsByRole(music: MusicDetail, tracks: string[], artist: stri
     if (credit.instrument) person.instruments.add(credit.instrument);
   };
   const every = tracks.map((_, i) => i + 1);
-  for (const credit of music.credits) add(credit, every);
+  for (const credit of listed(music.credits)) add(credit, every);
   tracks.forEach((id, i) => {
-    for (const credit of music.tracks[id]?.credits ?? []) add(credit, [i + 1]);
+    for (const credit of listed(music.tracks[id]?.credits ?? [])) add(credit, [i + 1]);
   });
   return roleOrder.flatMap((role) => {
     const people = found.get(role);
@@ -117,7 +123,13 @@ export function creditsByRole(music: MusicDetail, tracks: string[], artist: stri
 export function trackNotes(music: MusicDetail, tracks: string[], artist: string) {
   const all = Object.values(music.tracks);
   // Pop songs name their writers in Credits only; a classical row needs its composer.
-  const classical = all.some((t) => t.works.length) ||
+  // The catalog links a work to most pop songs too, so only one of several tracks counts.
+  const spans = new Map<string, number>();
+  for (const { works } of all) {
+    const title = works[0]?.title;
+    if (title) spans.set(title, (spans.get(title) ?? 0) + 1);
+  }
+  const classical = [...spans.values()].some((n) => n > 1) ||
     [...music.credits, ...all.flatMap((t) => t.credits)].some((c) =>
       c.role === "conductor" || c.role === "orchestra"
     );
@@ -129,11 +141,16 @@ export function trackNotes(music: MusicDetail, tracks: string[], artist: string)
   let disc = "";
   for (const id of tracks) {
     const track = music.tracks[id];
-    const people = names(track?.credits ?? [], ["performer", "featured"]);
-    if (classical) people.unshift(...names(track?.credits ?? [], ["composer"]));
+    const credits = listed(track?.credits ?? []);
+    // A singer or player from the catalog belongs in Credits; one from the tags is the artist.
+    const people = names(
+      classical ? credits : credits.filter((c) => c.role === "featured" || c.source === "local"),
+      ["performer", "featured"],
+    );
+    if (classical) people.unshift(...names(credits, ["composer"]));
     notes[id] = [...new Set(people)].join(", ");
     const part = track?.disc_subtitle ?? "";
-    const title = track?.works[0]?.title ?? "";
+    const title = classical ? track?.works[0]?.title ?? "" : "";
     const heading = [part !== disc ? part : "", title !== work ? title : ""]
       .filter(Boolean).join("  ·  ");
     if (heading) headings[id] = heading;
