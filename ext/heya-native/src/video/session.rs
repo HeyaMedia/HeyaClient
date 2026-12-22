@@ -40,6 +40,8 @@ enum Command {
     Speed(f64),
     SubtitlePosition(u8),
     SubtitleScale(f64),
+    SubtitleDelay(f64),
+    AudioDelay(f64),
     SubtitleStyle {
         border: &'static str,
         color: &'static str,
@@ -327,6 +329,18 @@ pub fn subtitle_position(id: u64, position: f64) {
 pub fn subtitle_scale(id: u64, scale: f64) {
     if let Some(s) = session(id).filter(|_| scale.is_finite()) {
         s.send(Command::SubtitleScale(scale.clamp(0.5, 2.0)));
+    }
+}
+
+pub fn subtitle_delay(id: u64, seconds: f64) {
+    if let Some(s) = session(id).filter(|_| seconds.is_finite()) {
+        s.send(Command::SubtitleDelay(seconds.clamp(-60.0, 60.0)));
+    }
+}
+
+pub fn audio_delay(id: u64, seconds: f64) {
+    if let Some(s) = session(id).filter(|_| seconds.is_finite()) {
+        s.send(Command::AudioDelay(seconds.clamp(-5.0, 5.0)));
     }
 }
 
@@ -664,6 +678,8 @@ impl Player {
                 }
             }
             Command::SubtitleScale(scale) => self.set_number(c"sub-scale", scale),
+            Command::SubtitleDelay(seconds) => self.set_number(c"sub-delay", seconds),
+            Command::AudioDelay(seconds) => self.set_number(c"audio-delay", seconds),
             // Plain text options apply to both renderers. Leave ASS overrides alone
             // so libass keeps the track's own borders, colors and positioning.
             Command::SubtitleStyle {

@@ -413,6 +413,16 @@ impl Video {
         session::subtitle_scale(session as u64, scale);
     }
 
+    /// Shows subtitles this many seconds later, or earlier when negative (-60 to 60).
+    pub fn set_subtitle_delay(session: f64, seconds: f64) {
+        session::subtitle_delay(session as u64, seconds);
+    }
+
+    /// Plays the sound this many seconds later, or earlier when negative (-5 to 5).
+    pub fn set_audio_delay(session: f64, seconds: f64) {
+        session::audio_delay(session as u64, seconds);
+    }
+
     /// Sets the plain text subtitle style to None, Outline or Box.
     pub fn set_subtitle_style(session: f64, style: String) {
         session::subtitle_style(session as u64, &style);

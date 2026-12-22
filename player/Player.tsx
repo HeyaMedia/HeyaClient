@@ -314,6 +314,52 @@ function SubtitleChoice<T extends string>(p: {
   );
 }
 
+/** Shifts subtitles or sound against the picture. The time in the middle resets it. */
+function Timing(p: {
+  name: "subtitle" | "audio";
+  label: string;
+  steps: number[];
+  value: number;
+  choose: (seconds: number) => void;
+}) {
+  const move = (by: number) => p.choose(Math.round((p.value + by) * 100) / 100);
+  const signed = (s: number) => (s > 0 ? "+" : s < 0 ? "−" : "") + Math.abs(s);
+  const step = (by: number) => (
+    <Tap
+      id={`${p.name}-timing-${by}`}
+      label={`${p.label} ${Math.abs(by)} seconds ${by > 0 ? "later" : "earlier"}`}
+      press={() => move(by)}
+      style={{ paddingVertical: 7, paddingHorizontal: 9, borderRadius: radius.button }}
+    >
+      <Text style={type.label}>{signed(by)}</Text>
+    </Tap>
+  );
+  return (
+    <View style={[row, { gap: 4, paddingTop: 12, borderTopWidth: 1, borderColor: ink.rule }]}>
+      <Text style={[type.mono, { flexGrow: 1, flexShrink: 0, paddingHorizontal: 14 }]}>
+        {p.label.toUpperCase()}
+      </Text>
+      {[...p.steps].reverse().map((s) => step(-s))}
+      <Tap
+        id={p.name + "-timing-reset"}
+        label={p.value ? `${p.label} ${signed(p.value)} seconds. Reset` : p.label + " unchanged"}
+        press={() => p.choose(0)}
+        style={[center, {
+          minWidth: 68,
+          paddingVertical: 7,
+          borderRadius: radius.button,
+          backgroundColor: p.value ? ink.selected : ink.clear,
+        }]}
+      >
+        <Text style={[type.label, { color: p.value ? ink.accent : ink.secondary }]}>
+          {signed(p.value) + " s"}
+        </Text>
+      </Tap>
+      {p.steps.map(step)}
+    </View>
+  );
+}
+
 function UpNext(p: {
   title: string;
   image?: Playable["image"];
@@ -2842,6 +2888,13 @@ function VideoTitle(p: { item: Playable }) {
     transitionProperty: "opacity",
     transitionDuration: reduceMotion() ? 0 : controlsFadeMs,
   });
+  // Every file has its own timing, so the next one starts at zero.
+  const timing = signal({ id: "", subtitle: 0, audio: 0 });
+  const timed = () => timing().id === playing().id ? timing() : { subtitle: 0, audio: 0 };
+  const subtitleDelay = () => timed().subtitle;
+  const audioDelay = () => timed().audio;
+  const setTiming = (change: { subtitle?: number; audio?: number }) =>
+    timing.set({ ...timed(), ...change, id: playing().id });
   /** How far the captions move up to clear the controls, in points. */
   const subtitleLift = (stage: number) => {
     const codec = native?.tracks().find((t) => t.kind === "sub" && t.selected)?.codec ?? "";
@@ -2875,6 +2928,8 @@ function VideoTitle(p: { item: Playable }) {
       );
     });
     effect(() => Video.setSubtitleStyle(native.id, subtitleStyle() ?? "Outline"));
+    effect(() => Video.setSubtitleDelay(native.id, subtitleDelay()));
+    effect(() => Video.setAudioDelay(native.id, audioDelay()));
   }
   // In the subtitle menu the arrow keys walk its tracks and settings, as the
   // ten-foot layout does elsewhere, instead of seeking: a remote has no Tab.
@@ -3551,6 +3606,26 @@ function VideoTitle(p: { item: Playable }) {
                 value={subtitleStyle() ?? (native ? "Outline" : "Box")}
                 choose={subtitleStyle.set}
               />
+              {native
+                ? (
+                  <>
+                    <Timing
+                      name="subtitle"
+                      label="Subtitle timing"
+                      steps={[0.1, 1]}
+                      value={subtitleDelay()}
+                      choose={(subtitle) => setTiming({ subtitle })}
+                    />
+                    <Timing
+                      name="audio"
+                      label="Audio timing"
+                      steps={[0.05]}
+                      value={audioDelay()}
+                      choose={(audio) => setTiming({ audio })}
+                    />
+                  </>
+                )
+                : null}
             </View>
           </Overlay>
         )
