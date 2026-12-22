@@ -2959,6 +2959,11 @@ function VideoTitle(p: { item: Playable }) {
   const pressPicture = (event?: { clickCount: number }) => {
     stage?.focus();
     if (untracked(menu)) return closeMenu();
+    // Space on the focused picture arrives here as a press without a click.
+    if (!event?.clickCount && platform.os !== "ios" && platform.os !== "android") {
+      activity();
+      return togglePause();
+    }
     // The same click may have closed the menu already.
     if (
       Date.now() - closedAt < 300 || !event?.clickCount || platform.os === "ios" ||
@@ -2972,7 +2977,8 @@ function VideoTitle(p: { item: Playable }) {
     if (!menu()) action();
   };
   onEscape(() => (menu() ? closeMenu() : full() ? toggleFull() : stop()));
-  keymap.bind("space", shortcut(togglePause), { when: "notEditing" });
+  // A button that was clicked leaves Space to this, as in the music player.
+  keymap.bind("space", shortcut(togglePause), { when: "notEditing", overFocused: "pointer" });
   keymap.bind(
     {
       left: shortcut(() => go(position() - 10)),

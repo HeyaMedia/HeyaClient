@@ -142,10 +142,10 @@ function Profile() {
             justifyContent: "center",
           }}
         >
-          <Text style={[type.page, { color: ink.onPrimary }]}>K</Text>
+          <Text style={[type.page, { color: ink.onPrimary }]}>S</Text>
         </View>
         <View style={{ gap: 6 }}>
-          <Text style={type.page}>Karbowiak</Text>
+          <Text style={type.page}>Sample listener</Text>
           <Text style={type.mono}>{"SAMPLE PROFILE  ·  CHANGES LAST UNTIL YOU CLOSE THE APP"}</Text>
         </View>
       </View>
