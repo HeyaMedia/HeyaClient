@@ -801,6 +801,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/scrobbling/lastfm/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get the Last.fm page where the listener allows this server */
+        post: operations["authorizeLastFm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/scrobbling/lastfm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store a Last.fm session and send songs completed from now on */
+        put: operations["connectLastFm"];
+        post?: never;
+        /** Forget the Last.fm session and stop sending songs */
+        delete: operations["disconnectLastFm"];
+        options?: never;
+        head?: never;
+        /** Turn the sending of loved songs to Last.fm on or off */
+        patch: operations["configureLastFm"];
+        trace?: never;
+    };
+    "/v1/account/scrobbling/lastfm/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the progress of the Last.fm history import */
+        get: operations["readLastFmImport"];
+        put?: never;
+        /** Add past Last.fm listens of songs here to the play history */
+        post: operations["startLastFmImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/lastfm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read whether the server has a Last.fm API key */
+        get: operations["adminReadLastFm"];
+        /** Store the server's Last.fm API key and secret */
+        put: operations["adminConfigureLastFm"];
+        post?: never;
+        /** Forget the server's Last.fm API key and secret */
+        delete: operations["adminRemoveLastFm"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playlists/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read how a playlist is synced with ListenBrainz */
+        get: operations["readPlaylistSync"];
+        /** Sync a playlist with a new or existing ListenBrainz playlist */
+        put: operations["linkPlaylistSync"];
+        /** Sync a linked playlist now */
+        post: operations["runPlaylistSync"];
+        /** Stop syncing a playlist and keep both copies */
+        delete: operations["unlinkPlaylistSync"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/scrobbling/listenbrainz/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the account's own and generated ListenBrainz playlists */
+        get: operations["listListenBrainzPlaylists"];
+        put?: never;
+        /** Create a playlist here that syncs or follows a ListenBrainz one */
+        post: operations["importListenBrainzPlaylist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/players": {
         parameters: {
             query?: never;
@@ -1685,19 +1796,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/work-hours": {
+    "/v1/admin/work-windows": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Read the work hours and the queues that they hold */
-        get: operations["adminWorkHours"];
-        /** Choose when heavy background work runs */
-        put: operations["adminSetWorkHours"];
+        /** Read the daily window and the state of each kind of work */
+        get: operations["adminWorkWindows"];
+        put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/work-windows/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Limit one kind of background work to a daily window */
+        put: operations["adminSetWorkWindow"];
+        post?: never;
+        /** Let one kind of background work run at any time */
+        delete: operations["adminClearWorkWindow"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1888,6 +2016,108 @@ export interface paths {
         put?: never;
         /** Upload a JPEG, PNG or WebP picture for one artwork slot */
         post: operations["adminUploadArtwork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the files that can be assigned by hand */
+        get: operations["adminLibraryFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/files/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search movies, series or albums to assign files to */
+        get: operations["adminSearchFileMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/files/matches/{record}/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the seasons, episodes, editions or songs of a record */
+        get: operations["adminFileMatchParts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/files/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign files to a movie, episodes or songs */
+        post: operations["adminAssignFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/files/unassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo assignments and read the files by their names again */
+        post: operations["adminUnassignFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/review/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the items that have exactly one candidate, or count them */
+        post: operations["adminApproveMatches"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2293,7 +2523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the server's personal music mixes and their availability */
+        /** List the personal music mixes, the fixed ones and those made for this account */
         get: operations["musicMixes"];
         put?: never;
         post?: never;
@@ -2414,6 +2644,40 @@ export interface paths {
         };
         /** Read the poster of a collection film that is not in the library */
         get: operations["missingFilmPoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an actor’s or crew member’s biography and best known titles */
+        get: operations["person"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/people/{id}/known-for/{kind}/{tmdb_id}/poster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the poster of a title that a person is known for */
+        get: operations["knownForPoster"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2924,6 +3188,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Accepted: {
+            candidate: string;
+            candidate_artist?: string | null;
+            /** Format: int32 */
+            candidate_year?: number | null;
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         Access: {
             ticket?: string | null;
         };
@@ -2962,6 +3235,8 @@ export interface components {
             vacuum?: components["schemas"]["DatabaseVacuum"] | null;
         };
         AdminLibrary: {
+            /** @description New and changed episodes are queued for intro and credit detection. */
+            detect_markers: boolean;
             enrich: boolean;
             /** Format: uuid */
             id: string;
@@ -3055,6 +3330,48 @@ export interface components {
             state: components["schemas"]["ProfilePage"];
             unchanged: boolean;
         };
+        Approval: {
+            /** @description Queued for matching, or with `dry_run` what would be. */
+            accepted: components["schemas"]["Accepted"][];
+            dry_run: boolean;
+            /** Format: uuid */
+            next?: string | null;
+            /**
+             * Format: int64
+             * @description Waiting items that this request did not examine.
+             */
+            remaining: number;
+            skipped: components["schemas"]["Skipped"][];
+        };
+        Approve: {
+            /**
+             * Format: uuid
+             * @description Continue after the `next` of an earlier response.
+             * @default null
+             */
+            after?: string | null;
+            /**
+             * @description Report what would be accepted and change nothing.
+             * @default false
+             */
+            dry_run?: boolean;
+            /**
+             * @description Restrict to these items.
+             * @default null
+             */
+            ids?: string[] | null;
+            /**
+             * @description movie, series, artist, album, track, book or audiobook.
+             * @default null
+             */
+            kind?: string | null;
+            /**
+             * Format: int64
+             * @description Items to examine. Defaults to 100, maximum 200.
+             * @default null
+             */
+            limit?: number | null;
+        };
         ArtistCatalog: {
             discography: components["schemas"]["ReleaseGroup"][];
             /** @description This account's most played songs by the artist. */
@@ -3081,6 +3398,15 @@ export interface components {
             state: string;
             /** @description The picture that this server shows. It can return 404 when there is none. */
             url: string;
+        };
+        Assign: {
+            files: components["schemas"]["FileChoice"][];
+            target: components["schemas"]["Target"];
+        };
+        Assigned: {
+            files: components["schemas"]["Placed"][];
+            /** @description The picked record was queued for an item that did not have it. */
+            match_queued: boolean;
         };
         Attempt: {
             /** Format: int64 */
@@ -3409,6 +3735,28 @@ export interface components {
             started: boolean;
             title: string;
         };
+        /** @description One record that an item or file could be. */
+        Candidate: {
+            artist?: string | null;
+            /**
+             * Format: uuid
+             * @description Send this to `/v1/admin/metadata/{id}/select`.
+             */
+            choice: string;
+            kind: string;
+            poster?: string | null;
+            /** Format: uuid */
+            provider_id?: string | null;
+            /** Format: int32 */
+            runtime_minutes?: number | null;
+            /** @description Title, year or runtime agree and no other candidate has this title. */
+            sure: boolean;
+            title: string;
+            /** @description Why it is or is not a sure match, one fact per entry. */
+            why: string[];
+            /** Format: int32 */
+            year?: number | null;
+        };
         CatalogWatched: {
             /**
              * Format: uuid
@@ -3538,6 +3886,10 @@ export interface components {
             position_ms?: number | null;
         };
         ConflictBody: components["schemas"]["OperationConflict"] | components["schemas"]["TimedProblem"];
+        ConnectLastFm: {
+            /** @description The token of `authorizeLastFm`, after the listener allowed it. */
+            token: string;
+        };
         ConnectListenBrainz: {
             /** @description The user token from the ListenBrainz settings page. */
             token: string;
@@ -3633,6 +3985,15 @@ export interface components {
         /** @enum {string} */
         CreditSource: "local" | "provider" | "user";
         Current: string | null;
+        DailyWindow: {
+            /**
+             * @description Server local time as `HH:MM`. No work starts from this time. An earlier
+             *     time than `start` crosses midnight.
+             */
+            end: string;
+            /** @description Server local time as `HH:MM`. Work can start from this time. */
+            start: string;
+        };
         Dashboard: {
             collections: components["schemas"]["DashboardCollection"][];
             empty?: components["schemas"]["DashboardEmpty"] | null;
@@ -4133,6 +4494,77 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        FileChoice: {
+            /** Format: int32 */
+            disc?: number | null;
+            /** @default [] */
+            episodes?: number[];
+            /** Format: uuid */
+            file_id: string;
+            /**
+             * Format: int32
+             * @description The part of a film that spans several files.
+             */
+            part?: number | null;
+            /** Format: int32 */
+            season?: number | null;
+            /** @description The episode or song title, when the library has no such item yet. */
+            title?: string | null;
+            /** Format: int32 */
+            track?: number | null;
+            track_artist?: string | null;
+        };
+        FileFilter: {
+            /**
+             * Format: uuid
+             * @description Files of this item and of what it holds. Use with state=all.
+             */
+            item_id?: string | null;
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /** @description Text in the path. */
+            q?: string | null;
+            /** @description unrecognized (default), assigned or all. */
+            state?: string | null;
+        };
+        FileItem: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** @description The title with its series and number, or with its album. */
+            label: string;
+        };
+        FilePage: {
+            files: components["schemas"]["FileRow"][];
+            /** Format: int64 */
+            total: number;
+        };
+        FileRow: {
+            assigned: boolean;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            file_id: string;
+            folder: string;
+            items: components["schemas"]["FileItem"][];
+            parsed: components["schemas"]["Parsed"];
+            /** @description Relative to the library folder. */
+            path: string;
+            /** @description Why the file has no item, or what is wrong with it. */
+            reason?: string | null;
+            reason_text?: string | null;
+            /** Format: int64 */
+            size_bytes: number;
+        };
+        FileSearch: {
+            /** @description The album artist, in a music library. */
+            artist?: string | null;
+            q: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
         Filter: {
             /** @description Only unfinished items with saved progress. */
             continuing?: boolean | null;
@@ -4262,6 +4694,23 @@ export interface components {
         };
         /** @enum {string} */
         Format: "operations";
+        Found: {
+            artist?: string | null;
+            /**
+             * Format: uuid
+             * @description The item of this library that already has this record.
+             */
+            item_id?: string | null;
+            kind: string;
+            poster?: string | null;
+            /** Format: uuid */
+            provider_id: string;
+            /** Format: int32 */
+            runtime_minutes?: number | null;
+            title: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
         /** @description Source sample counts. Decoders and demuxers may already account for them. */
         Gapless: {
             /** Format: uint32 */
@@ -4360,6 +4809,15 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        ImportPlaylist: {
+            /**
+             * Format: uuid
+             * @description Becomes the ID of the new playlist, so a repeat creates nothing.
+             */
+            op_id: string;
+            /** Format: uuid */
+            remote_id: string;
+        };
         Imported: {
             /** Format: uint */
             entries: number;
@@ -4371,11 +4829,17 @@ export interface components {
             playlist_id?: string | null;
             unmatched: components["schemas"]["Unmatched"][];
         };
+        ImportedPlaylist: {
+            /** Format: uuid */
+            playlist_id: string;
+        };
         Input: {
             expected_revision?: string | null;
             /** Format: uuid */
             op_id: string;
         } & ({
+            /** @description Playlists only. */
+            description?: string | null;
             /** @default [] */
             items?: string[];
             name?: string | null;
@@ -4383,6 +4847,14 @@ export interface components {
             op: "create";
             /** @description Playlists only: pick the songs by rules, in place of items. */
             rules?: components["schemas"]["SmartRules"] | null;
+            /** @description Playlists only. */
+            tags?: string[] | null;
+        } | {
+            description?: string | null;
+            id: string;
+            /** @constant */
+            op: "describe";
+            tags?: string[] | null;
         } | {
             id: string;
             /** @constant */
@@ -4635,7 +5107,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble";
+            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble" | "lastfm_scrobble";
             /** Format: uuid */
             library_id?: string | null;
             /** Format: int32 */
@@ -4683,6 +5155,31 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
+        Kind2: {
+            kind: string;
+        };
+        /** @enum {string} */
+        KnownForKind: "movie" | "series";
+        /** @enum {string} */
+        KnownForRole: "cast" | "crew";
+        KnownForTitle: {
+            character?: string | null;
+            /** @description Path of the poster preview. */
+            image?: string | null;
+            /**
+             * Format: uuid
+             * @description The title in a library that this account can open.
+             */
+            item_id?: string | null;
+            job?: string | null;
+            kind: components["schemas"]["KnownForKind"];
+            role: components["schemas"]["KnownForRole"];
+            title: string;
+            /** Format: uint64 */
+            tmdb_id: number;
+            /** Format: int32 */
+            year?: number | null;
+        };
         LanguageRule: {
             /** @description Null follows the library, then the account. */
             audio?: string | null;
@@ -4707,6 +5204,41 @@ export interface components {
             subtitles?: string | null;
             subtitles_foreign_only?: boolean | null;
         };
+        LastFmApplication: {
+            /** @description Whether an API key and secret are stored. They are never returned. */
+            configured: boolean;
+        };
+        LastFmAuthorization: {
+            /** @description Send this back after the listener allowed it. It works once. */
+            token: string;
+            /** @description The Last.fm page where the listener allows this server. */
+            url: string;
+        };
+        LastFmKeys: {
+            /** @description The API key of the server's Last.fm API account. */
+            api_key: string;
+            /** @description Its shared secret. */
+            secret: string;
+        };
+        LastFmScrobbling: {
+            /** Format: date-time */
+            last_sent_at?: string | null;
+            /** @description Whether loved and unloved songs are sent. */
+            loves: boolean;
+            /** @description Last.fm refused the session. Listens wait until the account connects again. */
+            refused: boolean;
+            /**
+             * Format: date-time
+             * @description Songs completed after this time are sent.
+             */
+            since: string;
+            user_name: string;
+            /**
+             * Format: int64
+             * @description Completed songs that are not sent yet.
+             */
+            waiting: number;
+        };
         Letter: {
             letter: string;
             /** Format: int64 */
@@ -4722,6 +5254,8 @@ export interface components {
             r128_gain_db?: number | null;
             /** Format: double */
             replay_gain_db?: number | null;
+            /** @description Where the gain came from. */
+            source?: components["schemas"]["Source2"] | null;
         };
         Library: {
             /** Format: uuid */
@@ -4838,6 +5372,11 @@ export interface components {
             ready: number;
         };
         LibrarySettings: {
+            /**
+             * @description Queue new and changed episodes for intro and credit detection. TV and
+             *     anime libraries only.
+             */
+            detect_markers?: boolean | null;
             enrich?: boolean | null;
             /**
              * @description A language such as `de-DE`. `default` returns to the server's language.
@@ -4908,6 +5447,15 @@ export interface components {
             /** @description The module that wrote the line. */
             source: string;
         };
+        LinkPlaylist: {
+            /**
+             * Format: uuid
+             * @description An existing ListenBrainz playlist of the account. Without it a new
+             *     private playlist is created there.
+             * @default null
+             */
+            remote_id?: string | null;
+        };
         ListCard: {
             /** Format: uuid */
             cover_item_id?: string | null;
@@ -4944,6 +5492,25 @@ export interface components {
              * @description Listens of songs that are not in the account's libraries.
              */
             unmatched: number;
+        };
+        ListenBrainzPlaylist: {
+            date?: string | null;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The playlist here that already syncs or follows it.
+             */
+            playlist_id?: string | null;
+            /** Format: uuid */
+            remote_id: string;
+            /** @description The kind of a generated playlist, such as `weekly-jams`. */
+            series?: string | null;
+        };
+        ListenBrainzPlaylists: {
+            /** @description Playlists that ListenBrainz made for the account. An import follows. */
+            generated: components["schemas"]["ListenBrainzPlaylist"][];
+            /** @description The account's own playlists. An import of one syncs both ways. */
+            own: components["schemas"]["ListenBrainzPlaylist"][];
         };
         ListenBrainzScrobbling: {
             /** Format: date-time */
@@ -5092,7 +5659,10 @@ export interface components {
             /** Format: double */
             gain_db?: number | null;
             gain_source?: string | null;
+            /** @description The measured level of this song. */
             measured?: components["schemas"]["MixLoudness"] | null;
+            /** @description The measured level of all songs of its album together. */
+            measured_album?: components["schemas"]["MixLoudness"] | null;
             mode: components["schemas"]["Mode"];
             /** @description Whether a known peak constrained the requested normalization gain. */
             peak_limited: boolean;
@@ -5145,6 +5715,28 @@ export interface components {
         };
         /** @enum {string} */
         MatchConfidence: "unmatched" | "position_only" | "unverified" | "supported" | "verified_ids" | "conflicting";
+        MatchPart: {
+            date?: string | null;
+            /** Format: int32 */
+            disc?: number | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** @description season, episode, release or song. */
+            kind: string;
+            /**
+             * Format: int32
+             * @description The season, episode or track number.
+             */
+            number?: number | null;
+            /**
+             * Format: uuid
+             * @description Read the parts of a season or release with this.
+             */
+            provider_id?: string | null;
+            /** Format: int32 */
+            season?: number | null;
+            title: string;
+        };
         /** @enum {string} */
         MatchReason: "missing_series" | "missing_parent" | "no_lookup" | "no_candidate" | "needs_selection" | "lookup_failed" | "pending" | "manual_choice" | "acoustic_fingerprint" | "fingerprint_available" | "ignored_musicbrainz_id" | "shared_file" | "matching_id" | "conflicting_id" | "title_agrees" | "embedded_title_agrees" | "embedded_title_conflict" | "sidecar_agrees" | "sidecar_conflict" | "numbered_slot" | "series_order" | "related_record" | "saved_binding" | "binding_conflict";
         Matches: {
@@ -5277,13 +5869,14 @@ export interface components {
             /** Format: uint64 */
             removed_titles: number;
         };
-        /** @enum {string} */
-        Mix: "daily" | "favorites" | "rediscover" | "discovery" | "radio";
+        Mix: ("daily" | "favorites" | "rediscover" | "discovery" | "radio") | "made";
         MixCover: {
             /** Format: uuid */
             id: string;
             role: components["schemas"]["CoverRole"];
         };
+        /** @enum {string} */
+        MixKind: "daily" | "favorites" | "rediscover" | "discovery" | "genre" | "mood" | "decade" | "artist" | "sound" | "unplayed" | "fresh" | "surprise";
         MixLoudness: {
             /** Format: double */
             integrated_lufs: number;
@@ -5294,8 +5887,23 @@ export interface components {
             available: boolean;
             /** @description Up to four distinct album covers, ordered by strength of the mix's seed evidence. */
             covers: components["schemas"]["MixCover"][];
+            /** @description Why the mix is there. */
             description: string;
-            id: components["schemas"]["Mix"];
+            /**
+             * Format: date-time
+             * @description When a new selection replaces it.
+             */
+            expires_at?: string | null;
+            /** @description Stable while the mix lasts. */
+            id: string;
+            kind: components["schemas"]["MixKind"];
+            /** @description The `mix` value of its queue. `made` also takes `mix_id`. */
+            mix: components["schemas"]["Mix"];
+            /**
+             * Format: uint
+             * @description Songs in a made mix.
+             */
+            songs?: number | null;
             title: string;
         };
         /** @enum {string} */
@@ -5674,6 +6282,21 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
+        /** @description What the name of a file says on its own. */
+        Parsed: {
+            /** Format: int32 */
+            absolute?: number | null;
+            /** Format: int32 */
+            disc?: number | null;
+            episodes: number[];
+            /** Format: int32 */
+            season?: number | null;
+            title?: string | null;
+            /** Format: int32 */
+            track?: number | null;
+            /** Format: int32 */
+            year?: number | null;
+        };
         Part: {
             /** Format: uuid */
             id: string;
@@ -5714,12 +6337,44 @@ export interface components {
             role: components["schemas"]["MusicRole"];
             sort?: components["schemas"]["MusicPeopleSort"] | null;
         };
+        Person: {
+            also_known_as: string[];
+            biography?: string | null;
+            birthplace?: string | null;
+            /** Format: date */
+            born?: string | null;
+            /** @description The work the person is known for, such as `Acting` or `Directing`. */
+            department?: string | null;
+            /** Format: date */
+            died?: string | null;
+            /** @description Best known first. Titles outside the library are included. */
+            known_for: components["schemas"]["KnownForTitle"][];
+            /** @description The language of the biography and titles. */
+            language?: string | null;
+            links: components["schemas"]["PersonLink"][];
+            name: string;
+            photo?: string | null;
+            state: components["schemas"]["PersonState"];
+        };
         PersonHit: {
             id: string;
             name: string;
             photo?: string | null;
             /** Format: int64 */
             titles: number;
+        };
+        PersonLink: {
+            /** @description `imdb`, `tmdb`, `wikidata` or `homepage`. */
+            kind: string;
+            label: string;
+            url: string;
+        };
+        PersonPath: {
+            /**
+             * Format: uuid
+             * @description The person ID that credits return.
+             */
+            id: string;
         };
         PersonQuery: {
             key: string;
@@ -5732,6 +6387,13 @@ export interface components {
             offset?: number | null;
             /** @description Limits the albums and tracks, not the list of roles. */
             role?: components["schemas"]["MusicRole"] | null;
+        };
+        PersonState: ("ready" | "unavailable") | "pending";
+        Placed: {
+            /** Format: uuid */
+            file_id: string;
+            /** Format: uuid */
+            item_id: string;
         };
         PlayStats: {
             hours: components["schemas"]["StatsHour"][];
@@ -6092,6 +6754,10 @@ export interface components {
             /** @description Present for a subtitle that was downloaded from a provider. */
             downloaded?: components["schemas"]["DownloadedSubtitle"] | null;
             external: boolean;
+            /**
+             * @description Flagged as forced, or its title says that it holds only signs, songs
+             *     or foreign parts.
+             */
             forced: boolean;
             /** Format: int32 */
             id: number;
@@ -6181,11 +6847,51 @@ export interface components {
             /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
             id: string;
         };
+        PlaylistPath3: {
+            /** Format: uuid */
+            id: string;
+        };
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
             more?: components["schemas"]["SearchDestination"] | null;
             /** Format: int64 */
             total: number;
+        };
+        PlaylistSync: {
+            /** @description Why the last attempt stopped. */
+            error?: string | null;
+            /**
+             * @description Songs of the remote playlist that the library does not have. They stay
+             *     in the remote playlist.
+             */
+            missing: components["schemas"]["PlaylistSyncMissingSong"][];
+            /** @description `sync` changes both sides. `follow` only reads the remote playlist. */
+            mode: string;
+            /**
+             * Format: uint
+             * @description Songs without a recording MBID. They stay here and are not sent.
+             */
+            not_sent: number;
+            /** Format: uuid */
+            remote_id: string;
+            service: string;
+            /**
+             * Format: uint
+             * @description Songs of the playlist that the service also holds or that came from it.
+             */
+            songs: number;
+            /** Format: date-time */
+            synced_at?: string | null;
+            url: string;
+        };
+        PlaylistSyncMissingSong: {
+            artist: string;
+            recording_mbid: string;
+            title: string;
+        };
+        PlaylistSyncState: {
+            /** @description Null when the playlist is not synced. */
+            sync?: components["schemas"]["PlaylistSync"] | null;
         };
         Podcast: {
             feed_url: string;
@@ -6324,6 +7030,13 @@ export interface components {
         PosterPath: {
             /** @description The collection ID that browsing returns. */
             key: string;
+            /** Format: uint64 */
+            tmdb_id: number;
+        };
+        PosterPath2: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["KnownForKind"];
             /** Format: uint64 */
             tmdb_id: number;
         };
@@ -6485,6 +7198,8 @@ export interface components {
             /** Format: uint */
             limit?: number | null;
             mix: components["schemas"]["Mix"];
+            /** @description The `id` of a listed mix. Required with `mix=made`. */
+            mix_id?: string | null;
             /** Format: uuid */
             seed_id?: string | null;
             /** @description Up to eight songs, albums or artists that share one radio, separated by commas. */
@@ -6563,6 +7278,12 @@ export interface components {
             primary?: string | null;
             restart: boolean;
             sections: components["schemas"]["MediaShelf"][];
+        };
+        RecordPath: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            record: string;
         };
         RecordingInfo: {
             album_artists: string[];
@@ -6827,12 +7548,18 @@ export interface components {
         };
         ReviewRow: {
             absolute_order: boolean;
+            /** @description Filled while the item waits for a selection. */
+            candidates: components["schemas"]["Candidate"][];
             context?: string | null;
             duplicates: string[];
             enabled: boolean;
             /** Format: uuid */
             entity_id?: string | null;
             evidence: string;
+            /** Format: int64 */
+            files: number;
+            /** @description The folder that holds the files of the item. */
+            folder?: string | null;
             has_lookup: boolean;
             /** Format: uuid */
             id: string;
@@ -6843,8 +7570,13 @@ export interface components {
             number?: number | null;
             /** Format: date-time */
             occurred_at?: string | null;
+            /** @description The title, year and numbers that the names and tags gave. */
+            parsed: components["schemas"]["Parsed"];
+            /** @description The file of an item that has one, relative to its library folder. */
+            path?: string | null;
             proposed?: string | null;
             reason: string;
+            reason_text: string;
             sidecars: string[];
             state?: string | null;
             status: string;
@@ -6994,6 +7726,10 @@ export interface components {
         /** @enum {string} */
         Scope: "series" | "season";
         Scrobbling: {
+            /** @description Null until the account allows this server at Last.fm. */
+            lastfm?: components["schemas"]["LastFmScrobbling"] | null;
+            /** @description Whether an administrator entered the server's Last.fm API key. */
+            lastfm_available: boolean;
             /** @description Null until the account stores a token. */
             listenbrainz?: components["schemas"]["ListenBrainzScrobbling"] | null;
         };
@@ -7103,25 +7839,6 @@ export interface components {
              */
             limit_bytes?: number | null;
         };
-        SetWorkHours: {
-            enabled: boolean;
-            /**
-             * Format: int64
-             * @description Minutes after midnight UTC, from 0 to 1439. Not equal to `start`. An
-             *     earlier time than `start` crosses midnight.
-             */
-            end: number;
-            /**
-             * @description At least one of `sonic`, `markers`, `audio_preparation` and
-             *     `video_preparation`.
-             */
-            queues: string[];
-            /**
-             * Format: int64
-             * @description Minutes after midnight UTC, from 0 to 1439.
-             */
-            start: number;
-        };
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
         ShowQuery: {
@@ -7182,6 +7899,13 @@ export interface components {
         Since: {
             /** Format: uuid */
             since?: string | null;
+        };
+        Skipped: {
+            /** Format: uuid */
+            id: string;
+            /** @description no_candidates, several_candidates, kind_mismatch, candidates_unavailable or review_changed. */
+            reason: string;
+            title: string;
         };
         SlotPath: {
             /** Format: uuid */
@@ -7289,6 +8013,7 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
         };
+        Source2: "tag" | "measured";
         /** @enum {string} */
         State: "running" | "done" | "failed";
         StatementStats: {
@@ -7541,6 +8266,20 @@ export interface components {
             /** Format: int64 */
             pending_snapshots: number;
         };
+        Target: {
+            /** @description The album artist of a record that the library does not have. */
+            artist?: string | null;
+            /**
+             * Format: uuid
+             * @description A movie, series or album that the library already has.
+             */
+            item_id?: string | null;
+            /**
+             * Format: uuid
+             * @description A movie, series or album record from the file match search.
+             */
+            provider_id?: string | null;
+        };
         /** @description Tracks of one music library that search by description can find. */
         TextCoverage: {
             /** Format: uuid */
@@ -7626,6 +8365,13 @@ export interface components {
         };
         /** @enum {string} */
         Transition: "none" | "next_part" | "next_episode";
+        Unassign: {
+            file_ids: string[];
+        };
+        Unassigned: {
+            /** @description The files that had an assignment. */
+            file_ids: string[];
+        };
         Undo: {
             /** Format: uuid */
             undo: string;
@@ -7941,32 +8687,47 @@ export interface components {
              */
             to: string;
         };
-        WorkHours: {
-            enabled: boolean;
-            /**
-             * Format: uint16
-             * @description Minutes after midnight UTC, from 0 to 1439. Work stops at this time.
-             */
-            end: number;
-            /** @description The queues that work hours paused and will resume. */
-            held: string[];
+        WorkKind: {
             /**
              * Format: date-time
-             * @description The next time the window opens or closes. Null while off.
+             * @description The next closing. Null without a window.
              */
-            next_change?: string | null;
-            /** @description True inside the work hours, and always while they are off. */
+            closes_at?: string | null;
+            /** @enum {string} */
+            kind: "library_scans" | "maintenance" | "music_analysis" | "skip_markers" | "audio_preparation" | "video_preparation" | "artwork";
+            /** @description True inside the window, and always without one. */
             open: boolean;
-            /** @description The queues that the server holds outside the work hours. */
-            queues: ("sonic" | "markers" | "audio_preparation" | "video_preparation")[];
             /**
-             * Format: uint16
-             * @description Minutes after midnight UTC, from 0 to 1439. Work starts at this time.
+             * Format: date-time
+             * @description The next opening. Null without a window.
              */
-            start: number;
+            opens_at?: string | null;
+            /** @description True when an administrator paused the queue. */
+            paused: boolean;
+            /** @description The River queue of this kind. */
+            queue: string;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            waiting: number;
+            /** @description Null when the work runs at any time. */
+            window?: components["schemas"]["DailyWindow"] | null;
         };
         WorkQuery: {
             key: string;
+        };
+        WorkWindows: {
+            kinds: components["schemas"]["WorkKind"][];
+            /**
+             * Format: date-time
+             * @description The time of the answer.
+             */
+            now: string;
+            /**
+             * Format: int32
+             * @description The server's local time minus UTC, in minutes, at `now`.
+             */
+            utc_offset_minutes: number;
         };
         WorksQuery: {
             /** @description A person key. */
@@ -10975,6 +11736,904 @@ export interface operations {
             };
         };
     };
+    authorizeLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastFmAuthorization"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_configured. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    connectLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectLastFm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scrobbling"];
+                };
+            };
+            /** @description Problem codes include invalid_input, token_refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_configured. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    disconnectLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    configureLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListenBrainzSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scrobbling"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    readLastFmImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryImport"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startLastFmImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryImport"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminReadLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastFmApplication"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminConfigureLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LastFmKeys"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastFmApplication"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveLastFm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readPlaylistSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistSyncState"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    linkPlaylistSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkPlaylist"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistSyncState"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected, smart_playlist, remote_forbidden, busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    runPlaylistSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistSyncState"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected, not_linked, busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlinkPlaylistSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listListenBrainzPlaylists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListenBrainzPlaylists"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importListenBrainzPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPlaylist"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedPlaylist"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected, op_id_used, busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     players: {
         parameters: {
             query?: never;
@@ -13861,7 +15520,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Problem codes include invalid_input. */
+            /** @description Problem codes include invalid_input, episode_library_required. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15041,7 +16700,7 @@ export interface operations {
             };
         };
     };
-    adminWorkHours: {
+    adminWorkWindows: {
         parameters: {
             query?: never;
             header?: never;
@@ -15055,7 +16714,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkHours"];
+                    "application/json": components["schemas"]["WorkWindows"];
                 };
             };
             /** @description Problem codes include invalid_session. */
@@ -15087,16 +16746,18 @@ export interface operations {
             };
         };
     };
-    adminSetWorkHours: {
+    adminSetWorkWindow: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                kind: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetWorkHours"];
+                "application/json": components["schemas"]["DailyWindow"];
             };
         };
         responses: {
@@ -15105,7 +16766,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkHours"];
+                    "application/json": components["schemas"]["WorkWindows"];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -15135,6 +16796,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Request body too large */
             413: {
                 headers: {
@@ -15142,6 +16812,72 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminClearWorkWindow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkWindows"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */
@@ -16171,6 +17907,477 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminLibraryFiles: {
+        parameters: {
+            query?: {
+                /** @description Files of this item and of what it holds. Use with state=all. */
+                item_id?: string;
+                limit?: number;
+                offset?: number;
+                /** @description Text in the path. */
+                q?: string;
+                /** @description unrecognized (default), assigned or all. */
+                state?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePage"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSearchFileMatches: {
+        parameters: {
+            query: {
+                /** @description The album artist, in a music library. */
+                artist?: string;
+                q: string;
+                year?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Found"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminFileMatchParts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                record: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchPart"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include record_pending. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAssignFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assigned"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include record_pending, wrong_record_kind, file_unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminUnassignFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Unassign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unassigned"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminApproveMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approve"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include enrichment_disabled. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */
@@ -17731,6 +19938,8 @@ export interface operations {
             query: {
                 limit?: number;
                 mix: components["schemas"]["Mix"];
+                /** @description The `id` of a listed mix. Required with `mix=made`. */
+                mix_id?: string;
                 seed_id?: string;
                 /** @description Up to eight songs, albums or artists that share one radio, separated by commas. */
                 seed_ids?: string;
@@ -18025,6 +20234,121 @@ export interface operations {
             path: {
                 /** @description The collection ID that browsing returns. */
                 key: string;
+                tmdb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sized WebP image */
+            200: {
+                headers: {
+                    /** @description Entity tag for the returned preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description The preview matches If-None-Match */
+            304: {
+                headers: {
+                    /** @description Entity tag for the matching preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    person: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The person ID that credits return. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    knownForPoster: {
+        parameters: {
+            query?: {
+                /** @description Source revision from the browse response. */
+                v?: string;
+                /** @description Requested width in pixels. The server selects the nearest preview size. */
+                w?: number;
+            };
+            header?: {
+                /** @description Entity tag from an earlier preview. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+                kind: components["schemas"]["KnownForKind"];
                 tmdb_id: number;
             };
             cookie?: never;

@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
 import { cadence, cron, timing } from "./pages/admin/format";
-import { localClock, utcMinutes } from "./pages/admin/WorkHours";
+import { clock } from "./pages/admin/WorkWindows";
 
 type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
@@ -576,31 +576,28 @@ test("people make API tokens, see the secret once and revoke them", async () => 
   await app.waitUntil(() => state.tokens.length === 0);
 });
 
-test("work hours read the local clock and keep UTC on the server", async () => {
-  // 01:00 UTC is 02:00 for someone one hour ahead, and 20:00 the day before in New York.
-  expect(localClock(60, 60)).toBe("02:00");
-  expect(localClock(60, -300)).toBe("20:00");
-  expect(utcMinutes("02:00", 60)).toBe(60);
-  expect(utcMinutes("20.00", -300)).toBe(60);
-  expect(utcMinutes("0030", 60)).toBe(1410);
-  expect(utcMinutes("24:00", 0)).toBe(undefined);
+test("each kind of work gets its own hours", async () => {
+  expect(clock("1:30")).toBe("01:30");
+  expect(clock("20.00")).toBe("20:00");
+  expect(clock("0030")).toBe("00:30");
+  expect(clock("24:00")).toBe(undefined);
 
   const { app, state } = await admin("Schedules");
-  await app.waitFor("text:Heavy work runs at any time.");
-  await press(app, "work-hours-on");
-  await app.clear("id:work-hours-from");
-  await app.type("id:work-hours-from", "late");
-  await press(app, "work-hours-save");
-  await app.waitFor("id:work-hours-error");
-  await app.clear("id:work-hours-from");
-  await app.type("id:work-hours-from", "23:30");
-  await press(app, "work-hours-video_preparation");
-  await press(app, "work-hours-save");
-  await app.waitUntil(() => state.workHours.enabled);
-  expect(state.workHours.start).toBe(utcMinutes("23:30"));
-  expect(state.workHours.end).toBe(360);
-  expect(state.workHours.queues).toEqual(["sonic", "markers", "audio_preparation"]);
-  await app.waitUntil(() => !app.shows("id:work-hours-error"));
+  const markers = () => state.workWindows.kinds.find((k) => k.kind === "skip_markers")!;
+  await app.waitFor("id:window-skip_markers");
+  await press(app, "window-skip_markers-edit");
+  await app.clear("id:window-skip_markers-from");
+  await app.type("id:window-skip_markers-from", "late");
+  await press(app, "window-skip_markers-save");
+  await app.waitFor("id:window-skip_markers-error");
+  await app.clear("id:window-skip_markers-from");
+  await app.type("id:window-skip_markers-from", "23:30");
+  await press(app, "window-skip_markers-save");
+  await app.waitUntil(() => markers().window?.start === "23:30");
+  expect(markers().window?.end).toBe("02:00");
+  await press(app, "window-skip_markers-edit");
+  await press(app, "window-skip_markers-clear");
+  await app.waitUntil(() => !markers().window);
 });
 
 test("a stream can be paused and gets a message", async () => {

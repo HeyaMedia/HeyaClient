@@ -24,7 +24,7 @@ import {
   Table,
 } from "./parts";
 import { steps } from "./Engine";
-import { WorkHoursPart } from "./WorkHours";
+import { WorkWindowsPart } from "./WorkWindows";
 import {
   cadence,
   count,
@@ -321,7 +321,7 @@ export function SchedulesPanel() {
       </View>
       <Panel wide>
         {say.view("schedules-outcome")}
-        <WorkHoursPart say={say} />
+        <WorkWindowsPart say={say} />
         <Part id="schedules" title="Schedules" note="YOUR TIME ZONE">
           <Pending live={schedules} id="schedules" what="schedules" />
           <Freshness live={schedules} id="schedules" />

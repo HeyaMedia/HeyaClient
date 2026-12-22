@@ -517,6 +517,8 @@ function SettingsTab(p: {
   const scheduled = signal(initial.scheduled);
   const enrich = signal(initial.enrich);
   const watch = signal(initial.watch);
+  const markers = signal(initial.detect_markers);
+  const episodes = initial.kind === "tv" || initial.kind === "anime";
   const interval = signal<AdminLibrary["metadata_refresh_days"]>(
     initial.metadata_refresh_days ?? 0,
   );
@@ -528,6 +530,7 @@ function SettingsTab(p: {
   const dirty = () =>
     name().trim() !== l().name || scheduled() !== l().scheduled ||
     enrich() !== l().enrich || watch() !== l().watch ||
+    markers() !== l().detect_markers ||
     interval() !== (l().metadata_refresh_days ?? 0) ||
     language() !== l().metadata_language;
 
@@ -537,6 +540,7 @@ function SettingsTab(p: {
     scheduled.set(saved.scheduled);
     enrich.set(saved.enrich);
     watch.set(saved.watch);
+    markers.set(saved.detect_markers);
     interval.set(saved.metadata_refresh_days ?? 0);
     language.set(saved.metadata_language);
     error.set("");
@@ -555,6 +559,9 @@ function SettingsTab(p: {
         scheduled: untracked(scheduled) === saved.scheduled ? undefined : untracked(scheduled),
         enrich: untracked(enrich) === saved.enrich ? undefined : untracked(enrich),
         watch: untracked(watch) === saved.watch ? undefined : untracked(watch),
+        detect_markers: untracked(markers) === saved.detect_markers
+          ? undefined
+          : untracked(markers),
         metadata_refresh_days: untracked(interval) === (saved.metadata_refresh_days ?? 0)
           ? undefined
           : untracked(interval),
@@ -626,6 +633,17 @@ function SettingsTab(p: {
           disabled={!watch() && l().paths.every((path) => path.storage === "smb")}
           change={(value) => watch.set(value)}
         />
+        {episodes
+          ? (
+            <Switch
+              id="library-markers"
+              name="Find intros and credits"
+              description="Compares the episodes of each season, for the Skip intro button. Choose when it runs under Schedules."
+              on={markers()}
+              change={(value) => markers.set(value)}
+            />
+          )
+          : null}
         <Switch
           id="library-enrich"
           name="Metadata lookups"

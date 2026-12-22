@@ -340,6 +340,8 @@ export interface PlaylistEntry {
   pinned?: number;
   /** The address of its own cover. */
   cover?: string;
+  description?: string;
+  tags?: string[];
 }
 export type MusicSource = Schema["MusicSource"];
 

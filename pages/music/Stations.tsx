@@ -7,7 +7,7 @@ import {
   buildMixQueue,
   type LibraryStation,
   libraryStationQueue,
-  mixQueue,
+  listedMixQueue,
   type MusicMixSeed,
   musicSeedOptions,
 } from "../../api/music";
@@ -130,7 +130,7 @@ export function MixCard(p: { mix: Schema["MixOption"] }) {
             press={() =>
               void playFrom(
                 key(),
-                () => mixQueue(p.mix.id, undefined, 50).then(playable),
+                () => listedMixQueue(p.mix).then(playable),
                 queueSourceForPage(p.mix.title),
               )}
             hover={lift()}

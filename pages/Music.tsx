@@ -99,6 +99,11 @@ import {
 } from "../theme";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import {
+  DescribePlaylist,
+  ImportFromListenBrainz,
+  SyncPlaylist,
+} from "../components/PlaylistDetails";
+import {
   Action,
   Actions,
   addNext,
@@ -199,12 +204,19 @@ const serverMixes = signal<Schema["MixOption"][]>([]);
 let mixesFor = -1;
 function loadMixes() {
   const version = untracked(sessionVersion);
-  if (mixesFor === version) return;
+  // Made mixes change daily or weekly, also while the app stays open.
+  const over = untracked(serverMixes).some((m) =>
+    m.expires_at && Date.parse(m.expires_at) < Date.now()
+  );
+  if (mixesFor === version && !over) return;
+  if (mixesFor !== version) serverMixes.set([]);
   mixesFor = version;
-  serverMixes.set([]);
   void request("GET", "/v1/music/mixes")
     .then((list) => {
-      if (untracked(sessionVersion) === version) serverMixes.set(list);
+      if (untracked(sessionVersion) !== version) return;
+      // A mix without enough music only says so while there is little else.
+      const ready = list.filter((m) => m.available);
+      serverMixes.set(ready.length >= 4 ? ready : list);
     })
     .catch(() => {
       if (untracked(sessionVersion) === version) mixesFor = -1;
@@ -496,6 +508,7 @@ function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
 // returns to the previous page, and offers Undo.
 function PlaylistMenu(p: { list: () => Playlist }) {
   const renaming = signal(false);
+  const editing = signal<"" | "details" | "sync">("");
   const confirm = confirmation();
   const rename = async (name: string) => {
     const { id, name: before } = untracked(p.list);
@@ -537,6 +550,18 @@ function PlaylistMenu(p: { list: () => Playlist }) {
         <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
         {fixtures() ? null : (
           <>
+            <Action
+              icon="edit"
+              label="Description and tags"
+              run={() => editing.set("details")}
+            />
+            {p.list().rules ? null : (
+              <Action
+                icon="restart"
+                label="Sync with ListenBrainz"
+                run={() => editing.set("sync")}
+              />
+            )}
             <Action
               icon="pin"
               label={p.list().pinned === undefined ? "Pin" : "Unpin"}
@@ -591,6 +616,12 @@ function PlaylistMenu(p: { list: () => Playlist }) {
             save={rename}
           />
         )
+        : null}
+      {editing() === "details"
+        ? <DescribePlaylist list={untracked(p.list)} close={() => editing.set("")} />
+        : null}
+      {editing() === "sync"
+        ? <SyncPlaylist list={untracked(p.list)} close={() => editing.set("")} />
         : null}
       {confirm.view()}
     </>
@@ -946,6 +977,7 @@ export function PlaylistCard(p: { list: ShelfPlaylist }) {
 
 /** Every playlist as a grid of covers, Loved songs first. */
 function PlaylistsPage() {
+  const bringing = signal(false);
   loadAutoLists();
   return (
     <Page flush>
@@ -979,6 +1011,15 @@ function PlaylistsPage() {
             press={() => void importPlaylist()}
           />
         )}
+        {fixtures() ? null : (
+          <Button
+            small
+            id="remote-playlists"
+            label="From ListenBrainz"
+            press={() => bringing.set(true)}
+          />
+        )}
+        {bringing() ? <ImportFromListenBrainz close={() => bringing.set(false)} /> : null}
         <Button
           small
           id="new-playlist"
@@ -2035,6 +2076,8 @@ function ServerTracks(p: {
           <View>
             <PlaylistHero
               title={p.title}
+              about={own()?.description}
+              tags={own()?.tags}
               eyebrow={p.loved
                 ? "LOVED SONGS"
                 : p.auto
@@ -2482,7 +2525,7 @@ export function Music() {
                 {serverMixes().length + (serverMixes().length === 1 ? " MIX" : " MIXES")}
               </Text>
             </View>
-            <Mixes />
+            <ServerMixes />
             <LibraryStations />
             <BuildMix />
             <DiscoverMusic />

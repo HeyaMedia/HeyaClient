@@ -28,15 +28,35 @@ export const createToken = (name: string, days?: number) =>
 export const revokeToken = (id: string) =>
   request("DELETE", "/v1/account/tokens/{id}", { path: { id } });
 
-/** Copies the plays that ListenBrainz knows into this server's history. */
-export const importListens = () => request("POST", "/v1/account/scrobbling/listenbrainz/import");
-export const listenImport = () => request("GET", "/v1/account/scrobbling/listenbrainz/import");
+export type Service = "listenbrainz" | "lastfm";
+/** Copies the plays that the service knows into this server's history. */
+export const importListens = (service: Service) =>
+  service === "lastfm"
+    ? request("POST", "/v1/account/scrobbling/lastfm/import")
+    : request("POST", "/v1/account/scrobbling/listenbrainz/import");
+export const listenImport = (service: Service) =>
+  service === "lastfm"
+    ? request("GET", "/v1/account/scrobbling/lastfm/import")
+    : request("GET", "/v1/account/scrobbling/listenbrainz/import");
 /** Whether loved and unloved songs are sent as well. */
-export const sendLoves = (loves: boolean) =>
-  request("PATCH", "/v1/account/scrobbling/listenbrainz", { body: { loves } });
+export const sendLoves = (service: Service, loves: boolean) =>
+  service === "lastfm"
+    ? request("PATCH", "/v1/account/scrobbling/lastfm", { body: { loves } })
+    : request("PATCH", "/v1/account/scrobbling/listenbrainz", { body: { loves } });
+/** Starts a Last.fm connection: a page to open, and the token to send back afterwards. */
+export const authorizeLastFm = () => request("POST", "/v1/account/scrobbling/lastfm/authorize");
+export const connectLastFm = (token: string) =>
+  request("PUT", "/v1/account/scrobbling/lastfm", { body: { token } });
+export const disconnectService = (service: Service) =>
+  service === "lastfm"
+    ? request("DELETE", "/v1/account/scrobbling/lastfm")
+    : request("DELETE", "/v1/account/scrobbling/listenbrainz");
+/** The server's own Last.fm application, for administrators. */
+export const readLastFmKeys = () => request("GET", "/v1/admin/lastfm");
+export const setLastFmKeys = (body: Schema["LastFmKeys"]) =>
+  request("PUT", "/v1/admin/lastfm", { body });
+export const removeLastFmKeys = () => request("DELETE", "/v1/admin/lastfm");
 /** The account's connections to services that keep a listening history. */
 export const scrobbling = () => request("GET", "/v1/account/scrobbling");
 export const connectListenBrainz = (token: string) =>
   request("PUT", "/v1/account/scrobbling/listenbrainz", { body: { token } });
-export const disconnectListenBrainz = () =>
-  request("DELETE", "/v1/account/scrobbling/listenbrainz");

@@ -59,6 +59,8 @@ export function FactStrip(p: { facts: { label: string; value: string }[]; id?: s
 export function PlaylistHero(p: {
   title: string;
   eyebrow: string;
+  about?: string;
+  tags?: string[];
   /** A wide picture, shown sharp. */
   backdrop?: Art;
   /** A cover to blur where there is no backdrop. */
@@ -103,6 +105,20 @@ export function PlaylistHero(p: {
             >
               {p.title}
             </Text>
+            {p.about
+              ? (
+                <Text style={[type.body, { color: ink.text, maxWidth: 720, numberOfLines: 3 }]}>
+                  {p.about}
+                </Text>
+              )
+              : null}
+            {p.tags?.length
+              ? (
+                <Text testID="playlist-tag-line" style={[type.meta, { numberOfLines: 1 }]}>
+                  {p.tags.map((t) => "#" + t).join("  ")}
+                </Text>
+              )
+              : null}
             {compact() ? null : <Buttons>{p.actions}</Buttons>}
           </View>
         </View>

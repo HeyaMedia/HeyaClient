@@ -33,7 +33,9 @@ export async function playFrom(
 export const working = (key: string) => busy() === key;
 export async function mixQueue(mix: Schema["Mix"], seed?: string | string[]) {
   const seeds = Array.isArray(seed) ? { seed_ids: seed.join(",") } : seed ? { seed_id: seed } : {};
-  const ids = await request("GET", "/v1/music/queue", { query: { mix, ...seeds, limit: 50 } });
+  const ids = await request("GET", "/v1/music/queue", {
+    query: { mix, ...seeds, limit: 50 },
+  });
   return ids.length ? (await hydrate(ids)).tracksOn("results") : [];
 }
 

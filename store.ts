@@ -1422,6 +1422,8 @@ export interface Playlist {
   pinned?: number;
   /** The listener's own picture for it. */
   cover?: string;
+  description?: string;
+  tags?: string[];
 }
 /** The playlists that songs can be added to. */
 export const songPlaylists = () => playlists().filter((p) => !p.rules);
@@ -1452,6 +1454,8 @@ export const playlistSection = ownedSection(
         rules: p.rules,
         pinned: p.pinned,
         cover: p.cover?.replace("?v=", "?w=480&v="),
+        description: p.description,
+        tags: p.tags,
       })).sort((a, b) => (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || 0),
     ),
   () => {
@@ -1568,6 +1572,19 @@ export async function renamePlaylist(id: string, name: string): Promise<EditFail
     () => playlistSection.run({ op: "rename", id, name }),
     (e) => playlistError(e, name),
   );
+}
+/** Sets a playlist's description and tags; empty ones clear them. */
+export async function describePlaylist(
+  id: string,
+  description: string,
+  tags: string[],
+): Promise<EditFailure | null> {
+  const failed = await attempt(
+    () => playlistSection.run({ op: "describe", id, description, tags }),
+    (e) => playlistError(e),
+  );
+  if (!failed) await playlistSection.load();
+  return failed;
 }
 /** Pins a playlist before another pinned one, or last. Resolves to null, or to why it failed. */
 export async function pinPlaylist(id: string, before?: string): Promise<EditFailure | null> {

@@ -1,15 +1,21 @@
 // Listening history elsewhere, in Settings › Server: the account connects its
-// own ListenBrainz profile, and the server sends the songs it completes there.
+// own ListenBrainz and Last.fm profiles, and the server sends the songs it completes there.
 import { openUrl, signal, Text, untracked, View } from "nsh";
 import { failure, type Schema } from "../../api/client";
-import { live } from "../../api/live";
+import { type Live, live } from "../../api/live";
 import {
+  authorizeLastFm,
+  connectLastFm,
   connectListenBrainz,
-  disconnectListenBrainz,
+  disconnectService,
   importListens,
   listenImport,
+  readLastFmKeys,
+  removeLastFmKeys,
   scrobbling,
   sendLoves,
+  type Service,
+  setLastFmKeys,
 } from "../../api/sessions";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
@@ -19,11 +25,16 @@ import { Group, Row } from "../settings/controls";
 import { count, when } from "./format";
 import { confirmation, Field, Notice, Pending, Switch } from "./parts";
 
-type Connection = NonNullable<Schema["Scrobbling"]["listenbrainz"]>;
+type Connection = NonNullable<
+  Schema["Scrobbling"]["listenbrainz"] | Schema["Scrobbling"]["lastfm"]
+>;
+const names: Record<Service, string> = { listenbrainz: "ListenBrainz", lastfm: "Last.fm" };
 
-export function connectionText(c: Connection) {
+export function connectionText(c: Connection, service: Service = "listenbrainz") {
   return [
-    c.refused ? "ListenBrainz no longer accepts the token" : "Connected as " + c.user_name,
+    c.refused
+      ? names[service] + " no longer accepts the connection"
+      : "Connected as " + c.user_name,
     c.last_sent_at ? "Last song sent " + when(c.last_sent_at) : "No songs sent yet",
     c.waiting ? count(c.waiting) + (c.waiting === 1 ? " song waits" : " songs wait") : "",
   ].filter(Boolean).join("  ·  ");
@@ -94,15 +105,175 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
   );
 }
 
+/** Opens Last.fm in the browser, then finishes once the listener allowed the server there. */
+function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"]) => void }) {
+  const asked = signal<Schema["LastFmAuthorization"] | null>(null);
+  const busy = signal(false);
+  const error = signal("");
+  async function run(work: () => Promise<void>) {
+    if (untracked(busy)) return;
+    busy.set(true);
+    error.set("");
+    try {
+      await work();
+    } catch (e) {
+      const problem = failure(e);
+      error.set(
+        problem.code === "token_refused"
+          ? "Last.fm has not allowed this server yet. Allow it on the page that opened, then try again."
+          : problem.message,
+      );
+    } finally {
+      busy.set(false);
+    }
+  }
+  const ask = () =>
+    run(async () => {
+      const next = await authorizeLastFm();
+      asked.set(next);
+      await openUrl(next.url);
+    });
+  const finish = () =>
+    run(async () => {
+      p.done(await connectLastFm(untracked(asked)!.token));
+      p.close();
+    });
+  return (
+    <Modal label="Connect Last.fm" title="Connect Last.fm" closeId="close-lastfm" close={p.close}>
+      <View style={{ gap: 16 }}>
+        <Text style={type.body}>
+          {asked()
+            ? "Allow Heya on the Last.fm page that opened in your browser. Then come back and finish."
+            : "Last.fm opens in your browser and asks whether this server may add to your profile."}
+        </Text>
+        <Text style={type.meta}>
+          From now on the server sends each song you finish. You can import earlier plays
+          afterwards. Your Last.fm profile may be public.
+        </Text>
+        {error() ? <Notice id="lastfm-error" tone="poor" text={error()} /> : null}
+        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
+          {asked()
+            ? (
+              <Button
+                quiet
+                label="Open the page again"
+                disabled={busy()}
+                press={() => void ask()}
+              />
+            )
+            : null}
+          <Button
+            id="lastfm-continue"
+            primary
+            label={busy() ? "One moment…" : asked() ? "I allowed it" : "Open Last.fm"}
+            disabled={busy()}
+            press={() =>
+              void (untracked(asked) ? finish() : ask())}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/** The server's Last.fm application. Everyone's connections go through it. */
+function LastFmKeys(p: { set: boolean; close: () => void; done: () => void }) {
+  const key = signal("");
+  const secret = signal("");
+  const busy = signal(false);
+  const error = signal("");
+  async function run(work: () => Promise<unknown>, said: string) {
+    if (untracked(busy)) return;
+    busy.set(true);
+    error.set("");
+    try {
+      await work();
+      notify(said, { tone: "good" });
+      p.done();
+      p.close();
+    } catch (e) {
+      error.set(failure(e).message);
+    } finally {
+      busy.set(false);
+    }
+  }
+  function save() {
+    const api_key = untracked(key).trim();
+    const shared = untracked(secret).trim();
+    if (!api_key || !shared) return error.set("Fill in both the API key and the shared secret.");
+    void run(() => setLastFmKeys({ api_key, secret: shared }), "Last.fm is ready to connect.");
+  }
+  return (
+    <Modal
+      form
+      label="Last.fm API account"
+      title="Last.fm API account"
+      closeId="close-lastfm-keys"
+      close={p.close}
+    >
+      <View style={{ gap: 16 }}>
+        <Text style={type.body}>
+          Last.fm wants every server to have its own API account. It is free: create one on their
+          site, then copy the API key and the shared secret here. The server stores both encrypted.
+        </Text>
+        <Field
+          id="lastfm-key"
+          label="API key"
+          masked
+          autoComplete="off"
+          value={key()}
+          change={(v) => key.set(v)}
+        />
+        <Field
+          id="lastfm-secret"
+          label="Shared secret"
+          masked
+          autoComplete="off"
+          value={secret()}
+          change={(v) => secret.set(v)}
+          submit={save}
+        />
+        {error() ? <Notice id="lastfm-keys-error" tone="poor" text={error()} /> : null}
+        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
+          {p.set
+            ? (
+              <Button
+                quiet
+                id="lastfm-keys-remove"
+                label="Remove"
+                disabled={busy()}
+                press={() => void run(removeLastFmKeys, "The Last.fm API account is removed.")}
+              />
+            )
+            : null}
+          <Button
+            quiet
+            label="Create an API account"
+            press={() => void openUrl("https://www.last.fm/api/account/create")}
+          />
+          <Button
+            id="lastfm-keys-save"
+            primary
+            label={busy() ? "Saving…" : "Save"}
+            disabled={busy()}
+            press={save}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 const importErrors: Record<string, string> = {
-  token_refused: "ListenBrainz refused the token.",
-  not_connected: "ListenBrainz is not connected.",
-  service_unavailable: "ListenBrainz did not answer. Try again later.",
+  token_refused: "The service refused the connection.",
+  not_connected: "The service is not connected.",
+  service_unavailable: "The service did not answer. Try again later.",
 };
 const plays = (n: number) => n.toLocaleString("en") + (n === 1 ? " play" : " plays");
 
-function ImportHistory() {
-  const state = live(() => listenImport(), () => (running() ? 2000 : 0));
+function ImportHistory(p: { service: Service }) {
+  const service = untracked(() => p.service);
+  const state = live(() => listenImport(service), () => (running() ? 2000 : 0));
   const starting = signal(false);
   const now = () => state.data()?.import;
   function running(): boolean {
@@ -130,7 +301,7 @@ function ImportHistory() {
     if (untracked(starting)) return;
     starting.set(true);
     try {
-      await importListens();
+      await importListens(service);
       await state.refresh();
     } catch (e) {
       notify(failure(e).message, { tone: "poor" });
@@ -139,10 +310,10 @@ function ImportHistory() {
     }
   }
   return (
-    <Row id="listenbrainz-import" name="Earlier plays" description={text()}>
+    <Row id={service + "-import"} name="Earlier plays" description={text()}>
       <Button
         small
-        id="listenbrainz-import-start"
+        id={service + "-import-start"}
         label={running() ? "Importing…" : now()?.state === "done" ? "Import again" : "Import"}
         disabled={running() || starting()}
         press={() => void start()}
@@ -151,31 +322,90 @@ function ImportHistory() {
   );
 }
 
-export function ScrobblingGroup() {
-  const state = live(() => scrobbling());
-  const connecting = signal(false);
-  const ask = confirmation();
+/** One service: its connection, and what the account may change about it. */
+function ServiceRows(p: {
+  service: Service;
+  state: Live<Schema["Scrobbling"]>;
+  connection: Connection | null;
+  connect: () => void;
+  ask: ReturnType<typeof confirmation>;
+}) {
+  const service = untracked(() => p.service);
+  const name = names[service];
   const disconnect = () =>
-    ask.ask({
-      title: "Disconnect ListenBrainz",
-      text:
-        "Stop sending songs to ListenBrainz and forget the token? Songs that still wait are not sent. What ListenBrainz already has stays there.",
+    p.ask.ask({
+      title: "Disconnect " + name,
+      text: "Stop sending songs to " + name +
+        " and forget the connection? Songs that still wait are not sent. What " + name +
+        " already has stays there.",
       action: "Disconnect",
       run: async () => {
-        await disconnectListenBrainz();
-        state.set({ listenbrainz: null });
-        notify("ListenBrainz is disconnected.", { tone: "good" });
+        await disconnectService(service);
+        await p.state.refresh();
+        notify(name + " is disconnected.", { tone: "good" });
       },
     });
-  const connection = () => state.data()?.listenbrainz;
   const loves = async (on: boolean) => {
     try {
-      await sendLoves(on);
-      await state.refresh();
+      await sendLoves(service, on);
+      await p.state.refresh();
     } catch (e) {
       notify(failure(e).message, { tone: "poor" });
     }
   };
+  return (
+    <>
+      <Row
+        id={service}
+        name={name}
+        description={p.connection
+          ? connectionText(p.connection, service)
+          : "Adds the songs you finish to your " + name + " profile."}
+      >
+        {p.connection
+          ? (
+            <View style={[row, { gap: 8 }]}>
+              {p.connection.refused
+                ? (
+                  <Button
+                    small
+                    id={service + "-again"}
+                    label="Connect again"
+                    press={p.connect}
+                  />
+                )
+                : null}
+              <Button small id={service + "-disconnect"} label="Disconnect" press={disconnect} />
+            </View>
+          )
+          : <Button small id={service + "-connect"} label="Connect" press={p.connect} />}
+      </Row>
+      {p.connection
+        ? (
+          <Switch
+            id={service + "-loves"}
+            name="Send loved songs"
+            description={"Loving a song here loves it on " + name + " too. Applies from now on."}
+            on={p.connection.loves}
+            change={(on) => void loves(on)}
+          />
+        )
+        : null}
+      {p.connection && !p.connection.refused ? <ImportHistory service={service} /> : null}
+    </>
+  );
+}
+
+export function ScrobblingGroup() {
+  const state = live(() => scrobbling());
+  const connecting = signal<Service | "">("");
+  const ask = confirmation();
+  const close = () => connecting.set("");
+  const done = (service: Service) => (now: Schema["Scrobbling"]) => {
+    state.set(now);
+    notify(names[service] + " is connected.", { tone: "good" });
+  };
+  const ready = () => !!state.data()?.lastfm_available;
   return (
     <>
       <Pending live={state} id="scrobbling" what="listening services" />
@@ -183,72 +413,84 @@ export function ScrobblingGroup() {
         ? (
           <Group
             title="Listening history elsewhere"
-            footer="Only you can see or change this connection."
+            footer="Only you can see or change your connections."
           >
-            <Row
-              id="listenbrainz"
-              name="ListenBrainz"
-              description={connection()
-                ? connectionText(connection()!)
-                : "Adds the songs you finish to your ListenBrainz profile."}
-            >
-              {connection()
-                ? (
-                  <View style={[row, { gap: 8 }]}>
-                    {connection()!.refused
-                      ? (
-                        <Button
-                          small
-                          id="listenbrainz-again"
-                          label="New token"
-                          press={() => connecting.set(true)}
-                        />
-                      )
-                      : null}
-                    <Button
-                      small
-                      id="listenbrainz-disconnect"
-                      label="Disconnect"
-                      press={disconnect}
-                    />
-                  </View>
-                )
-                : (
-                  <Button
-                    small
-                    id="listenbrainz-connect"
-                    label="Connect"
-                    press={() => connecting.set(true)}
-                  />
-                )}
-            </Row>
-            {connection()
+            <ServiceRows
+              service="listenbrainz"
+              state={state}
+              connection={state.data()!.listenbrainz ?? null}
+              connect={() => connecting.set("listenbrainz")}
+              ask={ask}
+            />
+            {ready() || state.data()!.lastfm
               ? (
-                <Switch
-                  id="listenbrainz-loves"
-                  name="Send loved songs"
-                  description="Loving a song here loves it on ListenBrainz too. Applies from now on."
-                  on={connection()!.loves}
-                  change={(on) => void loves(on)}
+                <ServiceRows
+                  service="lastfm"
+                  state={state}
+                  connection={state.data()!.lastfm ?? null}
+                  connect={() => connecting.set("lastfm")}
+                  ask={ask}
                 />
               )
-              : null}
-            {connection() && !connection()!.refused ? <ImportHistory /> : null}
+              : (
+                <Row
+                  id="lastfm"
+                  name="Last.fm"
+                  description="An administrator sets this up first, in Administration › Accounts."
+                />
+              )}
           </Group>
         )
         : null}
-      {connecting()
+      {connecting() === "listenbrainz"
+        ? <Connect close={close} done={done("listenbrainz")} />
+        : null}
+      {connecting() === "lastfm" ? <ConnectLastFm close={close} done={done("lastfm")} /> : null}
+      {ask.view()}
+    </>
+  );
+}
+
+/** In Administration › Accounts: what the server needs before accounts can connect. */
+export function ListeningServices() {
+  const state = live(() => readLastFmKeys());
+  const editing = signal(false);
+  const ready = () => !!state.data()?.configured;
+  return (
+    <>
+      <Pending live={state} id="lastfm-keys" what="listening services" />
+      {state.data()
         ? (
-          <Connect
-            close={() => connecting.set(false)}
-            done={(now) => {
-              state.set(now);
-              notify("ListenBrainz is connected.", { tone: "good" });
-            }}
+          <Group
+            title="Listening services"
+            footer="Accounts connect their own profile in Settings."
+          >
+            <Row
+              id="lastfm-keys"
+              name="Last.fm API account"
+              description={ready()
+                ? "Set up. Every account can connect its Last.fm profile."
+                : "Last.fm needs a free API key before anyone here can connect."}
+            >
+              <Button
+                small
+                id="lastfm-keys-edit"
+                label={ready() ? "Change" : "Set up"}
+                press={() => editing.set(true)}
+              />
+            </Row>
+          </Group>
+        )
+        : null}
+      {editing()
+        ? (
+          <LastFmKeys
+            set={ready()}
+            close={() => editing.set(false)}
+            done={() => void state.refresh()}
           />
         )
         : null}
-      {ask.view()}
     </>
   );
 }

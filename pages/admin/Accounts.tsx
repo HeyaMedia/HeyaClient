@@ -25,6 +25,7 @@ import {
   Switch,
   Table,
 } from "./parts";
+import { ListeningServices } from "./Scrobbling";
 import { count, named, plural, span, when } from "./format";
 
 /** Hours keep counting past a day, so accounts compare at a glance. */
@@ -587,6 +588,7 @@ export function AccountsPanel() {
           )
           : null}
         {confirm.view()}
+        <ListeningServices />
       </Panel>
     </View>
   );

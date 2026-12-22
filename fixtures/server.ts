@@ -294,6 +294,7 @@ export function serverState() {
       paths: [{ id: filmPath, storage: "local", path: "/srv/media/Films", has_credentials: false }],
       scheduled: true,
       enrich: true,
+      detect_markers: false,
       metadata_refresh_days: 0,
       metadata_language: "en-US",
       watch: false,
@@ -311,6 +312,7 @@ export function serverState() {
       }],
       scheduled: false,
       enrich: false,
+      detect_markers: false,
       metadata_refresh_days: 0,
       metadata_language: "en-US",
       watch: false,
@@ -334,6 +336,7 @@ export function serverState() {
       ],
       scheduled: true,
       enrich: true,
+      detect_markers: false,
       metadata_refresh_days: 0,
       metadata_language: "en-US",
       watch: false,
@@ -354,6 +357,7 @@ export function serverState() {
       }],
       scheduled: false,
       enrich: false,
+      detect_markers: false,
       metadata_refresh_days: 0,
       metadata_language: "en-US",
       watch: false,
@@ -962,16 +966,32 @@ export function serverState() {
     logs: logLines(),
     engine: engineState(),
     password: "owner password",
-    scrobbling: { listenbrainz: null } as Schema["Scrobbling"],
-    workHours: {
-      enabled: false,
-      start: 60,
-      end: 360,
-      queues: ["sonic", "markers", "audio_preparation", "video_preparation"],
-      open: true,
-      held: [],
-      next_change: null,
-    } as Schema["WorkHours"],
+    scrobbling: {
+      listenbrainz: null,
+      lastfm: null,
+      lastfm_available: false,
+    } as Schema["Scrobbling"],
+    workWindows: {
+      now: new Date().toISOString(),
+      utc_offset_minutes: -new Date().getTimezoneOffset(),
+      kinds: ([
+        ["library_scans", "library"],
+        ["maintenance", "maintenance"],
+        ["music_analysis", "sonic"],
+        ["skip_markers", "markers"],
+        ["audio_preparation", "audio_preparation"],
+        ["video_preparation", "video_preparation"],
+        ["artwork", "artwork"],
+      ] as const).map(([kind, queue]) => ({
+        kind,
+        queue,
+        window: null,
+        open: true,
+        paused: false,
+        running: 0,
+        waiting: 0,
+      })),
+    } as Schema["WorkWindows"],
     tokens: [{
       id: "token-1",
       name: "Home automation",
@@ -1289,6 +1309,7 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     paths: roots,
     scheduled: false,
     enrich: false,
+    detect_markers: false,
     metadata_refresh_days: 0,
     metadata_language: "en-US",
     watch: false,
@@ -1384,21 +1405,20 @@ function upkeep(
         body: s.sessions.filter((x) => x.user_id === s.sessions[0]?.user_id && !x.api_token)
           .map(({ user_id: _user, username: _name, api_token: _token, ...row }) => row),
       };
-    case "GET admin/work-hours":
-      return { body: s.workHours };
-    case "PUT admin/work-hours":
-      s.workHours = {
-        ...(body as unknown as Schema["WorkHours"]),
-        open: !body.enabled,
-        held: body.enabled ? body.queues as string[] : [],
-        next_change: body.enabled ? new Date(Date.now() + 3_600_000).toISOString() : null,
-      };
-      return { body: s.workHours };
+    case "GET admin/lastfm":
+      return { body: { configured: s.scrobbling.lastfm_available } };
+    case "PUT admin/lastfm":
+      s.scrobbling.lastfm_available = true;
+      return { body: { configured: true } };
+    case "GET admin/work-windows":
+      return { body: s.workWindows };
     case "GET account/scrobbling":
       return { body: s.scrobbling };
     case "PUT account/scrobbling/listenbrainz":
       if (body.token !== "listen token") return problem(400, "token_refused");
       s.scrobbling = {
+        lastfm: null,
+        lastfm_available: false,
         listenbrainz: {
           user_name: "owner_lb",
           since: "2026-12-19T21:50:00Z",
@@ -1410,7 +1430,7 @@ function upkeep(
       };
       return { body: s.scrobbling };
     case "DELETE account/scrobbling/listenbrainz":
-      s.scrobbling = { listenbrainz: null };
+      s.scrobbling = { listenbrainz: null, lastfm: null, lastfm_available: false };
       return { status: 204 };
     case "GET account/tokens":
       return { body: s.tokens };
@@ -1429,6 +1449,13 @@ function upkeep(
     }
     case "DELETE sessions/others":
       return { body: { revoked: 2 } };
+  }
+  const span = /^(PUT|DELETE) admin\/work-windows\/([^/]+)$/.exec(route);
+  if (span) {
+    const kind = s.workWindows.kinds.find((k) => k.kind === span[2]);
+    if (!kind) return problem(404, "not_found");
+    kind.window = span[1] === "PUT" ? body as unknown as Schema["DailyWindow"] : null;
+    return { body: s.workWindows };
   }
   const token = /^DELETE account\/tokens\/([^/]+)$/.exec(route);
   if (token) {
