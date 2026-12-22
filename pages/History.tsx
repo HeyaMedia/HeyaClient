@@ -71,8 +71,11 @@ async function open(p: Play) {
   if (item?.kind === "album") openAlbum(item.artist, item.album);
   else if (item?.kind === "audiobook") openAudiobook(item.book);
   else if (item?.kind !== "title") throw new Error("This item is no longer in your libraries.");
-  else if ((item.title.kind === "tv" || item.title.kind === "anime") && p.season != null) {
-    openSeason(item.title, p.season);
+  else if ((item.title.kind === "tv" || item.title.kind === "anime") && p.season_id) {
+    openSeason({
+      ...item.title,
+      seasons: [{ id: p.season_id, number: p.season ?? 0, episodes: [] }],
+    }, 0);
   } else openTitle(item.title);
 }
 
