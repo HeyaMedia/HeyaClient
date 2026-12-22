@@ -12,9 +12,9 @@ import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import type { Playable } from "../../library";
 import { PlaylistName } from "../../player/Player";
+import { addToQueue } from "../../components/Cards";
 import {
   createPlaylist,
-  enqueue,
   openPlaylist,
   playing,
   type QueueSource,
@@ -382,7 +382,7 @@ export function MixBuilder() {
                     icon="queue"
                     label="Add to queue"
                     disabled={!songs().length}
-                    press={() => enqueue(untracked(songs))}
+                    press={() => addToQueue(untracked(songs))}
                   />
                   <Button
                     small

@@ -34,7 +34,6 @@ import {
 import { addressProblem, listenProblem } from "../api/radio";
 import type { Art, Audiobook, Podcast, PodcastEpisode } from "../model";
 import {
-  addUpNext,
   back,
   current,
   heard as storeHeard,
@@ -71,7 +70,7 @@ import {
   row,
   type,
 } from "../theme";
-import { Card } from "../components/Cards";
+import { addNext, Card } from "../components/Cards";
 import { DiscoverShows } from "./Discover";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, Section } from "../components/Details";
@@ -419,7 +418,7 @@ export function EpisodeRow(p: {
                 icon="playNext"
                 size={17}
                 color={ink.secondary}
-                press={() => addUpNext([p.item])}
+                press={() => addNext([p.item])}
               />
             )
             : null}
