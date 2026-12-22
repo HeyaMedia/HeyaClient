@@ -9,8 +9,8 @@ import sys
 # system's own.
 HOST = re.compile(
     r"^(ld-linux.*|lib(c|m|dl|rt|pthread|resolv|util|nsl|gcc_s|stdc\+\+|z|GL|GLX|GLdispatch|EGL|OpenGL|gbm"
-    r"|drm(_\w+)?|vulkan|X11|X11-xcb|xcb(-\w+)?|wayland-\w+|asound|pulse|pulse-simple|pulsecommon-[\d.]+"
-    r"|pipewire-[\d.]+|jack|dbus-1|systemd|udev|usb-1\.0|fontconfig|freetype|harfbuzz|fribidi|expat)\.so.*)$"
+    r"|drm(_\w+)?|vulkan|X11|X11-xcb|xcb|wayland-\w+|asound|pulse|pulse-simple|pulsecommon-[\d.]+"
+    r"|pipewire-[\d.]+|dbus-1|systemd|udev|fontconfig|freetype|harfbuzz|fribidi|expat)\.so.*)$"
 )
 
 
