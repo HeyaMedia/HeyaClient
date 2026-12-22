@@ -1,6 +1,6 @@
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
-import { browse, hydrate } from "../../api/catalog";
+import { browse, hydrate, resolveQueueEntries } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
 import {
   buildMixQueue,
@@ -219,6 +219,7 @@ const seedKinds = [
   { id: "artist", title: "Artist" },
   { id: "album", title: "Album" },
   { id: "track", title: "Track" },
+  { id: "journey", title: "Sonic journey" },
   { id: "genre", title: "Genre" },
   { id: "mood", title: "Mood" },
   { id: "style", title: "Style" },
@@ -237,6 +238,7 @@ function itemSeed(kind: MusicMixSeed["kind"]): kind is keyof typeof searchGroups
 }
 
 export async function findSeeds(kind: MusicMixSeed["kind"], query: string): Promise<Choice[]> {
+  if (kind === "journey") return findSeeds("track", query);
   if (!itemSeed(kind)) {
     const values = await musicSeedOptions(kind, query || undefined, seedLimit);
     return values.map((value) => ({ id: value, title: value, seed: { kind, value } }));
@@ -279,6 +281,21 @@ export function BuildMix() {
   const query = signal("");
   const retry = signal(0);
   const startKey = "build-mix";
+  const journey = () => selected() === "journey";
+  const first = signal<{ choice: Choice; version: number } | undefined>(undefined);
+  const origin = computed(() => {
+    const saved = first();
+    return journey() && saved?.version === sessionVersion() ? saved?.choice : undefined;
+  });
+  const prompt = () =>
+    journey()
+      ? origin() ? "Search for the last song" : "Search for the first song"
+      : "Search by " + selected();
+  function resetJourney() {
+    first.set(undefined);
+    query.set("");
+    result.set({ phase: "idle" });
+  }
   const seedInFlight = signal("");
   const term = computed(() => query().trim());
   const search = computed(() => ({ kind: selected(), term: term(), version: sessionVersion() }));
@@ -300,7 +317,7 @@ export function BuildMix() {
   effect(() => {
     const input = search();
     retry();
-    if (itemSeed(input.kind) && !input.term) {
+    if ((itemSeed(input.kind) || input.kind === "journey") && !input.term) {
       result.set({ phase: "idle" });
       return;
     }
@@ -327,6 +344,28 @@ export function BuildMix() {
 
   function start(choice: Choice) {
     if (untracked(busy)) return;
+    if (journey()) {
+      const from = origin();
+      if (!from) {
+        resetJourney();
+        first.set({ choice, version: sessionVersion() });
+        return;
+      }
+      if (from.id === choice.id) return;
+      seedInFlight.set(choice.id);
+      void playFrom(
+        startKey,
+        async () => {
+          const ids = await buildMixQueue({ kind: "journey", from: from.id, to: choice.id }, 12);
+          if (!ids.length) {
+            throw new Error("Choose two different songs with completed sonic analysis.");
+          }
+          return resolveQueueEntries(ids);
+        },
+        queueSourceForPage(from.title + " → " + choice.title),
+      );
+      return;
+    }
     seedInFlight.set(choice.id);
     void playFrom(
       startKey,
@@ -358,7 +397,10 @@ export function BuildMix() {
               id={"mix-seed-kind-" + kind().id}
               label={kind().title}
               selected={selected() === kind().id}
-              press={() => selected.set(kind().id)}
+              press={() => {
+                if (journey() || kind().id === "journey") resetJourney();
+                selected.set(kind().id);
+              }}
               style={[center, {
                 minHeight: 44,
                 minWidth: compact() ? 60 : 75,
@@ -376,13 +418,28 @@ export function BuildMix() {
           )}
         </Each>
       </View>
+      {journey()
+        ? (
+          <View style={[row, { minHeight: 44, gap: 10 }]}>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text accessibilityLiveRegion="polite" style={[type.label, { numberOfLines: 1 }]}>
+                {origin() ? "From " + origin()?.title : "Choose a first and last song"}
+              </Text>
+              <Text style={type.meta}>
+                {origin()?.note || "Heya finds songs that gradually connect the two sounds."}
+              </Text>
+            </View>
+            {origin() ? <Button small quiet label="Change start" press={resetJourney} /> : null}
+          </View>
+        )
+        : null}
       <Input
         testID="mix-seed-search"
-        accessibilityLabel={"Search by " + selected()}
+        accessibilityLabel={prompt()}
         value={query()}
         onChange={(e) => query.set(e.value)}
         onSubmit={() => retry.update((n) => n + 1)}
-        placeholder={"Search by " + selected()}
+        placeholder={prompt()}
         focusVisibleStyle={ring()}
         style={{
           minHeight: 44,
@@ -410,9 +467,10 @@ export function BuildMix() {
         {(choice) => (
           <Tap
             id={"mix-seed-" + choice().seed.kind + "-" + choice().id}
-            label={"Start a mix from " + choice().title +
-              (choice().note ? ", " + choice().note : "")}
-            disabled={!!busy()}
+            label={(journey()
+              ? origin() ? "Play a journey to " : "Start from "
+              : "Start a mix from ") + choice().title + (choice().note ? ", " + choice().note : "")}
+            disabled={!!busy() || origin()?.id === choice().id}
             press={() => start(choice())}
             style={[row, {
               minHeight: 44,
@@ -430,7 +488,11 @@ export function BuildMix() {
                 : null}
             </View>
             <Icon
-              name={working(startKey) && seedInFlight() === choice().id ? "restart" : "play"}
+              name={journey() && !origin()
+                ? "plus"
+                : working(startKey) && seedInFlight() === choice().id
+                ? "restart"
+                : "play"}
               size={15}
               color={ink.accent}
             />
