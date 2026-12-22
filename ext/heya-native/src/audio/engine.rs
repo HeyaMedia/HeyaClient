@@ -55,6 +55,8 @@ pub struct Track {
     pub server_gain: bool,
     /// The server's gain in dB, validated before the deck loads.
     pub gain_db: Option<f64>,
+    /// Samples before and after the song in an encoded copy.
+    pub trim: Option<(u32, u32)>,
 }
 
 /// What listeners hear.
@@ -754,6 +756,9 @@ impl Worker {
         let load_id = self.atomics.load_id(deck).fetch_add(1, Ordering::SeqCst) + 1;
         let generation = self.atomics.generation(deck).fetch_add(1, Ordering::SeqCst) + 1;
         let mut decoder = decode::probe_file(&track.path)?;
+        if let Some((delay, padding)) = track.trim {
+            decoder.trim(delay, padding);
+        }
         let duration_ms = decoder.duration_ms().unwrap_or(0);
         if start_ms > 0 && (duration_ms == 0 || start_ms < duration_ms) {
             decode::seek_to_ms(&mut decoder, start_ms)?;

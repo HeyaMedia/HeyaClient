@@ -137,6 +137,10 @@ pub struct AudioTrack {
     pub server_gain: Option<bool>,
     /// Server gain in dB (-96 to 60). If omitted with serverGain enabled, use unity gain.
     pub gain_db: Option<f64>,
+    /// Samples the decoder drops before the song, for a file that doesn't state them.
+    pub delay_samples: Option<u32>,
+    /// Samples the decoder drops after the song.
+    pub padding_samples: Option<u32>,
 }
 
 /// The system output currently in use by the native audio engine.
@@ -263,6 +267,7 @@ mod live {
             album_playback: t.album_playback.unwrap_or(false),
             server_gain: t.server_gain.unwrap_or(false),
             gain_db: t.gain_db,
+            trim: t.delay_samples.zip(t.padding_samples),
         }
     }
 }

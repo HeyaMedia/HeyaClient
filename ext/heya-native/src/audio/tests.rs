@@ -902,6 +902,8 @@ fn server_gain_is_applied_once_on_each_deck() {
             album_playback: Some(true),
             server_gain: Some(true),
             gain_db: Some(gain_db),
+            delay_samples: None,
+            padding_samples: None,
         })
     };
 

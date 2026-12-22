@@ -162,9 +162,39 @@ pub struct DecoderSetup {
     container_duration: Option<Duration>,
     seek_skip_samples: usize,
     seek_skip_seconds: Option<f64>,
+    trim: Option<Trim>,
+}
+
+/// An encoded copy's added samples, as the server states them.
+#[derive(Clone, Copy)]
+struct Trim {
+    delay: u32,
+    /// Frames of the song itself, and how many are still to come.
+    frames: u64,
+    left: u64,
 }
 
 impl DecoderSetup {
+    /// Play only the song in an AAC-LC file that decodes to `delay` samples
+    /// before it and `padding` after it, and states no edit list.
+    pub fn trim(&mut self, delay: u32, padding: u32) {
+        // The container can state the last frame as partial, but it decodes whole.
+        let Some(frames) = self.num_frames.and_then(|stated| {
+            stated
+                .next_multiple_of(1024)
+                .checked_sub(u64::from(delay) + u64::from(padding))
+        }) else {
+            return;
+        };
+        self.num_frames = Some(frames);
+        self.trim = Some(Trim {
+            delay,
+            frames,
+            left: frames,
+        });
+        self.seek_skip_seconds = Some(f64::from(delay) / f64::from(self.container_rate));
+    }
+
     /// The duration in milliseconds, when the container states it.
     pub fn duration_ms(&self) -> Option<u64> {
         self.num_frames
@@ -310,6 +340,7 @@ pub fn probe_file(path: &Path) -> Result<DecoderSetup, String> {
         container_duration,
         seek_skip_samples: 0,
         seek_skip_seconds: None,
+        trim: None,
     })
 }
 
@@ -382,7 +413,9 @@ pub fn seek_to_ms(setup: &mut DecoderSetup, position_ms: u64) -> Result<(), Stri
     if setup.finished && setup.format.format_info().format == FORMAT_ID_ISOMP4 {
         // The ISO MP4 reader can locate a sample after EOF but its atom
         // iterator can no longer read it. Reopen before seeking back.
+        let (trim, num_frames) = (setup.trim, setup.num_frames);
         *setup = probe_file(&setup.path)?;
+        (setup.trim, setup.num_frames) = (trim, num_frames);
     }
     // Let the overlap filters and Opus predictor warm up before the target.
     let seek_ms = if matches!(
@@ -435,8 +468,13 @@ pub fn seek_to_ms(setup: &mut DecoderSetup, position_ms: u64) -> Result<(), Stri
         None => delta as f64 / f64::from(setup.container_rate),
     };
     setup.seek_skip_samples = 0;
-    setup.seek_skip_seconds =
-        Some(delta_seconds + position_ms.saturating_sub(seek_ms) as f64 / 1000.0);
+    let mut skip = delta_seconds + position_ms.saturating_sub(seek_ms) as f64 / 1000.0;
+    if let Some(trim) = &mut setup.trim {
+        skip += f64::from(trim.delay) / f64::from(setup.container_rate);
+        let position = position_ms.saturating_mul(u64::from(setup.container_rate)) / 1000;
+        trim.left = trim.frames.saturating_sub(position);
+    }
+    setup.seek_skip_seconds = Some(skip);
     Ok(())
 }
 
@@ -521,7 +559,17 @@ pub fn decode_batch_interruptible(
         }
         let skip = setup.seek_skip_samples.min(buf.len());
         setup.seek_skip_samples -= skip;
-        batch.extend_from_slice(&buf[skip..]);
+        let mut take = buf.len() - skip;
+        if let Some(trim) = &mut setup.trim {
+            let channels = spec.channels().count();
+            take = take.min(usize::try_from(trim.left).unwrap_or(usize::MAX) * channels);
+            trim.left -= (take / channels) as u64;
+            setup.finished = trim.left == 0;
+        }
+        batch.extend_from_slice(&buf[skip..skip + take]);
+        if setup.finished {
+            break;
+        }
     }
     for sample in &mut batch {
         *sample *= setup.output_gain;

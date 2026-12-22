@@ -26,6 +26,7 @@ import {
   episodeLabel,
   isWatched,
   nextItem,
+  openLibrary,
   openTitle,
   playRandom,
   playVideo,
@@ -373,11 +374,26 @@ export function Hero(p: {
             {item().genres.length && tag() ? <Text style={type.meta}>•</Text> : null}
             {item().genres.length
               ? (
-                <Text style={[type.label, { color: ink.secondary }]}>
-                  {item()
-                    .genres.slice(0, compact() ? 1 : 2)
-                    .join("  ·  ")}
-                </Text>
+                <View style={[row, { gap: 9 }]}>
+                  <Each of={item().genres.slice(0, compact() ? 1 : featured ? 2 : 3)}>
+                    {(genre, i) => (
+                      <View style={[row, { gap: 9 }]}>
+                        {i() ? <Text style={type.meta}>·</Text> : null}
+                        <Tap
+                          label={"Browse " + genre()}
+                          press={() =>
+                            openLibrary({
+                              group: item().kind === "movie" ? "movies" : "tv",
+                              genre: genre(),
+                            })}
+                          hover={{ opacity: 0.7 }}
+                        >
+                          <Text style={[type.label, { color: ink.secondary }]}>{genre()}</Text>
+                        </Tap>
+                      </View>
+                    )}
+                  </Each>
+                </View>
               )
               : null}
           </View>

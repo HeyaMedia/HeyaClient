@@ -99,6 +99,7 @@ import {
   reduceMotion,
   ring,
   row,
+  tv,
   type,
   width,
 } from "../theme";
@@ -445,6 +446,26 @@ export function Toggle(
 const roomy = () => width() >= 1340 * Math.max(1, fontScale());
 const tight = () => width() < 1000 * Math.max(1, fontScale());
 
+function VolumeSlider(p: { value: number; width: number; change: (value: number) => void }) {
+  return (
+    <Slider
+      accessibilityLabel="Volume"
+      style={{ width: p.width, height: 32 }}
+      min={0}
+      max={1}
+      step={0.05}
+      value={p.value}
+      onChange={(e) => {
+        if (typeof e.value === "number") p.change(e.value);
+      }}
+      trackStyle={{ height: 32, justifyContent: "center" }}
+      indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
+      rangeStyle={{ backgroundColor: ink.secondary, borderRadius: 2 }}
+      thumbStyle={{ width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 }}
+    />
+  );
+}
+
 function Volume() {
   return (
     <View
@@ -461,20 +482,10 @@ function Volume() {
       />
       {!tight()
         ? (
-          <Slider
-            accessibilityLabel="Volume"
-            style={{ width: roomy() ? 92 : 64, height: 32 }}
-            min={0}
-            max={1}
-            step={0.05}
+          <VolumeSlider
             value={volume()}
-            onChange={(e) => {
-              if (typeof e.value === "number") volume.set(e.value);
-            }}
-            trackStyle={{ height: 32, justifyContent: "center" }}
-            indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
-            rangeStyle={{ backgroundColor: ink.secondary, borderRadius: 2 }}
-            thumbStyle={{ width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 }}
+            width={roomy() ? 92 : 64}
+            change={(value) => volume.set(value)}
           />
         )
         : null}
@@ -2627,6 +2638,10 @@ function VideoTitle(p: { item: Playable }) {
   const stats = signal(false);
   const muted = native?.muted ?? signal(false);
   const toggleMute = () => muted.update((m) => !m);
+  const changeVolume = (by: number) => {
+    muted.set(false);
+    nudgeVolume(by);
+  };
   const buffering = native?.buffering ?? web?.buffering;
   const error = native?.error ?? web?.error;
   const reliability = remote && error && buffering
@@ -2884,6 +2899,11 @@ function VideoTitle(p: { item: Playable }) {
       right: shortcut(() => go(position() + 10)),
       j: shortcut(() => go(position() - 10)),
       l: shortcut(() => go(position() + 10)),
+      // The ten-foot layout moves the focus with these.
+      ...(tv() ? {} : {
+        up: shortcut(() => changeVolume(0.05)),
+        down: shortcut(() => changeVolume(-0.05)),
+      }),
     },
     { when: "notEditing", repeat: true },
   );
@@ -3217,13 +3237,28 @@ function VideoTitle(p: { item: Playable }) {
             {queue().length > 1 ? <Skip by={1} /> : null}
           </View>
           <View style={[row, { gap: compact() ? 2 : 10, marginLeft: "auto" }]}>
-            <Circle
-              id="video-mute"
-              label={muted() ? "Unmute" : "Mute"}
-              icon={muted() ? "mute" : "volume"}
-              selected={muted()}
-              press={toggleMute}
-            />
+            <View
+              style={[row, { gap: 2 }]}
+              onWheel={(e) => changeVolume(-e.delta.y * (e.deltaMode === "lines" ? 0.05 : 0.004))}
+            >
+              <Circle
+                id="video-mute"
+                label={muted() ? "Unmute" : "Mute"}
+                icon={muted() || !volume() ? "mute" : "volume"}
+                selected={muted()}
+                press={toggleMute}
+              />
+              {compact() || tv() ? null : (
+                <VolumeSlider
+                  value={muted() ? 0 : volume()}
+                  width={84}
+                  change={(value) => {
+                    muted.set(false);
+                    volume.set(value);
+                  }}
+                />
+              )}
+            </View>
             <Circle
               id="stats"
               label={stats() ? "Hide statistics" : "Show statistics"}

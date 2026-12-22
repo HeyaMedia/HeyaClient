@@ -173,7 +173,11 @@ export function playbackUrls(origin: string, file: string, session: PlaybackSess
   // A converted stream is HLS, or a fragmented MP4 that restarts at an offset.
   const fragmented = !direct && session.plan.output?.container === "fmp4";
   const playback = "/v1/playback/" + id(session.id);
-  const expected = direct
+  // A smaller copy of a song is a direct session with its own path.
+  const encoded = direct && session.url?.startsWith(playback + "/audio.m4a?");
+  const expected = encoded
+    ? playback + "/audio.m4a"
+    : direct
     ? "/v1/files/" + id(file) + "/content"
     : fragmented
     ? playback + "/stream.mp4"

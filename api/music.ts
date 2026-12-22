@@ -11,6 +11,18 @@ import type { PlaybackProfile, PlaybackSession } from "./types";
 import { signal, untracked } from "nsh";
 
 export type Analysis = Schema["TrackAnalysis"];
+/**
+ * A song's loudness over time, from 0 to 1, for the seek bar. The server reads
+ * a new song first and asks to come back, so this asks again for a minute.
+ */
+export async function waveform(id: string, wanted: () => boolean): Promise<number[]> {
+  for (let i = 0; i < 25 && wanted(); i++) {
+    const shape = await request("GET", "/v1/items/{id}/waveform", { path: { id } });
+    if (shape.ready) return shape.peaks.map((peak) => peak / 255);
+    await new Promise((done) => setTimeout(done, 2500));
+  }
+  return [];
+}
 export const analysis = (id: string) => request("GET", "/v1/items/{id}/sonic", { path: { id } });
 export type SonicMatch = Schema["SimilarItem"];
 export type ArtistCredit = Schema["Credit"];
@@ -329,6 +341,8 @@ export interface AudioPlayback {
   duration: number;
   chapter?: ChapterRecord;
   resolved: AudioPlay;
+  /** The samples to drop from a smaller copy of the song. */
+  trim?: { delaySamples?: number; paddingSamples?: number };
   check: () => Promise<boolean>;
   update: (seconds: number, finished?: boolean, listenedMs?: number) => void;
   flush?: () => void;
@@ -342,14 +356,19 @@ export async function playAudio(
     progressId: string;
     wanted: () => boolean;
     warn: (message: string) => void;
+    /** A smaller copy at this bitrate, in kbps; 0 plays the original. */
+    quality?: number;
   },
 ): Promise<AudioPlayback | undefined> {
-  const { version, progressId, wanted, warn } = options;
+  const { version, progressId, wanted, warn, quality } = options;
   await progressWrites.get(version + "/" + progressId);
   if (version !== untracked(sessionVersion) || !wanted()) return;
   const origin = untracked(server);
   const reply = await request("POST", "/v1/play/audio", {
-    body: { ...input, profile: { ...profile, max_opus_channels: 2 } },
+    body: {
+      ...input,
+      profile: { ...profile, max_opus_channels: 2, ...(quality ? { max_kbps: quality } : {}) },
+    },
   });
   const { file_id: fileId, playback: session } = reply;
   const current = () => version === untracked(sessionVersion);
@@ -442,11 +461,18 @@ export async function playAudio(
   const chapterEnd = chapter
     ? (chapter.duration_ms ?? Math.max(0, duration * 1000 - chapter.start_ms)) / 1000
     : duration;
+  const trim = session.url.includes("/audio.m4a?")
+    ? {
+      delaySamples: reply.gapless?.delay_samples ?? undefined,
+      paddingSamples: reply.gapless?.padding_samples ?? undefined,
+    }
+    : undefined;
   return {
     url: urls.url,
     duration,
     chapter,
     resolved,
+    trim,
     async check() {
       if (closed || revoked || !current()) return false;
       try {

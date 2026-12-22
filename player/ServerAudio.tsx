@@ -1,5 +1,5 @@
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
-import { batch, cleanup, effect, signal, untracked } from "nsh";
+import { batch, cleanup, effect, platform, signal, untracked } from "nsh";
 import { sessionVersion } from "../api/client";
 import {
   activeAudio,
@@ -30,6 +30,7 @@ import {
   length,
   loudnessMode,
   loudnessTarget,
+  musicQuality,
   native,
   normalize,
   paused,
@@ -78,6 +79,7 @@ const slotGain = ({ session }: Slot) =>
 const track = (slot: Slot): AudioTrack => ({
   id: slot.selection.key,
   path: slot.session.url,
+  ...slot.session.trim,
   ...audioContext(slot.session.resolved.item, untracked(() => slotGain(slot))),
 });
 const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
@@ -252,6 +254,7 @@ export function ServerAudio() {
           version: choice.version,
           wanted,
           warn,
+          quality: platform.os === "web" ? 0 : untracked(musicQuality),
         });
         if (!session) return;
         if (!wanted()) {
@@ -407,15 +410,22 @@ export function ServerAudio() {
         audio.queueRevision,
       );
       scheduled = choice;
-      acquire(choice, () =>
-        scheduled === choice && owns(owner.selection) &&
-        currentAudioOrder(audio) && queuedItem() === item, (slot) => {
-        next = slot;
-        if (!owner.session.chapter && !slot.session.chapter) Audio.queueNext(track(slot));
-      }, () => {
-        // Keep the current track audible. A later explicit play or the normal
-        // end-of-track path can try the item again.
-      });
+      // A smaller copy takes the server a few seconds to make, so ask a little later.
+      const wait = platform.os !== "web" && musicQuality()
+        ? Math.min(8000, slotLength(owner) * 250)
+        : 0;
+      const preload = () =>
+        acquire(choice, () =>
+          scheduled === choice && owns(owner.selection) &&
+          currentAudioOrder(audio) && queuedItem() === item, (slot) => {
+          next = slot;
+          if (!owner.session.chapter && !slot.session.chapter) Audio.queueNext(track(slot));
+        }, () => {
+          // Keep the current track audible. A later explicit play or the normal
+          // end-of-track path can try the item again.
+        });
+      if (wait) setTimeout(preload, wait);
+      else preload();
     });
   });
 

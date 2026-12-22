@@ -20,8 +20,10 @@ import {
   type LoudnessMode,
   loudnessMode,
   loudnessTarget,
+  musicQuality,
   normalize,
   outputTone,
+  pictureLimit,
   preferredEdition,
   presets,
   radioStreams,
@@ -341,6 +343,10 @@ export function HomeSettings() {
 const editions = [
   ...new Set(videos.flatMap((v) => v.files ?? []).flatMap((f) => (f.edition ? [f.edition] : []))),
 ].sort();
+const musicQualities: [string, number][] = [
+  ["Original", 0],
+  ...[320, 256, 192, 128].map((k): [string, number] => [k + " kbps", k]),
+];
 const loudnessModes: [string, LoudnessMode | "off"][] = [
   ["Off", "off"],
   ["Track", "track"],
@@ -524,6 +530,14 @@ export function PlaybackSettings() {
           description="Jump over them after the credits, where the file marks them."
           state={skipPreviews}
         />
+        <Choice
+          id="picture-limit"
+          name="Automatic quality on this device"
+          description="The largest picture Automatic picks. You can still choose a higher quality in the player."
+          options={["No limit", "1080p", "720p", "480p"]}
+          value={pictureLimit() ? pictureLimit() + "p" : "No limit"}
+          choose={(v) => pictureLimit.set(v === "No limit" ? 0 : parseInt(v))}
+        />
         {fixtures() && editions.length
           ? (
             <Choice
@@ -545,6 +559,16 @@ export function PlaybackSettings() {
           ? sentence(engine) + ". These settings apply where the app plays music natively."
           : undefined}
       >
+        {platform.os === "web" ? null : (
+          <Choice
+            id="music-quality"
+            name="Streaming quality"
+            description="Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file. Applies to this device."
+            options={musicQualities.map((q) => q[0])}
+            value={musicQualities.find((q) => q[1] === musicQuality())![0]}
+            choose={(v) => musicQuality.set(musicQualities.find((q) => q[0] === v)?.[1] ?? 0)}
+          />
+        )}
         <Choice
           name="Crossfade"
           description="Overlap the end of a song with the start of the next. Off plays songs without gaps."

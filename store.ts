@@ -89,6 +89,10 @@ export interface LibraryDestination {
   library_id?: string | null;
   collection?: string | null;
   collection_label?: string;
+  /** Opens the list with this genre chosen. */
+  genre?: string;
+  /** What the list calls this order, such as "More by Ado". */
+  sort_label?: string;
 }
 export interface Entry {
   key: number;
@@ -240,7 +244,8 @@ export function openLibrary(destination: LibraryDestination) {
     browse.group === destination.group &&
     (browse.library_id ?? null) === (destination.library_id ?? null) &&
     browse.sort === destination.sort &&
-    (browse.collection ?? null) === (destination.collection ?? null)
+    (browse.collection ?? null) === (destination.collection ?? null) &&
+    browse.genre === destination.genre
   ) return;
   if (destination.view === "saved") {
     const next = entry({ page: "section", name: "My list" }, tab);
@@ -255,8 +260,11 @@ export function openLibrary(destination: LibraryDestination) {
     ? "library:" + destination.library_id
     : libraryAreas[destination.group] ?? "Library";
   next.browse = destination;
-  if (destination.sort || destination.collection) {
+  if (destination.sort || destination.collection || destination.genre) {
     const query = defaultQuery();
+    if (destination.genre) {
+      query.field = { field: "genre", value: destination.genre, label: destination.genre };
+    }
     const sort = destination.sort;
     if (sort && Object.hasOwn(sortLabels, sort)) {
       query.sort = sort as SortField;
@@ -920,7 +928,10 @@ async function streamPlay(choice: PlayRequest, shown: Playable) {
     if (!web && !Video.available()) {
       return playbackError.set("Playback needs the Heya desktop app with libmpv.");
     }
-    const session = await openPlay(choice, web ? webPlaybackProfile() : nativePlaybackProfile());
+    const session = await openPlay(choice, {
+      ...(web ? webPlaybackProfile() : nativePlaybackProfile()),
+      ...(pictureLimit() ? { max_height: pictureLimit() } : {}),
+    });
     if (!currentRequest()) return session.close();
     const id = "play-" + ++runs;
     let latest = recordItem(id, session.source(), shown, session);
@@ -2665,6 +2676,8 @@ export const crossfeed = signal(false);
 export function setCrossfeed(on: boolean) {
   crossfeed.set(on);
 }
+/** The desktop app's streaming quality on this device, in kbps; 0 is the original file. */
+export const musicQuality = signal(0);
 /** The bass enhancer, from 0 (off) to 1. */
 export const bass = signal(0);
 /** Subtitle text size in the player. */
@@ -2673,6 +2686,8 @@ export const subtitleSize = signal<"Small" | "Medium" | "Large">("Medium");
 export const subtitleStyle = signal<SubtitleStyle | undefined>(undefined);
 /** The edition a title opens with when it has several, such as "Director's Cut"; "" for the first. */
 export const preferredEdition = signal("");
+/** The tallest picture Automatic picks on this device; 0 has no limit. */
+export const pictureLimit = signal(0);
 /** The interface text size relative to the system's; 0 follows the system. */
 export const textScale = signal(0);
 /** The rows of Home in order, and whether each shows. */

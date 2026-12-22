@@ -19,10 +19,12 @@ import {
   homeRows,
   loudnessMode,
   loudnessTarget,
+  musicQuality,
   normalize,
   type OutputEqualizerProfile,
   outputProfiles,
   outputProfilesReady,
+  pictureLimit,
   preferredEdition,
   radioStreams,
   skipIntros,
@@ -176,6 +178,7 @@ export function resetSettings() {
   batch(() => {
     resetKept();
     tvLayout.set(false);
+    pictureLimit.set(0);
     outputProfiles.set({});
     forgetChosenRates();
   });
@@ -236,12 +239,20 @@ export function SettingsKeeper() {
       try {
         const saved = JSON.parse(text ?? "{}");
         if (typeof saved?.tvLayout === "boolean") tvLayout.set(saved.tvLayout);
+        if ([1080, 720, 480].includes(saved?.pictureLimit)) pictureLimit.set(saved.pictureLimit);
+        if ([320, 256, 192, 128].includes(saved?.musicQuality)) {
+          musicQuality.set(saved.musicQuality);
+        }
       } catch {}
       deviceLoaded.set(true);
     });
   effect(() => {
     if (!deviceLoaded()) return;
-    const snapshot = JSON.stringify({ tvLayout: tvLayout() });
+    const snapshot = JSON.stringify({
+      tvLayout: tvLayout(),
+      ...(pictureLimit() ? { pictureLimit: pictureLimit() } : {}),
+      ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
+    });
     void Storage.setItem(deviceKey, snapshot).catch(() => {});
   });
   let watching = true;
