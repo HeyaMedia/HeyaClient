@@ -33,6 +33,7 @@ import {
   width,
 } from "../theme";
 import { EditItem, EditItemButton } from "./admin/EditItem";
+import { AddToListButton } from "./Lists";
 import { SubtitlesButton } from "./Subtitles";
 import { RefreshButton } from "./admin/FixMatch";
 import { adminActivityStatus } from "../api/events";
@@ -774,7 +775,16 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                   />
                 )
                 : null}
-              <Save id={series().id} />
+              <Save id={season().server ? season().id : series().id} />
+              {season().server
+                ? (
+                  <AddToListButton
+                    titleId={season().id}
+                    titleName={series().title + " · " +
+                      (season().title ?? seasonName(season().number))}
+                  />
+                )
+                : null}
               {season().server
                 ? (
                   <>
@@ -1086,6 +1096,8 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
           {episode.server
             ? (
               <>
+                <Save id={episode.id} />
+                <AddToListButton titleId={episode.id} titleName={episode.title} />
                 <EditItemButton round id={episode.id} kind="episode" title={episode.title} />
                 <RefreshButton id={episode.id} title={episode.title} />
                 <SubtitlesButton

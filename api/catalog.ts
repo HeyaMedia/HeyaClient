@@ -131,7 +131,8 @@ export type HomeItem =
   | { kind: "title"; id: string; title: Title }
   | { kind: "album"; id: string; artist: Artist; album: Album }
   | { kind: "audiobook"; id: string; book: Audiobook }
-  | { kind: "episode"; id: string; series: Series; episode: Episode };
+  | { kind: "season"; id: string; series: Series; season: Season }
+  | { kind: "episode"; id: string; series: Series; season: Season; episode: Episode };
 export type DetailMore = Schema["DetailDestination"];
 export type DetailSection = Schema["DetailSection"];
 export type DetailPrimary = Schema["DetailPrimary"];
@@ -299,6 +300,11 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         .map(({ season, episode }) => [episode.id, { series, season, episode }] as const)
     ),
   );
+  const bySeason = new Map(
+    tv.flatMap((series) =>
+      series.seasons.map((season) => [season.id, { series, season }] as const)
+    ),
+  );
   const episodesOn = (key: string) => shelfIds(key).flatMap((id) => byEpisode.get(id) ?? []);
   const byAudiobook = new Map(spoken.map((book) => [book.id, book]));
   const homeItem = (id: string): HomeItem | undefined => {
@@ -310,6 +316,8 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
     if (book) return { kind: "audiobook", id, book };
     const episode = byEpisode.get(id);
     if (episode) return { kind: "episode", id, ...episode };
+    const season = bySeason.get(id);
+    if (season) return { kind: "season", id, ...season };
   };
   const homeItemsOn = (key: string) => shelfIds(key).flatMap((id) => homeItem(id) ?? []);
   const view = page?.detail;

@@ -31,6 +31,12 @@ export interface SectionShape {
   total: number;
 }
 
+const seasonName = (n: number) => (n ? "Season " + n : "Specials");
+const episodeCode = (season: number, episode: number) =>
+  episode
+    ? "S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0")
+    : undefined;
+
 const sampleRating = (t: Title) =>
   "ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb") ?? t.ratings?.[0]) : undefined;
 
@@ -116,6 +122,29 @@ function arrival(title: Title) {
   };
 }
 
+/** A season or an episode among titles: the poster of its series, or of the season. */
+export function SeasonTile(
+  p: { id: string; item: Extract<HomeItem, { kind: "season" | "episode" }> },
+) {
+  const season = () => p.item.season;
+  const name = () => season().title ?? seasonName(season().number);
+  return (
+    <Card
+      id={p.id}
+      title={p.item.series.title}
+      subtitle={p.item.kind === "season"
+        ? name()
+        : [episodeCode(season().number, p.item.episode.number), p.item.episode.title]
+          .filter(Boolean).join("  ·  ")}
+      src={season().poster ?? p.item.series.poster}
+      press={() =>
+        p.item.kind === "season"
+          ? openSeason({ ...p.item.series, seasons: [season()] }, 0)
+          : openEpisode(p.item.series, p.item.episode)}
+    />
+  );
+}
+
 /** One item in a section, drawn for the section's layout. */
 export function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
   return (
@@ -138,6 +167,7 @@ export function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
             />
           );
         }
+        if (item.kind === "season") return <SeasonTile id={p.id + "-" + item.id} item={item} />;
         if (p.layout === "ranked") return <RankedTile title={item.title} />;
         const fresh = arrivals(p.id) ? arrival(item.title) : undefined;
         return <TitleCard prefix={p.id} item={item.title} note={fresh?.note} press={fresh?.open} />;

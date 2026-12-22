@@ -46,9 +46,22 @@ export interface ListResult<T = NamedList> {
 }
 
 const entries = signal<Record<string, ListEntry>>(Object.create(null));
-export type SavedRow = Extract<HomeItem, { kind: "title" | "audiobook" }>;
+export type SavedRow = Exclude<HomeItem, { kind: "album" }>;
 export const savedArt = (row?: SavedRow): Art | undefined =>
-  row?.kind === "title" ? cover(row.title) : row?.book.cover;
+  row?.kind === "title"
+    ? cover(row.title)
+    : row?.kind === "audiobook"
+    ? row.book.cover
+    : row && cover(row.series);
+/** The name of a saved row, as removing it from a list says it. */
+export const savedName = (row: SavedRow) =>
+  row.kind === "title"
+    ? row.title.title
+    : row.kind === "audiobook"
+    ? row.book.title
+    : row.kind === "season"
+    ? row.series.title + " · " + (row.season.title ?? "Season " + row.season.number)
+    : row.episode.title;
 
 // Keep only presentation choices. A change of account never reuses media or profile data.
 const choices = new Map<string, { group: string; sort: string }>();
@@ -392,7 +405,7 @@ export function useListDirectory(
         const row = card.cover_item_id ? byId.get(card.cover_item_id) : undefined;
         return {
           ...card,
-          art: row?.kind === "title" || row?.kind === "audiobook" ? savedArt(row) : undefined,
+          art: row && row.kind !== "album" ? savedArt(row) : undefined,
         };
       });
     },

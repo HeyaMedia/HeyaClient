@@ -23,11 +23,13 @@ import {
   renameList,
   sampleSavedRows,
   savedChoices,
+  savedName,
   type SavedRow,
   toggleListItem,
   useListDirectory,
 } from "../api/lists";
 import type { Title } from "../model";
+import { SeasonTile } from "./Sections";
 import {
   compactGrid,
   current,
@@ -546,9 +548,7 @@ function ListTitleTile(p: { listId: string; listName: string; item: Title; badge
 
 function SavedTile(p: { row: SavedRow; list?: NamedList }) {
   const remove = () => {
-    if (p.list && p.row.kind === "audiobook") {
-      void removeFromList(p.list.id, p.row.id, p.row.book.title);
-    }
+    if (p.list) void removeFromList(p.list.id, p.row.id, savedName(p.row));
   };
   return (
     <>
@@ -560,7 +560,9 @@ function SavedTile(p: { row: SavedRow; list?: NamedList }) {
         )
         : (
           <View style={{ gap: 4 }}>
-            <AudiobookCard book={p.row.book} prefix="result" />
+            {p.row.kind === "audiobook"
+              ? <AudiobookCard book={p.row.book} prefix="result" />
+              : <SeasonTile id={"result-" + p.row.id} item={p.row} />}
             {p.list
               ? (
                 <Button
@@ -619,7 +621,7 @@ export function SavedPage(p: { listKey?: string }) {
         ["results"];
       return shelves.flatMap((shelf) =>
         model.homeItemsOn(shelf)
-          .filter((row): row is SavedRow => row.kind === "title" || row.kind === "audiobook")
+          .filter((row): row is SavedRow => row.kind !== "album")
       );
     },
     key: (row) => row.id,
@@ -658,10 +660,19 @@ export function SavedPage(p: { listKey?: string }) {
     }
     const matches = sampleSavedRows(ids() ?? []).filter((row) =>
       filter() === all ||
-      (row.kind === "title" ? groupsByKind[row.title.kind] : "Audiobooks") === filter()
+      (row.kind === "title"
+          ? groupsByKind[row.title.kind]
+          : row.kind === "audiobook"
+          ? "Audiobooks"
+          : groupsByKind[row.series.kind]) === filter()
     );
-    const title = (t: SavedRow) => t.kind === "title" ? t.title.title : t.book.title;
-    const year = (t: SavedRow) => t.kind === "title" ? newest(t.title) : t.book.year ?? 0;
+    const title = (t: SavedRow) => savedName(t);
+    const year = (t: SavedRow) =>
+      t.kind === "title"
+        ? newest(t.title)
+        : t.kind === "audiobook"
+        ? t.book.year ?? 0
+        : newest(t.series);
     const rating = (t: SavedRow) => t.kind === "title" ? imdb(t.title) : 0;
     switch (sort()) {
       case "title":
