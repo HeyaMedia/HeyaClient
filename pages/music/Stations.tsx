@@ -16,7 +16,7 @@ import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Heading, Rail } from "../../components/Layout";
 import { LiquidArt } from "../../components/PlaylistArt";
-import { queueSourceForPage, trackId } from "../../store";
+import { openSection, queueSourceForPage, trackId } from "../../store";
 import {
   accentPresets,
   center,
@@ -380,6 +380,13 @@ export function BuildMix() {
       <View style={[row, { minHeight: 34, gap: 10 }]}>
         <Heading title="Build a mix" mono />
         <View style={{ flex: 1, height: 1, backgroundColor: ink.rule }} />
+        <Button
+          small
+          quiet
+          id="open-mix-builder"
+          label="Combine several"
+          press={() => openSection("Music", "Mix builder")}
+        />
       </View>
       <View
         style={[row, {

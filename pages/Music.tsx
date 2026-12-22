@@ -148,6 +148,7 @@ import { Genre, Genres } from "./music/Genres";
 import { People, PersonPage, WorkPage } from "./music/People";
 import { MusicSearch } from "./music/Search";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
+import { MixBuilder } from "./music/MixBuilder";
 import { smartArea, SmartPlaylists } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
@@ -382,6 +383,7 @@ const pages = [
   "Loved artists",
   "Create playlist",
   "Smart playlist",
+  "Mix builder",
   "My sound",
 ];
 
@@ -999,6 +1001,15 @@ function PlaylistsPage() {
             icon="equalizer"
             label="Smart playlist"
             press={() => openSection("Music", "Smart playlist")}
+          />
+        )}
+        {fixtures() ? null : (
+          <Button
+            small
+            id="new-mix"
+            icon="shuffle"
+            label="Mix builder"
+            press={() => openSection("Music", "Mix builder")}
           />
         )}
         {fixtures() ? null : (
@@ -2443,6 +2454,8 @@ export function Music() {
             auto={auto}
           />
         )
+        : !fixtures() && active === "Mix builder"
+        ? <MixBuilder />
         : !fixtures() && active === "Smart playlist"
         ? <SmartPlaylists />
         : !fixtures() && (active === "Songs" || list())

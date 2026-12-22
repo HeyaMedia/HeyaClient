@@ -48,6 +48,12 @@ export type MusicMixSeed = Schema["MusicMixSeed"];
 export const buildMixQueue = (seed: MusicMixSeed, limit?: number) =>
   request("POST", "/v1/music/mix", { body: { seed, limit } });
 
+export type MixSeed = Schema["PreviewSeed"];
+export type MixPreview = Schema["MixPreview"];
+/** An ordered mix from up to ten seeds. Nothing plays or is saved yet. */
+export const previewMix = (body: Schema["MixPreviewRequest"]) =>
+  request("POST", "/v1/music/mix/preview", { body });
+
 export type MusicLabelKind = Schema["MusicLabelKind"];
 export const musicSeedOptions = (kind: MusicLabelKind, q?: string, limit?: number) =>
   request("GET", "/v1/music/seeds", { query: { kind, q, limit } });
