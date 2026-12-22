@@ -581,6 +581,15 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
   );
 }
 
+/** What an event was about. An ID says nothing, so what is gone shows no name. */
+const subject = (e: Event) =>
+  e.subject_name ??
+    (/^[0-9a-f-]{36}$/.test(e.subject)
+      ? "No longer here"
+      : /^\d+$/.test(e.subject)
+      ? "Job " + e.subject
+      : e.subject.replaceAll("_", " "));
+
 function Activity(p: { recent: () => Event[] | undefined }) {
   const loaded = () => p.recent() !== undefined;
   // Keep every event seen while the panel shows, so pages do not leave gaps
@@ -620,7 +629,7 @@ function Activity(p: { recent: () => Event[] | undefined }) {
         empty={loaded() ? "No activity recorded yet." : "Activity shows when the dashboard loads."}
         columns={[
           { label: "Event", flex: 1.6, text: (e) => action(e.action) },
-          { label: "Subject", flex: 1.2, text: (e) => e.subject_name ?? e.subject },
+          { label: "Subject", flex: 1.8, text: subject },
           { label: "By", text: (e) => e.username ?? (e.actor_id ? "Removed account" : "Server") },
           { label: "Time", text: (e) => when(e.occurred_at) },
         ]}

@@ -221,6 +221,7 @@ const actions: Record<string, string> = {
   "session.revoked": "Session revoked",
   "sonic.requested": "Music analysis requested",
   "playback.stopped": "Playback stopped",
+  "work_window.configured": "Work hours changed",
   "library.file_assigned": "File placed by hand",
   "library.file_unassigned": "File follows its name again",
   "library.season_renumbered": "Episodes moved in a season",
