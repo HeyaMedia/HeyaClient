@@ -57,7 +57,18 @@ import { CollapsingPage, CompactTitle } from "../components/Hero";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
 import { notify } from "../components/Toast";
 import { TrackRow, Tracks } from "../components/Tracks";
-import { addNext, addToQueue, ArtistActions, lift, motion, tell } from "../components/Cards";
+import {
+  Action,
+  addNext,
+  addSongs,
+  addToQueue,
+  ArtistActions,
+  lift,
+  MoreActions,
+  motion,
+  PlaylistActions,
+  tell,
+} from "../components/Cards";
 import {
   artistSongs,
   Frame,
@@ -67,7 +78,6 @@ import {
   shuffle,
   tracksIn,
 } from "./Music";
-import { AddToPlaylist } from "../player/Player";
 import { Band, MusicVideos, Rate } from "./ArtistExtras";
 
 const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
@@ -1012,21 +1022,11 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   press={() => void toggleLovedAlbum(album.id).then((failed) => tell(failed))}
                 />
                 <Rate id={album.id} what="album" />
-                <Circle
-                  filled
-                  id="next-album"
-                  icon="playNext"
-                  label="Play next"
-                  press={() => addNext(tracks())}
-                />
-                <Circle
-                  filled
-                  id="queue-album"
-                  icon="queue"
-                  label="Add to queue"
-                  press={() => addToQueue(tracks())}
-                />
-                <AddToPlaylist ids={tracks().map(trackId)} />
+                <MoreActions id="album-more" label={"More actions for " + album.title}>
+                  <Action icon="playNext" label="Play next" run={() => addNext(tracks())} />
+                  <Action icon="queue" label="Add to queue" run={() => addToQueue(tracks())} />
+                  <PlaylistActions add={(list) => void addSongs(list, tracks().map(trackId))} />
+                </MoreActions>
               </View>
             </View>
           </View>
