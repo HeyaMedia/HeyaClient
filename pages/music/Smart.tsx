@@ -46,11 +46,11 @@ const fields: {
   { id: "similar", label: "Sound", kind: "seed", is: "is like", not: "is not like" },
   {
     id: "describe",
-    label: "Mood and style",
+    label: "Description",
     kind: "text",
-    is: "is",
-    not: "is not",
-    hint: "calm jazz under 100 BPM",
+    is: "matches",
+    not: "does not match",
+    hint: "rainy night drive, under 100 BPM",
   },
   { id: "genre", label: "Genre", kind: "text", is: "is", not: "is not", hint: "Jazz" },
   {
@@ -118,7 +118,7 @@ const starters: { id: string; label: string; make: () => Partial<Page> }[] = [
     id: "calm",
     label: "Calm evening",
     make: () => ({
-      rules: [blank("describe", { text: "calm acoustic" }), blank("length", { to: "8" })],
+      rules: [blank("describe", { text: "calm acoustic evening" }), blank("length", { to: "8" })],
       sort: "closest",
     }),
   },
@@ -126,7 +126,7 @@ const starters: { id: string; label: string; make: () => Partial<Page> }[] = [
     id: "workout",
     label: "Workout",
     make: () => ({
-      rules: [blank("describe", { text: "party between 120 and 150 bpm" })],
+      rules: [blank("describe", { text: "energetic workout music between 120 and 150 bpm" })],
       sort: "closest",
     }),
   },

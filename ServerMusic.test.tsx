@@ -672,7 +672,7 @@ test("automatic lists fill themselves, and a smart playlist keeps its rules", as
   const rules = JSON.parse(browses("smart").map((q) => q.get("rules")).filter(Boolean).at(-1)!);
   expect(rules).toEqual({
     match: "all",
-    rules: [{ field: "describe", text: "calm acoustic" }, { field: "length", to: 8 }],
+    rules: [{ field: "describe", text: "calm acoustic evening" }, { field: "length", to: 8 }],
     sort: "closest",
     limit: 100,
   });
@@ -687,7 +687,7 @@ test("automatic lists fill themselves, and a smart playlist keeps its rules", as
   // The rules open for a change, and the playlist shows again once they are saved.
   await app.press("id:edit-rules");
   await app.waitFor("id:smart-update");
-  expect(app.shows("Mood and style")).toBe(true);
+  expect(app.shows("Description")).toBe(true);
   expect(app.shows("Up to 100 songs")).toBe(true);
   await app.press("id:smart-add-rule");
   expect(app.accessibility("id:smart-update")?.disabled).toBe(true);
@@ -697,5 +697,5 @@ test("automatic lists fill themselves, and a smart playlist keeps its rules", as
   await app.press("id:edit-rules");
   await app.waitFor("id:smart-update");
   expect(app.shows("Plays")).toBe(true);
-  expect(app.shows("Mood and style")).toBe(false);
+  expect(app.shows("Description")).toBe(false);
 });
