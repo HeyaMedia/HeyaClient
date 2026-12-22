@@ -1,13 +1,15 @@
 // Coming up: when the next episodes of the library's running series air, as
 // a list by day or a month, and the recent ones the server does not have.
-import { computed, type JSX, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { describe } from "../api/client";
 import {
   airDay,
   type Airing,
   airTime,
+  type CalendarEntry,
   dayKey,
   daysUntil,
+  loadMonth,
   loadUpcoming,
   localDay,
   soon,
@@ -16,6 +18,7 @@ import {
 import { SeeAll } from "../components/BrowseControls";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Section } from "../components/Details";
+import { Icon } from "../components/Icon";
 import { Page, Rail } from "../components/Layout";
 import { landscape } from "../library";
 import { openSection, openTitle } from "../store";
@@ -165,15 +168,120 @@ function Agenda(p: { items: Airing[] }) {
   );
 }
 
-/** One month as weeks that start on Monday. This month starts at the current week. */
-function Month(p: { items: Airing[] }) {
+const milestones = {
+  series_premiere: "New series",
+  season_premiere: "New season",
+  season_finale: "Season finale",
+  series_finale: "Series finale",
+} as const;
+const marked = (entry: CalendarEntry) =>
+  entry.episodes.map((e) => e.milestone).find((m) => !!m) ?? undefined;
+/** "S2 E4", or "S2 E1–8" for episodes that came out together. */
+function span(entry: CalendarEntry) {
+  const seasons = new Map<number, number[]>();
+  for (const e of entry.episodes) {
+    seasons.set(e.season, [...(seasons.get(e.season) ?? []), e.number]);
+  }
+  return [...seasons].map(([season, numbers]) => {
+    const first = Math.min(...numbers);
+    const last = Math.max(...numbers);
+    return "S" + season + " E" + first + (last > first ? "–" + last : "");
+  }).join(", ");
+}
+const held = (entry: CalendarEntry) => entry.episodes.filter((e) => e.on_server).length;
+const state = (entry: CalendarEntry, today: string) =>
+  held(entry) === entry.episodes.length
+    ? "on this server"
+    : held(entry)
+    ? held(entry) + " of " + entry.episodes.length + " on this server"
+    : entry.day < today
+    ? "not on this server"
+    : "";
+
+function DayEntry(p: { entry: CalendarEntry; today: string }) {
+  const entry = p.entry;
+  const here = held(entry) === entry.episodes.length;
+  const gone = !here && entry.day < p.today;
+  const mark = marked(entry);
+  return (
+    <Tap
+      id={"month-" + entry.day + "-" + entry.series_id}
+      label={[
+        entry.title,
+        span(entry),
+        mark ? milestones[mark] : "",
+        dayName(entry.day),
+        state(entry, p.today),
+      ].filter(Boolean).join(", ")}
+      press={() => {
+        if (entry.title_record) openTitle(entry.title_record);
+      }}
+      disabled={!entry.title_record}
+      hover={{ backgroundColor: ink.raised }}
+      style={{
+        paddingHorizontal: 6,
+        paddingVertical: 4,
+        borderRadius: 5,
+        backgroundColor: ink.darkGlass,
+        gap: 1,
+        opacity: gone ? 0.72 : 1,
+      }}
+    >
+      <View style={[row, { gap: 4 }]}>
+        <Text
+          style={[type.label, {
+            flex: 1,
+            fontSize: 11.5,
+            numberOfLines: 1,
+            color: entry.started ? ink.accent : ink.text,
+          }]}
+        >
+          {entry.title}
+        </Text>
+        {here ? <Icon name="check" size={10} color={ink.accent} /> : null}
+      </View>
+      <Text style={[type.time, { fontSize: 10, numberOfLines: 1, color: ink.secondary }]}>
+        {mark ? span(entry) + "  ·  " + milestones[mark] : span(entry)}
+      </Text>
+    </Tap>
+  );
+}
+
+/** One month as weeks that start on Monday, past months included. */
+function Month(p: { mine: boolean }) {
   const now = new Date();
   const today = dayKey(now);
   const offset = signal(0);
   const first = computed(() => new Date(now.getFullYear(), now.getMonth() + offset(), 1));
+  const byMonth = signal<Record<string, CalendarEntry[]>>({});
+  const failed = signal("");
+  const key = () => dayKey(first()).slice(0, 7);
+  let alive = true;
+  cleanup(() => {
+    alive = false;
+  });
+  function load(month: string) {
+    if (untracked(byMonth)[month]) return;
+    failed.set("");
+    void loadMonth(month).then(
+      (entries) => {
+        if (alive) byMonth.update((all) => ({ ...all, [month]: entries }));
+      },
+      (e) => {
+        if (alive && untracked(key) === month) failed.set(describe(e));
+      },
+    );
+  }
+  effect(() => load(key()));
   const byDay = computed(() => {
-    const map = new Map<string, Airing[]>();
-    for (const a of p.items) map.set(airDay(a), [...(map.get(airDay(a)) ?? []), a]);
+    const map = new Map<string, CalendarEntry[]>();
+    for (const entry of byMonth()[key()] ?? []) {
+      if (!p.mine || entry.started) map.set(entry.day, [...(map.get(entry.day) ?? []), entry]);
+    }
+    // The shows you watch come first in a full day.
+    for (const list of map.values()) {
+      list.sort((a, b) => Number(b.started) - Number(a.started) || a.title.localeCompare(b.title));
+    }
     return map;
   });
   const weeks = computed(() => {
@@ -189,30 +297,29 @@ function Month(p: { items: Airing[] }) {
             ? undefined
             : dayKey(new Date(start.getFullYear(), start.getMonth(), n));
         }),
-    ).filter((week) => offset() > 0 || week.some((day) => day && day >= today));
+    );
   });
-  const last = computed(() =>
-    p.items.reduce((most, a) => {
-      const d = localDay(airDay(a));
-      return Math.max(
-        most,
-        (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth(),
-      );
-    }, 0)
-  );
-  const height = 118;
+  const expanded = signal("");
   return (
     <View style={{ paddingHorizontal: inset(), gap: 14 }}>
       <View style={[row, { gap: 6 }]}>
-        <Text style={[type.section, { flex: 1 }]}>
+        <Text style={type.section}>
           {months[first().getMonth()] + " " + first().getFullYear()}
         </Text>
+        <Text accessibilityLiveRegion="polite" style={[type.meta, { flex: 1, marginLeft: 8 }]}>
+          {failed() || (byMonth()[key()] ? "" : "Loading…")}
+        </Text>
+        {failed()
+          ? <Button small id="month-retry" label="Retry" press={() => load(untracked(key))} />
+          : null}
+        {offset() !== 0
+          ? <Button small id="month-today" label="Today" press={() => offset.set(0)} />
+          : null}
         <Circle
           id="month-back"
           label="Previous month"
           icon="left"
           size={16}
-          disabled={offset() === 0}
           press={() => offset.set(untracked(offset) - 1)}
         />
         <Circle
@@ -220,7 +327,6 @@ function Month(p: { items: Airing[] }) {
           label="Next month"
           icon="right"
           size={16}
-          disabled={offset() >= last()}
           press={() => offset.set(untracked(offset) + 1)}
         />
       </View>
@@ -237,15 +343,16 @@ function Month(p: { items: Airing[] }) {
         <Each of={weeks()} key={(w) => w.find(Boolean) ?? ""}>
           {(week) => (
             <View style={{ flexDirection: "row", gap: 6 }}>
-              <Each of={week().map((day, i) => ({ day, i }))} key={(c) => c.i}>
+              <Each of={week().map((day, i) => ({ day, i }))} key={(c) => c.day ?? c.i}>
                 {(cell) => {
                   const items = () => (cell().day ? byDay().get(cell().day!) ?? [] : []);
+                  const shown = () => expanded() === cell().day ? items() : items().slice(0, 3);
                   return (
                     <View
                       style={{
                         flex: 1,
                         minWidth: 0,
-                        height,
+                        minHeight: 124,
                         gap: 5,
                         padding: 7,
                         overflow: "hidden",
@@ -255,10 +362,10 @@ function Month(p: { items: Airing[] }) {
                         borderColor: cell().day === today ? ink.accent : ink.clear,
                       }}
                     >
-                      {items()[0]
+                      {items()[0]?.title_record
                         ? (
-                          <View style={[fill, { opacity: 0.32 }]}>
-                            <ArtView src={art(items()[0])} />
+                          <View style={[fill, { opacity: 0.28 }]}>
+                            <ArtView src={landscape(items()[0].title_record!)} />
                           </View>
                         )
                         : null}
@@ -270,38 +377,22 @@ function Month(p: { items: Airing[] }) {
                       >
                         {cell().day ? Number(cell().day!.slice(8)) : ""}
                       </Text>
-                      <Each of={items().slice(0, 3)} key={(a) => a.series_id}>
-                        {(a) => (
+                      <Each of={shown()} key={(entry) => entry.series_id}>
+                        {(entry) => <DayEntry entry={entry()} today={today} />}
+                      </Each>
+                      {items().length > shown().length
+                        ? (
                           <Tap
-                            id={"month-" + a().series_id}
-                            label={a().title + ", " + line(a()) + ", " + dayName(airDay(a()))}
-                            press={() => open(a())}
-                            disabled={!a().title_record}
-                            hover={{ backgroundColor: ink.raised }}
-                            style={{
-                              paddingHorizontal: 6,
-                              paddingVertical: 4,
-                              borderRadius: 5,
-                              backgroundColor: ink.darkGlass,
-                            }}
+                            id={"month-more-" + cell().day}
+                            label={"Show all " + items().length + " shows on " +
+                              dayName(cell().day!)}
+                            press={() => expanded.set(untracked(cell).day!)}
+                            style={{ paddingHorizontal: 6, paddingVertical: 2 }}
                           >
-                            <Text
-                              style={[type.label, {
-                                fontSize: 11.5,
-                                numberOfLines: 1,
-                                color: a().started ? ink.accent : ink.text,
-                              }]}
-                            >
-                              {a().title}
+                            <Text style={[type.meta, { fontSize: 11 }]}>
+                              {"+" + (items().length - shown().length) + " more"}
                             </Text>
                           </Tap>
-                        )}
-                      </Each>
-                      {items().length > 3
-                        ? (
-                          <Text style={[type.meta, { fontSize: 11 }]}>
-                            {"+" + (items().length - 3) + " more"}
-                          </Text>
                         )
                         : null}
                     </View>
@@ -325,9 +416,13 @@ export function Upcoming() {
   const coming = computed(() => pick(upcoming.coming()));
   const missing = computed(() => pick(upcoming.missing()));
   const month = () => view() === "month" && mainWidth() >= 760;
-  const none = () => upcoming.loaded() && !coming().length && !missing().length;
+  const none = () => !month() && upcoming.loaded() && !coming().length && !missing().length;
   const body = (): JSX.Element | null =>
-    coming().length ? month() ? <Month items={coming()} /> : <Agenda items={coming()} /> : null;
+    month()
+      ? <Month mine={whose() === "mine"} />
+      : coming().length
+      ? <Agenda items={coming()} />
+      : null;
   return (
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 22, gap: 18 }}>

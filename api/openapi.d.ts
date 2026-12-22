@@ -2144,6 +2144,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/upcoming/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the known episodes of a date window */
+        get: operations["episodeCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/series/{id}/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the aired episodes of a series that are not on the server */
+        get: operations["missingSeriesEpisodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/libraries/{id}/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the series of a library that miss aired episodes */
+        get: operations["missingLibraryEpisodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/upcoming": {
         parameters: {
             query?: never;
@@ -2894,6 +2945,12 @@ export interface components {
             field?: components["schemas"]["FacetField"] | null;
             /** @default null */
             filter?: string | null;
+            /**
+             * @description Library and saved views: combined filters as a JSON object, in the shape
+             *     the first page returns in `filters`.
+             * @default null
+             */
+            filters?: string | null;
             /** @default null */
             genre?: string | null;
             /**
@@ -2994,6 +3051,8 @@ export interface components {
              * @description The length of a whole playlist, on its first page.
              */
             duration_ms?: number | null;
+            /** @description The combined filters of a first page, with language codes normalized. */
+            filters?: components["schemas"]["LibraryFilters"] | null;
             genres: string[];
             home?: components["schemas"]["Home"] | null;
             /** @description Display records, including ancestors of the selected items. */
@@ -3038,6 +3097,32 @@ export interface components {
             label: string;
             /** Format: uuid */
             series_id?: string | null;
+        };
+        CalendarEpisode: {
+            /** Format: date-time */
+            airs_at?: string | null;
+            channel?: string | null;
+            /** Format: date */
+            date: string;
+            /**
+             * Format: uuid
+             * @description The episode on the server.
+             */
+            episode_id?: string | null;
+            /** Format: uuid */
+            library_id: string;
+            milestone?: components["schemas"]["Milestone"] | null;
+            name?: string | null;
+            /** Format: int32 */
+            number: number;
+            on_server: boolean;
+            /** Format: int32 */
+            season: number;
+            /** Format: uuid */
+            series_id: string;
+            /** @description The account started the series. */
+            started: boolean;
+            title: string;
         };
         CatalogWatched: {
             /**
@@ -3618,6 +3703,12 @@ export interface components {
         };
         /** @enum {string} */
         Engine: "software" | "video_toolbox" | "nvidia" | "vaapi" | "quick_sync" | "amf";
+        EpisodeCalendar: {
+            /** @description By date, then time and series title. */
+            episodes: components["schemas"]["CalendarEpisode"][];
+            /** @description The window holds more episodes than one answer. */
+            truncated: boolean;
+        };
         /** @enum {string} */
         EpisodeFilter: "all" | "played" | "unplayed" | "in_progress";
         EpisodePath: {
@@ -3677,8 +3768,7 @@ export interface components {
          * @enum {string}
          */
         ExtraType: "trailer" | "featurette" | "behind_the_scenes" | "deleted_scene" | "interview" | "scene" | "short" | "opening" | "ending" | "other";
-        /** @enum {string} */
-        FacetField: "genre" | "year" | "decade" | "content_rating" | "collection" | "director" | "actor" | "writer" | "producer" | "country" | "studio";
+        FacetField: ("genre" | "year" | "decade" | "content_rating" | "collection" | "director" | "actor" | "writer" | "producer" | "country" | "studio" | "network" | "resolution" | "hdr" | "video_codec" | "audio_codec" | "audio_language" | "subtitle_language") | "status";
         FacetPage: {
             /** Format: uint32 */
             next_offset?: number | null;
@@ -3905,6 +3995,10 @@ export interface components {
             title: string;
             /** Format: int64 */
             total: number;
+        };
+        Id: {
+            /** Format: uuid */
+            id: string;
         };
         IdentifierComparison: {
             local: string;
@@ -4238,6 +4332,56 @@ export interface components {
             name: string;
             /** Format: int64 */
             roots: number;
+        };
+        /** @description A field holds any of its values. An empty or absent field does not filter. */
+        LibraryFilters: {
+            actor?: string[];
+            audio_codec?: string[];
+            audio_language?: string[];
+            collection?: string[];
+            content_rating?: string[];
+            country?: string[];
+            decade?: string[];
+            director?: string[];
+            genre?: string[];
+            /** @description dolby_vision, hdr, hdr10, hdr10_plus, hlg or sdr. */
+            hdr?: string[];
+            /**
+             * Format: uint32
+             * @description The longest movie, in minutes. Series are never left out by length.
+             */
+            max_minutes?: number | null;
+            /**
+             * Format: uint8
+             * @description The lowest primary rating, 0 to 100.
+             */
+            min_rating?: number | null;
+            network?: string[];
+            producer?: string[];
+            /** @description 2160p, 1080p, 720p or sd. */
+            resolution?: string[];
+            /** @description Series status, such as "Ended". Movies have none. */
+            status?: string[];
+            studio?: string[];
+            subtitle_language?: string[];
+            video_codec?: string[];
+            /** @description unwatched, in_progress or watched. */
+            watched?: string[];
+            writer?: string[];
+            year?: string[];
+            /** Format: int32 */
+            year_from?: number | null;
+            /** Format: int32 */
+            year_to?: number | null;
+        };
+        LibraryMissingEpisodes: {
+            /** @description Series that miss episodes, in title order. */
+            items: components["schemas"]["SeriesMissingEpisodes"][];
+            /**
+             * Format: uint32
+             * @description Pass as `offset` to read on. Null at the end of the library.
+             */
+            next_offset?: number | null;
         };
         LibraryOptions: {
             fields: string[];
@@ -4594,6 +4738,8 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @enum {string} */
+        Milestone: "series_premiere" | "season_premiere" | "season_finale" | "series_finale";
         MinuteTraffic: {
             /** Format: date-time */
             at: string;
@@ -4608,6 +4754,23 @@ export interface components {
             /** Format: double */
             slow_ms?: number | null;
         };
+        MissingEpisode: {
+            /** Format: date-time */
+            airs_at?: string | null;
+            /** Format: date */
+            date: string;
+            name?: string | null;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            season: number;
+        };
+        MissingEpisodeNumbers: {
+            numbers: number[];
+            /** Format: int32 */
+            season: number;
+        };
+        MissingEpisodesState: "ready" | "unavailable";
         MissingFiles: {
             /**
              * Format: int64
@@ -5048,6 +5211,15 @@ export interface components {
             limit?: number | null;
             /** Format: int64 */
             offset?: number | null;
+        };
+        Page2: {
+            /** Format: uint32 */
+            limit?: number | null;
+            /**
+             * Format: uint32
+             * @default 0
+             */
+            offset?: number;
         };
         PageQuery: {
             /** Format: uuid */
@@ -6356,6 +6528,18 @@ export interface components {
         SectionPath: {
             section: components["schemas"]["Section"];
         };
+        SeriesMissingEpisodes: {
+            /** @description Aired seasons without an episode on the server. */
+            absent_seasons: number[];
+            /** @description Aired episodes by number, for which the server keeps no air date. */
+            gaps: components["schemas"]["MissingEpisodeNumbers"][];
+            /** @description Aired episodes with a known air date, oldest first. */
+            parts: components["schemas"]["MissingEpisode"][];
+            /** Format: uuid */
+            series_id: string;
+            state: components["schemas"]["MissingEpisodesState"];
+            title: string;
+        };
         ServiceHealth: {
             /** Format: int64 */
             database_bytes: number;
@@ -7158,6 +7342,19 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        Window: {
+            /** Format: date */
+            from: string;
+            /** Format: uuid */
+            library_id?: string | null;
+            /** @default false */
+            specials?: boolean;
+            /**
+             * Format: date
+             * @description The last day, which counts. A window has at most 93 days.
+             */
+            to: string;
+        };
         WorkHours: {
             enabled: boolean;
             /**
@@ -7562,6 +7759,11 @@ export interface operations {
                 decade?: number;
                 field?: components["schemas"]["FacetField"];
                 filter?: string;
+                /**
+                 * @description Library and saved views: combined filters as a JSON object, in the shape
+                 *     the first page returns in `filters`.
+                 */
+                filters?: string;
                 genre?: string;
                 /**
                  * @description movies, tv, series, anime, music, albums, songs, books or audiobooks.
@@ -16033,6 +16235,151 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    episodeCalendar: {
+        parameters: {
+            query: {
+                from: string;
+                library_id?: string;
+                specials?: boolean;
+                /** @description The last day, which counts. A window has at most 93 days. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeCalendar"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    missingSeriesEpisodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesMissingEpisodes"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    missingLibraryEpisodes: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMissingEpisodes"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

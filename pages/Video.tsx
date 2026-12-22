@@ -42,6 +42,7 @@ import { SeeAll } from "../components/BrowseControls";
 import { FixMatchButton } from "./admin/FixMatch";
 import { AddToListButton } from "./Lists";
 import { loadLanguageRules } from "../api/languages";
+import { MissingEpisodes } from "../components/MissingEpisodes";
 import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
 import { listsContaining } from "../api/lists";
@@ -843,6 +844,12 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const customTone = () => toneOf(title);
   const cells = computed(() => ledger(p.item, file(), accent()));
   const facets = () => hasFacets(title, file());
+  // Missing episodes and local extras follow a series' seasons.
+  const seasonSection = () =>
+    title.kind === "movie"
+      ? undefined
+      : detail()?.view.sections.find((s) => s.layout === "seasons" || s.layout === "episodes")?.id;
+  const hasSeasons = () => seasonSection() !== undefined;
   const hasMain = () =>
     detail() ? !!detail()!.view.sections.length : (
       title.kind !== "movie" ||
@@ -971,17 +978,29 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                     split() && facets() ? { flex: 1, minWidth: 0 } : { width: "100%" },
                   ]}
                 >
-                  {title.server ? <LocalExtras id={title.server.id} accent={accent()} /> : null}
+                  {title.server && (title.kind === "movie" || !hasSeasons())
+                    ? <LocalExtras id={title.server.id} accent={accent()} />
+                    : null}
                   {detail()
                     ? (
                       <Each of={detail()!.view.sections} key={(section) => section.id}>
                         {(section) => (
-                          <ServerSection
-                            item={p.item}
-                            section={section()}
-                            detail={detail()!}
-                            context={p.context}
-                          />
+                          <>
+                            <ServerSection
+                              item={p.item}
+                              section={section()}
+                              detail={detail()!}
+                              context={p.context}
+                            />
+                            {title.server && section().id === seasonSection()
+                              ? (
+                                <>
+                                  <MissingEpisodes series={title.server.id} />
+                                  <LocalExtras id={title.server.id} accent={accent()} />
+                                </>
+                              )
+                              : null}
+                          </>
                         )}
                       </Each>
                     )

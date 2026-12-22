@@ -21,6 +21,63 @@ const loading = signal(false);
 const error = signal<ApiError | undefined>(undefined);
 export const upcoming = { coming, missing, loaded, loading, error };
 
+/** One series on one day of the calendar, with each of its episodes that day. */
+export interface CalendarEntry {
+  series_id: string;
+  title: string;
+  title_record?: Title;
+  started: boolean;
+  day: string;
+  episodes: Schema["CalendarEpisode"][];
+}
+
+async function titlesOf(ids: string[]) {
+  const pages = await Promise.all(
+    Array.from(
+      { length: Math.ceil(ids.length / 100) },
+      (_, n) => hydrate(ids.slice(n * 100, n * 100 + 100)),
+    ),
+  );
+  const titles = new Map<string, Title>();
+  for (const model of pages) {
+    for (const id of ids) {
+      const item = model.homeItem(id);
+      if (item?.kind === "title") titles.set(id, item.title);
+    }
+  }
+  return titles;
+}
+
+/** Every known episode of one month, by day and series. `month` is YYYY-MM. */
+export async function loadMonth(month: string): Promise<CalendarEntry[]> {
+  const [year, number] = month.split("-").map(Number);
+  // A day more on each side: an exact air time can move an episode to another local day.
+  const answer = await request("GET", "/v1/upcoming/calendar", {
+    query: {
+      from: dayKey(new Date(year, number - 1, 0)),
+      to: dayKey(new Date(year, number, 1)),
+    },
+  });
+  const entries = new Map<string, CalendarEntry>();
+  for (const e of answer.episodes) {
+    const day = e.airs_at ? dayKey(new Date(e.airs_at)) : e.date;
+    if (day.slice(0, 7) !== month) continue;
+    const key = day + "/" + e.series_id;
+    const entry = entries.get(key) ?? {
+      series_id: e.series_id,
+      title: e.title,
+      started: e.started,
+      day,
+      episodes: [],
+    };
+    entry.episodes.push(e);
+    entries.set(key, entry);
+  }
+  const list = [...entries.values()];
+  const titles = await titlesOf([...new Set(list.map((entry) => entry.series_id))]);
+  return list.map((entry) => ({ ...entry, title_record: titles.get(entry.series_id) }));
+}
+
 const fresh = 10 * 60_000;
 let read = 0;
 let at = 0;
@@ -38,20 +95,8 @@ export async function loadUpcoming(force = false) {
   try {
     const answer = await request("GET", "/v1/upcoming");
     const ids = [...new Set([...answer.coming, ...answer.missing].map((a) => a.series_id))];
-    const pages = await Promise.all(
-      Array.from(
-        { length: Math.ceil(ids.length / 100) },
-        (_, n) => hydrate(ids.slice(n * 100, n * 100 + 100)),
-      ),
-    );
+    const titles = await titlesOf(ids);
     if (!valid()) return;
-    const titles = new Map<string, Title>();
-    for (const model of pages) {
-      for (const id of ids) {
-        const item = model.homeItem(id);
-        if (item?.kind === "title") titles.set(id, item.title);
-      }
-    }
     const shown = (list: Schema["Airing"][]) =>
       list.map((a) => ({ ...a, title_record: titles.get(a.series_id) }));
     batch(() => {
