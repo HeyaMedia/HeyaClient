@@ -1567,7 +1567,9 @@ export function ArtistTile(p: { artist: Artist; played?: boolean }) {
               count(artistTracks(p.artist).length, "track")
             : p.played
             ? count(p.artist.server?.play_count ?? 0, "play")
-            : count(releasesOf(p.artist), "release")}
+            : releasesOf(p.artist)
+            ? count(releasesOf(p.artist), "release")
+            : "Guest on songs"}
         </Text>
       </View>
     </Tap>
