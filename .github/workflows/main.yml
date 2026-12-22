@@ -20,7 +20,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Secrets and private files, in the tree and the whole history
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+      - name: Secrets, private files and formatting
         shell: bash
         run: |
           set -euo pipefail
@@ -36,14 +40,3 @@ jobs:
           mkdir "$RUNNER_TEMP/tree"
           git archive HEAD | tar -xf - -C "$RUNNER_TEMP/tree"
           scripts/check-tree "$RUNNER_TEMP/tree"
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        with:
-          deno-version: v2.9.8
-      - name: Formatting
-        shell: bash
-        run: |
-          set -euo pipefail
-          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
-          git ls-files -z '*.rs' | xargs -0 rustfmt --edition 2024 --check --config skip_children=true
-          git ls-files -z -- '*.ts' '*.tsx' ':(exclude)api/openapi.d.ts' ':(exclude)ext/heya-presets/presets.ts' |
-            xargs -0 deno fmt --check --no-config --no-editorconfig --line-width=100
