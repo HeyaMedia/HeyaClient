@@ -31,8 +31,56 @@ export const autoLists: AutoList[] = [
   },
   { id: "recently_added", name: "Recently Added", text: "New songs in the library", mark: "plus" },
 ];
+export type SoundField = "mood" | "tempo";
+/** The songs of one mood or tempo band, picked by a rule. */
+export interface SoundList {
+  id: string;
+  name: string;
+  text: string;
+  rules: SmartRules;
+  mark?: undefined;
+}
+const soundText: Record<string, string> = {
+  relaxed: "Songs that sound calm",
+  happy: "Songs that sound cheerful",
+  sad: "Songs that sound wistful",
+  aggressive: "Songs that sound intense",
+  party: "Songs that sound like a party",
+  acoustic: "Songs with acoustic instruments",
+  electronic: "Songs with electronic instruments",
+  instrumental: "Songs without a singer",
+};
+const moodNames: Record<string, string> = { sad: "Melancholy" };
+/** The list behind a value of the mood or tempo facets. */
+export function soundList(field: SoundField, value: string, label?: string): SoundList {
+  const [from, to] = value.split("-").map(Number);
+  const name = label ?? moodNames[value] ??
+    (field === "mood"
+      ? value.charAt(0).toUpperCase() + value.slice(1)
+      : to >= 300
+      ? from + " BPM and over"
+      : from <= 30
+      ? "Under " + (to + 1) + " BPM"
+      : from + "–" + to + " BPM");
+  return {
+    id: field + "/" + value,
+    name,
+    text: field === "mood" ? soundText[value] ?? "Songs by mood" : "Songs by tempo",
+    rules: {
+      match: "all",
+      rules: [field === "mood" ? { field, text: value } : { field, from, to }],
+      sort: "random",
+      limit: 500,
+    },
+  };
+}
 /** An automatic list's area in Music. */
-export const autoArea = (list: AutoList) => "auto/" + list.id;
+export const autoArea = (list: AutoList | SoundList) => "auto/" + list.id;
+/** The mood or tempo list at an area in Music. */
+export function soundAt(area: string): SoundList | undefined {
+  const [, field, value] = /^auto\/(mood|tempo)\/([a-z0-9-]+)$/.exec(area) ?? [];
+  return field ? soundList(field as SoundField, value) : undefined;
+}
 export const autoAt = (area: string) => autoLists.find((list) => autoArea(list) === area);
 
 export const smartQuery = (rules: SmartRules): BrowseQuery => ({
@@ -66,9 +114,16 @@ export const autoPreview = (id: AutoList["id"]): Preview | undefined => {
   return { total: all.length, songs: all.slice(0, 8) };
 };
 /** Reads one card's count and covers. */
-export function loadPreview(id: string) {
+export const loadPreview = (id: string) => readPreview(id, { view: "smart", list: id, limit: 8 });
+/** Reads the covers of a mood or tempo card once. */
+export function loadRules(list: SoundList) {
+  if (!untracked(previews)[list.id]) {
+    readPreview(list.id, { ...smartQuery(list.rules), limit: 8 });
+  }
+}
+function readPreview(id: string, query: BrowseQuery) {
   const version = untracked(sessionVersion);
-  void browse({ view: "smart", list: id, limit: 8 }).then((model) => {
+  void browse(query).then((model) => {
     if (version !== untracked(sessionVersion)) return;
     previews.update((all) => ({
       ...all,

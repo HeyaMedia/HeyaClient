@@ -39,6 +39,9 @@ import {
   loadAutoLists,
   sampleAuto,
   smartPreview,
+  smartQuery,
+  soundAt,
+  type SoundList,
 } from "../api/smart";
 import { ColumnsButton } from "../components/Columns";
 import { collectTracks } from "../components/MusicTracks";
@@ -145,11 +148,12 @@ import { busy, mixQueue, playFrom, problem, seedRadio, working } from "../compon
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { confirmation, Notice } from "./admin/parts";
 import { Genre, Genres } from "./music/Genres";
+import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
 import { MusicSearch } from "./music/Search";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
 import { MixBuilder } from "./music/MixBuilder";
-import { smartArea, SmartPlaylists } from "./music/Smart";
+import { smartArea, SmartPlaylists, startSmart } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
 
@@ -373,6 +377,7 @@ const pages = [
   "Albums",
   "Songs",
   "Genres",
+  "Moods",
   "Credits",
   "Stations",
   "Playlists",
@@ -714,7 +719,10 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Albums", icon: "grid", count: totals(model).albums },
           { name: "Songs", icon: "music", count: totals(model).songs },
           { name: "Genres", icon: "grid" },
-          ...(fixtures() ? [] : [{ name: "Credits", icon: "user" as const }]),
+          ...(fixtures() ? [] : [
+            { name: "Moods", icon: "equalizer" as const },
+            { name: "Credits", icon: "user" as const },
+          ]),
         ],
       },
       {
@@ -1902,7 +1910,7 @@ function ServerTracks(p: {
   list?: () => Playlist | undefined;
   loved?: boolean;
   /** Songs that rules pick. The server keeps their order and count. */
-  auto?: AutoList;
+  auto?: AutoList | SoundList;
   sortKind?: SongListKind;
 }) {
   const page = untracked(current);
@@ -2116,6 +2124,16 @@ function ServerTracks(p: {
                       </>
                     )
                     : null}
+                  {p.auto && "rules" in p.auto
+                    ? (
+                      <Button
+                        id="use-rules"
+                        icon="equalizer"
+                        label="Make a smart playlist"
+                        press={() => startSmart((p.auto as SoundList).rules)}
+                      />
+                    )
+                    : null}
                   {smart()
                     ? (
                       <Button
@@ -2148,6 +2166,8 @@ function ServerTracks(p: {
                 <Text style={[type.body, { paddingTop: 16 }]}>
                   {words()
                     ? "No songs match this search."
+                    : p.auto && "rules" in p.auto
+                    ? "No songs have this sound now."
                     : p.auto
                     ? "Nothing here yet. This list fills itself as you listen."
                     : smart()
@@ -2342,7 +2362,7 @@ export function Music() {
       if (!untracked(section.ready)) void section.load();
     }
   }
-  const auto = autoAt(active);
+  const auto = autoAt(active) ?? soundAt(active);
   // Home and Playlists read these cards again on each visit. Other pages need them once, for the sidebar.
   if (active !== "Home" && active !== "Playlists" && !untracked(autoListsRead)) loadAutoLists();
   const own = () => playlistAt(active);
@@ -2366,7 +2386,7 @@ export function Music() {
   });
   return (
     <Frame
-      active={own()?.name ?? editing()?.name ?? auto?.name ??
+      active={own()?.name ?? editing()?.name ?? (auto && "rules" in auto ? "Moods" : auto?.name) ??
         (genre ? "Genres" : person || work ? "Credits" : active)}
       art={backdrop()}
       model={dashboard.model()}
@@ -2401,6 +2421,8 @@ export function Music() {
         )
         : active === "Genres"
         ? <Genres />
+        : active === "Moods" && !fixtures()
+        ? <Moods />
         : active === "Credits" && !fixtures()
         ? <People />
         : person
@@ -2449,7 +2471,9 @@ export function Music() {
         ? (
           <ServerTracks
             title={auto.name}
-            query={{ view: "smart", list: auto.id, limit: 60 }}
+            query={"rules" in auto
+              ? smartQuery(auto.rules)
+              : { view: "smart", list: auto.id, limit: 60 }}
             size={0}
             auto={auto}
           />

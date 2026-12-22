@@ -11,6 +11,7 @@ import {
   smartQuery,
   type SmartRule,
   type SmartRules,
+  soundList,
 } from "../../api/smart";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
 import { Button, Circle, Tap } from "../../components/Controls";
@@ -23,6 +24,7 @@ import {
   createPlaylist,
   newPlaylistName,
   openPlaylist,
+  openSection,
   playing,
   type Playlist,
   type QueueSource,
@@ -35,7 +37,7 @@ import { shuffle } from "../Music";
 import { spoken } from "./PlaylistHero";
 import { findSeeds } from "./Stations";
 
-type Kind = "days" | "range" | "text" | "seed" | "flag";
+type Kind = "days" | "range" | "text" | "seed" | "flag" | "mood";
 const fields: {
   id: SmartField;
   label: string;
@@ -53,6 +55,8 @@ const fields: {
     not: "does not match",
     hint: "rainy night drive, under 100 BPM",
   },
+  { id: "mood", label: "Mood", kind: "mood", is: "is", not: "is not" },
+  { id: "tempo", label: "BPM", kind: "range", is: "between", not: "not between" },
   { id: "genre", label: "Genre", kind: "text", is: "is", not: "is not", hint: "Jazz" },
   {
     id: "text",
@@ -70,6 +74,17 @@ const fields: {
   { id: "year", label: "Year", kind: "range", is: "between", not: "not between" },
   { id: "length", label: "Minutes", kind: "range", is: "between", not: "not between" },
 ];
+/** The moods that music analysis finds. */
+const moods = [
+  "relaxed",
+  "happy",
+  "sad",
+  "aggressive",
+  "party",
+  "acoustic",
+  "electronic",
+  "instrumental",
+].map((id) => ({ id, label: soundList("mood", id).name }));
 const fieldOf = (id: SmartField) => fields.find((field) => field.id === id) ?? fields[0];
 
 const sorts = [
@@ -150,6 +165,12 @@ const unsaved = signal<Page>(empty());
 const change = (draft: Signal<Page>, more: Partial<Page>) =>
   draft.update((page) => ({ ...page, ...more }));
 
+/** Opens a new smart playlist that starts with these rules. */
+export function startSmart(rules: SmartRules) {
+  unsaved.set({ ...pageOf(rules), limit: 100 });
+  openSection("Music", "Smart playlist");
+}
+
 /** The page that edits a smart playlist's rules. */
 export const smartArea = (id: string) => "smart/" + id;
 
@@ -214,6 +235,7 @@ function ruleOf(d: Draft): SmartRule | undefined {
         ...(to === undefined ? {} : { to }),
       };
     }
+    case "mood":
     case "text":
       return d.text.trim() ? { ...base, text: d.text.trim() } : undefined;
     case "seed":
@@ -427,7 +449,11 @@ function RuleRow(p: { draft: Signal<Page>; rule: Draft }) {
         label="Rule"
         value={field().label}
         items={fields.map(({ id, label }) => ({ id, label, checked: id === p.rule.field }))}
-        choose={(id) => edit({ ...blank(id as SmartField), key: p.rule.key })}
+        choose={(id) =>
+          edit({
+            ...blank(id as SmartField, id === "mood" ? { text: moods[0].id } : {}),
+            key: p.rule.key,
+          })}
       />
       <Pick
         id={"rule-not-" + p.rule.key}
@@ -453,6 +479,16 @@ function RuleRow(p: { draft: Signal<Page>; rule: Draft }) {
             <Text style={type.body}>and</Text>
             {number("to", "to")}
           </View>
+        )
+        : kind() === "mood"
+        ? (
+          <Pick
+            id={"rule-mood-" + p.rule.key}
+            label="Mood"
+            value={moods.find((mood) => mood.id === p.rule.text)?.label ?? "Choose a mood"}
+            items={moods.map((mood) => ({ ...mood, checked: mood.id === p.rule.text }))}
+            choose={(text) => edit({ text })}
+          />
         )
         : kind() === "text"
         ? (

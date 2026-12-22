@@ -5,6 +5,7 @@ import {
   cleanup,
   effect,
   gpuView,
+  Image,
   nativeComponent,
   platform,
   Scroll,
@@ -18,6 +19,7 @@ import {
 } from "nsh";
 import { Slider } from "nsh/base";
 import { Video, VideoEvents } from "heya-native";
+import { useArt } from "../api/artwork";
 import { describe, request, server } from "../api/client";
 import type { Schema } from "../api/client";
 import { live } from "../api/live";
@@ -50,13 +52,64 @@ const note = (extra: Extra) =>
   [
     names[extra.type],
     extra.season == null ? "" : seasonName(extra.season),
-    extra.duration_ms ? time(extra.duration_ms / 1000) : "",
   ].filter(Boolean).join("  ·  ");
+
+/** A frame of the video, or its play mark while the server has none. */
+function Picture(p: { extra: Extra; accent: string }) {
+  const image = useArt(() => p.extra.picture ?? undefined);
+  return (
+    <View
+      style={[center, {
+        width: "100%",
+        aspectRatio: 16 / 9,
+        overflow: "hidden",
+        borderRadius: radius.art,
+        backgroundColor: ink.raised,
+      }]}
+    >
+      {image() ? <Image src={image()} style={[fill, { objectFit: "cover" }]} /> : null}
+      <View
+        style={[center, {
+          width: 38,
+          height: 38,
+          borderRadius: 19,
+          backgroundColor: image() ? ink.artPill : ink.surface,
+        }]}
+      >
+        <Icon name="play" size={15} color={image() ? ink.onArt : p.accent} />
+      </View>
+      {p.extra.duration_ms
+        ? (
+          <View
+            style={{
+              position: "absolute",
+              right: 6,
+              bottom: 6,
+              paddingHorizontal: 6,
+              paddingVertical: 2,
+              borderRadius: 5,
+              backgroundColor: ink.artPill,
+            }}
+          >
+            <Text style={[type.time, { fontSize: 11, color: ink.onArt }]}>
+              {time(p.extra.duration_ms / 1000)}
+            </Text>
+          </View>
+        )
+        : null}
+    </View>
+  );
+}
 
 /** Shows nothing until the server lists at least one extra. */
 export function LocalExtras(p: { id: string; accent: string }) {
-  const data = live(() => request("GET", "/v1/items/{id}", { path: { id: p.id } }));
-  const extras = () => data.data()?.extras ?? [];
+  // The first read asks the server for missing pictures. A broken file never gets one.
+  let reads = 0;
+  const data = live(
+    () => request("GET", "/v1/items/{id}", { path: { id: p.id } }),
+    (): number => untracked(extras).some((extra) => !extra.picture) && reads++ < 8 ? 4000 : 0,
+  );
+  const extras = (): Extra[] => data.data()?.extras ?? [];
   const open = signal<Extra | null>(null);
   return (
     <>
@@ -75,26 +128,17 @@ export function LocalExtras(p: { id: string; accent: string }) {
                     id={"extra-" + extra().id}
                     label={"Play " + extra().title + ", " + names[extra().type]}
                     press={() => open.set(extra())}
-                    style={[row, {
-                      width: 260,
-                      gap: 12,
-                      padding: 10,
+                    style={{
+                      width: 232,
+                      gap: 9,
+                      padding: 6,
+                      paddingBottom: 10,
                       borderRadius: radius.card,
-                      backgroundColor: ink.surface,
-                    }]}
+                    }}
                     hover={{ backgroundColor: ink.raised }}
                   >
-                    <View
-                      style={[center, {
-                        width: 38,
-                        height: 38,
-                        borderRadius: 19,
-                        backgroundColor: ink.raised,
-                      }]}
-                    >
-                      <Icon name="play" size={15} color={p.accent} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Picture extra={extra()} accent={p.accent} />
+                    <View style={{ minWidth: 0, gap: 2, paddingHorizontal: 4 }}>
                       <Text style={[type.title, { fontSize: 13, numberOfLines: 1 }]}>
                         {extra().title}
                       </Text>

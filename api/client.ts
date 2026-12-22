@@ -468,7 +468,7 @@ export function readSeekFrame(file: string, at: number, signal: AbortSignal) {
 export function readArtwork(path: string, signal?: AbortSignal) {
   const file = /^\/v1\/files\/[a-f0-9-]{36}\/artwork(?:\?v=[a-z0-9]+)?$/;
   const item =
-    /^\/v1\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
+    /^\/v1\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+(?:&v=[a-f0-9]{12}(?:&extra=[a-f0-9-]{36})?)?$/;
   const playlist = /^\/v1\/playlists\/[A-Za-z0-9_-]{1,128}\/cover\?w=[0-9]+&v=[a-f0-9]{12}$/;
   const missing =
     /^\/v1\/collections\/[A-Za-z0-9:%._-]{1,128}\/missing\/[0-9]+\/poster\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
