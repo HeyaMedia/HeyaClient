@@ -57,6 +57,9 @@ pub struct Track {
     pub gain_db: Option<f64>,
     /// Samples before and after the song in an encoded copy.
     pub trim: Option<(u32, u32)>,
+    /// Where the song is first and last audible, for a crossfade.
+    pub audible_start_ms: Option<u32>,
+    pub audible_end_ms: Option<u32>,
 }
 
 /// What listeners hear.
@@ -805,6 +808,8 @@ impl Worker {
             gain_db,
             mixramp_start: decoder.mixramp_start,
             mixramp_end: decoder.mixramp_end,
+            audible_start_ms: track.audible_start_ms,
+            audible_end_ms: track.audible_end_ms,
             skip_crossfade: false,
             preload_revision: None,
         };

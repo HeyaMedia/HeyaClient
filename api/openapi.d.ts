@@ -3732,6 +3732,16 @@ export interface components {
             started_at: string;
             summary?: string | null;
         };
+        /**
+         * @description Where a song is audible, for a player that overlaps songs. A missing value
+         *     means that nothing has read that part of the song.
+         */
+        Audible: {
+            /** Format: int64 */
+            end_ms?: number | null;
+            /** Format: int64 */
+            start_ms?: number | null;
+        };
         AudioContext: {
             /** Format: uuid */
             id?: string | null;
@@ -3781,6 +3791,8 @@ export interface components {
             repeat?: components["schemas"]["Repeat"];
         };
         AudioPlay: {
+            /** @description Where a track is audible. Chapters have no values. */
+            audible: components["schemas"]["Audible"];
             chapter?: components["schemas"]["Chapter"] | null;
             context: components["schemas"]["AudioContext"];
             /** Format: uuid */

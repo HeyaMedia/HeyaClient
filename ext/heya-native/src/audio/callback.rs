@@ -26,6 +26,9 @@ use super::types::{AudioCommand, DeckId, EngineEvent, EngineState, SeekRequest, 
 /// The duck for a track the listener chooses while another plays.
 const SKIP_DUCK_MS: u32 = 500;
 
+/// The most of a track's silence or fade that an overlap leaves out at an end.
+const MAX_TRIM_SEC: f32 = 15.0;
+
 /// State the callback writes and other threads read.
 pub struct SharedAtomics {
     pub state: AtomicU8,
@@ -775,10 +778,26 @@ impl AudioCallbackState {
         } else {
             position_ms
         };
-        let active_id = self.deck_mgr.active_id();
         let paused = self.paused;
+        let buffering = self.seek_deck(self.deck_mgr.active_id(), position_ms);
+        if buffering {
+            self.set_state(if paused {
+                EngineState::Paused
+            } else {
+                EngineState::Buffering
+            });
+        }
+        self.dsp_chain.reset();
+        self.scheduled_transition = None;
+        self.scheduler.reset();
+        self.compute_and_set_schedule();
+    }
+
+    /// Moves a deck to `position_ms`; true when its decoder has to seek there.
+    fn seek_deck(&mut self, id: DeckId, position_ms: u64) -> bool {
         let rate = self.sample_rate;
-        let active = self.deck_mgr.active_deck_mut();
+        let active = self.deck_mgr.deck_mut(id);
+        let duration = active.meta.as_ref().map_or(0, |m| m.duration_ms);
         let mut buffering = false;
         active.stretch = Default::default();
         if active.loaded && active.channels > 0 && active.sample_rate > 0 {
@@ -797,9 +816,7 @@ impl AudioCallbackState {
                 active.position = 0;
                 active.fully_decoded = true;
                 active.generation = new_gen;
-                self.atomics
-                    .generation(active_id)
-                    .store(new_gen, Ordering::SeqCst);
+                self.atomics.generation(id).store(new_gen, Ordering::SeqCst);
             } else if let Some(seek_tx) = active.seek_tx.clone() {
                 // Outside the decoded window: the decoder seeks.
                 let frames = (position_ms as u128 * rate as u128 / 1000) as usize;
@@ -819,9 +836,7 @@ impl AudioCallbackState {
                     active.decode_error =
                         Some("The audio decoder is unavailable for seeking".into());
                 }
-                self.atomics
-                    .generation(active_id)
-                    .store(new_gen, Ordering::SeqCst);
+                self.atomics.generation(id).store(new_gen, Ordering::SeqCst);
                 buffering = true;
             } else {
                 active.position = target
@@ -829,17 +844,20 @@ impl AudioCallbackState {
                     .min(active.samples.len());
             }
         }
-        if buffering {
-            self.set_state(if paused {
-                EngineState::Paused
-            } else {
-                EngineState::Buffering
-            });
+        buffering
+    }
+
+    /// Puts the queued track where its overlap starts it, before it sounds.
+    fn cue_pending(&mut self, position_ms: u64) {
+        let id = self.deck_mgr.active_id().other();
+        let deck = self.deck_mgr.pending_deck();
+        if !deck.loaded || deck.has_started_playing || deck.channels == 0 {
+            return;
         }
-        self.dsp_chain.reset();
-        self.scheduled_transition = None;
-        self.scheduler.reset();
-        self.compute_and_set_schedule();
+        let frame = (deck.sample_offset + deck.position) / usize::from(deck.channels);
+        if frame as u64 != position_ms * u64::from(deck.sample_rate) / 1000 {
+            self.seek_deck(id, position_ms);
+        }
     }
 
     fn tick_scheduler(&mut self) {
@@ -894,7 +912,14 @@ impl AudioCallbackState {
     }
 
     fn handle_crossfade_transition(&mut self) {
-        if !self.deck_mgr.pending_deck().loaded {
+        let pending = self.deck_mgr.pending_deck();
+        if !pending.loaded {
+            return;
+        }
+        if pending.position >= pending.samples.len() && !pending.fully_decoded {
+            // Its decoder has not reached the cue yet: ask again shortly.
+            let now = self.deck_mgr.active_deck().position_ms() as f32 / 1000.0;
+            self.scheduler.set_transition_point(now + 0.02);
             return;
         }
         if let Some(plan) = self.scheduled_transition.take() {
@@ -1059,25 +1084,47 @@ impl AudioCallbackState {
             album_playback,
             self.crossfade_settings.same_album,
         );
+        // The overlap goes where the outgoing track stops being audible and
+        // starts where the incoming one is first heard. A listener who sought
+        // past that end hears the track out.
+        let duration = active.duration_secs();
+        let end = active
+            .meta
+            .as_ref()
+            .and_then(|m| m.audible_end_ms)
+            .map(|ms| (ms as f32 / 1000.0).clamp((duration - MAX_TRIM_SEC).max(0.0), duration))
+            .filter(|end| (active.position_ms() as f32 / 1000.0) < *end)
+            .unwrap_or(duration);
+        let start_ms = pending
+            .meta
+            .as_ref()
+            .and_then(|m| m.audible_start_ms)
+            .map_or(0, u64::from)
+            .min((MAX_TRIM_SEC * 1000.0) as u64);
+        let start = start_ms as f32 / 1000.0;
         let plan = if suppress || pending.meta.as_ref().is_some_and(|m| m.skip_crossfade) {
             None
         } else {
             compute_transition(&CrossfadeParams {
-                out_duration_sec: active.duration_secs(),
-                in_duration_sec: pending.duration_secs(),
+                out_duration_sec: end,
+                in_duration_sec: pending.duration_secs() - start,
                 out_album: active.album(),
                 in_album: pending.album(),
                 album_playback,
                 settings: self.crossfade_settings,
+                // MixRamp times count from the file's edges.
                 mixramp_overlap_sec: active
                     .meta
                     .as_ref()
                     .and_then(|m| m.mixramp_end)
                     .zip(pending.meta.as_ref().and_then(|m| m.mixramp_start))
-                    .map(|(tail, intro)| tail + intro),
+                    .map(|(tail, intro)| {
+                        (tail - (duration - end)).max(0.0) + (intro - start).max(0.0)
+                    })
+                    .filter(|overlap| *overlap > 0.0 || (end == duration && start == 0.0)),
             })
         };
-        let duration = active.duration_secs();
+        self.cue_pending(if plan.is_some() { start_ms } else { 0 });
         match plan {
             Some(plan) => {
                 self.scheduler.set_mode(SchedulerMode::Crossfade);

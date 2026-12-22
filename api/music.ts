@@ -195,7 +195,7 @@ interface AudioSelection extends Pick<Schema["AudioOrder"], "index" | "total"> {
 export interface AudioPlay
   extends
     AudioSelection,
-    Pick<Schema["AudioPlay"], "file_id" | "position_ms" | "file_position_ms"> {
+    Pick<Schema["AudioPlay"], "file_id" | "position_ms" | "file_position_ms" | "audible"> {
   item: ServerItem;
   playback: PlaybackSession;
   chapter: ChapterRecord | null;

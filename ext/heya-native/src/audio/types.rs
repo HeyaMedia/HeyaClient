@@ -83,6 +83,9 @@ pub struct TrackMeta {
     pub gain_db: Option<f32>,
     pub mixramp_start: Option<f32>,
     pub mixramp_end: Option<f32>,
+    /// Where the track is first and last audible, when the server has read it.
+    pub audible_start_ms: Option<u32>,
+    pub audible_end_ms: Option<u32>,
     pub skip_crossfade: bool,
     /// The queue revision that loaded this track as a preload.
     pub preload_revision: Option<u64>,

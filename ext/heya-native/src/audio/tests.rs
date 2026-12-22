@@ -904,6 +904,8 @@ fn server_gain_is_applied_once_on_each_deck() {
             gain_db: Some(gain_db),
             delay_samples: None,
             padding_samples: None,
+            audible_start_ms: None,
+            audible_end_ms: None,
         })
     };
 

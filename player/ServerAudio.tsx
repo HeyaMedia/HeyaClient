@@ -80,6 +80,8 @@ const track = (slot: Slot): AudioTrack => ({
   id: slot.selection.key,
   path: slot.session.url,
   ...slot.session.trim,
+  audibleStartMs: slot.session.resolved.audible.start_ms ?? undefined,
+  audibleEndMs: slot.session.resolved.audible.end_ms ?? undefined,
   ...audioContext(slot.session.resolved.item, untracked(() => slotGain(slot))),
 });
 const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
@@ -633,14 +635,17 @@ export function ServerAudio() {
     <AudioEvents
       onTrack={(e) => {
         if (!current || !owns(current.selection)) return;
-        if (next?.selection.key === e.id) promoted(next, e.duration);
+        const moved = next?.selection.key === e.id;
+        if (next && moved) promoted(next, e.duration);
         if (current?.selection.key !== e.id) return;
         sounding = true;
         current.speed = untracked(audioRate);
         if (!paused() && engineState() === "playing") {
+          // A crossfade starts the next song past its silent opening.
           countListened(
             current,
-            current.session.resolved.file_position_ms / 1000,
+            (moved && Audio.status()?.position) ||
+              current.session.resolved.file_position_ms / 1000,
           );
         }
         pendingAudio.set(false);

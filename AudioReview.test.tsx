@@ -55,6 +55,7 @@ function play(input: AudioIntent): AudioPlay {
     },
     position_ms: 0,
     file_position_ms: 0,
+    audible: {},
     context: { kind: "queue", id: null, purpose: null, revision: null },
     index: first ? 0 : 1,
     total: 2,

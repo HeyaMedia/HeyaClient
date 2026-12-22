@@ -95,7 +95,7 @@ Choose a track to play it. In a wide window, open **Now playing** → **Details*
 If a track has a scanned LRC file or embedded text lyrics, open **Now playing** → **Lyrics**.
 Choose a timed line to seek.
 The native engine requests temporary sessions for the current song and one upcoming song.
-Adjacent tracks on an album play without a gap. Set **Crossfade** in **Settings** → **Playback** for transitions between albums.
+Adjacent tracks on an album play without a gap. Set **Crossfade** in **Settings** → **Playback** for transitions between albums. When the server knows where a song is audible, the overlap ends at the last audible part of one song and starts at the first sound of the next. It leaves out at most 15 seconds at each end.
 The client requests the next page of an ordered queue as the current page ends.
 Choose **Resume queue** on another device to restore the saved songs and position. The server stores up to 500 queue entries.
 The decoder reads byte ranges up to 512 KiB and seeks within the file.

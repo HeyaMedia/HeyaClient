@@ -141,6 +141,10 @@ pub struct AudioTrack {
     pub delay_samples: Option<u32>,
     /// Samples the decoder drops after the song.
     pub padding_samples: Option<u32>,
+    /// Where the song is first audible: a crossfade into it starts there.
+    pub audible_start_ms: Option<u32>,
+    /// Where the song is last audible: a crossfade out of it ends there.
+    pub audible_end_ms: Option<u32>,
 }
 
 /// The system output currently in use by the native audio engine.
@@ -268,6 +272,8 @@ mod live {
             server_gain: t.server_gain.unwrap_or(false),
             gain_db: t.gain_db,
             trim: t.delay_samples.zip(t.padding_samples),
+            audible_start_ms: t.audible_start_ms,
+            audible_end_ms: t.audible_end_ms,
         }
     }
 }

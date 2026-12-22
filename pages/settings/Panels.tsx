@@ -649,7 +649,7 @@ export function PlaybackSettings() {
         )}
         <Choice
           name="Crossfade"
-          description="Overlap the end of a song with the start of the next. Off plays songs without gaps."
+          description="Overlap the end of a song with the start of the next, without the silence or faint fade between them. Off plays songs without gaps."
           options={["Off", "2 s", "4 s", "6 s", "8 s", "12 s"]}
           value={crossfade() ? crossfade() + " s" : "Off"}
           choose={(v) => crossfade.set(v === "Off" ? 0 : parseFloat(v))}
