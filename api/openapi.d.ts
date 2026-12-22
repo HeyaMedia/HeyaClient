@@ -260,6 +260,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/backdrops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the backdrops of an item from a granted library */
+        get: operations["itemBackdrops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/artwork/{role}": {
         parameters: {
             query?: never;
@@ -561,6 +578,26 @@ export interface paths {
         };
         /** Match an artist's popular songs and releases to the library */
         get: operations["musicArtistCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/artists/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an artist's band members and groups
+         * @description Asks the metadata service on first use and keeps the answer. Send the request again while `state` is `pending`.
+         */
+        get: operations["musicArtistMembers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3587,6 +3624,16 @@ export interface components {
              */
             limit?: number | null;
         };
+        ArtistBand: {
+            /** @description The groups this artist belongs or belonged to, current ones first. */
+            groups: components["schemas"]["BandArtist"][];
+            /** @description `person`, `group` or another artist type. Null when unknown. */
+            kind?: string | null;
+            /** @description Current members first. */
+            members: components["schemas"]["BandArtist"][];
+            /** @description `ready`, or `pending` when the same request should be sent again. */
+            state: string;
+        };
         ArtistCatalog: {
             discography: components["schemas"]["ReleaseGroup"][];
             /** @description This account's most played songs by the artist. */
@@ -3743,6 +3790,30 @@ export interface components {
             member?: string | null;
             profile: components["schemas"]["PlaybackProfile"];
             repeat?: components["schemas"]["Repeat"];
+        };
+        Backdrops: {
+            /** @description Preview paths, the preferred picture first. At most 24. */
+            pictures: string[];
+        };
+        BandArtist: {
+            /** @description A year, month or day. */
+            began?: string | null;
+            /** @description False for a past member. Null when the source does not say. */
+            current?: boolean | null;
+            ended?: string | null;
+            /** @description Metadata artist ID, or a provider reference. A stable list key. */
+            id: string;
+            /** @description Instruments and voices. Empty when unknown. */
+            instruments: string[];
+            name: string;
+            original: boolean;
+            /**
+             * Format: uuid
+             * @description The library's artist. Null when the account does not have it.
+             */
+            owned?: string | null;
+            /** @description `musicbrainz` or `discogs`. */
+            source: string;
         };
         Browse: {
             /**
@@ -5469,12 +5540,18 @@ export interface components {
              */
             revision: string;
         };
+        ItemPath: {
+            /** Format: uuid */
+            id: string;
+        };
         ItemQuery: {
             /**
              * Format: uuid
              * @description A local extra of this movie or series, for the `still` role.
              */
             extra?: string | null;
+            /** @description One picture of the backdrop list, for the `backdrop` role. */
+            pick?: string | null;
             /** @description Source revision from the browse response. */
             v?: string | null;
             /**
@@ -8408,6 +8485,8 @@ export interface components {
             listenbrainz?: components["schemas"]["ListenBrainzScrobbling"] | null;
         };
         Search: {
+            /** @description Nothing holds the words as typed: every result is a close spelling. */
+            close_only: boolean;
             collections: components["schemas"]["CollectionHit"][];
             filters: components["schemas"]["SearchFilter"][];
             group: string;
@@ -10405,11 +10484,66 @@ export interface operations {
             };
         };
     };
+    itemBackdrops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backdrops"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     itemArtwork: {
         parameters: {
             query?: {
                 /** @description A local extra of this movie or series, for the `still` role. */
                 extra?: string;
+                /** @description One picture of the backdrop list, for the `backdrop` role. */
+                pick?: string;
                 /** @description Source revision from the browse response. */
                 v?: string;
                 /** @description Requested width in pixels. The server selects the nearest preview size. */
@@ -11473,6 +11607,60 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicArtistMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistBand"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

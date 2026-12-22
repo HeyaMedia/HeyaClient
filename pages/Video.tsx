@@ -45,6 +45,7 @@ import { FixMatchButton, RefreshButton } from "./admin/FixMatch";
 import { AddToListButton } from "./Lists";
 import { loadLanguageRules } from "../api/languages";
 import { MissingEpisodes } from "../components/MissingEpisodes";
+import { BackdropsButton } from "../components/Backdrops";
 import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
 import { listsContaining } from "../api/lists";
@@ -907,6 +908,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
             {title.server
               ? (
                 <>
+                  <BackdropsButton id={title.server.id} title={title.title} />
                   <EditItemButton id={title.server.id} kind={title.kind} title={title.title} />
                   <FixMatchButton
                     id={title.server.id}

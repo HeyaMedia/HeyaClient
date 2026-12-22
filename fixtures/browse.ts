@@ -820,7 +820,7 @@ function search(c: Catalog, page: Page, q: URLSearchParams) {
       sections.push({ id, title, layout, shelf, total: count, more });
     }
   }
-  page.search = { group, total, sections, filters, collections: [] };
+  page.search = { group, total, sections, filters, collections: [], close_only: false };
   page.total = total;
   return true;
 }

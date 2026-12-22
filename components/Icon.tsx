@@ -11,6 +11,7 @@ import filters from "../assets/icons/filters.svg";
 import settings from "../assets/icons/settings.svg";
 import radio from "../assets/icons/radio.svg";
 import grid from "../assets/icons/grid.svg";
+import image from "../assets/icons/image.svg";
 import libraryList from "../assets/icons/library-list.svg";
 import libraryDetails from "../assets/icons/library-details.svg";
 import headphones from "../assets/icons/headphones.svg";
@@ -71,6 +72,7 @@ const icons = {
   settings,
   radio,
   grid,
+  image,
   libraryList,
   libraryDetails,
   headphones,

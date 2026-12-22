@@ -1052,6 +1052,13 @@ function SearchPage() {
             )
             : <FilterBar items={groups} active={filter()} choose={choose} />}
         </View>
+        {connected && term() && searchView()?.close_only
+          ? (
+            <Text testID="close-matches" style={type.body}>
+              No exact match for “{term()}”. These are the closest names.
+            </Text>
+          )
+          : null}
         {!showGrouped() && people().length ? peopleStrip() : null}
         {!showGrouped() && episodes().length ? episodesStrip() : null}
         {!showGrouped() && tracks().length ? tracksStrip() : null}
