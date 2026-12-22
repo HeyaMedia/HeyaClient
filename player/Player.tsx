@@ -3109,16 +3109,29 @@ function VideoTitle(p: { item: Playable }) {
             </View>
           )}
       </View>
+      {/* A note about the server stays in the corner, clear of the picture. */}
+      {remote?.warning()
+        ? (
+          <View
+            testID="video-warning"
+            accessibilityLiveRegion="polite"
+            style={{
+              position: "absolute",
+              top: barHeight + 12,
+              right: compact() ? 12 : 22,
+              maxWidth: Math.min(360, width() - 24),
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: radius.round,
+              backgroundColor: ink.darkGlass,
+              pointerEvents: "none",
+            }}
+          >
+            <Text style={type.meta}>{remote.warning()}</Text>
+          </View>
+        )
+        : null}
       <View style={[center, { flex: 1 }]}>
-        {remote?.warning()
-          ? (
-            <View accessibilityLiveRegion="polite">
-              <Text style={[type.body, { backgroundColor: ink.darkGlass, padding: 8 }]}>
-                {remote.warning()}
-              </Text>
-            </View>
-          )
-          : null}
         {remote && !native && !web
           ? (
             <Text style={type.body}>
