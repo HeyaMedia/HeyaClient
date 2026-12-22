@@ -1,6 +1,6 @@
 // Coming up: when the next episodes of the library's running series air, as
 // a list by day or a month, and the recent ones the server does not have.
-import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { batch, cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { describe } from "../api/client";
 import {
   airDay,
@@ -9,9 +9,13 @@ import {
   type CalendarEntry,
   dayKey,
   daysUntil,
+  loadMissing,
   loadMonth,
   loadUpcoming,
   localDay,
+  type MissingPlace,
+  type MissingSeries,
+  seriesLibraries,
   soon,
   upcoming,
 } from "../api/upcoming";
@@ -20,6 +24,7 @@ import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { Page, Rail } from "../components/Layout";
+import { missingLines, missingTotal } from "../components/MissingEpisodes";
 import { landscape } from "../library";
 import { openSection, openTitle } from "../store";
 import { compact, fill, ink, inset, mainWidth, radius, row, type } from "../theme";
@@ -407,7 +412,122 @@ function Month(p: { mine: boolean }) {
   );
 }
 
-const view = signal<"list" | "month">("list");
+function MissingRow(p: { item: MissingSeries }) {
+  const { report, title_record: title } = untracked(() => p.item);
+  const total = missingTotal(report);
+  const all = missingLines(report);
+  const summary = all.slice(0, 3).map((line) => line.title + " (" + line.note + ")").join(", ") +
+    (all.length > 3 ? " and more" : "");
+  return (
+    <Tap
+      id={"missing-series-" + report.series_id}
+      label={report.title + ", " + (total ? total + " episodes not found, " : "") + summary}
+      press={() => {
+        if (title) openTitle(title);
+      }}
+      disabled={!title}
+      hover={{ backgroundColor: ink.hover }}
+      style={[row, {
+        gap: 16,
+        paddingVertical: 8,
+        paddingHorizontal: 8,
+        marginHorizontal: -8,
+        borderRadius: radius.card,
+      }]}
+    >
+      <View style={{ width: compact() ? 104 : 136, aspectRatio: 16 / 9 }}>
+        <ArtView src={title ? landscape(title) : undefined} radius={radius.art} fallbackIcon="tv" />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text style={[type.title, { numberOfLines: 1 }]}>{report.title}</Text>
+        <Text style={[type.meta, { numberOfLines: 2, color: ink.secondary }]}>{summary}</Text>
+      </View>
+      {total
+        ? <Text style={type.mono}>{total + (total === 1 ? " EPISODE" : " EPISODES")}</Text>
+        : null}
+    </Tap>
+  );
+}
+
+/** Every series with aired episodes that the server does not have, read as the page scrolls. */
+function MissingList() {
+  const items = signal<MissingSeries[]>([]);
+  const places = signal<MissingPlace[] | undefined>(undefined);
+  const loading = signal(false);
+  const failed = signal("");
+  let alive = true;
+  cleanup(() => {
+    alive = false;
+  });
+  /** Reads on until something new shows: a page can hold only complete series. */
+  async function more() {
+    if (untracked(loading)) return;
+    batch(() => {
+      loading.set(true);
+      failed.set("");
+    });
+    try {
+      let left = untracked(places) ??
+        (await seriesLibraries()).map((l): MissingPlace => ({ library: l.id, offset: 0 }));
+      let found = 0;
+      while (alive && left.length && found < 12) {
+        const page = await loadMissing(left[0]);
+        if (!alive) return;
+        left = page.next ? [page.next, ...left.slice(1)] : left.slice(1);
+        found += page.items.length;
+        batch(() => {
+          places.set(left);
+          const known = new Set(untracked(items).map((i) => i.report.series_id));
+          items.set([
+            ...untracked(items),
+            ...page.items.filter((i) => !known.has(i.report.series_id)),
+          ]);
+        });
+      }
+      if (alive && !untracked(places)) places.set([]);
+    } catch (e) {
+      if (alive) failed.set(describe(e));
+    } finally {
+      if (alive) loading.set(false);
+    }
+  }
+  void more();
+  const done = () => places()?.length === 0;
+  return (
+    <View style={{ paddingHorizontal: inset(), gap: 14 }}>
+      <Text style={[type.meta, { maxWidth: 640 }]}>
+        Aired episodes that are not on this server. Series whose files are numbered in another way
+        are left out.
+      </Text>
+      <View style={{ gap: 2 }}>
+        <Each of={items()} key={(item) => item.report.series_id}>
+          {(item) => <MissingRow item={item()} />}
+        </Each>
+      </View>
+      {failed()
+        ? <Notice id="missing-error" tone="poor" text={"Could not load the list. " + failed()} />
+        : null}
+      <Text accessibilityLiveRegion="polite" style={type.meta}>
+        {loading()
+          ? "Looking through the series…"
+          : done() && !items().length
+          ? "Every aired episode is here."
+          : ""}
+      </Text>
+      {!loading() && !done()
+        ? (
+          <Button
+            id="missing-load-more"
+            label={failed() ? "Retry" : "Show more"}
+            press={() => void more()}
+          />
+        )
+        : null}
+    </View>
+  );
+}
+
+const view = signal<"list" | "month" | "missing">("list");
 const whose = signal<"all" | "mine">("all");
 
 export function Upcoming() {
@@ -416,9 +536,13 @@ export function Upcoming() {
   const coming = computed(() => pick(upcoming.coming()));
   const missing = computed(() => pick(upcoming.missing()));
   const month = () => view() === "month" && mainWidth() >= 760;
-  const none = () => !month() && upcoming.loaded() && !coming().length && !missing().length;
+  const gaps = () => view() === "missing";
+  const none = () =>
+    !month() && !gaps() && upcoming.loaded() && !coming().length && !missing().length;
   const body = (): JSX.Element | null =>
-    month()
+    gaps()
+      ? <MissingList />
+      : month()
       ? <Month mine={whose() === "mine"} />
       : coming().length
       ? <Agenda items={coming()} />
@@ -432,21 +556,23 @@ export function Upcoming() {
         </View>
         <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
           <Choices
-            id="upcoming-whose"
-            items={[{ id: "all", label: "All shows" }, { id: "mine", label: "Shows I watch" }]}
-            value={whose()}
-            choose={(id) => whose.set(id as "all" | "mine")}
+            id="upcoming-view"
+            items={[
+              { id: "list", label: "List" },
+              ...(mainWidth() >= 760 ? [{ id: "month", label: "Month" }] : []),
+              { id: "missing", label: "Missing" },
+            ]}
+            value={view() === "month" && !month() ? "list" : view()}
+            choose={(id) => view.set(id as "list" | "month" | "missing")}
           />
-          {mainWidth() >= 760
-            ? (
-              <Choices
-                id="upcoming-view"
-                items={[{ id: "list", label: "List" }, { id: "month", label: "Month" }]}
-                value={view()}
-                choose={(id) => view.set(id as "list" | "month")}
-              />
-            )
-            : null}
+          {gaps() ? null : (
+            <Choices
+              id="upcoming-whose"
+              items={[{ id: "all", label: "All shows" }, { id: "mine", label: "Shows I watch" }]}
+              value={whose()}
+              choose={(id) => whose.set(id as "all" | "mine")}
+            />
+          )}
         </View>
       </View>
       {upcoming.error()
@@ -493,7 +619,7 @@ export function Upcoming() {
         : null}
       <View style={{ gap: 34 }}>
         {body()}
-        {missing().length
+        {!gaps() && missing().length
           ? (
             <Section
               title="Aired, not on this server"

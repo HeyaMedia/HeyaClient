@@ -78,6 +78,34 @@ export async function loadMonth(month: string): Promise<CalendarEntry[]> {
   return list.map((entry) => ({ ...entry, title_record: titles.get(entry.series_id) }));
 }
 
+export interface MissingSeries {
+  report: Schema["SeriesMissingEpisodes"];
+  title_record?: Title;
+}
+export interface MissingPlace {
+  library: string;
+  offset: number;
+}
+/** The TV and anime libraries, in the order the missing list reads them. */
+export const seriesLibraries = async () =>
+  (await request("GET", "/v1/libraries")).filter((l) => l.kind === "tv" || l.kind === "anime");
+
+/** One page of the series that miss aired episodes. */
+export async function loadMissing(place: MissingPlace) {
+  const page = await request("GET", "/v1/libraries/{id}/missing", {
+    path: { id: place.library },
+    query: { offset: place.offset },
+  });
+  const titles = await titlesOf(page.items.map((report) => report.series_id));
+  return {
+    items: page.items.map((report): MissingSeries => ({
+      report,
+      title_record: titles.get(report.series_id),
+    })),
+    next: page.next_offset == null ? undefined : { ...place, offset: page.next_offset },
+  };
+}
+
 const fresh = 10 * 60_000;
 let read = 0;
 let at = 0;

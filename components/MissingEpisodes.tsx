@@ -9,7 +9,7 @@ import { Section } from "./Details";
 
 type Report = Schema["SeriesMissingEpisodes"];
 
-interface Line {
+export interface Line {
   key: string;
   season: number;
   title: string;
@@ -50,7 +50,7 @@ function parts(report: Report): Line[] {
   );
 }
 
-function lines(report: Report): Line[] {
+export function missingLines(report: Report): Line[] {
   return [
     ...report.absent_seasons.map((season) => ({
       key: "season-" + season,
@@ -68,18 +68,20 @@ function lines(report: Report): Line[] {
   ].sort((a, b) => a.season - b.season);
 }
 
+/** The known missing episodes. A season without any known number counts as none. */
+export const missingTotal = (report: Report) =>
+  report.parts.length + report.gaps.reduce((sum, gap) => sum + gap.numbers.length, 0);
+
 /** Shows nothing when every aired episode is here, or when the numbering is uncertain. */
 export function MissingEpisodes(p: { series: string }) {
   const answer = live(() => request("GET", "/v1/series/{id}/missing", { path: { id: p.series } }));
   const all = computed(() => {
     const report = answer.data();
-    return report?.state === "ready" ? lines(report) : [];
+    return report?.state === "ready" ? missingLines(report) : [];
   });
   const total = computed(() => {
     const report = answer.data();
-    return report
-      ? report.parts.length + report.gaps.reduce((sum, gap) => sum + gap.numbers.length, 0)
-      : 0;
+    return report ? missingTotal(report) : 0;
   });
   const open = signal(false);
   const shown = () => (open() ? all() : all().slice(0, 6));
