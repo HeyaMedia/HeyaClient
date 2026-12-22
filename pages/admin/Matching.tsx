@@ -158,6 +158,9 @@ function Undecided(p: {
           )}
         </Each>
       </View>
+      {p.item.candidates_pending && !p.item.candidates.length
+        ? <Text style={type.meta}>Reading the possible matches…</Text>
+        : null}
       {p.item.candidates.length > shown().length
         ? (
           <Button
@@ -189,7 +192,11 @@ export function MatchQueue(p: {
   // The list arrives before the server has read every record, so ask a few more times.
   let asks = 0;
   effect(() => {
-    if (!state.data()?.rows.some((r) => r.candidates.some((c) => c.details_pending))) return;
+    if (
+      !state.data()?.rows.some((r) =>
+        r.candidates_pending || r.candidates.some((c) => c.details_pending)
+      )
+    ) return;
     if (asks++ >= 6) return;
     const timer = setTimeout(() => void state.refresh(), 2500);
     return () => clearTimeout(timer);
@@ -331,7 +338,10 @@ function AssignFiles(p: {
   const series = kind === "tv" || kind === "anime";
   const first = list[0]!;
   const folder = first.folder.split("/").filter(Boolean);
-  const query = signal(first.parsed.title && !music ? first.parsed.title : folder.at(-1) ?? "");
+  const query = signal(
+    (music ? first.album : first.parsed.title) || folder.at(-1) || "",
+  );
+  const artist = signal((music && first.album_artist) || "");
   const found = signal<Awaited<ReturnType<typeof matching.findTitles>> | null>(null);
   const target = signal<{ provider_id: string; title: string } | null>(null);
   const known = signal<matching.MatchPart[]>([]);
@@ -376,7 +386,7 @@ function AssignFiles(p: {
     searching.set(true);
     error.set("");
     try {
-      const hits = await matching.findTitles(p.library, q);
+      const hits = await matching.findTitles(p.library, q, untracked(artist).trim());
       if (mine === turn) found.set(hits);
     } catch (e) {
       if (mine === turn) error.set(describe(e));
@@ -455,7 +465,7 @@ function AssignFiles(p: {
                 {series
                   ? "Check the season and episode of each file."
                   : music
-                  ? "Check the disc and number of each song."
+                  ? "Check the disc and number of each song. The album goes to the artist it credits."
                   : "The file becomes this movie. Your choice stays through later scans."}
               </Text>
               <Each of={list.map((f, i) => ({ f, i }))} key={(x) => x.f.file_id}>
@@ -523,6 +533,17 @@ function AssignFiles(p: {
             <>
               <Text style={[type.meta, { numberOfLines: 2 }]}>{first.path}</Text>
               <View style={[row, { gap: 10, alignItems: "flex-end" }]}>
+                {music
+                  ? (
+                    <Field
+                      id="assign-artist"
+                      label="Artist"
+                      value={artist()}
+                      change={(v) => artist.set(v)}
+                      submit={() => void search()}
+                    />
+                  )
+                  : null}
                 <Field
                   id="assign-search"
                   label={music ? "Album" : series ? "Series" : "Movie"}
@@ -581,6 +602,137 @@ function AssignFiles(p: {
           )}
       </Scroll>
     </Modal>
+  );
+}
+
+/** A file with a tick, and what it belongs to. */
+function FileTick(p: { file: matching.LooseFile; on: boolean; press: () => void }) {
+  return (
+    <Tap
+      id={"loose-" + p.file.file_id}
+      selected={p.on}
+      label={base(p.file.path)}
+      press={p.press}
+      style={[row, { gap: 12, minHeight: 44 }]}
+    >
+      <View
+        style={[row, {
+          width: 18,
+          height: 18,
+          justifyContent: "center",
+          borderRadius: 5,
+          borderWidth: 1,
+          borderColor: ink.muted,
+          backgroundColor: p.on ? ink.primary : ink.clear,
+        }]}
+      >
+        {p.on ? <Icon name="check" size={12} color={ink.page} /> : null}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[type.body, { color: ink.text, numberOfLines: 1 }]}>
+          {base(p.file.path)}
+        </Text>
+        <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+          {p.file.items.map((i) => i.label).join(", ") || p.file.reason_text || ""}
+        </Text>
+      </View>
+      {p.file.assigned ? <Badge label="By hand" tone="accent" /> : null}
+    </Tap>
+  );
+}
+
+/** The files of one item, to move them to the title they really belong to. */
+export function ItemFiles(p: { library: string; id: string; kind: string }) {
+  const library = untracked(() => p.library);
+  const state = live(() => matching.itemFiles(library, untracked(() => p.id)));
+  const skipped = signal<string[]>([]);
+  const assigning = signal<matching.LooseFile[]>([]);
+  const result = outcome();
+  const files = computed(() => state.data()?.files ?? []);
+  const ticked = computed(() => files().filter((f) => !skipped().includes(f.file_id)));
+  const byHand = computed(() => ticked().filter((f) => f.assigned));
+  function toggle(id: string) {
+    const now = untracked(skipped);
+    skipped.set(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+  }
+  async function release() {
+    try {
+      const done = await matching.unassign(library, untracked(byHand).map((f) => f.file_id));
+      result.say(plural(done.file_ids.length, "file") + " follow the file name again.");
+      await state.refresh();
+    } catch (e) {
+      result.say(describe(e), "poor");
+    }
+  }
+  return (
+    <>
+      <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 8 }}>
+        <Text style={type.meta}>
+          Move files that belong somewhere else. Nothing changes on disk, and later scans keep your
+          choice.
+        </Text>
+        <Pending live={state} id="item-files" what="the files" />
+        {result.view("item-files-result")}
+        <Each of={files()} key={(f) => f.file_id}>
+          {(f) => (
+            <FileTick
+              file={f()}
+              on={!skipped().includes(f().file_id)}
+              press={() => toggle(f().file_id)}
+            />
+          )}
+        </Each>
+        {(state.data()?.total ?? 0) > files().length
+          ? (
+            <Text style={type.meta}>
+              {"Only the first " + files().length +
+                " files are listed. Open an album or a season for the rest."}
+            </Text>
+          )
+          : null}
+      </Scroll>
+      <View
+        style={[row, {
+          gap: 10,
+          padding: 16,
+          justifyContent: "flex-end",
+          borderTopWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
+        {byHand().length
+          ? (
+            <Button
+              id="item-files-undo"
+              label="Follow the file names again"
+              press={() => void release()}
+            />
+          )
+          : null}
+        <Button
+          primary
+          id="item-files-move"
+          label={"Move " + plural(ticked().length, "file")}
+          disabled={!ticked().length}
+          press={() => assigning.set(untracked(ticked))}
+        />
+      </View>
+      <Each of={assigning().length ? [assigning()] : []} key={(f) => f[0]!.file_id}>
+        {(f) => (
+          <AssignFiles
+            library={library}
+            kind={p.kind}
+            files={f()}
+            close={() => assigning.set([])}
+            done={(text) => {
+              assigning.set([]);
+              result.say(text);
+              void state.refresh();
+            }}
+          />
+        )}
+      </Each>
+    </>
   );
 }
 
@@ -677,38 +829,11 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
             </View>
             <Each of={f().files} key={(x) => x.file_id}>
               {(x) => (
-                <Tap
-                  id={"loose-" + x().file_id}
-                  selected={!skipped().includes(x().file_id)}
-                  label={base(x().path)}
+                <FileTick
+                  file={x()}
+                  on={!skipped().includes(x().file_id)}
                   press={() => toggle(x().file_id)}
-                  style={[row, { gap: 12, minHeight: 44 }]}
-                >
-                  <View
-                    style={[row, {
-                      width: 18,
-                      height: 18,
-                      justifyContent: "center",
-                      borderRadius: 5,
-                      borderWidth: 1,
-                      borderColor: ink.muted,
-                      backgroundColor: skipped().includes(x().file_id) ? ink.clear : ink.primary,
-                    }]}
-                  >
-                    {skipped().includes(x().file_id)
-                      ? null
-                      : <Icon name="check" size={12} color={ink.page} />}
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={[type.body, { color: ink.text, numberOfLines: 1 }]}>
-                      {base(x().path)}
-                    </Text>
-                    <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-                      {x().items.map((i) => i.label).join(", ") || x().reason_text || ""}
-                    </Text>
-                  </View>
-                  {x().assigned ? <Badge label="By hand" tone="accent" /> : null}
-                </Tap>
+                />
               )}
             </Each>
           </View>

@@ -10,6 +10,7 @@ import { ArtView, Button, Circle } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { center, compact, ink, radius, row, type } from "../../theme";
+import { ItemFiles } from "./Matching";
 import { Choices, Field, Notice, Pending } from "./parts";
 
 const labels: Record<string, string> = {
@@ -48,6 +49,13 @@ const sources: Record<string, string> = {
 };
 const shown = (value: unknown) =>
   Array.isArray(value) ? value.join(", ") : value == null ? "" : String(value);
+/** The kind of library that holds an item. */
+const family = (kind: string) =>
+  ["album", "artist", "track"].includes(kind)
+    ? "music"
+    : ["season", "episode", "series"].includes(kind)
+    ? "tv"
+    : kind;
 const slotName = (slot: string, kind: string) =>
   slot === "poster" && kind === "album"
     ? "Cover"
@@ -89,6 +97,7 @@ export function EditItemButton(p: { id: string; title: string; kind: string; rou
 
 export function EditItem(p: { id: string; title: string; kind: string; close: () => void }) {
   const tab = signal("details");
+  const data = live(() => editor.itemFields(untracked(() => p.id)));
   return (
     <Modal
       form
@@ -103,7 +112,11 @@ export function EditItem(p: { id: string; title: string; kind: string; close: ()
       <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
         <Choices
           id="edit-tab"
-          items={[{ id: "details", label: "Details" }, { id: "artwork", label: "Artwork" }]}
+          items={[
+            { id: "details", label: "Details" },
+            { id: "artwork", label: "Artwork" },
+            { id: "files", label: "Files" },
+          ]}
           value={tab()}
           choose={(id) => tab.set(id)}
         />
@@ -117,15 +130,20 @@ export function EditItem(p: { id: string; title: string; kind: string; close: ()
           display: tab() === "details" ? "flex" : "none",
         }}
       >
-        <Details id={p.id} close={p.close} />
+        <Details data={data} id={p.id} close={p.close} />
       </View>
       {tab() === "artwork" ? <Artwork id={p.id} kind={p.kind} /> : null}
+      {tab() === "files" && data.data()
+        ? <ItemFiles library={data.data()!.library_id} id={p.id} kind={family(p.kind)} />
+        : null}
     </Modal>
   );
 }
 
-function Details(p: { id: string; close: () => void }) {
-  const data = live(() => editor.itemFields(p.id));
+type Fields = ReturnType<typeof live<editor.ItemFields>>;
+
+function Details(p: { id: string; data: Fields; close: () => void }) {
+  const data = untracked(() => p.data);
   const draft = signal<Record<string, string>>({});
   const resets = signal<string[]>([]);
   const error = signal("");

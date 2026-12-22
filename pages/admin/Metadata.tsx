@@ -10,6 +10,7 @@ import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
 import { LooseFiles, MatchQueue } from "./Matching";
+import { SeasonQueue } from "./Numbering";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -982,6 +983,9 @@ export function MetadataPanel() {
                 open={(item) => editing.set([{ library: untracked(id), item }])}
                 changed={() => void first.refresh()}
               />
+              {libraryKind(id()) === "tv" || libraryKind(id()) === "anime"
+                ? <SeasonQueue library={id()} changed={() => void first.refresh()} />
+                : null}
               <LooseFiles
                 library={id()}
                 kind={libraryKind(id())}

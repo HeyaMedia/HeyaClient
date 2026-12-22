@@ -32,6 +32,12 @@ export const files = (
     path: { id: library },
     query: { state, q: q || undefined, limit },
   });
+/** The files of an item and of what it holds. */
+export const itemFiles = (library: string, item_id: string) =>
+  request("GET", "/v1/admin/libraries/{id}/files", {
+    path: { id: library },
+    query: { state: "all", item_id, limit: 200 },
+  });
 export const findTitles = (library: string, q: string, artist?: string) =>
   request("GET", "/v1/admin/libraries/{id}/files/matches", {
     path: { id: library },
@@ -53,5 +59,41 @@ export const unassign = (library: string, file_ids: string[]) =>
   request("POST", "/v1/admin/libraries/{id}/files/unassign", {
     path: { id: library },
     body: { file_ids },
+    ...slow,
+  });
+
+export type SeasonIssue = Schema["SeasonIssue"];
+export type NumberedFile = Schema["NumberedFile"];
+export type NumberedEpisode = Schema["Episode"];
+export type FileMove = Schema["FileMove"];
+
+/** Seasons whose files may sit on the wrong episodes. */
+export const seasons = (library: string, limit: number) =>
+  request("GET", "/v1/admin/libraries/{id}/seasons/review", {
+    path: { id: library },
+    query: { limit },
+    ...slow,
+  });
+/** The files of a season, each with its episode now and the one it seems to be. */
+export const numbering = (season: string) =>
+  request("GET", "/v1/admin/seasons/{season_id}/numbering", {
+    path: { season_id: season },
+    ...slow,
+  });
+/** Moves files with their watched state, history and playlists. A dry run only counts. */
+export const moveFiles = (season: string, files: FileMove[], dry_run: boolean) =>
+  request("POST", "/v1/admin/seasons/{season_id}/numbering", {
+    path: { season_id: season },
+    body: { files, dry_run },
+    ...slow,
+  });
+export const undoMove = (season: string) =>
+  request("POST", "/v1/admin/seasons/{season_id}/numbering/undo", {
+    path: { season_id: season },
+    ...slow,
+  });
+export const keepNumbering = (season: string) =>
+  request("POST", "/v1/admin/seasons/{season_id}/numbering/keep", {
+    path: { season_id: season },
     ...slow,
   });
