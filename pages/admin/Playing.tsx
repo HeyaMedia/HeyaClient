@@ -1,13 +1,15 @@
 // Who plays what now: a card for each stream with its artwork, its place in
 // the title and how the server delivers it. Dashboard and Streaming share it.
-import { Text, View } from "nsh";
+import { signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { ArtView, Button } from "../../components/Controls";
+import { Modal } from "../../components/Modal";
+import { describe } from "../../api/client";
 import * as admin from "../../api/admin";
 import type { Playback } from "../../api/admin";
 import { type Live } from "../../api/live";
 import type { SymbolName } from "../../components/Icon";
-import { Badge, confirmation, Meter, narrow, type outcome } from "./parts";
+import { Badge, confirmation, Field, Meter, narrow, Notice, type outcome } from "./parts";
 import { bytes, count, playbackAction, plural, problem, reason, when } from "./format";
 
 const icons: Record<string, SymbolName> = {
@@ -46,7 +48,16 @@ const clock = (ms: number) => {
   return hours ? hours + ":" + String(minutes).padStart(2, "0") + ":" + rest : minutes + ":" + rest;
 };
 
-function Stream(p: { s: Playback; stop: () => void }) {
+interface Actions {
+  stop: (s: Playback) => void;
+  pause: (s: Playback) => void;
+  message: (s: Playback) => void;
+}
+const who = (s: Playback) => s.username + (s.client_name ? " on " + s.client_name : "");
+
+function Stream(p: { s: Playback; actions: Actions }) {
+  const reachable = () => !!p.s.player;
+  const held = () => p.s.player?.paused === true;
   const place = () => p.s.position_ms ?? undefined;
   const length = () => p.s.plan.duration_ms;
   return (
@@ -81,14 +92,7 @@ function Stream(p: { s: Playback; stop: () => void }) {
               {[p.s.parent_title, p.s.username, p.s.client_name].filter(Boolean).join(" · ")}
             </Text>
           </View>
-          <Button
-            small
-            quiet
-            id={"stop-playback-" + p.s.id}
-            icon="close"
-            label="Stop"
-            press={p.stop}
-          />
+          {held() ? <Badge label="Paused" tone="quiet" /> : null}
         </View>
         <View style={{ gap: 5 }}>
           {place() !== undefined && length()
@@ -133,8 +137,92 @@ function Stream(p: { s: Playback; stop: () => void }) {
             ].filter(Boolean).join(" · ")}
           </Text>
         </View>
+        <View style={[row, { gap: 6, flexWrap: "wrap", marginLeft: -12 }]}>
+          {reachable()
+            ? (
+              <>
+                <Button
+                  small
+                  quiet
+                  id={"pause-playback-" + p.s.id}
+                  icon={held() ? "play" : "pause"}
+                  label={held() ? "Resume" : "Pause"}
+                  press={() => p.actions.pause(p.s)}
+                />
+                <Button
+                  small
+                  quiet
+                  id={"message-playback-" + p.s.id}
+                  label="Message"
+                  press={() => p.actions.message(p.s)}
+                />
+              </>
+            )
+            : null}
+          <Button
+            small
+            quiet
+            id={"stop-playback-" + p.s.id}
+            icon="close"
+            label="Stop"
+            press={() => p.actions.stop(p.s)}
+          />
+        </View>
       </View>
     </View>
+  );
+}
+
+function Message(p: { s: Playback; close: () => void; sent: () => void }) {
+  const text = signal("");
+  const busy = signal(false);
+  const error = signal("");
+  async function send() {
+    const body = untracked(text).trim();
+    if (!body) return error.set("Write a message first.");
+    busy.set(true);
+    error.set("");
+    try {
+      await admin.commandPlayback(p.s.id, { command: "message", text: body });
+      p.sent();
+      p.close();
+    } catch (e) {
+      error.set(describe(e));
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <Modal
+      form
+      label="Send a message"
+      title="Send a message"
+      closeId="close-message"
+      close={p.close}
+    >
+      <View style={{ gap: 16 }}>
+        <Text style={type.body}>{"It shows on the screen of " + who(p.s) + " for a minute."}</Text>
+        <Field
+          id="message-text"
+          label="Message"
+          value={text()}
+          change={(v) => text.set(v.slice(0, 300))}
+          placeholder="The server restarts in ten minutes."
+          submit={() => void send()}
+        />
+        {error() ? <Notice id="message-error" tone="poor" text={error()} /> : null}
+        <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
+          <Button quiet label="Cancel" press={p.close} />
+          <Button
+            id="message-send"
+            primary
+            label={busy() ? "Sending…" : "Send"}
+            disabled={busy()}
+            press={() => void send()}
+          />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -157,6 +245,23 @@ export function Playing(p: {
         await p.sessions.refresh();
       },
     });
+  const writing = signal<Playback | null>(null);
+  async function pause(s: Playback) {
+    const held = s.player?.paused === true;
+    try {
+      await admin.commandPlayback(s.id, { command: held ? "play" : "pause" });
+      p.say.say("Playback of " + who(s) + (held ? " resumes." : " is paused."));
+      // The player reports its new state a moment after it obeys.
+      setTimeout(() => void p.sessions.refresh(), 900);
+    } catch (e) {
+      p.say.say(describe(e), "poor");
+    }
+  }
+  const actions: Actions = {
+    stop,
+    pause: (s) => void pause(s),
+    message: (s) => writing.set(s),
+  };
   return (
     <View>
       <View
@@ -164,9 +269,18 @@ export function Playing(p: {
         style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}
       >
         <Each of={p.sessions.data() ?? []} key={(s) => s.id}>
-          {(s) => <Stream s={s()} stop={() => stop(s())} />}
+          {(s) => <Stream s={s()} actions={actions} />}
         </Each>
       </View>
+      {writing()
+        ? (
+          <Message
+            s={writing()!}
+            close={() => writing.set(null)}
+            sent={() => p.say.say("The message is on its way to " + who(untracked(writing)!) + ".")}
+          />
+        )
+        : null}
       {confirm.view()}
     </View>
   );

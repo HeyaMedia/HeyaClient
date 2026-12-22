@@ -111,6 +111,8 @@ export const revokeSession = (id: string) =>
 
 export const hardware = () => request("GET", "/v1/admin/hardware");
 export const playback = () => request("GET", "/v1/admin/playback");
+export const commandPlayback = (id: string, body: Schema["PlaybackCommand"]) =>
+  request("POST", "/v1/admin/playback/{id}/commands", { path: { id }, body });
 export const stopPlayback = (id: string) =>
   request("DELETE", "/v1/admin/playback/{id}", { path: { id } });
 export const sonic = () => request("GET", "/v1/admin/sonic");

@@ -4,6 +4,8 @@ import { computed, signal } from "nsh";
 import { request, type Schema } from "./client";
 
 export type PlayerCommand = Schema["Command"];
+/** What reaches this player: a device's command, or a message from an administrator. */
+export type Received = PlayerCommand | { command: "message"; text: string; from: string };
 export type RemotePlayer = Schema["PlayerView"] & {
   /** When the position was right, on this device's clock. */
   at: number;
@@ -29,15 +31,15 @@ export const commandPlayer = (id: string, body: PlayerCommand) =>
 export const reportPlayer = (body: Schema["Playing"]) =>
   request("PUT", "/v1/players/current", { body });
 
-const receivers = new Set<(command: PlayerCommand) => void>();
-/** Receives the commands other devices send to this one. */
-export function onPlayerCommand(receive: (command: PlayerCommand) => void) {
+const receivers = new Set<(command: Received) => void>();
+/** Receives the commands that other devices and administrators send to this one. */
+export function onPlayerCommand(receive: (command: Received) => void) {
   receivers.add(receive);
   return () => {
     receivers.delete(receive);
   };
 }
-export function receiveCommand(command: PlayerCommand) {
+export function receiveCommand(command: Received) {
   for (const receive of [...receivers]) receive(command);
 }
 

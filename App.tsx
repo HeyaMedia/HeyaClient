@@ -40,6 +40,7 @@ import {
 } from "./player/Player";
 import { VisualizerView } from "./player/Visualizer";
 import { RemoteBar, RemoteControl } from "./player/Remote";
+import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
 import { ServerAudio } from "./player/ServerAudio";
 import { ServerListening } from "./api/podcasts";
@@ -386,6 +387,7 @@ function Shell() {
       <MediaSession />
       <SettingsKeeper />
       <CommandPalette />
+      <ServerMessage />
     </View>
   );
 }

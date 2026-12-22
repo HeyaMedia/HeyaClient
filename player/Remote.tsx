@@ -15,6 +15,7 @@ import {
   type PlayerCommand,
   playerName,
   players,
+  type Received,
   type RemotePlayer,
   remotePlayer,
   remotePosition,
@@ -43,6 +44,7 @@ import {
   trackId,
   volume,
 } from "../store";
+import { showServerMessage } from "./ServerMessage";
 import { compact, ink, radius, row, type } from "../theme";
 
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -60,11 +62,14 @@ async function playHere(from?: number) {
   await resumeServerQueue(from);
 }
 
-function follow(command: PlayerCommand) {
+function follow(command: Received) {
   switch (command.command) {
     case "play":
       if (playing()) paused.set(false);
       else void resumeQueue();
+      break;
+    case "message":
+      showServerMessage(command.text, command.from);
       break;
     case "pause":
       paused.set(true);

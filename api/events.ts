@@ -10,13 +10,7 @@ import {
   sessionVersion,
   signedIn,
 } from "./client";
-import {
-  listening,
-  type PlayerCommand,
-  players,
-  receiveCommand,
-  type RemotePlayer,
-} from "./players";
+import { listening, players, receiveCommand, type Received, type RemotePlayer } from "./players";
 
 const activityCategories = ["scan", "matching", "audio", "intro", "job"] as const;
 const activityStates = [
@@ -154,7 +148,7 @@ type SocketEvent =
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "queue" }
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
-  | { type: "command"; command: PlayerCommand };
+  | { type: "command"; command: Received };
 
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -209,8 +203,8 @@ const playerRow = (row: unknown): row is Omit<RemotePlayer, "at"> =>
   (row.position_ms === undefined || whole(row.position_ms)) &&
   (row.duration_ms == null || whole(row.duration_ms)) &&
   (row.paused === undefined || typeof row.paused === "boolean");
-function playerCommand(value: Record<string, unknown>): PlayerCommand | undefined {
-  const { command, position_ms, level: volume, item } = value;
+function playerCommand(value: Record<string, unknown>): Received | undefined {
+  const { command, position_ms, level: volume, item, text, from } = value;
   switch (command) {
     case "play":
     case "pause":
@@ -226,6 +220,10 @@ function playerCommand(value: Record<string, unknown>): PlayerCommand | undefine
       return level(volume) ? { command, level: volume } : undefined;
     case "select":
       return uuid(item) ? { command, item } : undefined;
+    case "message":
+      return typeof text === "string" && text.length <= 600 && typeof from === "string"
+        ? { command, text, from }
+        : undefined;
   }
 }
 const rowsOf = <T>(value: unknown, check: (row: unknown) => row is T): value is T[] =>

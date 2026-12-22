@@ -98,3 +98,12 @@ test("players and their commands arrive whole or not at all", () => {
     expect(command).toBeUndefined();
   }
 });
+
+test("an administrator's message needs a text and a sender", () => {
+  const message = { type: "command", command: "message", text: "Hello", from: "owner" };
+  expect(event(message)).toEqual({
+    type: "command",
+    command: { command: "message", text: "Hello", from: "owner" },
+  });
+  expect(event({ ...message, from: undefined })).toBe(undefined);
+});

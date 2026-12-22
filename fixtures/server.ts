@@ -763,6 +763,7 @@ export function serverState() {
       position_ms: 2_520_000,
       client_name: "Living room",
       username: "viewer",
+      player: { paused: false },
       created_at: "2026-12-19 21:31:00.0+00",
       last_read_at: "2026-12-19 21:51:58.0+00",
       expires_at: "2026-12-20 01:31:00.0+00",
@@ -1291,6 +1292,13 @@ function upkeep(
   const route = r.method + " " + path.replace(/^\/v1\//, "");
   const e = s.engine;
   const removed = { removed_files: 1802, removed_bytes: 3_050_000_000, kept_files: 38 };
+  const commanded = /^POST admin\/playback\/([^/]+)\/commands$/.exec(route);
+  if (commanded) {
+    const player = s.playback.find((p) => p.id === commanded[1])?.player;
+    if (!player) return problem(409, "player_unreachable");
+    if (body.command !== "message") player.paused = body.command === "pause";
+    return { status: 202 };
+  }
   switch (route) {
     case "GET admin/conversions":
       return { body: e.conversions };
