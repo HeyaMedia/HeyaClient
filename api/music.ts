@@ -38,7 +38,14 @@ export const musicSeedOptions = (kind: MusicLabelKind, q?: string, limit?: numbe
   request("GET", "/v1/music/seeds", { query: { kind, q, limit } });
 
 export type MusicSearchGroup = "songs" | "albums" | "music" | "playlists";
-export type MusicPlaylistHit = { id: string; name: string; count: number; cover?: Art };
+export type MusicPlaylistHit = {
+  id: string;
+  name: string;
+  count: number;
+  /** Rules pick its songs. */
+  smart?: boolean;
+  cover?: Art;
+};
 export type MusicHit =
   & { id: string }
   & (
@@ -52,7 +59,7 @@ export function musicHits(model: PageModel, group: MusicSearchGroup): MusicHit[]
   const shelf = model.page?.search?.sections.find((section) => section.id === group)?.shelf;
   if (group === "playlists") {
     return (model.page?.search?.playlists?.items ?? []).map((
-      { id, name, count, cover_item_id },
+      { id, name, count, smart, cover_item_id },
     ) => ({
       kind: "playlists",
       id,
@@ -60,6 +67,7 @@ export function musicHits(model: PageModel, group: MusicSearchGroup): MusicHit[]
         id,
         name,
         count,
+        smart,
         cover: cover_item_id ? "/v1/items/" + cover_item_id + "/artwork/cover?w=320" : undefined,
       },
     }));

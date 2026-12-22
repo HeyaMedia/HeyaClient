@@ -259,14 +259,15 @@ function Result(p: { hit: MusicHit; index: number; play: (song: Playable) => voi
       <Card
         id={"music-playlist-result-" + hit().id}
         title={searchName(hit())}
-        subtitle={playlistHit(hit())!.count +
+        subtitle={playlistHit(hit())!.smart ? "Smart playlist" : playlistHit(hit())!.count +
           (playlistHit(hit())!.count === 1 ? " song" : " songs")}
         src={playlistHit(hit())!.cover}
         shape="square"
         icon="queue"
         music={{
           id: hit().id,
-          size: playlistHit(hit())!.count,
+          size: playlistHit(hit())!.smart ? undefined : playlistHit(hit())!.count,
+          query: playlistHit(hit())!.smart ? { view: "smart", list: hit().id } : undefined,
           // The samples read their tracks locally, in playlist order; a server reads them by ID.
           sample: () => {
             const byId = new Map(songs().map((song) => [trackId(song), song]));

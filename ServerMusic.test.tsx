@@ -201,6 +201,7 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
           },
         };
       }
+      if (pathname.endsWith("/music-credits")) return { body: [] };
       if (pathname === "/v1/items/t1/lyrics") {
         return {
           body: [
@@ -240,7 +241,11 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
       .requests()
       .filter((r) => new URL(r.url).pathname === "/v1/browse/resolve")
       .map((r) => JSON.parse(r.body ?? "{}").ids as string[]);
-  return { app, shown, asked, bounded, browses, resolved };
+  const queueOps = () =>
+    app.requests()
+      .filter((r) => new URL(r.url).pathname === "/v1/profile/queue/ops")
+      .map((r) => JSON.parse(r.body!));
+  return { app, shown, asked, bounded, browses, resolved, queueOps, catalog };
 }
 
 test("Music, an artist and an album come from the server, and a track plays", async () => {
@@ -249,11 +254,13 @@ test("Music, an artist and an album come from the server, and a track plays", as
   await app.waitFor("id:artist-a1");
   expect(app.shows("id:album-al1")).toBe(true);
   expect(shown("2 artists")).toBe(true);
-  // Mixes, play counts and similar artists need data the server does not send.
-  for (const id of ["my-radio", "mixes", "similar-home", "rotation"]) {
+  // The mixes rail is also home to the playing song. No sample mixes leak into it.
+  await app.waitUntil(() => asked("/v1/music/mixes") === 1);
+  expect(app.shows("id:mixes")).toBe(true);
+  for (const id of ["my-radio", "mix-daily", "similar-home", "rotation"]) {
     expect(app.shows("id:" + id)).toBe(false);
   }
-  for (const text of ["MOST PLAYED", "MIXES", "MORE BY", "Ado", "Late drive", "Breaking Bad"]) {
+  for (const text of ["MOST PLAYED", "Daily mix", "MORE BY", "Ado", "Late drive", "Breaking Bad"]) {
     expect(shown(text)).toBe(false);
   }
 
@@ -276,9 +283,11 @@ test("Music, an artist and an album come from the server, and a track plays", as
   await app.press("id:album-play");
   await app.waitFor("id:play-pause");
   await app.waitUntil(() => asked("/v1/play/audio") > 0);
-  expect(asked("/v1/items/t1")).toBe(0);
-  expect(asked("/v1/items/t2")).toBe(0);
-  expect(asked("/similar")).toBe(0);
+  // Artwork and analysis use subroutes. Playback needs neither track's item detail.
+  const paths = app.requests().map((r) => new URL(r.url).pathname);
+  expect(paths.filter((path) => /^\/v1\/items\/t[12]$/.test(path))).toEqual([]);
+  expect(asked("/v1/items/t1/similar")).toBe(0);
+  expect(asked("/v1/items/t2/similar")).toBe(0);
   await app.press("id:open-now-playing");
   await app.press("id:song-details");
   await app.waitUntil(() => shown("144 BPM") && shown("Harbor"));
@@ -440,7 +449,7 @@ test("Music's rails read more as they scroll, and Library opens a page over its 
 });
 
 test("the playing list follows its server cursor only as it nears the end", async () => {
-  const { app, browses } = await client(1440, { songs: true });
+  const { app, browses, queueOps, catalog } = await client(1440, { songs: true });
   await app.press("id:tab-Music");
   await app.press("id:side-Songs");
   await app.waitFor("id:songs");
@@ -449,11 +458,57 @@ test("the playing list follows its server cursor only as it nears the end", asyn
   await app.press("label:Play");
   await app.waitFor("id:play-pause");
   expect(list().length).toBe(1);
-  for (let n = 0; n < 54; n++) await app.press("id:next-item");
-  await app.waitUntil(() => list().length === 2);
-  expect(list().at(-1)?.get("offset")).toBe("60");
-  await app.press("id:open-now-playing");
-  await app.waitUntil(() => app.texts().includes("Up next · 19"));
+  const cursor = queueOps().find((op) => op.op === "replace").song_page;
+  expect([cursor.view, cursor.group, cursor.offset]).toEqual(["library", "songs", 60]);
+  const continuations = () => queueOps().filter((op) => op.op === "continue_queue");
+  for (let n = 0; n < 53; n++) await app.press("id:next-item");
+  expect(continuations()).toEqual([]);
+  await app.press("id:next-item");
+  await app.waitUntil(() => continuations().length === 1);
+  expect(list().length).toBe(1);
+  await app.press("id:open-queue");
+  await app.waitUntil(() => app.texts().includes("74 songs"));
+  const active = catalog.profile?.queue.active as { items: string[]; index: number };
+  expect(active.items.length - active.index - 1).toBe(19);
+});
+
+test("shuffling a 250-song playlist fills the queue before the first song ends", async () => {
+  const songs = Array.from(
+    { length: 250 },
+    (_, n) => track("p" + n, "al1", n + 1, "Recording " + n, 90, "Nightwish"),
+  );
+  const ids = songs.map((song) => song.id);
+  const { app, browses, queueOps, catalog } = await client(1440, {
+    items: [...rows, ...songs],
+    lists: { long: ids },
+    profile: { playlists: { long: { name: "Long drive", tracks: ids } } },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Long drive");
+  await app.press("Long drive >> nth=0");
+  await app.waitFor("id:playlist-facts");
+  await app.press("label:Shuffle");
+  await app.waitFor("id:open-queue");
+  await app.press("id:open-queue");
+  await app.waitUntil(() => app.texts().includes("250 songs"));
+  const shuffled = browses("playlist").filter((q) => q.get("sort") === "shuffle");
+  expect(shuffled.length).toBe(1);
+  const seed = shuffled[0].get("seed");
+  expect(seed).toMatch(/^\d+$/);
+  const ops = queueOps();
+  const first = ops.find((op) => op.op === "replace");
+  expect(first.items.length).toBe(100);
+  expect(first.song_page.sort).toBe("shuffle:" + seed);
+  expect(first.song_page.list).toBe("long");
+  expect(ops.filter((op) => op.op === "continue_queue").length).toBe(2);
+  const active = catalog.profile?.queue.active as {
+    items: string[];
+    index: number;
+    has_more_songs: boolean;
+  };
+  expect(active.index).toBe(0);
+  expect(active.has_more_songs).toBe(false);
+  expect(active.items).toEqual([...ids].reverse());
 });
 
 test("mixes, radio and shuffles are queued by the server", async () => {
@@ -496,7 +551,7 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   await app.press("id:artist-a1");
   await app.waitFor("id:play-artist");
   // Counts come from the server's track counts, not the preview songs.
-  expect(shown("3 TRACKS")).toBe(true);
+  expect(shown("3 tracks")).toBe(true);
   await app.press("id:play-artist");
   await app.waitUntil(() => browses("library").some((q) => q.get("sort") === "sequence"));
   const artist = browses("library").find((q) => q.get("sort") === "sequence")!;
@@ -548,6 +603,11 @@ test("an artist with more than a hundred releases loads the rest as its page nea
     ["a9", "100"],
   ]);
   await app.waitUntil(() => app.texts().includes("105"));
+  // The rail mounts only the cards near its visible range.
+  for (let n = 0; n < 25 && !app.shows("id:album-r0"); n++) {
+    await app.press("id:releases-next");
+  }
+  await app.waitFor("id:album-r0");
   expect(app.texts().includes("Release 0")).toBe(true);
   expect(app.shows("id:next-page")).toBe(false);
   await app.scroll("id:page", 400);
@@ -590,7 +650,7 @@ test("a server playlist shows its length, searches its songs, and a guest DJ joi
   expect(app.shows("UP NEXT · 2")).toBe(true);
 });
 
-test("automatic lists fill themselves, and rules pick songs that save as a playlist", async () => {
+test("automatic lists fill themselves, and a smart playlist keeps its rules", async () => {
   const { app, browses, shown } = await client(1440, {
     lists: { "smart:fresh": ["t2", "t1"], "smart:rules": ["t3", "t1"] },
   });
@@ -608,7 +668,7 @@ test("automatic lists fill themselves, and rules pick songs that save as a playl
   await app.press("id:new-smart-playlist");
   expect(app.shows("Add a rule, or start from one of the examples.")).toBe(true);
   await app.press("id:smart-start-calm");
-  await app.waitFor("id:smart-save");
+  await app.waitFor("id:smart-copy");
   const rules = JSON.parse(browses("smart").map((q) => q.get("rules")).filter(Boolean).at(-1)!);
   expect(rules).toEqual({
     match: "all",
@@ -617,4 +677,25 @@ test("automatic lists fill themselves, and rules pick songs that save as a playl
     limit: 100,
   });
   expect(shown("2 songs  ·  8 min")).toBe(true);
+
+  await app.press("id:smart-save");
+  await app.type("id:playlist-name", "Evenings");
+  await app.press("id:playlist-name-save");
+  await app.waitFor("SMART PLAYLIST");
+  await app.waitUntil(() => app.texts()[app.texts().indexOf("SONGS") + 1] === "2");
+  expect(shown("Evenings")).toBe(true);
+  // The rules open for a change, and the playlist shows again once they are saved.
+  await app.press("id:edit-rules");
+  await app.waitFor("id:smart-update");
+  expect(app.shows("Mood and style")).toBe(true);
+  expect(app.shows("Up to 100 songs")).toBe(true);
+  await app.press("id:smart-add-rule");
+  expect(app.accessibility("id:smart-update")?.disabled).toBe(true);
+  await app.press("id:smart-start-unheard");
+  await app.press("id:smart-update");
+  await app.waitFor("SMART PLAYLIST");
+  await app.press("id:edit-rules");
+  await app.waitFor("id:smart-update");
+  expect(app.shows("Plays")).toBe(true);
+  expect(app.shows("Mood and style")).toBe(false);
 });

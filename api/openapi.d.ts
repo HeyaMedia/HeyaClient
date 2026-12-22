@@ -2197,8 +2197,8 @@ export interface components {
              */
             limit?: number | null;
             /**
-             * @description A playlist, or an automatic list of the smart view: recently_added,
-             *     recently_played or fresh.
+             * @description A playlist. For the smart view, a smart playlist or an automatic list:
+             *     recently_added, recently_played or fresh.
              * @default null
              */
             list?: string | null;
@@ -2877,6 +2877,13 @@ export interface components {
             name?: string | null;
             /** @constant */
             op: "create";
+            /** @description Playlists only: pick the songs by rules, in place of items. */
+            rules?: components["schemas"]["SmartRules"] | null;
+        } | {
+            id: string;
+            /** @constant */
+            op: "set_rules";
+            rules: components["schemas"]["SmartRules"];
         } | {
             id: string;
             name: string;
@@ -3940,13 +3947,18 @@ export interface components {
             volume: number;
         };
         PlaylistHit: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description The songs in the playlist. A smart playlist has none until it is read.
+             */
             count: number;
             /** Format: uuid */
             cover_item_id?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Rules pick the songs: read them with view=smart. */
+            smart: boolean;
         };
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
@@ -5513,8 +5525,8 @@ export interface operations {
                 library_id?: string;
                 limit?: number;
                 /**
-                 * @description A playlist, or an automatic list of the smart view: recently_added,
-                 *     recently_played or fresh.
+                 * @description A playlist. For the smart view, a smart playlist or an automatic list:
+                 *     recently_added, recently_played or fresh.
                  */
                 list?: string;
                 /** @description Roulette only: the longest movie, in minutes. Series are never left out by length. */

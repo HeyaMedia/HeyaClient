@@ -8,6 +8,7 @@ import {
   sessionVersion,
   signedIn,
 } from "./api/client";
+import type { SmartRules } from "./api/smart";
 import {
   type LovedSection,
   type OpReply,
@@ -1375,7 +1376,11 @@ export interface Playlist {
   tracks: string[];
   /** Songs the account can see. */
   count: number;
+  /** A smart playlist: the server picks its songs by these on each read, so `tracks` is empty. */
+  rules?: SmartRules;
 }
+/** The playlists that songs can be added to. */
+export const songPlaylists = () => playlists().filter((p) => !p.rules);
 const byArtists = (ids: string[], count: number) =>
   songs()
     .filter((s) => ids.includes(s.artist!.id))
@@ -1400,6 +1405,7 @@ export const playlistSection = ownedSection(
         name: p.name,
         tracks: p.tracks,
         count: p.count ?? p.tracks.length,
+        rules: p.rules,
       })),
     ),
   () => {
@@ -1474,6 +1480,7 @@ export interface MadePlaylist {
 export async function createPlaylist(
   name: string | undefined,
   tracks: string[],
+  rules?: SmartRules,
 ): Promise<MadePlaylist> {
   if (untracked(fixtures)) {
     const id = "playlist-" + Date.now().toString(36) + "-" + (++made).toString(36);
@@ -1487,7 +1494,12 @@ export async function createPlaylist(
   result.failure = await attempt(
     () =>
       playlistSection.run(
-        name?.trim() ? { op: "create", name, items: tracks } : { op: "create", items: tracks },
+        {
+          op: "create",
+          items: tracks,
+          ...(name?.trim() ? { name } : {}),
+          ...(rules ? { rules } : {}),
+        },
       ),
     (e) => playlistError(e, name),
     (reply) => {
@@ -1511,8 +1523,17 @@ export async function renamePlaylist(id: string, name: string): Promise<EditFail
     (e) => playlistError(e, name),
   );
 }
-const sameSongs = (a: Playlist, b?: { name: string; tracks: string[] }) =>
-  !!b && a.name === b.name && a.tracks.join("\n") === b.tracks.join("\n");
+/** Changes the rules of a smart playlist. Resolves to null, or to why it failed. */
+export async function setPlaylistRules(id: string, rules: SmartRules): Promise<EditFailure | null> {
+  return attempt(
+    () => playlistSection.run({ op: "set_rules", id, rules }),
+    (e) => playlistError(e),
+  );
+}
+type PlaylistContent = Pick<Playlist, "name" | "tracks" | "rules">;
+const sameSongs = (a: Playlist, b?: PlaylistContent) =>
+  !!b && a.name === b.name && a.tracks.join("\n") === b.tracks.join("\n") &&
+  JSON.stringify(a.rules) === JSON.stringify(b.rules);
 /** Deletes a playlist as the person saw it. Resolves to it and its place, for Undo, or to why it failed. */
 export async function deletePlaylist(
   id: string,
@@ -1526,7 +1547,7 @@ export async function deletePlaylist(
   const clicked = playlistSection.latest()?.revision ?? "0";
   // The guard names the revision when the edit's turn comes, if this
   // playlist is still what the person saw, so this device's earlier edits pass.
-  const guard = (revision: string, now?: { name: string; tracks: string[] }) => ({
+  const guard = (revision: string, now?: PlaylistContent) => ({
     op: "delete",
     id,
     expected_revision: sameSongs(list, now) ? revision : clicked,
@@ -1555,7 +1576,7 @@ export async function restorePlaylist(list: Playlist, index: number): Promise<Ed
     );
     return null;
   }
-  return (await createPlaylist(list.name, list.tracks)).failure;
+  return (await createPlaylist(list.name, list.tracks, list.rules)).failure;
 }
 /** The song after `track` in a playlist, or null at the end: where Undo puts it back. */
 export function followingTrack(id: string, track: string) {

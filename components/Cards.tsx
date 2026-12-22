@@ -65,6 +65,7 @@ import {
   resumeAt,
   saved,
   setContinueHidden,
+  songPlaylists,
   start,
   toggleLoved,
   toggleLovedArtist,
@@ -262,7 +263,7 @@ export function PlaylistActions(p: { add: (list?: string) => void }) {
 function PlaylistEntries(p: { add: (id?: string) => void }) {
   return (
     <>
-      <Each of={playlists()} key={(l) => l.id}>
+      <Each of={songPlaylists()} key={(l) => l.id}>
         {(l) => <Action icon="queue" label={l().name} run={() => p.add(l().id)} />}
       </Each>
       <Action icon="plus" label="New playlist" run={() => p.add()} />

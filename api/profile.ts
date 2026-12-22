@@ -320,6 +320,8 @@ export interface PlaylistEntry {
   tracks: string[];
   /** Visible songs. */
   count: number;
+  /** A smart playlist has rules in place of tracks. */
+  rules?: Schema["SmartRules"];
 }
 export type MusicSource = Schema["MusicSource"];
 

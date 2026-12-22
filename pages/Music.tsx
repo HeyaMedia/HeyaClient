@@ -38,6 +38,7 @@ import {
   autoPreview,
   loadAutoLists,
   sampleAuto,
+  smartPreview,
 } from "../api/smart";
 import { ColumnsButton } from "../components/Columns";
 import { collectTracks } from "../components/MusicTracks";
@@ -135,7 +136,7 @@ import { confirmation, Notice } from "./admin/parts";
 import { Genre, Genres } from "./music/Genres";
 import { MusicSearch } from "./music/Search";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
-import { SmartPlaylists } from "./music/Smart";
+import { smartArea, SmartPlaylists } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
 
@@ -285,12 +286,16 @@ type ShelfPlaylist = {
   collage?: Art[];
   mark?: LiquidMark;
   auto?: AutoList;
+  smart?: boolean;
 };
+const previewCovers = (seen?: { songs: Playable[] }) => [
+  ...new Set((seen?.songs ?? []).flatMap((song) => song.image ?? [])),
+];
 // The built-in playlists are always there, also while they have no songs.
 const autoCards = (): ShelfPlaylist[] =>
   autoLists.map((auto) => {
     const seen = autoPreview(auto.id);
-    const covers = [...new Set((seen?.songs ?? []).flatMap((song) => song.image ?? []))];
+    const covers = previewCovers(seen);
     return {
       name: auto.name,
       area: autoArea(auto),
@@ -304,7 +309,9 @@ const autoCards = (): ShelfPlaylist[] =>
 const playlistCardSource = (p: ShelfPlaylist) => ({
   id: p.area === "Loved songs" ? "loved" : p.area.slice("playlist/".length),
   size: p.size,
-  query: p.auto ? { view: "smart" as const, list: p.auto.id } : undefined,
+  query: p.auto || p.smart
+    ? { view: "smart" as const, list: p.auto?.id ?? p.area.slice("playlist/".length) }
+    : undefined,
   sample: () => {
     if (p.auto) return sampleAuto(p.auto.id);
     if (p.area === "Loved songs") return lovedSongs();
@@ -312,6 +319,18 @@ const playlistCardSource = (p: ShelfPlaylist) => ({
     return playlist ? playlistItems(playlist) : [];
   },
 });
+const smartCard = (p: Playlist): ShelfPlaylist => {
+  const seen = smartPreview(p.id);
+  const covers = previewCovers(seen);
+  return {
+    name: p.name,
+    area: playlistArea(p.id),
+    size: seen?.total,
+    cover: covers[0],
+    collage: covers,
+    smart: true,
+  };
+};
 export const shelfPlaylists = (): ShelfPlaylist[] =>
   fixtures()
     ? [
@@ -346,13 +365,15 @@ export const shelfPlaylists = (): ShelfPlaylist[] =>
         mark: "heart" as const,
       },
       ...autoCards(),
-      ...playlists().map((p) => ({
-        name: p.name,
-        area: playlistArea(p.id),
-        size: p.count,
-        cover: p.tracks[0] ? trackCover(p.tracks[0]) : undefined,
-        collage: coversOf(p.tracks),
-      })),
+      ...playlists().map((p) =>
+        p.rules ? smartCard(p) : ({
+          name: p.name,
+          area: playlistArea(p.id),
+          size: p.count,
+          cover: p.tracks[0] ? trackCover(p.tracks[0]) : undefined,
+          collage: coversOf(p.tracks),
+        })
+      ),
     ];
 /** Music's own pages, which a playlist's name never replaces. */
 const pages = [
@@ -506,10 +527,11 @@ function PlaylistMenu(p: { list: () => Playlist }) {
     return null;
   };
   const remove = () => {
-    const { id, name, count: songs } = untracked(p.list);
+    const { id, name, count: songs, rules } = untracked(p.list);
     confirm.ask({
       title: "Delete playlist",
-      text: "Delete " + name + " (" + count(songs, "song") + ")? The songs stay in your library.",
+      text: "Delete " + name + (rules ? "" : " (" + count(songs, "song") + ")") +
+        "? The songs stay in your library.",
       action: "Delete playlist",
       run: async () => {
         if (nav.canBack()) nav.back();
@@ -1863,18 +1885,22 @@ function ServerTracks(p: {
   const own = () => p.list?.();
   // A new copy of the playlist from the server keeps the same page and menu.
   const mine = computed(() => !!own());
+  /** Rules pick the songs, here and in the automatic lists. */
+  const smart = computed(() => !!own()?.rules);
+  const ruled = () => !!p.auto || smart();
   const section = p.loved ? lovedSection : playlistSection;
   // Until the section arrives, the rows show as the server sends them, with
   // no count; a failed read offers Retry.
   const profiled = !p.library && !p.auto;
-  const known = () => profiled ? section.ready() : state.first()?.total != null;
+  const known = () => profiled && !smart() ? section.ready() : state.first()?.total != null;
   if (profiled && !untracked(section.ready)) void section.load();
   const members = computed(
-    () => (known() ? (own()?.tracks ?? (p.loved ? loved() : undefined)) : undefined),
+    () => (known() && !ruled() ? (own()?.tracks ?? (p.loved ? loved() : undefined)) : undefined),
   );
   effect(() => {
     section.revision();
-    const now = members()?.join("\n");
+    const rules = own()?.rules;
+    const now = rules ? JSON.stringify(rules) : members()?.join("\n");
     untracked(() => {
       if (now === undefined || section.busy()) return;
       const read = shownMembers.get(page);
@@ -1908,8 +1934,9 @@ function ServerTracks(p: {
   const artKey = () => (p.auto ? autoArea(p.auto) : own()?.id ?? "loved");
   // An automatic list takes its colors from its first page.
   const songIds = () =>
-    own()?.tracks ??
-      (p.loved ? loved() : p.auto ? state.first()?.tracksOn("results").map(trackId) ?? [] : []);
+    ruled()
+      ? state.first()?.tracksOn("results").map(trackId) ?? []
+      : own()?.tracks ?? (p.loved ? loved() : []);
   const covers = computed(() => coversOf(songIds()));
   const chosen = computed(() => pickedSongs(artKey(), songIds()));
   const picked = computed(() => chosen().map(trackCover));
@@ -1924,15 +1951,15 @@ function ServerTracks(p: {
   /** The songs in the whole list, kept while a search shows part of it. */
   const size = computed(() => {
     const first = state.first();
-    if (p.auto && first && !words()) length = first.total ?? 0;
-    return p.auto ? length ?? 0 : p.size;
+    if (ruled() && first && !words()) length = first.total ?? 0;
+    return ruled() ? length ?? 0 : p.size;
   });
   const source = () => queueSourceForPage(p.title);
   // Found songs play as a list of their own: the page's cursor would go on with the search.
   const play = (index: number) => {
     const from = untracked(() => items().at(index))?.id;
     // The queue cannot continue a list of rules, so it takes all of its songs.
-    if (p.auto && !untracked(state.done)) {
+    if (untracked(ruled) && !untracked(state.done)) {
       return void playFrom(
         "smart",
         () => collectTracks(untracked(query)),
@@ -1943,7 +1970,9 @@ function ServerTracks(p: {
       );
     }
     start(
-      untracked(words) || p.auto ? items().slice().map((song) => ({ ...song })) : items().slice(),
+      untracked(words) || untracked(ruled)
+        ? items().slice().map((song) => ({ ...song }))
+        : items().slice(),
       index,
       true,
       { source: source() },
@@ -1967,7 +1996,13 @@ function ServerTracks(p: {
           <View>
             <PlaylistHero
               title={p.title}
-              eyebrow={p.loved ? "LOVED SONGS" : p.auto ? p.auto.text.toUpperCase() : "PLAYLIST"}
+              eyebrow={p.loved
+                ? "LOVED SONGS"
+                : p.auto
+                ? p.auto.text.toUpperCase()
+                : smart()
+                ? "SMART PLAYLIST"
+                : "PLAYLIST"}
               backdrop={state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist
                 ?.backdrop}
               cover={picked()[0]}
@@ -2003,7 +2038,7 @@ function ServerTracks(p: {
                           label="Shuffle"
                           disabled={!!busy()}
                           press={() =>
-                            p.auto
+                            ruled()
                               ? void playFrom("shuffle", () => collectTracks(p.query), (all) =>
                                 shuffle(all, source()))
                               : void playFrom(
@@ -2027,6 +2062,16 @@ function ServerTracks(p: {
                       </>
                     )
                     : null}
+                  {smart()
+                    ? (
+                      <Button
+                        id="edit-rules"
+                        icon="equalizer"
+                        label="Edit rules"
+                        press={() => openSection("Music", smartArea(own()!.id))}
+                      />
+                    )
+                    : null}
                   {mine() ? <PlaylistMenu list={() => own()!} /> : null}
                 </>
               }
@@ -2037,7 +2082,7 @@ function ServerTracks(p: {
               empty={!items().length}
               extra={<ColumnsButton />}
             />
-            <PlaylistHeader own={mine()} sort={sort} />
+            <PlaylistHeader own={mine() && !smart()} sort={sort} />
           </View>
         }
         footer={
@@ -2051,6 +2096,8 @@ function ServerTracks(p: {
                     ? "No songs match this search."
                     : p.auto
                     ? "Nothing here yet. This list fills itself as you listen."
+                    : smart()
+                    ? "No songs match these rules now."
                     : "This playlist has no songs on this server yet."}
                 </Text>
               )
@@ -2068,7 +2115,7 @@ function ServerTracks(p: {
       >
         {(item, index) => (
           <View style={{ paddingHorizontal: inset() }}>
-            {mine()
+            {mine() && !smart()
               ? (
                 <PlaylistRow
                   edit={edit}
@@ -2241,8 +2288,12 @@ export function Music() {
   // Home and Playlists read these cards again on each visit. Other pages need them once, for the sidebar.
   if (active !== "Home" && active !== "Playlists" && !untracked(autoListsRead)) loadAutoLists();
   const own = () => playlistAt(active);
+  /** The smart playlist whose rules this page edits. */
+  const editing = () => playlists().find((list) => smartArea(list.id) === active);
+  const editable = computed(() => !!editing()?.rules);
   // The page stays while the server sends new copies of its playlist.
   const found = computed(() => !!own());
+  const listed = active.startsWith("playlist/") || active.startsWith(smartArea(""));
   /** The server list behind a playlist page: Loved songs or one of the listener's. */
   const list = computed(
     () => (fixtures() ? undefined : active === "Loved songs" ? "loved" : own()?.id),
@@ -2257,7 +2308,7 @@ export function Music() {
   });
   return (
     <Frame
-      active={own()?.name ?? auto?.name ?? (genre ? "Genres" : active)}
+      active={own()?.name ?? editing()?.name ?? auto?.name ?? (genre ? "Genres" : active)}
       art={backdrop()}
       model={dashboard.model()}
     >
@@ -2321,9 +2372,11 @@ export function Music() {
         ? <LovedAlbumsPage />
         : active === "Loved artists"
         ? <LovedArtistsPage />
-        : active.startsWith("playlist/") && !found() && !fixtures() && !playlistSection.ready()
+        : editable()
+        ? <SmartPlaylists list={untracked(editing)} />
+        : listed && !found() && !fixtures() && !playlistSection.ready()
         ? <LoadingPlaylists />
-        : active.startsWith("playlist/") && !found()
+        : listed && !found()
         ? <MissingPlaylist />
         : !fixtures() && auto
         ? (
@@ -2357,7 +2410,7 @@ export function Music() {
             : (
               <ServerTracks
                 title={own()?.name ?? active}
-                query={{ view: "playlist", list: list(), limit: 60 }}
+                query={{ view: own()?.rules ? "smart" : "playlist", list: list(), limit: 60 }}
                 size={own()?.count ?? loved().length}
                 list={own}
                 loved={active === "Loved songs"}

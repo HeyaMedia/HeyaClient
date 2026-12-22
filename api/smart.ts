@@ -2,7 +2,7 @@
 // lists and the rules of the smart playlist page.
 import { computed, signal, untracked } from "nsh";
 import type { Playable } from "../library";
-import { isLoved, trackId } from "../store";
+import { isLoved, playlists, playlistSection, trackId } from "../store";
 import { browse, type BrowseQuery, songs } from "./catalog";
 import { fixtures, type Schema, sessionVersion } from "./client";
 
@@ -57,27 +57,37 @@ interface Preview {
 }
 const previews = signal<Record<string, Preview>>({});
 let readFor = -1;
+/** What a smart playlist's card shows, once it was read. */
+export const smartPreview = (id: string): Preview | undefined => previews()[id];
 /** What an automatic list's card shows, once `loadAutoLists` read it. */
 export const autoPreview = (id: AutoList["id"]): Preview | undefined => {
-  if (!fixtures()) return previews()[id];
+  if (!fixtures()) return smartPreview(id);
   const all = sampleAuto(id);
   return { total: all.length, songs: all.slice(0, 8) };
 };
-/** Reads the cards' counts and covers. */
+/** Reads one card's count and covers. */
+export function loadPreview(id: string) {
+  const version = untracked(sessionVersion);
+  void browse({ view: "smart", list: id, limit: 8 }).then((model) => {
+    if (version !== untracked(sessionVersion)) return;
+    previews.update((all) => ({
+      ...all,
+      [id]: { total: model.total ?? 0, songs: model.tracksOn("results") },
+    }));
+  }).catch(() => {});
+}
+/** Reads the counts and covers of the automatic lists and the listener's smart playlists. */
 export function loadAutoLists() {
   if (untracked(fixtures)) return;
   const version = untracked(sessionVersion);
   if (readFor !== version) previews.set({});
   readFor = version;
-  for (const { id } of autoLists) {
-    void browse({ view: "smart", list: id, limit: 8 }).then((model) => {
-      if (version !== untracked(sessionVersion)) return;
-      previews.update((all) => ({
-        ...all,
-        [id]: { total: model.total ?? 0, songs: model.tracksOn("results") },
-      }));
-    }).catch(() => {});
-  }
+  for (const { id } of autoLists) loadPreview(id);
+  const own = untracked(playlistSection.ready) ? Promise.resolve() : playlistSection.load();
+  void Promise.resolve(own).then(() => {
+    if (version !== untracked(sessionVersion)) return;
+    for (const list of untracked(playlists)) if (list.rules) loadPreview(list.id);
+  }).catch(() => {});
 }
 /** Whether the cards of every automatic list have been read. */
 export const autoListsRead = computed(() => autoLists.every((list) => autoPreview(list.id)));

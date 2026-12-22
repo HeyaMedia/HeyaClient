@@ -52,7 +52,6 @@ import {
   paused,
   playing,
   playlistNameProblem,
-  playlists,
   position,
   presets,
   queue,
@@ -68,6 +67,7 @@ import {
   setOutputToneBand,
   shuffled,
   sleep,
+  songPlaylists,
   spoken,
   start,
   stop,
@@ -659,7 +659,7 @@ export function AddToPlaylist(p: { ids: string[] }) {
       accessibilityLabel="Add to playlist"
       testID="add-to-playlist"
       items={[
-        ...playlists().map((list) => ({
+        ...songPlaylists().map((list) => ({
           id: list.id,
           label: list.name,
           checked: p.ids.every((id) => list.tracks.includes(id)),

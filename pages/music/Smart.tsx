@@ -1,10 +1,16 @@
 // The smart playlist page: rules on top, the songs they pick now below.
-import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
 import { Input, MenuButton } from "nsh/base";
 import { useBrowseList } from "../../api/browseList";
-import { songPage } from "../../api/catalog";
+import { hydrate, songPage } from "../../api/catalog";
 import { describe } from "../../api/client";
-import { type SmartField, smartQuery, type SmartRule, type SmartRules } from "../../api/smart";
+import {
+  loadPreview,
+  type SmartField,
+  smartQuery,
+  type SmartRule,
+  type SmartRules,
+} from "../../api/smart";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
 import { Button, Circle, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
@@ -17,7 +23,9 @@ import {
   newPlaylistName,
   openPlaylist,
   playing,
+  type Playlist,
   type QueueSource,
+  setPlaylistRules,
   start,
   trackId,
 } from "../../store";
@@ -135,9 +143,52 @@ interface Page {
   sort: (typeof sorts)[number]["id"];
   limit: number;
 }
-// The page keeps its rules while the app runs.
-const draft = signal<Page>({ match: "all", rules: [], sort: "random", limit: 100 });
-const change = (more: Partial<Page>) => draft.update((page) => ({ ...page, ...more }));
+// A new smart playlist keeps its rules while the app runs, until it is saved.
+const empty = (): Page => ({ match: "all", rules: [], sort: "random", limit: 100 });
+const unsaved = signal<Page>(empty());
+const change = (draft: Signal<Page>, more: Partial<Page>) =>
+  draft.update((page) => ({ ...page, ...more }));
+
+/** The page that edits a smart playlist's rules. */
+export const smartArea = (id: string) => "smart/" + id;
+
+/** A saved playlist's rules as the page edits them. */
+function pageOf(saved: SmartRules): Page {
+  const text = (n?: number | null) => (n == null ? "" : String(n));
+  const rules = (saved.rules ?? []).map((rule) =>
+    blank(rule.field, {
+      not: !!rule.not,
+      ...(rule.days == null ? {} : { days: text(rule.days) }),
+      from: text(rule.from),
+      to: text(rule.to),
+      text: rule.text ?? "",
+      seed: rule.id ? { id: rule.id, title: "…" } : undefined,
+    })
+  );
+  return {
+    match: saved.match ?? "all",
+    rules,
+    sort: saved.sort ?? "random",
+    limit: saved.limit ?? 100,
+  };
+}
+/** The saved rules name a sound by its ID. Reads the titles to show. */
+async function nameSeeds(draft: Signal<Page>) {
+  const ids = untracked(draft).rules.flatMap((rule) => rule.seed?.id ?? []);
+  if (!ids.length) return;
+  const page = await hydrate(ids).then((model) => model.page, () => undefined);
+  const titles = new Map((page?.items ?? []).map((item) => [item.id, item.title]));
+  change(draft, {
+    rules: untracked(draft).rules.map((rule) =>
+      rule.seed?.title === "…"
+        ? {
+          ...rule,
+          seed: { id: rule.seed.id, title: titles.get(rule.seed.id) ?? "No longer in the library" },
+        }
+        : rule
+    ),
+  });
+}
 
 /** The rule for the server, or undefined while it misses a value. */
 function ruleOf(d: Draft): SmartRule | undefined {
@@ -335,10 +386,11 @@ function SeedPicker(p: { rule: Draft; choose: (seed: Draft["seed"]) => void }) {
   );
 }
 
-function RuleRow(p: { rule: Draft }) {
+function RuleRow(p: { draft: Signal<Page>; rule: Draft }) {
+  const draft = p.draft;
   const field = () => fieldOf(p.rule.field);
   const edit = (more: Partial<Draft>) =>
-    change({
+    change(draft, {
       rules: untracked(draft).rules.map((
         rule,
       ) => (rule.key === p.rule.key ? { ...rule, ...more } : rule)),
@@ -423,13 +475,16 @@ function RuleRow(p: { rule: Draft }) {
         icon="close"
         size={15}
         press={() =>
-          change({ rules: untracked(draft).rules.filter((rule) => rule.key !== p.rule.key) })}
+          change(draft, {
+            rules: untracked(draft).rules.filter((rule) => rule.key !== p.rule.key),
+          })}
       />
     </View>
   );
 }
 
-function Builder() {
+function Builder(p: { draft: Signal<Page> }) {
+  const draft = p.draft;
   return (
     <View style={{ gap: 12 }}>
       <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
@@ -439,7 +494,7 @@ function Builder() {
             <Tap
               id={"smart-start-" + starter().id}
               label={starter().label}
-              press={() => change({ match: "all", ...starter().make() })}
+              press={() => change(draft, { match: "all", ...starter().make() })}
               hover={{ backgroundColor: ink.raised }}
               style={[center, {
                 minHeight: 32,
@@ -466,12 +521,14 @@ function Builder() {
                 { id: "all", label: "all rules", checked: draft().match === "all" },
                 { id: "any", label: "any rule", checked: draft().match === "any" },
               ]}
-              choose={(id) => change({ match: id === "any" ? "any" : "all" })}
+              choose={(id) => change(draft, { match: id === "any" ? "any" : "all" })}
             />
           </View>
         )
         : null}
-      <Each of={draft().rules} key={(rule) => rule.key}>{(rule) => <RuleRow rule={rule()} />}</Each>
+      <Each of={draft().rules} key={(rule) => rule.key}>
+        {(rule) => <RuleRow draft={draft} rule={rule()} />}
+      </Each>
       <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
         <Button
           small
@@ -481,7 +538,7 @@ function Builder() {
           disabled={draft().rules.length >= 20}
           press={() => {
             const used = new Set(untracked(draft).rules.map((rule) => rule.field));
-            change({
+            change(draft, {
               rules: [
                 ...untracked(draft).rules,
                 blank(fields.find((f) => !used.has(f.id))?.id ?? "similar"),
@@ -495,7 +552,7 @@ function Builder() {
           label="Order"
           value={sorts.find((sort) => sort.id === draft().sort)!.label}
           items={sorts.map(({ id, label }) => ({ id, label, checked: id === draft().sort }))}
-          choose={(id) => change({ sort: id as Page["sort"] })}
+          choose={(id) => change(draft, { sort: id as Page["sort"] })}
         />
         <Pick
           id="smart-limit"
@@ -506,14 +563,18 @@ function Builder() {
             label: "Up to " + n + " songs",
             checked: n === draft().limit,
           }))}
-          choose={(id) => change({ limit: Number(id) })}
+          choose={(id) => change(draft, { limit: Number(id) })}
         />
       </View>
     </View>
   );
 }
 
-export function SmartPlaylists() {
+/** Makes a smart playlist, or edits the rules of `list`. */
+export function SmartPlaylists(p: { list?: Playlist }) {
+  const list = p.list;
+  const draft = list?.rules ? signal(pageOf(list.rules)) : unsaved;
+  if (list) void nameSeeds(draft);
   // Typing settles before the server picks again.
   const settled = signal(untracked(() => JSON.stringify(rulesOf(draft()) ?? null)));
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -529,7 +590,8 @@ export function SmartPlaylists() {
   });
   const state = useBrowseList({ query, pick: songPage, key: (song) => song.id });
   const rows = computed(() => (query() ? state.rows().slice() : []));
-  const naming = signal(false);
+  const naming = signal<"" | "rules" | "songs">("");
+  const saving = signal(false);
   const source = (): QueueSource => ({ name: "Smart playlist", open: () => {} });
   const all = () => collectTracks(untracked(query)!);
   const play = (id?: string) =>
@@ -547,6 +609,33 @@ export function SmartPlaylists() {
     const length = first.page?.duration_ms;
     return [first.total + (first.total === 1 ? " song" : " songs"), length ? spoken(length) : ""]
       .filter(Boolean).join("  ·  ");
+  };
+  /** The rules on the page, once each has its value. */
+  const complete = () => {
+    const rules = rulesOf(draft());
+    return rules?.rules?.length === draft().rules.length ? rules : undefined;
+  };
+  const saveRules = async (name: string) => {
+    const rules = untracked(complete);
+    if (!rules) return { text: "Finish each rule first." };
+    const made = await createPlaylist(name, [], rules);
+    if (made.failure) return made.failure;
+    loadPreview(made.id!);
+    unsaved.set(empty());
+    openPlaylist(made.id!);
+    notify("Saved " + made.name + ". It updates by itself.", { tone: "good" });
+    return null;
+  };
+  const update = async () => {
+    const rules = untracked(complete);
+    if (!list || !rules || untracked(saving)) return;
+    saving.set(true);
+    const failed = await setPlaylistRules(list.id, rules);
+    saving.set(false);
+    if (failed) return notify("Could not save the rules. " + failed.text, { tone: "poor" });
+    loadPreview(list.id);
+    openPlaylist(list.id);
+    notify("Saved the rules of " + list.name, { tone: "good" });
   };
   const save = async (name: string) => {
     let songs;
@@ -576,18 +665,46 @@ export function SmartPlaylists() {
         header={
           <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 20 : 26, gap: 18 }}>
             <View style={{ gap: 6 }}>
-              <Text role="header" style={type.page}>Smart playlist</Text>
+              <Text role="header" style={type.page}>{list?.name ?? "Smart playlist"}</Text>
               <Text style={type.body}>
-                Choose rules, and the server picks the songs. Sound rules use the analysis of your
-                music.
+                Choose rules, and the server picks the songs. A saved smart playlist updates by
+                itself as you listen and add music.
               </Text>
             </View>
-            <Builder />
+            <Builder draft={draft} />
+            {draft().rules.length
+              ? (
+                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                  {list
+                    ? (
+                      <Button
+                        primary
+                        small
+                        id="smart-update"
+                        icon="check"
+                        label="Save rules"
+                        disabled={!complete() || saving()}
+                        press={() => void update()}
+                      />
+                    )
+                    : (
+                      <Button
+                        primary
+                        small
+                        id="smart-save"
+                        icon="plus"
+                        label="Save smart playlist"
+                        disabled={!complete()}
+                        press={() => naming.set("rules")}
+                      />
+                    )}
+                </View>
+              )
+              : null}
             {rows().length
               ? (
                 <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                   <Button
-                    primary
                     small
                     icon="play"
                     label="Play"
@@ -604,10 +721,11 @@ export function SmartPlaylists() {
                   />
                   <Button
                     small
-                    id="smart-save"
-                    icon="plus"
-                    label="Save these songs"
-                    press={() => naming.set(true)}
+                    quiet
+                    id="smart-copy"
+                    icon="queue"
+                    label="Copy to a playlist"
+                    press={() => naming.set("songs")}
                   />
                   <Text testID="smart-facts" style={type.meta}>{facts()}</Text>
                 </View>
@@ -643,11 +761,11 @@ export function SmartPlaylists() {
       {naming()
         ? (
           <PlaylistName
-            title="Save these songs as a playlist"
+            title={naming() === "rules" ? "Save smart playlist" : "Copy these songs to a playlist"}
             action="Save playlist"
             initial={untracked(newPlaylistName)}
-            close={() => naming.set(false)}
-            save={save}
+            close={() => naming.set("")}
+            save={untracked(naming) === "rules" ? saveRules : save}
           />
         )
         : null}

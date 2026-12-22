@@ -1040,12 +1040,29 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
   if (parts[1] === "radio" && c.radio) {
     const station = c.radio.find((s) => s.id === parts[2]);
     if (parts.length === 2 && r.method === "GET") {
-      return paged(
-        [...c.radio].sort((a, b) =>
-          Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title)
-        ),
-        url.searchParams,
+      const stations = [...c.radio].sort((a, b) =>
+        Number(b.favorite) - Number(a.favorite) || a.title.localeCompare(b.title)
       );
+      const page = paged(stations, url.searchParams);
+      if (page.status) return page;
+      const genres = [...new Set(stations.flatMap((s) => s.genre ? [s.genre] : []))].sort()
+        .map((title) => ({
+          title,
+          ids: stations.filter((s) => s.genre === title).map((s) => s.id),
+        }));
+      const radio: Schema["RadioBrowse"] = {
+        total: stations.length,
+        favorites: stations.filter((s) => s.favorite).map((s) => s.id),
+        genres,
+        actions: stations.map((s) => ({
+          id: s.id,
+          listen: !!s.stream_url,
+          related: genres.find((g) =>
+            g.title === s.genre
+          )?.ids.filter((id) => id !== s.id).slice(0, 12) ?? [],
+        })),
+      };
+      return { body: { ...page.body, radio } };
     }
     if (parts.length === 2 && r.method === "POST") {
       const input = body() as {
@@ -1083,12 +1100,30 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
   if (parts[1] === "podcasts" && c.podcasts) {
     const show = c.podcasts.find((s) => s.id === parts[2]);
     if (parts.length === 2 && r.method === "GET") {
-      return paged(
-        [...c.podcasts].sort((a, b) =>
-          Number(b.subscribed) - Number(a.subscribed) || a.title.localeCompare(b.title)
-        ),
-        url.searchParams,
+      const shows = [...c.podcasts].sort((a, b) =>
+        Number(b.subscribed) - Number(a.subscribed) || a.title.localeCompare(b.title)
       );
+      const page = paged(shows, url.searchParams);
+      if (page.status) return page;
+      const subscriptions = shows.filter((s) => s.subscribed).map((s) => s.id);
+      const unplayed = subscriptions.flatMap((podcast_id) =>
+        (c.episodes?.[podcast_id] ?? []).filter((e) => !e.progress?.finished)
+          .map((episode) => ({ podcast_id, episode }))
+      );
+      const started = unplayed.filter((p) => p.episode.progress?.position_ms);
+      const podcasts: Schema["PodcastBrowse"] = {
+        total: shows.length,
+        subscriptions,
+        in_progress: started.length,
+        unplayed: unplayed.length,
+        continuing: started.sort((a, b) =>
+          (b.episode.progress?.updated_at ?? "").localeCompare(a.episode.progress?.updated_at ?? "")
+        ).slice(0, 12),
+        latest: unplayed.sort((a, b) =>
+          (b.episode.published_at ?? "").localeCompare(a.episode.published_at ?? "")
+        ).slice(0, 6),
+      };
+      return { body: { ...page.body, podcasts } };
     }
     if (parts.length === 2 && r.method === "POST") {
       const input = body() as { feed_url?: string; subscribed?: boolean };
@@ -1266,6 +1301,32 @@ function queueOperation(
   };
 }
 
+/** Saves a smart playlist or its rules. Its songs are those of `smart:<id>`, or of `smart:rules`. */
+function smartOperation(
+  c: Catalog,
+  op: { op: string; id?: string; op_id: string; name?: string; rules?: Schema["SmartRules"] },
+) {
+  if (!op.rules) return undefined;
+  const id = op.id ?? "playlist-" + op.op_id;
+  const all = ((c.profile ??= {}).playlists ??= {}) as Record<string, { name: string }>;
+  const entry = { tracks: [], ...all[id], name: all[id]?.name ?? op.name!, rules: op.rules };
+  all[id] = entry;
+  (c.lists ??= {})["smart:" + id] ??= c.lists["smart:rules"] ?? [];
+  const revisions = (c.profileRevisions ??= {});
+  revisions.playlists = (revisions.playlists ?? 0) + 1;
+  const state = operationsPage(c, "playlists");
+  return {
+    body: {
+      section: "playlists",
+      applied_revision: state.revision,
+      unchanged: false,
+      id,
+      entry: state.entries[id],
+      state,
+    },
+  };
+}
+
 /** The answer to a browse, music or profile request, or undefined for other routes. */
 export function browseAnswer(
   c: Catalog,
@@ -1306,9 +1367,14 @@ export function browseAnswer(
     if (section === "history") return { body: { entries: [], next: null } };
     // Lists, playlists, Loved songs and the queue: a read-only stand-in.
     // The feed answers with every section once and with no changes after.
-    // The queue takes its operations, so playback can start; the other
-    // sections refuse them, as the real-server tests cover them.
+    // The queue takes its operations, so playback can start, and playlists
+    // take rules. The other operations are refused, as the real-server tests
+    // cover them.
     if (section === "queue/ops") return queueOperation(c, JSON.parse(r.body ?? "{}"));
+    if (section === "playlists/ops") {
+      const saved = smartOperation(c, JSON.parse(r.body ?? "{}"));
+      if (saved) return saved;
+    }
     if (section.endsWith("/ops")) return no(501, "not_implemented");
     if (section === "changes") {
       if (url.searchParams.has("since")) return { body: { cursor: "stub", sections: {} } };
