@@ -76,6 +76,7 @@ const messages: Record<string, string> = {
   unauthorized: "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
   invalid_session:
     "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
+  token_refused: "ListenBrainz does not accept that token. Copy it again from its settings page.",
   player_unreachable: "That player is not connected any more.",
   forbidden: "The server refused this request (HTTP 403).",
   admin_required:

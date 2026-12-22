@@ -27,3 +27,10 @@ export const createToken = (name: string, days?: number) =>
   request("POST", "/v1/account/tokens", { body: { name, days } });
 export const revokeToken = (id: string) =>
   request("DELETE", "/v1/account/tokens/{id}", { path: { id } });
+
+/** The account's connections to services that keep a listening history. */
+export const scrobbling = () => request("GET", "/v1/account/scrobbling");
+export const connectListenBrainz = (token: string) =>
+  request("PUT", "/v1/account/scrobbling/listenbrainz", { body: { token } });
+export const disconnectListenBrainz = () =>
+  request("DELETE", "/v1/account/scrobbling/listenbrainz");

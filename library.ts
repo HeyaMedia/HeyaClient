@@ -145,6 +145,8 @@ export interface Playable {
   serverChapter?: ChapterRecord;
   /** A catalog queue reference can name the book or episode instead of the player entry. */
   queueReference?: string;
+  /** The file of the chosen edition. The server picks one without it. */
+  editionFile?: string;
   /** Read more chapters at the end of the locally loaded book sequence. */
   continueChapters?: boolean;
   id: string;

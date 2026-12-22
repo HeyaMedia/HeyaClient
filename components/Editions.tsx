@@ -1,13 +1,11 @@
 import { computed, Text, View } from "nsh";
 import type { Schema } from "../api/client";
-import { hydrate } from "../api/catalog";
 import { resolveTracks } from "../api/people";
-import type { Artist } from "../model";
-import { openAlbum, queueSourceForPage, start } from "../store";
+import type { Playable } from "../library";
+import { trackId } from "../store";
 import { ink, radius, row, type } from "../theme";
-import { Button } from "./Controls";
+import { Tap } from "./Controls";
 import { Section } from "./Details";
-import { notify } from "./Toast";
 
 export type AlbumEdition = Schema["AlbumEdition"];
 
@@ -22,91 +20,66 @@ export function editionQuality(q: AlbumEdition["quality"]) {
   ].filter(Boolean).join(" ");
 }
 
-/**
- * Whether an edition can play as itself. The server picks the file of a track
- * that has several, so two editions of one track sound the same here.
- */
-export function distinct(edition: AlbumEdition, all: AlbumEdition[]) {
-  const others = new Set(
-    all.filter((e) => e !== edition).flatMap((e) => e.tracks.map((t) => t.track_id)),
-  );
-  return edition.tracks.length > 0 && edition.tracks.every((t) => !others.has(t.track_id));
+const songs = (e: AlbumEdition) => e.track_count + (e.track_count === 1 ? " track" : " tracks");
+export const editionKey = (e: AlbumEdition) => e.release_id ?? e.album_id;
+
+/** The songs of an edition, each with the edition's own file. `known` saves reading them again. */
+export async function editionTracks(edition: AlbumEdition, known: Playable[]) {
+  const have = new Map(known.map((item) => [trackId(item), item]));
+  const missing = edition.tracks.map((t) => t.track_id).filter((id) => !have.has(id));
+  for (const item of missing.length ? await resolveTracks(missing) : []) {
+    have.set(trackId(item), item);
+  }
+  return edition.tracks.flatMap((t) => {
+    const item = have.get(t.track_id);
+    return item ? [{ ...item, editionFile: t.file_id }] : [];
+  });
 }
 
-/** The other releases of this album on the server, best first. Nothing for a single one. */
-export function Editions(p: { album: string; editions: AlbumEdition[] }) {
+/** The releases of this album on the server, best first. Choosing one shows and plays it. */
+export function Editions(p: {
+  editions: AlbumEdition[];
+  /** The key of the edition that shows. */
+  shown: string;
+  /** The songs of the whole album, when that is not one edition. */
+  whole?: number;
+  /** Without an edition: the whole album. */
+  choose: (edition?: AlbumEdition) => void;
+}) {
   const several = computed(() => p.editions.length > 1);
-  async function play(edition: AlbumEdition) {
-    const source = queueSourceForPage(edition.title);
-    try {
-      const items = await resolveTracks(edition.tracks.map((t) => t.track_id));
-      if (items.length) start(items, 0, true, { source });
-    } catch {
-      notify("Could not load this edition.", { tone: "poor" });
-    }
-  }
-  async function open(edition: AlbumEdition) {
-    try {
-      const [found] = (await hydrate([edition.album_id])).albumsOn("results");
-      if (found) openAlbum(found.artist as Artist, found.album);
-    } catch {
-      notify("Could not open this edition.", { tone: "poor" });
-    }
-  }
   return (
     <>
       {several()
         ? (
           <Section mono title="Editions" count={p.editions.length}>
             <View testID="album-editions" style={{ gap: 8 }}>
-              <Each of={p.editions} key={(e) => e.album_id + (e.release_id ?? "")}>
+              {p.whole
+                ? (
+                  <Choice
+                    id="edition-all"
+                    on={!p.shown}
+                    press={() => p.choose()}
+                    title="Everything"
+                    note={"The songs of every edition  ·  " + p.whole + " tracks"}
+                  />
+                )
+                : null}
+              <Each of={p.editions} key={editionKey}>
                 {(e) => (
-                  <View
-                    style={[row, {
-                      gap: 14,
-                      minHeight: 62,
-                      flexWrap: "wrap",
-                      paddingHorizontal: 14,
-                      paddingVertical: 10,
-                      borderRadius: radius.button,
-                      borderWidth: 1,
-                      borderColor: ink.rule,
-                      backgroundColor: ink.surface,
-                    }]}
-                  >
-                    <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
-                      <Text style={[type.title, { numberOfLines: 1 }]}>
-                        {[e().title, e().year].filter(Boolean).join("  ·  ")}
-                      </Text>
-                      <Text style={type.meta}>
-                        {[
-                          e().media,
-                          e().label,
-                          e().track_count + (e().track_count === 1 ? " track" : " tracks"),
-                          e().preferred ? "Plays first" : "",
-                        ].filter(Boolean).join("  ·  ")}
-                      </Text>
-                    </View>
-                    <Text
-                      style={[type.mono, { color: e().quality.lossless ? ink.accent : ink.muted }]}
-                    >
-                      {editionQuality(e().quality)}
-                    </Text>
-                    {distinct(e(), p.editions)
-                      ? (
-                        <Button
-                          small
-                          icon="play"
-                          id={"edition-play-" + (e().release_id ?? e().album_id)}
-                          label="Play"
-                          press={() => void play(e())}
-                        />
-                      )
-                      : null}
-                    {e().album_id !== p.album
-                      ? <Button small quiet label="Open" press={() => void open(e())} />
-                      : null}
-                  </View>
+                  <Choice
+                    id={"edition-" + editionKey(e())}
+                    on={p.shown === editionKey(e())}
+                    press={() => p.choose(e())}
+                    title={[e().title, e().year].filter(Boolean).join("  ·  ")}
+                    note={[
+                      e().media,
+                      e().label,
+                      songs(e()),
+                      e().preferred ? "Plays by default" : "",
+                    ].filter(Boolean).join("  ·  ")}
+                    quality={editionQuality(e().quality)}
+                    lossless={e().quality.lossless}
+                  />
                 )}
               </Each>
             </View>
@@ -114,5 +87,47 @@ export function Editions(p: { album: string; editions: AlbumEdition[] }) {
         )
         : null}
     </>
+  );
+}
+
+function Choice(p: {
+  id: string;
+  on: boolean;
+  press: () => void;
+  title: string;
+  note: string;
+  quality?: string;
+  lossless?: boolean;
+}) {
+  return (
+    <Tap
+      id={p.id}
+      label={[p.title, p.note, p.quality].filter(Boolean).join(", ")}
+      selected={p.on}
+      press={p.press}
+      hover={{ backgroundColor: ink.raised }}
+      style={[row, {
+        gap: 14,
+        minHeight: 62,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: radius.button,
+        borderWidth: 1,
+        borderColor: p.on ? ink.accent : ink.rule,
+        backgroundColor: p.on ? ink.selected : ink.surface,
+      }]}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text style={[type.title, { numberOfLines: 1 }]}>{p.title}</Text>
+        <Text style={type.meta}>{p.note}</Text>
+      </View>
+      {p.quality
+        ? (
+          <Text style={[type.mono, { color: p.lossless ? ink.accent : ink.muted }]}>
+            {p.quality}
+          </Text>
+        )
+        : null}
+    </Tap>
   );
 }

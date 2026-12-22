@@ -624,3 +624,19 @@ test("a stream can be paused and gets a message", async () => {
     { command: "message", text: "Restarting in ten minutes" },
   ]);
 });
+
+test("ListenBrainz connects with a good token and disconnects", async () => {
+  const { app, state } = await admin("Server");
+  await press(app, "listenbrainz-connect");
+  await app.type("id:listenbrainz-token", "wrong");
+  await press(app, "listenbrainz-save");
+  await app.waitFor("id:listenbrainz-error");
+  await app.clear("id:listenbrainz-token");
+  await app.type("id:listenbrainz-token", "listen token");
+  await press(app, "listenbrainz-save");
+  await app.waitUntil(() => shown(app, "Connected as owner_lb"));
+  await press(app, "listenbrainz-disconnect");
+  await press(app, "confirm-action");
+  await app.waitUntil(() => state.scrobbling.listenbrainz === null);
+  await app.waitFor("id:listenbrainz-connect");
+});

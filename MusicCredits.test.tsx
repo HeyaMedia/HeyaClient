@@ -1,7 +1,7 @@
 // An album's printed credits, its works and the people on single tracks.
 import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
-import { distinct, editionQuality } from "./components/Editions";
+import { editionQuality } from "./components/Editions";
 import { creditsByRole, ranges, trackNotes } from "./components/MusicCredits";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
@@ -148,19 +148,25 @@ test("an album page shows its works and credits", async () => {
   expect(app.shows("Ma mère l’Oye")).toBe(true);
   expect(app.shows("Pierre Boulez")).toBe(true);
   expect(app.shows("tracks 1, 2")).toBe(true);
-  // The two editions share no track, so each plays as itself.
   expect(app.shows("FLAC 24/96")).toBe(true);
-  expect(app.shows("id:edition-play-al1")).toBe(true);
+  // Choosing an edition leaves only its songs, and they play from its files.
+  await app.press("id:edition-cd");
+  await app.waitUntil(() => !app.shows("id:track-more-t1"));
+  await app.press("id:album-play");
+  await app.waitUntil(() => app.requests().some((r) => (r.body ?? "").includes('"replace"')));
+  const sent = app.requests().find((r) => (r.body ?? "").includes('"replace"'))!;
+  expect(sent.body).toContain('"files":["t3-cd"]');
+  await app.press("id:edition-all");
   await app.press("id:track-more-a1/al1/t3");
   await app.press("Track details");
   await app.waitFor("Syrinx");
   await app.waitFor("1 of 1");
 });
 
-test("editions of the same tracks do not claim to play as themselves", () => {
-  const shared = [edition("a", ["t1", "t2"]), edition("b", ["t2"]), edition("c", ["t3"])];
-  expect(shared.map((e) => distinct(e, shared))).toEqual([false, false, true]);
+test("an edition's quality names the depth only where it means something", () => {
   expect(editionQuality({ codec: "mp3", lossless: false, sample_rate: 44_100 })).toBe(
     "MP3 44.1 kHz",
   );
+  expect(editionQuality({ codec: "flac", lossless: true, bit_depth: 24, sample_rate: 96_000 }))
+    .toBe("FLAC 24/96");
 });

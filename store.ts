@@ -1752,14 +1752,20 @@ function tellQueue(failed: EditFailure) {
 }
 // Adds songs after the current one; another device's new current song
 // still takes them.
-const insertNext = (ids: string[], current: string) => ({
+/** The files of the edition that the listener chose, for the songs that have one. */
+const editionFiles = (items: Playable[]) => {
+  const files = items.flatMap((item) => item.editionFile ?? []);
+  return files.length ? files : undefined;
+};
+const insertNext = (ids: string[], current: string, files?: string[]) => ({
   op: "insert_next",
   items: ids,
+  files,
   expected_current: current,
 } satisfies ProfileOperation);
-const nextAfter = (ids: string[]) => (state: SectionState<"queue">) => {
+const nextAfter = (ids: string[], files?: string[]) => (state: SectionState<"queue">) => {
   const q = state.entries.active;
-  return q?.items[q.index] ? insertNext(ids, q.items[q.index]) : undefined;
+  return q?.items[q.index] ? insertNext(ids, q.items[q.index], files) : undefined;
 };
 let following = 0;
 // The server's entries as playable items, position by position: a repeated
@@ -1976,7 +1982,9 @@ async function startServerAudio(
   const owns = () => turn === audioTurn && version === untracked(sessionVersion);
   const sameQueue = selectOnly || items === untracked(queue) && mirrors();
   const sharedQueue = !untracked(localPodcastQueue) && items.every(queueable);
-  const direct = !!album || (!!item.serverChapter && !sameQueue) || !sharedQueue;
+  // The album route plays the preferred edition. A chosen one plays from the queue.
+  const direct = (!!album && !item.editionFile) || (!!item.serverChapter && !sameQueue) ||
+    !sharedQueue;
   const request: AudioIntent = direct
     ? {
       item: album ?? item.serverAudio!.id,
@@ -2024,6 +2032,7 @@ async function startServerAudio(
     return {
       op: "replace",
       items: items.slice(first, first + 500).map(trackId),
+      files: editionFiles(items.slice(first, first + 500)),
       index: index - first,
       purpose: album ? "album_playback" : undefined,
       expected_revision: revision,
@@ -2209,7 +2218,7 @@ export async function restoreToQueue(
   // The inverse of a removal: add the songs again, then move them before
   // the item that followed them, once the server has them.
   const failed = await sendQueue(
-    { op: "append", items: back.map(trackId) },
+    { op: "append", items: back.map(trackId), files: editionFiles(back) },
     () => shareEdit(next),
     undefined,
     false,
@@ -2235,10 +2244,11 @@ export function playNext(index: number): Promise<EditFailure | null> {
   next.splice(queueIndex() + 1, 0, item);
   if (mirrors()) {
     const ids = [trackId(item)];
+    const files = editionFiles([item]);
     return sendQueue(
-      insertNext(ids, trackId(playing())),
+      insertNext(ids, trackId(playing()), files),
       () => shareEdit(next),
-      nextAfter(ids),
+      nextAfter(ids, files),
       false,
     );
   }
@@ -2254,7 +2264,10 @@ export function enqueue(items: Playable[]) {
   const list = queue();
   const next = [...list, ...items.filter((i) => !list.some((q) => trackId(q) === trackId(i)))];
   if (mirrors() && items.every(queueable)) {
-    void sendQueue({ op: "append", items: items.map(trackId) }, () => shareEdit(next));
+    void sendQueue(
+      { op: "append", items: items.map(trackId), files: editionFiles(items) },
+      () => shareEdit(next),
+    );
   } else showLocalQueue(next);
 }
 export function cycleRepeat() {
@@ -2414,7 +2427,12 @@ export function addUpNext(items: Playable[]) {
   const added = items.filter((i) => ids.includes(trackId(i)));
   const next = [...kept.slice(0, index + 1), ...added, ...kept.slice(index + 1)];
   if (mirrors() && items.every(queueable)) {
-    void sendQueue(insertNext(ids, trackId(now)), () => shareEdit(next), nextAfter(ids));
+    const files = editionFiles(added);
+    void sendQueue(
+      insertNext(ids, trackId(now), files),
+      () => shareEdit(next),
+      nextAfter(ids, files),
+    );
   } else showLocalQueue(next);
 }
 export const subscriptions = signal<string[]>(subscribed);

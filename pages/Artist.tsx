@@ -31,10 +31,11 @@ import {
 } from "../theme";
 import { ArtView, Button, Circle, Save, Tap } from "../components/Controls";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
-import { Editions } from "../components/Editions";
+import { type AlbumEdition, editionKey, Editions, editionTracks } from "../components/Editions";
 import { FilterBar, Rail } from "../components/Layout";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
+import { notify } from "../components/Toast";
 import { TrackRow, Tracks } from "../components/Tracks";
 import { addNext, addToQueue, ArtistActions, lift, motion, tell } from "../components/Cards";
 import {
@@ -589,40 +590,71 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
 export function AlbumPage(p: { artist: Artist; album: Album }) {
   const artist = resolve(p.artist);
   const album = artist.albums.find((a) => a.id === p.album.id) ?? p.album;
-  const tracks = albumQueue(artist, album);
+  const own = albumQueue(artist, album);
   const others = artist.albums.filter((a) => a.id !== album.id).map((a) => ({ artist, album: a }));
   const music = fixtures() ? undefined : useMusicDetail(album.id);
+  // The page shows the whole album until someone chooses an edition. An album
+  // that is exactly its preferred edition counts as that one.
+  const editions = () => music?.()?.editions ?? [];
+  const chosen = signal<{ key: string; tracks: Playable[] } | null>(null);
+  const tracks = () => chosen()?.tracks ?? own;
+  const plain = computed(() => {
+    const first = editions().find((e) => e.preferred);
+    const ids = new Set(own.map(trackId));
+    return first && first.tracks.length === ids.size &&
+        first.tracks.every((t) => ids.has(t.track_id))
+      ? editionKey(first)
+      : "";
+  });
+  const shownEdition = () => chosen()?.key ?? plain();
+  const wanted = { turn: 0 };
+  async function choose(edition?: AlbumEdition) {
+    const turn = ++wanted.turn;
+    if (!edition) return chosen.set(null);
+    if (editionKey(edition) === untracked(shownEdition)) return;
+    try {
+      const items = await editionTracks(edition, own);
+      if (turn === wanted.turn && items.length) {
+        chosen.set({ key: editionKey(edition), tracks: items });
+      }
+    } catch {
+      if (turn === wanted.turn) notify("Could not load this edition.", { tone: "poor" });
+    }
+  }
   const notes = computed(() => {
     const detail = music?.();
-    return detail && trackNotes(detail, tracks.map(trackId), artist.title);
+    return detail && trackNotes(detail, tracks().map(trackId), artist.title);
   });
   const credited = computed(() => !!music?.());
-  const cells: Cell[] = [];
-  if (album.released || album.year) {
-    cells.push({
-      label: "Released",
-      value: album.released ? longDate(album.released) : String(album.year),
-    });
-  }
-  cells.push({ label: "Tracks", value: String(tracks.length), note: runtime(tracks) });
-  if (album.quality) {
-    cells.push({ label: "Quality", value: album.quality, color: ink.accent, note: "Best file" });
-  }
-  if (album.server?.play_count) {
-    const last = album.server.last_played_at;
-    cells.push({
-      label: "Your plays",
-      value: count(album.server.play_count),
-      note: last ? longDate(last.slice(0, 10)) : undefined,
-    });
-  }
-  if (album.rating) {
-    cells.push({
-      label: "Rating",
-      value: fiveStar(album.rating),
-      note: "MusicBrainz  ·  " + album.rating.votes + " votes",
-    });
-  }
+  const cells = () => {
+    const list: Cell[] = [];
+    if (album.released || album.year) {
+      list.push({
+        label: "Released",
+        value: album.released ? longDate(album.released) : String(album.year),
+      });
+    }
+    list.push({ label: "Tracks", value: String(tracks().length), note: runtime(tracks()) });
+    if (album.quality) {
+      list.push({ label: "Quality", value: album.quality, color: ink.accent, note: "Best file" });
+    }
+    if (album.server?.play_count) {
+      const last = album.server.last_played_at;
+      list.push({
+        label: "Your plays",
+        value: count(album.server.play_count),
+        note: last ? longDate(last.slice(0, 10)) : undefined,
+      });
+    }
+    if (album.rating) {
+      list.push({
+        label: "Rating",
+        value: fiveStar(album.rating),
+        note: "MusicBrainz  ·  " + album.rating.votes + " votes",
+      });
+    }
+    return list;
+  };
   return (
     <Frame active="Albums" art={album.cover}>
       <CollapsingPage
@@ -641,7 +673,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               icon="play"
               label={"Play " + album.type.toLowerCase()}
               press={() =>
-                start(tracks, 0, true, {
+                start(tracks(), 0, true, {
                   album: album.id,
                   source: queueSourceForPage(album.title),
                 })}
@@ -699,8 +731,8 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               <Text style={type.meta}>
                 {[
                   album.year,
-                  tracks.length + (tracks.length === 1 ? " track" : " tracks"),
-                  runtime(tracks),
+                  tracks().length + (tracks().length === 1 ? " track" : " tracks"),
+                  runtime(tracks()),
                   album.quality,
                 ]
                   .filter(Boolean)
@@ -710,23 +742,23 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 <Button
                   id="album-play"
                   label={"Play " + album.type.toLowerCase()}
-                  detail={tracks.length + (tracks.length === 1 ? " TRACK" : " TRACKS")}
+                  detail={tracks().length + (tracks().length === 1 ? " TRACK" : " TRACKS")}
                   primary
                   small={compact()}
                   icon="play"
                   press={() =>
-                    start(tracks, 0, true, {
+                    start(tracks(), 0, true, {
                       album: album.id,
                       source: queueSourceForPage(album.title),
                     })}
                 />
-                {tracks.length > 1
+                {tracks().length > 1
                   ? (
                     <Button
                       label="Shuffle"
                       small={compact()}
                       icon="shuffle"
-                      press={() => shuffle(tracks, queueSourceForPage(album.title))}
+                      press={() => shuffle(tracks(), queueSourceForPage(album.title))}
                     />
                   )
                   : null}
@@ -754,40 +786,49 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   id="next-album"
                   icon="playNext"
                   label="Play next"
-                  press={() => addNext(tracks)}
+                  press={() => addNext(tracks())}
                 />
                 <Circle
                   filled
                   id="queue-album"
                   icon="queue"
                   label="Add to queue"
-                  press={() => addToQueue(tracks)}
+                  press={() => addToQueue(tracks())}
                 />
-                <AddToPlaylist ids={tracks.map(trackId)} />
+                <AddToPlaylist ids={tracks().map(trackId)} />
               </View>
             </View>
           </View>
         </View>
-        <Ledger cells={cells} />
+        <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <Section mono title="Tracks" count={tracks.length}>
+          <Section mono title="Tracks" count={tracks().length}>
             <View>
               {
                 /* The header and Quality cell already give one quality; rows name
                   theirs only where the files differ. */
               }
               <Tracks
-                items={tracks}
-                quality={new Set(tracks.map(trackQuality)).size > 1}
+                items={tracks()}
+                quality={new Set(tracks().map(trackQuality)).size > 1}
                 album={album.id}
                 notes={notes()?.notes}
                 headings={notes()?.headings}
               />
             </View>
           </Section>
-          {credited() ? <Editions album={album.id} editions={music!()!.editions ?? []} /> : null}
           {credited()
-            ? <AlbumCredits music={music!()!} tracks={tracks} artist={artist.title} />
+            ? (
+              <Editions
+                whole={plain() ? 0 : own.length}
+                editions={editions()}
+                shown={shownEdition()}
+                choose={(e) => void choose(e)}
+              />
+            )
+            : null}
+          {credited()
+            ? <AlbumCredits music={music!()!} tracks={tracks()} artist={artist.title} />
             : null}
           {!fixtures() ? <Connections id={album.id} album /> : null}
           {album.sites?.length

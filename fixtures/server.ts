@@ -668,6 +668,8 @@ export function serverState() {
       enabled: true,
       library_ids: [films, music],
       sessions: 2,
+      played_ms_30d: 97_320_000,
+      last_played_at: "2026-12-19T21:52:01Z",
     },
     {
       id: viewer,
@@ -676,6 +678,8 @@ export function serverState() {
       enabled: true,
       library_ids: [films],
       sessions: 1,
+      played_ms_30d: 0,
+      last_played_at: null,
     },
   ];
   const sessions: SignIn[] = [
@@ -952,6 +956,7 @@ export function serverState() {
     logs: logLines(),
     engine: engineState(),
     password: "owner password",
+    scrobbling: { listenbrainz: null } as Schema["Scrobbling"],
     workHours: {
       enabled: false,
       start: 60,
@@ -1378,6 +1383,23 @@ function upkeep(
         next_change: body.enabled ? new Date(Date.now() + 3_600_000).toISOString() : null,
       };
       return { body: s.workHours };
+    case "GET account/scrobbling":
+      return { body: s.scrobbling };
+    case "PUT account/scrobbling/listenbrainz":
+      if (body.token !== "listen token") return problem(400, "token_refused");
+      s.scrobbling = {
+        listenbrainz: {
+          user_name: "owner_lb",
+          since: "2026-12-19T21:50:00Z",
+          last_sent_at: null,
+          waiting: 0,
+          refused: false,
+        },
+      };
+      return { body: s.scrobbling };
+    case "DELETE account/scrobbling/listenbrainz":
+      s.scrobbling = { listenbrainz: null };
+      return { status: 204 };
     case "GET account/tokens":
       return { body: s.tokens };
     case "POST account/tokens": {

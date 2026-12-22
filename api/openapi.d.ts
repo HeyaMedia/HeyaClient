@@ -591,6 +591,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/scrobbling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read where the current account's completed songs are sent */
+        get: operations["readScrobbling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/scrobbling/listenbrainz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store a ListenBrainz token and send songs completed from now on */
+        put: operations["connectListenBrainz"];
+        post?: never;
+        /** Forget the ListenBrainz token and stop sending songs */
+        delete: operations["disconnectListenBrainz"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/profile/history": {
         parameters: {
             query?: never;
@@ -3080,6 +3115,10 @@ export interface components {
             position_ms?: number | null;
         };
         ConflictBody: components["schemas"]["OperationConflict"] | components["schemas"]["TimedProblem"];
+        ConnectListenBrainz: {
+            /** @description The user token from the ListenBrainz settings page. */
+            token: string;
+        };
         ContinueVisibility: {
             hidden: boolean;
         };
@@ -3744,10 +3783,17 @@ export interface components {
             op: "move";
         } | {
             expected_current: components["schemas"]["Current"];
+            /**
+             * @description The files to play, each a file of one of the tracks in items. A
+             *     track that gets none here plays the preferred edition again.
+             */
+            files?: string[];
             items: string[];
             /** @constant */
             op: "insert_next";
         } | {
+            /** @description The files to play, each a file of one of the tracks in items. */
+            files?: string[];
             items: string[];
             /** @constant */
             op: "append";
@@ -3765,6 +3811,8 @@ export interface components {
             /** @constant */
             op: "continue_queue";
         } | {
+            /** @description The files to play, each a file of one of the tracks in items. */
+            files?: string[];
             /** Format: uint */
             index: number;
             items: string[];
@@ -3924,7 +3972,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm";
+            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble";
             /** Format: uuid */
             library_id?: string | null;
             /** Format: int32 */
@@ -4140,6 +4188,23 @@ export interface components {
             title: string;
             /** Format: int64 */
             total: number;
+        };
+        ListenBrainzScrobbling: {
+            /** Format: date-time */
+            last_sent_at?: string | null;
+            /** @description ListenBrainz refused the token. Listens wait until a new one is stored. */
+            refused: boolean;
+            /**
+             * Format: date-time
+             * @description Songs completed after this time are sent.
+             */
+            since: string;
+            user_name: string;
+            /**
+             * Format: int64
+             * @description Completed songs that are not sent yet.
+             */
+            waiting: number;
         };
         Listener: {
             /** Format: uuid */
@@ -5962,6 +6027,11 @@ export interface components {
             /** Format: uuid */
             before?: string | null;
             include_total?: boolean | null;
+            /**
+             * Format: int64
+             * @description The job ID that a scan request returned.
+             */
+            job_id?: number | null;
             /** Format: uuid */
             library_id?: string | null;
             /** Format: int64 */
@@ -6021,6 +6091,10 @@ export interface components {
         };
         /** @enum {string} */
         Scope: "series" | "season";
+        Scrobbling: {
+            /** @description Null until the account stores a token. */
+            listenbrainz?: components["schemas"]["ListenBrainzScrobbling"] | null;
+        };
         Search: {
             collections: components["schemas"]["CollectionHit"][];
             filters: components["schemas"]["SearchFilter"][];
@@ -6629,7 +6703,14 @@ export interface components {
             enabled: boolean;
             /** Format: uuid */
             id: string;
+            /** Format: date-time */
+            last_played_at?: string | null;
             library_ids: string[];
+            /**
+             * Format: int64
+             * @description Time played in the last 30 days, without pauses and seeks.
+             */
+            played_ms_30d: number;
             /** Format: int64 */
             sessions: number;
             username: string;
@@ -8834,6 +8915,168 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Problem"];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readScrobbling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scrobbling"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    connectListenBrainz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectListenBrainz"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scrobbling"];
+                };
+            };
+            /** @description Problem codes include invalid_input, token_refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disconnectListenBrainz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {
@@ -12823,6 +13066,8 @@ export interface operations {
                 active?: boolean;
                 before?: string;
                 include_total?: boolean;
+                /** @description The job ID that a scan request returned. */
+                job_id?: number;
                 library_id?: string;
                 limit?: number;
                 offset?: number;

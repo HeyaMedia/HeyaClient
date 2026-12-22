@@ -25,7 +25,11 @@ import {
   Switch,
   Table,
 } from "./parts";
-import { count, named, plural, when } from "./format";
+import { count, named, plural, span, when } from "./format";
+
+/** Hours keep counting past a day, so accounts compare at a glance. */
+const playedTime = (ms: number) =>
+  ms < 3_600_000 ? span(ms / 1000) : count(Math.round(ms / 3_600_000)) + " h";
 
 export function passwordError(value: string) {
   const bytes = new TextEncoder().encode(value).length;
@@ -51,7 +55,15 @@ function CreateUser(
     try {
       const { id } = await admin.createUser(n, untracked(password));
       password.set("");
-      p.created({ id, username: n, admin: false, enabled: true, library_ids: [], sessions: 0 }, n);
+      p.created({
+        id,
+        username: n,
+        admin: false,
+        enabled: true,
+        library_ids: [],
+        sessions: 0,
+        played_ms_30d: 0,
+      }, n);
       p.close();
     } catch (e) {
       const f = failure(e);
@@ -417,6 +429,17 @@ export function AccountsPanel() {
                     ),
                   },
                   { label: "Libraries", flex: 1.4, text: (u) => libraryNames(u) },
+                  {
+                    label: "Last played",
+                    flex: 1,
+                    text: (u) => u.last_played_at ? when(u.last_played_at) : "Never",
+                  },
+                  {
+                    label: "30 days",
+                    flex: 0.7,
+                    figure: true,
+                    text: (u) => u.played_ms_30d ? playedTime(u.played_ms_30d) : "–",
+                  },
                   { label: "Sessions", flex: 0.6, figure: true, text: (u) => count(u.sessions) },
                 ]}
                 actions={(u) => (
