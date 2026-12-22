@@ -42,6 +42,7 @@ import { SeeAll } from "../components/BrowseControls";
 import { FixMatchButton } from "./admin/FixMatch";
 import { AddToListButton } from "./Lists";
 import { loadLanguageRules } from "../api/languages";
+import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
 import { listsContaining } from "../api/lists";
 import { EpisodeRows, SeasonGrid, titleTone, toneOf } from "./Season";
@@ -970,6 +971,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                     split() && facets() ? { flex: 1, minWidth: 0 } : { width: "100%" },
                   ]}
                 >
+                  {title.server ? <LocalExtras id={title.server.id} accent={accent()} /> : null}
                   {detail()
                     ? (
                       <Each of={detail()!.view.sections} key={(section) => section.id}>

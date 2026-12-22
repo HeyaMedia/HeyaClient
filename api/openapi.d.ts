@@ -3385,6 +3385,11 @@ export interface components {
             view: "library" | "saved";
         };
         Detail: {
+            /**
+             * @description Trailers and other extra videos of a movie, series or season. They are not playback
+             *     sources. Play one with `POST /v1/files/{id}/ticket`.
+             */
+            extras: components["schemas"]["Extra"][];
             item: components["schemas"]["Item"];
             local_edits: unknown;
             metadata?: unknown;
@@ -3647,6 +3652,31 @@ export interface components {
             file_id: string;
             revision: string;
         };
+        Extra: {
+            /** Format: int64 */
+            duration_ms?: number | null;
+            extension: string;
+            /**
+             * Format: uuid
+             * @description The file to request a playback ticket for.
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @description Set when the file is in a season folder of a series.
+             */
+            season?: number | null;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description Read from the filename. */
+            title: string;
+            type: components["schemas"]["ExtraType"];
+        };
+        /**
+         * @description The variant order is the list order.
+         * @enum {string}
+         */
+        ExtraType: "trailer" | "featurette" | "behind_the_scenes" | "deleted_scene" | "interview" | "scene" | "short" | "opening" | "ending" | "other";
         /** @enum {string} */
         FacetField: "genre" | "year" | "decade" | "content_rating" | "collection" | "director" | "actor" | "writer" | "producer" | "country" | "studio";
         FacetPage: {
@@ -3821,12 +3851,16 @@ export interface components {
             limit?: number | null;
         };
         Hit: {
+            /** @description Artist credit of a music result, when the search reported one. */
+            artist?: string | null;
             /**
              * Format: uuid
              * @description Installation-private token for a provider hit. Select within 15 minutes.
              */
             candidate?: string | null;
             date?: string | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
             /**
              * Format: uuid
              * @description Catalog address. An imported artist can use its MusicBrainz ID until first read.
@@ -3843,6 +3877,11 @@ export interface components {
              *     cached before this field existed omit it.
              */
             recording?: components["schemas"]["FingerprintRecording"] | null;
+            /**
+             * @description What a store reported. Present only on candidates that exist in a store
+             *     search. Such a candidate has no MusicBrainz ID.
+             */
+            store?: components["schemas"]["StoreRecording"] | null;
             title: string;
         };
         Home: {
@@ -6697,6 +6736,22 @@ export interface components {
             libraries: components["schemas"]["LibrarySize"][];
             /** Format: date-time */
             measured_at: string;
+        };
+        /** @description Evidence for one store candidate. Selecting it uses the store's identity. */
+        StoreRecording: {
+            /**
+             * @description Artist credits as the store lists them. A search may omit featured artists.
+             * @default []
+             */
+            artists?: string[];
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** @description The store's own track ID. */
+            id: string;
+            isrc?: string | null;
+            /** @description deezer or apple. */
+            provider: string;
+            title: string;
         };
         Style: {
             name: string;
