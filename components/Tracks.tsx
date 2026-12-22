@@ -298,6 +298,22 @@ export function TrackRow(p: {
       {song() && !fixtures()
         ? <Action icon="radio" label="Track radio" run={() => seedRadio(trackId(p.item))} />
         : null}
+      {song()
+        ? (
+          <>
+            <Action
+              icon="thumbUp"
+              label={reactions()[trackId(p.item)] === 1 ? "Remove like" : "Like"}
+              run={() => react(trackId(p.item), 1)}
+            />
+            <Action
+              icon="thumbDown"
+              label={reactions()[trackId(p.item)] === -1 ? "Allow in mixes again" : "Not for me"}
+              run={() => react(trackId(p.item), -1)}
+            />
+          </>
+        )
+        : null}
       {song() ? <PlaylistActions add={(list) => void addSongs(list, [trackId(p.item)])} /> : null}
       {song() || p.item.artist ? <Divider /> : null}
       {song()
