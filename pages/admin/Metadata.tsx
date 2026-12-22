@@ -9,6 +9,7 @@ import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
+import { LooseFiles, MatchQueue } from "./Matching";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -729,7 +730,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
   return (
     <Part
       id="library-review"
-      title="Match review"
+      title="All matches"
       extra={<Button small label="Refresh" icon="restart" press={reload} />}
     >
       <View style={[row, { flexWrap: "wrap", gap: 10, alignItems: "flex-end" }]}>
@@ -862,6 +863,7 @@ export function MetadataPanel() {
   const paging = signal(false);
   const working = signal("");
   const choosing = signal<Lookup | null>(null);
+  const editing = signal<{ library: string; item: review.ReviewRow }[]>([]);
   const libraries = live(admin.libraries);
   const filter = () => ({
     state: untracked(state) || undefined,
@@ -882,6 +884,7 @@ export function MetadataPanel() {
       (!library() || item.library_id === library()) &&
       (!state() || item.state === state() || state() === "blocked")
     );
+  const libraryKind = (id: string) => libraries.data()?.find((l) => l.id === id)?.kind ?? "";
   const libraryName = (id: string) => libraries.data()?.find((l) => l.id === id)?.name ?? "";
   async function earlier() {
     paging.set(true);
@@ -965,12 +968,57 @@ export function MetadataPanel() {
           />
           {library() ? null : (
             <Text style={type.meta}>
-              Select one library to compare matches, edit titles and review duplicates.
+              Choose one library to place files by hand and to see every match.
             </Text>
           )}
         </View>
         <Each of={library() ? [library()] : []} key={(id) => id}>
-          {(id) => <LibraryReview library={id()} changed={() => void first.refresh()} />}
+          {(id) => (
+            <>
+              <MatchQueue
+                always
+                library={id()}
+                name={libraryName(id())}
+                open={(item) => editing.set([{ library: untracked(id), item }])}
+                changed={() => void first.refresh()}
+              />
+              <LooseFiles
+                library={id()}
+                kind={libraryKind(id())}
+                changed={() => void first.refresh()}
+              />
+              <LibraryReview library={id()} changed={() => void first.refresh()} />
+            </>
+          )}
+        </Each>
+        <Each
+          of={library() ? [] : (libraries.data() ?? []).filter((l) => l.enrich)}
+          key={(l) => l.id}
+        >
+          {(l) => (
+            <MatchQueue
+              library={l().id}
+              name={l().name}
+              open={(item) => editing.set([{ library: l().id, item }])}
+              changed={() => void first.refresh()}
+            />
+          )}
+        </Each>
+        <Each of={editing().slice(-1)} key={(e) => e.item.id}>
+          {(e) => (
+            <ReviewEditor
+              library={e().library}
+              item={e().item}
+              openParent={(item) =>
+                editing.set([...untracked(editing), { library: e().library, item }])}
+              close={() => editing.set(untracked(editing).slice(0, -1))}
+              reload={() => {}}
+              done={(text) => {
+                editing.set([]);
+                say.say(text);
+              }}
+            />
+          )}
         </Each>
         {library() ? null : <Ledger cells={totals()} />}
       </Panel>

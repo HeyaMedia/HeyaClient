@@ -140,6 +140,7 @@ function kindOf(status: number): Failure {
   if (status === 403) return "forbidden";
   if (status === 404) return "missing";
   if (status === 409) return "conflict";
+  if (status === 408 || status === 504) return "timeout";
   if (status === 429) return "busy";
   if (status === 503) return "unavailable";
   if (status >= 400 && status < 500) return "invalid";
