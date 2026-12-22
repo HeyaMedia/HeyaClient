@@ -2532,7 +2532,8 @@ function followVideo(
       failedAt = at;
       failures++;
       recovering.set(true);
-      const convert = failures === 2 && source.playback.plan.action === "direct" &&
+      // A copied stream fails like the original file when the codec does not play.
+      const convert = failures === 2 && source.playback.plan.action !== "transcode" &&
         source.playback.plan.quality !== "original";
       if (convert) requestCompatibleStream(source.playback.id);
       recovery.set(convert ? "Requested server conversion" : "Requested renewal at " + time(at));

@@ -25,6 +25,8 @@ export type PlayProfile = PlaybackProfile & {
   /** Accepts a restartable fragmented MP4 stream instead of HLS. */
   fragmented_mp4?: boolean;
   direct_formats?: string[];
+  /** Highest level and bit depth per codec, in FFprobe's level units. */
+  video_limits?: { codec: string; max_level: number; bit_depth: number }[];
 };
 
 /** Native output uses HDR when available and can otherwise tone-map compatible originals. */
@@ -52,31 +54,75 @@ export function nativePlaybackProfile(overrides: PlayProfile = {}): PlayProfile 
   };
 }
 
+// Codec strings per bit depth and level, highest level first. The level numbers
+// are the ones FFprobe reports. Stop at 5.1 (4K at 60 frames): browsers check
+// levels loosely, so a higher claim is not reliable.
+const hevcLevels = [153, 150, 123, 120, 93];
+const vp9Levels = [51, 50, 41, 40, 31];
+const decoderProbes: {
+  codec: string;
+  bit_depth: number;
+  levels: number[];
+  name: (level: number) => string;
+}[] = [
+  { codec: "hevc", bit_depth: 8, levels: hevcLevels, name: (l) => "hvc1.1.6.L" + l + ".B0" },
+  { codec: "hevc", bit_depth: 10, levels: hevcLevels, name: (l) => "hvc1.2.4.L" + l + ".B0" },
+  ...[8, 10].map((depth) => ({
+    codec: "av1",
+    bit_depth: depth,
+    levels: [13, 12, 9, 8, 5],
+    name: (l: number) =>
+      "av01.0." + String(l).padStart(2, "0") + "M." + String(depth).padStart(2, "0"),
+  })),
+  { codec: "vp9", bit_depth: 8, levels: vp9Levels, name: (l) => "vp09.00." + l + ".08" },
+  { codec: "vp9", bit_depth: 10, levels: vp9Levels, name: (l) => "vp09.02." + l + ".10" },
+];
+
 /** The browser plays compatible files or fragmented MP4 with stereo audio and renders text cues. */
 export function webPlaybackProfile(): PlayProfile {
-  const document = (globalThis as {
+  const host = globalThis as {
     document?: {
       createElement(tag: "video"): { canPlayType(type: string): string };
     };
-  }).document;
-  const probe = document?.createElement("video");
+    matchMedia?: (query: string) => { matches: boolean };
+  };
+  const probe = host.document?.createElement("video");
+  const plays = (type: string) => probe?.canPlayType?.(type) === "probably";
+
+  // A codec gets an entry only for levels and depths the browser confirms.
+  const limits: NonNullable<PlayProfile["video_limits"]> = [];
+  const sample = new Map([["h264", "avc1.640028"]]);
+  for (const { codec, bit_depth, levels, name } of decoderProbes) {
+    const level = levels.find((l) => plays('video/mp4; codecs="' + name(l) + '"'));
+    if (level === undefined) continue;
+    const limit = limits.find((l) => l.codec === codec);
+    // One level applies to both depths, so keep the lower of the two.
+    if (limit) {
+      limit.bit_depth = bit_depth;
+      limit.max_level = Math.min(limit.max_level, level);
+    } else {
+      limits.push({ codec, max_level: level, bit_depth });
+      sample.set(codec, name(level));
+    }
+  }
+  // HDR needs a display that shows it now and a 10-bit decoder.
+  const hdr = !!host.matchMedia?.("(dynamic-range: high)").matches &&
+    limits.some((l) => l.bit_depth >= 10);
+
   const formats: string[] = [];
-  const codec = new Map([
-    ["h264", "avc1.640028"],
-    ["vp9", "vp09.00.41.08"],
-    ["av1", "av01.0.08M.08"],
+  const audioNames = new Map([
     ["aac", "mp4a.40.2"],
     ["mp3", "mp3"],
     ["opus", "opus"],
   ]);
-  if (probe?.canPlayType) {
-    for (const container of ["mp4", "webm"]) {
-      for (const video of ["h264", "vp9", "av1"]) {
-        for (const audio of ["", "aac", "mp3", "opus"]) {
-          const names = [codec.get(video), codec.get(audio)].filter(Boolean).join(", ");
-          if (probe.canPlayType("video/" + container + '; codecs="' + names + '"') === "probably") {
-            formats.push([container, video, audio].join("/"));
-          }
+  for (const container of ["mp4", "webm"]) {
+    for (const video of ["h264", "hevc", "vp9", "av1"]) {
+      const videoName = sample.get(video);
+      if (!videoName || (video === "hevc" && container === "webm")) continue;
+      for (const audio of ["", "aac", "mp3", "opus"]) {
+        const names = [videoName, audioNames.get(audio)].filter(Boolean).join(", ");
+        if (plays("video/" + container + '; codecs="' + names + '"')) {
+          formats.push([container, video, audio].join("/"));
         }
       }
     }
@@ -87,11 +133,14 @@ export function webPlaybackProfile(): PlayProfile {
   return {
     preset: "portable",
     adaptive: false,
-    hdr: false,
+    hdr,
+    video_limits: limits,
     hls: false,
     fragmented_mp4: true,
     containers: measured ? ["mp4", "webm"].filter((c) => supports(0, c)) : ["mp4", "webm"],
-    video_codecs: measured ? ["h264", "vp9", "av1"].filter((c) => supports(1, c)) : ["h264", "vp9"],
+    video_codecs: measured
+      ? ["h264", "hevc", "vp9", "av1"].filter((c) => supports(1, c))
+      : ["h264", "vp9"],
     audio_codecs: measured
       ? ["aac", "mp3", "opus"].filter((c) => supports(2, c))
       : ["aac", "mp3", "opus"],
