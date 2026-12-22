@@ -1,0 +1,29 @@
+# Changelog
+
+What changed in the Heya client, newest first. Put new entries under **Unreleased**.
+A release moves them under its version, and its GitHub release shows that section.
+
+## Unreleased
+
+The first public version of the new Heya client.
+
+### Watching
+
+- Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
+- A video player with quality, subtitle and sound choices, skipped intros, statistics and picture previews.
+- Space pauses and plays the video, also right after a click on the picture.
+
+### Listening
+
+- Music pages, a shared queue, playlists, smart lists, mixes, stations and journeys.
+- Lyrics, an equalizer, crossfade, loudness settings and visualizers, including MilkDrop presets.
+- Radio stations and podcasts.
+
+### Reading
+
+- Books, comics and audiobooks.
+
+### Settings and administration
+
+- Light and dark themes with any accent color, a Home page to arrange, and a layout for the TV.
+- Administration of libraries, matches, conversions, jobs, accounts, storage and logs.
