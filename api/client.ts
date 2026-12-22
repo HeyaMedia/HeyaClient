@@ -4,7 +4,7 @@
 // The token goes into authenticated request headers and the app's storage.
 // Errors carry a kind, the HTTP status and the server's problem code, never
 // the request headers, so a message or log line cannot reveal the token.
-import { batch, computed, signal, Storage, untracked } from "nsh";
+import { batch, computed, platform, signal, Storage, untracked, UrlScheme } from "nsh";
 import type { components, paths } from "./openapi";
 
 export type Schema = components["schemas"];
@@ -387,10 +387,13 @@ export function restore() {
     }
     batch(() => {
       if (name) username.set(name);
-      server.set(base ?? "");
+      // The server that serves the browser client is the one to sign in to.
+      const page = platform.os === "web" ? UrlScheme.url() : null;
+      const address = base ?? (page?.startsWith("http") ? new URL(page).origin : "");
+      server.set(address);
       const saved = base && selected !== "fixtures" ? (secret ?? "") : "";
       setToken(saved);
-      link.set(saved ? "online" : base ? "signedOut" : "none");
+      link.set(saved ? "online" : address ? "signedOut" : "none");
       mode.set(selected === "fixtures" ? "fixtures" : "server");
     });
   })();
