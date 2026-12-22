@@ -448,7 +448,11 @@ export function readArtwork(path: string, signal?: AbortSignal) {
   const file = /^\/v1\/files\/[a-f0-9-]{36}\/artwork(?:\?v=[a-z0-9]+)?$/;
   const item =
     /^\/v1\/items\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
-  if (path.trim() !== path || (!file.test(path) && !item.test(path))) {
+  const missing =
+    /^\/v1\/collections\/[A-Za-z0-9:%._-]{1,128}\/missing\/[0-9]+\/poster\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
+  if (
+    path.trim() !== path || (!file.test(path) && !item.test(path) && !missing.test(path))
+  ) {
     throw new Error("Invalid artwork path");
   }
   return readBinary(path, signal);

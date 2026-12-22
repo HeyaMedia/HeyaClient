@@ -49,6 +49,22 @@ import {
   when,
 } from "./format";
 
+type SoundStatus = Overview["metadata"]["fingerprints"]["status"];
+/** Whether songs without a match can be recognized by their sound (AcoustID). */
+const soundStatus: Record<SoundStatus, string> = {
+  unknown: "Not used yet",
+  working: "Working",
+  not_configured: "No AcoustID key",
+  refused: "Key refused",
+  paused: "Paused",
+  outdated_server: "Needs an update",
+};
+const soundProblem: Partial<Record<SoundStatus, string>> = {
+  not_configured: "Songs cannot be recognized by sound: the metadata service has no AcoustID key.",
+  refused: "Songs cannot be recognized by sound: AcoustID refused the metadata service's key.",
+  outdated_server: "Songs cannot be recognized by sound until the metadata service is updated.",
+};
+
 interface Need {
   id: string;
   text: string;
@@ -100,6 +116,13 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
       id: "review",
       text: plural(o.metadata.lookup_counts.needs_review, "title") +
         " waiting for you to pick a match.",
+      tone: "fair",
+      page: "Metadata",
+    },
+    o.metadata.fingerprints.waiting > 0 && !!soundProblem[o.metadata.fingerprints.status] && {
+      id: "fingerprints",
+      text: soundProblem[o.metadata.fingerprints.status]! + " " +
+        plural(o.metadata.fingerprints.waiting, "song") + " waiting.",
       tone: "fair",
       page: "Metadata",
     },
@@ -347,6 +370,7 @@ function Queues(p: { o: () => Overview }) {
 }
 
 function Metadata(p: { o: () => Overview }) {
+  const sound = () => p.o().metadata.fingerprints;
   const m = () => p.o().metadata;
   const configured = () =>
     p.o().processes.some((x) => x.online && x.worker && x.metadata_configured);
@@ -386,6 +410,13 @@ function Metadata(p: { o: () => Overview }) {
           ],
           ["Next match retry", when(m().next_poll)],
           ...counts(),
+          [
+            "Song recognition",
+            soundStatus[sound().status],
+            soundProblem[sound().status] ? "fair" : undefined,
+          ],
+          ["Songs matched by sound", count(sound().matched) + " of " + count(sound().tried)],
+          ["Songs waiting", count(sound().waiting)],
         ]}
       />
     </Card>

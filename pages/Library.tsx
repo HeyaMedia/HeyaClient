@@ -22,6 +22,7 @@ import { describe, fixtures, server as serverAddress, username } from "../api/cl
 import { ListEnd, PageEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { overlayOpen } from "../components/Escape";
+import { MissingParts } from "../components/MissingParts";
 import {
   browse,
   type BrowseQuery,
@@ -456,6 +457,18 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
       seen(e.viewableItems),
     onLoadMore: server.loadMore,
   };
+  // Under a whole movie collection: its films that are not in the library.
+  const collection = computed(() => {
+    const q = query();
+    return !fixtures() && group === "movies" && q.quick === "all" && q.field?.field === "collection"
+      ? q.field.value
+      : "";
+  });
+  const footer = (
+    <Each of={collection() ? [collection()] : []}>
+      {(key) => <MissingParts collection={key()} />}
+    </Each>
+  );
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 6, gap: 16 }}>
@@ -551,6 +564,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                   each={rows()}
                   keyExtractor={(_, i) => String(i)}
                   estimatedItemSize={rowHeight()}
+                  footer={footer}
                   style={{ flex: 1, minHeight: 0 }}
                   contentStyle={{
                     paddingLeft: inset(),
@@ -571,6 +585,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                   keyExtractor={(_, i) => String(i)}
                   numColumns={grid().columns}
                   estimatedItemSize={grid().rowHeight}
+                  footer={footer}
                   style={{ flex: 1, minHeight: 0 }}
                   contentStyle={{
                     paddingLeft: inset(),

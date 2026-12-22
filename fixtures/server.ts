@@ -624,6 +624,7 @@ export function serverState() {
       due: null,
       refresh_pending: false,
       refresh_error: null,
+      fingerprint_candidates: [],
       candidates: [
         {
           candidate: "e0000000-0000-4000-8000-000000000001",
@@ -657,6 +658,7 @@ export function serverState() {
       due: null,
       refresh_pending: false,
       refresh_error: null,
+      fingerprint_candidates: [],
       candidates: [],
     },
   ];
@@ -980,6 +982,9 @@ export function serverState() {
     schedules,
     runs,
     lookups,
+    fingerprints: { status: "working", tried: 412, matched: 371, waiting: 26 } as Schema[
+      "FingerprintSummary"
+    ],
     users,
     sessions,
     events,
@@ -1076,6 +1081,7 @@ function overview(s: ServerState): Overview {
       pending_snapshots: 3,
       failed_snapshots: 1,
       lookup_counts: { ready: 1180, needs_review: 1, failed: 1, queued: 3 },
+      fingerprints: s.fingerprints,
     },
     activity: s.events.slice(0, 15),
   };

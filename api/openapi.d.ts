@@ -2161,6 +2161,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/collections/{key}/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the films of a collection that are not in this account’s libraries */
+        get: operations["missingCollectionFilms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections/{key}/missing/{tmdb_id}/poster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the poster of a collection film that is not in the library */
+        get: operations["missingFilmPoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio": {
         parameters: {
             query?: never;
@@ -3660,6 +3694,105 @@ export interface components {
             count: number;
             id: string;
         };
+        /** @description How one fingerprint review candidate compares with the local file. */
+        FingerprintCandidate: {
+            /** @description What agreed: duration, title, artist, album or recording_id. */
+            agreed: string[];
+            /**
+             * Format: uuid
+             * @description The candidate token or catalog ID of the candidate.
+             */
+            choice: string;
+            /** Format: uint64 */
+            duration_difference_ms?: number | null;
+            /**
+             * @description Why it was not accepted: score, duration, title, artist, version,
+             *     recording_id or album. Empty if only another candidate or a binding
+             *     check prevented the match.
+             */
+            held: string[];
+            /** Format: double */
+            score: number;
+        };
+        /** @description Why a fingerprint bound a record. */
+        FingerprintMatch: {
+            /** @description What agreed: duration, title, artist, album, recording_id or isrc. */
+            agreed: string[];
+            /**
+             * Format: int32
+             * @description Other recordings of the same song that also passed.
+             */
+            alternatives: number;
+            /** Format: int32 */
+            duration_difference_ms: number;
+            /**
+             * Format: float
+             * @description AcoustID score from 0 to 1.
+             */
+            score: number;
+        };
+        /** @description Evidence for one fingerprint candidate. It never confirms an identity. */
+        FingerprintRecording: {
+            /**
+             * @description Credited artist names in order. At most 8.
+             * @default []
+             */
+            artists?: string[];
+            /**
+             * Format: int64
+             * @description Recording length. Omitted if AcoustID has none.
+             */
+            duration_ms?: number | null;
+            /**
+             * @description MusicBrainz release groups that contain the recording. At most 20:
+             *     albums first, then EPs and singles, then all others.
+             * @default []
+             */
+            release_groups?: components["schemas"]["FingerprintReleaseGroup"][];
+            /**
+             * Format: double
+             * @description AcoustID match score from 0 to 1. Recordings of one AcoustID track share it.
+             */
+            score: number;
+            title: string;
+        };
+        FingerprintReleaseGroup: {
+            /**
+             * Format: uuid
+             * @description MusicBrainz release group ID.
+             */
+            id: string;
+            /** @description MusicBrainz primary type, such as Album or Single. */
+            primary_type?: string | null;
+            /**
+             * @description MusicBrainz secondary types, such as Compilation or Live.
+             * @default []
+             */
+            secondary_types?: string[];
+            title: string;
+        };
+        FingerprintSummary: {
+            /**
+             * Format: int64
+             * @description Tracks that are bound by their fingerprint.
+             */
+            matched: number;
+            /**
+             * @description Result of the latest answered lookup.
+             * @enum {string}
+             */
+            status: "unknown" | "working" | "not_configured" | "refused" | "paused" | "outdated_server";
+            /**
+             * Format: int64
+             * @description Tracks with a final answer, including matched tracks.
+             */
+            tried: number;
+            /**
+             * Format: int64
+             * @description Unmatched tracks without a final answer for their current file.
+             */
+            waiting: number;
+        };
         /** @enum {string} */
         Format: "operations";
         /** @description Source sample counts. Decoders and demuxers may already account for them. */
@@ -3705,6 +3838,11 @@ export interface components {
              * @description MusicBrainz identifier. Use the returned record.id for change events.
              */
             musicbrainz?: string | null;
+            /**
+             * @description What AcoustID reported. Present only on fingerprint candidates. Lookups
+             *     cached before this field existed omit it.
+             */
+            recording?: components["schemas"]["FingerprintRecording"] | null;
             title: string;
         };
         Home: {
@@ -4014,6 +4152,10 @@ export interface components {
         };
         /** @enum {string} */
         JobOperation: "cancel" | "retry";
+        Key: {
+            /** @description The collection ID that browsing returns. */
+            key: string;
+        };
         /** @enum {string} */
         Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
         LanguageRule: {
@@ -4296,6 +4438,10 @@ export interface components {
             entity_id?: string | null;
             /** @description An upstream error code or a local transport error. Providers can introduce new codes. */
             error_code?: string | null;
+            /** @description Why a fingerprint bound the current record. Null for other matches. */
+            fingerprint?: components["schemas"]["FingerprintMatch"] | null;
+            /** @description How the candidates that hold recording details compare with the local file. */
+            fingerprint_candidates: components["schemas"]["FingerprintCandidate"][];
             /** Format: uuid */
             id: string;
             kind: string;
@@ -4356,6 +4502,8 @@ export interface components {
             /** @description A binding can exist before the full document is available. */
             downloaded: boolean;
             embedded_titles: string[];
+            /** @description Why a fingerprint bound the current record. Null for other matches. */
+            fingerprint?: components["schemas"]["FingerprintMatch"] | null;
             /** Format: uuid */
             id: string;
             identifiers: components["schemas"]["IdentifierComparison"][];
@@ -4444,6 +4592,31 @@ export interface components {
              */
             titles: number;
         };
+        MissingFilm: {
+            /** Format: date */
+            date?: string | null;
+            /** @description Path of the poster preview. */
+            image?: string | null;
+            /** @description The release date is today or earlier. */
+            released: boolean;
+            title: string;
+            /** Format: uint64 */
+            tmdb_id: number;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        MissingFilms: {
+            overview?: string | null;
+            /** @description The films that are not in the library, oldest first. Undated films are last. */
+            parts: components["schemas"]["MissingFilm"][];
+            state: components["schemas"]["MissingFilmsState"];
+            /**
+             * Format: uint
+             * @description All films of the collection, including those in the library.
+             */
+            total: number;
+        };
+        MissingFilmsState: ("ready" | "unavailable") | "pending";
         MissingRemoved: {
             /**
              * Format: int64
@@ -5455,6 +5628,12 @@ export interface components {
             country?: string | null;
             /** @description Words from a show's title or publisher. Without them the answer is the chart. */
             q?: string | null;
+        };
+        PosterPath: {
+            /** @description The collection ID that browsing returns. */
+            key: string;
+            /** Format: uint64 */
+            tmdb_id: number;
         };
         Predictions: {
             styles: components["schemas"]["Style"][];
@@ -6575,6 +6754,8 @@ export interface components {
             connected_before: boolean;
             /** Format: int64 */
             failed_snapshots: number;
+            /** @description Automatic fingerprint lookups for unmatched tracks. */
+            fingerprints: components["schemas"]["FingerprintSummary"];
             /** Format: date-time */
             last_activity_at?: string | null;
             /** Format: date-time */
@@ -15821,6 +16002,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Upcoming"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    missingCollectionFilms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collection ID that browsing returns. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingFilms"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    missingFilmPoster: {
+        parameters: {
+            query?: {
+                /** @description Source revision from the browse response. */
+                v?: string;
+                /** @description Requested width in pixels. The server selects the nearest preview size. */
+                w?: number;
+            };
+            header?: {
+                /** @description Entity tag from an earlier preview. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                /** @description The collection ID that browsing returns. */
+                key: string;
+                tmdb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sized WebP image */
+            200: {
+                headers: {
+                    /** @description Entity tag for the returned preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description The preview matches If-None-Match */
+            304: {
+                headers: {
+                    /** @description Entity tag for the matching preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             401: {

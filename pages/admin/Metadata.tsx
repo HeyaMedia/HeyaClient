@@ -8,7 +8,7 @@ import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
-import { MatchEvidence } from "./MatchEvidence";
+import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -121,6 +121,16 @@ function Choose(
                     h().musicbrainz ? "MusicBrainz " + h().musicbrainz : (h().id ?? ""),
                   ].filter(Boolean).join(" · ")}
                 </Text>
+                {h().recording
+                  ? (
+                    <SoundCandidate
+                      hit={h()}
+                      compared={item().fingerprint_candidates.find((c) =>
+                        c.choice === (h().candidate ?? h().id)
+                      )}
+                    />
+                  )
+                  : null}
               </View>
               <Button
                 small

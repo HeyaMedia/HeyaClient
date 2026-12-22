@@ -90,11 +90,14 @@ export function artPalette(path: Art | null | undefined): Promise<string[]> {
   return colors;
 }
 
+/** Artwork that the server resizes on request. */
+const served = /^\/v1\/(?:items|collections)\//;
+
 /** Use the nearest server preview width, with smaller widths winning ties. */
 export function sized(path: string, width: number): string;
 export function sized(path: Art | null | undefined, width: number): Art | null | undefined;
 export function sized(path: Art | null | undefined, width: number) {
-  if (typeof path !== "string" || !path.startsWith("/v1/items/") || !Number.isFinite(width)) {
+  if (typeof path !== "string" || !served.test(path) || !Number.isFinite(width)) {
     return path;
   }
   const target = Math.min(width, 1920);
@@ -111,7 +114,7 @@ export function useArt(source: () => Art | null | undefined) {
   const local = computed(() => {
     const value = source();
     return typeof value === "string" &&
-        (value.startsWith("/v1/files/") || value.startsWith("/v1/items/"))
+        (value.startsWith("/v1/files/") || served.test(value))
       ? value
       : undefined;
   });

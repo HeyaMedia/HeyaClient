@@ -640,3 +640,52 @@ test("ListenBrainz connects with a good token and disconnects", async () => {
   await app.waitUntil(() => state.scrobbling.listenbrainz === null);
   await app.waitFor("id:listenbrainz-connect");
 });
+
+test("a song found by its sound shows why it needs a choice, and a refused key is reported", async () => {
+  const state = serverState();
+  state.fingerprints = { status: "refused", tried: 412, matched: 371, waiting: 26 };
+  const song = state.lookups[0]!;
+  const choice = "e0000000-0000-4000-8000-000000000011";
+  state.lookups.unshift({
+    ...song,
+    id: "c0000000-0000-4000-8000-000000000011",
+    kind: "track",
+    title: "Brutal Method",
+    candidates: [{
+      candidate: choice,
+      kind: "recording",
+      title: "Brutal Method (Live)",
+      recording: {
+        score: 0.97,
+        title: "Brutal Method (Live)",
+        artists: ["Andy The Core"],
+        duration_ms: 214000,
+        release_groups: [{
+          id: "e0000000-0000-4000-8000-000000000012",
+          title: "Live at Dominator",
+          primary_type: "Album",
+        }],
+      },
+    }],
+    fingerprint_candidates: [{
+      choice,
+      score: 0.97,
+      duration_difference_ms: 400,
+      agreed: ["duration", "artist"],
+      held: ["version"],
+    }],
+  });
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, "Dashboard");
+  await app.waitFor("id:need-fingerprints");
+  expect(shown(app, "Key refused")).toBe(true);
+  await press(app, "need-fingerprints");
+  await press(app, "choose-match-c0000000-0000-4000-8000-000000000011");
+  await app.waitFor("id:choose-0");
+  expect(shown(app, "97% sound match")).toBe(true);
+  expect(shown(app, "Needs a check: version")).toBe(true);
+});
