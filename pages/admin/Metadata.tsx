@@ -257,7 +257,7 @@ function SavedFields(p: {
   );
 }
 
-function ReviewEditor(p: {
+export function ReviewEditor(p: {
   library: string;
   item: review.ReviewRow;
   openParent: (item: review.ReviewRow) => void;
