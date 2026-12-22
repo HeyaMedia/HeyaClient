@@ -21,6 +21,7 @@ import search from "../assets/icons/search.svg";
 import bookmark from "../assets/icons/bookmark.svg";
 import check from "../assets/icons/check.svg";
 import plus from "../assets/icons/plus.svg";
+import edit from "../assets/icons/edit.svg";
 import info from "../assets/icons/info.svg";
 import left from "../assets/icons/left.svg";
 import right from "../assets/icons/right.svg";
@@ -79,6 +80,7 @@ const icons = {
   bookmark,
   check,
   plus,
+  edit,
   info,
   left,
   right,

@@ -39,6 +39,7 @@ import { Cinema, CompactTitle, Hero } from "../components/Hero";
 import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
 import { SeeAll } from "../components/BrowseControls";
+import { EditItemButton } from "./admin/EditItem";
 import { FixMatchButton } from "./admin/FixMatch";
 import { AddToListButton } from "./Lists";
 import { loadLanguageRules } from "../api/languages";
@@ -910,11 +911,14 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
             <AddToListButton titleId={title.id} titleName={title.title} />
             {title.server
               ? (
-                <FixMatchButton
-                  id={title.server.id}
-                  library={title.server.library_id}
-                  title={title.title}
-                />
+                <>
+                  <EditItemButton id={title.server.id} kind={title.kind} title={title.title} />
+                  <FixMatchButton
+                    id={title.server.id}
+                    library={title.server.library_id}
+                    title={title.title}
+                  />
+                </>
               )
               : null}
           </>

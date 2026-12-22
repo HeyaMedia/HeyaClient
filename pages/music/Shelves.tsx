@@ -38,6 +38,11 @@ const shelfOptions = [
   { id: "recently_played", label: "Recently played" },
   { id: "on_this_day", label: "On this day" },
   { id: "not_lately", label: "You haven't played in a while" },
+  // The server words these with the month, artist, genre or label.
+  { id: "most_played", label: "Most played" },
+  { id: "more_by", label: "More by this artist" },
+  { id: "more_in_genre", label: "More in this genre" },
+  { id: "more_from_label", label: "More from this label" },
 ];
 const defaultSort = "added";
 const sortKey = "heya.music.albumSort";
@@ -157,7 +162,8 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
     list?.scrollToIndex({ index: letter.offset, animated: false, viewOffset: 20 });
   }
 
-  const extra = shelfOptions.find((option) => option.id === initial);
+  const known = shelfOptions.find((option) => option.id === initial);
+  const extra = known && { ...known, label: page.browse?.sort_label ?? known.label };
   const sortOptions = extra ? [...albumOptions, extra] : albumOptions;
   return (
     <View style={{ flex: 1, minHeight: 0 }}>

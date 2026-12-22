@@ -177,15 +177,18 @@ export function Field(p: {
   submit?: () => void;
   autoComplete?: "username" | "current-password" | "new-password" | "url" | "off";
   disabled?: boolean;
+  /** A text of several lines this tall; Return starts a new line. */
+  lines?: number;
 }) {
   const scope = modalScope();
+  const tall = p.lines ? p.lines * 22 + 20 : 0;
   return (
     <View style={{ gap: 7, flexGrow: 1, minWidth: 200 }}>
       <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
       <View
         style={{
           paddingHorizontal: 12,
-          height: 44,
+          height: tall || 44,
           justifyContent: "center",
           borderRadius: radius.button,
           backgroundColor: ink.page,
@@ -205,7 +208,8 @@ export function Field(p: {
             p.change(e.value);
           }}
           onSubmit={() => p.submit?.()}
-          submitBehavior="submit"
+          submitBehavior={tall ? "newline" : "submit"}
+          multiline={!!tall}
           placeholder={p.placeholder}
           masked={p.masked}
           readonly={p.disabled}
@@ -213,7 +217,8 @@ export function Field(p: {
           autoCorrect={false}
           autoComplete={p.autoComplete}
           style={{
-            height: 40,
+            height: tall ? tall - 4 : 40,
+            paddingVertical: tall ? 8 : undefined,
             fontSize: 15,
             color: ink.text,
             caretColor: ink.accent,

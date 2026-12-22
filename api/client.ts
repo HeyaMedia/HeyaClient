@@ -213,14 +213,16 @@ async function send(
   plain = false,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const raw = body instanceof Blob;
+  if (raw) headers["Content-Type"] = body.type || "application/octet-stream";
+  else if (body !== undefined) headers["Content-Type"] = "application/json";
   if (secret) headers.Authorization = "Bearer " + secret;
   let res: Response;
   try {
     res = await fetch(base + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: raw ? body : body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),
     });
   } catch (e) {
@@ -330,6 +332,14 @@ export async function requestText(path: string): Promise<string> {
   const secret = untracked(token);
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   return await send(base, "GET", path, undefined, secret, undefined, true) as string;
+}
+
+/** Sends a file as it is, such as a picture for a poster. */
+export async function upload(path: string, file: Blob): Promise<void> {
+  const base = untracked(server);
+  const secret = untracked(token);
+  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  await send(base, "POST", path, file, secret, 120000);
 }
 
 async function end(state: "signedOut" | "expired") {

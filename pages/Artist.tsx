@@ -1,3 +1,4 @@
+import { EditItemButton } from "./admin/EditItem";
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import {
   albumQueue,
@@ -682,6 +683,9 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 press={() => void toggleLovedArtist(artist.id).then((failed) => tell(failed))}
               />
               <Save id={artist.id} />
+              {artist.server
+                ? <EditItemButton round id={artist.id} kind="artist" title={artist.title} />
+                : null}
             </View>
           </View>
         </View>
@@ -957,6 +961,9 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   )
                   : null}
                 {/* Secondary actions are icons with tooltips, so the row stays on one line. */}
+                {album.server
+                  ? <EditItemButton round id={album.id} kind="album" title={album.title} />
+                  : null}
                 <Circle
                   filled
                   id="love-album"

@@ -1570,7 +1570,11 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
       keyOf={(item) => item.album?.id ?? item.artist.id}
       itemWidth={tile()}
       more={() =>
-        openLibrary({ ...p.shelf.more, library_id: p.shelf.more.library_id ?? undefined })}
+        openLibrary({
+          ...p.shelf.more,
+          library_id: p.shelf.more.library_id ?? undefined,
+          sort_label: p.shelf.title,
+        })}
       onEnd={pages.more}
       end={pages.done() ? undefined : (
         <TileSkeleton

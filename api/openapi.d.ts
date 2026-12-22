@@ -455,8 +455,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read scanned local lyrics for a granted track */
+        /** Read lyrics for a granted track: its own, else found online */
         get: operations["trackLyrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{id}/waveform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the loudness shape of a granted track; 202 while the server reads it */
+        get: operations["trackWaveform"];
         put?: never;
         post?: never;
         delete?: never;
@@ -672,6 +689,24 @@ export interface paths {
         post?: never;
         /** Forget the ListenBrainz token and stop sending songs */
         delete: operations["disconnectListenBrainz"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/scrobbling/listenbrainz/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the progress of the ListenBrainz history import */
+        get: operations["readListenBrainzImport"];
+        put?: never;
+        /** Add past ListenBrainz listens of songs here to the play history */
+        post: operations["startListenBrainzImport"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1763,6 +1798,76 @@ export interface paths {
         get: operations["adminTaskHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metadata/{id}/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read each editable field, its source and whether it is edited */
+        get: operations["adminItemFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save hand edits, or reset fields with null */
+        patch: operations["adminEditItemFields"];
+        trace?: never;
+    };
+    "/v1/admin/metadata/{id}/artwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the known pictures of an item and the current choices */
+        get: operations["adminItemArtwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metadata/{id}/artwork/{slot}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Use one listed picture for an artwork slot */
+        put: operations["adminChooseArtwork"];
+        post?: never;
+        /** Remove the chosen or uploaded picture of a slot */
+        delete: operations["adminRemoveArtwork"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metadata/{id}/artwork/{slot}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a JPEG, PNG or WebP picture for one artwork slot */
+        post: operations["adminUploadArtwork"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2948,6 +3053,13 @@ export interface components {
             id: string;
             role: components["schemas"]["Role"];
         };
+        ArtworkSlot: {
+            slot: string;
+            /** @description upload, chosen or automatic. */
+            state: string;
+            /** @description The picture that this server shows. It can return 404 when there is none. */
+            url: string;
+        };
         Attempt: {
             /** Format: int64 */
             added_count: number;
@@ -3334,6 +3446,10 @@ export interface components {
             track_id?: string | null;
         };
         Choice: {
+            /** @description The `id` of a listed picture. */
+            picture: string;
+        };
+        Choice2: {
             /**
              * Format: uuid
              * @description Use the provider candidate token when present, otherwise the catalog ID.
@@ -3972,6 +4088,24 @@ export interface components {
             /** Format: date-time */
             server_time: string;
         };
+        Field: {
+            edited: boolean;
+            name: string;
+            /** @description The metadata provider, when the record names it. */
+            provider?: string | null;
+            /** @description The value that a reset returns. It equals `value` without an edit. */
+            reset_value: unknown;
+            /** @description edit, provider, nfo, file or none. */
+            source: string;
+            /** @description Text, a year number, a list of genres or null. */
+            value: unknown;
+        };
+        FieldEdits: {
+            /** @description Field names and new values. Null resets a field. */
+            fields: {
+                [key: string]: unknown;
+            };
+        };
         Filter: {
             /** @description Only unfinished items with saved progress. */
             continuing?: boolean | null;
@@ -4120,6 +4254,10 @@ export interface components {
         History: {
             entries: components["schemas"]["ListeningProgress"][];
             next?: string | null;
+        };
+        HistoryImport: {
+            /** @description Null before the first import since the server started. */
+            import?: components["schemas"]["ListenBrainzImport"] | null;
         };
         HistoryQuery: {
             before?: string | null;
@@ -4431,6 +4569,22 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        ItemArtwork: {
+            /** @description Every picture that the saved metadata record lists for these slots. */
+            pictures: components["schemas"]["ReviewArtwork"][];
+            slots: components["schemas"]["ArtworkSlot"][];
+        };
+        ItemFields: {
+            fields: components["schemas"]["Field"][];
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /**
+             * Format: date-time
+             * @description Changes whenever the item changes.
+             */
+            revision: string;
+        };
         Job: {
             /** Format: int32 */
             attempt: number;
@@ -4721,6 +4875,34 @@ export interface components {
             title: string;
             /** Format: int64 */
             total: number;
+        };
+        /** @description Counts of the last import since the server started. */
+        ListenBrainzImport: {
+            /**
+             * Format: uint64
+             * @description Plays added to this server.
+             */
+            added: number;
+            /**
+             * Format: uint64
+             * @description Listens of songs here whose play this server already had.
+             */
+            already_here: number;
+            /** @description `token_refused`, `not_connected` or `service_unavailable`. */
+            error?: string | null;
+            /** Format: uint64 */
+            read: number;
+            state: components["schemas"]["State"];
+            /**
+             * Format: uint64
+             * @description Listens that ListenBrainz reports for the user. Null until it answers.
+             */
+            total?: number | null;
+            /**
+             * Format: uint64
+             * @description Listens of songs that are not in the account's libraries.
+             */
+            unmatched: number;
         };
         ListenBrainzScrobbling: {
             /** Format: date-time */
@@ -6520,12 +6702,17 @@ export interface components {
         /** @enum {string} */
         ReviewAction: "reject" | "reopen" | "edit_title" | "reset_title" | "edit_year" | "reset_year" | "edit_overview" | "reset_overview" | "pin_artwork" | "reset_artwork" | "match" | "original" | "fingerprint" | "season" | "absolute";
         ReviewArtwork: {
+            /** Format: uint64 */
+            height?: number | null;
             id: string;
             language?: string | null;
             preview: string;
             selected: boolean;
             slot: string;
+            /** @description The provider of the picture. */
             source: string;
+            /** Format: uint64 */
+            width?: number | null;
         };
         ReviewCounts: {
             /** Format: int64 */
@@ -6945,6 +7132,12 @@ export interface components {
             /** Format: uuid */
             since?: string | null;
         };
+        SlotPath: {
+            /** Format: uuid */
+            id: string;
+            /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
+            slot: string;
+        };
         SmartField: "loved" | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar";
         /** @enum {string} */
         SmartMatch: "all" | "any";
@@ -7045,6 +7238,8 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
         };
+        /** @enum {string} */
+        State: "running" | "done" | "failed";
         StatementStats: {
             /** Format: int64 */
             calls: number;
@@ -7675,6 +7870,12 @@ export interface components {
             watched_count?: number | null;
             /** Format: int32 */
             year?: number | null;
+        };
+        Waveform: {
+            /** @description Loudness from start to end, 0 to 255. The loudest part is 255. */
+            peaks: number[];
+            /** @description False while the server still reads the song. Ask again shortly. */
+            ready: boolean;
         };
         Window: {
             /** Format: date */
@@ -9224,6 +9425,60 @@ export interface operations {
             };
         };
     };
+    trackWaveform: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Waveform"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Waveform"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     musicArtistCatalog: {
         parameters: {
             query?: never;
@@ -10026,6 +10281,103 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readListenBrainzImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryImport"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startListenBrainzImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryImport"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15137,6 +15489,425 @@ export interface operations {
             };
         };
     };
+    adminItemFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemFields"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminEditItemFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldEdits"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemFields"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminItemArtwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemArtwork"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminChooseArtwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
+                slot: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choice"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveArtwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
+                slot: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminUploadArtwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
+                slot: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": unknown;
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminLibraryReview: {
         parameters: {
             query?: {
@@ -15860,7 +16631,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice"];
+                "application/json": components["schemas"]["Choice2"];
             };
         };
         responses: {

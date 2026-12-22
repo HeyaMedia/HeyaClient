@@ -40,7 +40,7 @@ import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { center, compact, fill, ink, inset, radius, reduceMotion, ring, row, type } from "../theme";
-import { analysis } from "../api/music";
+import { waveform } from "../api/music";
 import { isMusic, nativeActive, sampleFor } from "./audio";
 import {
   followCoverColors,
@@ -386,9 +386,7 @@ function useWaveform(points: number) {
     if (!id) return;
     let live = true;
     const track = untracked(playing)?.serverAudio;
-    const levels = track
-      ? analysis(track.id).then((a) => a.waveform)
-      : Audio.waveform(sampleFor(id), points);
+    const levels = track ? waveform(track.id, () => live) : Audio.waveform(sampleFor(id), points);
     levels.then(
       (levels) => {
         if (live) loaded.set({ id, levels });

@@ -3,7 +3,13 @@
 import { openUrl, signal, Text, untracked, View } from "nsh";
 import { failure, type Schema } from "../../api/client";
 import { live } from "../../api/live";
-import { connectListenBrainz, disconnectListenBrainz, scrobbling } from "../../api/sessions";
+import {
+  connectListenBrainz,
+  disconnectListenBrainz,
+  importListens,
+  listenImport,
+  scrobbling,
+} from "../../api/sessions";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
@@ -64,8 +70,8 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
         />
         <Text style={type.meta}>
           From now on the server sends each song you finish: its title, artist, album, length, the
-          time and its MusicBrainz numbers. Earlier plays stay here. Your ListenBrainz profile may
-          be public.
+          time and its MusicBrainz numbers. You can import earlier plays afterwards. Your
+          ListenBrainz profile may be public.
         </Text>
         {error() ? <Notice id="listenbrainz-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
@@ -84,6 +90,63 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
         </View>
       </View>
     </Modal>
+  );
+}
+
+const importErrors: Record<string, string> = {
+  token_refused: "ListenBrainz refused the token.",
+  not_connected: "ListenBrainz is not connected.",
+  service_unavailable: "ListenBrainz did not answer. Try again later.",
+};
+const plays = (n: number) => n.toLocaleString("en") + (n === 1 ? " play" : " plays");
+
+function ImportHistory() {
+  const state = live(() => listenImport(), () => (running() ? 2000 : 0));
+  const starting = signal(false);
+  const now = () => state.data()?.import;
+  function running(): boolean {
+    return now()?.state === "running";
+  }
+  const text = () => {
+    const job = now();
+    if (!job) return "Adds what you played elsewhere, for the songs in your libraries.";
+    if (job.state === "running") {
+      return "Read " + job.read.toLocaleString("en") +
+        (job.total ? " of " + job.total.toLocaleString("en") : "") + " · added " + plays(job.added);
+    }
+    if (job.state === "failed") {
+      return importErrors[job.error ?? ""] ?? "The import stopped. Try again.";
+    }
+    return [
+      "Added " + plays(job.added),
+      job.already_here ? job.already_here.toLocaleString("en") + " were here already" : "",
+      job.unmatched
+        ? job.unmatched.toLocaleString("en") + " are of songs that you don't have here"
+        : "",
+    ].filter(Boolean).join(" · ");
+  };
+  async function start() {
+    if (untracked(starting)) return;
+    starting.set(true);
+    try {
+      await importListens();
+      await state.refresh();
+    } catch (e) {
+      notify(failure(e).message, { tone: "poor" });
+    } finally {
+      starting.set(false);
+    }
+  }
+  return (
+    <Row id="listenbrainz-import" name="Earlier plays" description={text()}>
+      <Button
+        small
+        id="listenbrainz-import-start"
+        label={running() ? "Importing…" : now()?.state === "done" ? "Import again" : "Import"}
+        disabled={running() || starting()}
+        press={() => void start()}
+      />
+    </Row>
   );
 }
 
@@ -150,6 +213,7 @@ export function ScrobblingGroup() {
                   />
                 )}
             </Row>
+            {connection() && !connection()!.refused ? <ImportHistory /> : null}
           </Group>
         )
         : null}

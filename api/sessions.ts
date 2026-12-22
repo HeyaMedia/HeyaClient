@@ -29,6 +29,9 @@ export const revokeToken = (id: string) =>
   request("DELETE", "/v1/account/tokens/{id}", { path: { id } });
 
 /** The account's connections to services that keep a listening history. */
+/** Copies the plays that ListenBrainz knows into this server's history. */
+export const importListens = () => request("POST", "/v1/account/scrobbling/listenbrainz/import");
+export const listenImport = () => request("GET", "/v1/account/scrobbling/listenbrainz/import");
 export const scrobbling = () => request("GET", "/v1/account/scrobbling");
 export const connectListenBrainz = (token: string) =>
   request("PUT", "/v1/account/scrobbling/listenbrainz", { body: { token } });
