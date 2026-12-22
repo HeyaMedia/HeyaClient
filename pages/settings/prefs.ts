@@ -35,6 +35,7 @@ import {
   subtitleSize,
   subtitleStyle,
   textScale,
+  volume,
 } from "../../store";
 import {
   fit,
@@ -238,6 +239,7 @@ export function SettingsKeeper() {
     .then((text) => {
       try {
         const saved = JSON.parse(text ?? "{}");
+        if (saved?.volume >= 0 && saved.volume <= 1) volume.set(saved.volume);
         if (typeof saved?.tvLayout === "boolean") tvLayout.set(saved.tvLayout);
         if ([1080, 720, 480].includes(saved?.pictureLimit)) pictureLimit.set(saved.pictureLimit);
         if ([320, 256, 192, 128].includes(saved?.musicQuality)) {
@@ -246,14 +248,18 @@ export function SettingsKeeper() {
       } catch {}
       deviceLoaded.set(true);
     });
+  let deviceTimer: ReturnType<typeof setTimeout> | undefined;
   effect(() => {
     if (!deviceLoaded()) return;
     const snapshot = JSON.stringify({
+      volume: volume(),
       tvLayout: tvLayout(),
       ...(pictureLimit() ? { pictureLimit: pictureLimit() } : {}),
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
     });
-    void Storage.setItem(deviceKey, snapshot).catch(() => {});
+    // Turning the volume changes it many times a second.
+    clearTimeout(deviceTimer);
+    deviceTimer = setTimeout(() => void Storage.setItem(deviceKey, snapshot).catch(() => {}), 200);
   });
   let watching = true;
   void Storage.getItem(outputKey).then((text) => {

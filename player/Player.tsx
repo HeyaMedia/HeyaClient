@@ -2186,6 +2186,8 @@ function QualityChoices(p: {
         paddingHorizontal: compact() ? 6 : 22,
       }}
     >
+      {/* The dialog fills the window, so its backdrop never hears a press. */}
+      <View testID={p.id + "-away"} style={fill} onPress={p.close} />
       <View
         style={{
           width: 272,
@@ -2786,6 +2788,7 @@ function VideoTitle(p: { item: Playable }) {
     return false;
   });
   const height = signal(0);
+  const width = signal(0);
   const footerHeight = signal(106);
   let stage: ViewRef | undefined;
   let captionButton: ViewRef | undefined;
@@ -2834,10 +2837,29 @@ function VideoTitle(p: { item: Playable }) {
     transitionProperty: "opacity",
     transitionDuration: reduceMotion() ? 0 : controlsFadeMs,
   });
+  /** How far the captions move up to clear the controls, in points. */
+  const subtitleLift = (stage: number) => {
+    const codec = native?.tracks().find((t) => t.kind === "sub" && t.selected)?.codec ?? "";
+    // Bitmap and styled subtitles stay inside the picture, so a black bar below
+    // it and their own margin already clear some of the controls. Plain text is
+    // drawn at the bottom of the window, where libmpv leaves a smaller margin.
+    if (!/pgs|dvd_sub|dvb|xsub|ass|ssa/.test(codec)) {
+      return Math.max(0, footerHeight() - stage * 0.03);
+    }
+    const stats = native?.liveStats();
+    const picture = stats?.width && stats.height ? width() * stats.height / stats.width : stage;
+    return Math.max(
+      0,
+      footerHeight() - Math.max(0, (stage - picture) / 2) - Math.min(stage, picture) * 0.05,
+    );
+  };
   if (native) {
     effect(() => {
-      const raised = Math.max(0, 100 - 100 * footerHeight() / (height() || 750));
-      Video.setSubtitlePosition(native.id, chromeVisible() ? raised : 100);
+      const stage = height() || 750;
+      Video.setSubtitlePosition(
+        native.id,
+        chromeVisible() ? Math.max(0, 100 - 100 * subtitleLift(stage) / stage) : 100,
+      );
     });
     // The same sizes as Heya's own captions (17, 22 and 30 points), with
     // Medium as libmpv's own.
@@ -2992,7 +3014,10 @@ function VideoTitle(p: { item: Playable }) {
       onPressDown={activity}
       onMouseMove={activity}
       onKeyDown={activity}
-      onLayout={(e) => height.set(e.bounds.size.height)}
+      onLayout={(e) => {
+        height.set(e.bounds.size.height);
+        width.set(e.bounds.size.width);
+      }}
     >
       <View style={fill}>
         {!native && !web ? <ArtView src={p.item.image} fit="contain" transparent /> : null}
