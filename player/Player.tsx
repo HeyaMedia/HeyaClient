@@ -2977,6 +2977,7 @@ function VideoTitle(p: { item: Playable }) {
     {
       left: shortcut(() => go(position() - 10)),
       right: shortcut(() => go(position() + 10)),
+      k: shortcut(togglePause),
       j: shortcut(() => go(position() - 10)),
       l: shortcut(() => go(position() + 10)),
       // The ten-foot layout moves the focus with these.

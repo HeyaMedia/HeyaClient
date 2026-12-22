@@ -880,7 +880,7 @@ const shortcuts: { title: string; rows: [string, string][] }[] = [
   {
     title: "Video player",
     rows: [
-      ["Space", "Play or pause"],
+      ["Space / K", "Play or pause"],
       ["← / J", "Back 10 seconds"],
       ["→ / L", "Forward 10 seconds"],
       ["Home / End", "Go to the start or the end"],
