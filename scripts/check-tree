@@ -74,6 +74,7 @@ check_formatting() {
     while IFS= read -r -d '' file; do
         case "$file" in
             "$root/api/openapi.d.ts") ;; # Generated API declarations.
+            "$root/ext/heya-presets/presets.ts") ;; # Generated, and parsed as strict JSON.
             *.rs) rs_files+=("$file") ;;
             *.ts|*.tsx) ts_files+=("$file") ;;
         esac
