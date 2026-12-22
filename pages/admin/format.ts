@@ -192,6 +192,8 @@ const actions: Record<string, string> = {
   "job.all_retried": "Failed jobs retried",
   "job.finished_removed": "Finished jobs cleared",
   "library.missing_removed": "Missing files removed",
+  "library.short_song_hidden": "Short song hidden",
+  "library.short_song_shown": "Short song listed again",
   "music_analysis.configured": "Music analysis settings changed",
   "music_analysis.models_requested": "Analysis models requested",
   "previews.configured": "Timeline preview setting changed",

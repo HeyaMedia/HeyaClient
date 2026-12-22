@@ -2096,6 +2096,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/libraries/{id}/short-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List songs whose file is much shorter than the matched record */
+        get: operations["adminShortSongs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/short-songs/{file_id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Hide a short song until its file is replaced */
+        put: operations["adminHideShortSong"];
+        post?: never;
+        /** Show a hidden short song again */
+        delete: operations["adminShowShortSong"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/metadata/{id}/fields": {
         parameters: {
             query?: never;
@@ -7968,6 +8003,18 @@ export interface components {
         QueryText: {
             text: string;
         };
+        Query_: {
+            group?: components["schemas"]["ShortSongGroup"] | null;
+            /** @description Include hidden songs. */
+            hidden?: boolean | null;
+            /**
+             * Format: int64
+             * @description Defaults to 50. Maximum 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+        };
         Queue: {
             /** Format: int64 */
             discarded: number;
@@ -8730,6 +8777,57 @@ export interface components {
         };
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
+        ShortSong: {
+            album: string;
+            /** Format: uuid */
+            album_id: string;
+            artist: string;
+            /**
+             * Format: int64
+             * @description Length of the file.
+             */
+            duration_ms: number;
+            /** Format: uuid */
+            file_id: string;
+            /**
+             * @description Null while the end of the file has not been read.
+             * @enum {string|null}
+             */
+            group?: "ends_early" | "shorter" | null;
+            hidden: boolean;
+            /**
+             * Format: uuid
+             * @description The song.
+             */
+            id: string;
+            /** Format: uuid */
+            library_path_id: string;
+            path: string;
+            /** Format: int64 */
+            record_length_ms: number;
+            title: string;
+        };
+        /** @description Songs that are not hidden, by group, and the hidden songs. */
+        ShortSongCounts: {
+            /** Format: uint */
+            ends_early: number;
+            /** Format: uint */
+            hidden: number;
+            /** Format: uint */
+            shorter: number;
+            /** Format: uint */
+            unchecked: number;
+        };
+        ShortSongGroup: ("ends_early" | "shorter") | "unchecked";
+        ShortSongs: {
+            counts: components["schemas"]["ShortSongCounts"];
+            songs: components["schemas"]["ShortSong"][];
+            /**
+             * Format: uint
+             * @description Songs that pass the filter, before paging.
+             */
+            total: number;
+        };
         ShowQuery: {
             /** @default false */
             return_item?: boolean;
@@ -8850,6 +8948,12 @@ export interface components {
             sort?: components["schemas"]["SmartSort"] | null;
         };
         SmartSort: "title" | "added" | "played" | "plays" | "year" | "random" | "closest" | "rating" | "length";
+        SongFile: {
+            /** Format: uuid */
+            file_id: string;
+            /** Format: uuid */
+            id: string;
+        };
         /**
          * @description Only the song views that issue a next offset can become queue cursors.
          *     Do not persist a general browse request, a library grant, or resolved IDs.
@@ -19058,6 +19162,211 @@ export interface operations {
             };
             /** @description Problem codes include admin_required. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminShortSongs: {
+        parameters: {
+            query?: {
+                group?: components["schemas"]["ShortSongGroup"];
+                /** @description Include hidden songs. */
+                hidden?: boolean;
+                /** @description Defaults to 50. Maximum 200. */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortSongs"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminHideShortSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminShowShortSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

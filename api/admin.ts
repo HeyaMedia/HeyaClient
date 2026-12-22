@@ -62,6 +62,17 @@ type IssueQuery = NonNullable<operations["adminLibraryIssues"]["parameters"]["qu
 
 export const issues = (id: string, query: IssueQuery) =>
   request("GET", "/v1/admin/libraries/{id}/issues", { path: { id }, query });
+type ShortSongQuery = NonNullable<operations["adminShortSongs"]["parameters"]["query"]>;
+export type ShortSongGroup = NonNullable<ShortSongQuery["group"]>;
+/** Songs whose file is much shorter than the matched record. */
+export const shortSongs = (id: string, query: ShortSongQuery) =>
+  request("GET", "/v1/admin/libraries/{id}/short-songs", { path: { id }, query });
+export type ShortSong = Awaited<ReturnType<typeof shortSongs>>["songs"][number];
+/** Hides a song until its file is replaced, or shows it again. */
+export const hideShortSong = (id: string, file_id: string, on: boolean) =>
+  request(on ? "PUT" : "DELETE", "/v1/admin/libraries/{id}/short-songs/{file_id}/hidden", {
+    path: { id, file_id },
+  });
 export const scans = (query: NonNullable<operations["adminScans"]["parameters"]["query"]>) =>
   request("GET", "/v1/admin/scans", { query });
 

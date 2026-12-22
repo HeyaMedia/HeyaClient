@@ -11,6 +11,7 @@ import { describe, failure } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { libraryState, ScanTracker, StartScan } from "./Libraries";
 import { LibraryReview } from "./Metadata";
+import { ShortSongs } from "./ShortSongs";
 import { pathDraft, PathFields, pathLabel, pathProblem, readPath, storageLabel } from "./Smb";
 import { count, duration, named, plural, problem, scanState, stage, stamp, when } from "./format";
 import {
@@ -858,6 +859,7 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
   return (
     <View style={{ gap: 24 }}>
       <LibraryReview library={libraryId} />
+      {untracked(p.library).kind === "music" ? <ShortSongs library={libraryId} /> : null}
       <Part id="issues-part" title="File issues">
         <Choices
           id="issues-filter"
