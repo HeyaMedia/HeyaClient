@@ -129,6 +129,7 @@ import { ListEnd, PageStatus } from "../components/BrowseControls";
 import { TileSkeleton } from "../components/LibraryViews";
 import { sectionPage, useSectionPages } from "../api/sectionPages";
 import { PlaylistHero, spoken } from "./music/PlaylistHero";
+import { MusicStats } from "./Stats";
 import { LiquidArt, type LiquidMark, pickedSongs, PlaylistArt } from "../components/PlaylistArt";
 import { notify } from "../components/Toast";
 import { DragLabel, DropLine, PlaylistName } from "../player/Player";
@@ -393,6 +394,7 @@ const pages = [
   "Loved artists",
   "Create playlist",
   "Smart playlist",
+  "My sound",
 ];
 
 const listed = (value: unknown) => typeof value === "object" && value !== null && "listed" in value;
@@ -667,6 +669,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Loved songs", count: lovedCount() },
           { name: "Loved albums", count: lovedAlbumCount() },
           { name: "Loved artists", count: lovedArtistCount() },
+          ...(fixtures() ? [] : [{ name: "My sound" }]),
         ],
       },
       // Stations holds the mixes and Find a sound.
@@ -2367,6 +2370,8 @@ export function Music() {
         ? <LibraryHub model={dashboard.model()} />
         : active === "Your library"
         ? <YourLibraryHub />
+        : active === "My sound" && !fixtures()
+        ? <MusicStats />
         : active === "Playlists"
         ? <PlaylistsPage />
         : active === "Loved albums"

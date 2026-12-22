@@ -1,0 +1,729 @@
+// What the listener played: totals, when, and the artists, titles and sounds
+// behind them. Settings shows everything; Music shows only music.
+import { computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { hydrate, type PageModel } from "../api/catalog";
+import { describe, sessionVersion } from "../api/client";
+import { type PlayStats, playStats, type StatsGroup } from "../api/stats";
+import { ArtView, Button, Empty, Tap } from "../components/Controls";
+import { Ledger, Section } from "../components/Details";
+import type { SymbolName } from "../components/Icon";
+import { FilterBar, Page } from "../components/Layout";
+import type { Art } from "../model";
+import { openAlbum, openAudiobook, openSection, openTitle, start } from "../store";
+import { compact, ink, inset, mainWidth, radius, row, type } from "../theme";
+import { Split } from "./admin/charts";
+import { count } from "./admin/format";
+import { spoken } from "./music/PlaylistHero";
+
+type Top = PlayStats["top"][number];
+type Label = PlayStats["labels"][number];
+
+const periods = [
+  { name: "7 days", days: 7, before: "the 7 days before" },
+  { name: "30 days", days: 30, before: "the 30 days before" },
+  { name: "Year", days: 365, before: "the year before" },
+  { name: "All time", days: undefined, before: "" },
+];
+/** Colors stay with their kind. Checked for color blindness on the card. */
+const groups: { id: StatsGroup; name: string; color: string }[] = [
+  { id: "music", name: "Music", color: "#9085e9" },
+  { id: "movies", name: "Movies", color: "#c98500" },
+  { id: "tv", name: "TV", color: "#199e70" },
+  { id: "audiobooks", name: "Audiobooks", color: "#d55181" },
+];
+const tops: { kind: Top["kind"]; title: string; icon: SymbolName }[] = [
+  { kind: "artist", title: "Top artists", icon: "user" },
+  { kind: "album", title: "Top albums", icon: "music" },
+  { kind: "track", title: "Top songs", icon: "music" },
+  { kind: "movie", title: "Top movies", icon: "movie" },
+  { kind: "series", title: "Top series", icon: "tv" },
+  { kind: "audiobook", title: "Top audiobooks", icon: "headphones" },
+];
+const moods: Record<string, string> = {
+  mood_happy: "Happy",
+  mood_sad: "Sad",
+  mood_aggressive: "Aggressive",
+  mood_relaxed: "Relaxed",
+  mood_party: "Party",
+  mood_electronic: "Electronic",
+  mood_acoustic: "Acoustic",
+  danceability: "Danceable",
+  voice: "Vocals",
+};
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const clock = (hour: number) => String(hour % 24).padStart(2, "0") + ":00";
+const sum = (values: number[]) => values.reduce((n, x) => n + x, 0);
+
+// The choice holds while the app runs.
+const period = signal(1);
+const chosen = signal<StatsGroup | "">("");
+
+/** "+12% on the 30 days before" */
+function change(now: number, before: number, than: string) {
+  if (!than || !before) return undefined;
+  const percent = Math.round((now / before - 1) * 100);
+  return percent ? (percent > 0 ? "+" : "−") + Math.abs(percent) + "% on " + than : "Like " + than;
+}
+
+/** Every day or month of the period, with nothing played as zero. */
+export function spans(stats: Pick<PlayStats, "span" | "spans">, days: number | undefined) {
+  const played = new Map<string, number>();
+  for (const s of stats.spans) played.set(s.date, (played.get(s.date) ?? 0) + s.played_ms);
+  const day = (at: Date) =>
+    [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((n) => String(n).padStart(2, "0"))
+      .join("-");
+  const now = new Date();
+  const daily = stats.span === "day";
+  const first = daily
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days ?? 1) + 1)
+    : days
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)
+    : new Date((stats.spans[0]?.date ?? day(now)) + "T12:00:00");
+  const list: { date: Date; ms: number }[] = [];
+  for (let i = 0; i < 1200; i++) {
+    const date = daily
+      ? new Date(first.getFullYear(), first.getMonth(), first.getDate() + i)
+      : new Date(first.getFullYear(), first.getMonth() + i, 1);
+    if (date > now) break;
+    list.push({ date, ms: played.get(day(date)) ?? 0 });
+  }
+  return list;
+}
+
+const space = 12;
+/** The width of a card in as many equal columns as fit. */
+const third = () => {
+  const room = mainWidth() - inset() * 2;
+  const fit = compact() ? 1 : Math.max(1, Math.min(3, Math.floor((room + space) / (290 + space))));
+  return Math.floor((room - (fit - 1) * space) / fit);
+};
+
+function Panel(
+  p: { title: string; note?: string; children: JSX.Element; id?: string; wide?: boolean },
+) {
+  return (
+    <View
+      testID={p.id}
+      style={{
+        width: p.wide ? "100%" : third(),
+        minWidth: 0,
+        gap: 14,
+        padding: 16,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        backgroundColor: ink.surface,
+      }}
+    >
+      <View style={[row, { gap: 10 }]}>
+        <Text
+          role="header"
+          style={[type.mono, { fontSize: 10.5, color: ink.secondary }]}
+        >
+          {p.title.toUpperCase()}
+        </Text>
+        {p.note
+          ? (
+            <Text
+              style={[type.time, {
+                flex: 1,
+                minWidth: 0,
+                textAlign: "right",
+                fontSize: 11.5,
+                color: ink.muted,
+                numberOfLines: 1,
+              }]}
+            >
+              {p.note}
+            </Text>
+          )
+          : null}
+      </View>
+      {p.children}
+    </View>
+  );
+}
+
+/** Playing time per day or month. Pointing at a bar reads it. */
+function Timeline(p: { list: { date: Date; ms: number }[]; daily: boolean }) {
+  const over = signal<number | null>(null);
+  const top = () => Math.max(1, ...p.list.map((x) => x.ms));
+  const name = (date: Date) =>
+    date.toLocaleDateString(
+      undefined,
+      p.daily
+        ? { weekday: "short", day: "numeric", month: "short" }
+        : { month: "long", year: "numeric" },
+    );
+  const best = () => p.list.reduce((a, b) => (b.ms > a.ms ? b : a), p.list[0]);
+  const read = () => {
+    const at = over() === null ? undefined : p.list[over()!];
+    if (at) return name(at.date) + "  ·  " + (at.ms ? spoken(at.ms) : "nothing");
+    return best()?.ms ? "Most: " + name(best().date) + "  ·  " + spoken(best().ms) : "";
+  };
+  return (
+    <Panel
+      id="stats-timeline"
+      wide
+      title={p.daily ? "Time per day" : "Time per month"}
+      note={read()}
+    >
+      <View
+        accessible
+        accessibilityLabel={"Time per " + (p.daily ? "day" : "month") + ". " + read()}
+        onMouseLeave={() => over.set(null)}
+        style={[row, {
+          height: 130,
+          gap: p.list.length > 40 ? 1 : 3,
+          alignItems: "stretch",
+          borderBottomWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
+        <Each of={p.list} key={(x) => String(x.date.getTime())}>
+          {(x, i) => (
+            <View
+              onMouseEnter={() => over.set(i())}
+              style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}
+            >
+              <View
+                style={{
+                  width: "100%",
+                  maxWidth: 34,
+                  height: x().ms ? Math.max(3, Math.round(126 * x().ms / top())) : 1,
+                  borderTopLeftRadius: 4,
+                  borderTopRightRadius: 4,
+                  backgroundColor: x().ms ? ink.primary : ink.track,
+                  opacity: over() === null || over() === i() ? 1 : 0.5,
+                }}
+              />
+            </View>
+          )}
+        </Each>
+      </View>
+      <View style={[row, { justifyContent: "space-between" }]}>
+        <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
+          {p.list[0] ? name(p.list[0].date) : ""}
+        </Text>
+        <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
+          {p.daily ? "Today" : "This month"}
+        </Text>
+      </View>
+    </Panel>
+  );
+}
+
+/** Hours of the week: the brighter the cell, the more was played. */
+function Week(p: { hours: PlayStats["hours"] }) {
+  const over = signal<string | null>(null);
+  const cells = () => new Map(p.hours.map((h) => [h.weekday + ":" + h.hour, h.played_ms]));
+  const top = () => Math.max(1, ...p.hours.map((h) => h.played_ms));
+  const words = (key: string) => {
+    const [day, hour] = key.split(":").map(Number);
+    return weekdays[day - 1] + " " + clock(hour) + "–" + clock(hour + 1);
+  };
+  const best = () => p.hours.reduce((a, b) => (b.played_ms > a.played_ms ? b : a), p.hours[0]);
+  const read = () => {
+    const key = over() ?? (best() ? best().weekday + ":" + best().hour : "");
+    if (!key) return "";
+    const ms = cells().get(key);
+    return words(key) + "  ·  " + (ms ? spoken(ms) : "nothing");
+  };
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+  return (
+    <Panel id="stats-week" title="When you play" note={read()}>
+      <View
+        accessible
+        accessibilityLabel={"When you play. " + read()}
+        onMouseLeave={() => over.set(null)}
+        style={{ gap: 3 }}
+      >
+        <Each of={weekdays}>
+          {(day, d) => (
+            <View style={[row, { gap: 3 }]}>
+              <Text style={[type.time, { width: 30, fontSize: 10.5, color: ink.muted }]}>
+                {day()}
+              </Text>
+              <Each of={hours}>
+                {(hour) => {
+                  const key = () => d() + 1 + ":" + hour();
+                  const part = () => (cells().get(key()) ?? 0) / top();
+                  return (
+                    <View
+                      onMouseEnter={() => over.set(key())}
+                      style={{
+                        flex: 1,
+                        height: 16,
+                        borderRadius: 3,
+                        backgroundColor: ink.track,
+                        borderWidth: over() === key() ? 1 : 0,
+                        borderColor: ink.text,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <View
+                        style={{
+                          flex: 1,
+                          backgroundColor: ink.primary,
+                          opacity: part() ? 0.2 + 0.8 * part() : 0,
+                        }}
+                      />
+                    </View>
+                  );
+                }}
+              </Each>
+            </View>
+          )}
+        </Each>
+        <View style={[row, { paddingLeft: 33, justifyContent: "space-between" }]}>
+          <Each of={["00", "06", "12", "18", "24"]}>
+            {(hour) => (
+              <Text style={[type.time, { fontSize: 10.5, color: ink.muted }]}>{hour()}</Text>
+            )}
+          </Each>
+        </View>
+      </View>
+    </Panel>
+  );
+}
+
+/** Named amounts as bars, the longest first unless `ordered`. */
+function Bars(p: {
+  title: string;
+  id: string;
+  rows: { name: string; value: number }[];
+  say: (value: number) => string;
+  /** The end of the scale; without it, the longest bar. */
+  top?: number;
+}) {
+  const top = () => p.top ?? Math.max(1, ...p.rows.map((r) => r.value));
+  return (
+    <Panel id={p.id} title={p.title}>
+      <View style={{ gap: 9 }}>
+        <Each of={p.rows} key={(r) => r.name}>
+          {(r) => (
+            <View
+              accessible
+              accessibilityLabel={r().name + ": " + p.say(r().value)}
+              style={[row, { gap: 12 }]}
+            >
+              <Text
+                style={[type.meta, {
+                  width: 104,
+                  fontSize: 12.5,
+                  color: ink.secondary,
+                  numberOfLines: 1,
+                }]}
+              >
+                {r().name}
+              </Text>
+              <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: ink.track }}>
+                <View
+                  style={{
+                    height: 8,
+                    minWidth: 4,
+                    width: `${Math.min(100, 100 * r().value / top())}%` as const,
+                    borderRadius: 4,
+                    backgroundColor: ink.primary,
+                  }}
+                />
+              </View>
+              <Text style={[type.time, { minWidth: 62, fontSize: 11.5, textAlign: "right" }]}>
+                {p.say(r().value)}
+              </Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </Panel>
+  );
+}
+
+interface Entry {
+  row: Top;
+  title: string;
+  subtitle: string;
+  art?: Art;
+  open: () => void;
+}
+
+function entries(rows: Top[], model: PageModel): Entry[] {
+  return rows.flatMap((row): Entry[] => {
+    if (row.kind === "track") {
+      const song = model.tracksOn("results").find((t) => t.serverAudio?.id === row.id);
+      return song
+        ? [{
+          row,
+          title: song.title,
+          subtitle: song.subtitle,
+          art: song.image,
+          open: () => start([song], 0, true),
+        }]
+        : [];
+    }
+    const item = model.homeItem(row.id);
+    if (item?.kind === "album") {
+      const { artist, album } = item;
+      return [{
+        row,
+        title: album.title,
+        subtitle: artist.title,
+        art: album.cover,
+        open: () => openAlbum(artist, album),
+      }];
+    }
+    if (item?.kind === "audiobook") {
+      const { book } = item;
+      return [{
+        row,
+        title: book.title,
+        subtitle: book.author,
+        art: book.cover,
+        open: () => openAudiobook(book),
+      }];
+    }
+    if (item?.kind !== "title") return [];
+    const { title } = item;
+    return [{
+      row,
+      title: title.title,
+      subtitle: "year" in title && title.year ? String(title.year) : "",
+      art: title.kind === "artist" ? title.portrait : "poster" in title ? title.poster : undefined,
+      open: () => openTitle(title),
+    }];
+  });
+}
+
+function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: Entry[] }) {
+  const poster = p.kind === "movie" || p.kind === "series";
+  return (
+    <Panel id={"stats-top-" + p.kind} title={p.title}>
+      <View style={{ gap: 2, marginHorizontal: -8 }}>
+        <Each of={p.list} key={(e) => e.row.id}>
+          {(e, i) => {
+            const figures = () =>
+              e().row.plays
+                ? count(e().row.plays) + (e().row.plays === 1 ? " play" : " plays")
+                : spoken(e().row.played_ms);
+            return (
+              <Tap
+                id={"stats-" + p.kind + "-" + e().row.id}
+                label={(p.kind === "track" ? "Play " : "") + e().title + ", " + figures()}
+                press={() => e().open()}
+                hover={{ backgroundColor: ink.hover }}
+                style={[row, {
+                  gap: 12,
+                  padding: 8,
+                  minHeight: 56,
+                  borderRadius: radius.button,
+                }]}
+              >
+                <Text
+                  style={[type.time, {
+                    width: 20,
+                    textAlign: "right",
+                    color: i() ? ink.muted : ink.accent,
+                  }]}
+                >
+                  {i() + 1}
+                </Text>
+                <View
+                  style={{
+                    width: poster ? 34 : 42,
+                    height: poster ? 50 : 42,
+                    overflow: "hidden",
+                    borderRadius: p.kind === "artist" ? radius.round : 6,
+                  }}
+                >
+                  <ArtView src={e().art} fallbackIcon={p.icon} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text style={[type.label, { numberOfLines: 1 }]}>{e().title}</Text>
+                  {e().subtitle
+                    ? (
+                      <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+                        {e().subtitle}
+                      </Text>
+                    )
+                    : null}
+                </View>
+                <View style={{ alignItems: "flex-end", gap: 2 }}>
+                  <Text style={type.time}>{figures()}</Text>
+                  {e().row.plays
+                    ? (
+                      <Text style={[type.meta, { fontSize: 11.5 }]}>
+                        {spoken(e().row.played_ms)}
+                      </Text>
+                    )
+                    : null}
+                </View>
+              </Tap>
+            );
+          }}
+        </Each>
+      </View>
+    </Panel>
+  );
+}
+
+const cells = { flexDirection: "row", flexWrap: "wrap", gap: space } as const;
+
+function Report(p: { stats: PlayStats; model?: PageModel; group?: StatsGroup }) {
+  const chosenPeriod = periods[untracked(period)];
+  const { stats } = p;
+  const time = sum(stats.totals.map((t) => t.played_ms));
+  const plays = sum(stats.totals.map((t) => t.plays));
+  const earlier = sum(stats.totals.map((t) => t.previous_ms));
+  const earlierPlays = sum(stats.totals.map((t) => t.previous_plays));
+  const labels = (kind: Label["kind"]) => stats.labels.filter((l) => l.kind === kind);
+  const parts = groups.flatMap((g) => {
+    const total = stats.totals.find((t) => t.group === g.id);
+    return total?.played_ms ? [{ name: g.name, value: total.played_ms, color: g.color }] : [];
+  });
+  const list = spans(stats, chosenPeriod.days);
+  const ranked = p.model
+    ? tops.map((t) => ({
+      ...t,
+      list: entries(stats.top.filter((x) => x.kind === t.kind), p.model!),
+    }))
+      .filter((t) => t.list.length)
+    : [];
+  const tempos = labels("tempo").map((l) => ({ at: Number(l.name), value: l.value }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ at, value }) => ({
+      name: at === 60
+        ? "Under 80 BPM"
+        : at === 180
+        ? "Over 180 BPM"
+        : at + "–" + (at + 20) + " BPM",
+      value,
+    }));
+  const styles = labels("style");
+  const genres = labels("genre");
+  const mood = labels("mood");
+  const devices = labels("device");
+  return (
+    <View style={{ gap: 28 }}>
+      <Ledger
+        cells={[
+          { label: "Time", value: spoken(time), note: change(time, earlier, chosenPeriod.before) },
+          {
+            label: "Plays",
+            value: count(plays),
+            note: change(plays, earlierPlays, chosenPeriod.before),
+          },
+          {
+            label: "Different titles",
+            value: count(sum(stats.totals.map((t) => t.titles))),
+          },
+          {
+            label: "Days in a row",
+            value: count(stats.streak),
+            note: stats.longest_streak > stats.streak
+              ? "Longest: " + stats.longest_streak
+              : stats.streak > 1
+              ? "Your longest yet"
+              : undefined,
+          },
+        ]}
+      />
+      <View style={{ gap: 12, paddingHorizontal: inset() }}>
+        <Timeline list={list} daily={stats.span === "day"} />
+        <View style={cells}>
+          <Week hours={stats.hours} />
+          {parts.length > 1
+            ? (
+              <Panel id="stats-kinds" title="What you play">
+                <Split label="Time by kind" slices={parts} total={time} say={spoken} />
+              </Panel>
+            )
+            : null}
+          {devices.length > 1
+            ? (
+              <Bars
+                id="stats-devices"
+                title="Where you play"
+                rows={devices}
+                say={spoken}
+              />
+            )
+            : null}
+        </View>
+      </View>
+      {ranked.length
+        ? (
+          <Section title="Most played">
+            <View style={[cells, { alignItems: "flex-start" }]}>
+              <Each of={ranked} key={(t) => t.kind}>
+                {(t) => (
+                  <Ranking kind={t().kind} title={t().title} icon={t().icon} list={t().list} />
+                )}
+              </Each>
+            </View>
+          </Section>
+        )
+        : null}
+      {styles.length || mood.length || tempos.length
+        ? (
+          <Section title="Your sound" note="FROM THE MUSIC ANALYSIS">
+            <View style={[cells, { alignItems: "flex-start" }]}>
+              {styles.length
+                ? <Bars id="stats-styles" title="Styles" rows={styles} say={spoken} />
+                : null}
+              {mood.length
+                ? (
+                  <Bars
+                    id="stats-moods"
+                    title="Moods"
+                    rows={mood.map((m) => ({ name: moods[m.name] ?? m.name, value: m.value }))}
+                    say={(v) => Math.round(v * 100) + "%"}
+                    top={1}
+                  />
+                )
+                : null}
+              {tempos.length
+                ? <Bars id="stats-tempo" title="Tempo" rows={tempos} say={spoken} />
+                : null}
+            </View>
+          </Section>
+        )
+        : null}
+      {genres.length
+        ? (
+          <Section title="Movie and TV genres">
+            <View style={cells}>
+              <Bars id="stats-genres" title="Genres" rows={genres} say={spoken} />
+            </View>
+          </Section>
+        )
+        : null}
+      {stats.since
+        ? (
+          <Text style={[type.meta, { paddingHorizontal: inset() }]}>
+            {"On record since " +
+              new Date(stats.since).toLocaleDateString(undefined, { dateStyle: "long" }) +
+              ". Songs count after half or four minutes, other titles when you finish them."}
+          </Text>
+        )
+        : null}
+    </View>
+  );
+}
+
+/** The figures with their choices, for a page that has its own heading. */
+export function StatsPanel(p: { only?: StatsGroup }) {
+  const result = signal<
+    { key: string; stats?: PlayStats; model?: PageModel; problem?: string } | undefined
+  >(undefined);
+  const again = signal(0);
+  const group = () => p.only ?? (chosen() || undefined);
+  const key = computed(() => [sessionVersion(), period(), group() ?? ""].join("/"));
+  effect(() => {
+    const asked = key();
+    again();
+    let live = true;
+    const show = (value: Omit<NonNullable<ReturnType<typeof result>>, "key">) => {
+      if (live) result.set({ key: asked, ...value });
+    };
+    // The request writes signals, which an effect must not do while it runs.
+    queueMicrotask(async () => {
+      if (!live) return;
+      try {
+        const stats = await playStats(
+          periods[untracked(period)].days,
+          untracked(group),
+        );
+        const ids = stats.top.map((t) => t.id);
+        // The figures stand on their own when the titles cannot be read.
+        const model = ids.length ? await hydrate(ids).catch(() => undefined) : undefined;
+        show({ stats, model });
+      } catch (e) {
+        show({ problem: describe(e) });
+      }
+    });
+    return () => {
+      live = false;
+    };
+  });
+  // The last figures stay until the new ones arrive.
+  const shown = computed(() => result());
+  const problem = computed(() => shown()?.problem);
+  const never = computed(() => !!shown()?.stats && !shown()!.stats!.since);
+  const quiet = computed(() =>
+    !!shown()?.stats && !shown()!.stats!.totals.some((t) => t.played_ms)
+  );
+  return (
+    <View style={{ gap: 18 }}>
+      <View
+        style={[row, { flexWrap: "wrap", gap: 8, paddingHorizontal: inset() - 5 }]}
+      >
+        <FilterBar
+          items={periods.map((x) => x.name)}
+          keys={periods.map((_, i) => "period-" + i)}
+          active={"period-" + period()}
+          choose={(id) => period.set(Number(id.slice("period-".length)))}
+        />
+        {p.only ? null : (
+          <FilterBar
+            items={["Everything", ...groups.map((g) => g.name)]}
+            keys={["kind-", ...groups.map((g) => "kind-" + g.id)]}
+            active={"kind-" + chosen()}
+            choose={(id) => chosen.set(id.slice("kind-".length) as StatsGroup | "")}
+          />
+        )}
+      </View>
+      {problem()
+        ? (
+          <View style={{ gap: 12, paddingHorizontal: inset(), alignItems: "flex-start" }}>
+            <Text style={type.body}>{problem()}</Text>
+            <Button small label="Try again" press={() => again.update((n) => n + 1)} />
+          </View>
+        )
+        : !shown()
+        ? <Text style={[type.body, { paddingHorizontal: inset() }]}>Adding up…</Text>
+        : never()
+        ? (
+          <Empty
+            title="Nothing on record yet"
+            text="Heya now remembers what you play. Play something and this page fills in."
+            action="Go to Home"
+            press={() => openSection("Home")}
+          />
+        )
+        : quiet()
+        ? (
+          <Text testID="stats-quiet" style={[type.body, { paddingHorizontal: inset() }]}>
+            Nothing played in this period.
+          </Text>
+        )
+        : (
+          <Each of={[shown()!]} key={(x) => x.key}>
+            {(x) => <Report stats={x().stats!} model={x().model} group={p.only} />}
+          </Each>
+        )}
+    </View>
+  );
+}
+
+/** The page in Music. */
+export function MusicStats() {
+  return (
+    <Page flush>
+      <View
+        style={{
+          paddingHorizontal: inset(),
+          paddingTop: compact() ? 16 : 30,
+          paddingBottom: 16,
+          gap: 8,
+        }}
+      >
+        <Text style={[type.mono, { color: ink.accent }]}>YOUR LIBRARY</Text>
+        <Text role="header" style={[type.display, compact() && { fontSize: 34 }]}>My sound</Text>
+        <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>
+          What you listened to, and how it sounds.
+        </Text>
+      </View>
+      <StatsPanel only="music" />
+    </Page>
+  );
+}

@@ -173,7 +173,8 @@ export function AudiobookPage(p: { book: Audiobook }) {
       if (view()?.primary === "replay") {
         return { label: "Replay", detail: "", icon: "play" as const };
       }
-      if (view()?.primary === "resume") {
+      // The position is known before the page's details arrive.
+      if (view()?.primary === "resume" || (!view() && chapter.resume_position > 0)) {
         return {
           label: "Resume chapter " + chapter.number,
           detail: "AT " + time(chapter.resume_position / 1000),

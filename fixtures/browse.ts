@@ -56,6 +56,8 @@ export interface Catalog {
   mixes?: { id: string; title: string; description: string; available: boolean }[];
   /** Track IDs each mix queues; a radio's key is `radio:<seed id>`. */
   queues?: Record<string, string[]>;
+  /** GET /v1/profile/stats, by its query. */
+  stats?: (query: URLSearchParams) => Schema["PlayStats"];
   /** Profile sections, as their entries. */
   profile?: Record<string, Record<string, unknown>>;
   /** Optional revision counter per profile section, for conflict testing. */
@@ -1364,6 +1366,9 @@ export function browseAnswer(
   }
   if (path.startsWith("/v1/profile/")) {
     const section = path.slice("/v1/profile/".length);
+    if (section === "stats") {
+      return c.stats ? { body: c.stats(url.searchParams) } : no(500, "server_error");
+    }
     if (section === "history") return { body: { entries: [], next: null } };
     // Lists, playlists, Loved songs and the queue: a read-only stand-in.
     // The feed answers with every section once and with no changes after.

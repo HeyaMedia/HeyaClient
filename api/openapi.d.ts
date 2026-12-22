@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/profile/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarize what the current account played */
+        get: operations["playStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/browse/revision": {
         parameters: {
             query?: never;
@@ -4148,6 +4165,27 @@ export interface components {
             /** Format: int64 */
             titles: number;
         };
+        PlayStats: {
+            hours: components["schemas"]["StatsHour"][];
+            labels: components["schemas"]["StatsLabel"][];
+            /** Format: uint */
+            longest_streak: number;
+            /**
+             * Format: date-time
+             * @description The first play on record.
+             */
+            since?: string | null;
+            /** @enum {string} */
+            span: "day" | "month";
+            spans: components["schemas"]["StatsSpan"][];
+            /**
+             * Format: uint
+             * @description Days in a row with something played, up to today or yesterday.
+             */
+            streak: number;
+            top: components["schemas"]["StatsTop"][];
+            totals: components["schemas"]["StatsTotal"][];
+        };
         Playback: {
             /**
              * Format: uuid
@@ -5506,6 +5544,82 @@ export interface components {
             service: string;
             version: string;
         };
+        /** @enum {string} */
+        StatsGroup: "music" | "movies" | "tv" | "audiobooks";
+        StatsHour: {
+            /** Format: int32 */
+            hour: number;
+            /** Format: int64 */
+            played_ms: number;
+            /**
+             * Format: int32
+             * @description Monday is 1.
+             */
+            weekday: number;
+        };
+        StatsLabel: {
+            /** @enum {string} */
+            kind: "style" | "genre" | "mood" | "tempo" | "device";
+            name: string;
+            /**
+             * Format: double
+             * @description The average score from 0 to 1 for a mood, otherwise milliseconds played.
+             */
+            value: number;
+        };
+        StatsQuery: {
+            /**
+             * Format: int32
+             * @description Days up to and including today, at most 3650. Omit for everything.
+             */
+            days?: number | null;
+            /** @description Only this kind of title. */
+            group?: components["schemas"]["StatsGroup"] | null;
+            /**
+             * Format: int32
+             * @description Minutes the reader's clock is ahead of UTC. Days and hours follow it.
+             * @default 0
+             */
+            utc_offset?: number;
+        };
+        StatsSpan: {
+            /**
+             * Format: date
+             * @description The day, or the first day of the month.
+             */
+            date: string;
+            /** @enum {string} */
+            group: "music" | "movies" | "tv" | "audiobooks";
+            /** Format: int64 */
+            played_ms: number;
+        };
+        StatsTop: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "artist" | "album" | "track" | "movie" | "series" | "audiobook";
+            /** Format: int64 */
+            played_ms: number;
+            /** Format: int64 */
+            plays: number;
+        };
+        StatsTotal: {
+            /** @enum {string} */
+            group: "music" | "movies" | "tv" | "audiobooks";
+            /** Format: int64 */
+            played_ms: number;
+            /**
+             * Format: int64
+             * @description Plays that counted: half a song or four minutes, or a title's end.
+             */
+            plays: number;
+            /** Format: int64 */
+            previous_ms: number;
+            /** Format: int64 */
+            previous_plays: number;
+            /** Format: int64 */
+            titles: number;
+        };
         StorageReport: {
             data_path: string;
             /** Format: int64 */
@@ -6029,6 +6143,56 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    playStats: {
+        parameters: {
+            query?: {
+                /** @description Days up to and including today, at most 3650. Omit for everything. */
+                days?: number;
+                /** @description Only this kind of title. */
+                group?: components["schemas"]["StatsGroup"];
+                /** @description Minutes the reader's clock is ahead of UTC. Days and hours follow it. */
+                utc_offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayStats"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

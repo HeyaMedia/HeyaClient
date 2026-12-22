@@ -34,6 +34,7 @@ import {
 } from "./settings/Panels";
 import { Group } from "./settings/controls";
 import { ProfileLists } from "./Lists";
+import { StatsPanel } from "./Stats";
 import { enterPage } from "../shell/focus";
 
 export { Setting } from "./settings/controls";
@@ -56,6 +57,7 @@ const groups: SideGroup[] = [
     heading: "Account",
     links: [
       { name: "Profile", icon: "user" },
+      { name: "Statistics", icon: "activity" },
       { name: "Server", icon: "server" },
     ],
   },
@@ -90,6 +92,7 @@ const groups: SideGroup[] = [
 ];
 const descriptions: Record<string, string> = {
   Server: "The Heya server this app connects to.",
+  Statistics: "What you played, when, and what you come back to.",
   Appearance: "How the app looks on this device.",
   "This device": "This app, what it can play here, and where it keeps settings.",
   About: "Heya and where its data comes from.",
@@ -285,7 +288,13 @@ export function Preferences(p: { profile: boolean }) {
   const page = untracked(current);
   const active = p.profile ? "Profile" : page.area || "Appearance";
   const admin = administration.includes(active);
-  const shown = () => fixtures() ? groups.slice(0, 2) : groups;
+  const shown = () =>
+    fixtures()
+      ? groups.slice(0, 2).map((group) => ({
+        ...group,
+        links: group.links.filter((link) => link.name !== "Statistics"),
+      }))
+      : groups;
   const body = () =>
     page.adminLibrary && signedIn()
       ? <LibrariesPanel />
@@ -350,6 +359,8 @@ export function Preferences(p: { profile: boolean }) {
                 )
                 : <ServerPanel />
             )
+            : active === "Statistics"
+            ? (signedIn() ? <StatsPanel /> : <ServerPanel />)
             : active === "Server"
             ? <ServerPanel />
             : admin

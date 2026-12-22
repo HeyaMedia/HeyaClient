@@ -548,8 +548,10 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
   function content(entry: () => Row) {
     // A row's kind is part of its key, so it never changes in place.
     const { kind } = untracked(entry);
-    const item = () => (entry() as { item: Playable }).item;
-    const slot = () => (entry() as { slot: number }).slot;
+    // A row reads its song once more while the list removes it: keep the last one.
+    let last = (untracked(entry) as { item: Playable }).item;
+    const item = () => last = (entry() as { item: Playable } | undefined)?.item ?? last;
+    const slot = () => (entry() as { slot: number } | undefined)?.slot ?? -1;
     switch (kind) {
       case "played-head":
         return heading(<Text style={type.mono}>PLAYED · {queueIndex()}</Text>, undefined, 4);
