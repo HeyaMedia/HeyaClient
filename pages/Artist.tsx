@@ -1,5 +1,13 @@
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
-import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
+import {
+  albumQueue,
+  count,
+  longDate,
+  minutes,
+  type Playable,
+  shortDate,
+  trackQuality,
+} from "../library";
 import type { Album, Artist, ArtistRef, Rating } from "../model";
 import { artists, hydrate, resolve } from "../api/catalog";
 import { describe, failure, fixtures, sessionVersion } from "../api/client";
@@ -171,7 +179,7 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
                       small
                       quiet
                       id="more-top-songs"
-                      label={all() ? "Show fewer" : "Show " + Math.min(20, songs().length)}
+                      label={all() ? "Show fewer" : "Show all " + Math.min(20, songs().length)}
                       press={() => all.update((v) => !v)}
                     />
                   </View>
@@ -247,7 +255,7 @@ function Similar(p: { item: ArtistRef; library?: Artist[] }) {
 
 // Catalog credits and sampled sound are independent evidence. A missing
 // analysis must not hide guests on an album or make names into links.
-function Connections(p: { id: string; album?: boolean }) {
+function Connections(p: { id: string; name?: string; album?: boolean }) {
   const credits = signal<ArtistCredit[]>([]);
   const neighbors = signal<SonicMatch[]>([]);
   // An album's sound neighbours are albums; their cards come from the catalog.
@@ -279,7 +287,13 @@ function Connections(p: { id: string; album?: boolean }) {
         : [];
       if (!current()) return;
       owned.set(artists);
-      credits.set(people.filter((item) => artists.some((a) => a.id === item.id)));
+      // The same artist can be in two libraries. That is no collaboration.
+      const self = p.name?.toLowerCase();
+      credits.set(
+        people.filter((item) =>
+          artists.some((a) => a.id === item.id) && item.title.toLowerCase() !== self
+        ),
+      );
       neighbors.set(sound.slice(0, 12));
       if (p.album && sound.length) {
         const found = (await hydrate(sound.slice(0, 12).map((item) => item.id))).albumsOn(
@@ -376,6 +390,9 @@ function Connections(p: { id: string; album?: boolean }) {
 
 function Discography(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
   const page = untracked(current);
+  // The matched list names a release once; the catalogue can have one per store.
+  const matched = (name: string) =>
+    p.from.catalog()?.discography.find((g) => g.type === name)?.items;
   const groups = (p.artist.discography ?? []).filter((g) => g.items.length);
   const mine = (id: string) => {
     for (const g of p.from.catalog()?.discography ?? []) {
@@ -383,10 +400,13 @@ function Discography(p: { artist: Artist; from: ReturnType<typeof useCatalog> })
       if (album) return p.from.albums().get(album);
     }
   };
-  const have = () => group().items.filter((r) => mine(r.id)).length;
+  const have = () => releases().filter((r) => mine(r.id)).length;
   const names = groups.map((g) => g.type);
   const chosen = () => names.includes(page.filter) ? page.filter : names[0];
   const group = () => groups.find((g) => g.type === chosen())!;
+  const releases = computed(() =>
+    (matched(chosen()) ?? group().items).map((r) => ({ ...r, cover: r.cover ?? undefined }))
+  );
   const total = (p.artist.discography ?? []).reduce((s, g) => s + g.total, 0);
   const size = () => cardWidth(mainWidth(), true);
   return (
@@ -401,14 +421,15 @@ function Discography(p: { artist: Artist; from: ReturnType<typeof useCatalog> })
         />
       </View>
       <Text style={type.meta}>
-        {group().total} {group().type.toLowerCase()}
+        {group().total} {(group().type === "Album" ? "album" : group().type) +
+          (group().total === 1 ? "" : "s")}
         {" in the catalogue. " +
           (have()
-            ? "You have " + have() + " of the " + group().items.length + " newest."
+            ? "You have " + have() + " of the " + releases().length + " newest."
             : "None of the newest are in your library.")}
       </Text>
       <View style={[row, { flexWrap: "wrap", gap: gap(), rowGap: 22, alignItems: "flex-start" }]}>
-        <Each of={group().items} key={(r) => r.id}>
+        <Each of={releases()} key={(r) => r.id}>
           {(r) => {
             const owned = computed(() => mine(r().id));
             const isOwned = computed(() => !!owned());
@@ -420,7 +441,7 @@ function Discography(p: { artist: Artist; from: ReturnType<typeof useCatalog> })
                 <View style={{ gap: 3 }}>
                   <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{r().title}</Text>
                   <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-                    {longDate(r().date) + (isOwned() ? " · In your library" : "")}
+                    {isOwned() ? r().date.slice(0, 4) + " · In your library" : shortDate(r().date)}
                   </Text>
                 </View>
               </>
@@ -714,7 +735,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               )
               : null}
           </View>
-          {!sample ? <Connections id={artist.id} /> : null}
+          {!sample ? <Connections id={artist.id} name={artist.title} /> : null}
           {artist.discography?.some((g) => g.items.length)
             ? <Discography artist={artist} from={matched} />
             : null}

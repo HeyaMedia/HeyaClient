@@ -326,6 +326,8 @@ export function trackLabel(t: PlayTrack, kind: "audio" | "subtitles") {
 }
 // FFmpeg names codecs for machines; these are the names players show.
 const codecNames: Record<string, string> = {
+  h264: "H.264",
+  hevc: "HEVC",
   subrip: "SRT",
   hdmv_pgs_subtitle: "PGS",
   dvd_subtitle: "VobSub",
@@ -343,11 +345,12 @@ const codecNames: Record<string, string> = {
   flac: "FLAC",
   mp3: "MP3",
 };
+export const codecName = (code?: string) => code ? codecNames[code] ?? code.toUpperCase() : "";
 /** A track's second line: its codec and the flags that set it apart, unless its label says them. */
 export function trackNote(t: PlayTrack) {
   const label = t.label ?? "";
   return [
-    t.codec ? (codecNames[t.codec] ?? t.codec.toUpperCase()) : "",
+    codecName(t.codec ?? undefined),
     t.forced && !label.includes("Forced") ? "Forced" : "",
     t.external && !label.includes("External") ? "External" : "",
   ]

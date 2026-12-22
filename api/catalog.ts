@@ -10,6 +10,7 @@ import {
   sessionVersion,
   signedIn,
 } from "./client";
+import { codecName } from "./play";
 import {
   advanceBrowseClock,
   type BrowseClock,
@@ -55,16 +56,6 @@ const none = (): Shelf => ({
 });
 const serverShelves: LibraryMap = { Movies: none(), TV: none(), Books: none() };
 
-const codecs: Record<string, string> = {
-  h264: "H.264",
-  hevc: "HEVC",
-  eac3: "Dolby Digital Plus",
-  ac3: "Dolby Digital",
-  truehd: "TrueHD",
-  subrip: "SRT",
-  hdmv_pgs_subtitle: "PGS",
-};
-const codecLabel = (code?: string) => (code ? (codecs[code] ?? code.toUpperCase()) : "");
 function fileInfo(file: MediaSource): MediaFile {
   const streams = file.probe?.streams ?? [];
   const video = streams.find((s) => s.codec_type === "video" && !s.disposition?.attached_pic);
@@ -72,10 +63,11 @@ function fileInfo(file: MediaSource): MediaFile {
     streams
       .filter((s) => s.codec_type === kind)
       .map((s) => ({
-        codec: codecLabel(s.codec_name),
+        codec: codecName(s.codec_name),
         language: samples.languageName(s.tags?.language ?? ""),
         title: s.tags?.title,
-        channels: s.channel_layout ||
+        // FFmpeg writes "5.1(side)" for where the rear speakers stand.
+        channels: s.channel_layout?.replace("(side)", "") ||
           (s.channels ? s.channels + (s.channels === 1 ? " channel" : " channels") : undefined),
       }));
   return {
@@ -85,7 +77,7 @@ function fileInfo(file: MediaSource): MediaFile {
     gigabytes: file.size_bytes / 1073741824,
     container: file.extension.toUpperCase(),
     resolution: video?.height ? video.height + "p" : "",
-    video: codecLabel(video?.codec_name),
+    video: codecName(video?.codec_name),
     audio: list("audio"),
     subtitles: list("subtitle"),
   };
@@ -98,7 +90,8 @@ function common(r: ServerItem) {
     server: r,
     year: year(r),
     genres: r.genres ?? [],
-    summary: r.overview ?? "",
+    // Biographies saved before the service removed it end with a link in HTML.
+    summary: (r.overview ?? "").split("<a href=")[0].trim(),
   };
 }
 // The item's flags describe its best file.

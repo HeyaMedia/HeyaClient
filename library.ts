@@ -79,6 +79,11 @@ const months = [
   "December",
 ];
 /** Formats a full or partial ISO date: `2024-02-27`, `2024-02`, or `2024`. */
+/** "Dec 22, 2026", for table columns. */
+export function shortDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return y && m && d ? `${months[m - 1].slice(0, 3)} ${d}, ${y}` : longDate(iso);
+}
 export function longDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y) return iso;

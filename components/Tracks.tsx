@@ -9,7 +9,7 @@ import {
   View,
   type ViewRef,
 } from "nsh";
-import { count, longDate, type Playable, time, trackQuality } from "../library";
+import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest } from "../api/catalog";
 import {
   current,
@@ -241,7 +241,7 @@ export function TrackRow(p: {
       <Text style={[type.meta, { numberOfLines: 1, fontVariant: ["tabular-nums"] }]}>{text}</Text>
     </Cell>
   );
-  const date = (value?: string | null) => (value ? longDate(value.slice(0, 10)) : "");
+  const date = (value?: string | null) => (value ? shortDate(value.slice(0, 10)) : "");
   const record = () => latest(p.item.serverAudio);
   const rate = (value: 1 | -1) => {
     const rated = () => reactions()[trackId(p.item)] === value;

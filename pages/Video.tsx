@@ -242,7 +242,8 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): Cell[] {
       t.seasons.reduce((total, s) => total + (s.count ?? s.episodes.length), 0);
     cells.push({
       label: "In library",
-      value: held + " of " + (t.total?.episodes ?? held),
+      // The provider's count can leave out a season or the specials.
+      value: held < (t.total?.episodes ?? 0) ? held + " of " + t.total!.episodes : String(held),
       note: "episodes",
     });
     // Once a series is under way, the episode the server picked; a sample's in progress.
