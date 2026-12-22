@@ -83,7 +83,7 @@ export type ViewMode = "posters" | "list" | "details";
 export interface LibraryQuery {
   quick: QuickFilter;
   /** One field value, such as genre "Drama" or a director's person ID. */
-  field?: { field: FacetField; value: string; label: string };
+  field?: { field: FacetField | "keyword"; value: string; label: string };
   /** The Filters dialog's choices, on top of the filter above. Server libraries only. */
   filters?: FilterSet;
   sort: SortField;
@@ -207,7 +207,7 @@ export function readFilters(saved: unknown): FilterSet | undefined {
   return countFilters(set) ? set : undefined;
 }
 
-const people = new Set<FacetField>(["director", "actor", "writer", "producer"]);
+const people = new Set<string>(["director", "actor", "writer", "producer"]);
 /** The browse parameters for a query (docs/browse.md). People filter by person ID and role. */
 export function toParams(q: LibraryQuery): Record<string, string | number | undefined> {
   const f = q.field;
@@ -312,7 +312,7 @@ const creditValues = (credits: readonly Credit[] = [], role?: RegExp) =>
 const yearOf = (t: Title) =>
   "year" in t ? t.year : t.kind === "artist" ? t.albums[0]?.year : undefined;
 
-function valuesOf(t: Title, field: FacetField): { id: string; label: string }[] {
+function valuesOf(t: Title, field: FacetField | "keyword"): { id: string; label: string }[] {
   if (field === "genre") return textValues(t.genres);
   if (field === "year" || field === "decade") {
     const year = yearOf(t);
@@ -323,6 +323,8 @@ function valuesOf(t: Title, field: FacetField): { id: string; label: string }[] 
   }
   if (!video(t)) return [];
   switch (field) {
+    case "keyword":
+      return textValues(t.keywords);
     case "content_rating":
       return textValues([t.rating]);
     case "collection":

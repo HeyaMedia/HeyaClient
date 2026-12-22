@@ -3247,6 +3247,11 @@ export interface components {
              */
             id?: string | null;
             /**
+             * @description A movie or series keyword, compared without case.
+             * @default null
+             */
+            keyword?: string | null;
+            /**
              * Format: uuid
              * @default null
              */
@@ -8466,6 +8471,8 @@ export interface operations {
                 group?: string;
                 /** @description Detail item or optional artist/album for a queue. */
                 id?: string;
+                /** @description A movie or series keyword, compared without case. */
+                keyword?: string;
                 library_id?: string;
                 limit?: number;
                 /**

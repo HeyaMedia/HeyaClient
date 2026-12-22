@@ -267,21 +267,27 @@ export function Facts(p: { rows: [string, string][] }) {
   );
 }
 
-export function Chips(p: { items: string[] }) {
+/** Words that open something when they are pressed. */
+export function LinkChips(p: { items: string[]; tone?: string; open: (item: string) => void }) {
   return (
     <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
       <Each of={p.items}>
         {(item) => (
-          <View
+          <Tap
+            label={"Browse " + item()}
+            press={() => p.open(item())}
+            hover={{ backgroundColor: ink.raised }}
             style={{
               paddingHorizontal: 11,
               paddingVertical: 6,
               borderRadius: radius.round,
               backgroundColor: ink.surface,
+              borderWidth: p.tone ? 1 : 0,
+              borderColor: p.tone,
             }}
           >
-            <Text style={[type.meta, { color: ink.secondary }]}>{item()}</Text>
-          </View>
+            <Text style={[type.meta, { color: p.tone ?? ink.secondary }]}>{item()}</Text>
+          </Tap>
         )}
       </Each>
     </View>

@@ -23,6 +23,7 @@ const labels: Record<string, string> = {
   tagline: "Tagline",
   content_rating: "Age rating",
   genres: "Genres",
+  keywords: "Keywords",
   album_type: "Release type",
   label: "Record label",
 };
@@ -30,6 +31,7 @@ const hints: Record<string, string> = {
   release_date: "Year, month and day: 2026-12-22",
   original_language: "A language code, such as ja",
   genres: "Separate genres with commas",
+  keywords: "Separate keywords with commas",
   sort_title: "Lists put the item in order by this",
 };
 const slotNames: Record<string, string> = {
@@ -137,7 +139,7 @@ function Details(p: { id: string; close: () => void }) {
       const value = text.trim();
       fields[f.name] = !value
         ? null
-        : f.name === "genres"
+        : f.name === "genres" || f.name === "keywords"
         ? value.split(",").map((g) => g.trim()).filter(Boolean)
         : f.name === "year"
         ? Number(value)
@@ -193,7 +195,8 @@ function Details(p: { id: string; close: () => void }) {
             {(f) => (
               <View
                 style={{
-                  width: compact() || ["title", "overview", "tagline", "genres"].includes(f().name)
+                  width: compact() ||
+                      ["title", "overview", "tagline", "genres", "keywords"].includes(f().name)
                     ? "100%"
                     : "47%",
                   flexGrow: 1,

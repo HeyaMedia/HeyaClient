@@ -51,7 +51,6 @@ import { EpisodeRows, SeasonGrid, titleTone, toneOf } from "./Season";
 import { detailPlayback } from "./videoDetailPlayback";
 import {
   type Cell,
-  Chips,
   ClipCard,
   Elsewhere,
   FaceTile,
@@ -60,6 +59,7 @@ import {
   initials,
   Ledger,
   LinkChip,
+  LinkChips,
   Section,
   SlimItem,
   watchUrl,
@@ -399,28 +399,12 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
         ? (
           <View style={{ gap: 12 }}>
             <Label text="Keywords" accent={p.accent} />
-            {p.customTone
-              ? (
-                <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                  <Each of={t.keywords.slice(0, 8)}>
-                    {(item) => (
-                      <View
-                        style={{
-                          paddingHorizontal: 11,
-                          paddingVertical: 6,
-                          borderRadius: radius.round,
-                          backgroundColor: ink.surface,
-                          borderWidth: 1,
-                          borderColor: p.customTone,
-                        }}
-                      >
-                        <Text style={[type.meta, { color: p.customTone }]}>{item()}</Text>
-                      </View>
-                    )}
-                  </Each>
-                </View>
-              )
-              : <Chips items={t.keywords.slice(0, 8)} />}
+            <LinkChips
+              items={t.keywords.slice(0, 12)}
+              tone={p.customTone}
+              open={(keyword) =>
+                openLibrary({ group: t.kind === "movie" ? "movies" : "tv", keyword })}
+            />
           </View>
         )
         : null}

@@ -527,7 +527,9 @@ export function LibraryToolbar(p: ToolbarProps) {
     });
   const filterName = () => {
     const { field, quick } = p.query();
-    return field ? fieldLabels[field.field] + ": " + field.label : filterLabels[quick];
+    return field
+      ? (field.field === "keyword" ? "Keyword" : fieldLabels[field.field]) + ": " + field.label
+      : filterLabels[quick];
   };
   const active = () => !!p.query().field || p.query().quick !== "all";
   const typeOption = () =>

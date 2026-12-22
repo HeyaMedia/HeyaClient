@@ -91,6 +91,8 @@ export interface LibraryDestination {
   collection_label?: string;
   /** Opens the list with this genre chosen. */
   genre?: string;
+  /** Opens the list with this keyword chosen. */
+  keyword?: string;
   /** What the list calls this order, such as "More by Ado". */
   sort_label?: string;
 }
@@ -245,7 +247,7 @@ export function openLibrary(destination: LibraryDestination) {
     (browse.library_id ?? null) === (destination.library_id ?? null) &&
     browse.sort === destination.sort &&
     (browse.collection ?? null) === (destination.collection ?? null) &&
-    browse.genre === destination.genre
+    browse.genre === destination.genre && browse.keyword === destination.keyword
   ) return;
   if (destination.view === "saved") {
     const next = entry({ page: "section", name: "My list" }, tab);
@@ -260,10 +262,17 @@ export function openLibrary(destination: LibraryDestination) {
     ? "library:" + destination.library_id
     : libraryAreas[destination.group] ?? "Library";
   next.browse = destination;
-  if (destination.sort || destination.collection || destination.genre) {
+  if (destination.sort || destination.collection || destination.genre || destination.keyword) {
     const query = defaultQuery();
     if (destination.genre) {
       query.field = { field: "genre", value: destination.genre, label: destination.genre };
+    }
+    if (destination.keyword) {
+      query.field = {
+        field: "keyword",
+        value: destination.keyword,
+        label: destination.keyword,
+      };
     }
     const sort = destination.sort;
     if (sort && Object.hasOwn(sortLabels, sort)) {

@@ -72,7 +72,7 @@ function Screen() {
   const look = signal(defaultLook());
   const total = () => {
     const filter = query();
-    if (filter.field) {
+    if (filter.field && filter.field.field !== "keyword") {
       return values[filter.field.field]?.find(({ id }) => id === filter.field?.value)?.count;
     }
     if (filter.type === "folders") return 9;
