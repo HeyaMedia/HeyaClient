@@ -58,6 +58,8 @@ export interface Catalog {
   queues?: Record<string, string[]>;
   /** GET and PUT /v1/languages/rules. */
   languageRules?: Schema["LanguageRule"][];
+  /** The credits and works in GET /v1/items/{id}, by album or track ID. */
+  music?: Record<string, Schema["MusicDetail"]>;
   /** GET /v1/upcoming. */
   upcoming?: Schema["Upcoming"];
   /** GET /v1/profile/stats, by its query. */
@@ -1042,6 +1044,12 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     if (at < 0) return no(404, "not_found");
     c.sessions.splice(at, 1);
     return { status: 204 };
+  }
+  if (c.music && r.method === "GET" && parts[1] === "items" && parts.length === 3) {
+    const item = c.items.find((i) => i.id === parts[2]);
+    return item
+      ? { body: { item, local_edits: {}, sources: [], music: c.music[item.id] ?? null } }
+      : { status: 404 };
   }
   if (url.pathname === "/v1/sessions" && c.sessions && r.method === "GET") {
     return { body: c.sessions };

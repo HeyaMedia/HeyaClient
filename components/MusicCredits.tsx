@@ -1,0 +1,216 @@
+import { computed, effect, signal, Text, untracked, View } from "nsh";
+import { type Schema, sessionVersion } from "../api/client";
+import { serverDetail } from "../api/library";
+import type { Playable } from "../library";
+import { openSection, trackId } from "../store";
+import { compact, ink, row, type } from "../theme";
+import { Button, Tap } from "./Controls";
+import { Section } from "./Details";
+
+export type MusicDetail = Schema["MusicDetail"];
+export type Contributor = Schema["Contributor"];
+export type MusicRole = Schema["MusicRole"];
+
+/** Each role by its name for one person and for several, in the order a sleeve prints them. */
+export const roles: Record<MusicRole, [one: string, many: string]> = {
+  composer: ["Composer", "Composers"],
+  lyricist: ["Lyricist", "Lyricists"],
+  conductor: ["Conductor", "Conductors"],
+  orchestra: ["Orchestra", "Orchestras"],
+  ensemble: ["Ensemble", "Ensembles"],
+  performer: ["Performer", "Performers"],
+  featured: ["Guest", "Guests"],
+  arranger: ["Arranger", "Arrangers"],
+  remixer: ["Remixer", "Remixers"],
+  producer: ["Producer", "Producers"],
+  engineer: ["Engineer", "Engineers"],
+  mixer: ["Mixer", "Mixers"],
+  other: ["Other credit", "Other credits"],
+};
+const roleOrder = Object.keys(roles) as MusicRole[];
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The address of a contributor's page. A person without a MusicBrainz ID goes by name. */
+export const personKey = (c: { mbid?: string | null; name: string }) =>
+  c.mbid ? "mbid:" + c.mbid : "name:" + c.name.trim().toLowerCase();
+export const personArea = (key: string) => "person/" + encodeURIComponent(key);
+
+/** An album's printed credits and works. Undefined until they load, or if they cannot. */
+export function useMusicDetail(id: string) {
+  const music = signal<MusicDetail>();
+  effect(() => {
+    const version = sessionVersion();
+    let live = true;
+    void serverDetail(id).then((detail) => {
+      if (live && version === untracked(sessionVersion)) music.set(detail.music ?? undefined);
+    }, () => {/* The page stands without its credits. */});
+    return () => {
+      live = false;
+    };
+  });
+  return music;
+}
+
+/** [1, 2, 3, 5] as "1–3, 5". */
+export function ranges(numbers: number[]) {
+  const runs: [number, number][] = [];
+  for (const n of [...new Set(numbers)].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && n === last[1] + 1) last[1] = n;
+    else runs.push([n, n]);
+  }
+  return runs.map(([a, b]) => a === b ? String(a) : a + (b === a + 1 ? ", " : "–") + b).join(", ");
+}
+
+interface Person {
+  key: string;
+  name: string;
+  note: string;
+}
+export interface RoleCredits {
+  role: MusicRole;
+  people: Person[];
+}
+
+/** People by role. Those not on every track say which; the album's own artist is left out as performer. */
+export function creditsByRole(music: MusicDetail, tracks: string[], artist: string): RoleCredits[] {
+  const found = new Map<
+    MusicRole,
+    Map<string, { name: string; numbers: Set<number>; instruments: Set<string> }>
+  >();
+  const add = (credit: Contributor, numbers: number[]) => {
+    if (credit.role === "performer" && same(credit.name, artist)) return;
+    const people = found.get(credit.role) ?? new Map();
+    found.set(credit.role, people);
+    const key = personKey(credit);
+    const person = people.get(key) ??
+      { name: credit.name, numbers: new Set<number>(), instruments: new Set<string>() };
+    people.set(key, person);
+    for (const n of numbers) person.numbers.add(n);
+    if (credit.instrument) person.instruments.add(credit.instrument);
+  };
+  const every = tracks.map((_, i) => i + 1);
+  for (const credit of music.credits) add(credit, every);
+  tracks.forEach((id, i) => {
+    for (const credit of music.tracks[id]?.credits ?? []) add(credit, [i + 1]);
+  });
+  return roleOrder.flatMap((role) => {
+    const people = found.get(role);
+    if (!people) return [];
+    return [{
+      role,
+      people: [...people].map(([key, person]) => ({
+        key,
+        name: person.name,
+        note: [
+          [...person.instruments].join(", "),
+          person.numbers.size && person.numbers.size < tracks.length
+            ? (person.numbers.size === 1 ? "track " : "tracks ") + ranges([...person.numbers])
+            : "",
+        ].filter(Boolean).join(" · "),
+      })),
+    }];
+  });
+}
+
+/** What an album's rows show beside each title, and the headings between them. */
+export function trackNotes(music: MusicDetail, tracks: string[], artist: string) {
+  const all = Object.values(music.tracks);
+  // Pop songs name their writers in Credits only; a classical row needs its composer.
+  const classical = all.some((t) => t.works.length) ||
+    [...music.credits, ...all.flatMap((t) => t.credits)].some((c) =>
+      c.role === "conductor" || c.role === "orchestra"
+    );
+  const names = (credits: Contributor[], wanted: MusicRole[]) =>
+    credits.filter((c) => wanted.includes(c.role) && !same(c.name, artist)).map((c) => c.name);
+  const notes: Record<string, string> = {};
+  const headings: Record<string, string> = {};
+  let work = "";
+  let disc = "";
+  for (const id of tracks) {
+    const track = music.tracks[id];
+    const people = names(track?.credits ?? [], ["performer", "featured"]);
+    if (classical) people.unshift(...names(track?.credits ?? [], ["composer"]));
+    notes[id] = [...new Set(people)].join(", ");
+    const part = track?.disc_subtitle ?? "";
+    const title = track?.works[0]?.title ?? "";
+    const heading = [part !== disc ? part : "", title !== work ? title : ""]
+      .filter(Boolean).join("  ·  ");
+    if (heading) headings[id] = heading;
+    disc = part;
+    work = title;
+  }
+  return { notes, headings };
+}
+
+const shownPeople = 12;
+
+export function AlbumCredits(p: { music: MusicDetail; tracks: Playable[]; artist: string }) {
+  const groups = computed(() => creditsByRole(p.music, p.tracks.map(trackId), p.artist));
+  const open = signal<Partial<Record<MusicRole, boolean>>>({});
+  const some = computed(() => groups().length > 0);
+  return some()
+    ? (
+      <Section mono title="Credits">
+        <View testID="album-credits" style={{ gap: 14 }}>
+          <Each of={groups()} key={(g) => g.role}>
+            {(group) => {
+              const role = untracked(group).role;
+              const people = () =>
+                open()[role] ? group().people : group().people.slice(0, shownPeople);
+              const more = computed(() => group().people.length > shownPeople && !open()[role]);
+              return (
+                <View
+                  style={compact() ? { gap: 4 } : [row, { gap: 14, alignItems: "flex-start" }]}
+                >
+                  <Text style={[type.mono, { width: 128, paddingTop: compact() ? 0 : 9 }]}>
+                    {roles[role][group().people.length > 1 ? 1 : 0].toUpperCase()}
+                  </Text>
+                  <View
+                    style={[row, { flex: compact() ? undefined : 1, flexWrap: "wrap", gap: 4 }]}
+                  >
+                    <Each of={people()} key={(person) => person.key}>
+                      {(person) => (
+                        <Tap
+                          id={"credit-" + role + "-" + person().key}
+                          label={person().name + ", " + roles[role][0].toLowerCase() +
+                            (person().note ? ", " + person().note : "")}
+                          press={() => openSection("Music", personArea(person().key))}
+                          hover={{ backgroundColor: ink.hover }}
+                          style={[row, {
+                            minHeight: 34,
+                            gap: 7,
+                            paddingHorizontal: 9,
+                            marginLeft: -9,
+                            marginRight: 9,
+                            borderRadius: 8,
+                          }]}
+                        >
+                          <Text style={[type.label, { color: ink.text, flexShrink: 1 }]}>
+                            {person().name}
+                          </Text>
+                          {person().note ? <Text style={type.meta}>{person().note}</Text> : null}
+                        </Tap>
+                      )}
+                    </Each>
+                    {more()
+                      ? (
+                        <Button
+                          small
+                          quiet
+                          id={"credits-more-" + role}
+                          label={"Show all " + group().people.length}
+                          press={() => open.update((all) => ({ ...all, [role]: true }))}
+                        />
+                      )
+                      : null}
+                  </View>
+                </View>
+              );
+            }}
+          </Each>
+        </View>
+      </Section>
+    )
+    : null;
+}

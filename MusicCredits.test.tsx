@@ -1,0 +1,126 @@
+// An album's printed credits, its works and the people on single tracks.
+import { expect, open, test } from "nsh/test";
+import type { Schema } from "./api/client";
+import { creditsByRole, ranges, trackNotes } from "./components/MusicCredits";
+import { browseNetwork, type Catalog } from "./fixtures/browse";
+import { signedInStorage } from "./fixtures/server";
+
+type Contributor = Schema["Contributor"];
+let ordinal = 0;
+export const credit = (
+  role: Contributor["role"],
+  name: string,
+  more: Partial<Contributor> = {},
+): Contributor => ({
+  id: "c" + ordinal,
+  ordinal: ordinal++,
+  role,
+  name,
+  label: role,
+  scope: "track",
+  source: "local",
+  ...more,
+});
+const work = (title: string, movement: string, number: number, total: number) => ({
+  id: title + number,
+  title,
+  movement,
+  number,
+  total,
+  source: "local" as const,
+});
+const none = { isrcs: [], works: [], credits: [] };
+const ravel = [credit("composer", "Maurice Ravel")];
+
+const music: Schema["MusicDetail"] = {
+  credits: [
+    credit("conductor", "Pierre Boulez", { mbid: "00000000-0000-4000-8000-000000000001" }),
+    credit("orchestra", "Berliner Philharmoniker"),
+    credit("performer", "Berliner Philharmoniker"),
+  ],
+  tracks: {
+    t1: { ...none, credits: ravel, works: [work("Ma mère l’Oye", "Pavane", 1, 2)] },
+    t2: { ...none, credits: ravel, works: [work("Ma mère l’Oye", "Petit Poucet", 2, 2)] },
+    t3: {
+      ...none,
+      credits: [
+        credit("composer", "Claude Debussy"),
+        credit("performer", "Emma Example", { instrument: "Flute" }),
+      ],
+      works: [work("Syrinx", "", 1, 1)],
+    },
+  },
+};
+const base = { library_id: "records", playable: true };
+export const catalog: Catalog = {
+  libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+  items: [
+    { ...base, id: "a1", kind: "artist", title: "Berliner Philharmoniker", children: 1 },
+    {
+      ...base,
+      id: "al1",
+      kind: "album",
+      title: "Ravel & Debussy",
+      parent_id: "a1",
+      year: 1994,
+      children: 3,
+      release_type: "Album",
+    },
+    ...["Pavane de la Belle au bois dormant", "Petit Poucet", "Syrinx"].map((title, i) => ({
+      ...base,
+      id: "t" + (i + 1),
+      kind: "track" as const,
+      title,
+      parent_id: "al1",
+      number: i + 1,
+      children: 0,
+      duration_ms: 200_000,
+    })),
+  ] as Catalog["items"],
+  music: { al1: music, t3: { credits: [], tracks: { t3: music.tracks.t3 } } },
+};
+
+test("credits name the tracks of people who are not on all of them", () => {
+  expect(ranges([5, 1, 2, 3, 3])).toBe("1–3, 5");
+  expect(ranges([1, 2])).toBe("1, 2");
+  const ids = ["t1", "t2", "t3"];
+  const groups = creditsByRole(music, ids, "berliner philharmoniker");
+  expect(groups.map((g) => g.role)).toEqual(["composer", "conductor", "orchestra", "performer"]);
+  expect(groups[0].people.map((p) => p.note)).toEqual(["tracks 1, 2", "track 3"]);
+  expect(groups[1].people[0].note).toBe("");
+  expect(groups[3].people.map((p) => p.name + ": " + p.note)).toEqual([
+    "Emma Example: Flute · track 3",
+  ]);
+  const { notes, headings } = trackNotes(music, ids, "Berliner Philharmoniker");
+  expect(notes.t3).toBe("Claude Debussy, Emma Example");
+  expect(headings).toEqual({ t1: "Ma mère l’Oye", t3: "Syrinx" });
+});
+
+test("a pop song does not repeat its writers in the track list", () => {
+  const pop = {
+    credits: [],
+    tracks: { t1: { ...none, credits: [credit("composer", "A Writer")] } },
+  };
+  expect(trackNotes(pop, ["t1"], "Singer").notes.t1).toBe("");
+});
+
+test("an album page shows its works and credits", async () => {
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 1000,
+    platform: "macos",
+    storage: signedInStorage,
+    network: browseNetwork(catalog),
+  });
+  await app.press("label:Music");
+  await app.waitFor("id:releases >> id:album-al1");
+  await app.press("id:releases >> id:album-al1");
+  await app.waitFor("id:album-credits");
+  expect(app.shows("Ma mère l’Oye")).toBe(true);
+  expect(app.shows("Pierre Boulez")).toBe(true);
+  expect(app.shows("tracks 1, 2")).toBe(true);
+  await app.press("id:track-more-a1/al1/t3");
+  await app.press("Track details");
+  await app.waitFor("Syrinx");
+  await app.waitFor("1 of 1");
+});

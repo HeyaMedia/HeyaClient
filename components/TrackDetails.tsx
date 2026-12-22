@@ -4,6 +4,7 @@ import { longDate, type Playable, time, trackQuality } from "../library";
 import { ink, row, type } from "../theme";
 import { ArtView } from "./Controls";
 import { Facts } from "./Details";
+import { type MusicRole, roles } from "./MusicCredits";
 import { Modal } from "./Modal";
 
 type Detail = Awaited<ReturnType<typeof serverDetail>>;
@@ -32,6 +33,25 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
   const current = () => result()?.id === track()?.id ? result() : undefined;
   const item = () => current()?.detail?.item ?? track();
   const recording = () => current()?.detail?.recording;
+  const music = () => {
+    const id = track()?.id;
+    return id ? current()?.detail?.music?.tracks[id] : undefined;
+  };
+  /** The roles that the recording's own tags below do not name. */
+  const others = () =>
+    (Object.keys(roles) as MusicRole[])
+      .filter((role) => !["composer", "lyricist", "performer"].includes(role))
+      .map((role): [string, string] => {
+        const names = [
+          ...new Set(music()?.credits.filter((c) => c.role === role).map((c) => c.name)),
+        ];
+        return [roles[role][names.length > 1 ? 1 : 0], names.join(", ")];
+      });
+  const movement = (
+    work: { number?: number | null; total?: number | null; movement?: string | null },
+  ) =>
+    [work.number ? work.number + (work.total ? " of " + work.total : "") : "", work.movement]
+      .filter(Boolean).join(" · ");
   const artist = () => recording()?.artists.join(", ") || item()?.creator || p.item.subtitle;
   const release = () => recording()?.release_date || item()?.release_date;
   const rows = (): [string, string][] => {
@@ -45,12 +65,15 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
       ["Album", title?.parent_title || p.item.album?.title || ""],
       ["Album artist", albumArtists && albumArtists !== artist() ? albumArtists : ""],
       ["Track", title?.number ? (title.disc ? `Disc ${title.disc} · ` : "") + title.number : ""],
+      ["Work", music()?.works.map((w) => w.title).filter(Boolean).join(", ") ?? ""],
+      ["Movement", music()?.works.map(movement).filter(Boolean).join(", ") ?? ""],
       ["Released", date ? longDate(date) : String(title?.year ?? p.item.album?.year ?? "")],
       ["Original", original && original !== date ? longDate(original) : ""],
       ["Genre", title?.genres?.join(", ") || tags?.genres.join(", ") || ""],
       ["Performers", performers && performers !== artist() ? performers : ""],
       ["Composers", tags?.composers.join(", ") ?? ""],
       ["Lyrics by", tags?.lyricists.join(", ") ?? ""],
+      ...others(),
       ["Tempo", tags?.bpm ? tags.bpm + " BPM" : ""],
       ["Key", tags?.musical_key ?? ""],
       ["Label", tags?.labels.join(", ") ?? ""],

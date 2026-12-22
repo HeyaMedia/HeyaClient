@@ -199,6 +199,8 @@ export function TrackRow(p: {
   press: () => void;
   showArt?: boolean;
   description?: string;
+  /** Who is on this track besides the page's own artist. */
+  note?: string;
   columns?: boolean;
   quality?: boolean;
   selection?: TrackSelection;
@@ -378,6 +380,7 @@ export function TrackRow(p: {
           <Text style={[type.title, { color: active() ? ink.accent : ink.text, numberOfLines: 1 }]}>
             {p.item.title}
           </Text>
+          {p.note ? <Text style={[type.meta, { numberOfLines: 1 }]}>{p.note}</Text> : null}
           {p.quality && trackQuality(p.item)
             ? <QualityChip text={trackQuality(p.item)!} />
             : p.description || p.showArt
@@ -463,7 +466,15 @@ export function TrackRow(p: {
   );
 }
 export function Tracks(
-  p: { items: Playable[]; showArt?: boolean; quality?: boolean; album?: string },
+  p: {
+    items: Playable[];
+    showArt?: boolean;
+    quality?: boolean;
+    album?: string;
+    /** Notes and headings by track ID; a heading stands above its track. */
+    notes?: Record<string, string>;
+    headings?: Record<string, string>;
+  },
 ) {
   const selection = useTrackSelection(() => p.items);
   return (
@@ -471,14 +482,32 @@ export function Tracks(
       {p.items.length ? <TrackSelectionBar selection={selection} /> : null}
       <Each of={p.items} key={(v) => v.id}>
         {(t, i) => (
-          <TrackRow
-            item={t()}
-            number={i() + 1}
-            showArt={p.showArt}
-            quality={p.quality}
-            selection={selection}
-            press={() => start(p.items, i(), !t().serverAudio, { album: p.album })}
-          />
+          <>
+            {p.headings?.[trackId(t())]
+              ? (
+                <Text
+                  role="header"
+                  style={[type.label, {
+                    color: ink.accent,
+                    paddingHorizontal: 12,
+                    paddingTop: i() ? 22 : 6,
+                    paddingBottom: 8,
+                  }]}
+                >
+                  {p.headings[trackId(t())]}
+                </Text>
+              )
+              : null}
+            <TrackRow
+              item={t()}
+              number={i() + 1}
+              showArt={p.showArt}
+              quality={p.quality}
+              note={p.notes?.[trackId(t())]}
+              selection={selection}
+              press={() => start(p.items, i(), !t().serverAudio, { album: p.album })}
+            />
+          </>
         )}
       </Each>
     </>

@@ -1,4 +1,4 @@
-import { signal, Text, untracked, View, type ViewRef } from "nsh";
+import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
 import type { Album, Artist, ArtistRef, Rating } from "../model";
 import { artists, hydrate, resolve } from "../api/catalog";
@@ -33,6 +33,7 @@ import { ArtView, Button, Circle, Save, Tap } from "../components/Controls";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
 import { FilterBar, Rail } from "../components/Layout";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
+import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
 import { TrackRow, Tracks } from "../components/Tracks";
 import { addNext, addToQueue, ArtistActions, lift, motion, tell } from "../components/Cards";
 import {
@@ -142,7 +143,7 @@ function Connections(p: { id: string; album?: boolean }) {
     problem.set("");
     try {
       const [people, sound] = await Promise.all([
-        artistCredits(id).catch((e) => {
+        p.album ? [] : artistCredits(id).catch((e) => {
           if (current()) problem.set(describe(e));
           return [] as ArtistCredit[];
         }),
@@ -175,9 +176,9 @@ function Connections(p: { id: string; album?: boolean }) {
   untracked(() => void load());
   return (
     <>
-      {credits().length
+      {!p.album && credits().length
         ? (
-          <Section mono title={p.album ? "Album credits" : "Credited together"}>
+          <Section mono title="Credited together">
             <View style={{ gap: 8 }}>
               <Each of={credits()} key={(credit) => credit.id}>
                 {(credit) => (
@@ -193,7 +194,7 @@ function Connections(p: { id: string; album?: boolean }) {
                       }}
                     />
                     <Text style={type.meta}>
-                      {credit().role + (p.album ? "" : " · " + credit().album)}
+                      {credit().role + " · " + credit().album}
                     </Text>
                   </View>
                 )}
@@ -589,6 +590,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
   const album = artist.albums.find((a) => a.id === p.album.id) ?? p.album;
   const tracks = albumQueue(artist, album);
   const others = artist.albums.filter((a) => a.id !== album.id).map((a) => ({ artist, album: a }));
+  const music = fixtures() ? undefined : useMusicDetail(album.id);
+  const notes = computed(() => {
+    const detail = music?.();
+    return detail && trackNotes(detail, tracks.map(trackId), artist.title);
+  });
+  const credited = computed(() => !!music?.());
   const cells: Cell[] = [];
   if (album.released || album.year) {
     cells.push({
@@ -772,9 +779,14 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 items={tracks}
                 quality={new Set(tracks.map(trackQuality)).size > 1}
                 album={album.id}
+                notes={notes()?.notes}
+                headings={notes()?.headings}
               />
             </View>
           </Section>
+          {credited()
+            ? <AlbumCredits music={music!()!} tracks={tracks} artist={artist.title} />
+            : null}
           {!fixtures() ? <Connections id={album.id} album /> : null}
           {album.sites?.length
             ? (
