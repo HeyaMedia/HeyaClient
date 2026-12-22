@@ -157,6 +157,7 @@ pub enum AudioCommand {
     SetVolume(f32),
     SetRate(f64),
     SetNormalization(bool),
+    SetCrossfeed(bool),
     /// A loudness measurement that finished after its track loaded.
     SetTrackGain {
         key: u64,

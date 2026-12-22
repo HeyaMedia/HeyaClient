@@ -238,6 +238,39 @@ export function audioPlayProblem(error: unknown): { message: string; retry: bool
   return { message, retry: status === 0 || status >= 500 };
 }
 
+/** The level of the server's own gain (`gain_db`), in LUFS. */
+const SERVER_LUFS = -18;
+
+/** The gain in dB for a loudness choice. A known peak caps it; without one it
+ * never boosts more than the server's level would. Null when the server gives
+ * no gain, as for bit-perfect playback. */
+export function loudnessGain(
+  loudness: Schema["Loudness"] | null | undefined,
+  mode: "track" | "album" | "auto",
+  target: number,
+): number | undefined {
+  if (loudness?.gain_db == null) return undefined;
+  // The server's choice is already Automatic at its own level.
+  if (mode === "auto" && target === SERVER_LUFS) return loudness.gain_db;
+  const tagged = (level: Schema["Level"]) =>
+    level.replay_gain_db ?? (level.r128_gain_db == null ? undefined : level.r128_gain_db + 5);
+  const { track, album, measured } = loudness;
+  const wantsAlbum = mode === "album" || mode === "auto" && loudness.mode === "album";
+  const useAlbum = wantsAlbum && tagged(album) != null;
+  const gain = useAlbum ? tagged(album) : tagged(track);
+  let db: number;
+  let limit: number;
+  if (gain != null) {
+    const peak = useAlbum ? album.peak ?? track.peak : track.peak;
+    db = gain + target - SERVER_LUFS;
+    limit = peak ? -20 * Math.log10(peak) : Math.max(gain, 0);
+  } else if (measured) {
+    db = target - measured.integrated_lufs;
+    limit = -measured.true_peak_dbtp;
+  } else return loudness.gain_db;
+  return Math.max(-96, Math.min(60, db, limit));
+}
+
 export function audioContext(
   item: Pick<ServerItem, "kind" | "parent_id" | "album_playback">,
   gainDb?: number | null,

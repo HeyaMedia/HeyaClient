@@ -664,6 +664,7 @@ impl AudioCallbackState {
                     self.compute_and_set_schedule();
                 }
             }
+            AudioCommand::SetCrossfeed(on) => self.dsp_chain.crossfeed.set(on),
             AudioCommand::SetTrackGain { key, gain_db } => {
                 for id in [DeckId::A, DeckId::B] {
                     let enabled = self.normalization_enabled;

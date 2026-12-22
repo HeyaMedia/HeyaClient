@@ -31,6 +31,9 @@ export interface ProfilePreferences {
   preferredEdition: string;
   crossfade: number;
   normalize: boolean;
+  loudnessMode: "track" | "album" | "auto";
+  loudnessTarget: number;
+  crossfeed: boolean;
   bass: number;
   equalizer: { on: boolean; preset: string; gains: number[] };
   paperName: "dark" | "light" | "sepia";
@@ -120,6 +123,9 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   preferredEdition: isString,
   crossfade: isNumber,
   normalize: isBoolean,
+  loudnessMode: (v) => oneOf(v, "track", "album", "auto"),
+  loudnessTarget: isNumber,
+  crossfeed: isBoolean,
   bass: isNumber,
   equalizer: (v) =>
     isRecord(v) && isBoolean(v.on) && isString(v.preset) &&

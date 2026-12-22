@@ -9,6 +9,7 @@ import {
   type AudioPlayback,
   audioPlayProblem,
   ListenedTime,
+  loudnessGain,
   playAudio,
 } from "../api/music";
 import type { Playable } from "../library";
@@ -22,10 +23,13 @@ import {
   bass,
   canAdvance,
   crossfade,
+  crossfeed,
   currentAudioOrder,
   endRevokedStream,
   equalizer,
   length,
+  loudnessMode,
+  loudnessTarget,
   native,
   normalize,
   paused,
@@ -69,10 +73,12 @@ interface Slot {
 }
 
 let sequence = 0;
-const track = ({ selection: { key }, session }: Slot): AudioTrack => ({
-  id: key,
-  path: session.url,
-  ...audioContext(session.resolved.item, session.resolved.loudness?.gain_db),
+const slotGain = ({ session }: Slot) =>
+  loudnessGain(session.resolved.loudness, loudnessMode(), loudnessTarget());
+const track = (slot: Slot): AudioTrack => ({
+  id: slot.selection.key,
+  path: slot.session.url,
+  ...audioContext(slot.session.resolved.item, untracked(() => slotGain(slot))),
 });
 const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
 const publish = (slot: Slot) =>
@@ -533,6 +539,18 @@ export function ServerAudio() {
   });
   effect(() => {
     if (active()) Audio.setNormalization(normalize());
+  });
+  // A changed loudness choice also reaches the loaded tracks. Zero is unity.
+  effect(() => {
+    loudnessMode();
+    loudnessTarget();
+    if (!active()) return;
+    for (const slot of [current, next, outgoing]) {
+      if (slot) Audio.setTrackGain(slot.selection.key, untracked(() => slotGain(slot)) ?? 0);
+    }
+  });
+  effect(() => {
+    if (active()) Audio.setCrossfeed(crossfeed());
   });
   effect(() => {
     if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0);

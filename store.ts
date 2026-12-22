@@ -2645,6 +2645,26 @@ export function setContinueHidden(entry: Resume, hidden: boolean) {
 // applies loudness and bass; the others apply in the app's own views.
 /** Loudness normalization to -18 LUFS from ReplayGain tags or a measurement. The engine's default is on. */
 export const normalize = signal(true);
+export type LoudnessMode = "track" | "album" | "auto";
+/** Which gain a server song gets while `normalize` is on. Automatic takes the
+ * album's while the listener plays an album in order, else the song's. */
+export const loudnessMode = signal<LoudnessMode>("auto");
+/** The level server songs are adjusted to, in LUFS. */
+export const loudnessTarget = signal(-18);
+export function setLoudness(mode: LoudnessMode | "off") {
+  batch(() => {
+    normalize.set(mode !== "off");
+    if (mode !== "off") loudnessMode.set(mode);
+  });
+}
+export function setLoudnessTarget(lufs: number) {
+  loudnessTarget.set(Math.max(-23, Math.min(-11, lufs)));
+}
+/** Headphone crossfeed in the desktop app's music player. */
+export const crossfeed = signal(false);
+export function setCrossfeed(on: boolean) {
+  crossfeed.set(on);
+}
 /** The bass enhancer, from 0 (off) to 1. */
 export const bass = signal(0);
 /** Subtitle text size in the player. */

@@ -108,7 +108,7 @@ test("settings: Home rows hide and move, and settings last across launches", asy
   await app.press("id:home-up-books");
   await app.press("id:side-Playback");
   await app.press("id:subtitle-size-Large");
-  await app.press("id:Loudness normalization");
+  await app.press("id:loudness-Off");
   await app.press("id:side-Reading");
   await app.press("id:paper-Sepia");
   await app.press("id:reading-larger");

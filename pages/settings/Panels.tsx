@@ -15,12 +15,18 @@ import {
   choosePlaybackLanguage,
   compactGrid,
   crossfade,
+  crossfeed,
   homeRows,
+  type LoudnessMode,
+  loudnessMode,
+  loudnessTarget,
   normalize,
   outputTone,
   preferredEdition,
   presets,
   radioStreams,
+  setLoudness,
+  setLoudnessTarget,
   setOutputTone,
   setOutputToneBand,
   skipIntros,
@@ -335,6 +341,14 @@ export function HomeSettings() {
 const editions = [
   ...new Set(videos.flatMap((v) => v.files ?? []).flatMap((f) => (f.edition ? [f.edition] : []))),
 ].sort();
+const loudnessModes: [string, LoudnessMode | "off"][] = [
+  ["Off", "off"],
+  ["Track", "track"],
+  ["Album", "album"],
+  ["Automatic", "auto"],
+];
+const loudnessTargets = [-23, -18, -16, -14, -11];
+
 const bassLevels: [string, number][] = [
   ["Off", 0],
   ["Light", 0.33],
@@ -538,12 +552,30 @@ export function PlaybackSettings() {
           value={crossfade() ? crossfade() + " s" : "Off"}
           choose={(v) => crossfade.set(v === "Off" ? 0 : parseFloat(v))}
         />
-        <Setting
+        <Choice
+          id="loudness"
           name="Loudness normalization"
-          description={fixtures()
-            ? "Play every song at a similar volume, from ReplayGain tags or a measurement of the file."
-            : "Use ReplayGain tags to adjust the volume when available."}
-          state={normalize}
+          description="Play songs at a similar volume, from ReplayGain tags or a measurement. Automatic keeps an album's own balance while you play it in order."
+          options={loudnessModes.map((m) => m[0])}
+          value={loudnessModes.find((m) => m[1] === (normalize() ? loudnessMode() : "off"))![0]}
+          choose={(v) => setLoudness(loudnessModes.find((m) => m[0] === v)?.[1] ?? "auto")}
+        />
+        {normalize()
+          ? (
+            <Choice
+              id="loudness-target"
+              name="Target level"
+              description="A louder level is closer to the unadjusted sound. Quiet songs are raised only as far as their peaks allow."
+              options={loudnessTargets.map((t) => t + " LUFS")}
+              value={loudnessTarget() + " LUFS"}
+              choose={(v) => setLoudnessTarget(parseFloat(v))}
+            />
+          )
+          : null}
+        <Setting
+          name="Headphone crossfeed"
+          description="Soften hard left and right separation, as speakers do."
+          state={crossfeed}
         />
         <Choice
           id="bass"

@@ -473,6 +473,27 @@ impl Audio {
         let _ = on;
     }
 
+    /// Turns headphone crossfeed on or off (off by default).
+    pub fn set_crossfeed(on: bool) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::running() {
+            engine.set_crossfeed(on);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = on;
+    }
+
+    /// Changes the server gain in dB of the loaded track `id`, for a changed
+    /// loudness setting. Zero is unity.
+    pub fn set_track_gain(id: String, gain_db: f64) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::running() {
+            engine.set_track_gain(&id, gain_db);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = (id, gain_db);
+    }
+
     /// Sets the crossfade, 0 (gapless) to 12 seconds. With `sameAlbum`
     /// false, album playback keeps the album's gaps.
     pub fn set_crossfade(seconds: f64, same_album: Option<bool>) {

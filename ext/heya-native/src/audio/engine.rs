@@ -424,6 +424,28 @@ impl Engine {
         self.command(AudioCommand::SetNormalization(on));
     }
 
+    /// Headphone crossfeed on or off (off by default).
+    pub fn set_crossfeed(&self, on: bool) {
+        self.command(AudioCommand::SetCrossfeed(on));
+    }
+
+    /// A new server gain for a loaded track, for a changed loudness setting.
+    pub fn set_track_gain(&self, id: &str, gain_db: f64) {
+        if !(-96.0..=60.0).contains(&gain_db) {
+            return;
+        }
+        let keys: Vec<u64> = lock(&self.shared.keys)
+            .iter()
+            .filter_map(|(key, (track, _))| (track == id).then_some(*key))
+            .collect();
+        for key in keys {
+            self.command(AudioCommand::SetTrackGain {
+                key,
+                gain_db: gain_db as f32,
+            });
+        }
+    }
+
     /// The crossfade length in seconds (0: gapless), and whether tracks of
     /// one album crossfade during album playback.
     pub fn set_crossfade(&self, seconds: f64, same_album: bool) {

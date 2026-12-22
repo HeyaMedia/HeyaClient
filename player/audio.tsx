@@ -6,6 +6,7 @@ import {
   audioRate,
   bass,
   crossfade,
+  crossfeed,
   equalizer,
   length,
   native,
@@ -167,6 +168,9 @@ export function MusicEngine() {
   });
   effect(() => {
     if (started()) Audio.setNormalization(normalize());
+  });
+  effect(() => {
+    if (started()) Audio.setCrossfeed(crossfeed());
   });
   effect(() => {
     if (started()) Audio.setBass(bass());

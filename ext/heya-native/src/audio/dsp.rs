@@ -534,7 +534,61 @@ impl EqScene {
     }
 }
 
+/// Headphone crossfeed: narrows the stereo difference below about 700 Hz, as
+/// speakers do. Mono content passes unchanged; off leaves the samples alone.
+#[derive(Debug, Clone)]
+pub struct Crossfeed {
+    on: bool,
+    /// Ramps between off (0) and on (1) over 20 ms, so switching does not click.
+    mix: f32,
+    low: f32,
+    coefficient: f32,
+    step: f32,
+}
+
+impl Crossfeed {
+    /// Each channel takes this much of the low-passed difference.
+    const AMOUNT: f32 = 0.3;
+
+    pub fn new(sample_rate: u32) -> Self {
+        let rate = sample_rate.max(1) as f32;
+        Self {
+            on: false,
+            mix: 0.0,
+            low: 0.0,
+            coefficient: 1.0 - (-std::f32::consts::TAU * 700.0 / rate).exp(),
+            step: 50.0 / rate,
+        }
+    }
+
+    pub fn set(&mut self, on: bool) {
+        self.on = on;
+    }
+
+    pub fn reset(&mut self) {
+        self.low = 0.0;
+    }
+
+    pub fn process(&mut self, samples: &mut [f32], channels: u16) {
+        if channels != 2 || (!self.on && self.mix == 0.0) {
+            return;
+        }
+        let target = if self.on { 1.0 } else { 0.0 };
+        for frame in samples.chunks_exact_mut(2) {
+            self.mix += (target - self.mix).clamp(-self.step, self.step);
+            self.low += self.coefficient * (frame[0] - frame[1] - self.low);
+            let feed = Self::AMOUNT * self.mix * self.low;
+            frame[0] -= feed;
+            frame[1] += feed;
+        }
+        if self.mix == 0.0 {
+            self.low = 0.0;
+        }
+    }
+}
+
 pub struct DspChain {
+    pub crossfeed: Crossfeed,
     scene: EqScene,
     previous: Option<EqScene>,
     pending: Option<(EqScene, u32)>,
@@ -547,6 +601,7 @@ pub struct DspChain {
 impl DspChain {
     pub fn new(sample_rate: u32) -> Self {
         Self {
+            crossfeed: Crossfeed::new(sample_rate),
             scene: EqScene {
                 correction: None,
                 tone: Equalizer::new(sample_rate),
@@ -604,6 +659,7 @@ impl DspChain {
         } else {
             self.scene.process(samples, channels);
         }
+        self.crossfeed.process(samples, channels);
         self.limiter.process(samples, channels);
     }
 
@@ -651,6 +707,7 @@ impl DspChain {
         }
         self.scene.tone.reset();
         self.scene.bass.reset();
+        self.crossfeed.reset();
         self.limiter.reset();
         self.previous = None;
         self.transition_remaining = 0;
