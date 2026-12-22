@@ -46,7 +46,11 @@ export function webSession(remote: ServerPlayback) {
   const opening = (source: PlaySource, seconds: number): WebLoad => ({
     serial: ++serial,
     source,
-    pendingSeek: restartable(source.playback.plan) ? undefined : seconds,
+    // A restarted stream can begin at the keyframe before the position.
+    pendingSeek:
+      !restartable(source.playback.plan) || seconds - streamStart(source.playback.plan) > 0.5
+        ? seconds
+        : undefined,
   });
   const active = signal(opening(untracked(remote.source), untracked(position)));
   const loads = signal([untracked(active)]);
@@ -171,7 +175,9 @@ export function webSession(remote: ServerPlayback) {
           if (!Number.isFinite(e.currentTime)) return;
           const seconds = start + e.currentTime;
           if (candidate()) {
-            if (!priming() || Math.abs(source.start - seconds) > 1) return;
+            // A stream that starts before the position proves itself there too.
+            const early = !restartable(source.playback.plan) && source.start - seconds > 1;
+            if (!priming() || early || seconds - source.start > 1) return;
             priming.set(false);
             seekVideo(load, source.start, start);
             remote.qualityReady?.(id);

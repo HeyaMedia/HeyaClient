@@ -27,6 +27,8 @@ export type PlayProfile = PlaybackProfile & {
   direct_formats?: string[];
   /** Highest level and bit depth per codec, in FFprobe's level units. */
   video_limits?: { codec: string; max_level: number; bit_depth: number }[];
+  /** A restarted MP4 stream may begin at the keyframe before the position. */
+  keyframe_start?: boolean;
 };
 
 /** Native output uses HDR when available and can otherwise tone-map compatible originals. */
@@ -137,6 +139,7 @@ export function webPlaybackProfile(): PlayProfile {
     video_limits: limits,
     hls: false,
     fragmented_mp4: true,
+    keyframe_start: true,
     containers: measured ? ["mp4", "webm"].filter((c) => supports(0, c)) : ["mp4", "webm"],
     video_codecs: measured
       ? ["h264", "hevc", "vp9", "av1"].filter((c) => supports(1, c))

@@ -5542,6 +5542,12 @@ export interface components {
             /** @default null */
             hls?: boolean | null;
             /**
+             * @description Accept a restarted MP4 stream that begins at the keyframe before the
+             *     position. `plan.stream_start_ms` then reports the real start.
+             * @default false
+             */
+            keyframe_start?: boolean;
+            /**
              * Format: uint32
              * @default null
              */
