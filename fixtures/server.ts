@@ -162,6 +162,7 @@ function engineState() {
         { library_id: shows, name: "Shows", kind: "tv", ready: 2210, eligible: 2210 },
       ],
     } as Schema["Previews"],
+    markers: { online_markers: false } as Schema["OnlineMarkers"],
     analysis: {
       tracks_at_once: 1,
       models: [
@@ -1219,6 +1220,11 @@ function upkeep(
       return { body: e.previews };
     case "PUT admin/previews":
       e.previews.generation = body.generation as Schema["Generation"];
+      return { status: 204 };
+    case "GET admin/markers":
+      return { body: e.markers };
+    case "PUT admin/markers":
+      e.markers.online_markers = body.online_markers === true;
       return { status: 204 };
     case "GET admin/music-analysis":
       return { body: e.analysis };

@@ -764,6 +764,8 @@ export function choosePlaybackLanguage(kind: "audio" | "subtitles", code: string
 }
 /** Start the following episode when one ends. */
 export const autoplay = signal(true);
+/** Jump over each intro and recap once, when playback reaches it. */
+export const skipIntros = signal(false);
 /** The chosen audio stream of the playing file, by position. */
 export const audioTrack = signal(0);
 export const audioActive = computed(() => !!playing() && !expanded());

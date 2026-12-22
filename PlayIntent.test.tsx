@@ -70,6 +70,7 @@ function server(o: {
   badTrack?: boolean;
   reuse?: boolean;
   markers?: SkipMarker[];
+  skipIntros?: boolean;
 } = {}) {
   let sessions = 0;
   const consumed = new Set<string>();
@@ -131,6 +132,7 @@ function server(o: {
       items: [
         o.initialMs ? { ...film, resume_position: o.initialMs, watch_state: "in_progress" } : film,
       ],
+      profile: { preferences: { skipIntros: !!o.skipIntros } },
     },
     (r): StubResponse | undefined => {
       const path = new URL(r.url).pathname;
@@ -509,6 +511,22 @@ test("Skip intro stays visible and operable after the playback controls fade", a
   await app.press("id:skip-marker");
   await app.waitFor("id:skip-marker", { state: "gone" });
   expect(app.texts()).toContain("0:08");
+});
+
+test("an intro is skipped once when the account asks for it, with a way back", async () => {
+  const { app } = await launch({
+    markers: [{ kind: "intro", origin: "online", start_ms: 0, end_ms: 40_000 }],
+    skipIntros: true,
+  }, true);
+  await app.press("id:hero-play");
+  await app.waitFor("id:watch-marker");
+  expect(app.accessibility("id:watch-marker")?.name).toBe("Watch intro");
+  expect(app.texts()).toContain("0:40");
+  await app.press("id:watch-marker");
+  await app.waitFor("id:skip-marker");
+  await app.wait(500);
+  expect(app.shows("id:skip-marker")).toBe(true);
+  expect(app.shows("id:watch-marker")).toBe(false);
 });
 
 test("a changed sequence stops the countdown and explains the changed episode order", async () => {

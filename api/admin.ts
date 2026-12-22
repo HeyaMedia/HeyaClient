@@ -131,6 +131,9 @@ export const setConversions = (body: Schema["SetConversions"]) =>
 export const previews = () => request("GET", "/v1/admin/previews", { timeout: 120_000 });
 export const setPreviews = (generation: Schema["Generation"]) =>
   request("PUT", "/v1/admin/previews", { body: { generation } });
+export const markers = () => request("GET", "/v1/admin/markers");
+export const setMarkers = (online_markers: boolean) =>
+  request("PUT", "/v1/admin/markers", { body: { online_markers } });
 export const queuePreviews = (id: string) =>
   request("POST", "/v1/admin/libraries/{id}/previews", { path: { id }, timeout: 120_000 });
 export const musicAnalysis = () => request("GET", "/v1/admin/music-analysis");

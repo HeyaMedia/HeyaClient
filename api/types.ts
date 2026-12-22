@@ -146,7 +146,7 @@ export interface SkipMarker {
   kind: "intro" | "recap" | "credits";
   start_ms: number;
   end_ms: number;
-  origin: "chapter" | "chromaprint";
+  origin: "chapter" | "chromaprint" | "online";
 }
 export interface PlaybackSession {
   markers: SkipMarker[];

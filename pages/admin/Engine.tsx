@@ -1,5 +1,5 @@
 // Administration › Streaming: how many conversions run at once and on which
-// hardware, the disk space for converted video, and timeline previews.
+// hardware, the disk space for converted video, timeline previews and markers.
 import { signal, Text, untracked, View } from "nsh";
 import { type } from "../../theme";
 import { Button } from "../../components/Controls";
@@ -282,6 +282,44 @@ export function Previews(p: { say: Say }) {
                     />
                   )}
             />
+          </View>
+        )}
+      </If>
+    </Part>
+  );
+}
+
+export function SkipMarkers(p: { say: Say }) {
+  const state = live(admin.markers, () => 60_000);
+  const change = changes(p.say, () => state.refresh());
+  return (
+    <Part id="skip-markers" title="Skip buttons">
+      <Pending live={state} id="skip-markers" what="skip buttons" />
+      <Freshness live={state} id="skip-markers" />
+      <If when={state.data()}>
+        {(s) => (
+          <View style={{ gap: 8 }}>
+            <Choices
+              id="online-markers"
+              label="Find intros, recaps and credits"
+              items={[
+                { id: "local", label: "In my files only" },
+                { id: "online", label: "Also online" },
+              ]}
+              value={s().online_markers ? "online" : "local"}
+              choose={(id) =>
+                void change.run("markers", async () => {
+                  await admin.setMarkers(id === "online");
+                  return id === "online"
+                    ? "Heya looks up the times when someone plays a movie or episode."
+                    : "Heya asks no other service. Times it already found stay in use.";
+                })}
+            />
+            <Text style={[type.meta, { lineHeight: 19 }]}>
+              Heya reads chapters and compares the sound of episodes in a season. Online, it also
+              asks TheIntroDB, SkipMeDB and AniSkip. They see the title and this server's address,
+              but not which account plays it.
+            </Text>
           </View>
         )}
       </If>

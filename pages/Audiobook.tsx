@@ -163,7 +163,9 @@ export function AudiobookPage(p: { book: Audiobook }) {
     }
   };
   const canPlay = () =>
-    remote ? (!!view()?.primary && !!serverNext()) || (here() && !paused()) : samples.length > 0;
+    remote
+      ? (!!serverNext() && (!view() || !!view()!.primary)) || (here() && !paused())
+      : samples.length > 0;
   const canRestart = () => remote ? !!view()?.restart : next().resume || next().index > 0;
   const action = () => {
     if (remote) {

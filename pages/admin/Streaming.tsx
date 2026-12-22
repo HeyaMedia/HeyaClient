@@ -9,7 +9,7 @@ import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
 import type { Playback } from "../../api/admin";
 import type { Diagnostics } from "../../api/types";
-import { Conversions, Previews, VideoCache } from "./Engine";
+import { Conversions, Previews, SkipMarkers, VideoCache } from "./Engine";
 import { Playing } from "./Playing";
 import { Badge, Freshness, outcome, Panel, Part, Pending, Table } from "./parts";
 import { count, engine } from "./format";
@@ -222,6 +222,7 @@ export function StreamingPanel() {
         <Conversions say={say} />
         <VideoCache say={say} />
         <Previews say={say} />
+        <SkipMarkers say={say} />
         <Hardware hardware={hardware} />
       </Panel>
     </View>

@@ -23,6 +23,7 @@ export interface ProfilePreferences {
   subtitleSize: "Small" | "Medium" | "Large";
   subtitleStyle: SubtitleStyle;
   autoplay: boolean;
+  skipIntros: boolean;
   radioStreams: boolean;
   preferredEdition: string;
   crossfade: number;
@@ -108,6 +109,7 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   subtitleSize: (v) => oneOf(v, "Small", "Medium", "Large"),
   subtitleStyle: isSubtitleStyle,
   autoplay: isBoolean,
+  skipIntros: isBoolean,
   radioStreams: isBoolean,
   preferredEdition: isString,
   crossfade: isNumber,

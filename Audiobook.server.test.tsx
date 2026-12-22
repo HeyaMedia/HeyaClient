@@ -1,3 +1,4 @@
+import { eventually } from "./testing/progress";
 import { expect } from "nsh/test";
 import type { BrowsePage } from "./api/catalog";
 import type { ChapterPage, ChapterRecord, ServerDetail, ServerItem } from "./api/library";
@@ -247,17 +248,19 @@ serverTest("Audiobook Play next and saved bookmarks identify the individual chap
   await app.press("id:stop");
 
   const bookmarkPath = "/v1/profile/audio_bookmarks";
-  await app.waitUntil(() => matching(app, "PATCH", bookmarkPath).length > 0);
+  // The app may still be saving: ask the server until it has the bookmark.
+  let mark: [string, ProfileEntries<"audio_bookmarks">[string]] | undefined;
+  await eventually(async () => {
+    const bookmarks = await serverRequest<{ entries: ProfileEntries<"audio_bookmarks"> }>(
+      "GET",
+      bookmarkPath,
+      token,
+    );
+    mark = Object.entries(bookmarks.data.entries).find(([, value]) => value.item === first.id);
+    return !!mark;
+  });
+  const [key, bookmark] = mark!;
   const reopened = await serverApp("./App.tsx", { account: "admin" });
-  const reopenedToken = tokenOf(reopened);
-  const bookmarks = await serverRequest<{ entries: ProfileEntries<"audio_bookmarks"> }>(
-    "GET",
-    bookmarkPath,
-    reopenedToken,
-  );
-  const [key, bookmark] = Object.entries(bookmarks.data.entries).find(([, value]) =>
-    value.item === first.id
-  )!;
   expect(bookmark).toMatchObject({ item: first.id, parent: seededItem(name), title: first.title });
   expect(Number.isInteger(bookmark.at)).toBe(true);
   expect(bookmark.at).toBeGreaterThanOrEqual(23);

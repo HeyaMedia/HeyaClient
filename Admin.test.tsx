@@ -441,6 +441,9 @@ test("conversions, converted video and previews change from Streaming", async ()
   await press(app, "preview-generation-all");
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);
   expect(sent(app, "PUT", "/v1/admin/previews")[0]).toEqual({ generation: "all" });
+  await press(app, "online-markers-online");
+  await app.waitFor("text:Heya looks up the times when someone plays a movie or episode.");
+  expect(sent(app, "PUT", "/v1/admin/markers")).toEqual([{ online_markers: true }]);
 });
 
 test("jobs retry and clear in bulk, and scans start and stop together", async () => {

@@ -23,6 +23,7 @@ import {
   radioStreams,
   setOutputTone,
   setOutputToneBand,
+  skipIntros,
   subtitles,
   subtitleSize,
   subtitleStyle,
@@ -450,6 +451,11 @@ export function PlaybackSettings() {
           name="Play the next episode"
           description="Start the following episode when one ends."
           state={autoplay}
+        />
+        <Setting
+          name="Skip intros and recaps"
+          description="Jump over them once Heya knows where they are. The player offers a way back."
+          state={skipIntros}
         />
         {fixtures() && editions.length
           ? (

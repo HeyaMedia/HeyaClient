@@ -65,6 +65,7 @@ import {
   setOutputTone,
   setOutputToneBand,
   shuffled,
+  skipIntros,
   sleep,
   songPlaylists,
   spoken,
@@ -83,6 +84,7 @@ import {
 } from "../store";
 import type { Stream } from "../model";
 import { subtitleStyles } from "../api/profile";
+import type { SkipMarker } from "../api/types";
 import { SubtitleText } from "./Captions";
 import {
   barHeight,
@@ -2715,6 +2717,31 @@ function VideoTitle(p: { item: Playable }) {
     }
     return native ? nativeQuality(native) : playing().file ? quality(playing().file!) : "";
   });
+  // Skip each intro and recap once, so going back to watch one works.
+  const skipped = signal<SkipMarker | null>(null);
+  const passed = new Set<string>();
+  let skippedTimer: ReturnType<typeof setTimeout> | undefined;
+  const forgetSkip = () => {
+    clearTimeout(skippedTimer);
+    skipped.set(null);
+  };
+  cleanup(() => clearTimeout(skippedTimer));
+  effect(() => {
+    const m = marker();
+    if (!m || m.kind === "credits" || !skipIntros() || !showMarker() || paused()) return;
+    // The native renderer can lose a seek that arrives before the file opens.
+    if (native?.buffering()) return;
+    const file = untracked(() => remote?.source().versions.find((v) => v.selected)?.file_id);
+    const key = [file, m.kind, m.start_ms].join(":");
+    if (passed.has(key)) return;
+    passed.add(key);
+    queueMicrotask(() => {
+      go(m.end_ms / 1000);
+      skipped.set(m);
+      clearTimeout(skippedTimer);
+      skippedTimer = setTimeout(forgetSkip, 8000);
+    });
+  });
   const topFocus = signal(false);
   const bottomFocus = signal(false);
   const statsFocus = signal(false);
@@ -3022,6 +3049,28 @@ function VideoTitle(p: { item: Playable }) {
                   remote.update(length(), true);
                   remote.ended();
                 } else go(m.end_ms / 1000);
+              }}
+            />
+          </View>
+        )
+        : null}
+      {skipped() && !showMarker() && !menu()
+        ? (
+          <View
+            style={[row, { justifyContent: "flex-end", paddingRight: inset(), paddingBottom: 12 }]}
+            accessibilityLiveRegion="polite"
+            onFocusIn={() => markerFocus.set(true)}
+            onFocusOut={() => markerFocus.set(false)}
+          >
+            <Button
+              id="watch-marker"
+              icon="restart"
+              label={"Watch " + skipped()!.kind}
+              press={() => {
+                const m = skipped();
+                forgetSkip();
+                stage?.focus();
+                if (m) go(m.start_ms / 1000);
               }}
             />
           </View>
