@@ -522,8 +522,14 @@ export function videoItem(t: ScreenTitle, episode?: Episode, file?: MediaFile): 
   }
   return {
     ...movieItem(t, episode),
-    subtitle: [episodeCode(episode.server), episode.title].filter(Boolean).join("  ·  "),
+    subtitle: [episodeCode(episode.server), absoluteCode(t, episode.server), episode.title]
+      .filter(Boolean).join("  ·  "),
   };
+}
+/** "No. 29" for an anime episode past the first season, as fans and release names count. */
+function absoluteCode(t: ScreenTitle, r?: Episode["server"]) {
+  const number = r?.absolute_number;
+  return t.kind === "anime" && number && number !== r?.number ? "No. " + number : "";
 }
 /** A server title's watch state; for a series, whether every available episode is finished. */
 export function isWatched(t: ScreenTitle) {

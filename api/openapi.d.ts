@@ -4187,6 +4187,11 @@ export interface components {
             scope?: string | null;
         };
         Item: {
+            /**
+             * Format: int32
+             * @description An episode's position across all regular seasons, where one is known.
+             */
+            absolute_number?: number | null;
             /** Format: date-time */
             added_at?: string | null;
             /** @description Use album gain and keep track boundaries in this album sequence. */
@@ -7379,6 +7384,11 @@ export interface components {
             finished: boolean;
         };
         WatchedItem: {
+            /**
+             * Format: int32
+             * @description An episode's position across all regular seasons, where one is known.
+             */
+            absolute_number?: number | null;
             /** Format: date-time */
             added_at?: string | null;
             /** @description Use album gain and keep track boundaries in this album sequence. */
