@@ -1,9 +1,20 @@
-import { type Accessor, computed, effect, signal, untracked, Video, type VideoRef } from "nsh";
+import {
+  type Accessor,
+  computed,
+  effect,
+  linkedSignal,
+  platform,
+  signal,
+  untracked,
+  Video,
+  type VideoRef,
+} from "nsh";
 import { hasSelectedSubtitle } from "../api/files";
 import type { PlaySource, ServerPlayback } from "../api/library";
 import { discardNext, reachedEnd, restartable, streamStart } from "../api/play";
 import { paused, position, volume } from "../store";
 import { fill } from "../theme";
+import { StyledSubtitles } from "./ass/StyledSubtitles";
 import { Captions } from "./Captions";
 
 export function endWebVideo(remote: ServerPlayback, duration: number) {
@@ -41,6 +52,20 @@ export function webSession(remote: ServerPlayback) {
       ? subtitleUrl
       : undefined;
   });
+  // Styled subtitles replace the plain text once their renderer has drawn the same track.
+  const styled = computed(() =>
+    platform.os === "web" && captionUrl() ? remote.source().styled : undefined
+  );
+  const hasStyled = computed(() => !!styled());
+  const styledDrawn = linkedSignal(() => {
+    styled()?.url;
+    return "";
+  });
+  const plainCaptionUrl = computed(() =>
+    styled() && styledDrawn() === styled()?.url ? undefined : captionUrl()
+  );
+  const playRate = signal<{ of: Accessor<number> } | undefined>(undefined);
+  const lastTime = linkedSignal<number>(() => captionTime() ?? untracked(position));
   const dimensions = signal<Dimensions | undefined>(undefined);
   let serial = 0;
   const opening = (source: PlaySource, seconds: number): WebLoad => ({
@@ -245,15 +270,33 @@ export function webSession(remote: ServerPlayback) {
     },
     renderCaptions(height: Accessor<number>, controlsInset: Accessor<number>) {
       return (
-        <Captions
-          url={captionUrl}
-          fileTime={captionTime}
-          height={height}
-          controlsInset={controlsInset}
-        />
+        <>
+          {hasStyled()
+            ? (
+              <StyledSubtitles
+                track={styled}
+                time={lastTime}
+                playing={() =>
+                  !paused() && !buffering() && !remote.qualitySwitch?.() &&
+                  captionTime() != null}
+                rate={() => playRate()?.of() ?? 1}
+                videoWidth={() => dimensions()?.width ?? 0}
+                videoHeight={() => dimensions()?.height ?? 0}
+                onDrawn={(url) => styledDrawn.set(url)}
+              />
+            )
+            : null}
+          <Captions
+            url={plainCaptionUrl}
+            fileTime={captionTime}
+            height={height}
+            controlsInset={controlsInset}
+          />
+        </>
       );
     },
     render(rate: Accessor<number>, muted: Accessor<boolean>, title: string) {
+      playRate.set({ of: rate });
       return (
         <Each of={loads()} key={(load) => String(load.serial)}>
           {(load) => renderLoad(untracked(load), rate, muted, title)}

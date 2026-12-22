@@ -416,7 +416,10 @@ function MissingRow(p: { item: MissingSeries }) {
   const { report, title_record: title } = untracked(() => p.item);
   const total = missingTotal(report);
   const all = missingLines(report);
-  const summary = all.slice(0, 3).map((line) => line.title + " (" + line.note + ")").join(", ") +
+  const summary =
+    all.slice(0, 3).map((line) =>
+      line.title + " (" + line.note.replace("The whole", "the whole") + ")"
+    ).join(", ") +
     (all.length > 3 ? " and more" : "");
   return (
     <Tap

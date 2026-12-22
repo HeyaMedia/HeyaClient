@@ -155,6 +155,9 @@ export interface PlaybackSession {
   /** Relative; resolve against the server origin. Treat it as a secret. */
   url: string;
   subtitle_url?: string | null;
+  /** The selected subtitle as ASS in file time, and the fonts attached to the file. */
+  styled_subtitle_url?: string | null;
+  subtitle_fonts_url?: string | null;
   expires_in_seconds: number;
 }
 // Sample playback sessions use the player model for the plan.

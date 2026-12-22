@@ -182,6 +182,7 @@ export interface PlaySource extends PlayResponse {
   url: string;
   renditions: TicketedRendition[];
   subtitleUrl?: string;
+  styled?: { url: string; fontsUrl: string };
   subtitleTitle?: string;
   subtitleLanguage?: string;
   /** Seconds: where to open the file, its length, where it starts in the work, and the work's length. */

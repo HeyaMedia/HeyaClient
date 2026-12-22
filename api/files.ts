@@ -216,5 +216,12 @@ export function playbackUrls(origin: string, file: string, session: PlaybackSess
     ...r,
     url: url + "&rendition=" + i,
   }));
-  return { url, renditions, subtitleUrl: subtitle == null ? undefined : origin + subtitle };
+  // Styled subtitles are extra: an unexpected URL only leaves the plain text ones.
+  const ass = session.styled_subtitle_url;
+  const fonts = session.subtitle_fonts_url;
+  const styled = subtitle != null && ass === playback + "/subtitles.ass?" + ticket &&
+      fonts === playback + "/fonts.json?" + ticket
+    ? { url: origin + ass, fontsUrl: origin + fonts }
+    : undefined;
+  return { url, renditions, subtitleUrl: subtitle == null ? undefined : origin + subtitle, styled };
 }

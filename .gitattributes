@@ -9,6 +9,7 @@ scripts/* text eol=lf
 *.ico binary
 *.icns binary
 *.woff2 binary
+*.wasm binary
 *.gz binary
 *.zip binary
 *.epub binary
@@ -19,3 +20,4 @@ scripts/* text eol=lf
 *.ogg binary
 *.flac binary
 *.mp3 binary
+player/ass/vendor/** -whitespace

@@ -3,12 +3,17 @@
   "id": "media.heya.client",
   "version": "0.1.0",
   "build": 1,
+  "web": { "host": "./player/ass/host.js", "connect": ["*"] },
   "dependencies": {
     "heya-native": { "path": "ext/heya-native" }
   },
   "capabilities": {
     "network": { "hosts": ["*"] },
-    "fs": { "read": ["${cacheDir}/artwork"], "write": ["${cacheDir}/artwork"] },
+    "homeDir": true,
+    "fs": {
+      "read": ["${cacheDir}/artwork", "${homeDir}/Downloads"],
+      "write": ["${cacheDir}/artwork", "${homeDir}/Downloads"]
+    },
     "application": true,
     "windows": true,
     "openUrl": true,
