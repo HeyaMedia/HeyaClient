@@ -247,10 +247,12 @@ export function AppearanceSettings() {
 
 const rowNames: Record<string, string> = {
   watching: "Continue watching",
+  "for-you": "For you",
   movies: "Recently added movies",
   "top-rated": "Top rated in your library",
   series: "TV shows",
   albums: "Recently added albums",
+  artists: "Recently added artists",
   anime: "Anime",
   books: "On the bookshelf",
 };

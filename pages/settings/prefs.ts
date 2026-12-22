@@ -162,10 +162,13 @@ function apply(text: string | null) {
       // Keep rows added since the save, and drop rows that no longer exist.
       const known = (defaults.homeRows as { id: string }[]).map((r) => r.id);
       const rows = (value as { id: string; shown: boolean }[]).filter((r) => known.includes(r.id));
-      value = [
-        ...rows,
-        ...known.filter((id) => !rows.some((r) => r.id === id)).map((id) => ({ id, shown: true })),
-      ];
+      // A row added since goes after the row it follows by default.
+      known.forEach((id, i) => {
+        if (rows.some((r) => r.id === id)) return;
+        const before = known.slice(0, i).findLast((k) => rows.some((r) => r.id === k));
+        rows.splice(rows.findIndex((r) => r.id === before) + 1, 0, { id, shown: true });
+      });
+      value = rows;
     }
     if (value !== undefined) s.set(value);
   }

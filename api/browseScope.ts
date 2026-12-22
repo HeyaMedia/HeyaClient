@@ -29,6 +29,8 @@ const groups = new Map<string, readonly Section[]>([
   ["audiobooks", ["audiobooks"]],
   ["watching", ["watching"]],
   ["top-rated", ["movies", ...video]],
+  ["for-you", ["movies", ...video]],
+  ["artists", ["music"]],
 ]);
 
 export interface BrowseClock {

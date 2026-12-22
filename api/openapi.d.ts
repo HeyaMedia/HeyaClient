@@ -2142,6 +2142,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/libraries/{id}/seasons/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List seasons whose files may sit on the wrong episodes */
+        get: operations["adminSeasonReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/seasons/{season_id}/numbering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare the numbers of a season's files with their own IDs */
+        get: operations["adminSeasonNumbering"];
+        put?: never;
+        /** Move files of a season to other episodes, with their history */
+        post: operations["adminMoveSeasonFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/seasons/{season_id}/numbering/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo the latest move made from a season */
+        post: operations["adminUndoSeasonMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/seasons/{season_id}/numbering/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the numbering of a season until its files change */
+        post: operations["adminKeepSeasonNumbering"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/libraries/{id}/review/approve": {
         parameters: {
             query?: never;
@@ -3805,6 +3874,23 @@ export interface components {
              */
             year?: number | null;
         };
+        /** @description What a move or its undo carried along. */
+        Carried: {
+            /**
+             * Format: uint
+             * @description Episodes whose hand edits moved.
+             */
+            edits: number;
+            /** Format: uint */
+            list_items: number;
+            /** Format: uint */
+            plays: number;
+            /**
+             * Format: uint
+             * @description Watched state and positions, one per account and episode.
+             */
+            progress: number;
+        };
         CatalogWatched: {
             /**
              * Format: uuid
@@ -4442,6 +4528,27 @@ export interface components {
         };
         /** @enum {string} */
         Engine: "software" | "video_toolbox" | "nvidia" | "vaapi" | "quick_sync" | "amf";
+        Episode: {
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /**
+             * Format: uuid
+             * @description The episode in this library, when it has one.
+             */
+            id?: string | null;
+            /**
+             * Format: int32
+             * @description Absent when the provider's list has no place for it.
+             */
+            number?: number | null;
+            /** @description `tvdb` when the numbers are TVDB's and may differ from the library's. */
+            numbering?: string | null;
+            overview?: string | null;
+            /** Format: int32 */
+            season: number;
+            still?: string | null;
+            title?: string | null;
+        };
         EpisodeCalendar: {
             /** @description By date, then time and series title. */
             episodes: components["schemas"]["CalendarEpisode"][];
@@ -4591,12 +4698,23 @@ export interface components {
             /** @description The title with its series and number, or with its album. */
             label: string;
         };
+        FileMove: {
+            episodes: number[];
+            /** Format: uuid */
+            file_id: string;
+            /** Format: int32 */
+            season: number;
+        };
         FilePage: {
             files: components["schemas"]["FileRow"][];
             /** Format: int64 */
             total: number;
         };
         FileRow: {
+            /** @description The album, in a music library: the file's album, or from its tags. */
+            album?: string | null;
+            /** @description The album artist, in a music library: of the file's album, or from its tags. */
+            album_artist?: string | null;
             assigned: boolean;
             /** Format: int64 */
             duration_ms?: number | null;
@@ -5105,6 +5223,8 @@ export interface components {
             ratings: components["schemas"]["DisplayRating"][];
             /** @description The installed native readers can open this source directly. */
             reader?: components["schemas"]["Reader"] | null;
+            /** @description What is new in a show on a recently added shelf. */
+            recently_added?: components["schemas"]["RecentlyAdded"] | null;
             release_date?: string | null;
             release_type?: string | null;
             resolution?: string | null;
@@ -5142,6 +5262,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: string;
+            /** Format: uuid */
+            library_id: string;
             /**
              * Format: date-time
              * @description Changes whenever the item changes.
@@ -5204,6 +5326,13 @@ export interface components {
         };
         /** @enum {string} */
         JobOperation: "cancel" | "retry";
+        Kept: {
+            /**
+             * Format: uint64
+             * @description Files whose numbers were recorded as right.
+             */
+            files: number;
+        };
         Key: {
             /** @description The collection ID that browsing returns. */
             key: string;
@@ -6003,6 +6132,25 @@ export interface components {
              */
             missing: number;
         };
+        MoveFiles: {
+            /**
+             * @description Report what would move, and change nothing.
+             * @default false
+             */
+            dry_run?: boolean;
+            files: components["schemas"]["FileMove"][];
+        };
+        Moved: {
+            carried: components["schemas"]["Carried"];
+            dry_run: boolean;
+            files: components["schemas"]["MovedFile"][];
+        };
+        MovedFile: {
+            /** Format: uuid */
+            file_id: string;
+            from: components["schemas"]["Slot"];
+            to: components["schemas"]["Slot"];
+        };
         Music: {
             /** Format: int64 */
             albums: number;
@@ -6282,6 +6430,60 @@ export interface components {
             part_position_ms?: number | null;
             /** Format: uint32 */
             preparation?: number | null;
+        };
+        NumberedFile: {
+            /** @description A person placed this file. */
+            assigned: boolean;
+            current: components["schemas"]["Episode"][];
+            disagrees: boolean;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /**
+             * @description `both`, `video_title` or `id`. Only `both` is certain enough to select
+             *     in advance.
+             */
+            evidence?: string | null;
+            /** Format: uuid */
+            file_id: string;
+            file_name: string;
+            /** @description The IDs in the NFO file beside it. */
+            ids: {
+                [key: string]: string;
+            };
+            /** @description The title in the NFO file beside it, for information only. */
+            nfo_title?: string | null;
+            /**
+             * @description The episodes that the evidence names instead. Empty when the file
+             *     agrees, or when the evidence does not point to one place.
+             */
+            proposed: components["schemas"]["Episode"][];
+            /** @description Why it disagrees. */
+            reason?: string | null;
+            /** @description The title inside the video. */
+            video_title?: string | null;
+        };
+        Numbering: {
+            /** @description The provider's episodes of this season. */
+            episodes: components["schemas"]["Episode"][];
+            files: components["schemas"]["NumberedFile"][];
+            /** @description The numbering of all files was kept. */
+            kept: boolean;
+            /** @description The metadata service had not answered everything. Ask again. */
+            pending: boolean;
+            poster?: string | null;
+            reason?: string | null;
+            /** Format: uuid */
+            season_id: string;
+            /** Format: int32 */
+            season_number: number;
+            /** Format: uuid */
+            series_id: string;
+            series_title: string;
+            /**
+             * Format: uint
+             * @description Files in the latest move that can be undone.
+             */
+            undo_files?: number | null;
         };
         OnlineMarkers: {
             /**
@@ -7422,6 +7624,31 @@ export interface components {
             restart: boolean;
             sections: components["schemas"]["MediaShelf"][];
         };
+        /** @description The newest addition to a show: the files that arrived together. */
+        RecentlyAdded: {
+            /** Format: date-time */
+            added_at: string;
+            /** Format: uuid */
+            episode_id?: string | null;
+            /** Format: int32 */
+            episode_number?: number | null;
+            episode_title?: string | null;
+            /**
+             * Format: int64
+             * @description How many episodes arrived: of the whole show for series, else of the season.
+             */
+            episodes: number;
+            /**
+             * @description series: the whole show is new. season: a season is new. episodes or
+             *     episode: an existing season has more.
+             * @enum {string}
+             */
+            kind: "series" | "season" | "episodes" | "episode";
+            /** Format: uuid */
+            season_id?: string | null;
+            /** Format: int32 */
+            season_number?: number | null;
+        };
         RecordPath: {
             /** Format: uuid */
             id: string;
@@ -7916,6 +8143,58 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        SeasonFilter: {
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+        };
+        SeasonIssue: {
+            /**
+             * Format: uint
+             * @description Of those, files where the title in the video and an ID name the same
+             *     other episode.
+             */
+            both_files: number;
+            /**
+             * Format: uint
+             * @description Files that disagree with their numbers.
+             */
+            disagreeing: number;
+            /** Format: int64 */
+            files: number;
+            /**
+             * Format: uint
+             * @description Of those, files where only an ID says so.
+             */
+            id_files: number;
+            poster?: string | null;
+            reason: string;
+            /** Format: uuid */
+            season_id: string;
+            /** Format: int32 */
+            season_number: number;
+            season_title: string;
+            /** Format: uuid */
+            series_id: string;
+            series_title: string;
+            /**
+             * Format: uint
+             * @description Of those, files where only the title in the video says so.
+             */
+            video_title_files: number;
+        };
+        SeasonPage: {
+            /** @description The library is still being compared. Ask again in a few seconds. */
+            pending: boolean;
+            seasons: components["schemas"]["SeasonIssue"][];
+            /** Format: uint */
+            total: number;
+        };
+        SeasonPath: {
+            /** Format: uuid */
+            season_id: string;
+        };
         /** @enum {string} */
         Section: "preferences" | "saved" | "loved" | "loved_albums" | "loved_artists" | "reactions" | "playlists" | "lists" | "book_bookmarks" | "audio_bookmarks" | "subscriptions" | "queue";
         SectionPath: {
@@ -8054,6 +8333,11 @@ export interface components {
              */
             reason: string;
             title: string;
+        };
+        Slot: {
+            episodes: number[];
+            /** Format: int32 */
+            season: number;
         };
         SlotPath: {
             /** Format: uuid */
@@ -8419,7 +8703,20 @@ export interface components {
             artist?: string | null;
             /**
              * Format: uuid
-             * @description A movie, series or album that the library already has.
+             * @description Put the album under this artist of the library.
+             */
+            artist_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Put the album under the artist with this artist record. A new local
+             *     artist is made if none has it.
+             */
+            artist_record_id?: string | null;
+            /**
+             * Format: uuid
+             * @description A movie, series or album that the library already has. In a music
+             *     library it can be an artist: each file then keeps its album title, and
+             *     its album moves to that artist.
              */
             item_id?: string | null;
             /**
@@ -8787,6 +9084,8 @@ export interface components {
             ratings: components["schemas"]["DisplayRating"][];
             /** @description The installed native readers can open this source directly. */
             reader?: components["schemas"]["Reader"] | null;
+            /** @description What is new in a show on a recently added shelf. */
+            recently_added?: components["schemas"]["RecentlyAdded"] | null;
             release_date?: string | null;
             release_type?: string | null;
             resolution?: string | null;
@@ -18579,6 +18878,365 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSeasonReview: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonPage"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSeasonNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Numbering"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminMoveSeasonFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveFiles"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moved"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include file_not_in_season, nothing_to_move, nothing_to_undo, changed_since, destination_unsupported, slot_conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminUndoSeasonMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moved"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include file_not_in_season, nothing_to_move, nothing_to_undo, changed_since, destination_unsupported, slot_conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminKeepSeasonNumbering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kept"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */

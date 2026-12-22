@@ -11,6 +11,7 @@ import {
   current,
   openAlbum,
   openEpisode,
+  openSeason,
   openTitle,
   type Resume,
   resumeOf,
@@ -84,6 +85,37 @@ export function AlbumTile(p: { artist: Artist; album: Album; square?: boolean })
   );
 }
 
+/** Rows that list shows by their newest episodes. */
+const arrivals = (id: string) =>
+  id === "series" || id === "anime" || id === "recent" || id.startsWith("library-");
+
+/** What is new in a show, and where that opens. Nothing for a new show or another title. */
+function arrival(title: Title) {
+  if (title.kind !== "tv" && title.kind !== "anime") return;
+  const added = title.server?.recently_added;
+  if (!added || added.kind === "series" || !added.season_id) return;
+  const number = added.season_number ?? 0;
+  const count = added.episodes;
+  if (added.kind === "episode" && added.episode_id) {
+    const episode = {
+      id: added.episode_id,
+      number: added.episode_number ?? 0,
+      title: added.episode_title ?? "",
+      minutes: 0,
+    };
+    return {
+      note: ["S" + number + " E" + episode.number, episode.title].filter(Boolean).join("  ·  "),
+      open: () => openEpisode(title, episode),
+    };
+  }
+  const season = number ? "Season " + number : "Specials";
+  return {
+    note: (added.kind === "season" ? "New" : count + " new") + "  ·  " + season,
+    open: () =>
+      openSeason({ ...title, seasons: [{ id: added.season_id!, number, episodes: [] }] }, 0),
+  };
+}
+
 /** One item in a section, drawn for the section's layout. */
 export function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
   return (
@@ -107,7 +139,8 @@ export function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
           );
         }
         if (p.layout === "ranked") return <RankedTile title={item.title} />;
-        return <TitleCard prefix={p.id} item={item.title} />;
+        const fresh = arrivals(p.id) ? arrival(item.title) : undefined;
+        return <TitleCard prefix={p.id} item={item.title} note={fresh?.note} press={fresh?.open} />;
       })()}
     </>
   );

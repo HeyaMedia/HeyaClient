@@ -252,8 +252,12 @@ const asksToConfirm = (u: UpNext) =>
   !!u.requires_confirmation ||
   (u.still_watching_after != null && (u.consecutive ?? 0) >= u.still_watching_after);
 
-/** Starts a server playback through POST /v1/play. The server picks the file, the tracks and the start. */
-export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promise<ServerPlayback> {
+/** Starts a server playback through POST /v1/play. The server picks the file, the tracks and the start. A preview saves no position. */
+export async function openPlay(
+  choice: PlayRequest,
+  profile: PlayProfile,
+  preview = false,
+): Promise<ServerPlayback> {
   const origin = untracked(server);
   const version = untracked(sessionVersion);
   const current = () => untracked(sessionVersion) === version;
@@ -353,7 +357,9 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
   const saveWarning = "Could not save your place. Check the server connection.";
   function save() {
     const s = shown();
-    if (!dirty || time === undefined || revoked || !current() || retired.has(s.playback.id)) {
+    if (
+      preview || !dirty || time === undefined || revoked || !current() || retired.has(s.playback.id)
+    ) {
       return pending.get(s.item.id) ?? Promise.resolve();
     }
     dirty = false;
@@ -496,7 +502,8 @@ export async function openPlay(choice: PlayRequest, profile: PlayProfile): Promi
         } catch (e) {
           const status = failure(e).status;
           if (active() && owns(s) && !changing && !retired.has(s.playback.id)) {
-            if (Date.now() >= renewalDue || status === 410) await maintain(s);
+            // 409: the server restarted and forgot the stream.
+            if (Date.now() >= renewalDue || status === 410 || status === 409) await maintain(s);
             else if (status === 403 || status === 404) return revoke();
           }
         }

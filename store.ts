@@ -922,7 +922,7 @@ function recordItem(id: string, s: PlaySource, shown: Playable, session: ServerP
   return { ...base, id, duration: s.total, serverVideo: session };
 }
 /** Starts a server video through POST /v1/play. The server picks the file, the tracks and the start. */
-async function streamPlay(choice: PlayRequest, shown: Playable) {
+async function streamPlay(choice: PlayRequest, shown: Playable, preview = false) {
   const operation = ++opening;
   const version = sessionVersion();
   const page = current().key;
@@ -943,7 +943,7 @@ async function streamPlay(choice: PlayRequest, shown: Playable) {
     const session = await openPlay(choice, {
       ...(web ? webPlaybackProfile() : nativePlaybackProfile()),
       ...(pictureLimit() ? { max_height: pictureLimit() } : {}),
-    });
+    }, preview);
     if (!currentRequest()) return session.close();
     const id = "play-" + ++runs;
     let latest = recordItem(id, session.source(), shown, session);
@@ -991,7 +991,7 @@ async function streamPlay(choice: PlayRequest, shown: Playable) {
     const problem = playProblem(e, platform.os === "web");
     batch(() => {
       playbackError.set(problem.message);
-      playbackRetry.set(problem.retry ? () => void streamPlay(choice, shown) : null);
+      playbackRetry.set(problem.retry ? () => void streamPlay(choice, shown, preview) : null);
     });
   } finally {
     if (operation === opening) openingVideo.set(false);
@@ -1034,6 +1034,14 @@ export function playVideo(t: ScreenTitle, item = nextItem(t), fromStart = false,
       items.findIndex((i) => i.id === item.id),
     ),
     fromStart,
+  );
+}
+/** Plays one file of an episode from the start, to see what is in it. It leaves no history. */
+export function playFile(episode: string, file: string, title: string) {
+  void streamPlay(
+    { item: episode, intent: "start", file_id: file },
+    { id: episode, title, subtitle: "", image: "", duration: 0 },
+    true,
   );
 }
 /** Plays an episode the server draws from a series or a season. */
@@ -2744,10 +2752,17 @@ export const pictureLimit = signal(0);
 export const textScale = signal(0);
 /** The rows of Home in order, and whether each shows. */
 export const homeRows = signal<{ id: string; shown: boolean }[]>(
-  ["watching", "movies", "top-rated", "series", "albums", "anime", "books"].map((id) => ({
-    id,
-    shown: true,
-  })),
+  [
+    "watching",
+    "for-you",
+    "movies",
+    "top-rated",
+    "series",
+    "albums",
+    "artists",
+    "anime",
+    "books",
+  ].map((id) => ({ id, shown: true })),
 );
 
 // Only seed fixtures on entry to fixture mode. No sample IDs, saved lists or

@@ -1212,7 +1212,16 @@ function PosterActions(p: {
 
 // A title in a rail or grid. A secondary click opens its actions; each
 // also has a control on the title's page.
-export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; badge?: boolean }) {
+export function TitleCard(p: {
+  item: Title;
+  prefix: string;
+  uniform?: boolean;
+  badge?: boolean;
+  /** Replaces the year and genre under the title. */
+  note?: string;
+  /** Opens something other than the title. */
+  press?: () => void;
+}) {
   const square = () => p.item.kind === "podcast" || p.item.kind === "artist";
   const screen = () =>
     p.item.kind === "movie" || p.item.kind === "tv" || p.item.kind === "anime" ? p.item : undefined;
@@ -1257,7 +1266,7 @@ export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; b
       preview={screen()}
       id={p.prefix + "-" + p.item.id}
       title={p.item.title}
-      subtitle={caption(p.item)}
+      subtitle={p.note ?? caption(p.item)}
       label={label()}
       shape={p.uniform
         ? "square"
@@ -1272,7 +1281,7 @@ export function TitleCard(p: { item: Title; prefix: string; uniform?: boolean; b
       src={cover(p.item)}
       icon={p.item.kind === "artist" ? "user" : p.item.kind}
       badge={p.badge && "files" in p.item ? p.item.files?.[0]?.resolution : undefined}
-      press={() => openTitle(p.item)}
+      press={() => p.press ? p.press() : openTitle(p.item)}
     />
   );
   return <TitleActions item={p.item} trigger={card} refocus={refocus} />;
