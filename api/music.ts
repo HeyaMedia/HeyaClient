@@ -453,3 +453,8 @@ export async function playAudio(
     close,
   };
 }
+
+export type ArtistCatalog = Schema["ArtistCatalog"];
+/** An artist's popular songs and releases, matched to the library. */
+export const artistCatalog = (id: string) =>
+  request("GET", "/v1/music/artists/{id}/catalog", { path: { id } });
