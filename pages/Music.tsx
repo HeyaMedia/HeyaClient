@@ -15,7 +15,7 @@ import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
 import { chooseCover, exportPlaylist, importPlaylist, removeCover } from "./music/Files";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
-import { describe, fixtures, request, type Schema, sessionVersion } from "../api/client";
+import { describe, failure, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
   albums,
   artists,
@@ -224,6 +224,29 @@ function loadMixes() {
     .catch(() => {
       if (untracked(sessionVersion) === version) mixesFor = -1;
     });
+}
+const drawing = signal(false);
+/** Draws new mixes now. The server allows it once a minute. */
+async function newMixes() {
+  if (untracked(drawing)) return;
+  const version = untracked(sessionVersion);
+  drawing.set(true);
+  try {
+    const list = await request("POST", "/v1/music/mixes/refresh");
+    if (untracked(sessionVersion) !== version) return;
+    const ready = list.filter((m) => m.available);
+    serverMixes.set(ready.length >= 4 ? ready : list);
+    notify("Your mixes are new.");
+  } catch (e) {
+    notify(
+      failure(e).status === 429
+        ? "Your mixes were just made. Try again in a minute."
+        : "Could not make new mixes. " + describe(e),
+      { tone: "poor" },
+    );
+  } finally {
+    drawing.set(false);
+  }
 }
 // Mixes name sample artists, so a server library has none until the
 // server reports its own.
@@ -1413,6 +1436,17 @@ function ServerMixes() {
       id="mixes"
       items={serverMixes()}
       keyOf={(m) => m.id}
+      extra={
+        <Button
+          small
+          quiet
+          id="new-mixes"
+          icon="restart"
+          label={drawing() ? "Making…" : "New mixes"}
+          disabled={drawing()}
+          press={() => void newMixes()}
+        />
+      }
       more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}
       cell={(mix) => <MixCard mix={mix} />}

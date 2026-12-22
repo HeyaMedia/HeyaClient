@@ -68,6 +68,7 @@ import {
   tracksIn,
 } from "./Music";
 import { AddToPlaylist } from "../player/Player";
+import { Band, MusicVideos, Rate } from "./ArtistExtras";
 
 const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
 const tracksOf = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
@@ -682,6 +683,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 label={isLovedArtist(artist.id) ? "Remove from loved artists" : "Love artist"}
                 press={() => void toggleLovedArtist(artist.id).then((failed) => tell(failed))}
               />
+              <Rate id={artist.id} what="artist" />
               <Save id={artist.id} />
               {artist.server
                 ? (
@@ -750,6 +752,8 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               )
               : null}
           </View>
+          <MusicVideos id={artist.id} />
+          <Band id={artist.id} />
           {!sample ? <Connections id={artist.id} name={artist.title} /> : null}
           {artist.discography?.some((g) => g.items.length)
             ? <Discography artist={artist} from={matched} />
@@ -1007,6 +1011,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   label={isLovedAlbum(album.id) ? "Remove from loved albums" : "Love album"}
                   press={() => void toggleLovedAlbum(album.id).then((failed) => tell(failed))}
                 />
+                <Rate id={album.id} what="album" />
                 <Circle
                   filled
                   id="next-album"

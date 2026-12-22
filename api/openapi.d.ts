@@ -606,6 +606,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/artists/{id}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an artist's official videos
+         * @description Asks the metadata service on first use and keeps the answer. Send the request again while `state` is `pending`.
+         */
+        get: operations["musicArtistVideos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/chapters": {
         parameters: {
             query?: never;
@@ -2754,6 +2774,26 @@ export interface paths {
         get: operations["musicMixes"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/mixes/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new set of the mixes made for this account
+         * @description Returns the mix list with the new set. One request runs at a time per account, and at most one a minute: `429` with `busy` or `too_soon`.
+         */
+        post: operations["refreshMusicMixes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6655,6 +6695,23 @@ export interface components {
         };
         /** @enum {string} */
         MusicSource: "similar" | "history" | "continue" | "stop";
+        /** @description The shape of a title's trailers, with the same player link rules. */
+        MusicVideoClip: {
+            /** @description The artist appears on a recording credited to another first. */
+            featured: boolean;
+            /** @description The YouTube video ID. */
+            id: string;
+            /** @description Always `Music Video`. */
+            kind: string;
+            thumb: string;
+            title: string;
+        };
+        MusicVideos: {
+            /** @description `ready`, or `pending` when the same request should be sent again. */
+            state: string;
+            /** @description The artist's own videos first. */
+            videos: components["schemas"]["MusicVideoClip"][];
+        };
         MusicWork: {
             /** Format: uuid */
             id: string;
@@ -8486,7 +8543,7 @@ export interface components {
         };
         Search: {
             /** @description Nothing holds the words as typed: every result is a close spelling. */
-            close_only: boolean;
+            close_only?: boolean;
             collections: components["schemas"]["CollectionHit"][];
             filters: components["schemas"]["SearchFilter"][];
             group: string;
@@ -11633,6 +11690,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtistBand"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicArtistVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicVideos"];
                 };
             };
             /** @description Invalid request parameters or body */
@@ -21837,6 +21948,49 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    refreshMusicMixes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixOption"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
