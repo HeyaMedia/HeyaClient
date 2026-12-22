@@ -362,151 +362,161 @@ export function TrackRow(p: {
       )}
       onFocusIn={p.selection ? bind : undefined}
       onFocusOut={p.selection ? release : undefined}
-      style={[row, { gap: 4, borderBottomWidth: 1, borderColor: ink.rule }]}
+      style={{ borderBottomWidth: 1, borderColor: ink.rule }}
     >
+      {/* The highlight spans the buttons and the time as well. */}
       <View
-        role="button"
-        focusable
-        testID={id()}
-        accessibilityLabel={(p.selection?.mode()
-          ? (selected() ? "Deselect " : "Select ")
-          : "Play ") + p.item.title}
-        accessibilityState={{ selected: p.selection ? selected() : undefined }}
-        ref={(view) => {
-          main = view;
-          target.ref(view);
-          restoreFocus(page, id(), view);
-        }}
-        onFocus={target.onFocus}
-        onBlur={target.onBlur}
-        onPress={(event) => {
-          rememberFocus(id());
-          if (p.selection?.press(p.item.id, event)) main?.focus();
-          else p.press();
-        }}
         hoverStyle={{ backgroundColor: ink.hover }}
-        focusVisibleStyle={ring()}
-        activeStyle={{ opacity: 0.72 }}
-        style={[
-          row,
-          {
-            flex: 1,
-            minWidth: 0,
-            gap: 14,
-            borderRadius: radius.button,
-            paddingHorizontal: 12,
-            minHeight: 52,
-            paddingVertical: 8,
-            cursor: "pointer",
-            backgroundColor: selected() || active() ? ink.selected : ink.clear,
-          },
-        ]}
+        style={[row, {
+          gap: 4,
+          borderRadius: radius.button,
+          backgroundColor: selected() || active() ? ink.selected : ink.clear,
+        }]}
       >
-        <View style={[center, { width: 23 }]}>
-          {selecting()
+        <View
+          role="button"
+          focusable
+          testID={id()}
+          accessibilityLabel={(p.selection?.mode()
+            ? (selected() ? "Deselect " : "Select ")
+            : "Play ") + p.item.title}
+          accessibilityState={{ selected: p.selection ? selected() : undefined }}
+          ref={(view) => {
+            main = view;
+            target.ref(view);
+            restoreFocus(page, id(), view);
+          }}
+          onFocus={target.onFocus}
+          onBlur={target.onBlur}
+          onPress={(event) => {
+            rememberFocus(id());
+            if (p.selection?.press(p.item.id, event)) main?.focus();
+            else p.press();
+          }}
+          focusVisibleStyle={ring()}
+          activeStyle={{ opacity: 0.72 }}
+          style={[
+            row,
+            {
+              flex: 1,
+              minWidth: 0,
+              gap: 14,
+              borderRadius: radius.button,
+              paddingHorizontal: 12,
+              minHeight: 52,
+              paddingVertical: 8,
+              cursor: "pointer",
+            },
+          ]}
+        >
+          <View style={[center, { width: 23 }]}>
+            {selecting()
+              ? (
+                <View
+                  style={[center, {
+                    width: 18,
+                    height: 18,
+                    borderRadius: 4,
+                    borderWidth: 1,
+                    borderColor: selected() ? ink.accent : ink.muted,
+                  }]}
+                >
+                  {selected() ? <Icon name="check" size={14} color={ink.accent} /> : null}
+                </View>
+              )
+              : active()
+              ? <Icon name="music" size={17} color={ink.accent} />
+              : <Text style={[type.meta, { fontVariant: ["tabular-nums"] }]}>{p.number}</Text>}
+          </View>
+          {p.showArt
             ? (
-              <View
-                style={[center, {
-                  width: 18,
-                  height: 18,
-                  borderRadius: 4,
-                  borderWidth: 1,
-                  borderColor: selected() ? ink.accent : ink.muted,
-                }]}
-              >
-                {selected() ? <Icon name="check" size={14} color={ink.accent} /> : null}
+              <View style={{ width: 44, height: 44 }}>
+                <ArtView src={p.item.image} radius={6} />
               </View>
             )
-            : active()
-            ? <Icon name="music" size={17} color={ink.accent} />
-            : <Text style={[type.meta, { fontVariant: ["tabular-nums"] }]}>{p.number}</Text>}
-        </View>
-        {p.showArt
-          ? (
-            <View style={{ width: 44, height: 44 }}>
-              <ArtView src={p.item.image} radius={6} />
-            </View>
-          )
-          : null}
-        <View style={{ flex: 1.6, minWidth: 0, gap: 5 }}>
-          <Text style={[type.title, { color: active() ? ink.accent : ink.text, numberOfLines: 1 }]}>
-            {p.item.title}
-          </Text>
-          {p.note ? <Text style={[type.meta, { numberOfLines: 1 }]}>{p.note}</Text> : null}
-          {p.quality && trackQuality(p.item)
-            ? <QualityChip text={trackQuality(p.item)!} />
-            : p.description || p.showArt
+            : null}
+          <View style={{ flex: 1.6, minWidth: 0, gap: 5 }}>
+            <Text
+              style={[type.title, { color: active() ? ink.accent : ink.text, numberOfLines: 1 }]}
+            >
+              {p.item.title}
+            </Text>
+            {p.note ? <Text style={[type.meta, { numberOfLines: 1 }]}>{p.note}</Text> : null}
+            {p.quality && trackQuality(p.item)
+              ? <QualityChip text={trackQuality(p.item)!} />
+              : p.description || p.showArt
+              ? (
+                <Text style={[type.meta, { numberOfLines: 2 }]}>
+                  {p.description ?? p.item.subtitle}
+                </Text>
+              )
+              : null}
+            {!p.bare && listening()
+              ? <Text style={[type.meta, { numberOfLines: 1 }]}>{listening()}</Text>
+              : null}
+          </View>
+          {p.columns && !compact()
             ? (
-              <Text style={[type.meta, { numberOfLines: 2 }]}>
-                {p.description ?? p.item.subtitle}
-              </Text>
+              <>
+                {showsColumn("album")
+                  ? (
+                    <Text
+                      style={[type.meta, {
+                        flex: 1,
+                        minWidth: 0,
+                        color: ink.secondary,
+                        numberOfLines: 1,
+                      }]}
+                    >
+                      {p.item.album?.title ?? ""}
+                    </Text>
+                  )
+                  : null}
+                {showsColumn("year") ? cell("year", p.item.album?.year || "") : null}
+                {showsColumn("added") ? cell("added", date(record()?.added_at)) : null}
+                {showsColumn("plays") ? cell("plays", record()?.play_count || "") : null}
+                {showsColumn("played") ? cell("played", date(record()?.last_played_at)) : null}
+              </>
             )
             : null}
-          {!p.bare && listening()
-            ? <Text style={[type.meta, { numberOfLines: 1 }]}>{listening()}</Text>
-            : null}
         </View>
-        {p.columns && !compact()
+        {p.columns && !p.bare && showsColumn("rating")
           ? (
-            <>
-              {showsColumn("album")
-                ? (
-                  <Text
-                    style={[type.meta, {
-                      flex: 1,
-                      minWidth: 0,
-                      color: ink.secondary,
-                      numberOfLines: 1,
-                    }]}
-                  >
-                    {p.item.album?.title ?? ""}
-                  </Text>
-                )
+            <Cell id="rating">
+              {song()
+                ? <View style={[row, { justifyContent: "center" }]}>{rate(1)}{rate(-1)}</View>
                 : null}
-              {showsColumn("year") ? cell("year", p.item.album?.year || "") : null}
-              {showsColumn("added") ? cell("added", date(record()?.added_at)) : null}
-              {showsColumn("plays") ? cell("plays", record()?.play_count || "") : null}
-              {showsColumn("played") ? cell("played", date(record()?.last_played_at)) : null}
-            </>
+            </Cell>
           )
           : null}
+        {song() && !p.bare
+          ? (
+            <Circle
+              id={"love-" + p.item.id}
+              label={loved()
+                ? "Remove " + p.item.title + " from loved songs"
+                : "Love " + p.item.title}
+              icon={loved() ? "heartFilled" : "heart"}
+              size={16}
+              selected={loved()}
+              color={loved() ? ink.accent : ink.muted}
+              press={() => love(p.item)}
+            />
+          )
+          : null}
+        {!p.bare
+          ? (
+            <MoreActions id={"track-more-" + p.item.id} label={"More actions for " + p.item.title}>
+              {actions()}
+            </MoreActions>
+          )
+          : null}
+        <Text
+          style={[type.time, { color: ink.muted, width: 48, textAlign: "right", paddingRight: 12 }]}
+        >
+          {time(p.item.duration)}
+        </Text>
       </View>
-      {p.columns && !p.bare && showsColumn("rating")
-        ? (
-          <Cell id="rating">
-            {song()
-              ? <View style={[row, { justifyContent: "center" }]}>{rate(1)}{rate(-1)}</View>
-              : null}
-          </Cell>
-        )
-        : null}
-      {song() && !p.bare
-        ? (
-          <Circle
-            id={"love-" + p.item.id}
-            label={loved()
-              ? "Remove " + p.item.title + " from loved songs"
-              : "Love " + p.item.title}
-            icon={loved() ? "heartFilled" : "heart"}
-            size={16}
-            selected={loved()}
-            color={loved() ? ink.accent : ink.muted}
-            press={() => love(p.item)}
-          />
-        )
-        : null}
-      {!p.bare
-        ? (
-          <MoreActions id={"track-more-" + p.item.id} label={"More actions for " + p.item.title}>
-            {actions()}
-          </MoreActions>
-        )
-        : null}
-      <Text
-        style={[type.time, { color: ink.muted, width: 48, textAlign: "right", paddingRight: 12 }]}
-      >
-        {time(p.item.duration)}
-      </Text>
     </View>
   );
   if (p.bare) return line;

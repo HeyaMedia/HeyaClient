@@ -2241,13 +2241,6 @@ function ServerTracks(p: {
                   columns
                   selection={selection}
                   press={() => play(index())}
-                  more={() => (
-                    <Action
-                      icon="radio"
-                      label="Track radio"
-                      run={() => seedRadio(trackId(item()))}
-                    />
-                  )}
                 />
               )}
           </View>
@@ -2347,13 +2340,6 @@ function ServerTracks(p: {
                   columns
                   selection={selection}
                   press={() => play(index())}
-                  more={() => (
-                    <Action
-                      icon="radio"
-                      label="Track radio"
-                      run={() => seedRadio(trackId(item()))}
-                    />
-                  )}
                 />
               )}
             </List>
