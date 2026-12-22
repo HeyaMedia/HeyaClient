@@ -96,6 +96,8 @@ mod session {
     pub fn subtitle_position(_: u64, _: f64) {}
     pub fn subtitle_scale(_: u64, _: f64) {}
     pub fn subtitle_style(_: u64, _: &str) {}
+    pub fn subtitle_delay(_: u64, _: f64) {}
+    pub fn audio_delay(_: u64, _: f64) {}
     pub fn audio_track(_: u64, _: Option<i64>) {}
     pub fn subtitle_track(_: u64, _: Option<i64>) {}
     pub fn rendition(_: u64, _: Option<usize>) {}
