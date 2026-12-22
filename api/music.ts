@@ -347,6 +347,8 @@ export interface AudioPlayback {
   /** The samples to drop from a smaller copy of the song. */
   trim?: { delaySamples?: number; paddingSamples?: number };
   check: () => Promise<boolean>;
+  /** The server restarted and no longer knows this stream. Open the song again. */
+  forgotten: () => boolean;
   update: (seconds: number, finished?: boolean, listenedMs?: number) => void;
   flush?: () => void;
   close: () => Promise<void>;
@@ -394,6 +396,7 @@ export async function playAudio(
   const duration = session.plan.duration_ms / 1000;
   let closed = false;
   let revoked = false;
+  let forgotten = false;
   let closing: Promise<void> | undefined;
   let lastSave = Date.now();
   let lastPlayedAt = resolved.item.last_played_at;
@@ -476,12 +479,18 @@ export async function playAudio(
     chapter,
     resolved,
     trim,
+    forgotten: () => forgotten,
     async check() {
       if (closed || revoked || !current()) return false;
+      if (forgotten) return true;
       try {
         await checkPlayback(session.id);
         return current() && !closed && !revoked;
       } catch (e) {
+        if (failure(e).code === "playback_changed") {
+          forgotten = true;
+          return true;
+        }
         if (!inaccessible(e)) throw e;
         revoked = true;
         return false;

@@ -479,6 +479,7 @@ export function ServerAudio() {
         if (!slot) return;
         try {
           if (!(await slot.session.check())) revoke(slot);
+          else if (slot === next && slot.session.forgotten()) discardNext();
         } catch {
           // A temporary connection failure does not revoke buffered playback.
         }
@@ -707,7 +708,9 @@ export function ServerAudio() {
         void slot.session.check().catch(() => true).then((allowed) => {
           if (slot !== current || !owns(slot.selection)) return;
           if (!allowed) revoke(slot);
-          else {failed("Playback stopped. Check the file or your server connection.", () => {
+          else if (slot.session.forgotten()) {
+            open({ ...slot.selection, seek: untracked(position) });
+          } else {failed("Playback stopped. Check the file or your server connection.", () => {
               if (matches(slot.selection)) {
                 paused.set(false);
                 open({ ...slot.selection, seek: untracked(position) });
