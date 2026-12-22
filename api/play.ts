@@ -287,6 +287,8 @@ export function playProblem(e: unknown, web = false): { message: string; retry: 
       missing_source: "The file for this title is missing.",
       invalid_track: "That track is not available for this file.",
       quality_unavailable: "That quality is unavailable for this file.",
+      dolby_vision_profile_5:
+        "Dolby Vision profile 5 needs a Dolby Vision player or a server that can convert it, and neither is available here. Try another version.",
       unsupported_dolby_vision:
         "This Dolby Vision version needs a compatible display. Try another version.",
       unsupported_subtitle: "This subtitle format cannot play here. Choose another subtitle track.",
