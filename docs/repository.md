@@ -60,25 +60,53 @@ Run `git hook run pre-commit` with Git 2.36 or later to check the staged files a
 
 ## Standalone checkout
 
-1. Install Make, Python 3, Rust and FFmpeg with the `libwebp` encoder.
-2. On Apple silicon macOS, use `scripts/nsh` for the project-local NSH 0.10.1 download and checksum check.
-3. On Intel macOS, Linux or Windows, provide the matching NSH 0.10.1 executable on `PATH` in a POSIX shell.
-4. Check the platform archive against its trusted release checksum before use. The launcher checks the version on every platform.
-5. Run `make frontend`. The `artwork` prerequisite creates only missing fixture tiles in ignored directories, without network requests.
+1. Install Make, Python 3, Rust, CMake and FFmpeg with the `libwebp` encoder.
+2. Run `make frontend`. The `artwork` prerequisite creates only missing fixture tiles in ignored directories, without network requests.
 
-The local launcher leaves the system toolchain unchanged. Keep `nsh.lock` and `ext/heya-native/Cargo.lock` with the source.
+`scripts/nsh` downloads NSH 0.10.1 and checks its SHA-256 value.
+It supports macOS, Linux on x86_64 and arm64, and Windows on x86_64 in Git Bash.
+On other systems, provide the matching `nsh` executable on `PATH`.
+The launcher checks the version on every platform and leaves the system toolchain unchanged.
+
+Keep `nsh.lock` and `ext/heya-native/Cargo.lock` with the source.
 Existing sample art stays local. The connected client uses server artwork. Sample video and audio remain optional.
-Use [the playback guide](../README.md#playback-boundary) for desktop library requirements. The earlier workspace playback evaluation is optional.
+Use [the playback guide](../README.md#playback-boundary) for desktop library requirements.
 The server-connected suites use the combined workspace runner. Keep its databases and credentials outside this repository.
 
 ## Native packaging
 
-Run `make package` on Apple silicon macOS with a reviewed commit. The script exports `HEAD` to a temporary directory.
-It rejects private inputs, generates local fixture tiles and checks the lockfiles after packaging.
-The unsigned application archive and its SHA-256 checksum go in `dist/`. Local uncommitted changes stay outside the package.
-Do not distribute the archive until signing, notarization, dependency licenses and hardware behavior have separate approval.
+A numeric version tag builds all packages and publishes a GitHub release. Each script in `scripts/release/` writes one set of packages.
 
-The main workflow checks the exported tree, NSH pins and locked native dependencies. Its cache contains registry indexes and downloads only.
-A separate numeric tag workflow requires a matching `nsh.json` version and a commit on `main`. It retains the unsigned archive for seven days.
-No workflow publishes the package or uses signing keys. Complete the private secret scan before the first push.
-Linux, Windows and Intel macOS packaging remain open.
+| Script | Runs on | Writes | libmpv |
+| --- | --- | --- | --- |
+| `linux DIRECTORY` | Ubuntu 24.04, x86_64 or arm64 | tar.gz, deb, rpm, AppImage, Flatpak | Declared by deb and rpm. Copied from Ubuntu into the AppImage. Built from pinned source for Flatpak. |
+| `macos DIRECTORY` | macOS, arm64 or x86_64 | Zipped app | Copied from Homebrew into `Contents/Frameworks` |
+| `windows DIRECTORY` | Windows x86_64, Git Bash | zip | Pinned build beside `Heya.exe` |
+| `web DIRECTORY` | Linux or macOS with LLVM and the `wasm32-unknown-unknown` target | `heya-web-<version>.tar.gz` | Not used |
+
+The Linux build needs Clang, CMake, pkg-config and the GTK 4, WebKitGTK 6.0 and ALSA development packages.
+Run `make artwork presets` before a script in a new checkout. The [release workflow](../.github/workflows/release.yml) lists the build packages for each system.
+
+To package the committed tree on a Mac:
+
+1. Install libmpv with `brew install mpv`.
+2. Run `make package`.
+
+The result and its `SHA256SUMS` file go in `dist/<commit>/`. Uncommitted changes stay outside the package.
+
+### Signatures
+
+macOS packages have an ad hoc signature. Windows packages have no signature.
+To sign with a certificate later, import it in the workflow and set `NSH_SIGN_IDENTITY` for `scripts/release/macos`.
+Add notarization after that step. Windows signing needs a new step after `nsh package`.
+
+### Release a version
+
+1. Set `version` in `nsh.json`.
+2. Move the **Unreleased** entries in `CHANGELOG.md` under `## <version>`.
+3. Commit and push to `main`.
+4. Push a tag with the same version, such as `0.1.0`.
+
+The workflow stops if the tag, `nsh.json`, `main` or the changelog section do not agree.
+A manual run of the workflow builds the packages and keeps them as workflow artifacts for seven days.
+Pushes to `main` run only the fast checks. Pull requests run no workflow.

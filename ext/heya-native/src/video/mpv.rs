@@ -278,23 +278,40 @@ pub fn symbol(library: *mut c_void, symbol: &CStr) -> *mut c_void {
     loader::symbol(library, symbol)
 }
 
+/// The libmpv a package carries with the app: in `Contents/Frameworks` of the
+/// macOS bundle, and in `lib` beside the executable of the AppImage. Windows
+/// keeps its DLL beside the executable, which [`candidates`] searches first.
+#[cfg(unix)]
+pub fn bundled() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "macos")]
+    let relative = "../Frameworks/libmpv.2.dylib";
+    #[cfg(not(target_os = "macos"))]
+    let relative = "lib/libmpv.so.2";
+    let executable = std::env::current_exe().ok()?;
+    Some(executable.parent()?.join(relative)).filter(|path| path.is_file())
+}
+
 /// Where libmpv may be, in order, after `HEYA_LIBMPV`.
 fn candidates() -> Vec<String> {
     #[cfg(target_os = "macos")]
-    let list = [
+    let system = [
         "/opt/homebrew/lib/libmpv.2.dylib",
         "/opt/homebrew/lib/libmpv.dylib",
         "/usr/local/lib/libmpv.2.dylib",
         "/usr/local/lib/libmpv.dylib",
         "/opt/local/lib/libmpv.2.dylib",
         "libmpv.2.dylib",
-    ]
-    .map(String::from)
-    .to_vec();
+    ];
     // The dynamic loader's search: the distribution's package, then
     // LD_LIBRARY_PATH and ld.so.conf.
     #[cfg(target_os = "linux")]
-    let list = ["libmpv.so.2", "libmpv.so"].map(String::from).to_vec();
+    let system = ["libmpv.so.2", "libmpv.so"];
+    #[cfg(unix)]
+    let list: Vec<String> = bundled()
+        .map(|path| path.to_string_lossy().into_owned())
+        .into_iter()
+        .chain(system.map(String::from))
+        .collect();
     #[cfg(windows)]
     let list = {
         let names = ["libmpv-2.dll", "mpv-2.dll"];

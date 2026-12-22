@@ -1488,6 +1488,26 @@ fn hardware_decode_supported(format: &str) -> Option<bool> {
     Some(caps[index])
 }
 
+/// The system's certificate authorities, for a libmpv that a package carries.
+/// Its TLS library looks where the machine that built it kept them.
+#[cfg(unix)]
+fn ca_bundle() -> Option<&'static CStr> {
+    mpv::bundled()?;
+    [
+        // macOS, Debian and Ubuntu.
+        c"/etc/ssl/cert.pem",
+        c"/etc/ssl/certs/ca-certificates.crt",
+        // Fedora and openSUSE.
+        c"/etc/pki/tls/certs/ca-bundle.crt",
+        c"/etc/ssl/ca-bundle.pem",
+    ]
+    .into_iter()
+    .find(|path| {
+        path.to_str()
+            .is_ok_and(|path| std::path::Path::new(path).is_file())
+    })
+}
+
 /// A new player with the app's options, initialized.
 fn open(api: &'static Api, software: bool) -> Result<*mut Handle, String> {
     numeric_locale();
@@ -1526,6 +1546,11 @@ fn open(api: &'static Api, software: bool) -> Result<*mut Handle, String> {
             // SAFETY: NUL-terminated option names and values before init.
             unsafe { (api.set_option_string)(handle, name.as_ptr(), value.as_ptr()) };
         }
+    }
+    #[cfg(unix)]
+    if let Some(bundle) = ca_bundle() {
+        // SAFETY: NUL-terminated option name and value before init.
+        unsafe { (api.set_option_string)(handle, c"tls-ca-file".as_ptr(), bundle.as_ptr()) };
     }
     // SAFETY: a created, uninitialized player.
     let status = unsafe { (api.initialize)(handle) };

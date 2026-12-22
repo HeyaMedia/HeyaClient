@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Package the macOS app for this computer's processor, with Homebrew's libmpv inside.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source scripts/release/common.sh
+arch=$(uname -m)
+# NSH_SIGN_IDENTITY selects a signing certificate. The default signs ad hoc.
+identity=${NSH_SIGN_IDENTITY:--}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+./scripts/nsh package --target macos --icon "$icon" --sign "$identity" --out "$work/package"
+check_locks
+apps=("$work/package"/*.app)
+[[ ${#apps[@]} -eq 1 && -d ${apps[0]} ]] || { echo 'Expected one native app.' >&2; exit 1; }
+app=${apps[0]}
+
+add_licenses "$app/Contents/Resources"
+"$python" scripts/release/bundle-libmpv.py "$app" "$identity"
+codesign --verify --deep --strict "$app"
+
+# Smoke test the archive as a user gets it.
+archive=$out/Heya-$version-macos-$arch.zip
+ditto -c -k --keepParent "$app" "$archive"
+ditto -x -k "$archive" "$work/unpacked"
+unpacked=$work/unpacked/$(basename "$app")
+codesign --verify --deep --strict "$unpacked"
+find "$unpacked/Contents/MacOS" "$unpacked/Contents/Frameworks" -type f -print0 |
+    xargs -0 otool -L >"$work/links"
+if grep -E '^[[:space:]]+(/opt/|/usr/local/|@rpath/)' "$work/links"; then
+    echo 'The app still needs libraries from outside its bundle.' >&2
+    exit 1
+fi
+"$python" -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1]).mpv_client_api_version()' \
+    "$unpacked/Contents/Frameworks/libmpv.2.dylib"
+echo "$archive"

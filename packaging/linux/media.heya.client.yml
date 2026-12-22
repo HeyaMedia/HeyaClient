@@ -1,0 +1,68 @@
+# Used by scripts/release/linux, which puts the packaged app in `app/` beside
+# this file. The GNOME runtime has GTK, WebKitGTK and FFmpeg, but not libmpv.
+id: media.heya.client
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+command: Heya
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-download
+  - --own-name=org.mpris.MediaPlayer2.heya.*
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - '*.a'
+  - '*.la'
+modules:
+  - name: libass
+    config-opts:
+      - --disable-static
+    sources:
+      - type: git
+        url: https://github.com/libass/libass.git
+        tag: 0.17.5
+        commit: 4a05d8127f525943ebf45fdc6497c9e665947f0d
+
+  - name: libplacebo
+    buildsystem: meson
+    config-opts:
+      - -Dvulkan=disabled
+      - -Ddemos=false
+    sources:
+      - type: git
+        url: https://code.videolan.org/videolan/libplacebo.git
+        tag: v7.387.0
+        commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+
+  - name: mpv
+    buildsystem: meson
+    config-opts:
+      - -Dlibmpv=true
+      - -Dcplayer=false
+      - -Dbuild-date=false
+      - -Dvulkan=disabled
+    sources:
+      - type: git
+        url: https://github.com/mpv-player/mpv.git
+        tag: v0.42.0
+        commit: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+
+  - name: heya
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/media.heya.client /app/bin
+      - mkdir -p /app/share/applications /app/share/metainfo /app/share/icons/hicolor/256x256/apps
+      - cp -a . /app/lib/media.heya.client/
+      - mv /app/lib/media.heya.client/media.heya.client.desktop /app/share/applications/
+      - mv /app/lib/media.heya.client/media.heya.client.metainfo.xml /app/share/metainfo/
+      - mv /app/lib/media.heya.client/media.heya.client.png /app/share/icons/hicolor/256x256/apps/
+      - ln -s ../lib/media.heya.client/Heya /app/bin/Heya
+    sources:
+      - type: dir
+        path: app

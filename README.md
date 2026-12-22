@@ -7,6 +7,56 @@ The launcher uses NSH 0.10.1 and supplies missing fixture artwork offline. Exist
 See [native packaging](docs/repository.md#native-packaging) before creating a release candidate.
 You can also explore the bundled sample library offline without an account.
 
+## Install
+
+Download the file for your system from the [releases page](https://github.com/HeyaMedia/HeyaClient/releases).
+Each release has a `SHA256SUMS` file. Compare your download with its line in that file.
+The packages have no certificate signature, so macOS and Windows warn you before the first start.
+
+| System | File | Video library |
+| --- | --- | --- |
+| macOS 15 or later | `Heya-<version>-macos-arm64.zip` (Apple silicon) or `-x86_64.zip` (Intel) | Included |
+| Windows, 64-bit | `Heya-<version>-windows-x86_64.zip` | Included |
+| Ubuntu 24.04 or later, Debian 13 or later | `heya_<version>_<arch>.deb` | Installed as a dependency |
+| Fedora | `heya-<version>-1.<arch>.rpm` | Installed as a dependency |
+| Linux with Flatpak | `Heya-<version>-linux-<arch>.flatpak` | Included |
+| Other Linux with GTK 4.14 and WebKitGTK 6.0 | `Heya-<version>-linux-<arch>.AppImage` | Included |
+| Linux, manual setup | `Heya-<version>-linux-<arch>.tar.gz` | Install [libmpv](#playback-boundary) yourself |
+
+### macOS
+
+1. Unzip the file.
+2. Move `Heya.app` to **Applications**.
+3. Open the app once, and close the warning.
+4. Open **System Settings** → **Privacy & Security**, and choose **Open Anyway**.
+
+### Windows
+
+1. Extract the zip file into a folder that you can keep.
+2. Run `Heya.exe` in the `Heya` folder.
+3. If **Windows protected your PC** appears, choose **More info** → **Run anyway**.
+
+### Debian and Ubuntu
+
+1. Run `sudo apt install ./heya_<version>_<arch>.deb` in the download folder.
+
+### Fedora
+
+1. Run `sudo dnf install ./heya-<version>-1.<arch>.rpm` in the download folder.
+
+### Flatpak
+
+1. Install [Flatpak](https://flatpak.org/setup/) for your system.
+2. Run `flatpak install --user ./Heya-<version>-linux-<arch>.flatpak`.
+3. Run `flatpak run media.heya.client`.
+
+### AppImage
+
+1. Run `chmod +x Heya-<version>-linux-<arch>.AppImage`.
+2. Run the file.
+
+The [license notices](LICENSES.md) list the libraries that the packages include.
+
 ## Run locally
 
 Run this command from the Heya workspace or this directory.
@@ -15,10 +65,10 @@ Run this command from the Heya workspace or this directory.
 make frontend
 ```
 
-On Apple silicon, the launcher downloads NSH 0.10.1 into your user cache and verifies the archive digest.
+The launcher downloads NSH 0.10.1 into your user cache and verifies the archive digest.
 It keeps the system CLI unchanged.
-Install Rust and the Xcode command line tools before the first build.
-Other platforms need a matching `nsh` on the path.
+On macOS, install Rust, CMake and the Xcode command line tools before the first build.
+On Linux, install Rust and the [build packages](docs/repository.md#native-packaging).
 The first run compiles the native host. Later runs reuse the build cache. Save a TSX file to reload the running app.
 Press Control+C in that terminal to stop the client. The metadata service runs independently.
 
@@ -201,6 +251,7 @@ The extension loads libmpv when the player opens, so the app builds and starts w
 | Linux | Debian and Ubuntu: `libmpv2`. Fedora: `mpv-libs`. Arch: `mpv` | `libmpv.so.2`, then `libmpv.so`, through the system's library path |
 | Windows | `libmpv-2.dll` from an `mpv-dev` build | Beside the host executable, `%ProgramFiles%\mpv`, `%LOCALAPPDATA%\Programs\mpv`, `%LOCALAPPDATA%\mpv`, Scoop's `mpv`, then `PATH` |
 
+A packaged app first looks for its own copy: in `Contents/Frameworks` on macOS, and in `lib` beside the executable in the AppImage.
 Set `HEYA_LIBMPV` to the library's full path to use another copy.
 
 To play the example video:

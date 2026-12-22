@@ -8,21 +8,58 @@ export NSH_HOME="$prefix/nsh"
 export CARGO_TARGET_DIR="$cache/target-nsh-$version"
 export CARGO_PROFILE_DEV_DEBUG=0
 
+sha256_check() {
+    if command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 -c -
+    else
+        sha256sum -c -
+    fi
+}
+
 install_runtime() {
-    asset=nsh-$1.tar.gz
+    case "$1" in
+        windows-*) asset=nsh-$1.zip ;;
+        *) asset=nsh-$1.tar.gz ;;
+    esac
     mkdir -p "$prefix"
     archive=$(mktemp "$prefix/download.XXXXXXXX")
     trap 'rm -f "$archive"' EXIT
     curl -fsSL --retry 2 "https://github.com/longbridge/nsh/releases/download/v$version/$asset" -o "$archive"
-    printf '%s  %s\n' "$2" "$archive" | shasum -a 256 -c -
-    tar -xzf "$archive" -C "$prefix"
+    printf '%s  %s\n' "$2" "$archive" | sha256_check
+    case "$asset" in
+        *.zip)
+            # Some Windows runner images ship Git Bash without unzip.
+            if command -v unzip >/dev/null 2>&1; then
+                unzip -q -o "$archive" -d "$prefix"
+            else
+                7z x -y -o"$prefix" "$archive" >/dev/null
+            fi ;;
+        *) tar -xzf "$archive" -C "$prefix" ;;
+    esac
     rm -f "$archive"
     trap - EXIT
 }
 
-if [ "$(uname -sm)" = "Darwin arm64" ]; then
-    if [ ! -x "$NSH_HOME/bin/nsh" ]; then
-        install_runtime macos-arm64 cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678
+# The released NSH for this computer, and its checksum.
+exe=nsh
+case "$(uname -sm)" in
+    "Darwin arm64")
+        host=macos-arm64 sum=cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678 ;;
+    "Darwin x86_64")
+        host=macos-x86_64 sum=c30785be36c32b79ab788fd0aa60a2b316a4bb188a43daf3311490b36f7835e3 ;;
+    "Linux x86_64")
+        host=linux-x86_64 sum=2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6 ;;
+    "Linux aarch64"|"Linux arm64")
+        host=linux-arm64 sum=5930aa77a4ad1d809f06dabf4dafd65f474e6ac0e751d51923c14e68a4e3acbf ;;
+    MINGW*x86_64|MSYS*x86_64)
+        host=windows-x86_64 sum=85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896
+        exe=nsh.exe ;;
+    *) host= ;;
+esac
+
+if [ -n "$host" ]; then
+    if [ ! -x "$NSH_HOME/bin/$exe" ]; then
+        install_runtime "$host" "$sum"
     fi
     case " $* " in
         *" web "*)
@@ -30,16 +67,19 @@ if [ "$(uname -sm)" = "Darwin arm64" ]; then
                 install_runtime web e116f1238110b28cc9418fbd09a467998222819ac1ed259925b755b9c8b9c79f
             fi
             # The Rust extension builds a WebAssembly host. Prefer the
-            # rustup toolchain with the wasm target and Homebrew LLVM.
+            # rustup toolchain with the wasm target, and Homebrew or
+            # distribution LLVM.
             if [ -x "$HOME/.cargo/bin/rustup" ]; then
                 export PATH="$HOME/.cargo/bin:$PATH"
             fi
-            if [ -x /opt/homebrew/opt/llvm/bin/llvm-ar ]; then
-                export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
-            fi ;;
+            for llvm in /usr/lib/llvm-*/bin /opt/homebrew/opt/llvm/bin; do
+                if [ -x "$llvm/llvm-ar" ]; then
+                    export PATH="$llvm:$PATH"
+                fi
+            done ;;
     esac
     export PATH="$NSH_HOME/bin:$PATH"
-    runtime="$NSH_HOME/bin/nsh"
+    runtime="$NSH_HOME/bin/$exe"
 else
     unset NSH_HOME
     runtime=$(command -v nsh)

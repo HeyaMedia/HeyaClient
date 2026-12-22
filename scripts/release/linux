@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Package the Linux app for this computer's processor: tar.gz, deb, rpm,
+# AppImage and Flatpak. Needs Ubuntu 24.04 (GTK 4.14) or later with the
+# packages that .github/workflows/release.yml installs, and the two files of
+# scripts/release/appimage-tools in APPIMAGE_TOOLS.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source scripts/release/common.sh
+source_dir=$PWD
+arch=$(uname -m)
+: "${APPIMAGE_TOOLS:?run scripts/release/appimage-tools DIRECTORY and set it to that directory}"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+./scripts/nsh package --target linux --icon "$icon" --out "$work/package"
+check_locks
+app=$work/package/Heya
+exe=Heya
+[[ -x $app/$exe && -f $app/$id.desktop && -f $app/$id.png ]] ||
+    { echo 'nsh package did not write the expected directory.' >&2; exit 1; }
+add_licenses "$app"
+tar -czf "$out/Heya-$version-linux-$arch.tar.gz" -C "$work/package" Heya
+
+# The layout under /usr that the deb, rpm and AppImage share.
+root=$work/root
+lib=$root/usr/lib/$id
+mkdir -p "$lib" "$root/usr/bin" "$root/usr/share/applications" \
+    "$root/usr/share/icons/hicolor/256x256/apps" "$root/usr/share/metainfo" "$root/usr/share/doc/heya"
+cp -a "$app/." "$lib/"
+ln -s "../lib/$id/$exe" "$root/usr/bin/$exe"
+mv "$lib/$id.desktop" "$root/usr/share/applications/"
+mv "$lib/$id.png" "$root/usr/share/icons/hicolor/256x256/apps/"
+mv "$lib/$id.metainfo.xml" "$root/usr/share/metainfo/"
+add_licenses "$root/usr/share/doc/heya"
+
+# deb: the libraries the executable links, and libmpv, which it opens at run time.
+mkdir -p "$work/shlibs/debian"
+touch "$work/shlibs/debian/control"
+depends=$(cd "$work/shlibs" && dpkg-shlibdeps -O "$lib/$exe" | sed -n 's/^shlibs:Depends=//p')
+[[ -n $depends ]]
+case $arch in
+    x86_64) deb_arch=amd64 ;;
+    aarch64) deb_arch=arm64 ;;
+esac
+cp -a "$root" "$work/deb"
+mkdir "$work/deb/DEBIAN"
+cat >"$work/deb/DEBIAN/control" <<EOF
+Package: heya
+Version: $version
+Architecture: $deb_arch
+Maintainer: HeyaMedia
+Homepage: https://github.com/HeyaMedia/HeyaClient
+Depends: $depends, libmpv2
+Section: video
+Priority: optional
+Description: Heya media client
+ Watch videos, listen to music and read books from a Heya Server.
+EOF
+dpkg-deb --root-owner-group --build "$work/deb" "$out/heya_${version}_$deb_arch.deb"
+
+# rpm: the same libraries by soname, which Fedora and openSUSE both provide.
+requires=$({
+    objdump -p "$lib/$exe" | awk '$1 == "NEEDED" { print $2 }'
+    echo libmpv.so.2
+} | sed 's/.*/Requires: &()(64bit)/')
+cat >"$work/heya.spec" <<EOF
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%global _build_id_links none
+Name: heya
+Version: $version
+Release: 1
+Summary: Heya media client
+License: MIT
+URL: https://github.com/HeyaMedia/HeyaClient
+AutoReqProv: no
+$requires
+
+%description
+Watch videos, listen to music and read books from a Heya Server.
+
+%install
+cp -a $root/. %{buildroot}/
+
+%files
+/usr/bin/$exe
+/usr/lib/$id
+/usr/share/applications/$id.desktop
+/usr/share/icons/hicolor/256x256/apps/$id.png
+/usr/share/metainfo/$id.metainfo.xml
+/usr/share/doc/heya
+EOF
+rpmbuild -bb --define "_topdir $work/rpm" "$work/heya.spec"
+cp "$work/rpm/RPMS/$arch"/*.rpm "$out/"
+
+# AppImage: the same files with libmpv inside. GTK comes from the system.
+appdir=$work/Heya.AppDir
+cp -a "$root" "$appdir"
+"$python" scripts/release/appimage-libmpv.py "$appdir" "$appdir/usr/lib/$id/$exe"
+cp "$app/$id.desktop" "$app/$id.png" "$appdir/"
+ln -s "$id.png" "$appdir/.DirIcon"
+cat >"$appdir/AppRun" <<EOF
+#!/bin/sh
+HERE="\$(dirname "\$(readlink -f "\$0")")"
+exec "\$HERE/usr/lib/$id/$exe" "\$@"
+EOF
+chmod +x "$appdir/AppRun"
+ARCH=$arch APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE_TOOLS/appimagetool" --no-appstream \
+    --runtime-file "$APPIMAGE_TOOLS/runtime" "$appdir" "$out/Heya-$version-linux-$arch.AppImage"
+
+# Flatpak: the packaged directory on the GNOME runtime, with libmpv built from source.
+flatpak=$work/flatpak
+mkdir -p "$flatpak"
+cp -a "$app" "$flatpak/app"
+cp "$source_dir/packaging/linux/$id.yml" "$flatpak/"
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# flatpak-builder keeps its downloads and compiled modules here between runs.
+state=${HEYA_FLATPAK_STATE:-$work/flatpak-state}
+flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
+    --state-dir="$state" --repo="$flatpak/repo" "$flatpak/build" "$flatpak/$id.yml"
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+    "$flatpak/repo" "$out/Heya-$version-linux-$arch.flatpak" "$id"

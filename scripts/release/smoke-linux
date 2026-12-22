@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Install each Linux package where only its declared needs are present, and
+# check that every library resolves. Needs Docker and Flatpak.
+set -euo pipefail
+dir=$(cd -- "${1:?usage: $0 DIRECTORY}" && pwd -P)
+
+# Shell text for a container: fail when the loader misses a library of a file.
+resolves='resolves() { for file; do test -f "$file"; if ldd "$file" | grep "not found"; then echo "$file"; exit 1; fi; done; }'
+app=/usr/lib/media.heya.client
+
+in_container() {
+    docker run --rm -v "$dir:/packages:ro" -e DEBIAN_FRONTEND=noninteractive "$1" \
+        bash -euo pipefail -c "$resolves; $2"
+}
+
+in_container ubuntu:24.04 "
+    apt-get update -qq
+    apt-get install -yqq /packages/*.deb >/dev/null
+    resolves $app/Heya /usr/lib/*-linux-gnu/libmpv.so.2"
+
+in_container fedora:43 "
+    dnf install -yq /packages/*.rpm >/dev/null
+    resolves $app/Heya /usr/lib64/libmpv.so.2"
+
+# The AppImage expects a desktop: GTK, WebKitGTK and the audio servers' clients.
+in_container ubuntu:24.04 "
+    apt-get update -qq
+    apt-get install -yqq libgtk-4-1 libwebkitgtk-6.0-4 libasound2t64 libpulse0 libpipewire-0.3-0t64 >/dev/null
+    cd /tmp
+    /packages/*.AppImage --appimage-extract >/dev/null
+    resolves squashfs-root$app/Heya squashfs-root$app/lib/libmpv.so.2"
+
+flatpak install --user -y --noninteractive "$dir"/*.flatpak
+flatpak run --user --command=bash media.heya.client -euo pipefail -c \
+    "$resolves; resolves /app/lib/media.heya.client/Heya /app/lib/libmpv.so.2"
+
+# The tar.gz holds the same directory as the packages.
+tar -tzf "$dir"/Heya-*.tar.gz | grep -x 'Heya/Heya' >/dev/null

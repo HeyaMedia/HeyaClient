@@ -7,6 +7,10 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 The first public version of the new Heya client.
 
+### Installing
+
+- Packages for macOS, Windows and Linux: Flatpak, AppImage, deb, rpm and tar.gz.
+
 ### Watching
 
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.

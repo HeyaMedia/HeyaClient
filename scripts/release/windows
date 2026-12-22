@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Package the Windows app with a pinned libmpv beside it. Run in Git Bash with
+# 7-Zip and the Visual Studio build tools.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source scripts/release/common.sh
+# A GPL build of mpv and FFmpeg from https://github.com/shinchiro/mpv-winbuild-cmake,
+# from the mirror that keeps old builds.
+libmpv=mpv-dev-x86_64-20261108-git-55d3feb45c.7z
+libmpv_sha256=7c147cb7ceaba717414e782ef4398de728f679db6e86daaa8aeb175670cb7994
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+./scripts/nsh package --target windows --icon "$icon" --out "$work/package"
+check_locks
+app=$work/package/Heya
+[[ -f $app/Heya.exe ]] || { echo 'nsh package did not write Heya.exe.' >&2; exit 1; }
+
+curl -fsSL --retry 3 "https://downloads.sourceforge.net/project/mpv-player-windows/libmpv/$libmpv" -o "$work/$libmpv"
+echo "$libmpv_sha256  $work/$libmpv" | sha256sum -c -
+7z e -y -o"$app" "$work/$libmpv" libmpv-2.dll >/dev/null
+[[ -f $app/libmpv-2.dll ]]
+add_licenses "$app"
+
+archive=$out/Heya-$version-windows-x86_64.zip
+(cd "$work/package" && 7z a -tzip "$archive" Heya >/dev/null)
+
+# Smoke test the archive as a user gets it.
+7z x -y -o"$work/unpacked" "$archive" >/dev/null
+"$python" scripts/release/check-windows.py "$work/unpacked/Heya"
+echo "$archive"
