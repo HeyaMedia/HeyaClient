@@ -23,6 +23,7 @@ const options: LibraryOptions = {
     { id: "duplicates", count: 7 },
   ],
   fields: ["genre", "year", "decade", "content_rating", "actor"],
+  filterFields: [],
   sorts: ["title", "year", "release", "rating", "duration", "added", "random"],
   types: [{ id: "movies", label: "Movies" }, { id: "folders", label: "Folders" }],
 };

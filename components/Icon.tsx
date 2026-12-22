@@ -7,6 +7,7 @@ import gauge from "../assets/icons/gauge.svg";
 import user from "../assets/icons/user.svg";
 import book from "../assets/icons/book.svg";
 import podcast from "../assets/icons/podcast.svg";
+import filters from "../assets/icons/filters.svg";
 import settings from "../assets/icons/settings.svg";
 import radio from "../assets/icons/radio.svg";
 import grid from "../assets/icons/grid.svg";
@@ -65,6 +66,7 @@ const icons = {
   user,
   book,
   podcast,
+  filters,
   settings,
   radio,
   grid,

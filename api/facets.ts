@@ -1,6 +1,6 @@
 import type { Title } from "../model";
 import { request } from "./client";
-import { type FacetField, facetsOf, type FacetValue } from "./libraryQuery";
+import { type FacetField, facetsOf, type FacetValue, type FilterField } from "./libraryQuery";
 
 export interface FacetPage {
   values: FacetValue[];
@@ -11,7 +11,7 @@ export interface FacetPage {
 export async function loadFacets(
   group: string | undefined,
   libraryId: string | undefined,
-  field: FacetField,
+  field: FilterField,
   q: string,
   offset: number,
   limit = 60,

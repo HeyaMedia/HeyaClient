@@ -670,6 +670,7 @@ function optionsOf(c: Catalog, rows: CatalogItem[]): LibraryOptions {
   return {
     filters: counts.filter((f) => f.count > 0),
     fields: fields.filter((f) => rows.some((i) => valuesOf(i, f).length)),
+    filterFields: [],
     // Plays sort, but the profile keeps no play counts to offer it.
     sorts: sorts.filter((s) =>
       s !== "plays" &&

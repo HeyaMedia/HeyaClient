@@ -49,6 +49,7 @@ import {
   type LibraryLook,
   type LibraryQuery,
   optionsOf,
+  readFilters,
   sortLabels,
   startsDescending,
   toParams,
@@ -236,6 +237,7 @@ function readSettings(raw: string | null): { query?: LibraryQuery; look?: Librar
               typeof f.label === "string"
             ? { field: f.field, value: f.value, label: f.label }
             : undefined,
+          filters: readFilters(q.filters),
           type: typeof q.type === "string" ? q.type : undefined,
         }
         : undefined,
@@ -426,7 +428,9 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     unbind = undefined;
   };
   cleanup(release);
-  const filtered = () => query().quick !== "all" || !!query().field || !!query().type;
+  const filtered = () =>
+    query().quick !== "all" || !!query().field || !!query().filters ||
+    !!query().type;
   // Play starts the first title in the current order; Shuffle a random one.
   const play = () => {
     const first = rows().at(0);
@@ -460,7 +464,8 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   // Under a whole movie collection: its films that are not in the library.
   const collection = computed(() => {
     const q = query();
-    return !fixtures() && group === "movies" && q.quick === "all" && q.field?.field === "collection"
+    return !fixtures() && group === "movies" && q.quick === "all" && !q.filters &&
+        q.field?.field === "collection"
       ? q.field.value
       : "";
   });
@@ -494,6 +499,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                 fixtures()
                   ? sampleFacets(p.items ?? [], field, q, offset)
                   : loadFacets(group, libraryId, field, q, offset)}
+              filterValues={(field, q, offset) => loadFacets(group, libraryId, field, q, offset)}
               play={total() ? play : undefined}
               shuffle={total() > 1 ? shuffle : undefined}
             />

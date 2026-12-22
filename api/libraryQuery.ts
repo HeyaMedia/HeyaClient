@@ -37,6 +37,29 @@ export type FacetField =
   | "country"
   | "studio";
 
+/** Fields of the Filters dialog, which takes several values of each. */
+export type FilterField =
+  | FacetField
+  | "network"
+  | "status"
+  | "resolution"
+  | "hdr"
+  | "video_codec"
+  | "audio_codec"
+  | "audio_language"
+  | "subtitle_language";
+
+/** Filters that all apply together. Labels are kept to show them without asking the server. */
+export interface FilterSet {
+  values: Partial<Record<FilterField, { id: string; label: string }[]>>;
+  watched?: string[];
+  yearFrom?: number;
+  yearTo?: number;
+  /** 0 to 100. */
+  minRating?: number;
+  maxMinutes?: number;
+}
+
 export type SortField =
   | "title"
   | "year"
@@ -61,6 +84,8 @@ export interface LibraryQuery {
   quick: QuickFilter;
   /** One field value, such as genre "Drama" or a director's person ID. */
   field?: { field: FacetField; value: string; label: string };
+  /** The Filters dialog's choices, on top of the filter above. Server libraries only. */
+  filters?: FilterSet;
   sort: SortField;
   descending: boolean;
   /** What the rows are, such as "movies" or "folders", when a library offers more than one. */
@@ -79,6 +104,8 @@ export interface LibraryLook {
 export interface LibraryOptions {
   filters: { id: QuickFilter; count: number }[];
   fields: FacetField[];
+  /** Every field of the Filters dialog. Empty where the server does not combine filters. */
+  filterFields: FilterField[];
   sorts: SortField[];
   types: { id: string; label: string }[];
 }
@@ -95,6 +122,12 @@ export function browseOptions(
     fields: options.fields.filter((field): field is FacetField =>
       Object.hasOwn(fieldLabels, field)
     ),
+    filterFields: options.types.some(({ id }) => id === "movies" || id === "shows") ||
+        options.fields.includes("resolution")
+      ? (Object.keys(filterFieldLabels) as FilterField[]).filter((field) =>
+        options.fields.includes(field)
+      )
+      : [],
     sorts: options.sorts.filter((sort): sort is SortField => Object.hasOwn(sortLabels, sort)),
     types: options.types,
   };
@@ -123,6 +156,57 @@ export const defaultLook = (): LibraryLook => ({ mode: "posters", size: 0.5 });
 export const startsDescending = (sort: SortField) =>
   !(sort === "title" || sort === "content_rating");
 
+/** How many fields a filter set limits. */
+export const countFilters = (set: FilterSet | undefined) =>
+  set
+    ? Object.values(set.values).filter((values) => values?.length).length +
+      (set.watched?.length ? 1 : 0) + (set.yearFrom || set.yearTo ? 1 : 0) +
+      (set.minRating ? 1 : 0) + (set.maxMinutes ? 1 : 0)
+    : 0;
+
+function filterParam(set: FilterSet | undefined) {
+  if (!set || !countFilters(set)) return undefined;
+  const chosen = Object.entries(set.values).flatMap(([field, values]) =>
+    values?.length ? [[field, values.map((value) => value.id)]] : []
+  );
+  return JSON.stringify({
+    ...Object.fromEntries(chosen),
+    watched: set.watched,
+    year_from: set.yearFrom,
+    year_to: set.yearTo,
+    min_rating: set.minRating,
+    max_minutes: set.maxMinutes,
+  });
+}
+
+/** Reads a saved filter set and drops what this client does not know. */
+export function readFilters(saved: unknown): FilterSet | undefined {
+  const raw = saved as Partial<FilterSet> | null | undefined;
+  if (!raw || typeof raw !== "object") return undefined;
+  const number = (n: unknown) =>
+    typeof n === "number" && Number.isInteger(n) && n > 0 ? n : undefined;
+  const values: FilterSet["values"] = {};
+  for (const field of Object.keys(filterFieldLabels) as FilterField[]) {
+    const list = raw.values?.[field];
+    const kept = Array.isArray(list)
+      ? list.filter((v) => typeof v?.id === "string" && typeof v?.label === "string")
+      : [];
+    if (kept.length) values[field] = kept;
+  }
+  const watched = Array.isArray(raw.watched)
+    ? raw.watched.filter((w) => w === "unwatched" || w === "in_progress" || w === "watched")
+    : [];
+  const set: FilterSet = {
+    values,
+    watched: watched.length ? watched : undefined,
+    yearFrom: number(raw.yearFrom),
+    yearTo: number(raw.yearTo),
+    minRating: number(raw.minRating),
+    maxMinutes: number(raw.maxMinutes),
+  };
+  return countFilters(set) ? set : undefined;
+}
+
 const people = new Set<FacetField>(["director", "actor", "writer", "producer"]);
 /** The browse parameters for a query (docs/browse.md). People filter by person ID and role. */
 export function toParams(q: LibraryQuery): Record<string, string | number | undefined> {
@@ -131,6 +215,7 @@ export function toParams(q: LibraryQuery): Record<string, string | number | unde
     sort: q.sort,
     order: q.descending ? "desc" : "asc",
     filter: q.quick === "all" ? undefined : q.quick,
+    filters: filterParam(q.filters),
     type: q.type,
     seed: q.sort === "random" ? q.seed : undefined,
     ...(f
@@ -165,6 +250,28 @@ export const fieldLabels: Record<FacetField, string> = {
   producer: "Producer",
   country: "Country",
   studio: "Studio",
+};
+
+export const filterFieldLabels: Record<FilterField, string> = {
+  genre: "Genre",
+  decade: "Decade",
+  year: "Year",
+  content_rating: "Content rating",
+  status: "Series status",
+  network: "Network",
+  studio: "Studio",
+  country: "Country",
+  collection: "Collection",
+  director: "Director",
+  actor: "Actor",
+  writer: "Writer",
+  producer: "Producer",
+  resolution: "Resolution",
+  hdr: "HDR",
+  video_codec: "Video format",
+  audio_codec: "Audio format",
+  audio_language: "Audio language",
+  subtitle_language: "Subtitle language",
 };
 
 export const sortLabels: Record<SortField, string> = {
@@ -413,6 +520,7 @@ export function optionsOf(titles: readonly Title[]): LibraryOptions {
     fields: (Object.keys(fieldLabels) as FacetField[]).filter((field) =>
       titles.some((title) => valuesOf(title, field).length)
     ),
+    filterFields: [],
     sorts: (Object.keys(sortLabels) as SortField[]).filter((sort) =>
       sort === "random"
         ? titles.length > 0

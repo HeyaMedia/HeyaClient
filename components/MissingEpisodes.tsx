@@ -27,6 +27,29 @@ function ranges(numbers: number[]) {
   return runs.map(([a, b]) => (a === b ? String(a) : a + "–" + b)).join(", ");
 }
 
+/** One line per episode, or one for a season that misses more than four. */
+function parts(report: Report): Line[] {
+  const seasons = new Map<number, Report["parts"]>();
+  for (const part of report.parts) {
+    seasons.set(part.season, [...(seasons.get(part.season) ?? []), part]);
+  }
+  return [...seasons].flatMap(([season, list]) =>
+    list.length > 4
+      ? [{
+        key: "parts-" + season,
+        season,
+        title: "Season " + season,
+        note: list.length + " episodes: " + ranges(list.map((part) => part.number)),
+      }]
+      : list.map((part) => ({
+        key: "part-" + season + "-" + part.number,
+        season,
+        title: part.name || "Episode " + part.number,
+        note: "S" + season + " E" + part.number + "  ·  " + longDate(part.date),
+      }))
+  );
+}
+
 function lines(report: Report): Line[] {
   return [
     ...report.absent_seasons.map((season) => ({
@@ -41,12 +64,7 @@ function lines(report: Report): Line[] {
       title: (gap.numbers.length === 1 ? "Episode " : "Episodes ") + ranges(gap.numbers),
       note: "Season " + gap.season,
     })),
-    ...report.parts.map((part) => ({
-      key: "part-" + part.season + "-" + part.number,
-      season: part.season,
-      title: part.name || "Episode " + part.number,
-      note: "S" + part.season + " E" + part.number + "  ·  " + longDate(part.date),
-    })),
+    ...parts(report),
   ].sort((a, b) => a.season - b.season);
 }
 

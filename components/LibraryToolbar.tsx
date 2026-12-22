@@ -14,6 +14,7 @@ import {
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Slider, Submenu } from "nsh/base";
 import type { FacetPage } from "../api/facets";
 import {
+  countFilters,
   type FacetField,
   type FacetValue,
   fieldLabels,
@@ -30,6 +31,7 @@ import {
 import { center, ink, radius, ring, row, type, width } from "../theme";
 import { Circle, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
+import { FilterChips, LibraryFilters, type LoadValues } from "./LibraryFilters";
 import { Modal, modalScope } from "./Modal";
 
 type LoadFacets = (field: FacetField, q: string, offset: number) => Promise<FacetPage>;
@@ -42,6 +44,8 @@ interface ToolbarProps {
   options: () => LibraryOptions | undefined;
   total: () => number | undefined;
   facets: LoadFacets;
+  /** Values for the Filters dialog, which a server library offers. */
+  filterValues?: LoadValues;
   play?: () => void;
   shuffle?: () => void;
   playNext?: () => void;
@@ -500,6 +504,8 @@ export function LibraryToolbar(p: ToolbarProps) {
   const narrow = computed(() => Math.min(width(), available() || width()) < 760);
   const filterOpen = signal(false);
   const picker = signal<{ field: FacetField; page: FacetPage } | undefined>();
+  const dialog = signal<{ start?: Parameters<Parameters<typeof FilterChips>[0]["open"]>[0] }>();
+  const combined = () => !!p.filterValues && !!p.options()?.filterFields.length;
   let filterNode: ViewRef | undefined;
   const selectQuick = (quick: QuickFilter) => p.setQuery({ ...p.query(), quick, field: undefined });
   const selectFacet = (field: FacetField, value: FacetValue) =>
@@ -535,266 +541,301 @@ export function LibraryToolbar(p: ToolbarProps) {
   const allCount = () =>
     p.options()?.filters.find(({ id }) => id === "all")?.count ?? (active() ? undefined : count());
   return (
-    <View
-      onLayout={(e) => available.set(e.bounds.size.width)}
-      style={{
-        flexDirection: narrow() ? "column" : "row",
-        alignItems: narrow() ? "stretch" : "center",
-        justifyContent: "space-between",
-        gap: narrow() ? 6 : 12,
-        minWidth: 0,
-      }}
-    >
+    <View style={{ gap: 10 }}>
       <View
-        testID="library-query-row"
-        style={[row, { gap: narrow() ? 4 : 7, minWidth: 0, flexShrink: 1 }]}
+        onLayout={(e) => available.set(e.bounds.size.width)}
+        style={{
+          flexDirection: narrow() ? "column" : "row",
+          alignItems: narrow() ? "stretch" : "center",
+          justifyContent: "space-between",
+          gap: narrow() ? 6 : 12,
+          minWidth: 0,
+        }}
       >
-        {p.options()?.filters.length || p.options()?.fields.length
-          ? (
-            <ToolbarMenu
-              id="library-filter"
-              name={"Filter: " + filterName()}
-              label={filterName()}
-              active={active()}
-              open={filterOpen()}
-              onOpenChange={({ open }) => filterOpen.set(open)}
-              node={(node) => (filterNode = node)}
-            >
-              <Choice
-                id="library-quick-all"
-                label={filterLabels.all}
-                note={allCount()?.toString()}
-                checked={!active()}
-                run={() => selectQuick("all")}
-              />
-              <Each of={quickFilters()} key={({ id }) => id}>
-                {(filter) => (
-                  <Choice
-                    id={"library-quick-" + filter().id}
-                    label={filterLabels[filter().id]}
-                    note={String(filter().count)}
-                    checked={!p.query().field && p.query().quick === filter().id}
-                    run={() => selectQuick(filter().id)}
-                  />
-                )}
-              </Each>
-              {p.options()?.fields.length
-                ? (
-                  <MenuSeparator
-                    style={{
-                      height: 1,
-                      backgroundColor: ink.rule,
-                      marginVertical: 5,
-                      marginHorizontal: 6,
-                    }}
-                  />
-                )
-                : null}
-              <Each of={p.options()?.fields ?? []} key={(field) => field}>
-                {(field) => (
-                  <FacetMenu
-                    field={field()}
-                    load={p.facets}
-                    selected={(value) => isSelected(field(), value)}
-                    select={(value) => selectFacet(field(), value)}
-                    picker={(page) => showPicker(field(), page)}
-                  />
-                )}
-              </Each>
-            </ToolbarMenu>
-          )
-          : null}
-        {active()
-          ? (
-            <Circle
-              id="library-filter-clear"
-              label={"Clear filter: " + filterName()}
-              icon="close"
-              size={14}
-              press={() => {
-                selectQuick("all");
-                queueMicrotask(() => filterNode?.focus());
-              }}
-            />
-          )
-          : null}
-        {(p.options()?.types.length ?? 0) > 1
-          ? (
-            <ToolbarMenu
-              id="library-type"
-              name={"Type: " + typeOption()?.label}
-              label={typeOption()?.label}
-            >
-              <Each of={p.options()?.types ?? []} key={({ id }) => id}>
-                {(entry) => (
-                  <Choice
-                    id={"library-type-" + entry().id}
-                    label={entry().label}
-                    checked={entry().id === typeOption()?.id}
-                    run={() => p.setQuery({ ...p.query(), type: entry().id })}
-                  />
-                )}
-              </Each>
-            </ToolbarMenu>
-          )
-          : null}
-        {p.options()?.sorts.length
-          ? (
-            <ToolbarMenu
-              id="library-sort"
-              name={"Sort: " + sortName() +
-                (p.query().sort === "random" ? "" : ", " + sortDirection(p.query()))}
-              label={p.query().sort === "random" || (narrow() && active())
-                ? sortName()
-                : "By " + sortName()}
-            >
-              <Each of={p.options()?.sorts ?? []} key={(sort) => sort}>
-                {(sort) => (
-                  <Choice
-                    id={"library-sort-" + sort()}
-                    label={sortLabels[sort()]}
-                    note={p.query().sort === sort()
-                      ? (p.query().descending ? "↓" : "↑")
-                      : undefined}
-                    checked={p.query().sort === sort()}
-                    run={() => p.setQuery(changeSort(p.query(), sort()))}
-                  />
-                )}
-              </Each>
-            </ToolbarMenu>
-          )
-          : null}
-        {count() !== undefined
-          ? (
-            <View
-              style={[center, {
-                minWidth: 34,
-                height: 28,
-                paddingHorizontal: 7,
-                borderRadius: radius.round,
-                borderWidth: 1,
-                borderColor: ink.rule,
-              }]}
-            >
-              <Text
-                testID="library-count"
-                accessibilityLabel={count() + " results"}
-                style={[type.mono, { color: ink.secondary, letterSpacing: 0.2 }]}
-              >
-                {String(count())}
-              </Text>
-            </View>
-          )
-          : null}
-      </View>
-      <View
-        testID="library-display-row"
-        style={[row, {
-          gap: narrow() ? 2 : 5,
-          flexShrink: 0,
-          flexWrap: narrow() ? "wrap" : "nowrap",
-        }]}
-      >
-        {p.play
-          ? (
-            <Circle
-              id="library-play"
-              label="Play library"
-              icon="play"
-              size={17}
-              filled
-              press={p.play}
-            />
-          )
-          : null}
-        {p.shuffle
-          ? (
-            <Circle
-              id="library-shuffle"
-              label="Shuffle library"
-              icon="shuffle"
-              size={18}
-              press={p.shuffle}
-            />
-          )
-          : null}
-        {p.addToQueue
-          ? (
-            <Circle
-              id="library-add-to-queue"
-              label="Add to queue"
-              icon="queue"
-              size={19}
-              press={p.addToQueue}
-            />
-          )
-          : null}
-        {p.playNext || p.addToQueue
-          ? (
-            <ToolbarMenu id="library-more" name="More library actions" icon="more" align="end">
-              {p.playNext
-                ? (
-                  <Choice
-                    id="library-play-next"
-                    label="Play Next"
-                    icon="playNext"
-                    run={p.playNext}
-                  />
-                )
-                : null}
-              {p.addToQueue
-                ? (
-                  <Choice
-                    id="library-queue-menu"
-                    label="Add to Queue"
-                    icon="queue"
-                    run={p.addToQueue}
-                  />
-                )
-                : null}
-            </ToolbarMenu>
-          )
-          : null}
-        {p.look().mode === "posters"
-          ? (
-            <PosterSize
-              size={p.look().size}
-              narrow={narrow()}
-              change={(size) => p.setLook({ ...p.look(), size })}
-            />
-          )
-          : null}
-        <ToolbarMenu
-          id="library-view"
-          name={"View: " + mode().label}
-          icon={mode().icon}
-          align="end"
+        <View
+          testID="library-query-row"
+          style={[row, { gap: narrow() ? 4 : 7, minWidth: 0, flexShrink: 1 }]}
         >
-          <Each of={modes} key={({ id }) => id}>
-            {(entry) => (
-              <Choice
-                id={"library-view-" + entry().id}
-                label={entry().label}
-                icon={entry().icon}
-                checked={p.look().mode === entry().id}
-                run={() => p.setLook({ ...p.look(), mode: entry().id })}
+          {p.options()?.filters.length || p.options()?.fields.length
+            ? (
+              <ToolbarMenu
+                id="library-filter"
+                name={"Filter: " + filterName()}
+                label={filterName()}
+                active={active()}
+                open={filterOpen()}
+                onOpenChange={({ open }) => filterOpen.set(open)}
+                node={(node) => (filterNode = node)}
+              >
+                <Choice
+                  id="library-quick-all"
+                  label={filterLabels.all}
+                  note={allCount()?.toString()}
+                  checked={!active()}
+                  run={() => selectQuick("all")}
+                />
+                <Each of={quickFilters()} key={({ id }) => id}>
+                  {(filter) => (
+                    <Choice
+                      id={"library-quick-" + filter().id}
+                      label={filterLabels[filter().id]}
+                      note={String(filter().count)}
+                      checked={!p.query().field && p.query().quick === filter().id}
+                      run={() => selectQuick(filter().id)}
+                    />
+                  )}
+                </Each>
+                {p.options()?.fields.length
+                  ? (
+                    <MenuSeparator
+                      style={{
+                        height: 1,
+                        backgroundColor: ink.rule,
+                        marginVertical: 5,
+                        marginHorizontal: 6,
+                      }}
+                    />
+                  )
+                  : null}
+                <Each of={p.options()?.fields ?? []} key={(field) => field}>
+                  {(field) => (
+                    <FacetMenu
+                      field={field()}
+                      load={p.facets}
+                      selected={(value) => isSelected(field(), value)}
+                      select={(value) => selectFacet(field(), value)}
+                      picker={(page) => showPicker(field(), page)}
+                    />
+                  )}
+                </Each>
+              </ToolbarMenu>
+            )
+            : null}
+          {active()
+            ? (
+              <Circle
+                id="library-filter-clear"
+                label={"Clear filter: " + filterName()}
+                icon="close"
+                size={14}
+                press={() => {
+                  selectQuick("all");
+                  queueMicrotask(() => filterNode?.focus());
+                }}
               />
-            )}
-          </Each>
-        </ToolbarMenu>
+            )
+            : null}
+          {combined()
+            ? (
+              <Circle
+                id="library-filters"
+                label={"More filters" +
+                  (p.query().filters ? ", " + countFilters(p.query().filters) + " active" : "")}
+                icon="filters"
+                size={17}
+                selected={!!p.query().filters}
+                press={() => dialog.set({})}
+              />
+            )
+            : null}
+          {(p.options()?.types.length ?? 0) > 1
+            ? (
+              <ToolbarMenu
+                id="library-type"
+                name={"Type: " + typeOption()?.label}
+                label={typeOption()?.label}
+              >
+                <Each of={p.options()?.types ?? []} key={({ id }) => id}>
+                  {(entry) => (
+                    <Choice
+                      id={"library-type-" + entry().id}
+                      label={entry().label}
+                      checked={entry().id === typeOption()?.id}
+                      run={() => p.setQuery({ ...p.query(), type: entry().id })}
+                    />
+                  )}
+                </Each>
+              </ToolbarMenu>
+            )
+            : null}
+          {p.options()?.sorts.length
+            ? (
+              <ToolbarMenu
+                id="library-sort"
+                name={"Sort: " + sortName() +
+                  (p.query().sort === "random" ? "" : ", " + sortDirection(p.query()))}
+                label={p.query().sort === "random" || (narrow() && active())
+                  ? sortName()
+                  : "By " + sortName()}
+              >
+                <Each of={p.options()?.sorts ?? []} key={(sort) => sort}>
+                  {(sort) => (
+                    <Choice
+                      id={"library-sort-" + sort()}
+                      label={sortLabels[sort()]}
+                      note={p.query().sort === sort()
+                        ? (p.query().descending ? "↓" : "↑")
+                        : undefined}
+                      checked={p.query().sort === sort()}
+                      run={() => p.setQuery(changeSort(p.query(), sort()))}
+                    />
+                  )}
+                </Each>
+              </ToolbarMenu>
+            )
+            : null}
+          {count() !== undefined
+            ? (
+              <View
+                style={[center, {
+                  minWidth: 34,
+                  height: 28,
+                  paddingHorizontal: 7,
+                  borderRadius: radius.round,
+                  borderWidth: 1,
+                  borderColor: ink.rule,
+                }]}
+              >
+                <Text
+                  testID="library-count"
+                  accessibilityLabel={count() + " results"}
+                  style={[type.mono, { color: ink.secondary, letterSpacing: 0.2 }]}
+                >
+                  {String(count())}
+                </Text>
+              </View>
+            )
+            : null}
+        </View>
+        <View
+          testID="library-display-row"
+          style={[row, {
+            gap: narrow() ? 2 : 5,
+            flexShrink: 0,
+            flexWrap: narrow() ? "wrap" : "nowrap",
+          }]}
+        >
+          {p.play
+            ? (
+              <Circle
+                id="library-play"
+                label="Play library"
+                icon="play"
+                size={17}
+                filled
+                press={p.play}
+              />
+            )
+            : null}
+          {p.shuffle
+            ? (
+              <Circle
+                id="library-shuffle"
+                label="Shuffle library"
+                icon="shuffle"
+                size={18}
+                press={p.shuffle}
+              />
+            )
+            : null}
+          {p.addToQueue
+            ? (
+              <Circle
+                id="library-add-to-queue"
+                label="Add to queue"
+                icon="queue"
+                size={19}
+                press={p.addToQueue}
+              />
+            )
+            : null}
+          {p.playNext || p.addToQueue
+            ? (
+              <ToolbarMenu id="library-more" name="More library actions" icon="more" align="end">
+                {p.playNext
+                  ? (
+                    <Choice
+                      id="library-play-next"
+                      label="Play Next"
+                      icon="playNext"
+                      run={p.playNext}
+                    />
+                  )
+                  : null}
+                {p.addToQueue
+                  ? (
+                    <Choice
+                      id="library-queue-menu"
+                      label="Add to Queue"
+                      icon="queue"
+                      run={p.addToQueue}
+                    />
+                  )
+                  : null}
+              </ToolbarMenu>
+            )
+            : null}
+          {p.look().mode === "posters"
+            ? (
+              <PosterSize
+                size={p.look().size}
+                narrow={narrow()}
+                change={(size) => p.setLook({ ...p.look(), size })}
+              />
+            )
+            : null}
+          <ToolbarMenu
+            id="library-view"
+            name={"View: " + mode().label}
+            icon={mode().icon}
+            align="end"
+          >
+            <Each of={modes} key={({ id }) => id}>
+              {(entry) => (
+                <Choice
+                  id={"library-view-" + entry().id}
+                  label={entry().label}
+                  icon={entry().icon}
+                  checked={p.look().mode === entry().id}
+                  run={() => p.setLook({ ...p.look(), mode: entry().id })}
+                />
+              )}
+            </Each>
+          </ToolbarMenu>
+        </View>
+        {picker()
+          ? (
+            <FacetPicker
+              field={picker()!.field}
+              initial={picker()!.page}
+              load={p.facets}
+              selected={(value) => isSelected(picker()!.field, value)}
+              select={(value) => {
+                selectFacet(picker()!.field, value);
+                closePicker();
+              }}
+              close={closePicker}
+            />
+          )
+          : null}
       </View>
-      {picker()
+      <FilterChips
+        filters={p.query().filters}
+        open={(start) => dialog.set({ start })}
+        change={(filters) => p.setQuery({ ...p.query(), filters })}
+      />
+      {dialog()
         ? (
-          <FacetPicker
-            field={picker()!.field}
-            initial={picker()!.page}
-            load={p.facets}
-            selected={(value) => isSelected(picker()!.field, value)}
-            select={(value) => {
-              selectFacet(picker()!.field, value);
-              closePicker();
+          <LibraryFilters
+            filters={p.query().filters}
+            options={p.options()!}
+            start={dialog()!.start}
+            load={p.filterValues!}
+            apply={(filters) => {
+              dialog.set(undefined);
+              p.setQuery({ ...p.query(), filters });
             }}
-            close={closePicker}
+            close={() => dialog.set(undefined)}
           />
         )
         : null}
