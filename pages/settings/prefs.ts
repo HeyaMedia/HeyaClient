@@ -16,6 +16,7 @@ import {
   crossfeed,
   equalizer,
   forgetChosenRates,
+  homeBanner,
   homeRows,
   loudnessMode,
   loudnessTarget,
@@ -47,12 +48,13 @@ import {
   typeface,
 } from "../../components/reader/settings";
 import { mode, restore, sessionVersion, signedIn } from "../../api/client";
-import { isSubtitleStyle } from "../../api/profile";
+import { homeBanners, isSubtitleStyle } from "../../api/profile";
 import { keepProfile, syncSection } from "../../api/userState";
 import {
   accent,
   appearanceChoices,
   corners,
+  isAccent,
   motion,
   reduceTransparency,
   surface,
@@ -100,6 +102,7 @@ const kept: Record<string, Signal<any>> = {
   compactGrid,
   ambient,
   textScale,
+  homeBanner,
   homeRows,
   audioLanguage,
   subtitleFormat,
@@ -133,6 +136,10 @@ const defaults: Record<string, unknown> = Object.fromEntries(
 
 /** A saved value of the same kind as the default, or undefined. */
 function valid(name: string, value: unknown) {
+  if (name === "accent") return isAccent(value) ? value : undefined;
+  if (name === "homeBanner") {
+    return homeBanners.some((choice) => choice === value) ? value : undefined;
+  }
   if (name === "subtitleStyle") return isSubtitleStyle(value) ? value : undefined;
   const base = defaults[name];
   if (Object.hasOwn(appearanceChoices, name)) {

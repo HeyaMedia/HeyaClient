@@ -10,6 +10,7 @@ import {
 } from "./api/client";
 import type { SmartRules } from "./api/smart";
 import {
+  type HomeBanner,
   type LovedSection,
   type OpReply,
   type OwnedSection,
@@ -2750,6 +2751,8 @@ export const preferredEdition = signal("");
 export const pictureLimit = signal(0);
 /** The interface text size relative to the system's; 0 follows the system. */
 export const textScale = signal(0);
+/** What the large banner on Home shows. */
+export const homeBanner = signal<HomeBanner>("mixed");
 /** The rows of Home in order, and whether each shows. */
 export const homeRows = signal<{ id: string; shown: boolean }[]>(
   [

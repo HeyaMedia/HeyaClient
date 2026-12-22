@@ -141,11 +141,62 @@ const cornersByStyle = {
   square: { art: 2, card: 4, button: 3, round: 4 },
 };
 
-export type AccentName = keyof typeof accentPresets;
+export type AccentPreset = keyof typeof accentPresets;
+/** A preset, or any other color as `#rrggbb`. */
+export type AccentName = AccentPreset | `#${string}`;
+export const isAccent = (value: unknown): value is AccentName =>
+  typeof value === "string" &&
+  (Object.hasOwn(accentPresets, value) || /^#[0-9a-f]{6}$/.test(value));
+
+const hex = (h: number, s: number, l: number) =>
+  "#" + [0, 8, 4].map((n) => {
+    const k = (n + h / 30) % 12;
+    const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(c * 255).toString(16).padStart(2, "0");
+  }).join("");
+/** The accent color for a hue in degrees. */
+export const accentOfHue = (hue: number) => hex(hue, 0.8, 0.7) as AccentName;
+/** The hue of a color as `#rrggbb`, in degrees. */
+export function hueOf(color: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  const high = Math.max(r, g, b);
+  const span = high - Math.min(r, g, b);
+  if (!span) return 0;
+  const sixth = high === r ? (g - b) / span : high === g ? (b - r) / span + 2 : (r - g) / span + 4;
+  return Math.round((sixth * 60 + 360) % 360);
+}
+/** How bright a hue looks. Blue looks darker than yellow at the same lightness. */
+const glare = (hue: number) => {
+  const color = hex(hue, 0.8, 0.5);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  return 0.3 * r + 0.59 * g + 0.11 * b;
+};
+/** The colors of an accent, on dark and on light surfaces. */
+export function accentColors(name: AccentName) {
+  if (!name.startsWith("#")) {
+    return { dark: accentPresets[name as AccentPreset], paper: lightAccents[name as AccentPreset] };
+  }
+  const hue = hueOf(name);
+  const bright = glare(hue);
+  const primary = hex(hue, 0.82, 0.74 - bright * 0.12);
+  return {
+    dark: {
+      accent: hex(hue, 0.9, 0.84 - bright * 0.08),
+      primary,
+      onPrimary: hex(hue, 0.5, 0.11),
+      selected: primary + "22",
+      avatar: hex(hue, 0.9, 0.86) + ", " + primary,
+    },
+    paper: {
+      accent: hex(hue, 0.65, 0.44 - bright * 0.24),
+      primary: hex(hue, 0.65, 0.49 - bright * 0.26),
+    },
+  };
+}
 export type SurfaceName = keyof typeof surfaces;
 export type CornerName = keyof typeof cornersByStyle;
 export const appearanceChoices = {
-  accent: Object.keys(accentPresets) as AccentName[],
+  accent: Object.keys(accentPresets) as AccentPreset[],
   surface: Object.keys(surfaces) as SurfaceName[],
   corners: Object.keys(cornersByStyle) as CornerName[],
   motion: ["system", "reduced"] as const,
@@ -176,22 +227,22 @@ const palette = computed(() => {
   const paper = light();
   const toneName = surface() === "light" && !paper ? "dark" : surface();
   const tone = surfaces[toneName];
-  const deep = lightAccents[accent()];
+  const { dark, paper: deep } = accentColors(accent());
   const tint = paper
     ? {
-      ...accentPresets[accent()],
+      ...dark,
       ...deep,
       onPrimary: "#ffffff",
       selected: deep.primary + "1f",
     }
-    : accentPresets[accent()];
+    : dark;
   const solid = reduceTransparency();
   const { page, nav } = tone;
   const opacity = (color: string, alpha: string) => solid ? color : color + alpha;
   return {
     ...tone,
     ...tint,
-    onArtAccent: accentPresets[accent()].accent,
+    onArtAccent: dark.accent,
     avatar: `linear-gradient(145deg, ${tint.avatar})`,
     shade: `linear-gradient(to right, ${page} 16%, ${page}bf 30%, ${page}40 53%, ${page}00 78%)`,
     fade: `linear-gradient(to bottom, ${page}00 45%, ${page}52 70%, ${page} 100%)`,

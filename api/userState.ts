@@ -101,7 +101,10 @@ export function syncSection<K extends ProfileSection>(
     // request was running. Only a successful read or write moves the base.
     function accept(result: ProfileSnapshot<K>, before: Values) {
       const newHomeRows = preferences
-        ? JSON.stringify((result.entries as Values).homeRows)
+        ? JSON.stringify([
+          (result.entries as Values).homeRows,
+          (result.entries as Values).homeBanner,
+        ])
         : undefined;
       const homeChanged = preferences && revision !== undefined &&
         newHomeRows !== acknowledgedHomeRows;

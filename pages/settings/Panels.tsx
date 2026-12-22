@@ -1,11 +1,11 @@
 // The settings pages for this app: appearance, Home rows, playback and
 // music, reading defaults, keyboard shortcuts, and this device. Each one
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
-import { appInfo, platform, signal, Text, View } from "nsh";
+import { appInfo, computed, platform, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
 import { Audio, BookFile, Video } from "heya-native";
 import { videos } from "../../library";
-import { isSubtitleStyle, subtitleStyles } from "../../api/profile";
+import { type HomeBanner, homeBanners, isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
   ambient,
   audioLanguage,
@@ -16,6 +16,7 @@ import {
   compactGrid,
   crossfade,
   crossfeed,
+  homeBanner,
   homeRows,
   type LoudnessMode,
   loudnessMode,
@@ -53,11 +54,15 @@ import {
 } from "../../components/reader/settings";
 import {
   accent,
+  accentColors,
+  accentOfHue,
+  type AccentPreset,
   accentPresets,
   appearanceChoices,
   bookFonts,
   compact,
   corners,
+  hueOf,
   ink,
   inset,
   motion,
@@ -173,12 +178,66 @@ function AppearancePreview() {
   );
 }
 
+const customAccent = computed(() => accent().startsWith("#"));
+/** The hue of the listener's own color, or of the preset it would start from. */
+const hue = computed(() => {
+  const name = accent();
+  return hueOf(name.startsWith("#") ? name : accentPresets[name as AccentPreset].primary);
+});
+const ownAccent = computed(() => accentColors(accentOfHue(hue())).dark);
+const spectrum = "linear-gradient(to right, " +
+  Array.from({ length: 13 }, (_, i) => accentOfHue((i * 30) % 360)).join(", ") + ")";
+
+function HuePicker() {
+  return (
+    <View style={{ paddingHorizontal: 18, paddingBottom: 16 }}>
+      <Slider
+        testID="accent-hue"
+        accessibilityLabel="Accent color hue"
+        style={{ height: 36, maxWidth: 460 }}
+        min={0}
+        max={359}
+        step={1}
+        value={hue()}
+        onChange={(e) => {
+          if (typeof e.value === "number") accent.set(accentOfHue(Math.round(e.value)));
+        }}
+        trackStyle={{ height: 36, justifyContent: "center" }}
+        indicatorStyle={{ height: 12, borderRadius: 6, backgroundImage: spectrum }}
+        rangeStyle={{ backgroundColor: ink.clear }}
+        thumbStyle={{
+          width: 22,
+          height: 22,
+          borderRadius: 11,
+          borderWidth: 3,
+          borderColor: "#ffffff",
+          backgroundColor: ink.primary,
+        }}
+      />
+    </View>
+  );
+}
+
 export function AppearanceSettings() {
   return (
     <Column>
       <AppearancePreview />
       <Group title="Theme">
-        <Swatches name="Accent color" options={swatches} value={accent()} choose={accent.set} />
+        <Swatches
+          name="Accent color"
+          options={[
+            ...swatches,
+            {
+              id: "custom" as const,
+              label: "Your own",
+              color: ownAccent().accent,
+              check: ownAccent().onPrimary,
+            },
+          ]}
+          value={customAccent() ? "custom" : accent() as AccentPreset}
+          choose={(id) => accent.set(id === "custom" ? accentOfHue(untracked(hue)) : id)}
+        />
+        {customAccent() ? <HuePicker /> : null}
         <Choice
           id="surface"
           name="Surface"
@@ -257,6 +316,12 @@ const rowNames: Record<string, string> = {
   books: "On the bookshelf",
 };
 
+const bannerNames: Record<HomeBanner, string> = {
+  mixed: "In progress, then top rated",
+  new: "Recently added",
+  "for-you": "For you",
+  off: "No banner",
+};
 export function HomeSettings() {
   const move = (index: number, by: number) =>
     homeRows.update((all) => {
@@ -269,7 +334,18 @@ export function HomeSettings() {
     homeRows.update((all) => all.map((r) => (r.id === id ? { ...r, shown: !r.shown } : r)));
   return (
     <Column>
-      <Group title="Rows" footer="Home shows these rows under the featured titles, in this order.">
+      <Group title="Banner">
+        <Choice
+          id="home-banner"
+          name="Large banner"
+          description="The titles that Home shows large at the top."
+          options={Object.values(bannerNames)}
+          value={bannerNames[homeBanner()]}
+          choose={(label) =>
+            homeBanner.set(homeBanners.find((id) => bannerNames[id] === label) ?? "mixed")}
+        />
+      </Group>
+      <Group title="Rows" footer="Home shows these rows under the banner, in this order.">
         <Each of={homeRows()} key={(r) => r.id}>
           {(r, i) => (
             <View

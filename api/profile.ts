@@ -3,14 +3,21 @@ import { ApiError, describe, failure, onLibraryChange, request, sessionVersion }
 import type { Schema } from "./client";
 import { hydrate, type PageModel } from "./catalog";
 import type { Album, Artist } from "../model";
+import { type AccentName, isAccent } from "../theme";
 
 export const subtitleStyles = ["None", "Outline", "Box"] as const;
 export type SubtitleStyle = typeof subtitleStyles[number];
 export const isSubtitleStyle = (v: unknown): v is SubtitleStyle => oneOf(v, ...subtitleStyles);
 
+/** What the large banner on Home shows. */
+export const homeBanners = ["mixed", "new", "for-you", "off"] as const;
+export type HomeBanner = typeof homeBanners[number];
+
 export interface ProfilePreferences {
   compactGrid: boolean;
-  accent: "violet" | "blue" | "teal" | "green" | "amber" | "rose" | "red";
+  /** A named color, or any other as `#rrggbb`. */
+  accent: AccentName;
+  homeBanner: HomeBanner;
   surface: "dark" | "midnight" | "dim" | "light";
   reduceTransparency: boolean;
   corners: "rounded" | "square";
@@ -101,7 +108,8 @@ const oneOf = <T extends string>(value: unknown, ...choices: T[]): value is T =>
 
 const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boolean> = {
   compactGrid: isBoolean,
-  accent: (v) => oneOf(v, "violet", "blue", "teal", "green", "amber", "rose", "red"),
+  accent: isAccent,
+  homeBanner: (v) => oneOf(v, ...homeBanners),
   surface: (v) => oneOf(v, "dark", "midnight", "dim", "light"),
   reduceTransparency: isBoolean,
   corners: (v) => oneOf(v, "rounded", "square"),
