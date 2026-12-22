@@ -22,6 +22,8 @@ export interface SideLink {
   count?: number;
   note?: string;
   id?: string;
+  /** Takes songs that are dragged onto the link. */
+  drop?: (songs: string[]) => void;
   /** Shown but not pressable, with `note` saying why. */
   disabled?: boolean;
 }
@@ -226,108 +228,128 @@ export function Sidebar(p: {
                             !link().again && (link().key ?? link().name) === p.active;
                           // A yes or no keeps the drawn art while its count and colors change.
                           const liquid = computed(() => !!link().liquid);
+                          const over = signal(false);
+                          const takes = (value: unknown) =>
+                            !!link().drop && typeof value === "object" && value !== null &&
+                            "songs" in value;
                           return (
-                            <Tap
-                              id={link().id ?? "side-" + link().name}
-                              label={link().name}
-                              selected={selected()}
-                              start={selected()}
-                              disabled={link().disabled}
-                              press={() => select(link().key ?? link().name, link().id)}
-                              style={[
-                                row,
-                                {
-                                  gap: 12,
-                                  paddingLeft: group().icon ? 43 : 12,
-                                  paddingRight: 12,
-                                  minHeight: tv() ? 56 : group().icon ? 38 : 44,
-                                  paddingVertical: 6,
-                                  borderRadius: radius.button,
-                                  backgroundColor: selected() ? ink.selected : ink.clear,
-                                },
-                              ]}
+                            <View
+                              canDrop={takes}
+                              onDragEnter={() => over.set(true)}
+                              onDragLeave={() => over.set(false)}
+                              onDrop={(e) => {
+                                over.set(false);
+                                if (takes(e.value)) {
+                                  link().drop?.((e.value as { songs: string[] }).songs);
+                                }
+                              }}
+                              style={{
+                                borderRadius: radius.button,
+                                backgroundColor: over() ? ink.selected : ink.clear,
+                              }}
                             >
-                              {selected()
-                                ? (
-                                  <View
-                                    style={{
-                                      position: "absolute",
-                                      left: 0,
-                                      width: 3,
-                                      height: 24,
-                                      backgroundColor: ink.accent,
-                                      borderRadius: 2,
-                                    }}
-                                  />
-                                )
-                                : null}
-                              {liquid()
-                                ? (
-                                  <View
-                                    style={{
-                                      height: 34,
-                                      width: 34,
-                                      borderRadius: 6,
-                                      overflow: "hidden",
-                                    }}
-                                  >
-                                    <LiquidArt
-                                      id={link().liquid?.id ?? ""}
-                                      covers={link().liquid?.covers ?? []}
-                                      collage={link().liquid?.covers ?? []}
-                                      mark={link().liquid?.mark}
-                                      still
+                              <Tap
+                                id={link().id ?? "side-" + link().name}
+                                label={link().name}
+                                selected={selected()}
+                                start={selected()}
+                                disabled={link().disabled}
+                                press={() => select(link().key ?? link().name, link().id)}
+                                style={[
+                                  row,
+                                  {
+                                    gap: 12,
+                                    paddingLeft: group().icon ? 43 : 12,
+                                    paddingRight: 12,
+                                    minHeight: tv() ? 56 : group().icon ? 38 : 44,
+                                    paddingVertical: 6,
+                                    borderRadius: radius.button,
+                                    backgroundColor: selected() ? ink.selected : ink.clear,
+                                  },
+                                ]}
+                              >
+                                {selected()
+                                  ? (
+                                    <View
+                                      style={{
+                                        position: "absolute",
+                                        left: 0,
+                                        width: 3,
+                                        height: 24,
+                                        backgroundColor: ink.accent,
+                                        borderRadius: 2,
+                                      }}
                                     />
-                                  </View>
-                                )
-                                : link().cover
-                                ? (
-                                  <View style={{ height: 34, width: 34 }}>
-                                    <ArtView src={link().cover} radius={6} />
-                                  </View>
-                                )
-                                : group().icon
-                                ? null
-                                : link().icon
-                                ? (
-                                  <Icon
-                                    name={link().icon!}
-                                    color={selected()
-                                      ? ink.accent
-                                      : link().disabled
-                                      ? ink.muted
-                                      : ink.secondary}
-                                  />
-                                )
-                                : <View style={{ width: 19 }} />}
-                              <View style={{ flex: 1, gap: 3 }}>
-                                <Text
-                                  style={[
-                                    type.label,
-                                    {
-                                      color: selected()
+                                  )
+                                  : null}
+                                {liquid()
+                                  ? (
+                                    <View
+                                      style={{
+                                        height: 34,
+                                        width: 34,
+                                        borderRadius: 6,
+                                        overflow: "hidden",
+                                      }}
+                                    >
+                                      <LiquidArt
+                                        id={link().liquid?.id ?? ""}
+                                        covers={link().liquid?.covers ?? []}
+                                        collage={link().liquid?.covers ?? []}
+                                        mark={link().liquid?.mark}
+                                        still
+                                      />
+                                    </View>
+                                  )
+                                  : link().cover
+                                  ? (
+                                    <View style={{ height: 34, width: 34 }}>
+                                      <ArtView src={link().cover} radius={6} />
+                                    </View>
+                                  )
+                                  : group().icon
+                                  ? null
+                                  : link().icon
+                                  ? (
+                                    <Icon
+                                      name={link().icon!}
+                                      color={selected()
                                         ? ink.accent
                                         : link().disabled
                                         ? ink.muted
-                                        : ink.secondary,
-                                      numberOfLines: 2,
-                                    },
-                                  ]}
-                                >
-                                  {link().name}
-                                </Text>
-                                {link().note
-                                  ? (
-                                    <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-                                      {link().note}
-                                    </Text>
+                                        : ink.secondary}
+                                    />
                                   )
+                                  : <View style={{ width: 19 }} />}
+                                <View style={{ flex: 1, gap: 3 }}>
+                                  <Text
+                                    style={[
+                                      type.label,
+                                      {
+                                        color: selected()
+                                          ? ink.accent
+                                          : link().disabled
+                                          ? ink.muted
+                                          : ink.secondary,
+                                        numberOfLines: 2,
+                                      },
+                                    ]}
+                                  >
+                                    {link().name}
+                                  </Text>
+                                  {link().note
+                                    ? (
+                                      <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+                                        {link().note}
+                                      </Text>
+                                    )
+                                    : null}
+                                </View>
+                                {link().count != null
+                                  ? <Text style={type.time}>{link().count}</Text>
                                   : null}
-                              </View>
-                              {link().count != null
-                                ? <Text style={type.time}>{link().count}</Text>
-                                : null}
-                            </Tap>
+                              </Tap>
+                            </View>
                           );
                         }}
                       </Each>

@@ -11,6 +11,7 @@ import {
 } from "nsh";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest } from "../api/catalog";
+import { fixtures } from "../api/client";
 import {
   current,
   isLoved,
@@ -39,10 +40,30 @@ import {
   PlaylistActions,
 } from "./Cards";
 import { ArtView, Circle, Tap } from "./Controls";
+import { seedRadio } from "./PlayFrom";
 import { columnWidth, showsColumn, type TrackColumn } from "./Columns";
 import { Icon } from "./Icon";
 import { TrackDetails } from "./TrackDetails";
 import { type TrackSelection, TrackSelectionBar, useTrackSelection } from "./TrackSelection";
+
+/** What follows the pointer while a song is dragged to a new place. */
+export function DragLabel(p: { text: string }) {
+  return (
+    <View
+      style={{
+        maxWidth: 280,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: radius.button,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        backgroundColor: ink.raised,
+      }}
+    >
+      <Text style={[type.label, { numberOfLines: 1 }]}>{p.text}</Text>
+    </View>
+  );
+}
 
 // A small mono label for a file format, such as "FLAC 24/96".
 export function QualityChip(p: { text: string }) {
@@ -206,6 +227,8 @@ export function TrackRow(p: {
   selection?: TrackSelection;
   /** Leave out the heart and the actions, as in the queue panel. */
   bare?: boolean;
+  /** The list around the row has its own way to drag it. */
+  fixed?: boolean;
   /** More actions after the row's own, such as Remove from playlist. Called once for each menu. */
   more?: () => JSX.Element;
 }) {
@@ -272,6 +295,9 @@ export function TrackRow(p: {
       <Action icon="play" label="Play" run={p.press} />
       <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
       <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
+      {song() && !fixtures()
+        ? <Action icon="radio" label="Track radio" run={() => seedRadio(trackId(p.item))} />
+        : null}
       {song() ? <PlaylistActions add={(list) => void addSongs(list, [trackId(p.item)])} /> : null}
       {song() || p.item.artist ? <Divider /> : null}
       {song()
@@ -306,8 +332,18 @@ export function TrackRow(p: {
         : null}
     </>
   );
+  // A chosen row brings the other chosen songs along.
+  const dragged = () => selected() ? untracked(() => p.selection!.selected().slice()) : [p.item];
   const line = (
     <View
+      dragValue={p.fixed || !song() ? undefined : { songs: dragged().map(trackId) }}
+      dragPreview={p.fixed || !song() ? undefined : (
+        <DragLabel
+          text={selected()
+            ? dragged().length + (dragged().length === 1 ? " song" : " songs")
+            : p.item.title}
+        />
+      )}
       onFocusIn={p.selection ? bind : undefined}
       onFocusOut={p.selection ? release : undefined}
       style={[row, { gap: 4, borderBottomWidth: 1, borderColor: ink.rule }]}
@@ -411,7 +447,7 @@ export function TrackRow(p: {
                   </Text>
                 )
                 : null}
-              {showsColumn("year") ? cell("year", p.item.album?.year ?? "") : null}
+              {showsColumn("year") ? cell("year", p.item.album?.year || "") : null}
               {showsColumn("added") ? cell("added", date(record()?.added_at)) : null}
               {showsColumn("plays") ? cell("plays", record()?.play_count || "") : null}
               {showsColumn("played") ? cell("played", date(record()?.last_played_at)) : null}

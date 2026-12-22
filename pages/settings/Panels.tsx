@@ -769,6 +769,9 @@ const playbackShortcuts: [string, string][] = [
   ["↑ / ↓", "Volume up or down"],
   ["L", "Toggle love for the playing song"],
   ["Q", "Open the queue"],
+  ["S", "Shuffle on or off"],
+  ["R", "Repeat all, one or off"],
+  ["V", "Open the visualizer"],
   ["M", "Mute or unmute"],
 ];
 const shortcuts: { title: string; rows: [string, string][] }[] = [

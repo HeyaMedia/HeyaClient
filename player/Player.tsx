@@ -759,24 +759,6 @@ export function PlaylistName(p: {
   );
 }
 
-/** What follows the pointer while a song is dragged to a new place. */
-export function DragLabel(p: { text: string }) {
-  return (
-    <View
-      style={{
-        maxWidth: 280,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: radius.button,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        backgroundColor: ink.raised,
-      }}
-    >
-      <Text style={[type.label, { numberOfLines: 1 }]}>{p.text}</Text>
-    </View>
-  );
-}
 /** Where a dragged song lands: a line above or below the row under the pointer. */
 export function DropLine(p: { below: boolean }) {
   return (
@@ -1064,7 +1046,7 @@ function SleepTimer() {
 
 const music = () => !!now().album || now().serverAudio?.kind === "track";
 const showingVisualizer = () => current().views?.["now-playing"] === "visualizer";
-function toggleVisualizer() {
+export function toggleVisualizer() {
   if (showingVisualizer()) back();
   else selectView("now-playing", "visualizer", "next", "close-visualizer");
 }
@@ -2880,12 +2862,28 @@ function VideoTitle(p: { item: Playable }) {
     );
   });
   const setMenu = (id: "speed" | "quality" | "version", open: boolean) => {
+    if (!open && menu() === id) closedAt = Date.now();
     if (open || menu() === id) menu.set(open ? id : null);
   };
+  let closedAt = 0;
   const closeMenu = () => {
+    closedAt = Date.now();
     const focused = menu() === "captions";
     menu.set(null);
     if (focused) queueMicrotask(() => captionButton?.focus());
+  };
+  // A click on the picture closes an open menu, and pauses or plays otherwise.
+  // The second click of a double click takes the first one's pause back.
+  const pressPicture = (event?: { clickCount: number }) => {
+    stage?.focus();
+    if (untracked(menu)) return closeMenu();
+    // The same click may have closed the menu already.
+    if (
+      Date.now() - closedAt < 300 || !event?.clickCount || platform.os === "ios" ||
+      platform.os === "android"
+    ) return;
+    togglePause();
+    if (event.clickCount === 2 && win) toggleFull();
   };
   const shortcut = (action: () => void) => () => {
     activity();
@@ -2990,7 +2988,7 @@ function VideoTitle(p: { item: Playable }) {
         stage = node;
         queueMicrotask(() => node.focus());
       }}
-      onPress={() => stage?.focus()}
+      onPress={pressPicture}
       onPressDown={activity}
       onMouseMove={activity}
       onKeyDown={activity}

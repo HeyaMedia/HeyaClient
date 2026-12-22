@@ -33,7 +33,8 @@ import {
   trackId,
 } from "../store";
 import { center, compact, ink, radius, reduceMotion, row, type } from "../theme";
-import { DragLabel, DropLine, Love, PlayingFrom, PlaylistName, Toggle } from "./Player";
+import { DragLabel } from "../components/Tracks";
+import { DropLine, Love, PlayingFrom, PlaylistName, Toggle } from "./Player";
 
 const isSong = (p: Playable) => !!p.album || p.serverAudio?.kind === "track";
 const queueCount = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");

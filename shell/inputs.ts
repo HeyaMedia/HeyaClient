@@ -18,6 +18,7 @@ import {
   audioActive,
   back,
   current,
+  cycleRepeat,
   expanded,
   forward,
   horizontal,
@@ -25,10 +26,11 @@ import {
   playing,
   skipBy,
   togglePause,
+  toggleShuffle,
 } from "../store";
 import { love } from "../components/Cards";
 import { closeTopmost, overlayOpen } from "../components/Escape";
-import { showQueue } from "../player/Player";
+import { showQueue, toggleVisualizer } from "../player/Player";
 import { toggleCommandPalette } from "./CommandPalette";
 import { type Direction, moveFocus } from "./focus";
 import { nudgeVolume, openSearch, openSettings, openShortcuts, toggleMute } from "./menus";
@@ -48,6 +50,7 @@ export function navigationInputs() {
   }
   const live = computed(() => !!playing()?.live);
   const visualizing = computed(() => current().views?.["now-playing"] === "visualizer");
+  const music = computed(() => !!playing()?.album || playing()?.serverAudio?.kind === "track");
   const reading = computed(() =>
     current().route.page === "reader" && !current().views?.["now-playing"]
   );
@@ -67,6 +70,9 @@ export function navigationInputs() {
       },
       q: showQueue,
       m: toggleMute,
+      ...(music() ? { s: toggleShuffle } : {}),
+      // The visualizer has its own R and V.
+      ...(visualizing() ? {} : { v: toggleVisualizer, ...(music() ? { r: cycleRepeat } : {}) }),
     }, { when: "notEditing", overFocused: "pointer" });
   });
   effect(() => {

@@ -136,7 +136,9 @@ import { PlaylistHero, spoken } from "./music/PlaylistHero";
 import { MusicStats } from "./Stats";
 import { LiquidArt, type LiquidMark, pickedSongs, PlaylistArt } from "../components/PlaylistArt";
 import { notify } from "../components/Toast";
-import { DragLabel, DropLine, PlaylistName } from "../player/Player";
+import { DropLine, PlaylistName } from "../player/Player";
+import { DragLabel } from "../components/Tracks";
+import { busy, mixQueue, playFrom, problem, seedRadio, working } from "../components/PlayFrom";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { confirmation, Notice } from "./admin/parts";
 import { Genre, Genres } from "./music/Genres";
@@ -169,23 +171,6 @@ export const serverShuffle = (artist?: string, library_id?: string) =>
 /** An artist's or album's songs in release and track order. */
 export const artistSongs = (artist: string) =>
   songQueue({ view: "library", group: "songs", sort: "sequence", id: artist, limit: 100 });
-async function mixQueue(mix: Schema["Mix"], seed?: string | string[]) {
-  const seeds = Array.isArray(seed) ? { seed_ids: seed.join(",") } : seed ? { seed_id: seed } : {};
-  const ids = await request("GET", "/v1/music/queue", { query: { mix, ...seeds, limit: 50 } });
-  return ids.length ? tracksOf(await hydrate(ids)) : [];
-}
-
-export function seedRadio(id: string, source?: QueueSource) {
-  void playFrom(
-    "radio",
-    () => mixQueue("radio", id),
-    source ?? {
-      name: "Track radio",
-      open: () => openSection("Music", "Stations"),
-    },
-  );
-}
-
 /** Radio that follows a whole playlist. Songs drawn from all over it take
  * turns as the seed, and each start draws new ones. */
 function playlistRadio(songs: readonly string[], source: QueueSource) {
@@ -197,32 +182,6 @@ function playlistRadio(songs: readonly string[], source: QueueSource) {
   void playFrom("radio", () => mixQueue("radio", seeds), source);
 }
 
-// A play action that needs the server: one at a time, with its state and
-// any refusal shown in the music frame.
-export const busy = signal("");
-const problem = signal("");
-export async function playFrom(
-  key: string,
-  load: () => Promise<Playable[]>,
-  then?: ((items: Playable[]) => void) | QueueSource,
-) {
-  if (untracked(busy)) return;
-  const version = untracked(sessionVersion);
-  busy.set(key);
-  problem.set("");
-  try {
-    const items = await load();
-    if (version !== untracked(sessionVersion)) return;
-    if (!items.length) problem.set("There is nothing to play here yet.");
-    else if (typeof then === "function") then(items);
-    else start(items, 0, true, { source: then });
-  } catch (e) {
-    if (version === untracked(sessionVersion)) problem.set(describe(e));
-  } finally {
-    busy.set("");
-  }
-}
-export const working = (key: string) => busy() === key;
 // A card's menu acts on all of its songs: the sample's at once, or the
 // server's once loaded, since a server card holds only a preview.
 function withSongs(
@@ -297,6 +256,8 @@ type ShelfPlaylist = {
   /** The listener's own picture, in place of the drawn art. */
   picture?: Art;
   pinned?: boolean;
+  /** The ID of a playlist that takes songs. */
+  own?: string;
 };
 const previewCovers = (seen?: { songs: Playable[] }) => [
   ...new Set((seen?.songs ?? []).flatMap((song) => song.image ?? [])),
@@ -353,6 +314,7 @@ const serverCards = (): ShelfPlaylist[] =>
       collage: coversOf(p.tracks),
       picture: p.cover,
       pinned: p.pinned !== undefined,
+      own: p.id,
     })
   );
 export const shelfPlaylists = (): ShelfPlaylist[] =>
@@ -468,7 +430,7 @@ function PlaylistRow(
   return (
     <View
       testID={"listed-" + p.song.id}
-      dragValue={{ listed: p.song.id }}
+      dragValue={{ listed: p.song.id, songs: [trackId(p.song)] }}
       dragPreview={<DragLabel text={p.song.title} />}
       canDrop={listed}
       onDragOver={(e) => edit.over.set({ at: p.index, below: edit.from(e.value) < p.index })}
@@ -490,6 +452,7 @@ function PlaylistRow(
           columns
           press={p.press}
           selection={p.selection}
+          fixed
           more={() => (
             <>
               {p.index > 0 ? <Action icon="sort" label="Move up" run={() => step(-1)} /> : null}
@@ -705,6 +668,7 @@ const sidePlaylists = () =>
       // Your library has a link to Loved songs too.
       again: p.area === "Loved songs",
       note: p.size === undefined ? "" : count(p.size, "song"),
+      drop: p.own ? (ids: string[]) => void addSongs(p.own, ids) : undefined,
     }));
 export const sections = (model?: PageModel): SideGroup[] =>
   (

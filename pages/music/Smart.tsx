@@ -1,4 +1,5 @@
 // The smart playlist page: rules on top, the songs they pick now below.
+import { busy, playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
 import { Input, MenuButton } from "nsh/base";
 import { useBrowseList } from "../../api/browseList";
@@ -30,7 +31,7 @@ import {
   trackId,
 } from "../../store";
 import { center, compact, ink, inset, radius, ring, row, type } from "../../theme";
-import { busy, playFrom, shuffle } from "../Music";
+import { shuffle } from "../Music";
 import { spoken } from "./PlaylistHero";
 import { findSeeds } from "./Stations";
 

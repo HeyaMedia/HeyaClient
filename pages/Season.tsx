@@ -32,6 +32,9 @@ import {
   type,
   width,
 } from "../theme";
+import { EditItem, EditItemButton } from "./admin/EditItem";
+import { RefreshButton } from "./admin/FixMatch";
+import { adminActivityStatus } from "../api/events";
 import { Action, Actions, Divider, MoreActions, watchedNotice } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Save, Tap } from "../components/Controls";
 import { Cinema, CompactTitle, VersionPicker } from "../components/Hero";
@@ -136,6 +139,7 @@ export function EpisodeRows(p: {
   const accent = () => titleTone(p.series);
   const progressColor = () => toneOf(p.series);
   const upNextId = computed(() => seasonNext(p.series, p.season)?.episode?.id);
+  const editing = signal<Episode | null>(null);
   const episodeRow = (ep: () => Episode, i: () => number) => {
     const item = () => videoItem(p.series, ep());
     const isWatched = () => watched(item());
@@ -172,6 +176,9 @@ export function EpisodeRows(p: {
           label={isWatched() ? "Mark as unwatched" : "Mark as watched"}
           run={() => toggleEpisodeWatched(item())}
         />
+        {ep().server && adminActivityStatus() !== "idle"
+          ? <Action icon="edit" label="Edit" run={() => editing.set(ep())} />
+          : null}
       </>
     );
     const rowView = (
@@ -362,6 +369,16 @@ export function EpisodeRows(p: {
   };
   return (
     <View>
+      {editing()
+        ? (
+          <EditItem
+            id={editing()!.id}
+            title={editing()!.title}
+            kind="episode"
+            close={() => editing.set(null)}
+          />
+        )
+        : null}
       {!episodes().length
         ? (
           <Empty
@@ -756,6 +773,22 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                 )
                 : null}
               <Save id={series().id} />
+              {season().server
+                ? (
+                  <>
+                    <EditItemButton
+                      round
+                      id={season().id}
+                      kind="season"
+                      title={season().title ?? seasonName(season().number)}
+                    />
+                    <RefreshButton
+                      id={season().id}
+                      title={season().title ?? seasonName(season().number)}
+                    />
+                  </>
+                )
+                : null}
             </View>
           </Heading>
         </View>
@@ -1044,6 +1077,14 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             filled
             press={() => toggleEpisodeWatched(item())}
           />
+          {episode.server
+            ? (
+              <>
+                <EditItemButton round id={episode.id} kind="episode" title={episode.title} />
+                <RefreshButton id={episode.id} title={episode.title} />
+              </>
+            )
+            : null}
           {detail()
             ? (
               <Button

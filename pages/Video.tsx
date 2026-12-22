@@ -40,7 +40,7 @@ import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
 import { SeeAll } from "../components/BrowseControls";
 import { EditItemButton } from "./admin/EditItem";
-import { FixMatchButton } from "./admin/FixMatch";
+import { FixMatchButton, RefreshButton } from "./admin/FixMatch";
 import { AddToListButton } from "./Lists";
 import { loadLanguageRules } from "../api/languages";
 import { MissingEpisodes } from "../components/MissingEpisodes";
@@ -902,6 +902,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                     library={title.server.library_id}
                     title={title.title}
                   />
+                  <RefreshButton id={title.server.id} title={title.title} />
                 </>
               )
               : null}

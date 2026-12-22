@@ -7,8 +7,40 @@ import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
 import { describe } from "../../api/client";
 import { adminActivityStatus } from "../../api/events";
+import { refreshItem } from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { ReviewEditor } from "./Metadata";
+
+/** Reads the metadata of an item again, now. */
+export function RefreshButton(p: { id: string; title: string }) {
+  const busy = signal(false);
+  async function run() {
+    if (untracked(busy)) return;
+    busy.set(true);
+    try {
+      await refreshItem(p.id);
+      notify("Reading the metadata of " + p.title + " again. Changes show in a moment.");
+    } catch (error) {
+      notify(describe(error), { tone: "poor" });
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <>
+      {adminActivityStatus() === "idle" ? null : (
+        <Circle
+          filled
+          id="refresh-metadata"
+          icon="restart"
+          label="Refresh metadata"
+          disabled={busy()}
+          press={() => void run()}
+        />
+      )}
+    </>
+  );
+}
 
 export function FixMatchButton(p: {
   id: string;

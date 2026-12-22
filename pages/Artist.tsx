@@ -1,5 +1,6 @@
+import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { EditItemButton } from "./admin/EditItem";
-import { FixMatchButton } from "./admin/FixMatch";
+import { FixMatchButton, RefreshButton } from "./admin/FixMatch";
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import {
   albumQueue,
@@ -59,14 +60,11 @@ import { addNext, addToQueue, ArtistActions, lift, motion, tell } from "../compo
 import {
   artistSongs,
   Frame,
-  playFrom,
   ReleaseRail,
   releasesOf,
-  seedRadio,
   serverShuffle,
   shuffle,
   tracksIn,
-  working,
 } from "./Music";
 import { AddToPlaylist } from "../player/Player";
 
@@ -694,6 +692,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       library={artist.server.library_id}
                       title={artist.title}
                     />
+                    <RefreshButton id={artist.id} title={artist.title} />
                   </>
                 )
                 : null}
@@ -982,6 +981,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                         library={album.server.library_id}
                         title={album.title}
                       />
+                      <RefreshButton id={album.id} title={album.title} />
                     </>
                   )
                   : null}

@@ -1,5 +1,6 @@
 // Credits: everyone printed on the library's music, by role, and the works
 // they are printed for. Many of them are not artists of their own here.
+import { playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
 import {
   creditTotals,
@@ -38,7 +39,7 @@ import {
 import { cardWidth, center, compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { Notice, Pick } from "../admin/parts";
 import { SearchField } from "../Discover";
-import { AlbumCard, playFrom, shuffle } from "../Music";
+import { AlbumCard, shuffle } from "../Music";
 
 export const workArea = (key: string) => "work/" + encodeURIComponent(key);
 

@@ -1,5 +1,6 @@
 // The two library pages behind the sidebar's headings, laid out as Hibiki lays
 // them out: a card for each page underneath, then a rail with a taste of it.
+import { seedRadio } from "../../components/PlayFrom";
 import { computed, type JSX, Text, untracked, View } from "nsh";
 import { type BrowseList, useBrowseList } from "../../api/browseList";
 import {
@@ -60,7 +61,6 @@ import {
   newPlaylist,
   PlaylistCard,
   sections,
-  seedRadio,
   shelfPlaylists,
   useLovedAlbums,
   useLovedArtists,

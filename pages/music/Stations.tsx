@@ -1,3 +1,4 @@
+import { busy, playFrom, working } from "../../components/PlayFrom";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { browse, hydrate, resolveQueueEntries } from "../../api/catalog";
@@ -31,7 +32,7 @@ import {
   row,
   type,
 } from "../../theme";
-import { busy, playFrom, working } from "../Music";
+
 import { searchHits } from "../SearchResults";
 
 async function playable(ids: string[]) {
