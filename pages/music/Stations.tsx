@@ -189,7 +189,7 @@ function StationCard(p: { station: typeof stations[number] }) {
       }]}
     >
       <View style={[row, { justifyContent: "space-between" }]}>
-        <Icon name="radio" size={24} color={ink.onArt} />
+        <Icon name="radio" size={24} color={ink.text} />
         <PlayBadge starting={starting()} />
       </View>
       <Text style={[type.title, { fontSize: compact() ? 15 : 17, numberOfLines: 2 }]}>

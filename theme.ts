@@ -210,8 +210,8 @@ const palette = computed(() => {
       : "drop-shadow(0px 0px 1.3px #ffffffaa) drop-shadow(0px 2px 6px #000000a0)",
     /** The bars and side panels, over the window's blurred artwork. */
     frame: solid ? nav : page + "66",
-    /** Over the blurred artwork, so text on it stays easy to read. */
-    backdrop: page + "b4",
+    /** Over the blurred artwork, so text on it stays easy to read. A dark cover would turn light pages gray. */
+    backdrop: page + (paper ? "d6" : "b4"),
     /** In place of artwork: a trace of the accent color from two corners. */
     glow:
       `linear-gradient(135deg, ${tint.primary}2b 0%, ${page}00 42%, ${page}00 64%, ${tint.primary}1c 100%)`,
