@@ -99,15 +99,10 @@ jobs:
           retention-days: 7
 
   macos:
-    name: macOS ${{ matrix.arch }}
+    name: macOS arm64
     needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: arm64, runner: macos-15 }
-          - { arch: x86_64, runner: macos-15-intel }
-    runs-on: ${{ matrix.runner }}
+    # Homebrew has no Intel builds of mpv and FFmpeg to include.
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -136,7 +131,7 @@ jobs:
         run: scripts/release/macos dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: package-macos-${{ matrix.arch }}
+          name: package-macos-arm64
           path: dist/*
           if-no-files-found: error
           retention-days: 7
