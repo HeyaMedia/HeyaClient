@@ -55,6 +55,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/playlists/{id}/m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a playlist of this account as an M3U8 file */
+        get: operations["exportPlaylist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/playlists/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a playlist from the text of an M3U or M3U8 file */
+        post: operations["importPlaylist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/continue": {
         parameters: {
             query?: never;
@@ -2485,6 +2519,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/files/{id}/subtitles/{subtitle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a downloaded subtitle
+         * @description Allowed to an administrator and to the account that downloaded it.
+         */
+        delete: operations["deleteSubtitle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playback/{id}/subtitles.ass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the selected ASS subtitle with its styles, in file time */
+        get: operations["playbackStyledSubtitles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playback/{id}/fonts.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the fonts attached to the playing file */
+        get: operations["playbackSubtitleFonts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playback/{id}/fonts/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one attached font */
+        get: operations["playbackSubtitleFont"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files/{id}/plan": {
         parameters: {
             query?: never;
@@ -3688,6 +3793,11 @@ export interface components {
             remaining?: number | null;
             /** @constant */
             state: "acquired";
+            /**
+             * Format: uuid
+             * @description The stored subtitle, for `DELETE /v1/files/{file}/subtitles/{subtitle}`.
+             */
+            subtitle: string;
             /** Format: int32 */
             track: number;
         } | {
@@ -3736,6 +3846,20 @@ export interface components {
             value: number;
             /** @description Original provider vote count, or null when unavailable. */
             votes: unknown;
+        };
+        /** @description The download that a subtitle track comes from. */
+        DownloadedSubtitle: {
+            hearing_impaired: boolean;
+            /**
+             * Format: uuid
+             * @description Delete it with `DELETE /v1/files/{file}/subtitles/{id}`.
+             */
+            id: string;
+            provider: string;
+            /** @description The provider's release name. */
+            release?: string | null;
+            /** @description This account can delete it. */
+            removable: boolean;
         };
         /** @enum {string} */
         DynamicRange: "sdr" | "hdr10" | "hlg" | "dolby_vision" | "unknown";
@@ -3969,6 +4093,12 @@ export interface components {
              */
             waiting: number;
         };
+        FontPath: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            index: number;
+        };
         /** @enum {string} */
         Format: "operations";
         /** @description Source sample counts. Decoders and demuxers may already account for them. */
@@ -4064,6 +4194,17 @@ export interface components {
         Identity: {
             /** Format: uuid */
             id: string;
+        };
+        Imported: {
+            /** Format: uint */
+            entries: number;
+            /** Format: uint */
+            matched_by_path: number;
+            /** Format: uint */
+            matched_by_tags: number;
+            /** @description The new playlist. Null when no entry matched. */
+            playlist_id?: string | null;
+            unmatched: components["schemas"]["Unmatched"][];
         };
         Input: {
             expected_revision?: string | null;
@@ -5697,6 +5838,10 @@ export interface components {
             id: string;
             markers: components["schemas"]["Marker"][];
             plan: components["schemas"]["PlaybackPlan"];
+            /** @description The selected subtitle as ASS in file time, when its styles can be drawn. */
+            styled_subtitle_url?: string | null;
+            /** @description The fonts attached to the file, listed with a URL each. */
+            subtitle_fonts_url?: string | null;
             subtitle_url?: string | null;
             url: string;
         };
@@ -5715,6 +5860,8 @@ export interface components {
             /** @description Its title or flags say that it is a commentary. */
             commentary: boolean;
             default: boolean;
+            /** @description Present for a subtitle that was downloaded from a provider. */
+            downloaded?: components["schemas"]["DownloadedSubtitle"] | null;
             external: boolean;
             forced: boolean;
             /** Format: int32 */
@@ -5796,6 +5943,10 @@ export interface components {
             name: string;
             /** @description Rules pick the songs: read them with view=smart. */
             smart: boolean;
+        };
+        PlaylistPath: {
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
         };
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
@@ -7062,6 +7213,12 @@ export interface components {
             provider: string;
             title: string;
         };
+        Stored: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subtitle: string;
+        };
         Style: {
             name: string;
             /** Format: float */
@@ -7079,6 +7236,10 @@ export interface components {
         };
         /** @enum {string} */
         SubtitleDelivery: "webvtt" | "cues";
+        SubtitleFont: {
+            name: string;
+            url: string;
+        };
         SubtitleMatch: {
             /** Format: uuid */
             choice: string;
@@ -7223,6 +7384,19 @@ export interface components {
             /** Format: uuid */
             undo: string;
         };
+        /** @description An entry in the uploader's own words. */
+        Unmatched: {
+            /**
+             * Format: uint
+             * @description The line of the file that holds the path.
+             */
+            line: number;
+            path: string;
+            /** Format: int64 */
+            seconds?: number | null;
+            /** @description The text after the comma of `#EXTINF`. */
+            title?: string | null;
+        };
         UpNext: {
             action: components["schemas"]["Transition"];
             autoplay: boolean;
@@ -7242,6 +7416,17 @@ export interface components {
             coming: components["schemas"]["Airing"][];
             /** @description Episodes of the last 14 days that are not on the server, newest first. */
             missing: components["schemas"]["Airing"][];
+        };
+        Upload: {
+            /** @description The text of the file. */
+            content: string;
+            /** @description The new playlist's name. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description One ID for each import. A retry with the same ID makes no second playlist.
+             */
+            op_id: string;
         };
         User: {
             admin: boolean;
@@ -7622,6 +7807,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description plain text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/x-mpegurl": string;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Upload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -17802,6 +18099,261 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    deleteSubtitle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                subtitle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    playbackStyledSubtitles: {
+        parameters: {
+            query: {
+                rendition?: number;
+                ticket: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description plain text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/x-ssa": string;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    playbackSubtitleFonts: {
+        parameters: {
+            query: {
+                rendition?: number;
+                ticket: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleFont"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    playbackSubtitleFont: {
+        parameters: {
+            query: {
+                rendition?: number;
+                ticket: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "font/ttf": unknown;
+                    "font/otf": unknown;
+                    "font/collection": unknown;
+                    "font/woff": unknown;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

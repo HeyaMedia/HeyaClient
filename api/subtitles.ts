@@ -14,6 +14,10 @@ function recognized(candidate: Schema["SubtitleMatch"]): candidate is Candidate 
     candidate.confidence === "episode";
 }
 
+/** Deletes a subtitle that was downloaded for a media file. */
+export const deleteSubtitle = (file: string, subtitle: string) =>
+  request("DELETE", "/v1/files/{id}/subtitles/{subtitle}", { path: { id: file, subtitle } });
+
 export async function subtitles(
   playback: string,
   input: SubtitleAction,

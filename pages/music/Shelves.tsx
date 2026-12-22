@@ -36,6 +36,8 @@ const albumOptions = [
 const shelfOptions = [
   { id: "latest_releases", label: "Latest releases" },
   { id: "recently_played", label: "Recently played" },
+  { id: "on_this_day", label: "On this day" },
+  { id: "not_lately", label: "You haven't played in a while" },
 ];
 const defaultSort = "added";
 const sortKey = "heya.music.albumSort";

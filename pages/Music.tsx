@@ -13,6 +13,7 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
+import { exportPlaylist, importPlaylist } from "./music/Files";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
 import { isMusic, nativeActive } from "../player/audio";
 import { SignalPath } from "../player/SignalPath";
@@ -557,6 +558,13 @@ function PlaylistMenu(p: { list: () => Playlist }) {
     <>
       <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
         <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
+        {fixtures() ? null : (
+          <Action
+            icon="right"
+            label="Export as M3U8"
+            run={() => void exportPlaylist(untracked(p.list))}
+          />
+        )}
         <Action icon="close" label="Delete playlist" run={remove} />
       </MoreActions>
       {renaming()
@@ -947,6 +955,14 @@ function PlaylistsPage() {
             icon="equalizer"
             label="Smart playlist"
             press={() => openSection("Music", "Smart playlist")}
+          />
+        )}
+        {fixtures() ? null : (
+          <Button
+            small
+            id="import-playlist"
+            label="Import"
+            press={() => void importPlaylist()}
           />
         )}
         <Button

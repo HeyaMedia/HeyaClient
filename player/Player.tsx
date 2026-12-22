@@ -1,4 +1,5 @@
 import { FindSubtitles } from "./Tracks";
+import { deleteSubtitle } from "../api/subtitles";
 import {
   cleanup,
   computed,
@@ -118,7 +119,7 @@ import { addSongs, love, NameField } from "../components/Cards";
 import { notify } from "../components/Toast";
 import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
 import { type Direction, moveFocus } from "../shell/focus";
-import { fixtures } from "../api/client";
+import { describe, fixtures } from "../api/client";
 import {
   chapterAt,
   followStore,
@@ -2395,6 +2396,26 @@ function ServerTracks(p: { remote: ServerPlayback; close: () => void }) {
     p.close();
     void p.remote.setTracks(audioTrack, subtitle);
   };
+  const file = () => source().versions.find((v) => v.selected)?.file_id;
+  // The first press asks, the second deletes. A new download can use up the quota.
+  const asking = signal("");
+  const gone = signal<string[]>([]);
+  const subtitleTracks = () =>
+    source().subtitle_tracks.filter((t) => !t.downloaded || !gone().includes(t.downloaded.id));
+  const discard = async (id: string, track: number) => {
+    const from = untracked(file);
+    if (!from) return;
+    if (untracked(asking) !== id) return asking.set(id);
+    asking.set("");
+    try {
+      if (untracked(subtitleId) === track) await p.remote.setTracks(untracked(audioId), -1);
+      await deleteSubtitle(from, id);
+      gone.update((all) => [...all, id]);
+      notify("Deleted the subtitle");
+    } catch (e) {
+      notify("Could not delete the subtitle. " + describe(e), { tone: "poor" });
+    }
+  };
   return (
     <View style={{ flexDirection: compact() ? "column" : "row", gap: 18 }}>
       {audio().length > 1
@@ -2430,16 +2451,39 @@ function ServerTracks(p: { remote: ServerPlayback; close: () => void }) {
           playback={source().playback.id}
           select={(track) => choose(audioId(), track)}
         />
-        <Each of={source().subtitle_tracks} key={(t) => String(t.id)}>
+        <Each of={subtitleTracks()} key={(t) => String(t.id)}>
           {(t) => (
-            <Option
-              id={"subtitle-track-" + t().id}
-              label={trackLabel(t(), "subtitles")}
-              note={serverTrackNote(t())}
-              selected={!!t().selected}
-              focus={!!t().selected}
-              press={() => choose(audioId(), t().id)}
-            />
+            <View>
+              <Option
+                id={"subtitle-track-" + t().id}
+                label={trackLabel(t(), "subtitles")}
+                note={serverTrackNote(t())}
+                selected={!!t().selected}
+                focus={!!t().selected}
+                press={() => choose(audioId(), t().id)}
+              />
+              {t().downloaded?.removable && file()
+                ? (
+                  <Tap
+                    id={"subtitle-delete-" + t().id}
+                    label={(asking() === t().downloaded!.id ? "Confirm: delete " : "Delete ") +
+                      trackLabel(t(), "subtitles")}
+                    press={() => void discard(t().downloaded!.id, t().id)}
+                    style={{ minHeight: 32, paddingHorizontal: 14, justifyContent: "center" }}
+                    hover={{ opacity: 0.7 }}
+                  >
+                    <Text
+                      style={[type.meta, {
+                        fontSize: 12,
+                        color: asking() === t().downloaded!.id ? ink.accent : ink.muted,
+                      }]}
+                    >
+                      {asking() === t().downloaded!.id ? "Delete for everyone?" : "Delete"}
+                    </Text>
+                  </Tap>
+                )
+                : null}
+            </View>
           )}
         </Each>
       </View>

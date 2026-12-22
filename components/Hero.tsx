@@ -273,6 +273,8 @@ export function Hero(p: {
   const poster = () => !item().backdrop && !!item().poster;
   const heroH =
     () => (compact() ? 450 : Math.round(Math.min(510, Math.max(382, windowSize().height * 0.49))));
+  // A narrow hero has no room for the pager beside its buttons.
+  const stacked = () => width() < 1000;
   const pick = (delta: number) => p.select?.(((p.index ?? 0) + delta + p.count!) % p.count!);
   return (
     <View
@@ -566,11 +568,11 @@ export function Hero(p: {
               row,
               {
                 gap: 10,
-                position: compact() ? "relative" : "absolute",
+                position: stacked() ? "relative" : "absolute",
                 alignSelf: "flex-end",
                 right: inset(),
-                bottom: compact() ? 0 : 29,
-                marginTop: compact() ? 10 : 0,
+                bottom: stacked() ? 0 : 29,
+                marginTop: stacked() ? 10 : 0,
               },
             ]}
           >

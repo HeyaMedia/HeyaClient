@@ -41,6 +41,8 @@ export interface PlayTrack {
   forced?: boolean;
   external?: boolean;
   selected?: boolean;
+  /** Set on a subtitle that was downloaded for this file. */
+  downloaded?: Schema["DownloadedSubtitle"] | null;
 }
 export type PlayPart = Schema["VideoPart"] & { start_ms: number };
 export interface PlayVersion {
@@ -349,6 +351,8 @@ export const codecName = (code?: string) => code ? codecNames[code] ?? code.toUp
 /** A track's second line: its codec and the flags that set it apart, unless its label says them. */
 export function trackNote(t: PlayTrack) {
   const label = t.label ?? "";
+  // The provider's release says more about a downloaded subtitle than its codec.
+  if (t.downloaded) return t.downloaded.release || "Downloaded";
   return [
     codecName(t.codec ?? undefined),
     t.forced && !label.includes("Forced") ? "Forced" : "",

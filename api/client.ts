@@ -210,6 +210,7 @@ async function send(
   body: unknown,
   secret: string,
   timeout = 15000,
+  plain = false,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -228,6 +229,7 @@ async function send(
   }
   const text = await res.text().catch(() => "");
   if (res.ok) {
+    if (plain) return text;
     if (!text && (res.status === 204 || res.status === 202)) return;
     try {
       return JSON.parse(text);
@@ -320,6 +322,14 @@ export async function request(method: Method, route: string, options: RequestOpt
     }
     throw error;
   }
+}
+
+/** Reads a file the server writes as text, such as an exported playlist. */
+export async function requestText(path: string): Promise<string> {
+  const base = untracked(server);
+  const secret = untracked(token);
+  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  return await send(base, "GET", path, undefined, secret, undefined, true) as string;
 }
 
 async function end(state: "signedOut" | "expired") {
