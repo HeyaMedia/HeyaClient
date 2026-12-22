@@ -13,8 +13,9 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
-import { activeAudio, findMusic, similar as sonicNeighbors, sourceQuality } from "../api/music";
-import { engineFormat, isMusic, musicProcessing, nativeActive } from "../player/audio";
+import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
+import { isMusic, nativeActive } from "../player/audio";
+import { SignalPath } from "../player/SignalPath";
 import { describe, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
   albums,
@@ -136,6 +137,7 @@ import { DragLabel, DropLine, PlaylistName } from "../player/Player";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { confirmation, Notice } from "./admin/parts";
 import { Genre, Genres } from "./music/Genres";
+import { People, PersonPage, WorkPage } from "./music/People";
 import { MusicSearch } from "./music/Search";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
 import { smartArea, SmartPlaylists } from "./music/Smart";
@@ -385,6 +387,7 @@ const pages = [
   "Albums",
   "Songs",
   "Genres",
+  "Credits",
   "Stations",
   "Playlists",
   "Library",
@@ -658,6 +661,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Albums", icon: "grid", count: totals(model).albums },
           { name: "Songs", icon: "music", count: totals(model).songs },
           { name: "Genres", icon: "grid" },
+          ...(fixtures() ? [] : [{ name: "Credits", icon: "user" as const }]),
         ],
       },
       {
@@ -1173,7 +1177,7 @@ function PlayingMusic() {
             <Button
               small
               quiet
-              label={details() ? "Hide audio details" : "Audio details"}
+              label={details() ? "Hide signal path" : "Signal path"}
               press={() => details.set(!details())}
             />
           )
@@ -1191,13 +1195,8 @@ function PlayingMusic() {
       </View>
       {details() && nativeActive()
         ? (
-          <View style={{ gap: 6 }}>
-            <Text style={type.label}>
-              {activeAudio() ? sourceQuality(activeAudio()!) : "Local sample"}
-            </Text>
-            <Text style={type.body}>{engineFormat() ?? "Waiting for output details…"}</Text>
-            <Text style={type.meta}>{musicProcessing()}</Text>
-            <Text style={type.meta}>The system mixer and hardware can change the output.</Text>
+          <View style={{ maxWidth: 520, paddingTop: 6 }}>
+            <SignalPath item={playing()!} />
           </View>
         )
         : null}
@@ -2276,6 +2275,10 @@ export function Music() {
     : page.area || "Home";
   const [, genreId, genreGroup] = active.startsWith("genre/") ? active.split("/") : [];
   const genre = genreId ? decodeURIComponent(genreId) : undefined;
+  const after = (area: string) =>
+    active.startsWith(area) ? decodeURIComponent(active.slice(area.length)) : undefined;
+  const person = after("person/");
+  const work = after("work/");
   const dashboard = useBrowseRecords(() =>
     active === "Home" || active === "Library"
       ? { view: "music", library_id: page.browse?.library_id }
@@ -2312,7 +2315,8 @@ export function Music() {
   });
   return (
     <Frame
-      active={own()?.name ?? editing()?.name ?? auto?.name ?? (genre ? "Genres" : active)}
+      active={own()?.name ?? editing()?.name ?? auto?.name ??
+        (genre ? "Genres" : person || work ? "Credits" : active)}
       art={backdrop()}
       model={dashboard.model()}
     >
@@ -2346,6 +2350,12 @@ export function Music() {
         )
         : active === "Genres"
         ? <Genres />
+        : active === "Credits" && !fixtures()
+        ? <People />
+        : person
+        ? <PersonPage person={person} />
+        : work
+        ? <WorkPage work={work} />
         : genre
         ? (genreGroup === "music" || genreGroup === "albums"
           ? <MusicShelf genre={genre} group={genreGroup} />

@@ -208,6 +208,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the music contributors with a role */
+        get: operations["musicPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count music contributors by role and titled works */
+        get: operations["musicCreditTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a contributor's roles, albums and tracks */
+        get: operations["musicPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List musical works with a title */
+        get: operations["musicWorks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the recordings of a musical work */
+        get: operations["musicWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions": {
         parameters: {
             query?: never;
@@ -215,7 +300,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the current account's active sessions */
+        /** List the current account's active sign-ins */
         get: operations["listOwnSessions"];
         put?: never;
         /** Sign in for 30 days */
@@ -269,7 +354,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change your own password and end your other sessions */
+        /** Change your own password and end your other sign-ins */
         put: operations["changeOwnPassword"];
         post?: never;
         delete?: never;
@@ -466,6 +551,41 @@ export interface paths {
         post?: never;
         /** Revoke one session of the current account and its file tickets */
         delete: operations["revokeOwnSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current account's personal API tokens */
+        get: operations["listApiTokens"];
+        put?: never;
+        /** Create a personal API token and return its secret once */
+        post: operations["createApiToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one API token of the current account and its file tickets */
+        delete: operations["revokeApiToken"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1165,7 +1285,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inspect unexpired sign-ins across accounts */
+        /** Inspect unexpired sign-ins and API tokens across accounts */
         get: operations["adminSessions"];
         put?: never;
         post?: never;
@@ -1185,7 +1305,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke one session and its file tickets */
+        /** Revoke one sign-in or API token and its file tickets */
         delete: operations["adminRevokeSession"];
         options?: never;
         head?: never;
@@ -1417,6 +1537,24 @@ export interface paths {
         get?: never;
         /** Pause or resume fetching jobs from one queue */
         put: operations["adminPauseQueue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/work-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the work hours and the queues that they hold */
+        get: operations["adminWorkHours"];
+        /** Choose when heavy background work runs */
+        put: operations["adminSetWorkHours"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2467,6 +2605,43 @@ export interface components {
             started: boolean;
             title: string;
         };
+        AlbumEdition: {
+            /** Format: uuid */
+            album_id: string;
+            label?: string | null;
+            media?: string | null;
+            preferred: boolean;
+            quality: components["schemas"]["EditionQuality"];
+            /**
+             * Format: uuid
+             * @description A MusicBrainz release identifies the pressing within the release group.
+             */
+            release_id?: string | null;
+            title: string;
+            /** Format: int64 */
+            track_count: number;
+            /** @description Local tracks and files in disc order, limited to this pressing. */
+            tracks: components["schemas"]["EditionTrack"][];
+            /** Format: int32 */
+            year?: number | null;
+        };
+        ApiToken: {
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Null when the token does not expire.
+             */
+            expires_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Null until the first use. Later uses are recorded at most once a minute.
+             */
+            last_used_at?: string | null;
+            name: string;
+        };
         Applied: {
             applied_revision: string;
             entry?: unknown;
@@ -2940,6 +3115,25 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        CreatedApiToken: {
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Null when the token does not expire.
+             */
+            expires_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Null until the first use. Later uses are recorded at most once a minute.
+             */
+            last_used_at?: string | null;
+            name: string;
+            /** @description The bearer token. No later request returns it. */
+            token: string;
+        };
         Credentials: {
             /** @description User-facing client label. Omit for an unnamed device. Maximum 80 characters. */
             client_name?: string | null;
@@ -3309,6 +3503,24 @@ export interface components {
         };
         /** @enum {string} */
         DynamicRange: "sdr" | "hdr10" | "hlg" | "dolby_vision" | "unknown";
+        /**
+         * @description The lowest known sample rate and depth across the selected files.
+         *     Both are absent when the corresponding measurement is incomplete.
+         */
+        EditionQuality: {
+            /** Format: int32 */
+            bit_depth?: number | null;
+            codec?: string | null;
+            lossless: boolean;
+            /** Format: int32 */
+            sample_rate?: number | null;
+        };
+        EditionTrack: {
+            /** Format: uuid */
+            file_id: string;
+            /** Format: uuid */
+            track_id: string;
+        };
         /** @enum {string} */
         Engine: "software" | "video_toolbox" | "nvidia" | "vaapi" | "quick_sync" | "amf";
         /** @enum {string} */
@@ -4244,8 +4456,23 @@ export interface components {
              */
             tracks_at_once: number;
         };
+        MusicComposer: {
+            key: string;
+            name: string;
+        };
+        MusicCredits: {
+            /** @description Every role with contributors. */
+            roles: components["schemas"]["MusicRolePeople"][];
+            /**
+             * Format: int64
+             * @description The visible works that have a title.
+             */
+            works: number;
+        };
         MusicDetail: {
             credits: components["schemas"]["Contributor"][];
+            /** @description Album pages only. The preferred playable edition comes first. */
+            editions: components["schemas"]["AlbumEdition"][];
             /** @description Keyed by local track ID, including the requested track on track pages. */
             tracks: {
                 [key: string]: components["schemas"]["TrackCredits"];
@@ -4293,8 +4520,70 @@ export interface components {
             kind: "style";
             value: string;
         };
+        MusicPeople: {
+            /** Format: int64 */
+            next?: number | null;
+            people: components["schemas"]["MusicPersonSummary"][];
+            /** Format: int64 */
+            total: number;
+        };
+        /** @enum {string} */
+        MusicPeopleSort: "name" | "tracks";
+        MusicPerson: {
+            /** @description Newest release first, at most 500. */
+            album_ids: string[];
+            /** Format: uuid */
+            artist_id?: string | null;
+            key: string;
+            /** Format: uuid */
+            mbid?: string | null;
+            name: string;
+            /** Format: int64 */
+            next?: number | null;
+            roles: components["schemas"]["MusicRoleCount"][];
+            /** @description One page in album, disc and track order. */
+            track_ids: string[];
+        };
+        MusicPersonSummary: {
+            /** Format: int64 */
+            albums: number;
+            /** Format: uuid */
+            artist_id?: string | null;
+            key: string;
+            /** Format: uuid */
+            mbid?: string | null;
+            name: string;
+            role: components["schemas"]["MusicRole"];
+            /** Format: int64 */
+            tracks: number;
+        };
+        MusicRecording: {
+            /** Format: uuid */
+            album_id: string;
+            /** @description In movement order, then disc and track order. */
+            tracks: components["schemas"]["MusicRecordingTrack"][];
+        };
+        MusicRecordingTrack: {
+            /** Format: uuid */
+            id: string;
+            movement?: string | null;
+            /** Format: int32 */
+            number?: number | null;
+        };
         /** @enum {string} */
         MusicRole: "composer" | "lyricist" | "conductor" | "orchestra" | "ensemble" | "performer" | "producer" | "engineer" | "mixer" | "remixer" | "arranger" | "featured" | "other";
+        MusicRoleCount: {
+            /** Format: int64 */
+            albums: number;
+            role: components["schemas"]["MusicRole"];
+            /** Format: int64 */
+            tracks: number;
+        };
+        MusicRolePeople: {
+            /** Format: int64 */
+            people: number;
+            role: components["schemas"]["MusicRole"];
+        };
         MusicSeedQuery: {
             kind: components["schemas"]["MusicLabelKind"];
             /** Format: uint */
@@ -4316,7 +4605,49 @@ export interface components {
             /** Format: int32 */
             total?: number | null;
         };
+        MusicWorkDetail: {
+            composers: components["schemas"]["MusicComposer"][];
+            key: string;
+            /** Format: uuid */
+            mbid?: string | null;
+            /** @description One entry for each album, newest release first. */
+            recordings: components["schemas"]["MusicRecording"][];
+            title: string;
+        };
+        MusicWorkSummary: {
+            composers: string[];
+            key: string;
+            /** Format: uuid */
+            mbid?: string | null;
+            /**
+             * Format: int64
+             * @description Different movements, by number or else by name.
+             */
+            movements: number;
+            /**
+             * Format: int64
+             * @description Albums that hold the work.
+             */
+            recordings: number;
+            title: string;
+        };
+        MusicWorks: {
+            /** Format: int64 */
+            next?: number | null;
+            /** Format: int64 */
+            total: number;
+            works: components["schemas"]["MusicWorkSummary"][];
+        };
         Named: {
+            name: string;
+        };
+        NewApiToken: {
+            /**
+             * Format: int32
+             * @description Days until the token expires, 1 to 3650. Omit it for no expiry.
+             */
+            days?: number | null;
+            /** @description 1 to 80 characters after surrounding spaces are removed. */
             name: string;
         };
         NewLibrary: {
@@ -4449,6 +4780,11 @@ export interface components {
         PasswordChange: {
             current_password: string;
             password: string;
+            /**
+             * @description Also revoke the personal API tokens of this account.
+             * @default false
+             */
+            revoke_api_tokens?: boolean;
         };
         PathIdentity: {
             /** Format: uuid */
@@ -4459,12 +4795,37 @@ export interface components {
         Pause: {
             paused: boolean;
         };
+        PeopleQuery: {
+            /**
+             * Format: int64
+             * @description Defaults to 60, at most 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /** @description Part of the name, ignoring case. */
+            q?: string | null;
+            role: components["schemas"]["MusicRole"];
+            sort?: components["schemas"]["MusicPeopleSort"] | null;
+        };
         PersonHit: {
             id: string;
             name: string;
             photo?: string | null;
             /** Format: int64 */
             titles: number;
+        };
+        PersonQuery: {
+            key: string;
+            /**
+             * Format: int64
+             * @description Tracks per page. Defaults to 60, at most 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /** @description Limits the albums and tracks, not the list of roles. */
+            role?: components["schemas"]["MusicRole"] | null;
         };
         PlayStats: {
             hours: components["schemas"]["StatsHour"][];
@@ -5715,6 +6076,25 @@ export interface components {
              */
             limit_bytes?: number | null;
         };
+        SetWorkHours: {
+            enabled: boolean;
+            /**
+             * Format: int64
+             * @description Minutes after midnight UTC, from 0 to 1439. Not equal to `start`. An
+             *     earlier time than `start` crosses midnight.
+             */
+            end: number;
+            /**
+             * @description At least one of `sonic`, `markers`, `audio_preparation` and
+             *     `video_preparation`.
+             */
+            queues: string[];
+            /**
+             * Format: int64
+             * @description Minutes after midnight UTC, from 0 to 1439.
+             */
+            start: number;
+        };
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
         ShowQuery: {
@@ -5722,11 +6102,15 @@ export interface components {
             return_item?: boolean;
         };
         SignIn: {
+            api_token: boolean;
             client_name?: string | null;
             /** Format: date-time */
             created_at: string;
             current: boolean;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description The year 9999 when an API token does not expire.
+             */
             expires_at: string;
             /** Format: uuid */
             id: string;
@@ -6420,6 +6804,46 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        WorkHours: {
+            enabled: boolean;
+            /**
+             * Format: uint16
+             * @description Minutes after midnight UTC, from 0 to 1439. Work stops at this time.
+             */
+            end: number;
+            /** @description The queues that work hours paused and will resume. */
+            held: string[];
+            /**
+             * Format: date-time
+             * @description The next time the window opens or closes. Null while off.
+             */
+            next_change?: string | null;
+            /** @description True inside the work hours, and always while they are off. */
+            open: boolean;
+            /** @description The queues that the server holds outside the work hours. */
+            queues: ("sonic" | "markers" | "audio_preparation" | "video_preparation")[];
+            /**
+             * Format: uint16
+             * @description Minutes after midnight UTC, from 0 to 1439. Work starts at this time.
+             */
+            start: number;
+        };
+        WorkQuery: {
+            key: string;
+        };
+        WorksQuery: {
+            /** @description A person key. */
+            composer?: string | null;
+            /**
+             * Format: int64
+             * @description Defaults to 60, at most 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /** @description Part of the title, ignoring case. */
+            q?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -7046,6 +7470,242 @@ export interface operations {
             };
         };
     };
+    musicPeople: {
+        parameters: {
+            query: {
+                /** @description Defaults to 60, at most 200. */
+                limit?: number;
+                offset?: number;
+                /** @description Part of the name, ignoring case. */
+                q?: string;
+                role: components["schemas"]["MusicRole"];
+                sort?: components["schemas"]["MusicPeopleSort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicPeople"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicCreditTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicCredits"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicPerson: {
+        parameters: {
+            query: {
+                key: string;
+                /** @description Tracks per page. Defaults to 60, at most 200. */
+                limit?: number;
+                offset?: number;
+                /** @description Limits the albums and tracks, not the list of roles. */
+                role?: components["schemas"]["MusicRole"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicPerson"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicWorks: {
+        parameters: {
+            query?: {
+                /** @description A person key. */
+                composer?: string;
+                /** @description Defaults to 60, at most 200. */
+                limit?: number;
+                offset?: number;
+                /** @description Part of the title, ignoring case. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicWorks"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicWork: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicWorkDetail"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listOwnSessions: {
         parameters: {
             query?: never;
@@ -7064,6 +7724,15 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7208,6 +7877,15 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7236,6 +7914,15 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7290,7 +7977,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include wrong_password. */
+            /** @description Problem codes include sign_in_required, wrong_password. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7940,6 +8627,187 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listApiTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiToken"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createApiToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewApiToken"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiToken"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include token_limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    revokeApiToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10494,7 +11362,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10553,7 +11421,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10636,7 +11504,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10714,7 +11582,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10796,7 +11664,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10852,7 +11720,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12306,6 +13174,120 @@ export interface operations {
             };
             /** @description Problem codes include not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminWorkHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkHours"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetWorkHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkHours"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkHours"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

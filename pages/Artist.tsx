@@ -31,6 +31,7 @@ import {
 } from "../theme";
 import { ArtView, Button, Circle, Save, Tap } from "../components/Controls";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
+import { Editions } from "../components/Editions";
 import { FilterBar, Rail } from "../components/Layout";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
@@ -784,6 +785,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               />
             </View>
           </Section>
+          {credited() ? <Editions album={album.id} editions={music!()!.editions ?? []} /> : null}
           {credited()
             ? <AlbumCredits music={music!()!} tracks={tracks} artist={artist.title} />
             : null}

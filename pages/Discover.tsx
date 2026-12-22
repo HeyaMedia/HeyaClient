@@ -32,7 +32,7 @@ import { openStation, openTitle, paused, playing, togglePause } from "../store";
 import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
 import { Notice, Pick } from "./admin/parts";
 
-function SearchField(p: {
+export function SearchField(p: {
   id: string;
   label: string;
   value: string;

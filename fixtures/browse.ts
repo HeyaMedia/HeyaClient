@@ -60,6 +60,14 @@ export interface Catalog {
   languageRules?: Schema["LanguageRule"][];
   /** The credits and works in GET /v1/items/{id}, by album or track ID. */
   music?: Record<string, Schema["MusicDetail"]>;
+  /** GET /v1/music/credits, people, person, works and work, by the last part of the path. */
+  people?: {
+    credits: () => Schema["MusicCredits"];
+    people: (query: URLSearchParams) => Schema["MusicPeople"];
+    person: (query: URLSearchParams) => Schema["MusicPerson"] | undefined;
+    works: (query: URLSearchParams) => Schema["MusicWorks"];
+    work: (query: URLSearchParams) => Schema["MusicWorkDetail"] | undefined;
+  };
   /** GET /v1/upcoming. */
   upcoming?: Schema["Upcoming"];
   /** GET /v1/profile/stats, by its query. */
@@ -1044,6 +1052,10 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     if (at < 0) return no(404, "not_found");
     c.sessions.splice(at, 1);
     return { status: 204 };
+  }
+  if (c.people && parts[1] === "music" && parts[2] in c.people) {
+    const body = c.people[parts[2] as keyof typeof c.people](url.searchParams);
+    return body ? { body } : { status: 404 };
   }
   if (c.music && r.method === "GET" && parts[1] === "items" && parts.length === 3) {
     const item = c.items.find((i) => i.id === parts[2]);

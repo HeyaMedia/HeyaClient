@@ -137,6 +137,7 @@ import { ListeningControls } from "../components/ListeningControls";
 import { pendingAudio, retryAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { engineError, engineFormat, nativeActive } from "./audio";
+import { SignalPath } from "./SignalPath";
 import { episodeCode, playbackNotice, type ServerPlayback } from "../api/library";
 import {
   discardNext,
@@ -1642,27 +1643,23 @@ export function TrackInfo(p: { close: () => void }) {
   );
 }
 
-/** How the playing file reaches the speakers: its format, the engine's decoder and output, and the server's plan. */
+/** How the playing file reaches the speakers, and the server's plan for it. */
 function PlaybackFacts() {
-  const rows = (): [string, string][] => {
-    const item = now();
-    // The engine describes the chain as file → decoder → device.
-    const [file = "", decoder = "", output = ""] = nativeActive()
-      ? (engineFormat() ?? "").split(" → ")
-      : [];
-    const format = barAudioFormat(item) ?? "";
-    const quality = playingQuality(item) ?? "";
-    return [
-      ["Format", format],
-      ["Quality", quality === format ? "" : quality],
-      ["File", file],
-      ["Decoder", decoder],
-      ["Output", output.replace(/^device · /, "")],
-      ["Playback", planText(item)],
-      ["Loudness", loudnessText(item)],
-    ];
-  };
-  return <Facts rows={rows()} />;
+  const plan = () => planText(now());
+  return (
+    <View style={{ gap: 14 }}>
+      <SignalPath item={now()} />
+      {plan() ? <Facts rows={[["Playback", plan()]]} /> : null}
+    </View>
+  );
+}
+
+/** The loudness normalization applied, such as "Track gain · -6.2 dB". */
+function loudnessText(item: Playable) {
+  const level = resolvedAudio(item)?.loudness;
+  if (!level || level.gain_db == null) return "";
+  const mode = level.mode === "album" ? "Album gain" : "Track gain";
+  return mode + " · " + level.gain_db.toFixed(1) + " dB";
 }
 
 /** How the server plays the item: "Direct play", or a conversion and its reasons. */
@@ -1677,13 +1674,6 @@ function planText(item: Playable) {
   };
   return [actions[plan.action], ...plan.reasons.map((reason) => reason.replaceAll("_", " "))]
     .join(" · ");
-}
-/** The loudness normalization applied, such as "Track gain · -6.2 dB". */
-function loudnessText(item: Playable) {
-  const level = resolvedAudio(item)?.loudness;
-  if (!level || level.gain_db == null) return "";
-  const mode = level.mode === "album" ? "Album gain" : "Track gain";
-  return mode + " · " + level.gain_db.toFixed(1) + " dB";
 }
 
 // The expanded view of the playing track: large cover, reactions, what

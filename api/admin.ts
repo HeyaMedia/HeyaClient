@@ -101,6 +101,10 @@ export const changeUser = (id: string, body: Schema["AccountChanges"]) =>
   request("PATCH", "/v1/admin/users/{id}", { path: { id }, body });
 export const deleteUser = (id: string) =>
   request("DELETE", "/v1/admin/users/{id}", { path: { id } });
+export type WorkHours = Schema["WorkHours"];
+export const workHours = () => request("GET", "/v1/admin/work-hours");
+export const setWorkHours = (body: Pick<WorkHours, "enabled" | "start" | "end" | "queues">) =>
+  request("PUT", "/v1/admin/work-hours", { body });
 export const sessions = () => request("GET", "/v1/admin/sessions");
 export const revokeSession = (id: string) =>
   request("DELETE", "/v1/admin/sessions/{id}", { path: { id } });

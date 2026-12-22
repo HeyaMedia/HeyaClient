@@ -258,23 +258,6 @@ export function audioQuality(quality: AudioPlay["quality"]) {
     : source ?? delivered ?? "";
 }
 
-export function sourceQuality(play: AudioPlay) {
-  const quality = play.quality;
-  if (!quality) return "Source format unavailable";
-  const format = (f: Schema["AudioFormat"]) =>
-    [
-      f.codec?.toUpperCase(),
-      f.bit_depth && `${f.bit_depth}-bit`,
-      f.sample_rate && `${f.sample_rate} Hz`,
-      f.channel_layout || (f.channels && `${f.channels} ch`),
-      f.bit_rate && `${Math.round(f.bit_rate / 1000)} kbps`,
-    ].filter(Boolean).join(" · ");
-  const original = format(quality.source);
-  return quality.original_audio
-    ? `Original stream · ${original}`
-    : `Server conversion · ${original} → ${format(quality.delivered)}`;
-}
-
 /** Counts rendered time from the native deck's position samples. */
 export class ListenedTime {
   private last?: number;

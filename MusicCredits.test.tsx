@@ -1,6 +1,7 @@
 // An album's printed credits, its works and the people on single tracks.
 import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
+import { distinct, editionQuality } from "./components/Editions";
 import { creditsByRole, ranges, trackNotes } from "./components/MusicCredits";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
@@ -32,7 +33,34 @@ const work = (title: string, movement: string, number: number, total: number) =>
 const none = { isrcs: [], works: [], credits: [] };
 const ravel = [credit("composer", "Maurice Ravel")];
 
+const edition = (
+  release: string | null,
+  tracks: string[],
+  more: Partial<Schema["AlbumEdition"]> = {},
+): Schema["AlbumEdition"] => ({
+  album_id: "al1",
+  release_id: release,
+  title: "Ravel & Debussy",
+  year: 1994,
+  label: "Heya Classics",
+  media: "CD",
+  track_count: tracks.length,
+  quality: { codec: "flac", lossless: true, bit_depth: 16, sample_rate: 44_100 },
+  preferred: false,
+  tracks: tracks.map((id) => ({ track_id: id, file_id: id + "-" + release })),
+  ...more,
+});
+
 const music: Schema["MusicDetail"] = {
+  editions: [
+    edition(null, ["t1", "t2"], {
+      preferred: true,
+      media: "Digital Media",
+      year: 2016,
+      quality: { codec: "flac", lossless: true, bit_depth: 24, sample_rate: 96_000 },
+    }),
+    edition("cd", ["t3"]),
+  ],
   credits: [
     credit("conductor", "Pierre Boulez", { mbid: "00000000-0000-4000-8000-000000000001" }),
     credit("orchestra", "Berliner Philharmoniker"),
@@ -77,7 +105,7 @@ export const catalog: Catalog = {
       duration_ms: 200_000,
     })),
   ] as Catalog["items"],
-  music: { al1: music, t3: { credits: [], tracks: { t3: music.tracks.t3 } } },
+  music: { al1: music, t3: { editions: [], credits: [], tracks: { t3: music.tracks.t3 } } },
 };
 
 test("credits name the tracks of people who are not on all of them", () => {
@@ -98,6 +126,7 @@ test("credits name the tracks of people who are not on all of them", () => {
 
 test("a pop song does not repeat its writers in the track list", () => {
   const pop = {
+    editions: [],
     credits: [],
     tracks: { t1: { ...none, credits: [credit("composer", "A Writer")] } },
   };
@@ -119,8 +148,19 @@ test("an album page shows its works and credits", async () => {
   expect(app.shows("Ma mère l’Oye")).toBe(true);
   expect(app.shows("Pierre Boulez")).toBe(true);
   expect(app.shows("tracks 1, 2")).toBe(true);
+  // The two editions share no track, so each plays as itself.
+  expect(app.shows("FLAC 24/96")).toBe(true);
+  expect(app.shows("id:edition-play-al1")).toBe(true);
   await app.press("id:track-more-a1/al1/t3");
   await app.press("Track details");
   await app.waitFor("Syrinx");
   await app.waitFor("1 of 1");
+});
+
+test("editions of the same tracks do not claim to play as themselves", () => {
+  const shared = [edition("a", ["t1", "t2"]), edition("b", ["t2"]), edition("c", ["t3"])];
+  expect(shared.map((e) => distinct(e, shared))).toEqual([false, false, true]);
+  expect(editionQuality({ codec: "mp3", lossless: false, sample_rate: 44_100 })).toBe(
+    "MP3 44.1 kHz",
+  );
 });

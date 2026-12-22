@@ -32,7 +32,8 @@ import { Modal } from "../../components/Modal";
 import { passwordError } from "./Accounts";
 import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
 import { plural, when } from "./format";
-import { Group, Row, Value } from "../settings/controls";
+import { Group, Row, SwitchChoice, Value } from "../settings/controls";
+import { Tokens } from "./Tokens";
 
 function signInMessage(e: ApiError, address: string) {
   if (e.kind === "address") return e.message;
@@ -234,6 +235,7 @@ function ChangePassword(p: { close: () => void }) {
   const old = signal("");
   const next = signal("");
   const again = signal("");
+  const tokens = signal(false);
   const busy = signal(false);
   const error = signal("");
   async function save() {
@@ -245,8 +247,12 @@ function ChangePassword(p: { close: () => void }) {
     busy.set(true);
     error.set("");
     try {
-      await changePassword(untracked(old), password);
-      notify("Your password is changed. Your other devices are signed out.", { tone: "good" });
+      await changePassword(untracked(old), password, untracked(tokens));
+      notify(
+        "Your password is changed. Your other devices are signed out" +
+          (untracked(tokens) ? " and your API tokens are revoked." : "."),
+        { tone: "good" },
+      );
       p.close();
     } catch (e) {
       const f = failure(e);
@@ -289,6 +295,13 @@ function ChangePassword(p: { close: () => void }) {
           masked
           autoComplete="new-password"
           submit={() => void save()}
+        />
+        <SwitchChoice
+          id="password-tokens"
+          name="Revoke my API tokens too"
+          description="Turn this on if someone else may know your password."
+          checked={tokens()}
+          change={(on) => tokens.set(on)}
         />
         <Text style={type.meta}>This device stays signed in. Your other devices sign out.</Text>
         {error() ? <Notice id="password-error" tone="poor" text={error()} /> : null}
@@ -465,6 +478,7 @@ function SignedIn() {
       </View>
       <Access />
       <Devices leave={() => leave()} />
+      <Tokens />
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button
           id="change-password"

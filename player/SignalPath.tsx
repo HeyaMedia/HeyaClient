@@ -1,0 +1,96 @@
+import { computed, Text, View } from "nsh";
+import type { Playable } from "../library";
+import { activeAudio } from "../api/music";
+import {
+  audioOutput,
+  audioRate,
+  bass,
+  normalize,
+  outputCorrection,
+  outputTone,
+  volume,
+} from "../store";
+import { ink, row, type } from "../theme";
+import { engineFormat, nativeActive } from "./audio";
+import { signalSteps, signalVerdict, type Step } from "./signalSteps";
+
+/** Each step from the file to the output. A lit dot marks a step that changes the sound. */
+export function SignalPath(p: { item: Playable }) {
+  const steps = computed(() => {
+    const audio = activeAudio();
+    const own = audio?.item.id === p.item.serverAudio?.id ? audio : undefined;
+    return signalSteps({
+      quality: own?.quality,
+      engine: nativeActive() ? engineFormat() : undefined,
+      device: audioOutput()?.name,
+      gainSource: own?.loudness?.gain_source,
+      gainMode: own?.loudness?.mode,
+      peakLimited: own?.loudness?.peak_limited,
+      leveling: normalize(),
+      tone: outputTone(),
+      correction: outputCorrection()?.enabled ? outputCorrection()!.name : undefined,
+      bass: bass(),
+      rate: audioRate(),
+      volume: volume(),
+    });
+  });
+  return <SignalList steps={steps()} />;
+}
+
+export function SignalList(p: { steps: Step[] }) {
+  const steps = () => p.steps;
+  return (
+    <View testID="signal-path" style={{ gap: 12 }}>
+      {steps().length
+        ? <Text style={[type.label, { color: ink.text }]}>{signalVerdict(steps())}</Text>
+        : <Text style={type.meta}>The details show once the song plays.</Text>}
+      <View>
+        <Each of={steps()} key={(s) => s.name}>
+          {(step, i) => (
+            <View
+              accessible
+              accessibilityLabel={step().name + ": " + step().text +
+                (step().changes ? ", changes the sound" : "")}
+              style={[row, { gap: 12, alignItems: "stretch" }]}
+            >
+              {/* The line runs from the first dot to the last. */}
+              <View style={{ width: 11, alignItems: "center" }}>
+                <View
+                  style={{
+                    width: 1,
+                    height: 9,
+                    backgroundColor: i() ? ink.rule : ink.clear,
+                  }}
+                />
+                <View
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: 5,
+                    borderWidth: 1,
+                    borderColor: step().changes ? ink.accent : ink.muted,
+                    backgroundColor: step().changes ? ink.accent : ink.clear,
+                  }}
+                />
+                <View
+                  style={{
+                    width: 1,
+                    flex: 1,
+                    backgroundColor: i() < steps().length - 1 ? ink.rule : ink.clear,
+                  }}
+                />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 3, paddingTop: 5, paddingBottom: 10 }}>
+                <Text style={[type.mono, { fontSize: 10.5 }]}>{step().name.toUpperCase()}</Text>
+                <Text style={[type.label, { color: ink.secondary, lineHeight: 19 }]}>
+                  {step().text}
+                </Text>
+              </View>
+            </View>
+          )}
+        </Each>
+      </View>
+      <Text style={type.meta}>The system mixer and the hardware can still change it.</Text>
+    </View>
+  );
+}

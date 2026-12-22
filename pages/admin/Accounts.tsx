@@ -474,11 +474,17 @@ export function AccountsPanel() {
                         {s.current
                           ? <Badge id="current-session" label="This app" tone="accent" />
                           : null}
+                        {s.api_token ? <Badge label="API token" tone="quiet" /> : null}
                       </View>
                     ),
                   },
                   { label: "Signed in", flex: 1, text: (s) => when(s.created_at) },
-                  { label: "Expires", flex: 1, text: (s) => when(s.expires_at) },
+                  {
+                    label: "Expires",
+                    flex: 1,
+                    // A token without an end is stored with a date in the year 9999.
+                    text: (s) => s.expires_at.startsWith("9999") ? "Never" : when(s.expires_at),
+                  },
                   {
                     label: "File links",
                     flex: 0.7,
@@ -493,18 +499,22 @@ export function AccountsPanel() {
                     label="Revoke"
                     press={() =>
                       confirm.ask({
-                        title: "Revoke session",
-                        text: s.current
+                        title: s.api_token ? "Revoke API token" : "Revoke session",
+                        text: s.api_token
+                          ? "Revoke the token “" + (s.client_name ?? "") + "” of " + s.username +
+                            "? Whatever uses it loses access at once."
+                          : s.current
                           ? "Revoke the session this app uses? The app signs out, and you need to sign in again in Settings › Server."
                           : "Revoke the session of " + s.username +
                             (s.client_name ? " on " + s.client_name : "") + " from " +
                             when(s.created_at) + "? That device signs out, and its " +
                             count(s.valid_tickets) + " open file links stop working.",
-                        action: "Revoke session",
+                        action: s.api_token ? "Revoke token" : "Revoke session",
                         run: async () => {
                           await admin.revokeSession(s.id);
                           say.say(
-                            "The session of " + s.username + " from " + when(s.created_at) +
+                            (s.api_token ? "The token of " : "The session of ") + s.username +
+                              " from " + when(s.created_at) +
                               " is revoked.",
                           );
                           refresh();

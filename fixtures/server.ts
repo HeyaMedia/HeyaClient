@@ -685,6 +685,7 @@ export function serverState() {
       username: "owner",
       client_name: "Heya Desktop",
       current: true,
+      api_token: false,
       created_at: "2026-12-19 21:40:00.0+00",
       expires_at: "2027-01-18 21:40:00.0+00",
       valid_tickets: 0,
@@ -694,6 +695,7 @@ export function serverState() {
       user_id: owner,
       username: "owner",
       current: false,
+      api_token: false,
       created_at: "2026-12-12 08:00:00.0+00",
       expires_at: "2027-01-11 08:00:00.0+00",
       valid_tickets: 1,
@@ -703,6 +705,7 @@ export function serverState() {
       user_id: viewer,
       username: "viewer",
       current: false,
+      api_token: false,
       created_at: "2026-12-18 19:22:00.0+00",
       expires_at: "2027-01-17 19:22:00.0+00",
       valid_tickets: 2,
@@ -948,6 +951,22 @@ export function serverState() {
     logs: logLines(),
     engine: engineState(),
     password: "owner password",
+    workHours: {
+      enabled: false,
+      start: 60,
+      end: 360,
+      queues: ["sonic", "markers", "audio_preparation", "video_preparation"],
+      open: true,
+      held: [],
+      next_change: null,
+    } as Schema["WorkHours"],
+    tokens: [{
+      id: "token-1",
+      name: "Home automation",
+      created_at: "2026-10-02T09:12:00Z",
+      last_used_at: "2026-12-19T21:40:00Z",
+      expires_at: null,
+    }] as Schema["ApiToken"][],
     roots: ["/srv/media"],
     queues,
     jobs,
@@ -1334,9 +1353,45 @@ function upkeep(
     case "PUT account/password":
       if (body.current_password !== s.password) return problem(403, "wrong_password");
       s.password = String(body.password);
+      if (body.revoke_api_tokens) s.tokens = [];
       return { status: 204 };
+    case "GET sessions":
+      return {
+        body: s.sessions.filter((x) => x.user_id === s.sessions[0]?.user_id && !x.api_token)
+          .map(({ user_id: _user, username: _name, api_token: _token, ...row }) => row),
+      };
+    case "GET admin/work-hours":
+      return { body: s.workHours };
+    case "PUT admin/work-hours":
+      s.workHours = {
+        ...(body as unknown as Schema["WorkHours"]),
+        open: !body.enabled,
+        held: body.enabled ? body.queues as string[] : [],
+        next_change: body.enabled ? new Date(Date.now() + 3_600_000).toISOString() : null,
+      };
+      return { body: s.workHours };
+    case "GET account/tokens":
+      return { body: s.tokens };
+    case "POST account/tokens": {
+      const made = {
+        id: "token-" + (s.tokens.length + 1),
+        name: String(body.name),
+        created_at: new Date().toISOString(),
+        last_used_at: null,
+        expires_at: body.days
+          ? new Date(Date.now() + Number(body.days) * 86_400_000).toISOString()
+          : null,
+      };
+      s.tokens = [made, ...s.tokens];
+      return { status: 201, body: { ...made, token: "5ec7e7".padEnd(64, "0") } };
+    }
     case "DELETE sessions/others":
       return { body: { revoked: 2 } };
+  }
+  const token = /^DELETE account\/tokens\/([^/]+)$/.exec(route);
+  if (token) {
+    s.tokens = s.tokens.filter((t) => t.id !== token[1]);
+    return { status: 204 };
   }
   const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|previews)$/.exec(route);
   if (!library) return;

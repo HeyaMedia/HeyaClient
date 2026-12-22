@@ -1,6 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
 import { cadence, cron, timing } from "./pages/admin/format";
+import { localClock, utcMinutes } from "./pages/admin/WorkHours";
 
 type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
@@ -545,4 +546,59 @@ test("people change their own password", async () => {
   await press(app, "password-save");
   await app.waitUntil(() => state.password === "a longer phrase");
   await app.waitUntil(() => !app.shows("id:password-new"));
+});
+
+test("people make API tokens, see the secret once and revoke them", async () => {
+  const { app, state } = await admin("Server");
+  await app.waitFor("text:Home automation");
+  await press(app, "token-create");
+  await press(app, "token-save");
+  await app.waitFor("text:Name the token after the app or script that uses it.");
+  await app.type("id:token-name", "Backup script");
+  await press(app, "token-lasts-30 days");
+  await press(app, "token-save");
+  await app.waitFor("id:token-secret");
+  await press(app, "token-done");
+  await app.waitUntil(() => !app.shows("id:token-secret"));
+  expect(app.shows("text:Backup script")).toBe(true);
+  expect(state.tokens[0].expires_at).toBeTruthy();
+  await press(app, "token-revoke-token-1");
+  await app.press("label:Revoke token");
+  await app.waitUntil(() => state.tokens.length === 1);
+  await app.waitUntil(() => !app.shows("text:Home automation"));
+
+  await press(app, "change-password");
+  await app.type("id:password-current", "owner password");
+  await app.type("id:password-new", "a longer phrase");
+  await app.type("id:password-again", "a longer phrase");
+  await press(app, "password-tokens");
+  await press(app, "password-save");
+  await app.waitUntil(() => state.tokens.length === 0);
+});
+
+test("work hours read the local clock and keep UTC on the server", async () => {
+  // 01:00 UTC is 02:00 for someone one hour ahead, and 20:00 the day before in New York.
+  expect(localClock(60, 60)).toBe("02:00");
+  expect(localClock(60, -300)).toBe("20:00");
+  expect(utcMinutes("02:00", 60)).toBe(60);
+  expect(utcMinutes("20.00", -300)).toBe(60);
+  expect(utcMinutes("0030", 60)).toBe(1410);
+  expect(utcMinutes("24:00", 0)).toBe(undefined);
+
+  const { app, state } = await admin("Schedules");
+  await app.waitFor("text:Heavy work runs at any time.");
+  await press(app, "work-hours-on");
+  await app.clear("id:work-hours-from");
+  await app.type("id:work-hours-from", "late");
+  await press(app, "work-hours-save");
+  await app.waitFor("id:work-hours-error");
+  await app.clear("id:work-hours-from");
+  await app.type("id:work-hours-from", "23:30");
+  await press(app, "work-hours-video_preparation");
+  await press(app, "work-hours-save");
+  await app.waitUntil(() => state.workHours.enabled);
+  expect(state.workHours.start).toBe(utcMinutes("23:30"));
+  expect(state.workHours.end).toBe(360);
+  expect(state.workHours.queues).toEqual(["sonic", "markers", "audio_preparation"]);
+  await app.waitUntil(() => !app.shows("id:work-hours-error"));
 });

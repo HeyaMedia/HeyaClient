@@ -1,7 +1,6 @@
 import { batch, cleanup, computed, effect, signal, untracked } from "nsh";
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import type { Playable } from "../library";
-import { activeAudio } from "../api/music";
 import {
   advance,
   audioRate,
@@ -58,40 +57,6 @@ const trackOf = (p: Playable): AudioTrack => ({
 export const engineState = signal("stopped");
 /** The playing file's format ("Vorbis · 44.1 kHz · Stereo"), while the engine plays. */
 export const engineFormat = signal<string | null>(null);
-/** Settings and gain decisions for the active deck. Device format comes from the open stream. */
-export function musicProcessing() {
-  const audio = activeAudio();
-  const level = audio?.loudness;
-  const source = level?.gain_source === "original_mix"
-    ? "original mix"
-    : level?.gain_source === "r128"
-    ? "R128"
-    : level?.gain_source === "replay_gain"
-    ? "ReplayGain"
-    : "";
-  const gain = !normalize()
-    ? "Normalization off"
-    : !audio
-    ? "Normalization on"
-    : level?.gain_db == null
-    ? "No gain data"
-    : `${level.mode} ${source} ${level.gain_db.toFixed(1)} dB${
-      level.peak_limited ? " · peak limited" : ""
-    }`;
-  const transition = !crossfade()
-    ? "Gapless mode"
-    : `${crossfade()} s crossfade · gapless during album playback`;
-  return [
-    gain,
-    equalizer().on ? "EQ on" : "EQ off",
-    bass() ? `Bass ${bass()}` : "Bass off",
-    `${audioRate()}×`,
-    `Volume ${Math.round(volume() * 100)}%`,
-    transition,
-    "Output clamp on",
-  ].join(" · ");
-}
-
 /** The newest playback failure, cleared by the next track. */
 export const engineError = signal("");
 /** Whether the engine plays the current item. */

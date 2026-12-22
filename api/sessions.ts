@@ -10,6 +10,20 @@ export const listSessions = () => request("GET", "/v1/sessions");
 export const revokeSession = (id: string) =>
   request("DELETE", "/v1/sessions/{id}", { path: { id } });
 export const signOutOthers = () => request("DELETE", "/v1/sessions/others");
-/** Ends the account's other sessions too. */
-export const changePassword = (current_password: string, password: string) =>
-  request("PUT", "/v1/account/password", { body: { current_password, password } });
+/** Ends the account's other sessions too, and its API tokens when asked. */
+export const changePassword = (
+  current_password: string,
+  password: string,
+  revoke_api_tokens = false,
+) =>
+  request("PUT", "/v1/account/password", {
+    body: { current_password, password, revoke_api_tokens },
+  });
+
+export type ApiToken = Schema["ApiToken"];
+export const listTokens = () => request("GET", "/v1/account/tokens");
+/** The answer holds the secret, which no later request returns. */
+export const createToken = (name: string, days?: number) =>
+  request("POST", "/v1/account/tokens", { body: { name, days } });
+export const revokeToken = (id: string) =>
+  request("DELETE", "/v1/account/tokens/{id}", { path: { id } });

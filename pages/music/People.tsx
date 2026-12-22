@@ -1,0 +1,618 @@
+// Credits: everyone printed on the library's music, by role, and the works
+// they are printed for. Many of them are not artists of their own here.
+import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
+import {
+  creditTotals,
+  listPeople,
+  listWorks,
+  type MusicRole,
+  type PeopleSort,
+  type PersonSummary,
+  personTracks,
+  readPerson,
+  readWork,
+  resolveAlbums,
+  resolveTracks,
+  useAnswer,
+  usePages,
+  type WorkSummary,
+} from "../../api/people";
+import { hydrate } from "../../api/catalog";
+import { Button, Circle, Empty, Tap } from "../../components/Controls";
+import { initials, Section } from "../../components/Details";
+import { FilterBar, Page, Rail } from "../../components/Layout";
+import { personArea, roles } from "../../components/MusicCredits";
+import { Tracks } from "../../components/Tracks";
+import { count, type Playable } from "../../library";
+import type { Album, Artist } from "../../model";
+import {
+  current,
+  type Entry,
+  openAlbum,
+  openSection,
+  openTitle,
+  queueSourceForPage,
+  start,
+  trackId,
+} from "../../store";
+import { cardWidth, center, compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
+import { Notice, Pick } from "../admin/parts";
+import { SearchField } from "../Discover";
+import { AlbumCard, playFrom, shuffle } from "../Music";
+
+export const workArea = (key: string) => "work/" + encodeURIComponent(key);
+
+const amount = (n: number, one: string, many = one + "s") =>
+  count(n) + " " + (n === 1 ? one : many);
+
+type Tab = MusicRole | "works";
+interface Choice {
+  tab?: Tab;
+  sort: PeopleSort;
+  text: string;
+}
+// Going back to the list shows the role and the search it was left with.
+const choices = new WeakMap<Entry, Choice>();
+
+/** Two columns of rows on a wide window, one on a phone. */
+function Rows<T>(p: { items: T[]; keyOf: (item: T) => string; cell: (item: T) => JSX.Element }) {
+  const columns = () => mainWidth() > 900 ? 2 : 1;
+  const width = () => (mainWidth() - inset() * 2 - (columns() - 1) * 20) / columns();
+  return (
+    <View
+      style={[row, {
+        flexWrap: "wrap",
+        columnGap: 20,
+        paddingHorizontal: inset(),
+        paddingTop: 14,
+      }]}
+    >
+      <Each of={p.items} key={p.keyOf}>
+        {(item) => (
+          <View style={{ width: width(), borderBottomWidth: 1, borderColor: ink.rule }}>
+            {p.cell(item())}
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+function Line(p: {
+  id: string;
+  title: string;
+  note: string;
+  mark: string;
+  round?: boolean;
+  press: () => void;
+}) {
+  return (
+    <Tap
+      id={p.id}
+      label={p.title + ", " + p.note}
+      press={p.press}
+      hover={{ backgroundColor: ink.hover }}
+      style={[row, {
+        gap: 14,
+        minHeight: 64,
+        paddingHorizontal: 10,
+        borderRadius: radius.button,
+      }]}
+    >
+      <View
+        style={[center, {
+          width: 42,
+          height: 42,
+          borderRadius: p.round ? radius.round : 8,
+          backgroundColor: ink.raised,
+        }]}
+      >
+        <Text style={[type.mono, { color: ink.accent }]}>{p.mark}</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text style={[type.title, { numberOfLines: 1 }]}>{p.title}</Text>
+        <Text style={[type.meta, { numberOfLines: 1 }]}>{p.note}</Text>
+      </View>
+    </Tap>
+  );
+}
+
+function PersonLine(p: { person: PersonSummary }) {
+  const { person } = p;
+  return (
+    <Line
+      round
+      id={"person-" + person.key}
+      title={person.name}
+      note={amount(person.albums, "album") + "  ·  " + amount(person.tracks, "track")}
+      mark={initials(person.name)}
+      press={() => openSection("Music", personArea(person.key))}
+    />
+  );
+}
+
+function WorkLine(p: { work: WorkSummary }) {
+  const { work } = p;
+  return (
+    <Line
+      id={"work-" + work.key}
+      title={work.title}
+      note={[
+        work.composers.join(", "),
+        amount(work.recordings, "recording"),
+        work.movements > 1 ? amount(work.movements, "movement") : "",
+      ].filter(Boolean).join("  ·  ")}
+      mark={initials(work.composers[0] ?? work.title)}
+      press={() => openSection("Music", workArea(work.key))}
+    />
+  );
+}
+
+export function People() {
+  const page = untracked(current);
+  const kept: Choice = choices.get(page) ?? { sort: "name", text: "" };
+  choices.set(page, kept);
+  const tab = signal<Tab>(kept.tab ?? "composer");
+  const sort = signal(kept.sort);
+  const text = signal(kept.text);
+  const asked = signal(kept.text.trim());
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(timer));
+  const search = () => {
+    clearTimeout(timer);
+    asked.set(untracked(text).trim());
+  };
+  // Which roles exist, whatever the list shows.
+  const known = useAnswer(() => "", creditTotals);
+  const tabs = computed((): Tab[] => {
+    const found = known.value();
+    if (!found) return [];
+    const some = new Set(found.roles.map((r) => r.role));
+    return [
+      ...(Object.keys(roles) as MusicRole[]).filter((role) => some.has(role)),
+      ...(found.works ? ["works" as const] : []),
+    ];
+  });
+  /** The first tab that has anything stands in for one that does not. */
+  const shown = computed(() => tabs().includes(tab()) ? tab() : tabs()[0]);
+  const ask = computed(() => shown() ? [shown(), sort(), asked()].join("\n") : "");
+  type Row = { person: PersonSummary; work?: undefined } | {
+    work: WorkSummary;
+    person?: undefined;
+  };
+  const list = usePages<Row, { next?: number | null; total: number; rows: Row[] }>({
+    ask,
+    read: async (offset) => {
+      const now = untracked(shown);
+      if (!now) return { total: 0, rows: [], next: null };
+      if (now === "works") {
+        const { works, ...rest } = await listWorks(untracked(asked), offset);
+        return { ...rest, rows: works.map((work) => ({ work })) };
+      }
+      const { people, ...rest } = await listPeople(
+        now,
+        untracked(sort),
+        untracked(asked),
+        offset,
+      );
+      return { ...rest, rows: people.map((person) => ({ person })) };
+    },
+    rows: (answer) => answer.rows,
+  });
+  const none = computed(() => !!known.value() && !tabs().length);
+  const unmatched = computed(() =>
+    !!shown() && !!list.first() && !list.loading() && !list.problem() && !list.rows().length
+  );
+  const problem = computed(() => known.problem() || list.problem());
+  const name = (t: Tab) => t === "works" ? "Works" : roles[t][1];
+  const works = computed(() => shown() === "works");
+  return (
+    <Page flush id="music-people" restoreAfterLayout>
+      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 8 }}>
+        <Text role="header" style={type.page}>Credits</Text>
+        <Text style={[type.body, { color: ink.secondary, maxWidth: 640 }]}>
+          Everyone named on your music, from the tags in its files.
+        </Text>
+      </View>
+      {none()
+        ? (
+          <Empty
+            title="No credits yet"
+            text="Composers, conductors and players show here once your music has them in its tags."
+            action="Browse albums"
+            press={() => openSection("Music", "Albums")}
+          />
+        )
+        : (
+          <>
+            <View
+              style={[row, {
+                gap: 10,
+                flexWrap: "wrap",
+                paddingHorizontal: inset(),
+                paddingTop: 20,
+              }]}
+            >
+              <SearchField
+                id="people-search"
+                label={works() ? "Search works" : "Search names"}
+                value={text()}
+                change={(value) => {
+                  kept.text = value;
+                  text.set(value);
+                  clearTimeout(timer);
+                  timer = setTimeout(search, 250);
+                }}
+                submit={search}
+              />
+              {!works()
+                ? (
+                  <Pick
+                    id="people-sort"
+                    label="Sort"
+                    value={sort()}
+                    items={[{ id: "name", label: "Name (A–Z)" }, {
+                      id: "tracks",
+                      label: "Most tracks",
+                    }]}
+                    choose={(id) => sort.set(kept.sort = id as PeopleSort)}
+                  />
+                )
+                : null}
+            </View>
+            <View style={{ paddingHorizontal: inset() - 5, paddingTop: 10 }}>
+              {shown()
+                ? (
+                  <FilterBar
+                    items={tabs().map(name)}
+                    keys={tabs()}
+                    active={shown()!}
+                    choose={(key) => tab.set(kept.tab = key as Tab)}
+                  />
+                )
+                : null}
+            </View>
+            <Rows
+              items={list.rows()}
+              keyOf={(r) => r.person ? r.person.key : r.work.key}
+              cell={(r) => r.person ? <PersonLine person={r.person} /> : <WorkLine work={r.work} />}
+            />
+          </>
+        )}
+      <View
+        style={{ paddingHorizontal: inset(), paddingTop: 18, gap: 12, alignItems: "flex-start" }}
+      >
+        {unmatched()
+          ? (
+            <Text style={type.body}>
+              {asked() ? "Nothing matches “" + asked() + "”." : "Nothing here yet."}
+            </Text>
+          )
+          : null}
+        {problem()
+          ? (
+            <Notice
+              text={problem()}
+              action={
+                <Button
+                  small
+                  label="Try again"
+                  press={() => known.problem() ? known.retry() : list.load()}
+                />
+              }
+            />
+          )
+          : list.loading()
+          ? <Text style={type.meta}>Loading…</Text>
+          : list.more()
+          ? <Button small id="people-more" label="Show more" press={list.load} />
+          : null}
+      </View>
+    </Page>
+  );
+}
+
+/** The head of a person's or a work's page. */
+function Head(p: {
+  eyebrow: string;
+  title: string;
+  note: string;
+  mark: string;
+  round?: boolean;
+  children: JSX.Element;
+}) {
+  const size = () => compact() ? 84 : 132;
+  return (
+    <View
+      style={[row, {
+        gap: compact() ? 16 : 28,
+        paddingHorizontal: inset(),
+        paddingTop: compact() ? 22 : 34,
+        alignItems: "center",
+      }]}
+    >
+      <View
+        style={[center, {
+          width: size(),
+          height: size(),
+          borderRadius: p.round ? radius.round : radius.card,
+          backgroundColor: ink.raised,
+          borderWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
+        <Text style={[type.display, { fontSize: compact() ? 26 : 40, color: ink.accent }]}>
+          {p.mark}
+        </Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 10, alignItems: "flex-start" }}>
+        <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow.toUpperCase()}</Text>
+        <Text role="header" style={compact() ? type.section : type.display}>{p.title}</Text>
+        <Text style={type.meta}>{p.note}</Text>
+        <View style={[row, { gap: 10, flexWrap: "wrap" }]}>{p.children}</View>
+      </View>
+    </View>
+  );
+}
+
+function Waiting(p: { problem: string; retry: () => void }) {
+  return (
+    <Page>
+      {p.problem
+        ? <Notice text={p.problem} action={<Button small label="Try again" press={p.retry} />} />
+        : <Text style={type.body}>Loading…</Text>}
+    </Page>
+  );
+}
+
+export function PersonPage(p: { person: string }) {
+  const role = signal<MusicRole | undefined>(undefined);
+  const owned = signal<Artist>();
+  const albums = signal<{ artist: Artist; album: Album }[]>([]);
+  const songs = usePages<Playable, Awaited<ReturnType<typeof readPerson>>>({
+    ask: () => p.person + "\n" + (role() ?? ""),
+    read: (offset) => readPerson(p.person, untracked(role), offset),
+    // Every answer names the albums; only the first one of a role needs them.
+    rows: async (answer, fresh) => {
+      const [tracks, releases, artist] = await Promise.all([
+        resolveTracks(answer.track_ids),
+        fresh ? resolveAlbums(answer.album_ids) : undefined,
+        fresh && answer.artist_id ? hydrate([answer.artist_id]) : undefined,
+      ]);
+      if (releases) albums.set(releases);
+      if (artist) {
+        owned.set(artist.titlesOn("results").find((t): t is Artist => t.kind === "artist"));
+      }
+      return tracks;
+    },
+  });
+  const person = songs.first;
+  const ready = computed(() => !!person());
+  const label = (r: MusicRole) => roles[r][0];
+  const play = (mixed: boolean) => {
+    const source = queueSourceForPage(person()?.name ?? "");
+    void playFrom(
+      "person",
+      () => songs.more() ? personTracks(p.person, untracked(role)) : Promise.resolve(songs.rows()),
+      mixed ? (items) => shuffle(items, source) : source,
+    );
+  };
+  /** Known for one role. Someone with several has tracks that count for more than one. */
+  const tracks = computed(() => {
+    const all = person()?.roles ?? [];
+    const one = role() ? all.find((r) => r.role === role()) : all.length === 1 ? all[0] : undefined;
+    return one?.tracks ?? (songs.more() ? 0 : songs.rows().length);
+  });
+  return (
+    <>
+      {ready()
+        ? (
+          <Page flush id="music-person" restoreAfterLayout>
+            <Head
+              round
+              eyebrow={person()!.roles.map((r) => label(r.role)).join("  ·  ")}
+              title={person()!.name}
+              note={[
+                albums().length ? amount(albums().length, "album") : "",
+                tracks() ? amount(tracks(), "track") : "",
+              ].filter(Boolean).join("  ·  ")}
+              mark={initials(person()!.name)}
+            >
+              <Button
+                primary
+                small={compact()}
+                icon="play"
+                id="person-play"
+                label="Play"
+                disabled={!songs.rows().length}
+                press={() => play(false)}
+              />
+              <Button
+                small={compact()}
+                icon="shuffle"
+                label="Shuffle"
+                disabled={!songs.rows().length}
+                press={() => play(true)}
+              />
+              {owned()
+                ? (
+                  <Button
+                    small={compact()}
+                    icon="user"
+                    id="person-artist"
+                    label="Artist page"
+                    press={() => openTitle(owned()!)}
+                  />
+                )
+                : null}
+            </Head>
+            {person()!.roles.length > 1
+              ? (
+                <View style={{ paddingHorizontal: inset() - 5, paddingTop: 22 }}>
+                  <FilterBar
+                    items={["Everything", ...person()!.roles.map((r) => label(r.role))]}
+                    keys={["", ...person()!.roles.map((r) => r.role)]}
+                    active={role() ?? ""}
+                    choose={(key) => role.set(key ? key as MusicRole : undefined)}
+                  />
+                </View>
+              )
+              : null}
+            {albums().length
+              ? (
+                <View style={{ paddingTop: 24 }}>
+                  <Rail
+                    mono
+                    id="person-albums"
+                    title="Albums"
+                    note={String(albums().length)}
+                    items={albums()}
+                    itemWidth={cardWidth(mainWidth(), true)}
+                    keyOf={(t) => t.album.id}
+                    cell={(t) => <AlbumCard album={t.album} artist={t.artist} credits />}
+                  />
+                </View>
+              )
+              : null}
+            <View style={{ paddingTop: 26, gap: 14 }}>
+              {songs.rows().length
+                ? (
+                  <Section mono title="Tracks">
+                    <View>
+                      <Tracks showArt items={songs.rows()} />
+                    </View>
+                  </Section>
+                )
+                : null}
+              <View style={{ paddingHorizontal: inset(), alignItems: "flex-start" }}>
+                {songs.problem()
+                  ? (
+                    <Notice
+                      text={songs.problem()}
+                      action={<Button small label="Try again" press={songs.load} />}
+                    />
+                  )
+                  : songs.loading()
+                  ? <Text style={type.meta}>Loading tracks…</Text>
+                  : songs.more()
+                  ? <Button small label="Show more" press={songs.load} />
+                  : null}
+              </View>
+            </View>
+          </Page>
+        )
+        : <Waiting problem={songs.problem()} retry={songs.load} />}
+    </>
+  );
+}
+
+export function WorkPage(p: { work: string }) {
+  const answer = useAnswer(() => p.work, async () => {
+    const work = await readWork(p.work);
+    const ids = work.recordings.flatMap((r) => r.tracks.map((t) => t.id));
+    const [releases, tracks] = await Promise.all([
+      resolveAlbums(work.recordings.map((r) => r.album_id)),
+      resolveTracks(ids),
+    ]);
+    const byTrack = new Map(tracks.map((t) => [trackId(t), t]));
+    return {
+      work,
+      recordings: work.recordings.flatMap((r) => {
+        const release = releases.find((item) => item.album.id === r.album_id);
+        const items = r.tracks.flatMap((t) => byTrack.get(t.id) ?? []);
+        return release && items.length
+          ? [{
+            ...release,
+            items,
+            // A movement's own name says more than a title that repeats the work.
+            notes: Object.fromEntries(
+              r.tracks.map((
+                t,
+              ) => [
+                t.id,
+                [t.number ? "Movement " + t.number : "", t.movement].filter(Boolean)
+                  .join("  ·  "),
+              ]),
+            ),
+          }]
+          : [];
+      }),
+    };
+  });
+  const ready = computed(() => !!answer.value());
+  const work = () => answer.value()!.work;
+  const recordings = () => answer.value()!.recordings;
+  return (
+    <>
+      {ready()
+        ? (
+          <Page flush id="music-work" restoreAfterLayout>
+            <Head
+              eyebrow="Work"
+              title={work().title}
+              note={amount(recordings().length, "recording") + " in your library"}
+              mark={initials(work().composers[0]?.name ?? work().title)}
+            >
+              <Each of={work().composers} key={(c) => c.key}>
+                {(composer) => (
+                  <Button
+                    small={compact()}
+                    icon="user"
+                    id={"work-composer-" + composer().key}
+                    label={composer().name}
+                    press={() => openSection("Music", personArea(composer().key))}
+                  />
+                )}
+              </Each>
+            </Head>
+            <View style={{ gap: 30, paddingTop: 30 }}>
+              <Each of={recordings()} key={(r) => r.album.id}>
+                {(r) => (
+                  <Section
+                    mono
+                    title={r().album.title}
+                    note={[r().artist.title, r().album.year, compact() ? "" : r().album.quality]
+                      .filter(Boolean)
+                      .join("  ·  ")}
+                    extra={
+                      <View style={[row, { gap: 8 }]}>
+                        <Button
+                          small
+                          icon="play"
+                          id={"work-play-" + r().album.id}
+                          label="Play"
+                          press={() =>
+                            start(r().items, 0, true, { source: queueSourceForPage(work().title) })}
+                        />
+                        {compact()
+                          ? (
+                            <Circle
+                              icon="right"
+                              label={"Open " + r().album.title}
+                              press={() => openAlbum(r().artist, r().album)}
+                            />
+                          )
+                          : (
+                            <Button
+                              small
+                              quiet
+                              label="Open album"
+                              press={() => openAlbum(r().artist, r().album)}
+                            />
+                          )}
+                      </View>
+                    }
+                  >
+                    <View>
+                      <Tracks items={r().items} notes={r().notes} />
+                    </View>
+                  </Section>
+                )}
+              </Each>
+            </View>
+          </Page>
+        )
+        : <Waiting problem={answer.problem()} retry={answer.retry} />}
+    </>
+  );
+}
