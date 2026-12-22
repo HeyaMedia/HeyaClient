@@ -373,7 +373,7 @@ export function ClipCard(p: { clip: Clip }) {
                 paddingHorizontal: 7,
                 paddingVertical: 4,
                 borderRadius: 5,
-                backgroundColor: ink.darkGlass,
+                backgroundColor: ink.artPill,
               },
             ]}
           >
@@ -386,7 +386,7 @@ export function ClipCard(p: { clip: Clip }) {
                 width: 34,
                 height: 34,
                 borderRadius: 17,
-                backgroundColor: ink.darkGlass,
+                backgroundColor: ink.artPill,
                 borderColor: ink.track,
                 borderWidth: 1,
               },
@@ -430,7 +430,7 @@ export function Elsewhere(p: { item: Suggestion }) {
                 paddingHorizontal: 7,
                 paddingVertical: 3,
                 borderRadius: 4,
-                backgroundColor: ink.darkGlass,
+                backgroundColor: ink.artPill,
               },
             ]}
           >
@@ -442,7 +442,7 @@ export function Elsewhere(p: { item: Suggestion }) {
             </Text>
             {p.item.year
               ? (
-                <Text style={[type.meta, { fontSize: 12, color: ink.secondary }]}>
+                <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft }]}>
                   {p.item.year}
                 </Text>
               )

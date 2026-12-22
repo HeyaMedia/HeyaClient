@@ -884,7 +884,15 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
           {artist.backdrop ?? artist.portrait
             ? (
               <>
-                <View style={[fill, { left: compact() ? 0 : "30%", opacity: 0.6 }]}>
+                <View
+                  style={[fill, {
+                    left: compact() ? 0 : "30%",
+                    opacity: 0.6,
+                    maskImage: compact()
+                      ? undefined
+                      : "linear-gradient(to right, #00000000 0%, #000000 45%)",
+                  }]}
+                >
                   <ArtView
                     src={artist.backdrop ?? artist.portrait}
                     position="50% 25%"

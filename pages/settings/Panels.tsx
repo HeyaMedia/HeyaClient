@@ -182,7 +182,7 @@ export function AppearanceSettings() {
         <Choice
           id="surface"
           name="Surface"
-          description="Midnight uses pure black. Dim uses softer gray."
+          description="Midnight uses pure black, Dim a softer gray. Light puts dark text on white."
           options={appearanceChoices.surface.map(sentence)}
           value={sentence(surface())}
           choose={(label) =>

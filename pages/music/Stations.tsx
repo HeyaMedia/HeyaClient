@@ -47,7 +47,7 @@ function PlayBadge(p: { starting: boolean }) {
         width: 35,
         height: 35,
         borderRadius: radius.round,
-        backgroundColor: ink.darkGlass,
+        backgroundColor: ink.artPill,
       }]}
     >
       <View

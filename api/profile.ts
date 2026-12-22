@@ -11,7 +11,7 @@ export const isSubtitleStyle = (v: unknown): v is SubtitleStyle => oneOf(v, ...s
 export interface ProfilePreferences {
   compactGrid: boolean;
   accent: "violet" | "blue" | "teal" | "green" | "amber" | "rose" | "red";
-  surface: "dark" | "midnight" | "dim";
+  surface: "dark" | "midnight" | "dim" | "light";
   reduceTransparency: boolean;
   corners: "rounded" | "square";
   motion: "system" | "reduced";
@@ -102,7 +102,7 @@ const oneOf = <T extends string>(value: unknown, ...choices: T[]): value is T =>
 const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boolean> = {
   compactGrid: isBoolean,
   accent: (v) => oneOf(v, "violet", "blue", "teal", "green", "amber", "rose", "red"),
-  surface: (v) => oneOf(v, "dark", "midnight", "dim"),
+  surface: (v) => oneOf(v, "dark", "midnight", "dim", "light"),
   reduceTransparency: isBoolean,
   corners: (v) => oneOf(v, "rounded", "square"),
   motion: (v) => oneOf(v, "system", "reduced"),

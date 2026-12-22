@@ -38,7 +38,7 @@ import {
   useMusicPanel,
   VideoPlayer,
 } from "./player/Player";
-import { VisualizerView } from "./player/Visualizer";
+import { visualizerOpen, VisualizerView } from "./player/Visualizer";
 import { RemoteBar, RemoteControl } from "./player/Remote";
 import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
@@ -65,7 +65,7 @@ import {
   resetPreferencesForLibrary,
   type Route,
 } from "./store";
-import { barHeight, center, ink, inset, phone, radius, row, type } from "./theme";
+import { barHeight, center, ink, inset, phone, radius, row, stageWhile, type } from "./theme";
 
 function Content(props: { route: Route }) {
   const r = props.route;
@@ -226,6 +226,7 @@ function LibraryContent(
 // A saved queue that only waits to be continued shows in Music alone.
 const barOpen = computed(() => audioActive() && (!parked() || activeSection() === "Music"));
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
+stageWhile(() => expanded() || visualizerOpen() || nowOpen());
 function Shell() {
   const inputs = navigationInputs();
   useMusicPanel();

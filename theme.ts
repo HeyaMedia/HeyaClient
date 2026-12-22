@@ -108,6 +108,32 @@ const surfaces = {
     sidebar: "#282930",
     bar: "#292a32",
   },
+  light: {
+    page: "#f6f5f8",
+    nav: "#ffffff",
+    surface: "#ffffff",
+    raised: "#eceaf1",
+    text: "#1a1920",
+    secondary: "#3f3e49",
+    muted: "#64636f",
+    track: "#00000026",
+    glass: "#e9e7ee",
+    darkGlass: "#ffffff",
+    mutedGlass: "#efedf3",
+    sidebar: "#ffffff",
+    bar: "#ffffff",
+  },
+};
+
+/** On paper, the accent colors go deeper, so text in them stays easy to read. */
+const lightAccents: Record<keyof typeof accentPresets, { accent: string; primary: string }> = {
+  violet: { accent: "#6240c8", primary: "#7650e0" },
+  blue: { accent: "#1c62ae", primary: "#2674cb" },
+  teal: { accent: "#0c6d5f", primary: "#0f7f6f" },
+  green: { accent: "#347022", primary: "#3f8129" },
+  amber: { accent: "#8a5a00", primary: "#986400" },
+  rose: { accent: "#ad2f65", primary: "#c23a75" },
+  red: { accent: "#b23a30", primary: "#c4463b" },
 };
 
 const cornersByStyle = {
@@ -128,6 +154,11 @@ export const appearanceChoices = {
 export const accent = signal<AccentName>("violet");
 export const surface = signal<SurfaceName>("dark");
 export const reduceTransparency = signal(false);
+/** The player covers the window. Video and artwork there need the dark colors. */
+const stage = signal<{ on: () => boolean }>({ on: () => false });
+export const stageWhile = (on: () => boolean) => stage.set({ on });
+/** The light surface is on screen. */
+export const light = computed(() => surface() === "light" && !stage().on());
 export const corners = signal<CornerName>("rounded");
 export const motion = signal<(typeof appearanceChoices.motion)[number]>("system");
 export const reduceMotion = computed(() => motion() === "reduced" || systemReduceMotion());
@@ -142,15 +173,25 @@ function live<T extends object>(read: () => T): T {
 }
 
 const palette = computed(() => {
-  const toneName = surface();
+  const paper = light();
+  const toneName = surface() === "light" && !paper ? "dark" : surface();
   const tone = surfaces[toneName];
-  const tint = accentPresets[accent()];
+  const deep = lightAccents[accent()];
+  const tint = paper
+    ? {
+      ...accentPresets[accent()],
+      ...deep,
+      onPrimary: "#ffffff",
+      selected: deep.primary + "1f",
+    }
+    : accentPresets[accent()];
   const solid = reduceTransparency();
   const { page, nav } = tone;
   const opacity = (color: string, alpha: string) => solid ? color : color + alpha;
   return {
     ...tone,
     ...tint,
+    onArtAccent: accentPresets[accent()].accent,
     avatar: `linear-gradient(145deg, ${tint.avatar})`,
     shade: `linear-gradient(to right, ${page} 16%, ${page}bf 30%, ${page}40 53%, ${page}00 78%)`,
     fade: `linear-gradient(to bottom, ${page}00 45%, ${page}52 70%, ${page} 100%)`,
@@ -164,7 +205,9 @@ const palette = computed(() => {
       `linear-gradient(to bottom, ${page}a3 0%, ${page}00 22%, ${page}26 39%, ${page}99 55%, ${page}c9 72%, ${page}e8 100%)`,
     ambientSide:
       `linear-gradient(to right, ${page}eb 0%, ${page}c9 32%, ${page}a1 48%, ${page}20 68%, ${page}00 80%)`,
-    logoContrast: "drop-shadow(0px 0px 1.3px #ffffffaa) drop-shadow(0px 2px 6px #000000a0)",
+    logoContrast: paper
+      ? "drop-shadow(0px 0px 1px #00000099) drop-shadow(0px 1px 3px #00000066)"
+      : "drop-shadow(0px 0px 1.3px #ffffffaa) drop-shadow(0px 2px 6px #000000a0)",
     /** The bars and side panels, over the window's blurred artwork. */
     frame: solid ? nav : page + "66",
     /** Over the blurred artwork, so text on it stays easy to read. */
@@ -172,6 +215,20 @@ const palette = computed(() => {
     /** In place of artwork: a trace of the accent color from two corners. */
     glow:
       `linear-gradient(135deg, ${tint.primary}2b 0%, ${page}00 42%, ${page}00 64%, ${tint.primary}1c 100%)`,
+    rule: paper ? "#0000001a" : "#ffffff15",
+    hover: paper ? "#0000000f" : "#ffffff16",
+    ghost: paper ? "#0000000d" : "#ffffff14",
+    gold: paper ? "#8a5f00" : "#ffd58d",
+    good: paper ? "#1c7a3f" : "#7ddf9f",
+    fair: paper ? "#8a5f00" : "#ffd58d",
+    poor: paper ? "#b3322f" : "#f19494",
+    /** Tinted backgrounds behind status badges and notices: good, fair, poor. */
+    goodWash: paper ? "#1c7a3f1a" : "#7ddf9f1c",
+    fairWash: paper ? "#c48a001f" : "#ffd58d1c",
+    poorWash: paper ? "#b3322f17" : "#f194941f",
+    artFallback: paper
+      ? "linear-gradient(145deg, #ddd5f0, #e6e2ee 48%, #eceaf1)"
+      : "linear-gradient(145deg, #39304d, #252336 48%, #181924)",
     glass: opacity(tone.glass, "da"),
     darkGlass: opacity(tone.darkGlass, "99"),
     mutedGlass: opacity(tone.mutedGlass, "a1"),
@@ -181,9 +238,12 @@ const palette = computed(() => {
 });
 
 export const ink = Object.assign(live(palette), {
-  rule: "#ffffff15",
-  hover: "#ffffff16",
   onArt: "#ffffff",
+  /** Quieter text and a mark on artwork, the same in every theme. */
+  onArtSoft: "#dcdce6",
+  onArtGood: "#7ddf9f",
+  /** Behind small marks on artwork. */
+  artPill: "#09090d99",
   stage: "#07070a",
   clear: "#00000000",
   bottom: "linear-gradient(to bottom, #08080b00 34%, #08080bc9 100%)",
@@ -195,10 +255,6 @@ export const ink = Object.assign(live(palette), {
   badge: "#08080be0",
   /** Over playing video: dark only behind the controls, so subtitles stay clear. */
   videoScrim: "linear-gradient(to bottom, #08080b00 74%, #08080ba8 100%)",
-  gold: "#ffd58d",
-  good: "#7ddf9f",
-  fair: "#ffd58d",
-  poor: "#f19494",
   bookFoil: "#ffe8b1",
   bookCloth: [
     "linear-gradient(150deg,#284860,#12233e)",
@@ -210,13 +266,7 @@ export const ink = Object.assign(live(palette), {
     "linear-gradient(150deg,#445693,#232e54)",
   ],
   bookSpine: "linear-gradient(to right,#00000065,#ffffff25 35%,#00000040 80%,#00000000)",
-  artFallback: "linear-gradient(145deg, #39304d, #252336 48%, #181924)",
   ambientMask: "linear-gradient(to bottom, #000000 0%, #000000 38%, #00000000 60%)",
-  ghost: "#ffffff14",
-  /** Tinted backgrounds behind status badges and notices: good, fair, poor. */
-  goodWash: "#7ddf9f1c",
-  fairWash: "#ffd58d1c",
-  poorWash: "#f194941f",
 });
 
 /** The reader's page themes: the page, its text, quieter text, rules and links. */

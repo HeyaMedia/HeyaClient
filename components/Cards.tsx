@@ -814,7 +814,7 @@ export function Card(p: {
             fontSize: 14,
             numberOfLines: round() ? 1 : 2,
             textAlign: round() ? "center" : "left",
-            color: ink.onArt,
+            color: round() ? ink.text : ink.onArt,
           },
         ]}
       >
@@ -827,7 +827,7 @@ export function Card(p: {
             fontSize: 12,
             numberOfLines: 1,
             textAlign: round() ? "center" : "left",
-            color: ink.secondary,
+            color: round() ? ink.secondary : ink.onArtSoft,
           },
         ]}
       >
@@ -929,10 +929,10 @@ export function Card(p: {
                           width: 27,
                           height: 27,
                           borderRadius: 14,
-                          backgroundColor: ink.darkGlass,
+                          backgroundColor: ink.artPill,
                         }]}
                       >
-                        <Icon name="check" color={ink.good} size={15} />
+                        <Icon name="check" color={ink.onArtGood} size={15} />
                       </View>
                     )
                     : null}
@@ -943,10 +943,10 @@ export function Card(p: {
                           width: 27,
                           height: 27,
                           borderRadius: 14,
-                          backgroundColor: ink.darkGlass,
+                          backgroundColor: ink.artPill,
                         }]}
                       >
-                        <Icon name="bookmark" color={ink.accent} size={15} />
+                        <Icon name="bookmark" color={ink.onArtAccent} size={15} />
                       </View>
                     )
                     : null}
@@ -1148,7 +1148,7 @@ function PosterActions(p: {
     width: 38,
     height: 38,
     borderRadius: radius.round,
-    backgroundColor: ink.darkGlass,
+    backgroundColor: ink.artPill,
   }];
   const watched = () => isWatched(p.item);
   const tip = iconTip(() => "Add to list");
@@ -1341,7 +1341,7 @@ function ContinueTile(p: {
             )}
           <View
             style={[fill, motion, {
-              backgroundColor: ink.darkGlass,
+              backgroundColor: ink.artPill,
               opacity: shown() && platform.desktop ? 0.55 : 0,
             }]}
           />
@@ -1356,7 +1356,13 @@ function ContinueTile(p: {
           >
             {p.jacket ? <View style={{ alignSelf: "stretch", aspectRatio: p.jacket }} /> : null}
             <View style={{ flex: 1, gap: 9 }}>
-              <Text style={[type.time, { fontSize: compact() ? 11 : 12, numberOfLines: 2 }]}>
+              <Text
+                style={[type.time, {
+                  fontSize: compact() ? 11 : 12,
+                  numberOfLines: 2,
+                  color: ink.onArt,
+                }]}
+              >
                 {p.note}
               </Text>
               <Progress fraction={p.fraction} />

@@ -84,6 +84,7 @@ import {
   videoTransport,
   volume,
 } from "../store";
+import { seedRadio } from "../components/PlayFrom";
 import type { Stream } from "../model";
 import { subtitleStyles } from "../api/profile";
 import type { SkipMarker } from "../api/types";
@@ -1088,6 +1089,9 @@ function More() {
             { id: "down", label: "Less like this", checked: reaction() === -1 },
           ]
           : []),
+        ...(!fixtures() && now().serverAudio?.kind === "track"
+          ? [{ id: "radio", label: "Track radio" }]
+          : []),
         ...(music()
           ? [
             {
@@ -1119,6 +1123,7 @@ function More() {
       ]}
       onSelect={(e) => {
         if (e.id === "up") react(id(), 1);
+        else if (e.id === "radio") seedRadio(trackId(now()));
         else if (e.id === "down") react(id(), -1);
         else if (e.id === "equalizer") eqOpen.set(true);
         else if (e.id === "visualizer") toggleVisualizer();

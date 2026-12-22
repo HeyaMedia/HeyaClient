@@ -572,7 +572,7 @@ export function ListenCard(p: { item: Playable }) {
                     width: 31,
                     height: 31,
                     borderRadius: 18,
-                    backgroundColor: ink.darkGlass,
+                    backgroundColor: ink.artPill,
                     borderColor: ink.track,
                     borderWidth: 1,
                   },
@@ -580,7 +580,7 @@ export function ListenCard(p: { item: Playable }) {
               >
                 <Icon name="play" size={14} />
               </View>
-              <Text style={type.time}>{minutesLeft(p.item)} min left</Text>
+              <Text style={[type.time, { color: ink.onArt }]}>{minutesLeft(p.item)} min left</Text>
             </View>
             <Progress fraction={heard(p.item) / p.item.duration} />
           </View>

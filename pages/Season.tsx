@@ -1174,7 +1174,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
                             paddingHorizontal: 7,
                             paddingVertical: 4,
                             borderRadius: 5,
-                            backgroundColor: ink.darkGlass,
+                            backgroundColor: ink.artPill,
                           }]}
                         >
                           <Text style={[type.mono, { color: ink.onArt, fontSize: 10 }]}>

@@ -15,8 +15,6 @@ import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
 import { chooseCover, exportPlaylist, importPlaylist, removeCover } from "./music/Files";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
-import { isMusic, nativeActive } from "../player/audio";
-import { SignalPath } from "../player/SignalPath";
 import { describe, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
   albums,
@@ -1163,7 +1161,7 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
           : <View />}
         <View style={{ gap: 3 }}>
           <Text style={[type.title, { color: ink.onArt, numberOfLines: 1 }]}>{p.album.title}</Text>
-          <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
+          <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft, numberOfLines: 1 }]}>
             {(p.credits
               ? [p.artist.title, p.album.year]
               : [p.album.year, count(tracksIn(p.album), "track")])
@@ -1234,44 +1232,6 @@ export function ReleaseRail(p: {
       keyOf={(t) => t.album.id}
       cell={(t) => <AlbumCard album={t.album} artist={t.artist} credits={p.credits} />}
     />
-  );
-}
-
-function PlayingMusic() {
-  const details = signal(false);
-  return (
-    <View style={{ paddingHorizontal: inset(), paddingTop: 18, gap: 9 }}>
-      <Text style={type.title}>{playing()?.title}</Text>
-      <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-        {nativeActive()
-          ? (
-            <Button
-              small
-              quiet
-              label={details() ? "Hide signal path" : "Signal path"}
-              press={() => details.set(!details())}
-            />
-          )
-          : null}
-        {!fixtures() && activeAudio()?.item.kind === "track"
-          ? (
-            <Button
-              small
-              icon="radio"
-              label="Track radio"
-              press={() => seedRadio(activeAudio()!.item.id)}
-            />
-          )
-          : null}
-      </View>
-      {details() && nativeActive()
-        ? (
-          <View style={{ maxWidth: 520, paddingTop: 6 }}>
-            <SignalPath item={playing()!} />
-          </View>
-        )
-        : null}
-    </View>
   );
 }
 
@@ -1417,7 +1377,6 @@ function DiscoverMusic() {
 function Mixes(p: { discover?: boolean }) {
   return (
     <>
-      {isMusic(playing()) || activeAudio()?.item.kind === "track" ? <PlayingMusic /> : null}
       {fixtures() ? <SampleMixes /> : <ServerMixes />}
       {p.discover ? <DiscoverMusic /> : null}
     </>
@@ -1494,18 +1453,18 @@ function SampleMixes() {
                   width: 32,
                   height: 32,
                   borderRadius: 18,
-                  backgroundColor: ink.darkGlass,
+                  backgroundColor: ink.artPill,
                 },
               ]}
             >
-              <Icon name="play" size={14} />
+              <Icon name="play" size={14} color={ink.onArt} />
             </View>
             <Text
               style={{
                 fontWeight: 800,
                 fontSize: compact() ? 24 : 29,
                 letterSpacing: -1,
-                color: ink.text,
+                color: ink.onArt,
                 numberOfLines: 2,
               }}
             >
@@ -1521,7 +1480,8 @@ function SampleMixes() {
                         fontSize: 11,
                         paddingVertical: 4,
                         paddingHorizontal: 7,
-                        backgroundColor: ink.darkGlass,
+                        color: ink.onArt,
+                        backgroundColor: ink.artPill,
                         borderRadius: 6,
                       },
                     ]}
@@ -1566,7 +1526,7 @@ export function ArtistTile(p: { artist: Artist; played?: boolean }) {
         }]}
       >
         <Text style={[type.title, { numberOfLines: 1 }]}>{p.artist.title}</Text>
-        <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
+        <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft, numberOfLines: 1 }]}>
           {fixtures()
             ? count(p.artist.albums.length, "release") + " · " +
               count(artistTracks(p.artist).length, "track")
