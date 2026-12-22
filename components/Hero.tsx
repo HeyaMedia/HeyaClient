@@ -35,6 +35,7 @@ import {
 import { barHeight, compact, fill, ink, inset, radius, row, splitBar, type, width } from "../theme";
 import { toggleWatched } from "./Cards";
 import { ArtView, Button, Circle, Save, Tap } from "./Controls";
+import { Enlarge } from "./Enlarge";
 
 // The server supplies the available versions. Automatic leaves selection to
 // the playback planner, including its device and saved-file preferences.
@@ -309,7 +310,9 @@ export function Hero(p: {
             <View
               style={{ width: Math.min(featured ? 200 : 220, width() * 0.15), aspectRatio: 2 / 3 }}
             >
-              <ArtView src={item().poster} radius={radius.card} />
+              {featured
+                ? <ArtView src={item().poster} radius={radius.card} />
+                : <Enlarge src={item().poster} name={item().title} radius={radius.card} />}
             </View>
           )
           : null}

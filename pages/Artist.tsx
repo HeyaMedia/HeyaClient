@@ -49,6 +49,7 @@ import {
   type,
 } from "../theme";
 import { ArtView, Button, Circle, Save, Tap } from "../components/Controls";
+import { Enlarge } from "../components/Enlarge";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
 import { type AlbumEdition, editionKey, Editions, editionTracks } from "../components/Editions";
 import { FilterBar, Rail } from "../components/Layout";
@@ -600,7 +601,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       overflow: "hidden",
                     }}
                   >
-                    <ArtView src={artist.portrait} radius={radius.card} />
+                    <Enlarge src={artist.portrait} name={artist.title} radius={radius.card} />
                   </View>
                 )
                 : null}
@@ -916,7 +917,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
             ]}
           >
             <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
-              <ArtView src={album.cover} radius={radius.card} fallback={album.title} />
+              <Enlarge
+                src={album.cover}
+                name={album.title}
+                radius={radius.card}
+                fallback={album.title}
+              />
             </View>
             <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
               <Text style={[type.mono, { color: ink.accent }]}>

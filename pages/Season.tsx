@@ -37,6 +37,7 @@ import { RefreshButton } from "./admin/FixMatch";
 import { adminActivityStatus } from "../api/events";
 import { Action, Actions, Divider, MoreActions, watchedNotice } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Save, Tap } from "../components/Controls";
+import { Enlarge } from "../components/Enlarge";
 import { Cinema, CompactTitle, VersionPicker } from "../components/Hero";
 import { Icon } from "../components/Icon";
 import { type Cell, Ledger, Section } from "../components/Details";
@@ -803,7 +804,11 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                 zIndex: 1,
               }}
             >
-              <ArtView src={season().poster ?? series().poster} radius={radius.card} />
+              <Enlarge
+                src={season().poster ?? series().poster}
+                name={series().title}
+                radius={radius.card}
+              />
             </View>
           )
           : null}

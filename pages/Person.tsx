@@ -21,7 +21,8 @@ import {
   type,
   width,
 } from "../theme";
-import { ArtView, Empty, Tap } from "../components/Controls";
+import { Empty, Tap } from "../components/Controls";
+import { Enlarge } from "../components/Enlarge";
 import { KnownFor } from "../components/KnownFor";
 import { Card } from "../components/Cards";
 import { Cinema } from "../components/Hero";
@@ -169,7 +170,7 @@ function Credits(p: {
           ]}
         >
           {photo()
-            ? <ArtView src={photo()} position="50% 22%" />
+            ? <Enlarge src={photo()} name={base.name} position="50% 22%" />
             : (
               <View style={[fill, center, { backgroundColor: ink.raised }]}>
                 <Text style={[type.display, { color: ink.muted }]}>{initials(base.name)}</Text>
