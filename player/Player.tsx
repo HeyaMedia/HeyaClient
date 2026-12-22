@@ -2494,7 +2494,7 @@ function ServerTracks(p: { remote: ServerPlayback; close: () => void }) {
           press={() => choose(audioId(), -1)}
         />
         <FindSubtitles
-          playback={source().playback.id}
+          target={{ playback: source().playback.id }}
           select={(track) => choose(audioId(), track)}
         />
         <Each of={subtitleTracks()} key={(t) => String(t.id)}>

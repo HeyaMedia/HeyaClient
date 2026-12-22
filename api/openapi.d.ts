@@ -362,6 +362,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/tracks/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the files that can play a song, with the default and the pick */
+        get: operations["trackFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/tracks/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick the file that plays a song for this account */
+        put: operations["chooseTrackFile"];
+        post?: never;
+        /** Play the default file of a song again */
+        delete: operations["clearTrackFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions": {
         parameters: {
             query?: never;
@@ -1523,6 +1558,23 @@ export interface paths {
         put?: never;
         /** Download the missing analysis models in the background */
         post: operations["adminDownloadModels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List folders on the server or in a saved SMB connection */
+        get: operations["adminFolders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3049,6 +3101,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/subtitles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the subtitles of a film or an episode
+         * @description Inspects a file that was never played or inspected.
+         */
+        get: operations["itemSubtitles"];
+        put?: never;
+        /** Check, search or acquire subtitles for a film or an episode */
+        post: operations["discoverItemSubtitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playback/{id}/subtitles.ass": {
         parameters: {
             query?: never;
@@ -4271,6 +4344,7 @@ export interface components {
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
         };
+        DefaultReason: "only_file" | "best_quality";
         DeferredProbeOptions: {
             /**
              * Format: uint32
@@ -4887,6 +4961,53 @@ export interface components {
              */
             waiting: number;
         };
+        Folder: {
+            name: string;
+            /** @description The value for the next request. Empty for a share. */
+            path: string;
+            /** @description Null when unknown. SMB permissions show only when a folder is opened. */
+            readable?: boolean | null;
+            /**
+             * @description Why this is a starting point.
+             * @enum {string|null}
+             */
+            source?: "home" | "filesystem" | "volume" | "library" | "allowed" | null;
+        };
+        FolderListing: {
+            folders: components["schemas"]["Folder"][];
+            /** @description Null at a filesystem root, a share root or an allowed root. */
+            parent?: string | null;
+            /** @description The listed folder. Null for starting points and share lists. */
+            path?: string | null;
+            /** @description The listed SMB share. */
+            share?: string | null;
+            /** @description More folders exist than the limit allows. */
+            truncated: boolean;
+        };
+        FolderQuery: {
+            /**
+             * Format: uuid
+             * @description The ID of a library's SMB path. Its host and saved login are used.
+             */
+            connection?: string | null;
+            /**
+             * @description Include names that start with a dot.
+             * @default false
+             */
+            hidden?: boolean;
+            /**
+             * Format: uint
+             * @description Defaults to 500. Maximum 2000.
+             */
+            limit?: number | null;
+            /**
+             * @description An absolute folder on the server, or a folder within `share`. Omit it to
+             *     list the starting points, or the root of the share.
+             */
+            path?: string | null;
+            /** @description A share on the server of `connection`. Omit it to list the shares. */
+            share?: string | null;
+        };
         FontPath: {
             /** Format: uuid */
             id: string;
@@ -5297,6 +5418,18 @@ export interface components {
              * @description Changes whenever the item changes.
              */
             revision: string;
+        };
+        ItemSubtitles: {
+            /**
+             * Format: uuid
+             * @description The file that these subtitles belong to.
+             */
+            file_id: string;
+            /**
+             * @description Embedded tracks, then files beside the video (`external`), then downloads
+             *     (`downloaded`).
+             */
+            subtitles: components["schemas"]["PlaybackTrack"][];
         };
         Job: {
             /** Format: int32 */
@@ -8895,6 +9028,78 @@ export interface components {
             recording_id?: string | null;
             works: components["schemas"]["MusicWork"][];
         };
+        TrackFile: {
+            /** Format: uuid */
+            album_id?: string | null;
+            album_title?: string | null;
+            /** Format: uint32 */
+            bit_depth?: number | null;
+            /**
+             * Format: uint32
+             * @description Bits per second, of the audio stream or else of the whole file.
+             */
+            bit_rate?: number | null;
+            /** Format: uint32 */
+            channels?: number | null;
+            codec?: string | null;
+            /** Format: int32 */
+            disc_number?: number | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            extension: string;
+            /** Format: uuid */
+            file_id: string;
+            /** @description A short description such as `FLAC 24/96` or `MP3 320`. */
+            format?: string | null;
+            label?: string | null;
+            /** Format: uuid */
+            library_id: string;
+            library_name: string;
+            lossless: boolean;
+            media?: string | null;
+            /**
+             * Format: uuid
+             * @description The release tags of the file, which tell editions apart.
+             */
+            release_id?: string | null;
+            /** Format: uint32 */
+            sample_rate?: number | null;
+            /** Format: int64 */
+            size_bytes: number;
+            /**
+             * Format: uuid
+             * @description The track that holds the file. It differs from the requested track for a copy.
+             */
+            track_id: string;
+            /** Format: int32 */
+            track_number?: number | null;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        TrackFilePick: {
+            /**
+             * Format: uuid
+             * @description A `file_id` from the list of the song's files.
+             */
+            file_id: string;
+        };
+        TrackFiles: {
+            /**
+             * Format: uuid
+             * @description The pick of this account. Null when there is none or its file is gone.
+             */
+            chosen_file_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The file that plays without a pick, on a player that needs no conversion.
+             */
+            default_file_id?: string | null;
+            default_reason?: components["schemas"]["DefaultReason"] | null;
+            /** @description Best quality first. */
+            files: components["schemas"]["TrackFile"][];
+            /** Format: uuid */
+            track_id: string;
+        };
         Traffic: {
             /** Format: uint64 */
             active_transfers: number;
@@ -8995,6 +9200,14 @@ export interface components {
         VacuumQueued: {
             /** Format: int64 */
             job_id: number;
+        };
+        Version: {
+            /**
+             * Format: uuid
+             * @description One of the item's files. Without it: the saved version, else the first
+             *     part in its highest resolution.
+             */
+            file?: string | null;
         };
         VideoCache: {
             /** Format: uint64 */
@@ -10394,6 +10607,155 @@ export interface operations {
                 };
             };
             /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    trackFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackFiles"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chooseTrackFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackFilePick"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    clearTrackFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15521,6 +15883,111 @@ export interface operations {
             };
             /** @description Problem codes include service_unavailable. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminFolders: {
+        parameters: {
+            query?: {
+                /** @description The ID of a library's SMB path. Its host and saved login are used. */
+                connection?: string;
+                /** @description Include names that start with a dot. */
+                hidden?: boolean;
+                /** @description Defaults to 500. Maximum 2000. */
+                limit?: number;
+                /**
+                 * @description An absolute folder on the server, or a folder within `share`. Omit it to
+                 *     list the starting points, or the root of the share.
+                 */
+                path?: string;
+                /** @description A share on the server of `connection`. Omit it to list the shares. */
+                share?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderListing"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required, root_not_allowed, folder_denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found, folder_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include busy. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include folder_failed, smb_unreachable, smb_denied, smb_not_found, smb_failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include folder_timeout. */
+            504: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22631,6 +23098,187 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    itemSubtitles: {
+        parameters: {
+            query?: {
+                /**
+                 * @description One of the item's files. Without it: the saved version, else the first
+                 *     part in its highest resolution.
+                 */
+                file?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSubtitles"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    discoverItemSubtitles: {
+        parameters: {
+            query?: {
+                /**
+                 * @description One of the item's files. Without it: the saved version, else the first
+                 *     part in its highest resolution.
+                 */
+                file?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoveryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Discovery"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

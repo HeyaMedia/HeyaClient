@@ -40,6 +40,7 @@ import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
 import { SeeAll } from "../components/BrowseControls";
 import { EditItemButton } from "./admin/EditItem";
+import { SubtitlesButton } from "./Subtitles";
 import { FixMatchButton, RefreshButton } from "./admin/FixMatch";
 import { AddToListButton } from "./Lists";
 import { loadLanguageRules } from "../api/languages";
@@ -913,6 +914,15 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                     title={title.title}
                   />
                   <RefreshButton id={title.server.id} title={title.title} />
+                  {title.kind === "movie"
+                    ? (
+                      <SubtitlesButton
+                        id={title.server.id}
+                        file={file()?.id}
+                        title={title.title}
+                      />
+                    )
+                    : null}
                 </>
               )
               : null}

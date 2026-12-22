@@ -18,15 +18,34 @@ function recognized(candidate: Schema["SubtitleMatch"]): candidate is Candidate 
 export const deleteSubtitle = (file: string, subtitle: string) =>
   request("DELETE", "/v1/files/{id}/subtitles/{subtitle}", { path: { id: file, subtitle } });
 
-export async function subtitles(
-  playback: string,
-  input: SubtitleAction,
-): Promise<SubtitleResponse> {
-  const result = await request("POST", "/v1/play/{id}/subtitles", {
-    path: { id: playback },
-    body: input,
-    timeout: 42000,
+/** Where a search belongs: a running playback, or one file of a film's or an episode's page. */
+export type SubtitleTarget = { playback: string } | { item: string; file?: string };
+
+/** The subtitles that a film or an episode has now. */
+export const itemSubtitles = (item: string, file?: string) =>
+  request("GET", "/v1/items/{id}/subtitles", {
+    path: { id: item },
+    query: { file },
+    timeout: 30000,
   });
+
+export async function subtitles(
+  target: SubtitleTarget,
+  body: SubtitleAction,
+): Promise<SubtitleResponse> {
+  const timeout = 42000;
+  const result = "playback" in target
+    ? await request("POST", "/v1/play/{id}/subtitles", {
+      path: { id: target.playback },
+      body,
+      timeout,
+    })
+    : await request("POST", "/v1/items/{id}/subtitles", {
+      path: { id: target.item },
+      query: { file: target.file },
+      body,
+      timeout,
+    });
   if (result.state === "matches") {
     return { ...result, candidates: result.candidates.filter(recognized) };
   }

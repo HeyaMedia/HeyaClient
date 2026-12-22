@@ -33,6 +33,7 @@ import {
   width,
 } from "../theme";
 import { EditItem, EditItemButton } from "./admin/EditItem";
+import { SubtitlesButton } from "./Subtitles";
 import { RefreshButton } from "./admin/FixMatch";
 import { adminActivityStatus } from "../api/events";
 import { Action, Actions, Divider, MoreActions, watchedNotice } from "../components/Cards";
@@ -1087,6 +1088,12 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
               <>
                 <EditItemButton round id={episode.id} kind="episode" title={episode.title} />
                 <RefreshButton id={episode.id} title={episode.title} />
+                <SubtitlesButton
+                  round
+                  id={episode.id}
+                  file={selected()}
+                  title={episode.title}
+                />
               </>
             )
             : null}

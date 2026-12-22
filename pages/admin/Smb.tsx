@@ -1,7 +1,14 @@
-import { signal, untracked, View } from "nsh";
+import { effect, signal, untracked, View } from "nsh";
+import { Button } from "../../components/Controls";
 import { row } from "../../theme";
-import type { AdminLibrary, LibraryPath, LibraryPathInput } from "../../api/admin";
+import {
+  type AdminLibrary,
+  libraries,
+  type LibraryPath,
+  type LibraryPathInput,
+} from "../../api/admin";
 import { failure } from "../../api/client";
+import { FolderBrowser } from "./Folders";
 import { Choices, Field, Notice } from "./parts";
 
 type Storage = LibraryPathInput["storage"];
@@ -129,8 +136,45 @@ export function PathFields(
   p: { id: string; draft: ReturnType<typeof pathDraft>; roots: string[] },
 ) {
   const d = p.draft;
+  const browsing = signal(false);
+  // The server signs in to an SMB server as one of the saved library folders does.
+  const saved = signal<LibraryPath[]>([]);
+  let asked = false;
+  effect(() => {
+    if (d.storage() !== "smb" || asked) return;
+    asked = true;
+    libraries().then(
+      (all) => saved.set(all.flatMap((l) => l.paths).filter((x) => x.storage === "smb")),
+      () => {},
+    );
+  });
+  const connection = () => {
+    const host = d.host().trim().replace(/^\[|\]$/g, "").toLowerCase();
+    const same = saved().filter((x) =>
+      x.host?.toLowerCase() === host && (x.port ?? 445) === Number(d.port().trim() || 445)
+    );
+    return (same.find((x) => x.share?.toLowerCase() === d.share().toLowerCase()) ?? same[0])?.id;
+  };
   return (
     <View style={{ gap: 12 }}>
+      {browsing()
+        ? (
+          <FolderBrowser
+            connection={d.storage() === "smb" ? connection() : undefined}
+            start={d.storage() === "smb"
+              ? { share: d.share() || undefined, path: d.folder() || undefined }
+              : { path: d.local() || undefined }}
+            close={() => browsing.set(false)}
+            choose={(at) => {
+              if (untracked(d.storage) === "smb") {
+                d.share.set(at.share ?? "");
+                d.folder.set(at.path ?? "");
+              } else d.local.set(at.path ?? "");
+              browsing.set(false);
+            }}
+          />
+        )
+        : null}
       <Choices
         id={p.id + "-storage"}
         label="Storage"
@@ -165,6 +209,15 @@ export function PathFields(
                 ? "Use an approved folder or a folder inside it."
                 : "Enter the absolute path on the server."}
             />
+            <View style={row}>
+              <Button
+                small
+                id={p.id + "-browse"}
+                icon="folder"
+                label="Browse"
+                press={() => browsing.set(true)}
+              />
+            </View>
           </>
         )
         : (
@@ -194,6 +247,19 @@ export function PathFields(
               change={d.folder.set}
               hint="Leave empty to use the whole share."
             />
+            {connection()
+              ? (
+                <View style={row}>
+                  <Button
+                    small
+                    id={p.id + "-browse"}
+                    icon="folder"
+                    label="Browse"
+                    press={() => browsing.set(true)}
+                  />
+                </View>
+              )
+              : null}
             <Choices
               id={p.id + "-sign-in"}
               label="Sign-in"

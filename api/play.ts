@@ -320,13 +320,54 @@ const languageNames: Record<string, string> = {
   fin: "Finnish",
   chi: "Chinese",
   zho: "Chinese",
+  por: "Portuguese",
+  dut: "Dutch",
+  nld: "Dutch",
+  pol: "Polish",
+  rus: "Russian",
+  ukr: "Ukrainian",
+  cze: "Czech",
+  ces: "Czech",
+  slo: "Slovak",
+  slk: "Slovak",
+  slv: "Slovenian",
+  hrv: "Croatian",
+  srp: "Serbian",
+  bul: "Bulgarian",
+  rum: "Romanian",
+  ron: "Romanian",
+  hun: "Hungarian",
+  gre: "Greek",
+  ell: "Greek",
+  tur: "Turkish",
+  ara: "Arabic",
+  heb: "Hebrew",
+  hin: "Hindi",
+  tam: "Tamil",
+  tel: "Telugu",
+  tha: "Thai",
+  vie: "Vietnamese",
+  ind: "Indonesian",
+  may: "Malay",
+  msa: "Malay",
+  ice: "Icelandic",
+  isl: "Icelandic",
+  est: "Estonian",
+  lav: "Latvian",
+  lit: "Lithuanian",
+  cat: "Catalan",
 };
-/** A track's name for the menus: the server's label, else its language, else its kind and number. */
+/** A track's name for the menus: its language and what its label adds, else its kind and number. */
 export function trackLabel(t: PlayTrack, kind: "audio" | "subtitles") {
-  const language = t.language
-    ? (languageNames[t.language.toLowerCase()] ?? t.language.toUpperCase())
-    : "";
-  return t.label || language || (kind === "audio" ? "Audio " : "Subtitles ") + t.id;
+  const code = t.language?.toLowerCase() ?? "";
+  const language = languageNames[code];
+  // A label such as "European" or "Commentary" does not say the language.
+  if (t.label) {
+    return language && !t.label.toLowerCase().includes(language.toLowerCase())
+      ? language + " · " + t.label
+      : t.label;
+  }
+  return language || code.toUpperCase() || (kind === "audio" ? "Audio " : "Subtitles ") + t.id;
 }
 // FFmpeg names codecs for machines; these are the names players show.
 const codecNames: Record<string, string> = {

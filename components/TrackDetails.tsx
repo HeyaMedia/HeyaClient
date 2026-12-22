@@ -1,7 +1,9 @@
 import { effect, Scroll, signal, Text, View } from "nsh";
+import { fixtures } from "../api/client";
 import { serverDetail } from "../api/library";
 import { longDate, type Playable, time, trackQuality } from "../library";
 import { ink, row, type } from "../theme";
+import { SongFiles } from "./SongFiles";
 import { ArtView } from "./Controls";
 import { Facts } from "./Details";
 import { type MusicRole, roles } from "./MusicCredits";
@@ -102,6 +104,12 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
         </View>
       </View>
       <View style={{ height: 1, backgroundColor: ink.rule }} />
+      <Each
+        of={!fixtures() && track()?.kind === "track" ? [track()!.id] : []}
+        key={(id) => id}
+      >
+        {(id) => <SongFiles id={id()} />}
+      </Each>
       <Facts rows={rows()} />
       {track() && !current()?.detail
         ? (

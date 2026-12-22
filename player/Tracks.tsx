@@ -5,6 +5,7 @@ import {
   type SubtitleAction,
   type SubtitleResponse,
   subtitles,
+  type SubtitleTarget,
 } from "../api/subtitles";
 import { Tap } from "../components/Controls";
 import { ink, radius, type } from "../theme";
@@ -52,8 +53,15 @@ function Choice(
 
 type Ready = Extract<SubtitleResponse, { state: "ready" }>;
 
-/** Only mounted in an authenticated server playback. No provider work on menu open. */
-export function FindSubtitles(p: { playback: string; select: (track: number) => void }) {
+const same = (a: SubtitleTarget, b: SubtitleTarget) =>
+  "playback" in a
+    ? "playback" in b && a.playback === b.playback
+    : "item" in b && a.item === b.item && a.file === b.file;
+
+/** Asks the provider only when someone presses it. */
+export function FindSubtitles(
+  p: { target: SubtitleTarget; select: (track: number) => void },
+) {
   const ready = signal<Ready | undefined>(undefined);
   const language = signal("");
   const picking = signal(false);
@@ -69,7 +77,7 @@ export function FindSubtitles(p: { playback: string; select: (track: number) => 
   }
   effect(() => {
     sessionVersion();
-    void p.playback;
+    void p.target;
     generation++;
     ready.set(undefined);
     pending.set("");
@@ -83,10 +91,10 @@ export function FindSubtitles(p: { playback: string; select: (track: number) => 
   async function run(action: SubtitleAction) {
     if (pending()) return;
     const mine = ++generation;
-    const playback = p.playback;
+    const target = p.target;
     const login = untracked(sessionVersion);
     const valid = () =>
-      mine === generation && login === untracked(sessionVersion) && playback === p.playback;
+      mine === generation && login === untracked(sessionVersion) && same(target, p.target);
     clear();
     pending.set(
       action.action === "status"
@@ -96,7 +104,7 @@ export function FindSubtitles(p: { playback: string; select: (track: number) => 
         : "Getting subtitles…",
     );
     try {
-      const answer = await subtitles(playback, action);
+      const answer = await subtitles(target, action);
       if (!valid()) return;
       switch (answer.state) {
         case "ready":
@@ -110,6 +118,7 @@ export function FindSubtitles(p: { playback: string; select: (track: number) => 
           }
           break;
         case "acquired":
+          message.set("Downloaded.");
           p.select(answer.track);
           break;
         case "limited":
@@ -131,7 +140,7 @@ export function FindSubtitles(p: { playback: string; select: (track: number) => 
       if (valid()) {
         message.set(
           failure(error).status === 404
-            ? "Subtitle lookup is unavailable for this playback."
+            ? "Subtitle lookup is unavailable for this title."
             : describe(error),
         );
       }

@@ -24,6 +24,15 @@ export async function waveform(id: string, wanted: () => boolean): Promise<numbe
   return [];
 }
 export const analysis = (id: string) => request("GET", "/v1/items/{id}/sonic", { path: { id } });
+export type TrackFile = Schema["TrackFile"];
+/** The files of a song and of its copies, with the one this account picked. */
+export const trackFiles = (id: string) =>
+  request("GET", "/v1/music/tracks/{id}/files", { path: { id } });
+/** Picks the file that plays a song, on every device. Null follows the default again. */
+export const chooseTrackFile = (id: string, file_id: string | null) =>
+  file_id
+    ? request("PUT", "/v1/music/tracks/{id}/file", { path: { id }, body: { file_id } })
+    : request("DELETE", "/v1/music/tracks/{id}/file", { path: { id } });
 export type SonicMatch = Schema["SimilarItem"];
 export type ArtistCredit = Schema["Credit"];
 export const artistCredits = (id: string) =>

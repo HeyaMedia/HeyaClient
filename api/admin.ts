@@ -21,6 +21,10 @@ export const activity = (before?: Event["id"], limit = 50) =>
 
 export const roots = () => request("GET", "/v1/admin/roots");
 export const libraries = () => request("GET", "/v1/admin/libraries");
+export type FolderListing = Schema["FolderListing"];
+/** Folders of the server, or of the SMB server that a library path uses. */
+export const folders = (query: { path?: string; connection?: string; share?: string }) =>
+  request("GET", "/v1/admin/folders", { query, timeout: 20000 });
 // Registration checks SMB paths in order, with up to 15 seconds per check.
 const pathCheckMs = 15000;
 export const addLibrary = (body: Schema["NewLibrary"]) =>
