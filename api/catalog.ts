@@ -39,6 +39,18 @@ import type {
 import * as samples from "../library";
 import { type Domain, shelves } from "../fixtures/libraries";
 
+/** The class of a picture. Wide films have fewer lines than their name says, so the width counts too. */
+const quality = (width = 0, height = 0) =>
+  width >= 3200 || height >= 1800
+    ? "4K"
+    : width >= 1700 || height >= 900
+    ? "1080p"
+    : width >= 1200 || height >= 650
+    ? "720p"
+    : height
+    ? height + "p"
+    : "";
+
 type Shelf = {
   titles: Title[];
   libraries: Record<string, string[]>;
@@ -76,7 +88,7 @@ function fileInfo(file: MediaSource): MediaFile {
     minutes: Math.round(Number(file.probe?.format?.duration || 0) / 60) || undefined,
     gigabytes: file.size_bytes / 1073741824,
     container: file.extension.toUpperCase(),
-    resolution: video?.height ? video.height + "p" : "",
+    resolution: quality(video?.width, video?.height),
     video: codecName(video?.codec_name),
     audio: list("audio"),
     subtitles: list("subtitle"),

@@ -18,6 +18,7 @@ import {
   listsStatus,
   type NamedList,
   namedLists,
+  pinList,
   refreshLists,
   removeFromList,
   renameList,
@@ -203,7 +204,7 @@ export function AddToListButton(p: { titleId: string; titleName: string }) {
   const creating = signal(false);
   const count = computed(() => namedLists().filter((l) => l.items.includes(p.titleId)).length);
   const items = computed<MenuButtonItem[]>(() => [
-    ...namedLists().map((l) => ({
+    ...namedLists().filter((l) => !l.rules).map((l) => ({
       id: "list:" + l.id,
       label: l.name,
       checked: l.items.includes(p.titleId),
@@ -269,6 +270,30 @@ export function AddToListButton(p: { titleId: string; titleName: string }) {
   );
 }
 
+/** The menu entries that only a server list has: its rules, and its row on Home. */
+function ListActions(p: { list: NamedList }) {
+  return (
+    <>
+      {p.list.rules
+        ? (
+          <Action
+            icon="filters"
+            label="Edit rules"
+            run={() => openList("smart:" + p.list.id)}
+          />
+        )
+        : null}
+      {fixtures() ? null : (
+        <Action
+          icon="home"
+          label={p.list.pinned == null ? "Show on Home" : "Take off Home"}
+          run={() => void pinList(p.list, p.list.pinned == null)}
+        />
+      )}
+    </>
+  );
+}
+
 /** Overview grid of the default "My list" and every named list. */
 export function ListsOverview() {
   void ensureLists();
@@ -318,6 +343,14 @@ export function ListsOverview() {
               {totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}
             </Text>
           </View>
+          {fixtures() ? null : (
+            <Button
+              id="new-smart-list"
+              icon="filters"
+              label="New smart list"
+              press={() => openList("smart:")}
+            />
+          )}
           <Button
             id="new-list"
             primary
@@ -391,7 +424,11 @@ export function ListsOverview() {
                     <Card
                       id={"list-card-" + l().id}
                       title={l().name}
-                      subtitle={l().count === 0 ? "Empty" : plural(l().count, "title")}
+                      subtitle={[
+                        l().rules ? "Smart" : "",
+                        l().count === 0 ? "Empty" : plural(l().count, "title"),
+                        l().pinned == null ? "" : "On Home",
+                      ].filter(Boolean).join("  ·  ")}
                       label={l().name + ", " + plural(l().count, "title")}
                       shape="square"
                       src={cards.art(l())}
@@ -405,6 +442,7 @@ export function ListsOverview() {
                     label="Open"
                     run={() => openList(l().id, cards.destination(l().id))}
                   />
+                  <ListActions list={l()} />
                   <Divider />
                   <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
                   <Action icon="close" label="Delete…" run={() => confirmDelete(l())} />
@@ -416,6 +454,7 @@ export function ListsOverview() {
                       label="Open"
                       run={() => openList(l().id, cards.destination(l().id))}
                     />
+                    <ListActions list={l()} />
                     <Divider />
                     <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
                     <Action icon="close" label="Delete…" run={() => confirmDelete(l())} />
@@ -546,7 +585,7 @@ function ListTitleTile(p: { listId: string; listName: string; item: Title; badge
   );
 }
 
-function SavedTile(p: { row: SavedRow; list?: NamedList }) {
+function SavedTile(p: { row: SavedRow; list?: NamedList; posters?: boolean }) {
   const remove = () => {
     if (p.list) void removeFromList(p.list.id, p.row.id, savedName(p.row));
   };
@@ -556,7 +595,7 @@ function SavedTile(p: { row: SavedRow; list?: NamedList }) {
         ? (
           p.list
             ? <ListTitleTile listId={p.list.id} listName={p.list.name} item={p.row.title} badge />
-            : <TitleCard item={p.row.title} prefix="result" uniform badge />
+            : <TitleCard item={p.row.title} prefix="result" uniform={!p.posters} badge />
         )
         : (
           <View style={{ gap: 4 }}>
@@ -607,15 +646,19 @@ export function SavedPage(p: { listKey?: string }) {
   const list = computed(() => key ? findList(key) : undefined);
   const ids = computed(() => key ? list()?.items : saved());
   const destination = signal<BrowseQuery>(link ?? { library_id: scope });
+  // Rules pick the titles of a smart list. What kind a list is comes with the lists.
+  const known = computed(() => listsStatus().loaded || local);
+  const smart = computed(() => !!list()?.rules);
   const server = useBrowseList<SavedRow>({
-    query: () => ({
-      ...destination(),
-      view: "saved",
-      list: key,
-      group: filter(),
-      sort: sort(),
-      limit: 60,
-    }),
+    query: () =>
+      smart() ? { view: "smart", list: key, limit: 60 } : key && !known() ? undefined : ({
+        ...destination(),
+        view: "saved",
+        list: key,
+        group: filter(),
+        sort: sort(),
+        limit: 60,
+      }),
     pick: (model) => {
       const shelves = model.page?.saved?.sections.flatMap(({ shelf }) => shelf ?? []) ??
         ["results"];
@@ -654,7 +697,7 @@ export function SavedPage(p: { listKey?: string }) {
     if (!local) {
       const rows = server.rows();
       // Keep an optimistic removal hidden until the profile operation settles.
-      if (!key || !list()) return rows;
+      if (!key || !list() || smart()) return rows;
       const visible = new Set(list()!.items);
       return rows.slice().filter((t) => visible.has(t.id));
     }
@@ -862,6 +905,26 @@ export function SavedPage(p: { listKey?: string }) {
                 {key
                   ? (
                     <>
+                      {smart()
+                        ? (
+                          <Button
+                            small
+                            id="edit-rules"
+                            icon="filters"
+                            label="Edit rules"
+                            press={() => openList("smart:" + key)}
+                          />
+                        )
+                        : null}
+                      {local || !list() ? null : (
+                        <Button
+                          small
+                          id="pin-list"
+                          icon="home"
+                          label={list()!.pinned == null ? "Show on Home" : "Take off Home"}
+                          press={() => void pinList(list()!, list()!.pinned == null)}
+                        />
+                      )}
                       <Button
                         small
                         id="rename-list"
@@ -908,7 +971,7 @@ export function SavedPage(p: { listKey?: string }) {
                   keyExtractor={(t) => t.id}
                   numColumns={count()}
                   style={{ flex: 1, minHeight: 0 }}
-                  estimatedItemSize={size() + (key ? 40 : 0)}
+                  estimatedItemSize={smart() ? size() * 1.5 : size() + (key ? 40 : 0)}
                   contentStyle={{
                     paddingHorizontal: inset(),
                     paddingTop: 21,
@@ -923,7 +986,9 @@ export function SavedPage(p: { listKey?: string }) {
                   onLoadMore={server.loadMore}
                   footer={<ListEnd state={server} />}
                 >
-                  {(item) => <SavedTile row={item()} list={list()} />}
+                  {(item) => (
+                    <SavedTile row={item()} list={smart() ? undefined : list()} posters={smart()} />
+                  )}
                 </List>
               )
               : empty() === "no_grants"
@@ -946,8 +1011,14 @@ export function SavedPage(p: { listKey?: string }) {
               )
               : (
                 <Empty
-                  title={key ? "This list is empty" : "Your list is empty"}
-                  text="Save movies, shows, music, books, or audiobooks from their page to find them here."
+                  title={smart()
+                    ? "Nothing matches now"
+                    : key
+                    ? "This list is empty"
+                    : "Your list is empty"}
+                  text={smart()
+                    ? "Titles appear here as soon as they match the rules."
+                    : "Save movies, shows, music, books, or audiobooks from their page to find them here."}
                   action="Browse movies"
                   press={() => openSection("Movies")}
                 />

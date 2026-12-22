@@ -1,0 +1,407 @@
+// The page of a smart list's rules: what to pick on top, the titles found now below.
+import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
+import { useBrowseList } from "../api/browseList";
+import {
+  createSmartList,
+  ensureLists,
+  findList,
+  listsStatus,
+  type NamedList,
+  setListRules,
+} from "../api/lists";
+import { loadFacets } from "../api/facets";
+import type { FilterField } from "../api/libraryQuery";
+import { request } from "../api/client";
+import { smartQuery, type SmartRules } from "../api/smart";
+import { ListEnd, PageStatus } from "../components/BrowseControls";
+import { TitleCard } from "../components/Cards";
+import { Button, Empty } from "../components/Controls";
+import {
+  blank,
+  changePage,
+  fieldOf,
+  pageOf,
+  Pick,
+  RuleBuilder,
+  type RuleKit,
+  type RulePage,
+  rulesOf,
+} from "../components/RuleEditor";
+import { notify } from "../components/Toast";
+import { fixtures } from "../api/client";
+import { openSection } from "../store";
+import { columns, compact, gap, inset, row, tileWidth, type, width } from "../theme";
+import { ListFormModal } from "./Lists";
+
+/** The area of My list that edits a smart list. Without an ID it makes one. */
+export const smartListArea = "smart:";
+
+const kit: RuleKit = {
+  noun: "titles",
+  fields: [
+    { id: "genre", label: "Genre", kind: "facet", is: "is", not: "is not" },
+    {
+      id: "watched",
+      label: "Watched",
+      kind: "choice",
+      is: "is",
+      not: "is not",
+      choices: [
+        { id: "unwatched", label: "Unwatched" },
+        { id: "in_progress", label: "In progress" },
+        { id: "watched", label: "Watched" },
+      ],
+    },
+    {
+      id: "resolution",
+      label: "Resolution",
+      kind: "choice",
+      is: "is",
+      not: "is not",
+      choices: [
+        { id: "2160p", label: "4K" },
+        { id: "1080p", label: "1080p" },
+        { id: "720p", label: "720p" },
+        { id: "sd", label: "SD" },
+      ],
+    },
+    {
+      id: "hdr",
+      label: "HDR",
+      kind: "choice",
+      is: "is",
+      not: "is not",
+      choices: [
+        { id: "hdr", label: "Any HDR" },
+        { id: "dolby_vision", label: "Dolby Vision" },
+        { id: "hdr10_plus", label: "HDR10+" },
+        { id: "hdr10", label: "HDR10" },
+        { id: "hlg", label: "HLG" },
+        { id: "sdr", label: "SDR" },
+      ],
+    },
+    {
+      id: "rating",
+      label: "Rating (0–100)",
+      kind: "range",
+      is: "between",
+      not: "not between",
+    },
+    { id: "year", label: "Year", kind: "range", is: "between", not: "not between" },
+    { id: "length", label: "Movie minutes", kind: "range", is: "between", not: "not between" },
+    { id: "added", label: "Added", kind: "days", is: "in the last", not: "not in the last" },
+    {
+      id: "played",
+      label: "Last watched",
+      kind: "days",
+      is: "in the last",
+      not: "not in the last",
+    },
+    { id: "person", label: "Person", kind: "person", is: "is", not: "is not" },
+    { id: "saved", label: "In My list", kind: "flag", is: "yes", not: "no" },
+    {
+      id: "audio_language",
+      label: "Audio language",
+      kind: "facet",
+      is: "has",
+      not: "does not have",
+    },
+    {
+      id: "subtitle_language",
+      label: "Subtitle language",
+      kind: "facet",
+      is: "has",
+      not: "does not have",
+    },
+    {
+      id: "keyword",
+      label: "Keyword",
+      kind: "text",
+      is: "is",
+      not: "is not",
+      hint: "time travel",
+    },
+    {
+      id: "text",
+      label: "Title",
+      kind: "text",
+      is: "contains",
+      not: "does not contain",
+      hint: "Star",
+    },
+    { id: "content_rating", label: "Content rating", kind: "facet", is: "is", not: "is not" },
+    { id: "status", label: "Series status", kind: "facet", is: "is", not: "is not" },
+    { id: "network", label: "Network", kind: "facet", is: "is", not: "is not" },
+    { id: "studio", label: "Studio", kind: "facet", is: "is", not: "is not" },
+    { id: "collection", label: "Collection", kind: "facet", is: "is", not: "is not" },
+    { id: "country", label: "Country", kind: "facet", is: "is", not: "is not" },
+  ],
+  sorts: [
+    { id: "added", label: "Newest in the library" },
+    { id: "rating", label: "Highest rated" },
+    { id: "year", label: "Newest release" },
+    { id: "title", label: "Title" },
+    { id: "played", label: "Last watched" },
+    { id: "length", label: "Longest" },
+    { id: "random", label: "New order daily" },
+  ],
+  limits: [0, 25, 50, 100, 200, 500],
+  starters: [
+    {
+      id: "unwatched-4k",
+      label: "Unwatched in 4K",
+      make: () => ({
+        rules: [
+          blank("watched", { text: "unwatched" }),
+          blank("resolution", { text: "2160p" }),
+        ],
+        sort: "rating",
+      }),
+    },
+    {
+      id: "best",
+      label: "Best unseen",
+      make: () => ({
+        rules: [blank("watched", { text: "unwatched" }), blank("rating", { from: "80" })],
+        sort: "rating",
+      }),
+    },
+    {
+      id: "short",
+      label: "Under 100 minutes",
+      make: () => ({
+        media: "movies",
+        rules: [blank("length", { to: "100" }), blank("watched", { text: "unwatched" })],
+        sort: "random",
+      }),
+    },
+    {
+      id: "new",
+      label: "New this month",
+      make: () => ({ rules: [blank("added", { days: "30" })], sort: "added" }),
+    },
+  ],
+};
+const medias = [
+  { id: "video", label: "Movies and TV" },
+  { id: "movies", label: "Movies" },
+  { id: "shows", label: "TV shows" },
+  { id: "anime", label: "Anime" },
+] as const;
+
+const empty = (): RulePage => ({
+  match: "all",
+  rules: [],
+  sort: "added",
+  limit: 0,
+  media: "video",
+});
+// A new list keeps its rules while the app runs, until it is saved.
+const unsaved = signal<RulePage>(empty());
+
+/** Saved rules hold IDs. Reads the names to show for them. */
+async function nameValues(draft: typeof unsaved) {
+  const media = untracked(draft).media;
+  const group = media === "shows" ? "series" : media ?? undefined;
+  for (const rule of untracked(draft).rules) {
+    const kind = fieldOf(kit, rule.field).kind;
+    let name: string | undefined;
+    if (kind === "person" && rule.seed) {
+      name = await request("GET", "/v1/people/{id}", { path: { id: rule.seed.id } })
+        .then((person) => person.name, () => "No longer in the library");
+    } else if (kind === "facet" && rule.text) {
+      // Most values are their own name. Codes and collections are looked up.
+      name = rule.text;
+      const field = rule.field as FilterField;
+      let offset: number | null = /language$|^collection$/.test(field) ? 0 : null;
+      while (offset !== null) {
+        const page = await loadFacets(group, undefined, field, "", offset, 100)
+          .catch(() => ({ values: [], next: null }));
+        const found = page.values.find((value) => value.id === rule.text);
+        if (found) name = found.label;
+        offset = found ? null : page.next;
+      }
+    } else continue;
+    changePage(draft, {
+      rules: untracked(draft).rules.map((r) =>
+        r.key !== rule.key
+          ? r
+          : kind === "person"
+          ? { ...r, seed: r.seed && { ...r.seed, title: name! } }
+          : { ...r, named: name }
+      ),
+    });
+  }
+}
+
+/** Makes a smart list, or edits the rules of the list `id`. */
+export function SmartListPage(p: { id: string }) {
+  void ensureLists();
+  const list = computed(() => (p.id ? findList(p.id) : undefined));
+  // The editor starts once the list's rules are here, and keeps its own copy.
+  const ready = computed(() => !p.id || !!list()?.rules);
+  return (
+    <>
+      {fixtures()
+        ? (
+          <Empty
+            title="Smart lists need a server"
+            text="Sign in to a server to make one."
+            action="My lists"
+            press={() => openSection("My list", ":overview")}
+          />
+        )
+        : ready()
+        ? <Editor list={untracked(list)} />
+        : listsStatus().loaded
+        ? (
+          <Empty
+            title="This list is no longer available"
+            text="It may have been deleted on another device."
+            action="My lists"
+            press={() => openSection("My list", ":overview")}
+          />
+        )
+        : (
+          <Text style={[type.mono, { padding: inset() }]}>
+            {listsStatus().error || "LOADING LIST…"}
+          </Text>
+        )}
+    </>
+  );
+}
+
+function Editor(p: { list?: NamedList }) {
+  const list = p.list;
+  const draft = list?.rules ? signal(pageOf(kit, list.rules)) : unsaved;
+  if (list) void nameValues(draft);
+  // Typing settles before the server picks again.
+  const settled = signal(untracked(() => JSON.stringify(rulesOf(kit, draft()) ?? null)));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  effect(() => {
+    const next = JSON.stringify(rulesOf(kit, draft()) ?? null);
+    clearTimeout(timer);
+    timer = setTimeout(() => settled.set(next), 300);
+  });
+  cleanup(() => clearTimeout(timer));
+  const query = computed(() => {
+    const rules = JSON.parse(settled()) as SmartRules | null;
+    return rules ? smartQuery(rules) : undefined;
+  });
+  const state = useBrowseList({
+    query,
+    pick: (model) => model.titlesOn("results"),
+    key: (title) => title.id,
+  });
+  const rows = computed(() => (query() ? state.rows().slice() : []));
+  const naming = signal(false);
+  const saving = signal(false);
+  const count = computed(() => columns(width() - inset() * 2, compact() ? 136 : 164));
+  const size = computed(() => tileWidth(width() - inset() * 2, count()));
+  /** The rules on the page, once each has its value. */
+  const complete = () => {
+    const rules = rulesOf(kit, draft());
+    return rules?.rules?.length === draft().rules.length ? rules : undefined;
+  };
+  const save = async (name: string) => {
+    const rules = untracked(complete);
+    if (!rules) return { ok: false, error: "Finish each rule first." };
+    const made = await createSmartList(name, rules);
+    if (made.ok) {
+      unsaved.set(empty());
+      openSection("My list", made.list!.id);
+      notify("Saved " + made.list!.name + ". It updates by itself.", { tone: "good" });
+    }
+    return made;
+  };
+  const update = async () => {
+    const rules = untracked(complete);
+    if (!list || !rules || untracked(saving)) return;
+    saving.set(true);
+    const res = await setListRules(list.id, rules);
+    saving.set(false);
+    if (!res.ok) return notify("Could not save the rules. " + res.error, { tone: "poor" });
+    openSection("My list", list.id);
+    notify("Saved the rules of " + list.name, { tone: "good" });
+  };
+  const tally = () => {
+    const total = query() ? state.first()?.total : undefined;
+    return total == null ? "" : total + (total === 1 ? " title now" : " titles now");
+  };
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <List
+        testID="smart-titles"
+        each={rows()}
+        keyExtractor={(title) => title.id}
+        numColumns={count()}
+        estimatedItemSize={size() * 1.5}
+        style={{ flex: 1, minHeight: 0 }}
+        onLoadMore={state.loadMore}
+        contentStyle={{
+          paddingHorizontal: inset(),
+          paddingBottom: 46,
+          columnGap: gap(),
+          rowGap: 22,
+        }}
+        header={
+          <View style={{ paddingTop: compact() ? 20 : 26, paddingBottom: 22, gap: 18 }}>
+            <View style={{ gap: 6 }}>
+              <Text role="header" style={type.page}>{list?.name ?? "New smart list"}</Text>
+              <Text style={type.body}>
+                Choose rules, and the server picks the movies and shows. The list updates by itself
+                as you watch and add titles.
+              </Text>
+            </View>
+            <View style={[row, { gap: 8 }]}>
+              <Text style={type.meta}>Pick from</Text>
+              <Pick
+                id="smart-media"
+                label="Pick from"
+                value={medias.find((m) => m.id === draft().media)?.label ?? medias[0].label}
+                items={medias.map((m) => ({ ...m, checked: m.id === draft().media }))}
+                choose={(id) => changePage(draft, { media: id as RulePage["media"] })}
+              />
+            </View>
+            <RuleBuilder kit={kit} draft={draft} />
+            {draft().rules.length
+              ? (
+                <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
+                  <Button
+                    primary
+                    small
+                    id={list ? "smart-update" : "smart-save"}
+                    icon={list ? "check" : "plus"}
+                    label={list ? "Save rules" : "Save smart list"}
+                    disabled={!complete() || saving()}
+                    press={() => (list ? void update() : naming.set(true))}
+                  />
+                  <Text testID="smart-facts" style={type.meta}>{tally()}</Text>
+                </View>
+              )
+              : null}
+          </View>
+        }
+        footer={!query()
+          ? <Text style={type.body}>Add a rule, or start from one of the examples.</Text>
+          : !state.first()
+          ? <PageStatus state={state} />
+          : !rows().length
+          ? <Text style={type.body}>No titles match these rules.</Text>
+          : <ListEnd state={state} />}
+      >
+        {(title) => <TitleCard item={title()} prefix="smart" badge />}
+      </List>
+      {naming()
+        ? (
+          <ListFormModal
+            title="Save smart list"
+            submitLabel="Save list"
+            close={() => naming.set(false)}
+            onSubmit={save}
+          />
+        )
+        : null}
+    </View>
+  );
+}

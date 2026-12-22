@@ -99,6 +99,7 @@ import {
 } from "../components/LibraryViews";
 import { notify } from "../components/Toast";
 import { ListsOverview, SavedPage } from "./Lists";
+import { smartListArea, SmartListPage } from "./SmartList";
 import {
   Hit,
   openSearchHit,
@@ -640,6 +641,9 @@ export function Library(
 ) {
   const page = untracked(current);
   if (p.name === "My list" && page.area === ":overview") return <ListsOverview />;
+  if (p.name === "My list" && page.area.startsWith(smartListArea)) {
+    return <SmartListPage id={page.area.slice(smartListArea.length)} />;
+  }
   if (p.name === "My list") return <SavedPage listKey={page.area || undefined} />;
   if (p.name !== "Search") {
     return (

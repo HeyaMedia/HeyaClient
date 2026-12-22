@@ -91,6 +91,7 @@ export interface MediaSource extends Omit<Schema["Source"], "probe"> {
       index?: number;
       codec_type: string;
       codec_name: string;
+      width?: number;
       height?: number;
       channels?: number;
       channel_layout?: string;
@@ -288,6 +289,7 @@ function sourceProbe(value: unknown): MediaSource["probe"] {
         codec_type: stream.codec_type,
         codec_name: stream.codec_name,
         index: number(stream.index),
+        width: number(stream.width),
         height: number(stream.height),
         channels: number(stream.channels),
         channel_layout: text(stream.channel_layout),

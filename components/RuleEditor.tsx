@@ -1,0 +1,629 @@
+// The rule editor of smart playlists and smart lists. A kit names the fields,
+// orders and examples; the rows, inputs and menus are the same for both.
+import { computed, effect, type Signal, signal, Text, untracked, View } from "nsh";
+import { Input, MenuButton } from "nsh/base";
+import { describe } from "../api/client";
+import { loadFacets } from "../api/facets";
+import type { FacetValue, FilterField } from "../api/libraryQuery";
+import type { SmartField, SmartRule, SmartRules } from "../api/smart";
+import { findSeeds } from "../pages/music/Stations";
+import { playing, trackId } from "../store";
+import { center, ink, radius, ring, row, type } from "../theme";
+import { Button, Circle, Tap } from "./Controls";
+import { Icon } from "./Icon";
+
+/** What a rule takes: numbers, words, one of a few choices, or a value that the library has. */
+type Kind = "days" | "range" | "text" | "seed" | "flag" | "choice" | "facet" | "person";
+export interface RuleField {
+  id: SmartField;
+  label: string;
+  kind: Kind;
+  is: string;
+  not: string;
+  hint?: string;
+  choices?: { id: string; label: string }[];
+}
+export type RuleSort = NonNullable<SmartRules["sort"]>;
+export interface RuleKit {
+  /** What the rules pick, such as "songs". */
+  noun: string;
+  fields: RuleField[];
+  sorts: { id: RuleSort; label: string }[];
+  /** How many to pick at most. 0 has no limit. */
+  limits: number[];
+  starters: { id: string; label: string; make: () => Partial<RulePage> }[];
+}
+export const fieldOf = (kit: RuleKit, id: SmartField) =>
+  kit.fields.find((field) => field.id === id) ?? kit.fields[0];
+
+/** A rule as the page edits it. Numbers stay text until the rule is sent. */
+export interface Draft {
+  key: number;
+  field: SmartField;
+  not: boolean;
+  days: string;
+  from: string;
+  to: string;
+  text: string;
+  seed?: { id: string; title: string };
+  /** The name of the value in `text`, where that is an ID. */
+  named?: string;
+}
+let keys = 0;
+export const blank = (field: SmartField, more: Partial<Draft> = {}): Draft => ({
+  key: ++keys,
+  field,
+  not: false,
+  days: "30",
+  from: "",
+  to: "",
+  text: "",
+  ...more,
+});
+
+export interface RulePage {
+  match: "all" | "any";
+  rules: Draft[];
+  sort: RuleSort;
+  limit: number;
+  /** Which titles a list holds. Playlists have none. */
+  media?: SmartRules["media"];
+}
+export const changePage = (draft: Signal<RulePage>, more: Partial<RulePage>) =>
+  draft.update((page) => ({ ...page, ...more }));
+
+/** Saved rules as the page edits them. */
+export function pageOf(kit: RuleKit, saved: SmartRules): RulePage {
+  const text = (n?: number | null) => (n == null ? "" : String(n));
+  const rules = (saved.rules ?? []).map((rule) =>
+    blank(rule.field, {
+      not: !!rule.not,
+      ...(rule.days == null ? {} : { days: text(rule.days) }),
+      from: text(rule.from),
+      to: text(rule.to),
+      text: rule.text ?? "",
+      named: rule.text ? "…" : undefined,
+      seed: rule.id ? { id: rule.id, title: "…" } : undefined,
+    })
+  );
+  return {
+    match: saved.match ?? "all",
+    rules,
+    sort: saved.sort ?? kit.sorts[0].id,
+    limit: saved.limit ?? (kit.limits.includes(0) ? 0 : 100),
+    media: saved.media ?? undefined,
+  };
+}
+/** The rule for the server, or undefined while it misses a value. */
+function ruleOf(kit: RuleKit, d: Draft): SmartRule | undefined {
+  const base = { field: d.field, ...(d.not ? { not: true } : {}) };
+  const number = (text: string) => (/^\d{1,5}$/.test(text.trim()) ? Number(text) : undefined);
+  switch (fieldOf(kit, d.field).kind) {
+    case "flag":
+      return base;
+    case "days": {
+      const days = number(d.days);
+      return days && days <= 3650 ? { ...base, days } : undefined;
+    }
+    case "range": {
+      const from = number(d.from);
+      const to = number(d.to);
+      if ((from === undefined && to === undefined) || (from ?? 0) > (to ?? Infinity)) {
+        return undefined;
+      }
+      return {
+        ...base,
+        ...(from === undefined ? {} : { from }),
+        ...(to === undefined ? {} : { to }),
+      };
+    }
+    case "choice":
+    case "facet":
+    case "text":
+      return d.text.trim() ? { ...base, text: d.text.trim() } : undefined;
+    case "seed":
+    case "person":
+      return d.seed ? { ...base, id: d.seed.id } : undefined;
+  }
+}
+export function rulesOf(kit: RuleKit, page: RulePage): SmartRules | undefined {
+  const rules = page.rules.flatMap((d) => ruleOf(kit, d) ?? []);
+  if (!rules.length) return undefined;
+  const sound = rules.some((rule) =>
+    !rule.not && (rule.field === "similar" || rule.field === "describe")
+  );
+  return {
+    match: page.match,
+    rules,
+    sort: page.sort === "closest" && !sound ? "random" : page.sort,
+    ...(page.limit ? { limit: page.limit } : {}),
+    ...(page.media ? { media: page.media } : {}),
+  };
+}
+
+const box = () => ({
+  minHeight: 40,
+  paddingHorizontal: 12,
+  color: ink.text,
+  caretColor: ink.accent,
+  placeholderColor: ink.muted,
+  backgroundColor: ink.glass,
+  borderRadius: radius.button,
+});
+
+export function Pick(p: {
+  id: string;
+  label: string;
+  value: string;
+  items: { id: string; label: string; checked?: boolean }[];
+  choose: (id: string) => void;
+}) {
+  return (
+    <MenuButton
+      testID={p.id}
+      accessibilityLabel={p.label + ": " + p.value}
+      items={p.items}
+      onSelect={(e) => p.choose(e.id)}
+      style={[row, {
+        minHeight: 40,
+        gap: 8,
+        paddingHorizontal: 12,
+        borderRadius: radius.button,
+        backgroundColor: ink.glass,
+      }]}
+    >
+      <Text style={[type.label, { fontSize: 13 }]}>{p.value}</Text>
+      <View style={{ transform: [{ rotate: "90deg" }] }}>
+        <Icon name="right" size={13} color={ink.muted} />
+      </View>
+    </MenuButton>
+  );
+}
+
+/** Finds the song, artist or album that a sound rule compares with. */
+function SeedPicker(p: { rule: Draft; choose: (seed: Draft["seed"]) => void }) {
+  const query = signal("");
+  const found = signal<{ id: string; title: string; note: string }[]>([]);
+  const problem = signal("");
+  effect(() => {
+    const words = query().trim();
+    if (!words) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void Promise.all([
+        findSeeds("track", words),
+        findSeeds("artist", words),
+        findSeeds("album", words),
+      ])
+        .then(([tracks, artists, albums]) => {
+          if (!active) return;
+          problem.set("");
+          found.set([
+            ...tracks.slice(0, 4).map((c) => ({
+              id: c.id,
+              title: c.title,
+              note: "Song · " + (c.note ?? ""),
+            })),
+            ...artists.slice(0, 2).map((c) => ({ id: c.id, title: c.title, note: "Artist" })),
+            ...albums.slice(0, 2).map((c) => ({
+              id: c.id,
+              title: c.title,
+              note: "Album · " + (c.note ?? ""),
+            })),
+          ]);
+        })
+        .catch((e) => {
+          if (active) problem.set(describe(e));
+        });
+    }, 220);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  });
+  const now = () => {
+    const item = playing();
+    return item?.serverAudio?.kind === "track" ? item : undefined;
+  };
+  return (
+    <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
+      {p.rule.seed
+        ? (
+          <View style={[row, { gap: 4 }]}>
+            <Text style={[type.label, { flexShrink: 1, numberOfLines: 1, color: ink.accent }]}>
+              {p.rule.seed.title}
+            </Text>
+            <Circle
+              id={"rule-seed-clear-" + p.rule.key}
+              label="Choose another"
+              icon="close"
+              size={14}
+              press={() => p.choose(undefined)}
+            />
+          </View>
+        )
+        : (
+          <>
+            <View style={[row, { gap: 8 }]}>
+              <Input
+                testID={"rule-seed-" + p.rule.key}
+                accessibilityLabel="Song, artist or album"
+                value={query()}
+                onChange={(e) => {
+                  query.set(e.value.slice(0, 200));
+                  if (!e.value.trim()) found.set([]);
+                }}
+                placeholder="Song, artist or album"
+                focusVisibleStyle={ring()}
+                style={[box(), { flex: 1, minWidth: 0 }]}
+              />
+              {now()
+                ? (
+                  <Button
+                    small
+                    quiet
+                    label="Now playing"
+                    press={() => p.choose({ id: trackId(now()!), title: now()!.title })}
+                  />
+                )
+                : null}
+            </View>
+            {problem() ? <Text style={type.meta}>{problem()}</Text> : null}
+            <Each of={query().trim() ? found() : []} key={(seed) => seed.id}>
+              {(seed) => (
+                <Tap
+                  id={"rule-seed-choice-" + seed().id}
+                  label={seed().title + ", " + seed().note}
+                  press={() => p.choose({ id: seed().id, title: seed().title })}
+                  hover={{ backgroundColor: ink.raised }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 7,
+                    gap: 2,
+                    borderRadius: radius.button,
+                  }}
+                >
+                  <Text style={[type.label, { numberOfLines: 1 }]}>{seed().title}</Text>
+                  <Text style={[type.meta, { numberOfLines: 1 }]}>{seed().note}</Text>
+                </Tap>
+              )}
+            </Each>
+          </>
+        )}
+    </View>
+  );
+}
+
+/** The library group that a list's values come from. */
+const facetGroup = (
+  media: SmartRules["media"],
+) => (media === "shows" ? "series" : media ?? undefined);
+
+/** Picks a value that titles in the library have: the most used first, or by name. */
+function ValuePicker(p: {
+  rule: Draft;
+  label: string;
+  hint?: string;
+  media: SmartRules["media"];
+  /** The facets to ask, such as every role of a person. */
+  from: FilterField[];
+  value?: string;
+  choose: (value?: { id: string; label: string }) => void;
+}) {
+  const query = signal("");
+  const found = signal<FacetValue[]>([]);
+  const problem = signal("");
+  // The value itself and typing do not ask again.
+  const chosen = computed(() => !!p.value);
+  effect(() => {
+    if (chosen()) return;
+    const words = query().trim();
+    const group = facetGroup(p.media);
+    let active = true;
+    const timer = setTimeout(() => {
+      void Promise.all(p.from.map((field) => loadFacets(group, undefined, field, words, 0, 100)))
+        .then((pages) => {
+          if (!active) return;
+          const values = new Map(pages.flatMap((page) => page.values).map((v) => [v.id, v]));
+          problem.set(values.size ? "" : words ? "Nothing matches." : "No titles have a value.");
+          found.set([...values.values()].sort((a, b) => b.count - a.count).slice(0, 12));
+        })
+        .catch((e) => {
+          if (active) problem.set(describe(e));
+        });
+    }, words ? 220 : 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  });
+  return (
+    <View style={{ flex: 1, minWidth: 220, gap: 8 }}>
+      {chosen()
+        ? (
+          <View style={[row, { gap: 4, minHeight: 40 }]}>
+            <Text style={[type.label, { flexShrink: 1, numberOfLines: 1, color: ink.accent }]}>
+              {p.value}
+            </Text>
+            <Circle
+              id={"rule-value-clear-" + p.rule.key}
+              label="Choose another"
+              icon="close"
+              size={14}
+              press={() => p.choose()}
+            />
+          </View>
+        )
+        : (
+          <>
+            <Input
+              testID={"rule-value-" + p.rule.key}
+              accessibilityLabel={p.label}
+              value={query()}
+              onChange={(e) => query.set(e.value.slice(0, 200))}
+              placeholder={p.hint ?? "Search " + p.label.toLowerCase()}
+              focusVisibleStyle={ring()}
+              style={box()}
+            />
+            {problem() ? <Text style={type.meta}>{problem()}</Text> : null}
+            <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+              <Each of={found()} key={(value) => value.id}>
+                {(value) => (
+                  <Tap
+                    id={"rule-choice-" + value().id}
+                    label={value().label + ", " + value().count +
+                      (value().count === 1 ? " title" : " titles")}
+                    press={() => p.choose({ id: value().id, label: value().label })}
+                    hover={{ backgroundColor: ink.raised }}
+                    style={[row, {
+                      gap: 6,
+                      minHeight: 32,
+                      paddingHorizontal: 12,
+                      borderRadius: radius.round,
+                      backgroundColor: ink.glass,
+                    }]}
+                  >
+                    <Text style={[type.label, { fontSize: 12.5 }]}>{value().label}</Text>
+                    <Text style={[type.meta, { fontSize: 11.5 }]}>{String(value().count)}</Text>
+                  </Tap>
+                )}
+              </Each>
+            </View>
+          </>
+        )}
+    </View>
+  );
+}
+
+function RuleRow(p: { kit: RuleKit; draft: Signal<RulePage>; rule: Draft }) {
+  const draft = p.draft;
+  const kit = p.kit;
+  const field = () => fieldOf(kit, p.rule.field);
+  const edit = (more: Partial<Draft>) =>
+    changePage(draft, {
+      rules: untracked(draft).rules.map((
+        rule,
+      ) => (rule.key === p.rule.key ? { ...rule, ...more } : rule)),
+    });
+  const number = (key: "days" | "from" | "to", label: string) => (
+    <Input
+      testID={"rule-" + key + "-" + p.rule.key}
+      accessibilityLabel={field().label + ", " + label}
+      value={p.rule[key]}
+      onChange={(e) => edit({ [key]: e.value.replace(/\D/g, "").slice(0, 5) })}
+      placeholder={label}
+      focusVisibleStyle={ring()}
+      style={[box(), { width: 78 }]}
+    />
+  );
+  // The kind decides which inputs show; a computed string keeps them while their text changes.
+  const kind = computed(() => field().kind);
+  return (
+    <View
+      testID={"smart-rule-" + p.rule.key}
+      style={[row, {
+        flexWrap: "wrap",
+        gap: 8,
+        padding: 8,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        alignItems: "flex-start",
+      }]}
+    >
+      <Pick
+        id={"rule-field-" + p.rule.key}
+        label="Rule"
+        value={field().label}
+        items={kit.fields.map(({ id, label }) => ({ id, label, checked: id === p.rule.field }))}
+        choose={(id) =>
+          edit({
+            ...blank(id as SmartField, {
+              text: fieldOf(kit, id as SmartField).choices?.[0].id ?? "",
+            }),
+            key: p.rule.key,
+          })}
+      />
+      <Pick
+        id={"rule-not-" + p.rule.key}
+        label="Condition"
+        value={p.rule.not ? field().not : field().is}
+        items={[
+          { id: "is", label: field().is, checked: !p.rule.not },
+          { id: "not", label: field().not, checked: p.rule.not },
+        ]}
+        choose={(id) => edit({ not: id === "not" })}
+      />
+      {kind() === "days"
+        ? (
+          <View style={[row, { gap: 8 }]}>
+            {number("days", "30")}
+            <Text style={type.body}>days</Text>
+          </View>
+        )
+        : kind() === "range"
+        ? (
+          <View style={[row, { gap: 8 }]}>
+            {number("from", "from")}
+            <Text style={type.body}>and</Text>
+            {number("to", "to")}
+          </View>
+        )
+        : kind() === "choice"
+        ? (
+          <Pick
+            id={"rule-choice-" + p.rule.key}
+            label={field().label}
+            value={field().choices?.find((c) => c.id === p.rule.text)?.label ?? "Choose"}
+            items={(field().choices ?? []).map((c) => ({ ...c, checked: c.id === p.rule.text }))}
+            choose={(text) => edit({ text })}
+          />
+        )
+        : kind() === "facet"
+        ? (
+          <ValuePicker
+            rule={p.rule}
+            label={field().label}
+            media={draft().media}
+            from={[p.rule.field as FilterField]}
+            value={p.rule.text ? p.rule.named ?? p.rule.text : undefined}
+            choose={(value) => edit({ text: value?.id ?? "", named: value?.label })}
+          />
+        )
+        : kind() === "person"
+        ? (
+          <ValuePicker
+            rule={p.rule}
+            label={field().label}
+            hint="Search actors, directors and writers"
+            media={draft().media}
+            from={["actor", "director", "writer"]}
+            value={p.rule.seed?.title}
+            choose={(value) => edit({ seed: value && { id: value.id, title: value.label } })}
+          />
+        )
+        : kind() === "text"
+        ? (
+          <Input
+            testID={"rule-text-" + p.rule.key}
+            accessibilityLabel={field().label}
+            value={p.rule.text}
+            onChange={(e) => edit({ text: e.value.slice(0, 200) })}
+            placeholder={field().hint}
+            focusVisibleStyle={ring()}
+            style={[box(), { flex: 1, minWidth: 180 }]}
+          />
+        )
+        : kind() === "seed"
+        ? <SeedPicker rule={p.rule} choose={(seed) => edit({ seed })} />
+        : null}
+      {["text", "seed", "facet", "person"].includes(kind()) ? null : <View style={{ flex: 1 }} />}
+      <Circle
+        id={"rule-remove-" + p.rule.key}
+        label="Remove rule"
+        icon="close"
+        size={15}
+        press={() =>
+          changePage(draft, {
+            rules: untracked(draft).rules.filter((rule) => rule.key !== p.rule.key),
+          })}
+      />
+    </View>
+  );
+}
+
+/** The rules, how they combine, and the order and length of what they pick. */
+export function RuleBuilder(p: { kit: RuleKit; draft: Signal<RulePage> }) {
+  const { kit, draft } = p;
+  /** A rule with a field that the page does not use yet. */
+  const next = (rules: Draft[]) => {
+    const used = new Set(rules.map((rule) => rule.field));
+    const field = kit.fields.find((f) => !used.has(f.id)) ?? kit.fields[0];
+    return blank(field.id, { text: field.choices?.[0].id ?? "" });
+  };
+  const length = (n: number) => (n ? "Up to " + n + " " + kit.noun : "Every match");
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+        <Text style={type.meta}>Start from</Text>
+        <Each of={kit.starters} key={(starter) => starter.id}>
+          {(starter) => (
+            <Tap
+              id={"smart-start-" + starter().id}
+              label={starter().label}
+              press={() => changePage(draft, { match: "all", ...starter().make() })}
+              hover={{ backgroundColor: ink.raised }}
+              style={[center, {
+                minHeight: 32,
+                paddingHorizontal: 12,
+                borderRadius: radius.round,
+                borderWidth: 1,
+                borderColor: ink.rule,
+              }]}
+            >
+              <Text style={[type.label, { fontSize: 12.5 }]}>{starter().label}</Text>
+            </Tap>
+          )}
+        </Each>
+      </View>
+      {draft().rules.length > 1
+        ? (
+          <View style={[row, { gap: 8 }]}>
+            <Text style={type.body}>
+              {kit.noun.charAt(0).toUpperCase() + kit.noun.slice(1) + " that match"}
+            </Text>
+            <Pick
+              id="smart-match"
+              label="Match"
+              value={draft().match === "all" ? "all rules" : "any rule"}
+              items={[
+                { id: "all", label: "all rules", checked: draft().match === "all" },
+                { id: "any", label: "any rule", checked: draft().match === "any" },
+              ]}
+              choose={(id) => changePage(draft, { match: id === "any" ? "any" : "all" })}
+            />
+          </View>
+        )
+        : null}
+      <Each of={draft().rules} key={(rule) => rule.key}>
+        {(rule) => <RuleRow kit={kit} draft={draft} rule={rule()} />}
+      </Each>
+      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+        <Button
+          small
+          id="smart-add-rule"
+          icon="plus"
+          label="Add rule"
+          disabled={draft().rules.length >= 20}
+          press={() => {
+            changePage(draft, {
+              rules: [
+                ...untracked(draft).rules,
+                next(untracked(draft).rules),
+              ],
+            });
+          }}
+        />
+        <View style={{ flex: 1 }} />
+        <Pick
+          id="smart-sort"
+          label="Order"
+          value={(kit.sorts.find((sort) => sort.id === draft().sort) ?? kit.sorts[0]).label}
+          items={kit.sorts.map(({ id, label }) => ({ id, label, checked: id === draft().sort }))}
+          choose={(id) => changePage(draft, { sort: id as RuleSort })}
+        />
+        <Pick
+          id="smart-limit"
+          label="Length"
+          value={length(draft().limit)}
+          items={kit.limits.map((n) => ({
+            id: String(n),
+            label: length(n),
+            checked: n === draft().limit,
+          }))}
+          choose={(id) => changePage(draft, { limit: Number(id) })}
+        />
+      </View>
+    </View>
+  );
+}

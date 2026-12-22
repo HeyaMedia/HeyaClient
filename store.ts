@@ -84,8 +84,10 @@ export type Route =
   | { page: "station"; station: Station }
   | { page: "audiobook"; book: Audiobook };
 export interface LibraryDestination {
-  view?: "library" | "saved";
+  view?: string | null;
   group: string;
+  /** A list of the account, for the views `saved` and `smart`. */
+  list?: string | null;
   sort?: string;
   library_id?: string | null;
   collection?: string | null;
@@ -237,6 +239,12 @@ const libraryAreas: Record<string, string> = {
 };
 
 export function openLibrary(destination: LibraryDestination) {
+  if (destination.list) {
+    const next = entry({ page: "section", name: "My list" }, untracked(current).tab);
+    next.area = destination.list;
+    nav.push(next);
+    return;
+  }
   const tab = libraryTabs[destination.group];
   if (!tab) return;
   const page = untracked(current);

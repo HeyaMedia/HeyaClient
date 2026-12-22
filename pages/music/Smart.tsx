@@ -1,21 +1,22 @@
 // The smart playlist page: rules on top, the songs they pick now below.
 import { busy, playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
-import { Input, MenuButton } from "nsh/base";
 import { useBrowseList } from "../../api/browseList";
 import { hydrate, songPage } from "../../api/catalog";
 import { describe } from "../../api/client";
-import {
-  loadPreview,
-  type SmartField,
-  smartQuery,
-  type SmartRule,
-  type SmartRules,
-  soundList,
-} from "../../api/smart";
+import { loadPreview, smartQuery, type SmartRules, soundList } from "../../api/smart";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
-import { Button, Circle, Tap } from "../../components/Controls";
-import { Icon } from "../../components/Icon";
+import { Button } from "../../components/Controls";
+import {
+  blank,
+  changePage,
+  pageOf,
+  RuleBuilder,
+  type RuleField,
+  type RuleKit,
+  type RulePage,
+  rulesOf,
+} from "../../components/RuleEditor";
 import { collectTracks } from "../../components/MusicTracks";
 import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
@@ -25,27 +26,28 @@ import {
   newPlaylistName,
   openPlaylist,
   openSection,
-  playing,
   type Playlist,
   type QueueSource,
   setPlaylistRules,
   start,
   trackId,
 } from "../../store";
-import { center, compact, ink, inset, radius, ring, row, type } from "../../theme";
+import { compact, inset, row, type } from "../../theme";
 import { shuffle } from "../Music";
 import { spoken } from "./PlaylistHero";
-import { findSeeds } from "./Stations";
 
-type Kind = "days" | "range" | "text" | "seed" | "flag" | "mood";
-const fields: {
-  id: SmartField;
-  label: string;
-  kind: Kind;
-  is: string;
-  not: string;
-  hint?: string;
-}[] = [
+/** The moods that music analysis finds. */
+const moods = [
+  "relaxed",
+  "happy",
+  "sad",
+  "aggressive",
+  "party",
+  "acoustic",
+  "electronic",
+  "instrumental",
+].map((id) => ({ id, label: soundList("mood", id).name }));
+const fields: RuleField[] = [
   { id: "similar", label: "Sound", kind: "seed", is: "is like", not: "is not like" },
   {
     id: "describe",
@@ -55,7 +57,7 @@ const fields: {
     not: "does not match",
     hint: "rainy night drive, under 100 BPM",
   },
-  { id: "mood", label: "Mood", kind: "mood", is: "is", not: "is not" },
+  { id: "mood", label: "Mood", kind: "choice", is: "is", not: "is not", choices: moods },
   { id: "tempo", label: "BPM", kind: "range", is: "between", not: "not between" },
   { id: "genre", label: "Genre", kind: "text", is: "is", not: "is not", hint: "Jazz" },
   {
@@ -74,20 +76,7 @@ const fields: {
   { id: "year", label: "Year", kind: "range", is: "between", not: "not between" },
   { id: "length", label: "Minutes", kind: "range", is: "between", not: "not between" },
 ];
-/** The moods that music analysis finds. */
-const moods = [
-  "relaxed",
-  "happy",
-  "sad",
-  "aggressive",
-  "party",
-  "acoustic",
-  "electronic",
-  "instrumental",
-].map((id) => ({ id, label: soundList("mood", id).name }));
-const fieldOf = (id: SmartField) => fields.find((field) => field.id === id) ?? fields[0];
-
-const sorts = [
+const sorts: RuleKit["sorts"] = [
   { id: "closest", label: "Closest sound" },
   { id: "random", label: "New order daily" },
   { id: "added", label: "Newest in the library" },
@@ -95,33 +84,8 @@ const sorts = [
   { id: "plays", label: "Most played" },
   { id: "year", label: "Newest release" },
   { id: "title", label: "Title" },
-] as const;
-const limits = [25, 50, 100, 200, 500];
-
-/** A rule as the page edits it. Numbers stay text until the rule is sent. */
-interface Draft {
-  key: number;
-  field: SmartField;
-  not: boolean;
-  days: string;
-  from: string;
-  to: string;
-  text: string;
-  seed?: { id: string; title: string };
-}
-let keys = 0;
-const blank = (field: SmartField, more: Partial<Draft> = {}): Draft => ({
-  key: ++keys,
-  field,
-  not: false,
-  days: "30",
-  from: "",
-  to: "",
-  text: "",
-  ...more,
-});
-
-const starters: { id: string; label: string; make: () => Partial<Page> }[] = [
+];
+const starters: RuleKit["starters"] = [
   {
     id: "forgotten",
     label: "Forgotten favorites",
@@ -153,54 +117,34 @@ const starters: { id: string; label: string; make: () => Partial<Page> }[] = [
   },
 ];
 
-interface Page {
-  match: "all" | "any";
-  rules: Draft[];
-  sort: (typeof sorts)[number]["id"];
-  limit: number;
-}
-// A new smart playlist keeps its rules while the app runs, until it is saved.
-const empty = (): Page => ({ match: "all", rules: [], sort: "random", limit: 100 });
-const unsaved = signal<Page>(empty());
-const change = (draft: Signal<Page>, more: Partial<Page>) =>
-  draft.update((page) => ({ ...page, ...more }));
+const kit: RuleKit = {
+  noun: "songs",
+  fields,
+  sorts,
+  // A new playlist starts with 100.
+  limits: [25, 50, 100, 200, 500],
+  starters,
+};
 
+// A new smart playlist keeps its rules while the app runs, until it is saved.
+const empty = (): RulePage => ({ match: "all", rules: [], sort: "random", limit: 100 });
+const unsaved = signal<RulePage>(empty());
 /** Opens a new smart playlist that starts with these rules. */
 export function startSmart(rules: SmartRules) {
-  unsaved.set({ ...pageOf(rules), limit: 100 });
+  unsaved.set({ ...pageOf(kit, rules), limit: 100 });
   openSection("Music", "Smart playlist");
 }
 
 /** The page that edits a smart playlist's rules. */
 export const smartArea = (id: string) => "smart/" + id;
 
-/** A saved playlist's rules as the page edits them. */
-function pageOf(saved: SmartRules): Page {
-  const text = (n?: number | null) => (n == null ? "" : String(n));
-  const rules = (saved.rules ?? []).map((rule) =>
-    blank(rule.field, {
-      not: !!rule.not,
-      ...(rule.days == null ? {} : { days: text(rule.days) }),
-      from: text(rule.from),
-      to: text(rule.to),
-      text: rule.text ?? "",
-      seed: rule.id ? { id: rule.id, title: "…" } : undefined,
-    })
-  );
-  return {
-    match: saved.match ?? "all",
-    rules,
-    sort: saved.sort ?? "random",
-    limit: saved.limit ?? 100,
-  };
-}
 /** The saved rules name a sound by its ID. Reads the titles to show. */
-async function nameSeeds(draft: Signal<Page>) {
+async function nameSeeds(draft: Signal<RulePage>) {
   const ids = untracked(draft).rules.flatMap((rule) => rule.seed?.id ?? []);
   if (!ids.length) return;
   const page = await hydrate(ids).then((model) => model.page, () => undefined);
   const titles = new Map((page?.items ?? []).map((item) => [item.id, item.title]));
-  change(draft, {
+  changePage(draft, {
     rules: untracked(draft).rules.map((rule) =>
       rule.seed?.title === "…"
         ? {
@@ -212,411 +156,16 @@ async function nameSeeds(draft: Signal<Page>) {
   });
 }
 
-/** The rule for the server, or undefined while it misses a value. */
-function ruleOf(d: Draft): SmartRule | undefined {
-  const base = { field: d.field, ...(d.not ? { not: true } : {}) };
-  const number = (text: string) => (/^\d{1,5}$/.test(text.trim()) ? Number(text) : undefined);
-  switch (fieldOf(d.field).kind) {
-    case "flag":
-      return base;
-    case "days": {
-      const days = number(d.days);
-      return days && days <= 3650 ? { ...base, days } : undefined;
-    }
-    case "range": {
-      const from = number(d.from);
-      const to = number(d.to);
-      if ((from === undefined && to === undefined) || (from ?? 0) > (to ?? Infinity)) {
-        return undefined;
-      }
-      return {
-        ...base,
-        ...(from === undefined ? {} : { from }),
-        ...(to === undefined ? {} : { to }),
-      };
-    }
-    case "mood":
-    case "text":
-      return d.text.trim() ? { ...base, text: d.text.trim() } : undefined;
-    case "seed":
-      return d.seed ? { ...base, id: d.seed.id } : undefined;
-  }
-}
-export function rulesOf(page: Page): SmartRules | undefined {
-  const rules = page.rules.flatMap((d) => ruleOf(d) ?? []);
-  if (!rules.length) return undefined;
-  const sound = rules.some((rule) =>
-    !rule.not && (rule.field === "similar" || rule.field === "describe")
-  );
-  return {
-    match: page.match,
-    rules,
-    sort: page.sort === "closest" && !sound ? "random" : page.sort,
-    limit: page.limit,
-  };
-}
-
-const box = () => ({
-  minHeight: 40,
-  paddingHorizontal: 12,
-  color: ink.text,
-  caretColor: ink.accent,
-  placeholderColor: ink.muted,
-  backgroundColor: ink.glass,
-  borderRadius: radius.button,
-});
-
-function Pick(p: {
-  id: string;
-  label: string;
-  value: string;
-  items: { id: string; label: string; checked?: boolean }[];
-  choose: (id: string) => void;
-}) {
-  return (
-    <MenuButton
-      testID={p.id}
-      accessibilityLabel={p.label + ": " + p.value}
-      items={p.items}
-      onSelect={(e) => p.choose(e.id)}
-      style={[row, {
-        minHeight: 40,
-        gap: 8,
-        paddingHorizontal: 12,
-        borderRadius: radius.button,
-        backgroundColor: ink.glass,
-      }]}
-    >
-      <Text style={[type.label, { fontSize: 13 }]}>{p.value}</Text>
-      <View style={{ transform: [{ rotate: "90deg" }] }}>
-        <Icon name="right" size={13} color={ink.muted} />
-      </View>
-    </MenuButton>
-  );
-}
-
-/** Finds the song, artist or album that a sound rule compares with. */
-function SeedPicker(p: { rule: Draft; choose: (seed: Draft["seed"]) => void }) {
-  const query = signal("");
-  const found = signal<{ id: string; title: string; note: string }[]>([]);
-  const problem = signal("");
-  effect(() => {
-    const words = query().trim();
-    if (!words) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      void Promise.all([
-        findSeeds("track", words),
-        findSeeds("artist", words),
-        findSeeds("album", words),
-      ])
-        .then(([tracks, artists, albums]) => {
-          if (!active) return;
-          problem.set("");
-          found.set([
-            ...tracks.slice(0, 4).map((c) => ({
-              id: c.id,
-              title: c.title,
-              note: "Song · " + (c.note ?? ""),
-            })),
-            ...artists.slice(0, 2).map((c) => ({ id: c.id, title: c.title, note: "Artist" })),
-            ...albums.slice(0, 2).map((c) => ({
-              id: c.id,
-              title: c.title,
-              note: "Album · " + (c.note ?? ""),
-            })),
-          ]);
-        })
-        .catch((e) => {
-          if (active) problem.set(describe(e));
-        });
-    }, 220);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  });
-  const now = () => {
-    const item = playing();
-    return item?.serverAudio?.kind === "track" ? item : undefined;
-  };
-  return (
-    <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
-      {p.rule.seed
-        ? (
-          <View style={[row, { gap: 4 }]}>
-            <Text style={[type.label, { flexShrink: 1, numberOfLines: 1, color: ink.accent }]}>
-              {p.rule.seed.title}
-            </Text>
-            <Circle
-              id={"rule-seed-clear-" + p.rule.key}
-              label="Choose another"
-              icon="close"
-              size={14}
-              press={() => p.choose(undefined)}
-            />
-          </View>
-        )
-        : (
-          <>
-            <View style={[row, { gap: 8 }]}>
-              <Input
-                testID={"rule-seed-" + p.rule.key}
-                accessibilityLabel="Song, artist or album"
-                value={query()}
-                onChange={(e) => {
-                  query.set(e.value.slice(0, 200));
-                  if (!e.value.trim()) found.set([]);
-                }}
-                placeholder="Song, artist or album"
-                focusVisibleStyle={ring()}
-                style={[box(), { flex: 1, minWidth: 0 }]}
-              />
-              {now()
-                ? (
-                  <Button
-                    small
-                    quiet
-                    label="Now playing"
-                    press={() => p.choose({ id: trackId(now()!), title: now()!.title })}
-                  />
-                )
-                : null}
-            </View>
-            {problem() ? <Text style={type.meta}>{problem()}</Text> : null}
-            <Each of={query().trim() ? found() : []} key={(seed) => seed.id}>
-              {(seed) => (
-                <Tap
-                  id={"rule-seed-choice-" + seed().id}
-                  label={seed().title + ", " + seed().note}
-                  press={() => p.choose({ id: seed().id, title: seed().title })}
-                  hover={{ backgroundColor: ink.raised }}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 7,
-                    gap: 2,
-                    borderRadius: radius.button,
-                  }}
-                >
-                  <Text style={[type.label, { numberOfLines: 1 }]}>{seed().title}</Text>
-                  <Text style={[type.meta, { numberOfLines: 1 }]}>{seed().note}</Text>
-                </Tap>
-              )}
-            </Each>
-          </>
-        )}
-    </View>
-  );
-}
-
-function RuleRow(p: { draft: Signal<Page>; rule: Draft }) {
-  const draft = p.draft;
-  const field = () => fieldOf(p.rule.field);
-  const edit = (more: Partial<Draft>) =>
-    change(draft, {
-      rules: untracked(draft).rules.map((
-        rule,
-      ) => (rule.key === p.rule.key ? { ...rule, ...more } : rule)),
-    });
-  const number = (key: "days" | "from" | "to", label: string) => (
-    <Input
-      testID={"rule-" + key + "-" + p.rule.key}
-      accessibilityLabel={field().label + ", " + label}
-      value={p.rule[key]}
-      onChange={(e) => edit({ [key]: e.value.replace(/\D/g, "").slice(0, 5) })}
-      placeholder={label}
-      focusVisibleStyle={ring()}
-      style={[box(), { width: 78 }]}
-    />
-  );
-  // The kind decides which inputs show; a computed string keeps them while their text changes.
-  const kind = computed(() => field().kind);
-  return (
-    <View
-      testID={"smart-rule-" + p.rule.key}
-      style={[row, {
-        flexWrap: "wrap",
-        gap: 8,
-        padding: 8,
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        alignItems: "flex-start",
-      }]}
-    >
-      <Pick
-        id={"rule-field-" + p.rule.key}
-        label="Rule"
-        value={field().label}
-        items={fields.map(({ id, label }) => ({ id, label, checked: id === p.rule.field }))}
-        choose={(id) =>
-          edit({
-            ...blank(id as SmartField, id === "mood" ? { text: moods[0].id } : {}),
-            key: p.rule.key,
-          })}
-      />
-      <Pick
-        id={"rule-not-" + p.rule.key}
-        label="Condition"
-        value={p.rule.not ? field().not : field().is}
-        items={[
-          { id: "is", label: field().is, checked: !p.rule.not },
-          { id: "not", label: field().not, checked: p.rule.not },
-        ]}
-        choose={(id) => edit({ not: id === "not" })}
-      />
-      {kind() === "days"
-        ? (
-          <View style={[row, { gap: 8 }]}>
-            {number("days", "30")}
-            <Text style={type.body}>days</Text>
-          </View>
-        )
-        : kind() === "range"
-        ? (
-          <View style={[row, { gap: 8 }]}>
-            {number("from", "from")}
-            <Text style={type.body}>and</Text>
-            {number("to", "to")}
-          </View>
-        )
-        : kind() === "mood"
-        ? (
-          <Pick
-            id={"rule-mood-" + p.rule.key}
-            label="Mood"
-            value={moods.find((mood) => mood.id === p.rule.text)?.label ?? "Choose a mood"}
-            items={moods.map((mood) => ({ ...mood, checked: mood.id === p.rule.text }))}
-            choose={(text) => edit({ text })}
-          />
-        )
-        : kind() === "text"
-        ? (
-          <Input
-            testID={"rule-text-" + p.rule.key}
-            accessibilityLabel={field().label}
-            value={p.rule.text}
-            onChange={(e) => edit({ text: e.value.slice(0, 200) })}
-            placeholder={field().hint}
-            focusVisibleStyle={ring()}
-            style={[box(), { flex: 1, minWidth: 180 }]}
-          />
-        )
-        : kind() === "seed"
-        ? <SeedPicker rule={p.rule} choose={(seed) => edit({ seed })} />
-        : null}
-      {kind() === "text" || kind() === "seed" ? null : <View style={{ flex: 1 }} />}
-      <Circle
-        id={"rule-remove-" + p.rule.key}
-        label="Remove rule"
-        icon="close"
-        size={15}
-        press={() =>
-          change(draft, {
-            rules: untracked(draft).rules.filter((rule) => rule.key !== p.rule.key),
-          })}
-      />
-    </View>
-  );
-}
-
-function Builder(p: { draft: Signal<Page> }) {
-  const draft = p.draft;
-  return (
-    <View style={{ gap: 12 }}>
-      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-        <Text style={type.meta}>Start from</Text>
-        <Each of={starters} key={(starter) => starter.id}>
-          {(starter) => (
-            <Tap
-              id={"smart-start-" + starter().id}
-              label={starter().label}
-              press={() => change(draft, { match: "all", ...starter().make() })}
-              hover={{ backgroundColor: ink.raised }}
-              style={[center, {
-                minHeight: 32,
-                paddingHorizontal: 12,
-                borderRadius: radius.round,
-                borderWidth: 1,
-                borderColor: ink.rule,
-              }]}
-            >
-              <Text style={[type.label, { fontSize: 12.5 }]}>{starter().label}</Text>
-            </Tap>
-          )}
-        </Each>
-      </View>
-      {draft().rules.length > 1
-        ? (
-          <View style={[row, { gap: 8 }]}>
-            <Text style={type.body}>Songs that match</Text>
-            <Pick
-              id="smart-match"
-              label="Match"
-              value={draft().match === "all" ? "all rules" : "any rule"}
-              items={[
-                { id: "all", label: "all rules", checked: draft().match === "all" },
-                { id: "any", label: "any rule", checked: draft().match === "any" },
-              ]}
-              choose={(id) => change(draft, { match: id === "any" ? "any" : "all" })}
-            />
-          </View>
-        )
-        : null}
-      <Each of={draft().rules} key={(rule) => rule.key}>
-        {(rule) => <RuleRow draft={draft} rule={rule()} />}
-      </Each>
-      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-        <Button
-          small
-          id="smart-add-rule"
-          icon="plus"
-          label="Add rule"
-          disabled={draft().rules.length >= 20}
-          press={() => {
-            const used = new Set(untracked(draft).rules.map((rule) => rule.field));
-            change(draft, {
-              rules: [
-                ...untracked(draft).rules,
-                blank(fields.find((f) => !used.has(f.id))?.id ?? "similar"),
-              ],
-            });
-          }}
-        />
-        <View style={{ flex: 1 }} />
-        <Pick
-          id="smart-sort"
-          label="Order"
-          value={sorts.find((sort) => sort.id === draft().sort)!.label}
-          items={sorts.map(({ id, label }) => ({ id, label, checked: id === draft().sort }))}
-          choose={(id) => change(draft, { sort: id as Page["sort"] })}
-        />
-        <Pick
-          id="smart-limit"
-          label="Length"
-          value={"Up to " + draft().limit + " songs"}
-          items={limits.map((n) => ({
-            id: String(n),
-            label: "Up to " + n + " songs",
-            checked: n === draft().limit,
-          }))}
-          choose={(id) => change(draft, { limit: Number(id) })}
-        />
-      </View>
-    </View>
-  );
-}
-
 /** Makes a smart playlist, or edits the rules of `list`. */
 export function SmartPlaylists(p: { list?: Playlist }) {
   const list = p.list;
-  const draft = list?.rules ? signal(pageOf(list.rules)) : unsaved;
+  const draft = list?.rules ? signal(pageOf(kit, list.rules)) : unsaved;
   if (list) void nameSeeds(draft);
   // Typing settles before the server picks again.
-  const settled = signal(untracked(() => JSON.stringify(rulesOf(draft()) ?? null)));
+  const settled = signal(untracked(() => JSON.stringify(rulesOf(kit, draft()) ?? null)));
   let timer: ReturnType<typeof setTimeout> | undefined;
   effect(() => {
-    const next = JSON.stringify(rulesOf(draft()) ?? null);
+    const next = JSON.stringify(rulesOf(kit, draft()) ?? null);
     clearTimeout(timer);
     timer = setTimeout(() => settled.set(next), 300);
   });
@@ -649,7 +198,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
   };
   /** The rules on the page, once each has its value. */
   const complete = () => {
-    const rules = rulesOf(draft());
+    const rules = rulesOf(kit, draft());
     return rules?.rules?.length === draft().rules.length ? rules : undefined;
   };
   const saveRules = async (name: string) => {
@@ -708,7 +257,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
                 itself as you listen and add music.
               </Text>
             </View>
-            <Builder draft={draft} />
+            <RuleBuilder kit={kit} draft={draft} />
             {draft().rules.length
               ? (
                 <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

@@ -17,6 +17,7 @@ import {
 } from "./client";
 import { audiobooks, type HomeItem, titles } from "./catalog";
 import { useBrowseList } from "./browseList";
+import type { SmartRules } from "./smart";
 import {
   type ListEntry,
   type OpReply,
@@ -36,6 +37,10 @@ export interface NamedList {
   items: string[];
   /** Titles the account can see. */
   count: number;
+  /** A smart list has rules in place of items. */
+  rules?: SmartRules;
+  /** Its place among the pinned lists, from 0. */
+  pinned?: number;
 }
 export interface ListResult<T = NamedList> {
   ok: boolean;
@@ -99,6 +104,8 @@ const toList = (id: string, e: ListEntry): NamedList => ({
   name: e.name,
   items: e.items,
   count: e.count ?? e.items.length,
+  rules: e.rules ?? undefined,
+  pinned: e.pinned ?? undefined,
 });
 export const namedLists = computed<NamedList[]>(() =>
   Object.entries(entries()).map(([id, e]) => toList(id, e))
@@ -152,7 +159,8 @@ function editError(e: unknown, name?: string) {
   return describe(e);
 }
 const unchanged = (a: ListEntry | undefined, b: ListEntry | undefined) =>
-  !!a && !!b && a.name === b.name && a.items.join("\n") === b.items.join("\n");
+  !!a && !!b && a.name === b.name && a.items.join("\n") === b.items.join("\n") &&
+  JSON.stringify(a.rules) === JSON.stringify(b.rules);
 const without = (id: string) => {
   const next = { ...untracked(entries) };
   delete next[id];
@@ -240,14 +248,56 @@ export async function renameList(
   );
 }
 
+/** Makes a list that rules fill. */
+export async function createSmartList(name: string, rules: SmartRules): Promise<ListResult> {
+  return edit(
+    () => listsSection.run({ op: "create", name, rules }),
+    (reply) => ({
+      ok: true,
+      list: answered(reply, reply.id!, { name: name.trim(), items: [], count: 0, rules }),
+    }),
+    (e) => editError(e, name),
+  );
+}
+/** Changes the rules of a smart list. */
+export async function setListRules(id: string, rules: SmartRules): Promise<ListResult> {
+  return edit(
+    () => listsSection.run({ op: "set_rules", id, rules }),
+    () => ({ ok: true }),
+    editError,
+  );
+}
+/** Puts a list on Home as its own row, after the lists already there, or takes it off. */
+export async function pinList(list: NamedList, on: boolean): Promise<void> {
+  const res = await edit(
+    () => listsSection.run({ op: on ? "pin" : "unpin", id: list.id }),
+    () => ({ ok: true }),
+    editError,
+    true,
+  );
+  if (!res.ok) return;
+  await listsSection.load();
+  notify(on ? list.name + " is on Home" : "Took " + list.name + " off Home", { tone: "good" });
+}
+
 /** Undo for Delete: a new list with the same name and titles. */
 async function restoreList(entry: ListEntry) {
-  const result = await createList(entry.name, entry.items);
+  const result = entry.rules
+    ? await createSmartList(entry.name, entry.rules)
+    : await createList(entry.name, entry.items);
   if (!result.ok) {
     notify("Could not restore “" + entry.name + "”. " + result.error, {
       tone: "poor",
       action: result.again ? { label: "Try again", run: () => void result.again!() } : undefined,
     });
+  } else if (entry.pinned != null && result.list) {
+    await edit(
+      () => listsSection.run({ op: "pin", id: result.list!.id }),
+      () => ({ ok: true }),
+      editError,
+      true,
+    );
+    await listsSection.load();
   }
 }
 

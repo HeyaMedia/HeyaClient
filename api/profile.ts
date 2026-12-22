@@ -336,6 +336,9 @@ export interface ListEntry {
   items: string[];
   /** Visible titles. */
   count: number;
+  /** A smart list has rules in place of items. */
+  rules?: Schema["SmartRules"] | null;
+  pinned?: number | null;
 }
 export interface PlaylistEntry {
   name: string;

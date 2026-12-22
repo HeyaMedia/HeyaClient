@@ -3910,7 +3910,7 @@ export interface components {
             /** @default null */
             genre?: string | null;
             /**
-             * @description movies, tv, series, anime, music, albums, songs, books or audiobooks.
+             * @description movies, tv, series, anime, video (movies, series and anime), music, albums, songs, books or audiobooks.
              *     Search also accepts episodes, collections, people, playlists and music_all.
              *     Omit the group for an overview across the library.
              * @default null
@@ -3938,8 +3938,8 @@ export interface components {
              */
             limit?: number | null;
             /**
-             * @description A playlist. For the smart view, a smart playlist or an automatic list:
-             *     recently_added, recently_played or fresh.
+             * @description A playlist or list. For the smart view, a smart playlist, a smart list or
+             *     an automatic list: recently_added, recently_played or fresh.
              * @default null
              */
             list?: string | null;
@@ -5276,7 +5276,10 @@ export interface components {
         };
         HomeDestination: {
             group: string;
+            list?: string | null;
             sort: string;
+            /** @description For a pinned list: the view that opens `list`, saved or smart. */
+            view?: string | null;
         };
         /** @enum {string} */
         HomeEmpty: "no_grants" | "no_titles" | "all_hidden";
@@ -5340,7 +5343,10 @@ export interface components {
             name?: string | null;
             /** @constant */
             op: "create";
-            /** @description Playlists only: pick the songs by rules, in place of items. */
+            /**
+             * @description Pick by rules, in place of items: songs for a playlist, movies and
+             *     series (rules with `media`) for a list.
+             */
             rules?: components["schemas"]["SmartRules"] | null;
             /** @description Playlists only. */
             tags?: string[] | null;
@@ -8804,9 +8810,11 @@ export interface components {
             /** @description poster, backdrop, logo or still. Covers and artist pictures use poster. */
             slot: string;
         };
-        SmartField: "loved" | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar" | "mood" | "tempo";
+        SmartField: ("loved" | "subtitle_language" | "country" | "studio" | "network" | "content_rating") | "added" | "played" | "plays" | "liked" | "favorite" | "year" | "length" | "genre" | "text" | "describe" | "similar" | "mood" | "tempo" | "keyword" | "rating" | "watched" | "resolution" | "hdr" | "audio_language" | "person" | "collection" | "status" | "saved";
         /** @enum {string} */
         SmartMatch: "all" | "any";
+        /** @description What a list of titles holds. Rules without it pick songs. */
+        SmartMedia: ("movies" | "anime") | "shows" | "video";
         SmartRule: {
             /** Format: int32 */
             days?: number | null;
@@ -8824,16 +8832,19 @@ export interface components {
         SmartRules: {
             /**
              * Format: uint32
-             * @description The most songs to pick, up to 500.
+             * @description The most songs or titles to pick, up to 500. Songs default to 100;
+             *     titles have no limit.
              */
             limit?: number | null;
             /** @default all */
             match?: components["schemas"]["SmartMatch"];
+            /** @description The titles to pick. Without it the rules pick songs. */
+            media?: components["schemas"]["SmartMedia"] | null;
             /** @default [] */
             rules?: components["schemas"]["SmartRule"][];
             sort?: components["schemas"]["SmartSort"] | null;
         };
-        SmartSort: "title" | "added" | "played" | "plays" | "year" | "random" | "closest";
+        SmartSort: "title" | "added" | "played" | "plays" | "year" | "random" | "closest" | "rating" | "length";
         /**
          * @description Only the song views that issue a next offset can become queue cursors.
          *     Do not persist a general browse request, a library grant, or resolved IDs.
@@ -10360,7 +10371,7 @@ export interface operations {
                 filters?: string;
                 genre?: string;
                 /**
-                 * @description movies, tv, series, anime, music, albums, songs, books or audiobooks.
+                 * @description movies, tv, series, anime, video (movies, series and anime), music, albums, songs, books or audiobooks.
                  *     Search also accepts episodes, collections, people, playlists and music_all.
                  *     Omit the group for an overview across the library.
                  */
@@ -10372,8 +10383,8 @@ export interface operations {
                 library_id?: string;
                 limit?: number;
                 /**
-                 * @description A playlist. For the smart view, a smart playlist or an automatic list:
-                 *     recently_added, recently_played or fresh.
+                 * @description A playlist or list. For the smart view, a smart playlist, a smart list or
+                 *     an automatic list: recently_added, recently_played or fresh.
                  */
                 list?: string;
                 /** @description Roulette only: the longest movie, in minutes. Series are never left out by length. */
