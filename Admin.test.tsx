@@ -39,7 +39,7 @@ async function enterShare(app: App, field: string, folder: string) {
   await press(app, field + "-storage-smb");
   await app.type("id:" + field + "-host", showsShare.host);
   await app.type("id:" + field + "-share", showsShare.share);
-  await app.scroll("id:" + field + "-share", 600);
+  if (field === "new-library") await app.scroll("id:" + field + "-share", 600);
   await app.type("id:" + field + "-share-folder", folder);
   await press(app, field + "-sign-in-guest");
 }
@@ -137,7 +137,10 @@ test("settings: the keyboard reference and this device", async () => {
   const app = await open("./App.tsx", wide);
   await settings(app, "Keyboard");
   // Shortcuts show as keycaps; each row names its keys for assistive technology.
-  expect(app.accessibility("id:shortcut-Search")?.name).toBe("Search: ⌘ K");
+  expect(app.accessibility("id:shortcut-Open the command palette")?.name).toBe(
+    "Open the command palette: ⌘ K",
+  );
+  expect(app.accessibility("id:shortcut-Find")?.name).toContain("⌘ F");
   expect(app.texts()).toContain("⌘");
   expect(app.texts()).toContain("Statistics for nerds");
   await app.press("id:side-This device");
@@ -337,7 +340,7 @@ test("scan history renders the outcomes and counts for each attempt UUID", async
   for (const pair of ["Added: 3", "Changed: 1", "Missing: 3", "Failed: 2"]) {
     expect(app.shows(result + " >> label:" + pair)).toBe(true);
   }
-  await app.scroll("id:library-detail-scroll", 1000);
+  await app.waitFor("id:attempt-stage-" + failed.id);
   expect(app.accessibility("id:attempt-stage-" + failed.id)?.name).toBe("Failed");
   expect(shown(app, "Library folder offline")).toBe(true);
 });

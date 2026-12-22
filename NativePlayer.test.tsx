@@ -14,6 +14,10 @@ const seconds = (app: App, id: string) => {
 };
 const dialogs = (app: App) =>
   (app.accessibility()?.children ?? []).filter((n) => n.role === "dialog").map((n) => n.label);
+const subtitleOverlays = (app: App) =>
+  (app.accessibility()?.children ?? []).filter((n) =>
+    n.role !== "button" && n.label === "Subtitles"
+  );
 const fullScreen = (app: App) => app.window("main").state()?.mode === "fullScreen";
 
 test("video: play, seek, the subtitle menu, Escape order and full screen", async () => {
@@ -28,13 +32,14 @@ test("video: play, seek, the subtitle menu, Escape order and full screen", async
   await app.keyboard.press("right");
   await app.waitUntil(() => seconds(app, "timeline") >= before + 9, { timeout: 10000 });
 
-  // The menu is a labeled dialog. Choosing a track closes it and returns the
+  // The menu is a labeled overlay. Choosing a track closes it and returns the
   // focus to the Subtitles button, so Return opens it again.
   await app.hover("id:video-player");
   await app.press("id:captions");
   await app.waitFor("id:subtitle-Off");
-  expect(dialogs(app)).toEqual(["Subtitles"]);
+  expect(subtitleOverlays(app).length).toBe(1);
   await app.press("id:subtitle-English");
+  expect(subtitleOverlays(app).length).toBe(0);
   expect(app.shows("id:subtitle-Off")).toBe(false);
   await app.waitUntil(() => app.accessibility("id:captions")?.selected === true, { timeout: 5000 });
   await app.keyboard.press("enter");

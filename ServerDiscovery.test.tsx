@@ -228,7 +228,7 @@ test("a Home rail reads the rest of its section as it scrolls, retries a failed 
   await app.waitFor("id:movies-loading", { state: "gone" });
   expect(pages().map((q) => q.get("offset"))).toEqual(["16", "16", "40", "64"]);
   // The long rail keeps only the cards near the view.
-  expect(app.layout("id:movies-m4")).toBeUndefined();
+  expect(app.layout("id:movies-m4")).toBeNull();
   expect(
     app
       .requests()

@@ -52,7 +52,7 @@ const RESET = 2; // This device › Reset
 const ACCOUNTS = 14; // ⌘, › Accounts, including the signed-in Home settings link
 const CREATE_USER = 2; // Accounts › Create account
 const RESUME_CARD: Route = { headless: 11, macos: 22 }; // Home › the first Continue watching card
-const TRACK_MORE: Route = { headless: 23, macos: 36 }; // Album › More actions for the first track
+const TRACK_MORE: Route = { headless: 33, macos: 36 }; // Album › More actions for the first track
 const SAVE: Route = { headless: 3, macos: 14 }; // Home › Add to my list on the featured title
 /** A real host draws the app; a headless run has no picture to take. */
 const drawn = (app: App) => app.screenshot().then(() => true, () => false);
@@ -206,9 +206,9 @@ test("keyboard only: Settings and the bar's sections put the focus in the page",
   const app = await open("./App.tsx", wide);
   await keys(app, "mod+,", "tab", "enter");
   expect(selected(app, "side-Home")).toBe(true);
-  // Music opens on Home; the Library heading follows it, then Artists.
+  // Music opens on Home. Tab through Search, Library and its fold button to Artists.
   await app.press("id:tab-Music");
-  await keys(app, "tab", "tab", "enter");
+  await keys(app, ...tabs(4), "enter");
   expect(selected(app, "tab-Music")).toBe(true);
   expect(selected(app, "side-Artists")).toBe(true);
 });

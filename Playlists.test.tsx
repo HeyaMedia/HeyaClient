@@ -56,7 +56,7 @@ test("Delete asks first, returns to the previous page, and Undo restores the pla
   await app.press("id:action-Delete playlist");
   await app.press("id:confirm-action");
   expect(app.shows("id:playlist/on-repeat")).toBe(false);
-  expect(app.shows("id:shuffle-library")).toBe(true);
+  await app.waitFor("id:shuffle-library");
   expect(app.texts()).toContain("Deleted On repeat");
   await app.press("Undo");
   expect(app.shows("id:playlist/on-repeat")).toBe(true);

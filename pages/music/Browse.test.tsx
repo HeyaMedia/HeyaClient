@@ -13,8 +13,9 @@ test("Music search keeps its query and offers recent searches and genres", async
   expect(app.accessibility("id:music-top-result")?.label).toBe("Open Ado");
   await app.press("id:music-search-more-songs");
   await app.waitFor("id:music-search-list");
-  await app.back();
+  await app.press("All results");
   await app.waitFor("id:music-top-result");
+  expect(app.value("id:music-query")).toBe("Ado");
   await app.press("Clear music search");
   await app.press("id:music-recent-Ado");
   await app.waitFor("id:music-top-result");

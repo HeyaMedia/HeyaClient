@@ -72,7 +72,7 @@ test("a delayed profile poll cannot replace the full read after a grant change",
   const revision = () => ({ content: "0", grants: String(shared.libraries.length) });
   let delayPoll = false;
   let pendingPoll = false;
-  const cursors: (string | null)[] = [];
+  const reads: number[] = [];
   network["GET " + origin + "/*"] = (r) => {
     const url = new URL(r.url);
     if (url.pathname === "/v1/browse/revision") return { body: revision() };
@@ -81,9 +81,9 @@ test("a delayed profile poll cannot replace the full read after a grant change",
       return { ...answer, body: { ...(answer.body as object), revision: revision() } };
     }
     if (url.pathname === "/v1/profile/changes") {
-      const since = url.searchParams.get("since");
-      cursors.push(since);
-      if (since && delayPoll) {
+      // Every check now reads a full snapshot. Record which grant set it saw.
+      reads.push(shared.libraries.length);
+      if (delayPoll) {
         delayPoll = false;
         pendingPoll = true;
         return {
@@ -126,9 +126,11 @@ test("a delayed profile poll cannot replace the full read after a grant change",
   await app.waitUntil(() =>
     app.requests().filter((r) => r.url === origin + "/v1/browse?view=home").length > 1
   );
+  await app.waitUntil(() => reads.includes(1));
+  expect(reads.at(-2)).toBe(2);
+  expect(reads.at(-1)).toBe(1);
   await app.clock!.runFor(10000);
-  expect(cursors.filter((since) => since === null).length).toBe(2);
-  expect(cursors.at(-1)).toBe("stub");
+  expect(reads.at(-1)).toBe(1);
 
   await app.press("id:tab-Music");
   await app.waitFor("text:Grant mix");

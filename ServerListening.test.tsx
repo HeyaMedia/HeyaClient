@@ -628,6 +628,7 @@ test("server podcasts: overview loads episodes for all subscribed shows past 12"
   }
   const { app, calls } = await client({ podcasts, episodes: eps });
   await app.press("id:tab-Podcasts");
-  await app.waitUntil(() => calls("GET", "/v1/podcasts/p-15/episodes").length === 1);
   await app.waitFor("text:Latest from show 15");
+  // The server ranks all subscriptions in the overview without a request per show.
+  expect(calls("GET", "/episodes").length).toBe(0);
 });

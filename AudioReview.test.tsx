@@ -159,6 +159,7 @@ test(
   "retrying a queue selection handles a failed resolve without resending the confirmed edit",
   async () => {
     let selects = 0;
+    let reconciled = false;
     let resolves = 0;
     const members: string[] = [];
     const app = await player((r, path, catalog) => {
@@ -166,21 +167,29 @@ test(
       if (path === "/v1/browse/resolve" && JSON.parse(r.body!).ids.includes("missing")) {
         if (++resolves === 1) return { status: 503, body: { code: "server_error" } };
       }
+      if (path === "/v1/profile/queue" && selects === 1) reconciled = true;
       if (path === ops && JSON.parse(r.body!).op === "select") {
-        if (++selects <= 4) return { status: 503, body: { code: "server_error" } };
+        if (++selects === 1) return { status: 503, body: { code: "server_error" } };
         const state = catalog.profile!.queue.active as { items: string[] };
         state.items.push("missing");
       }
     });
     await app.waitFor("text:Audio playback needs a desktop audio output.", slow);
     await app.press("id:next-item");
-    await app.waitFor("label:Try again", slow);
-    await app.press("label:Try again");
+    // Only creates can be replayed automatically. An unconfirmed selection
+    // rereads the queue before the listener tries Next again.
+    await app.waitUntil(() => reconciled, slow);
+    expect(selects).toBe(1);
+    expect(members).toEqual(["first"]);
+    await app.press("id:next-item");
     await app.waitUntil(() => resolves === 1, slow);
-    await app.waitFor("label:Try again", slow);
-    await app.press("label:Try again");
+    expect(members).toEqual(["first"]);
+    // The edit succeeded, so resume that saved queue after resolution failed.
+    await app.press("id:stop");
+    await app.waitFor("label:Resume queue", slow);
+    await app.press("label:Resume queue");
     await app.waitUntil(() => members.includes("second"), slow);
-    expect(selects).toBe(5);
+    expect(selects).toBe(2);
     expect(resolves).toBe(2);
   },
   60000,

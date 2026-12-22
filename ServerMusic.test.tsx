@@ -472,6 +472,33 @@ test("the playing list follows its server cursor only as it nears the end", asyn
   expect(active.items.length - active.index - 1).toBe(19);
 });
 
+test("playlist radio sends six distinct playlist songs and plays the server's selection", async () => {
+  const ids = box.slice(1, 11).map((song) => song.id);
+  const { app, resolved } = await client(1440, {
+    songs: true,
+    lists: { seeds: ids },
+    profile: { playlists: { seeds: { name: "Road trip", tracks: ids } } },
+    queues: { "radio:list": ["t2", "t4"] },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Road trip");
+  await app.press("Road trip >> nth=0");
+  await app.waitFor("id:playlist-radio");
+  await app.press("id:playlist-radio");
+  await app.waitFor("id:play-pause");
+  const radio = app.requests().map((r) => new URL(r.url)).filter((url) =>
+    url.pathname === "/v1/music/queue" && url.searchParams.get("mix") === "radio"
+  );
+  expect(radio.length).toBe(1);
+  const query = radio[0].searchParams;
+  expect(query.has("seed_id")).toBe(false);
+  const seeds = query.get("seed_ids")!.split(",");
+  expect(seeds.length).toBe(6);
+  expect(new Set(seeds).size).toBe(6);
+  expect(seeds.every((id) => ids.includes(id))).toBe(true);
+  expect(resolved()).toEqual([["t2", "t4"]]);
+});
+
 test("shuffling a 250-song playlist fills the queue before the first song ends", async () => {
   const songs = Array.from(
     { length: 250 },
