@@ -1,5 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+import { cadence, cron, timing } from "./pages/admin/format";
 
 type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
@@ -405,4 +406,129 @@ test("logs filter by level and text, open a line and page back", async () => {
   await app.wait(400);
   expect(app.shows("id:log-138")).toBe(true);
   expect(app.shows("id:log-136")).toBe(false);
+});
+
+async function admin(page: string) {
+  const state = serverState();
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, page);
+  return { app, state };
+}
+
+test("conversions, converted video and previews change from Streaming", async () => {
+  const { app } = await admin("Streaming");
+  await press(app, "video-jobs-3");
+  await app.waitFor("text:Up to 3 conversions can run at once.");
+  await press(app, "video-engine-software");
+  await app.waitFor("text:New conversions use the processor only.");
+  expect(sent(app, "PATCH", "/v1/admin/conversions")).toEqual([
+    { video_jobs: 3 },
+    { engine: "software" },
+  ]);
+  await press(app, "video-cache-limit-25000000000");
+  await app.waitFor("text:Converted video now takes up to 25 GB.");
+  await press(app, "video-cache-limit-");
+  await app.waitUntil(() => sent(app, "PUT", "/v1/admin/video-cache").length === 2);
+  expect(sent(app, "PUT", "/v1/admin/video-cache")[1]).toEqual({ limit_bytes: null });
+  await press(app, "video-cache-clear");
+  expect(shown(app, "Delete 3.1 GB of converted video")).toBe(true);
+  await press(app, "confirm-action");
+  await app.waitUntil(() => shown(app, "Freed 3.0 GB") || shown(app, "Freed 3.1 GB"));
+  await press(app, "preview-generation-all");
+  await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);
+  expect(sent(app, "PUT", "/v1/admin/previews")[0]).toEqual({ generation: "all" });
+});
+
+test("jobs retry and clear in bulk, and scans start and stop together", async () => {
+  const { app } = await admin("Jobs");
+  await press(app, "jobs-retry-failed");
+  await app.waitFor("text:Queued 4 failed jobs again.");
+  await press(app, "jobs-clear-finished");
+  expect(shown(app, "Waiting and running jobs stay.")).toBe(true);
+  await press(app, "confirm-action");
+  await app.waitUntil(() => shown(app, "finished job"));
+  await app.press("id:side-Libraries");
+  await press(app, "scan-all");
+  await app.waitFor("text:Queued 4 library scans.");
+  await press(app, "cancel-scans");
+  await app.waitUntil(() => shown(app, "Cancelled 1 waiting scan."));
+});
+
+test("a library watches its folders and drops the records of missing files", async () => {
+  const { app, state } = await admin("Libraries");
+  const films = state.libraries.find((l) => l.name === "Films")!;
+  await press(app, "open-library-" + films.id);
+  await app.waitFor("id:missing-files");
+  await press(app, "missing-remove");
+  expect(shown(app, "Nothing on disk changes.")).toBe(true);
+  await press(app, "confirm-action");
+  await app.waitUntil(() => shown(app, "Removed 14 file records and 4 titles."));
+  await press(app, "library-tab-settings");
+  await press(app, "library-watch");
+  await press(app, "library-save");
+  await app.waitUntil(() => shown(app, "Watching. New and changed files"));
+  expect(films.watch).toBe(true);
+});
+
+test("a schedule takes a local time and models and the database have their upkeep", async () => {
+  const { app } = await admin("Schedules");
+  await press(app, "edit-schedule-cleanup");
+  await press(app, "schedule-every-week");
+  await press(app, "schedule-weekday-3");
+  await app.clear("id:schedule-time");
+  await app.type("id:schedule-time", "12:30");
+  expect(shown(app, "Every Wednesday at 12:30.")).toBe(true);
+  await app.clear("id:schedule-time");
+  await app.type("id:schedule-time", "25:00");
+  await press(app, "schedule-save");
+  await app.waitFor("id:schedule-error");
+  await press(app, "close-schedule");
+  await app.press("id:side-Music analysis");
+  await press(app, "tracks-at-once-2");
+  await app.waitFor("text:Each worker analyzes up to 2 tracks at once.");
+  await press(app, "models-download");
+  await app.waitUntil(() => shown(app, "is queued. Follow it in Jobs."));
+  await app.press("id:side-Diagnostics");
+  await press(app, "database-tidy");
+  await app.waitFor("text:Tidying…");
+});
+
+test("cron expressions read and write in the local time zone", () => {
+  // Copenhagen in winter is an hour ahead, New York five hours behind.
+  expect(cadence("30 3 * * *", 60)).toBe("Every day at 04:30");
+  expect(cadence("30 23 * * 0", 60)).toBe("Every Monday at 00:30");
+  expect(cadence("0 2 * * 1", -300)).toBe("Every Sunday at 21:00");
+  expect(cadence("37 * * * *", 330)).toBe("Every hour at :07");
+  expect(cadence("0 23 5 * *", 60)).toBe("0 23 5 * *");
+  expect(cadence("*/15 * * * *", 60)).toBe("Every 15 minutes");
+  for (const text of ["30 3 * * *", "30 23 * * 0", "17 */6 * * *", "0 12 5 * *"]) {
+    for (const ahead of [0, 60, -300, 330]) {
+      expect(cron(timing(text, ahead)!, ahead)).toBe(text);
+    }
+  }
+  const early = { every: "month", step: 1, minute: 15, hour: 0, weekday: 1, day: 5 } as const;
+  expect(cron(early, 60)).toBe(undefined);
+});
+
+test("people change their own password", async () => {
+  const { app, state } = await admin("Server");
+  await press(app, "change-password");
+  await app.type("id:password-current", "wrong");
+  await app.type("id:password-new", "a longer phrase");
+  await app.type("id:password-again", "another phrase");
+  await press(app, "password-save");
+  await app.waitFor("text:The two new passwords differ.");
+  await app.clear("id:password-again");
+  await app.type("id:password-again", "a longer phrase");
+  await press(app, "password-save");
+  await app.waitFor("text:The current password is not right.");
+  await app.clear("id:password-current");
+  await app.type("id:password-current", "owner password");
+  await press(app, "password-save");
+  await app.waitUntil(() => state.password === "a longer phrase");
+  await app.waitUntil(() => !app.shows("id:password-new"));
 });

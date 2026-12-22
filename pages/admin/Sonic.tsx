@@ -23,7 +23,8 @@ import {
   Switch,
   Table,
 } from "./parts";
-import { count, plural } from "./format";
+import { changes } from "./Engine";
+import { bytes, count, plural } from "./format";
 
 /** Queues missing analyses for one music library (POST /v1/admin/libraries/{id}/sonic). */
 export function AnalyzeMusic(
@@ -131,6 +132,119 @@ const providers = (l: SonicLibrary) =>
         : "")
     )
     .join(" · ");
+
+/** The analysis models, how many tracks run at once, and description search. */
+function Analysis(p: { say: ReturnType<typeof outcome> }) {
+  const state = live(admin.musicAnalysis, () => 15_000);
+  const change = changes(p.say, () => state.refresh());
+  const missing = () => state.data()?.models.filter((m) => !m.installed) ?? [];
+  return (
+    <>
+      <Pending live={state} id="music-analysis" what="analysis settings" />
+      <Freshness live={state} id="music-analysis" />
+      <If when={state.data()}>
+        {(s) => (
+          <>
+            <Part id="analysis-speed" title="Speed">
+              <Choices
+                id="tracks-at-once"
+                label="Tracks at once"
+                items={[1, 2, 3, 4, 6, 8].map((n) => ({ id: String(n), label: String(n) }))}
+                value={String(s().tracks_at_once)}
+                choose={(n) =>
+                  void change.run("tracks", async () => {
+                    await admin.setMusicAnalysis(Number(n));
+                    return "Each worker analyzes up to " + plural(Number(n), "track") + " at once.";
+                  })}
+              />
+              <Text style={[type.meta, { lineHeight: 19 }]}>
+                More tracks at once finish a library sooner and use more processor and memory. The
+                models themselves take turns, so doubling this does not halve the time.
+              </Text>
+            </Part>
+            <Part
+              id="analysis-models"
+              title="Models"
+              note={missing().length ? count(missing().length) + " MISSING" : "ALL INSTALLED"}
+              extra={missing().length
+                ? (
+                  <Button
+                    small
+                    id="models-download"
+                    icon="plus"
+                    label="Download missing"
+                    disabled={!!change.busy()}
+                    press={() =>
+                      void change.run("models", async () => {
+                        const r = await admin.downloadModels();
+                        return r.missing
+                          ? "The download of " + plural(r.missing, "model") +
+                            " is queued. Follow it in Jobs."
+                          : "Every model is installed.";
+                      })}
+                  />
+                )
+                : undefined}
+            >
+              <Table
+                id="model-table"
+                rows={s().models}
+                keyOf={(m) => m.name}
+                empty="This server uses no analysis models."
+                columns={[
+                  { label: "Model", flex: 1.3, text: (m) => m.name },
+                  { label: "Used for", flex: 1.8, text: (m) => m.purpose },
+                  {
+                    label: "Size",
+                    flex: 0.7,
+                    figure: true,
+                    text: (m) => (m.size_exact ? "" : "up to ") + bytes(m.size_bytes),
+                  },
+                  {
+                    label: "State",
+                    flex: 0.8,
+                    cell: (m) => (
+                      <Badge
+                        label={m.installed ? "Installed" : "Missing"}
+                        tone={m.installed ? "good" : "fair"}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </Part>
+            {s().libraries.length
+              ? (
+                <Part id="description-search" title="Search by description">
+                  <Text style={[type.meta, { lineHeight: 19 }]}>
+                    Analyzed songs can be found by how they sound, such as “slow piano in the rain”.
+                    Songs analyzed before this existed need another pass.
+                  </Text>
+                  <Each of={s().libraries} key={(l) => l.library_id}>
+                    {(l) => (
+                      <View style={{ gap: 6 }}>
+                        <View style={row}>
+                          <Text style={[type.label, { flex: 1 }]}>{l().name}</Text>
+                          <Text style={[type.time, { fontSize: 13 }]}>
+                            {count(l().with_text_embedding) + " of " + count(l().tracks)}
+                          </Text>
+                        </View>
+                        <Meter
+                          label={l().name + " songs that description search finds"}
+                          fraction={l().tracks ? l().with_text_embedding / l().tracks : 0}
+                        />
+                      </View>
+                    )}
+                  </Each>
+                </Part>
+              )
+              : null}
+          </>
+        )}
+      </If>
+    </>
+  );
+}
 
 export function SonicPanel() {
   const say = outcome();
@@ -252,6 +366,7 @@ export function SonicPanel() {
             The schedule is under Schedules.
           </Text>
         </Part>
+        <Analysis say={say} />
         {analyzing()
           ? (
             <AnalyzeMusic

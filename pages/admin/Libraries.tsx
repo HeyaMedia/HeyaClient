@@ -396,7 +396,18 @@ function LibraryCard(
         }]}
       >
         <Button small primary id={"scan-" + l().id} icon="play" label="Scan" press={p.openScan} />
-        <Text style={type.meta}>{l().scheduled ? "Scheduled scans" : "Manual scans"}</Text>
+        <View style={[row, { gap: 8 }]}>
+          {l().watch
+            ? (
+              <Badge
+                id={"library-watch-" + l().id}
+                label={l().watch_status.state === "watching" ? "Watching" : "Not watching"}
+                tone={l().watch_status.state === "watching" ? "good" : "fair"}
+              />
+            )
+            : null}
+          <Text style={type.meta}>{l().scheduled ? "Scheduled scans" : "Manual scans"}</Text>
+        </View>
       </View>
     </View>
   );
@@ -431,6 +442,34 @@ export function LibrariesPanel() {
       return next;
     });
   const closeDialog = () => dialog.set(null);
+  const scanning = signal(false);
+  const active = () => list().some((l) => l.last_scan && !l.last_scan.finished_at);
+  async function allScans(work: () => Promise<string>) {
+    scanning.set(true);
+    try {
+      say.say(await work());
+    } catch (e) {
+      say.say(describe(e), "poor");
+    } finally {
+      scanning.set(false);
+      refresh();
+    }
+  }
+  const scanAll = () =>
+    allScans(async () => {
+      const { job_ids } = await admin.scanAll();
+      return job_ids.length
+        ? "Queued " + plural(job_ids.length, "library scan") + "."
+        : "Every library is queued or being scanned already.";
+    });
+  const cancelScans = () =>
+    allScans(async () => {
+      const r = await admin.cancelScans();
+      return r.stopping
+        ? "Cancelled " + plural(r.cancelled, "waiting scan") + ". " +
+          plural(r.stopping, "running scan") + " stop at the next file."
+        : "Cancelled " + plural(r.cancelled, "scan") + ".";
+    });
 
   if (detail) {
     return (
@@ -498,14 +537,40 @@ export function LibrariesPanel() {
         title="Libraries"
         note={libraries.data() ? count(list().length) : undefined}
         extra={
-          <Button
-            small
-            primary
-            id="add-library"
-            icon="plus"
-            label="Add library"
-            press={() => dialog.set({ kind: "add" })}
-          />
+          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+            {active()
+              ? (
+                <Button
+                  small
+                  id="cancel-scans"
+                  icon="close"
+                  label="Stop scans"
+                  disabled={scanning()}
+                  press={() => void cancelScans()}
+                />
+              )
+              : null}
+            {list().length
+              ? (
+                <Button
+                  small
+                  id="scan-all"
+                  icon="play"
+                  label="Scan all"
+                  disabled={scanning()}
+                  press={() => void scanAll()}
+                />
+              )
+              : null}
+            <Button
+              small
+              primary
+              id="add-library"
+              icon="plus"
+              label="Add library"
+              press={() => dialog.set({ kind: "add" })}
+            />
+          </View>
         }
       >
         <Pending live={libraries} id="libraries" what="libraries" />

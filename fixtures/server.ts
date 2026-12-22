@@ -133,6 +133,84 @@ function logLines(): Schema["Line"][] {
   });
 }
 
+/** Conversions, converted video, previews, analysis models and the database. */
+function engineState() {
+  return {
+    conversions: {
+      active_jobs: 1,
+      video_jobs: 6,
+      engine: "auto",
+      engines: [{
+        id: "videotoolbox",
+        index: 0,
+        name: "Apple M2 Max",
+        engine: "video_toolbox",
+        decode: true,
+        encode: true,
+      }],
+    } as Schema["Conversions"],
+    cache: {
+      size_bytes: 3_120_000_000,
+      files: 1840,
+      limit_bytes: 5_368_709_120,
+      limit_source: "default",
+    } as Schema["VideoCache"],
+    previews: {
+      generation: "on_demand",
+      libraries: [
+        { library_id: films, name: "Films", kind: "movies", ready: 412, eligible: 986 },
+        { library_id: shows, name: "Shows", kind: "tv", ready: 2210, eligible: 2210 },
+      ],
+    } as Schema["Previews"],
+    analysis: {
+      tracks_at_once: 1,
+      models: [
+        {
+          name: "discogs-effnet-bs64",
+          purpose: "Genre, style and similar songs",
+          installed: true,
+          size_bytes: 18_400_000,
+          size_exact: true,
+        },
+        {
+          name: "clap-htsat-unfused",
+          purpose: "Search by description",
+          installed: false,
+          size_bytes: 615_000_000,
+          size_exact: true,
+        },
+      ],
+      libraries: [{ library_id: music, name: "Music", tracks: 9021, with_text_embedding: 3120 }],
+    } as Schema["MusicAnalysis"],
+    missing: { files: 14, titles: 6, kept_titles: 2, since: "2026-12-17T20:10:00Z" } as Schema[
+      "MissingFiles"
+    ],
+    database: {
+      size_bytes: 1_240_000_000,
+      cache_hit_rate: 0.9934,
+      tables: [
+        {
+          name: "sonic_analysis",
+          rows_estimate: 7810,
+          table_bytes: 402_000_000,
+          index_bytes: 188_000_000,
+          dead_rows: 1204,
+          last_vacuum: "2026-12-19T03:12:00Z",
+        },
+        {
+          name: "library_files",
+          rows_estimate: 10305,
+          table_bytes: 9_400_000,
+          index_bytes: 6_100_000,
+          dead_rows: 88,
+          last_vacuum: null,
+        },
+      ],
+      vacuum: null,
+    } as Schema["AdminDatabase"],
+  };
+}
+
 export function serverState() {
   const libraries: AdminLibrary[] = [
     {
@@ -793,6 +871,8 @@ export function serverState() {
     load: loadSamples(),
     storage: storageReport(),
     logs: logLines(),
+    engine: engineState(),
+    password: "owner password",
     roots: ["/srv/media"],
     queues,
     jobs,
@@ -1058,7 +1138,7 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     const { scheduled, enrich, metadata_refresh_days: days } = body;
     if (
       Object.keys(body).some((key) =>
-        !["name", "scheduled", "enrich", "metadata_refresh_days"].includes(key)
+        !["name", "scheduled", "enrich", "watch", "metadata_refresh_days"].includes(key)
       ) ||
       (days != null && days !== 0 && days !== 30 && days !== 60 && days !== 90) ||
       (scheduled != null && typeof scheduled !== "boolean") ||
@@ -1068,6 +1148,10 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     for (const scan of s.scans) if (scan.library_id === id) scan.library = name;
     if (typeof scheduled === "boolean") current.scheduled = scheduled;
     if (typeof enrich === "boolean") current.enrich = enrich;
+    if (typeof body.watch === "boolean") {
+      current.watch = body.watch;
+      current.watch_status = { state: body.watch ? "watching" : "off" };
+    }
     if (days === 0 || days === 30 || days === 60 || days === 90) {
       current.metadata_refresh_days = days;
     }
@@ -1100,6 +1184,97 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     watch_status: { state: "off" },
   });
   return { status: 201, body: { id: created } };
+}
+
+/** The settings and upkeep actions of the engine, scans, jobs, database and own account. */
+function upkeep(
+  s: ServerState,
+  r: Request,
+  path: string,
+  q: URLSearchParams,
+): Response | undefined {
+  const body = json(r.body);
+  const route = r.method + " " + path.replace(/^\/v1\//, "");
+  const e = s.engine;
+  const removed = { removed_files: 1802, removed_bytes: 3_050_000_000, kept_files: 38 };
+  switch (route) {
+    case "GET admin/conversions":
+      return { body: e.conversions };
+    case "PATCH admin/conversions":
+      Object.assign(e.conversions, body);
+      return { body: e.conversions };
+    case "GET admin/video-cache":
+      return { body: e.cache };
+    case "PUT admin/video-cache":
+      e.cache.limit_bytes = Number(body.limit_bytes ?? 5_368_709_120);
+      e.cache.limit_source = body.limit_bytes == null ? "default" : "setting";
+      return {
+        body: { cache: e.cache, removed: { removed_files: 0, removed_bytes: 0, kept_files: 0 } },
+      };
+    case "DELETE admin/video-cache":
+      e.cache.files = removed.kept_files;
+      e.cache.size_bytes -= removed.removed_bytes;
+      return { body: removed };
+    case "GET admin/previews":
+      return { body: e.previews };
+    case "PUT admin/previews":
+      e.previews.generation = body.generation as Schema["Generation"];
+      return { status: 204 };
+    case "GET admin/music-analysis":
+      return { body: e.analysis };
+    case "PUT admin/music-analysis":
+      e.analysis.tracks_at_once = Number(body.tracks_at_once);
+      return { status: 204 };
+    case "POST admin/music-analysis/models":
+      return { status: 202, body: { missing: 1, job_id: 1201 } };
+    case "GET admin/database":
+      return { body: e.database };
+    case "POST admin/database/vacuum":
+      e.database.vacuum = { job_id: 1202, queued_at: "2026-12-19T21:52:00Z", state: "running" };
+      return { status: 202, body: { job_id: 1202 } };
+    case "POST admin/scans":
+      return { status: 202, body: { job_ids: s.libraries.map((_, n) => 1300 + n) } };
+    case "DELETE admin/scans":
+      return { body: { cancelled: 1, stopping: 1 } };
+    case "POST admin/jobs/retries":
+    case "DELETE admin/jobs": {
+      const retry = r.method === "POST";
+      const queue = retry ? body.queue : q.get("queue");
+      const held = s.queues.filter((x) => !queue || x.name === queue);
+      const n = held.reduce(
+        (sum, x) => sum + x.discarded + (retry ? 0 : x.completed + x.cancelled),
+        0,
+      );
+      for (const x of held) {
+        x.discarded = 0;
+        if (!retry) x.completed = x.cancelled = 0;
+      }
+      return { body: retry ? { retried: n, skipped: 0 } : { removed: n } };
+    }
+    case "PUT account/password":
+      if (body.current_password !== s.password) return problem(403, "wrong_password");
+      s.password = String(body.password);
+      return { status: 204 };
+    case "DELETE sessions/others":
+      return { body: { revoked: 2 } };
+  }
+  const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|previews)$/.exec(route);
+  if (!library) return;
+  if (library[3] === "previews") return { status: 202, body: { queued: 574, already_queued: 0 } };
+  if (library[1] === "GET") {
+    return { body: library[2] === films ? e.missing : { files: 0, titles: 0, kept_titles: 0 } };
+  }
+  const { files, titles, kept_titles } = e.missing;
+  e.missing = { files: 0, titles: 0, kept_titles: 0 };
+  return {
+    body: {
+      removed_files: files,
+      kept_files: 0,
+      removed_titles: titles - kept_titles,
+      kept_titles,
+      removed_groups: 1,
+    },
+  };
 }
 
 function fileIssues(s: ServerState, id: string, q: URLSearchParams): Response {
@@ -1145,7 +1320,7 @@ function answer(s: ServerState, r: Request): Response {
   const browsed = browseAnswer(s.catalog, { ...r, body: r.body ?? null });
   if (browsed) return browsed;
   const missing = { status: 404, body: { code: "not_found" } };
-  const written = write(s, r, path);
+  const written = upkeep(s, r, path, q) ?? write(s, r, path);
   if (written) return written;
   if (r.method !== "GET" || !path.startsWith("/v1/admin/")) return missing;
   const issueRoute = /^\/v1\/admin\/libraries\/([^/]+)\/issues$/.exec(path);

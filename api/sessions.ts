@@ -9,3 +9,7 @@ export type DeviceSession = Schema["DeviceSession"];
 export const listSessions = () => request("GET", "/v1/sessions");
 export const revokeSession = (id: string) =>
   request("DELETE", "/v1/sessions/{id}", { path: { id } });
+export const signOutOthers = () => request("DELETE", "/v1/sessions/others");
+/** Ends the account's other sessions too. */
+export const changePassword = (current_password: string, password: string) =>
+  request("PUT", "/v1/account/password", { body: { current_password, password } });

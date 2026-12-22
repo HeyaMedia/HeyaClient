@@ -21,6 +21,7 @@ import {
   Pending,
   Table,
 } from "./parts";
+import { DatabaseUpkeep } from "./Database";
 import { bytes, count, engine, plural, when } from "./format";
 
 export function Resources(p: { processes: () => Process[] | undefined }) {
@@ -373,6 +374,7 @@ function Report() {
 export function DiagnosticsPanel() {
   return (
     <Panel wide>
+      <DatabaseUpkeep />
       <Report />
     </Panel>
   );

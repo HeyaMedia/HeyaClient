@@ -20,8 +20,16 @@ import {
   username,
 } from "../../api/client";
 import { live } from "../../api/live";
-import { type DeviceSession, listSessions, revokeSession } from "../../api/sessions";
+import {
+  changePassword,
+  type DeviceSession,
+  listSessions,
+  revokeSession,
+  signOutOthers,
+} from "../../api/sessions";
 import { notify } from "../../components/Toast";
+import { Modal } from "../../components/Modal";
+import { passwordError } from "./Accounts";
 import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
 import { plural, when } from "./format";
 import { Group, Row, Value } from "../settings/controls";
@@ -221,11 +229,90 @@ function Access() {
   );
 }
 
+/** A new password for the signed-in account. The server ends its other sessions. */
+function ChangePassword(p: { close: () => void }) {
+  const old = signal("");
+  const next = signal("");
+  const again = signal("");
+  const busy = signal(false);
+  const error = signal("");
+  async function save() {
+    if (untracked(busy)) return;
+    const password = untracked(next);
+    const problem = !untracked(old) ? "Enter your current password." : passwordError(password) ||
+      (password !== untracked(again) ? "The two new passwords differ." : "");
+    if (problem) return error.set(problem);
+    busy.set(true);
+    error.set("");
+    try {
+      await changePassword(untracked(old), password);
+      notify("Your password is changed. Your other devices are signed out.", { tone: "good" });
+      p.close();
+    } catch (e) {
+      const f = failure(e);
+      error.set(f.code === "wrong_password" ? "The current password is not right." : f.message);
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <Modal
+      form
+      label="Change password"
+      title="Change password"
+      closeId="close-change-password"
+      close={p.close}
+    >
+      <View style={{ gap: 14 }}>
+        <Field
+          id="password-current"
+          label="Current password"
+          value={old()}
+          change={(v) => old.set(v)}
+          masked
+          autoComplete="current-password"
+        />
+        <Field
+          id="password-new"
+          label="New password"
+          value={next()}
+          change={(v) => next.set(v)}
+          masked
+          autoComplete="new-password"
+          hint="A long phrase is harder to guess than a short, complicated word."
+        />
+        <Field
+          id="password-again"
+          label="New password again"
+          value={again()}
+          change={(v) => again.set(v)}
+          masked
+          autoComplete="new-password"
+          submit={() => void save()}
+        />
+        <Text style={type.meta}>This device stays signed in. Your other devices sign out.</Text>
+        {error() ? <Notice id="password-error" tone="poor" text={error()} /> : null}
+        <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
+          <Button quiet label="Cancel" press={p.close} />
+          <Button
+            id="password-save"
+            primary
+            label={busy() ? "Changing…" : "Change password"}
+            disabled={busy()}
+            press={() => void save()}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /** Every unexpired sign-in of this account, this device first, each with Sign out. */
 function Devices(p: { leave: () => Promise<void> }) {
   const sessions = live(() => listSessions());
   const ask = confirmation();
   const name = (s: DeviceSession) => s.client_name?.trim() || "Unknown device";
+  const others = () => (sessions.data() ?? []).filter((s) => !s.current).length;
   const sorted = () =>
     [...(sessions.data() ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
   const end = (s: DeviceSession) =>
@@ -289,6 +376,34 @@ function Devices(p: { leave: () => Promise<void> }) {
                 </Row>
               )}
             </Each>
+            {others()
+              ? (
+                <Row
+                  name="Everywhere else"
+                  description={"Sign out " + plural(others(), "other device") + " at once."}
+                >
+                  <Button
+                    small
+                    id="sessions-sign-out-others"
+                    label="Sign out others"
+                    press={() =>
+                      ask.ask({
+                        title: "Sign out other devices",
+                        text: "Sign out " + plural(others(), "other device") +
+                          "? What they play stops, and signing in again needs your password. This device stays signed in.",
+                        action: "Sign out other devices",
+                        run: async () => {
+                          const { revoked } = await signOutOthers();
+                          sessions.set((untracked(sessions.data) ?? []).filter((x) => x.current));
+                          notify("Signed out " + plural(revoked, "device") + ".", {
+                            tone: "good",
+                          });
+                        },
+                      })}
+                  />
+                </Row>
+              )
+              : null}
           </Group>
         )
         : null}
@@ -299,6 +414,7 @@ function Devices(p: { leave: () => Promise<void> }) {
 
 function SignedIn() {
   const leaving = signal(false);
+  const changing = signal(false);
   async function leave(samples = false) {
     leaving.set(true);
     const confirmed = await signOut();
@@ -351,6 +467,12 @@ function SignedIn() {
       <Devices leave={() => leave()} />
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button
+          id="change-password"
+          icon="settings"
+          label="Change password"
+          press={() => changing.set(true)}
+        />
+        <Button
           id="sign-out"
           icon="close"
           label={leaving() ? "Signing out…" : "Sign out"}
@@ -366,6 +488,7 @@ function SignedIn() {
           press={() => void leave(true)}
         />
       </View>
+      {changing() ? <ChangePassword close={() => changing.set(false)} /> : null}
     </View>
   );
 }

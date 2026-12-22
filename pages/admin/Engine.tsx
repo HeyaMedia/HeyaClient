@@ -1,0 +1,290 @@
+// Administration › Streaming: how many conversions run at once and on which
+// hardware, the disk space for converted video, and timeline previews.
+import { signal, Text, untracked, View } from "nsh";
+import { type } from "../../theme";
+import { Button } from "../../components/Controls";
+import * as admin from "../../api/admin";
+import { describe } from "../../api/client";
+import { live } from "../../api/live";
+import {
+  Badge,
+  Choices,
+  confirmation,
+  Freshness,
+  Meter,
+  outcome,
+  Part,
+  Pending,
+  Table,
+} from "./parts";
+import { bytes, count, engine, named, plural } from "./format";
+
+type Say = ReturnType<typeof outcome>;
+
+/** One change at a time. The page reports how it ended and reads the state again. */
+export function changes(say: Say, refresh: () => unknown) {
+  const busy = signal("");
+  return {
+    busy,
+    run: async (id: string, work: () => Promise<string>) => {
+      if (untracked(busy)) return;
+      busy.set(id);
+      try {
+        say.say(await work());
+      } catch (e) {
+        say.say(describe(e), "poor");
+      } finally {
+        busy.set("");
+        void refresh();
+      }
+    },
+  };
+}
+
+/** The usual steps, with the current value when it is none of them. */
+export const steps = (usual: number[], value: number) =>
+  usual.includes(value) ? usual : [...usual, value].sort((a, b) => a - b);
+
+export function Conversions(p: { say: Say }) {
+  const state = live(admin.conversions, () => 10_000);
+  const change = changes(p.say, () => state.refresh());
+  return (
+    <Part
+      id="conversions"
+      title="Conversions"
+      note={state.data() ? count(state.data()!.active_jobs) + " RUNNING" : undefined}
+    >
+      <Pending live={state} id="conversions" what="conversion settings" />
+      <Freshness live={state} id="conversions" />
+      <If when={state.data()}>
+        {(s) => (
+          <View style={{ gap: 18 }}>
+            <View style={{ gap: 8 }}>
+              <Choices
+                id="video-jobs"
+                label="Conversions at once"
+                items={steps([1, 2, 3, 4, 6, 8, 12, 16], s().video_jobs).map((n) => ({
+                  id: String(n),
+                  label: String(n),
+                }))}
+                value={String(s().video_jobs)}
+                choose={(n) =>
+                  void change.run("jobs", async () => {
+                    await admin.setConversions({ video_jobs: Number(n) });
+                    return "Up to " + plural(Number(n), "conversion") + " can run at once.";
+                  })}
+              />
+              <Text style={[type.meta, { lineHeight: 19 }]}>
+                Each stream that needs converting takes one. When all are in use, another stream
+                waits. Lower this if the server slows down while people watch.
+              </Text>
+            </View>
+            <View style={{ gap: 8 }}>
+              <Choices
+                id="video-engine"
+                label="Run on"
+                items={[
+                  { id: "auto", label: "Fastest available" },
+                  ...s().engines.map((e) => ({
+                    id: e.id,
+                    label: engine(e.engine) + (e.name ? " · " + e.name : ""),
+                  })),
+                  { id: "software", label: "Processor only" },
+                ]}
+                value={s().engine}
+                choose={(id) =>
+                  void change.run("engine", async () => {
+                    await admin.setConversions({ engine: id });
+                    return id === "auto"
+                      ? "Heya picks the fastest path that works."
+                      : id === "software"
+                      ? "New conversions use the processor only."
+                      : "New conversions try this hardware first.";
+                  })}
+              />
+              <Text style={[type.meta, { lineHeight: 19 }]}>
+                Video that the chosen hardware cannot convert falls back to the processor. Streams
+                that already play keep their path.
+              </Text>
+            </View>
+          </View>
+        )}
+      </If>
+    </Part>
+  );
+}
+
+const gigabyte = 1_000_000_000;
+
+export function VideoCache(p: { say: Say }) {
+  const state = live(admin.videoCache, () => 15_000);
+  const change = changes(p.say, () => state.refresh());
+  const confirm = confirmation();
+  const used = () => state.data()!.size_bytes / Math.max(1, state.data()!.limit_bytes);
+  const limits = () => {
+    const { limit_bytes, limit_source } = state.data()!;
+    const own = limit_source === "setting" ? limit_bytes : 0;
+    return [
+      {
+        id: "",
+        label: limit_source === "setting" ? "Default" : "Default · " + bytes(limit_bytes),
+      },
+      ...steps([5, 10, 25, 50, 100, 250].map((n) => n * gigabyte), own).filter(Boolean)
+        .map((n) => ({ id: String(n), label: bytes(n) })),
+    ];
+  };
+  const kept = (n: number) =>
+    n ? " " + plural(n, "file") + " of recent streams stay until those streams end." : "";
+  return (
+    <Part
+      id="video-cache"
+      title="Converted video"
+      note={state.data() ? bytes(state.data()!.size_bytes) : undefined}
+      extra={
+        <Button
+          small
+          id="video-cache-clear"
+          label="Clear…"
+          disabled={!!change.busy() || !state.data()?.files}
+          press={() =>
+            confirm.ask({
+              title: "Clear converted video",
+              text: "Delete " + bytes(state.data()?.size_bytes) +
+                " of converted video and preview pictures? Heya makes them again when someone plays the title. Your media files stay as they are.",
+              action: "Clear converted video",
+              run: () =>
+                change.run("clear", async () => {
+                  const r = await admin.clearVideoCache();
+                  return "Freed " + bytes(r.removed_bytes) + "." + kept(r.kept_files);
+                }),
+            })}
+        />
+      }
+    >
+      <Pending live={state} id="video-cache" what="the video cache" />
+      <Freshness live={state} id="video-cache" />
+      <If when={state.data()}>
+        {(s) => (
+          <View style={{ gap: 14 }}>
+            <View style={{ gap: 7 }}>
+              <Meter label="Converted video, share of its limit" fraction={used()} />
+              <Text style={type.meta}>
+                {bytes(s().size_bytes) + " of " + bytes(s().limit_bytes) + " in " +
+                  plural(s().files, "file")}
+              </Text>
+            </View>
+            <Choices
+              id="video-cache-limit"
+              label="Use at most"
+              items={limits()}
+              value={s().limit_source === "setting" ? String(s().limit_bytes) : ""}
+              choose={(id) =>
+                void change.run("limit", async () => {
+                  const r = await admin.limitVideoCache(id ? Number(id) : null);
+                  return "Converted video now takes up to " + bytes(r.cache.limit_bytes) + "." +
+                    (r.removed.removed_files
+                      ? " Freed " + bytes(r.removed.removed_bytes) + "."
+                      : "") +
+                    kept(r.removed.kept_files);
+                })}
+            />
+            <Text style={[type.meta, { lineHeight: 19 }]}>
+              Kept so that seeking and replaying start at once. The oldest files go first when it is
+              full.
+            </Text>
+          </View>
+        )}
+      </If>
+      {confirm.view()}
+    </Part>
+  );
+}
+
+export function Previews(p: { say: Say }) {
+  const state = live(admin.previews, () => 60_000);
+  const change = changes(p.say, () => state.refresh());
+  return (
+    <Part id="previews" title="Timeline previews">
+      <Pending live={state} id="previews" what="timeline previews" />
+      <Freshness live={state} id="previews" />
+      <If when={state.data()}>
+        {(s) => (
+          <View style={{ gap: 14 }}>
+            <Choices
+              id="preview-generation"
+              label="Make pictures for network folders"
+              items={[
+                { id: "on_demand", label: "When someone plays a title" },
+                { id: "all", label: "Ahead of time" },
+              ]}
+              value={s().generation}
+              choose={(id) =>
+                void change.run("generation", async () => {
+                  await admin.setPreviews(id === "all" ? "all" : "on_demand");
+                  return id === "all"
+                    ? "Heya prepares network folders in the background too."
+                    : "Heya prepares titles in network folders when someone plays them.";
+                })}
+            />
+            <Text style={[type.meta, { lineHeight: 19 }]}>
+              The small pictures you see while dragging along the timeline. Heya always prepares
+              local folders in the background. Reading a whole network folder ahead of time can take
+              hours. The pictures share the space for converted video.
+            </Text>
+            <Table
+              id="preview-table"
+              rows={s().libraries}
+              keyOf={(l) => l.library_id}
+              empty="No movie or TV library is registered."
+              actionsWidth={130}
+              columns={[
+                { label: "Library", flex: 1.2, text: (l) => l.name },
+                { label: "Kind", flex: 0.7, text: (l) => named(l.kind) },
+                {
+                  label: "Ready",
+                  flex: 1.8,
+                  cell: (l) => (
+                    <View style={{ gap: 6, width: "100%" }}>
+                      <Text style={[type.time, { fontSize: 13 }]}>
+                        {count(l.ready) + " of " + count(l.eligible)}
+                      </Text>
+                      <Meter
+                        label={l.name + " timeline previews"}
+                        fraction={l.eligible ? l.ready / l.eligible : 0}
+                      />
+                    </View>
+                  ),
+                },
+              ]}
+              actions={(l) =>
+                l.ready < l.eligible
+                  ? (
+                    <Button
+                      small
+                      id={"previews-" + l.library_id}
+                      icon="play"
+                      label={change.busy() === l.library_id ? "Queuing…" : "Make rest"}
+                      disabled={!!change.busy()}
+                      press={() =>
+                        void change.run(l.library_id, async () => {
+                          const r = await admin.queuePreviews(l.library_id);
+                          return r.queued
+                            ? "Queued previews for " + plural(r.queued, "file") + " of " + l.name +
+                              "."
+                            : "The previews of " + l.name + " are queued already.";
+                        })}
+                    />
+                  )
+                  : (
+                    <Badge
+                      label={l.eligible ? "Complete" : "No video"}
+                      tone={l.eligible ? "good" : "quiet"}
+                    />
+                  )}
+            />
+          </View>
+        )}
+      </If>
+    </Part>
+  );
+}

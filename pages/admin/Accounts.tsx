@@ -27,7 +27,7 @@ import {
 } from "./parts";
 import { count, named, plural, when } from "./format";
 
-function passwordError(value: string) {
+export function passwordError(value: string) {
   const bytes = new TextEncoder().encode(value).length;
   if (bytes === 0) return "Enter a password.";
   if (bytes > 1024) return "Password is too long. Use at most 1024 UTF-8 bytes.";
@@ -90,7 +90,7 @@ function CreateUser(
           change={(v) => password.set(v)}
           masked
           autoComplete="new-password"
-          hint="Use 12 to 1024 UTF-8 bytes. Some characters count as several bytes."
+          hint="A long phrase is harder to guess than a short, complicated word."
           submit={() => void create()}
         />
         <Text style={type.meta}>
@@ -152,7 +152,7 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
           change={(v) => password.set(v)}
           masked
           autoComplete="new-password"
-          hint="Use 12 to 1024 UTF-8 bytes."
+          hint="A long phrase is harder to guess than a short, complicated word."
           submit={() => void save()}
         />
         <Notice

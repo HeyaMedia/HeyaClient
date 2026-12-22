@@ -1,5 +1,5 @@
-// Administration › Schedules: UTC task schedules with pause, resume, a new
-// cron expression and a single run, and the history of task runs.
+// Administration › Schedules: task schedules in local time with pause, resume,
+// a new time and a single run, and the history of task runs.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
@@ -11,6 +11,7 @@ import { live } from "../../api/live";
 import type { Run, Schedule } from "../../api/types";
 import {
   Badge,
+  Choices,
   confirmation,
   Field,
   Freshness,
@@ -22,26 +23,83 @@ import {
   Pending,
   Table,
 } from "./parts";
-import { cadence, count, jobState, named, when } from "./format";
+import { steps } from "./Engine";
+import {
+  cadence,
+  count,
+  cron,
+  jobState,
+  named,
+  type Timing,
+  timing,
+  weekdays,
+  when,
+} from "./format";
 
 const enabled = (s: Schedule) => s.enabled;
 
+const clockText = (t: Timing) =>
+  String(t.hour).padStart(2, "0") + ":" + String(t.minute).padStart(2, "0");
+/** "7:30", "07.30" or "0730" as hours and minutes. */
+function readClock(text: string) {
+  const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(text.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return;
+  return { hour: Number(m[1]), minute: Number(m[2]) };
+}
+const usual: Timing = { every: "day", step: 1, minute: 0, hour: 4, weekday: 1, day: 1 };
+
 function EditSchedule(p: { schedule: Schedule; close: () => void; saved: (text: string) => void }) {
+  const known = timing(p.schedule.expression);
+  const choice = signal<Timing["every"] | "cron">(known?.every ?? "cron");
+  const plan = signal<Timing>(known ?? usual);
+  const time = signal(clockText(known ?? usual));
+  const minute = signal(String(known?.every === "hours" ? known.minute : 0));
+  const day = signal(String((known ?? usual).day));
   const expression = signal(p.schedule.expression);
   const busy = signal(false);
   const error = signal("");
-  async function save() {
-    const text = untracked(expression).trim().replace(/\s+/g, " ");
-    if (text.split(" ").length !== 5) {
-      return error.set("Enter five fields: minute, hour, day of month, month and day of week.");
+  const change = (part: Partial<Timing>) => plan.update((t) => ({ ...t, ...part }));
+
+  /** The expression that the form describes, or what is wrong with it. */
+  function result(): { cron: string } | { problem: string } {
+    const every = choice();
+    if (every === "cron") {
+      const text = expression().trim().replace(/\s+/g, " ");
+      return text.split(" ").length === 5
+        ? { cron: text }
+        : { problem: "Enter five fields: minute, hour, day of month, month and day of week." };
     }
+    if (every === "hours") {
+      const m = Number(minute());
+      if (!/^\d{1,2}$/.test(minute().trim()) || m > 59) {
+        return { problem: "Enter a minute from 0 to 59." };
+      }
+      return { cron: cron({ ...plan(), every, minute: m })! };
+    }
+    const at = readClock(time());
+    if (!at) return { problem: "Enter a time such as 04:30." };
+    const d = Number(day());
+    if (every === "month" && (!Number.isInteger(d) || d < 1 || d > 28)) {
+      return { problem: "Enter a day from 1 to 28, which every month has." };
+    }
+    const text = cron({ ...plan(), ...at, every, day: d });
+    return text ? { cron: text } : {
+      problem: "At this time it is another day in UTC, which the server's calendar uses. " +
+        "Choose a time closer to noon.",
+    };
+  }
+  const summary = () => {
+    const r = result();
+    return "cron" in r ? cadence(r.cron) : "";
+  };
+  async function save() {
+    const r = untracked(result);
+    if ("problem" in r) return error.set(r.problem);
     busy.set(true);
     error.set("");
     try {
-      await admin.setSchedule(p.schedule.name, undefined, text);
-      p.saved(
-        "Saved the " + named(p.schedule.name).toLowerCase() + " schedule for “" + text + "” UTC.",
-      );
+      await admin.setSchedule(p.schedule.name, undefined, r.cron);
+      p.saved(named(p.schedule.name) + " now runs: " + cadence(r.cron).toLowerCase() + ".");
       p.close();
     } catch (e) {
       const f = failure(e);
@@ -63,21 +121,103 @@ function EditSchedule(p: { schedule: Schedule; close: () => void; saved: (text: 
       closeId="close-schedule"
       close={p.close}
     >
-      <View style={{ gap: 14 }}>
-        <Field
-          id="schedule-expression"
-          label="Cron expression, UTC"
-          value={expression()}
-          change={(v) => expression.set(v)}
-          submit={() => void save()}
-          hint={cadence(expression()) !== expression().trim()
-            ? cadence(expression()) + "."
-            : "Five fields: minute, hour, day of month, month, day of week. “37 * * * *” runs at minute 37 of every hour."}
+      <View style={{ gap: 16 }}>
+        <Choices
+          id="schedule-every"
+          label="Run"
+          items={[
+            { id: "hours", label: "Hourly" },
+            { id: "day", label: "Daily" },
+            { id: "week", label: "Weekly" },
+            { id: "month", label: "Monthly" },
+            { id: "cron", label: "Custom" },
+          ]}
+          value={choice()}
+          choose={(id) => {
+            const r = untracked(result);
+            if (id === "cron" && "cron" in r) expression.set(r.cron);
+            error.set("");
+            choice.set(id as Timing["every"] | "cron");
+          }}
         />
-        <Text style={type.meta}>
-          {enabled(p.schedule)
-            ? "The schedule stays on. The next run moves to the new time."
-            : "The schedule stays paused. Resume it to run at the new time."}
+        {choice() === "hours"
+          ? (
+            <>
+              <Choices
+                id="schedule-step"
+                label="Once in"
+                items={steps([1, 2, 3, 4, 6, 12], plan().step).map((n) => ({
+                  id: String(n),
+                  label: n === 1 ? "1 hour" : n + " hours",
+                }))}
+                value={String(plan().step)}
+                choose={(n) => change({ step: Number(n) })}
+              />
+              <Field
+                id="schedule-minute"
+                label="At minute"
+                value={minute()}
+                change={(v) => minute.set(v)}
+                submit={() => void save()}
+              />
+            </>
+          )
+          : null}
+        {choice() === "week"
+          ? (
+            <Choices
+              id="schedule-weekday"
+              label="On"
+              items={[1, 2, 3, 4, 5, 6, 0].map((n) => ({
+                id: String(n),
+                label: weekdays[n].slice(0, 3),
+              }))}
+              value={String(plan().weekday)}
+              choose={(n) => change({ weekday: Number(n) })}
+            />
+          )
+          : null}
+        {choice() === "month"
+          ? (
+            <Field
+              id="schedule-day"
+              label="On day"
+              value={day()}
+              change={(v) => day.set(v)}
+              submit={() => void save()}
+            />
+          )
+          : null}
+        {["day", "week", "month"].includes(choice())
+          ? (
+            <Field
+              id="schedule-time"
+              label="At, your time"
+              value={time()}
+              change={(v) => time.set(v)}
+              placeholder="04:30"
+              submit={() => void save()}
+            />
+          )
+          : null}
+        {choice() === "cron"
+          ? (
+            <Field
+              id="schedule-expression"
+              label="Cron expression, UTC"
+              value={expression()}
+              change={(v) => expression.set(v)}
+              submit={() => void save()}
+              hint="Five fields: minute, hour, day of month, month, day of week. “37 * * * *” runs at minute 37 of every hour."
+            />
+          )
+          : null}
+        <Text style={[type.meta, { lineHeight: 19 }]}>
+          {(summary() ? summary() + ". " : "") +
+            (choice() === "cron" || choice() === "hours"
+              ? ""
+              : "When the clocks change, it runs an hour earlier or later until you save it again. ") +
+            (enabled(p.schedule) ? "" : "This schedule is paused. Resume it to run.")}
         </Text>
         {error() ? <Notice id="schedule-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
@@ -180,7 +320,7 @@ export function SchedulesPanel() {
       </View>
       <Panel wide>
         {say.view("schedules-outcome")}
-        <Part id="schedules" title="Schedules" note="TIMES IN UTC">
+        <Part id="schedules" title="Schedules" note="YOUR TIME ZONE">
           <Pending live={schedules} id="schedules" what="schedules" />
           <Freshness live={schedules} id="schedules" />
           {schedules.data()
@@ -213,9 +353,6 @@ export function SchedulesPanel() {
                       <View style={{ gap: 3 }}>
                         <Text style={[type.label, { fontSize: 13.5, fontWeight: 520 }]}>
                           {cadence(s.expression)}
-                        </Text>
-                        <Text style={[type.mono, { fontSize: 10.5, letterSpacing: 0.6 }]}>
-                          {s.expression}
                         </Text>
                       </View>
                     ),

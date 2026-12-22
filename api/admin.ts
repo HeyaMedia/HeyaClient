@@ -118,3 +118,35 @@ export const load = () => request("GET", "/v1/admin/load");
 export const storage = () => request("GET", "/v1/admin/storage");
 export const logs = (query: NonNullable<operations["adminLogs"]["parameters"]["query"]>) =>
   request("GET", "/v1/admin/logs", { query });
+
+export const videoCache = () => request("GET", "/v1/admin/video-cache");
+/** Null returns to the server's own limit. */
+export const limitVideoCache = (limit_bytes: number | null) =>
+  request("PUT", "/v1/admin/video-cache", { body: { limit_bytes } });
+export const clearVideoCache = () => request("DELETE", "/v1/admin/video-cache");
+export const conversions = () => request("GET", "/v1/admin/conversions");
+export const setConversions = (body: Schema["SetConversions"]) =>
+  request("PATCH", "/v1/admin/conversions", { body });
+// The first answer plans every video file, which takes a while in a large library.
+export const previews = () => request("GET", "/v1/admin/previews", { timeout: 120_000 });
+export const setPreviews = (generation: Schema["Generation"]) =>
+  request("PUT", "/v1/admin/previews", { body: { generation } });
+export const queuePreviews = (id: string) =>
+  request("POST", "/v1/admin/libraries/{id}/previews", { path: { id }, timeout: 120_000 });
+export const musicAnalysis = () => request("GET", "/v1/admin/music-analysis");
+export const setMusicAnalysis = (tracks_at_once: number) =>
+  request("PUT", "/v1/admin/music-analysis", { body: { tracks_at_once } });
+export const downloadModels = () => request("POST", "/v1/admin/music-analysis/models");
+
+export const missingFiles = (id: string) =>
+  request("GET", "/v1/admin/libraries/{id}/missing", { path: { id } });
+export const removeMissingFiles = (id: string) =>
+  request("DELETE", "/v1/admin/libraries/{id}/missing", { path: { id }, timeout: 120_000 });
+export const scanAll = () => request("POST", "/v1/admin/scans");
+export const cancelScans = () => request("DELETE", "/v1/admin/scans");
+export const retryFailedJobs = (queue?: string) =>
+  request("POST", "/v1/admin/jobs/retries", { body: { queue }, timeout: 60_000 });
+export const removeFinishedJobs = (queue?: string) =>
+  request("DELETE", "/v1/admin/jobs", { query: { queue }, timeout: 60_000 });
+export const database = () => request("GET", "/v1/admin/database");
+export const vacuumDatabase = () => request("POST", "/v1/admin/database/vacuum");

@@ -184,6 +184,21 @@ const actions: Record<string, string> = {
   "task.interrupted": "Task interrupted",
   "queue.paused": "Queue paused",
   "queue.resumed": "Queue resumed",
+  "account.password_changed": "Own password changed",
+  "account.sessions_revoked": "Other devices signed out",
+  "conversions.configured": "Conversion settings changed",
+  "database.vacuum_requested": "Database tidy-up requested",
+  "job.all_retried": "Failed jobs retried",
+  "job.finished_removed": "Finished jobs cleared",
+  "library.missing_removed": "Missing files removed",
+  "music_analysis.configured": "Music analysis settings changed",
+  "music_analysis.models_requested": "Analysis models requested",
+  "previews.configured": "Timeline preview setting changed",
+  "previews.queued": "Timeline previews queued",
+  "scan.all_cancelled": "All scans cancelled",
+  "scan.all_requested": "Scan of every library requested",
+  "video_cache.cleared": "Converted video cleared",
+  "video_cache.configured": "Converted video limit changed",
   "job.retried": "Job retried",
   "job.cancel_requested": "Job cancellation requested",
   "schedule.configured": "Schedule changed",
@@ -269,36 +284,87 @@ const engines: Record<string, string> = {
 };
 export const engine = (e: string) => engines[e] ?? e;
 
-const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const field = (text: string) => (/^\d+$/.test(text) ? Number(text) : undefined);
-/**
- * A five-field UTC cron expression in words: "Every hour at :17",
- * "Every day at 03:30 UTC". Other expressions come back unchanged.
- */
-export function cadence(expression: string) {
+/** A repeating time that people can choose, in this device's time zone. */
+export interface Timing {
+  every: "hours" | "day" | "week" | "month";
+  /** For "hours": run once in this many hours. */
+  step: number;
+  minute: number;
+  hour: number;
+  /** 0 is Sunday. */
+  weekday: number;
+  day: number;
+}
+/** Minutes that this device's clock is ahead of UTC. */
+export const zone = () => -new Date().getTimezoneOffset();
+const minutesOfDay = 1440;
+const wrap = (n: number, size: number) => ((n % size) + size) % size;
+
+/** Reads a UTC cron expression as local time. Undefined for one only cron can describe. */
+export function timing(expression: string, ahead = zone()): Timing | undefined {
   const parts = expression.trim().split(/\s+/);
-  if (parts.length !== 5) return expression;
-  const [minute, hour, day, month, weekday] = parts;
+  if (parts.length !== 5 || parts[3] !== "*") return;
+  const [minute, hour, day, , weekday] = parts;
   const m = field(minute);
   const h = field(hour);
-  const step = (text: string) => /^\*\/(\d+)$/.exec(text)?.[1];
-  if (month !== "*") return expression;
-  if (step(minute) && hour === "*" && day === "*" && weekday === "*") {
-    return "Every " + step(minute) + " minutes";
+  if (m === undefined || m > 59) return;
+  const base: Timing = { every: "day", step: 1, minute: m, hour: 0, weekday: 1, day: 1 };
+  const step = hour === "*" ? "1" : /^\*\/(\d+)$/.exec(hour)?.[1];
+  if (step && day === "*" && weekday === "*") {
+    return { ...base, every: "hours", step: Number(step), minute: wrap(m + ahead, 60) };
   }
-  if (m === undefined) return expression;
-  if (hour === "*" && day === "*" && weekday === "*") return "Every hour at :" + pad(m);
-  if (step(hour) && day === "*" && weekday === "*") {
-    return "Every " + step(hour) + " hours at :" + pad(m);
+  if (h === undefined || h > 23) return;
+  const local = h * 60 + m + ahead;
+  const time = {
+    hour: Math.floor(wrap(local, minutesOfDay) / 60),
+    minute: wrap(local, 60),
+  };
+  const shift = Math.floor(local / minutesOfDay);
+  if (day === "*" && weekday === "*") return { ...base, ...time };
+  if (day === "*" && field(weekday) !== undefined && field(weekday)! < 8) {
+    return { ...base, ...time, every: "week", weekday: wrap(field(weekday)! + shift, 7) };
   }
-  if (h === undefined) return expression;
-  const time = pad(h) + ":" + pad(m) + " UTC";
-  if (day === "*" && weekday === "*") return "Every day at " + time;
-  if (day === "*" && field(weekday) !== undefined && field(weekday)! < 7) {
-    return "Every " + weekdays[field(weekday)!] + " at " + time;
+  // Another day of the month here than in UTC: months differ in length, so no fixed day fits.
+  if (weekday === "*" && field(day) !== undefined && !shift) {
+    return { ...base, ...time, every: "month", day: field(day)! };
   }
-  if (field(day) !== undefined && weekday === "*") {
-    return "Day " + field(day) + " of each month at " + time;
+}
+/** The UTC cron expression for a local time, or undefined when no fixed one fits. */
+export function cron(t: Timing, ahead = zone()): string | undefined {
+  if (t.every === "hours") {
+    return wrap(t.minute - ahead, 60) + (t.step > 1 ? " */" + t.step : " *") + " * * *";
   }
-  return expression;
+  const utc = t.hour * 60 + t.minute - ahead;
+  const at = wrap(utc, 60) + " " + Math.floor(wrap(utc, minutesOfDay) / 60);
+  const shift = Math.floor(utc / minutesOfDay);
+  if (t.every === "day") return at + " * * *";
+  if (t.every === "week") return at + " * * " + wrap(t.weekday + shift, 7);
+  return shift ? undefined : at + " " + t.day + " * *";
+}
+export const weekdays = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const field = (text: string) => (/^\d+$/.test(text) ? Number(text) : undefined);
+/**
+ * A UTC cron expression in words and local time: "Every hour at :17", "Every
+ * day at 03:30". An expression without a simple reading comes back unchanged.
+ */
+export function cadence(expression: string, ahead = zone()) {
+  const minutes = /^\*\/(\d+) \* \* \* \*$/.exec(expression.trim().replace(/\s+/g, " "))?.[1];
+  if (minutes) return "Every " + minutes + " minutes";
+  const t = timing(expression, ahead);
+  if (!t) return expression;
+  const time = pad(t.hour) + ":" + pad(t.minute);
+  if (t.every === "hours") {
+    return (t.step > 1 ? "Every " + t.step + " hours" : "Every hour") + " at :" + pad(t.minute);
+  }
+  if (t.every === "day") return "Every day at " + time;
+  if (t.every === "week") return "Every " + weekdays[t.weekday] + " at " + time;
+  return "Day " + t.day + " of each month at " + time;
 }

@@ -1,7 +1,6 @@
 // Administration › Streaming: active playback sessions with their plans and
-// transfer figures, a confirmed stop, and the serving process's FFmpeg
-// devices and measured conversion paths. Heya picks devices itself, so this
-// page only reports them.
+// transfer figures, a confirmed stop, the conversion settings (Engine.tsx),
+// and the serving process's FFmpeg devices and measured conversion paths.
 import { computed, Text, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
@@ -10,6 +9,7 @@ import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
 import type { Playback } from "../../api/admin";
 import type { Diagnostics } from "../../api/types";
+import { Conversions, Previews, VideoCache } from "./Engine";
 import { Playing } from "./Playing";
 import { Badge, Freshness, outcome, Panel, Part, Pending, Table } from "./parts";
 import { count, engine } from "./format";
@@ -219,6 +219,9 @@ export function StreamingPanel() {
       <Panel wide>
         {say.view("streaming-outcome")}
         <Sessions say={say} sessions={sessions} />
+        <Conversions say={say} />
+        <VideoCache say={say} />
+        <Previews say={say} />
         <Hardware hardware={hardware} />
       </Panel>
     </View>

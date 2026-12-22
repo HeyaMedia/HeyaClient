@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import type { AdminLibrary, Attempt, Issue, LibraryPath, LibraryPathInput } from "../../api/admin";
-import { describe } from "../../api/client";
+import { describe, failure } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { libraryState, ScanTracker, StartScan } from "./Libraries";
 import { LibraryReview } from "./Metadata";
@@ -29,6 +29,108 @@ import {
   Switch,
   Table,
 } from "./parts";
+
+const watchReasons: Record<string, string> = {
+  folder_unavailable: "A folder of this library cannot be reached.",
+  permission_denied: "The server may not read a folder of this library.",
+  watch_limit_reached:
+    "The system allows no more watched folders. Raise fs.inotify.max_user_watches on the server.",
+  watch_failed: "The system refused to watch a folder of this library.",
+  not_running: "No worker is watching yet. This can take a few seconds.",
+};
+/** What folder watching does right now, or why it does not work. */
+function watchNote(l: AdminLibrary): string {
+  if (l.paths.every((path) => path.storage === "smb")) {
+    return "Network shares cannot report changes. Use scheduled scans for this library.";
+  }
+  const { state, reason } = l.watch_status;
+  if (state === "failed") return watchReasons[reason ?? "watch_failed"];
+  if (state === "watching") return "Watching. New and changed files appear within a minute.";
+  return "Scan soon after files change in a local folder.";
+}
+
+/** Files that were indexed once and are gone now, and their removal. */
+function MissingMedia(
+  p: { library: () => AdminLibrary; say: ReturnType<typeof outcome>; refresh: () => void },
+) {
+  const id = untracked(p.library).id;
+  const missing = live(() => admin.missingFiles(id), () => 30_000);
+  const confirm = confirmation();
+  const m = () => missing.data()!;
+  const kept = (n: number) =>
+    n ? " " + plural(n, "title") + " with progress, list entries or edits stay hidden." : "";
+  function remove() {
+    const { files, titles, kept_titles } = untracked(m);
+    confirm.ask({
+      title: "Remove missing files",
+      text: "Remove the records of " + plural(files, "missing file") + " and " +
+        plural(Math.max(0, titles - kept_titles), "title") + " from " +
+        untracked(p.library).name + "?" + kept(kept_titles) +
+        " They return with everything intact if their files come back. Nothing on disk changes.",
+      action: "Remove missing files",
+      run: async () => {
+        try {
+          const r = await admin.removeMissingFiles(id);
+          p.say.say(
+            "Removed " + plural(r.removed_files, "file record") + " and " +
+              plural(r.removed_titles, "title") + "." + kept(r.kept_titles),
+          );
+        } catch (e) {
+          const { code } = failure(e);
+          p.say.say(
+            code === "scan_active"
+              ? "A scan is running. Try again when it is done."
+              : code === "library_folder_unavailable"
+              ? "Heya cannot reach a folder of this library, so its files may only look missing. Connect the folder and scan first."
+              : code === "library_folder_empty"
+              ? "A folder of this library is empty, so its disk may not be connected. Nothing was removed."
+              : describe(e),
+            "poor",
+          );
+        }
+        await missing.refresh();
+        p.refresh();
+      },
+    });
+  }
+  return (
+    <>
+      {missing.data()?.files
+        ? (
+          <Notice
+            id="missing-files"
+            tone="fair"
+            text={plural(m().files, "file") + " of this library " +
+              (m().files === 1 ? "is" : "are") + " gone from disk" +
+              (m().titles
+                ? ", which leaves " + plural(m().titles, "title") + " unplayable."
+                : ".") +
+              (m().since ? " First noticed around " + when(m().since) + "." : "")}
+            action={
+              <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                <Button
+                  small
+                  id="missing-show"
+                  label="Show files"
+                  press={() =>
+                    pushView(untracked(current), {
+                      views: {
+                        ...untracked(current).views,
+                        "library-tab": "issues",
+                        "issues-filter": "missing",
+                      },
+                    }, "issues-filter-missing")}
+                />
+                <Button small id="missing-remove" label="Remove…" press={remove} />
+              </View>
+            }
+          />
+        )
+        : null}
+      {confirm.view()}
+    </>
+  );
+}
 
 const tabs = [
   { id: "overview", label: "Overview" },
@@ -77,6 +179,7 @@ function OverviewTab(p: {
   say: ReturnType<typeof outcome>;
   openSonic: (library: AdminLibrary) => void;
   openSettings: () => void;
+  refresh: () => void;
   onStarted: (id: string, job: number) => void;
 }) {
   const l = p.library;
@@ -121,6 +224,7 @@ function OverviewTab(p: {
   }
   return (
     <View style={{ gap: 24 }}>
+      <MissingMedia library={l} say={p.say} refresh={p.refresh} />
       <Part id="detail-actions" title="Actions">
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
           <Button
@@ -379,6 +483,7 @@ function SettingsTab(p: {
   const name = signal(initial.name);
   const scheduled = signal(initial.scheduled);
   const enrich = signal(initial.enrich);
+  const watch = signal(initial.watch);
   const interval = signal<AdminLibrary["metadata_refresh_days"]>(
     initial.metadata_refresh_days ?? 0,
   );
@@ -388,13 +493,15 @@ function SettingsTab(p: {
   const confirm = confirmation();
   const dirty = () =>
     name().trim() !== l().name || scheduled() !== l().scheduled ||
-    enrich() !== l().enrich || interval() !== (l().metadata_refresh_days ?? 0);
+    enrich() !== l().enrich || watch() !== l().watch ||
+    interval() !== (l().metadata_refresh_days ?? 0);
 
   function reset() {
     const saved = untracked(l);
     name.set(saved.name);
     scheduled.set(saved.scheduled);
     enrich.set(saved.enrich);
+    watch.set(saved.watch);
     interval.set(saved.metadata_refresh_days ?? 0);
     error.set("");
   }
@@ -411,6 +518,7 @@ function SettingsTab(p: {
         name: title === saved.name ? undefined : title,
         scheduled: untracked(scheduled) === saved.scheduled ? undefined : untracked(scheduled),
         enrich: untracked(enrich) === saved.enrich ? undefined : untracked(enrich),
+        watch: untracked(watch) === saved.watch ? undefined : untracked(watch),
         metadata_refresh_days: untracked(interval) === (saved.metadata_refresh_days ?? 0)
           ? undefined
           : untracked(interval),
@@ -466,6 +574,18 @@ function SettingsTab(p: {
           description="Include all folders in the library scan schedule."
           on={scheduled()}
           change={(value) => scheduled.set(value)}
+        />
+        <Switch
+          id="library-watch"
+          name="Watch folders"
+          description={watch() === l().watch
+            ? watchNote(l())
+            : watch()
+            ? "Heya starts to watch when you save."
+            : "Heya stops watching when you save."}
+          on={watch()}
+          disabled={!watch() && l().paths.every((path) => path.storage === "smb")}
+          change={(value) => watch.set(value)}
         />
         <Switch
           id="library-enrich"
@@ -841,6 +961,7 @@ export function LibraryDetail(p: {
                 say={say}
                 openSonic={p.openSonic}
                 openSettings={() => choose("settings")}
+                refresh={p.refresh}
                 onStarted={p.onStarted}
               />
             )

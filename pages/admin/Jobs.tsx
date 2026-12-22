@@ -30,6 +30,7 @@ import {
   jobState,
   jobStateNames,
   named,
+  plural,
   problem,
   span,
   stamp,
@@ -211,6 +212,45 @@ export function JobsPanel() {
       void first.refresh();
     }
   }
+  const inQueue = () => queue() ? " in the " + named(queue()) + " queue" : "";
+  const held = (states: ("discarded" | "completed" | "cancelled")[]) =>
+    (queues.data() ?? []).filter((q) => !queue() || q.name === queue())
+      .reduce((n, q) => n + states.reduce((sum, s) => sum + q[s], 0), 0);
+  async function bulk(work: () => Promise<string>) {
+    working.set(-1);
+    try {
+      say.say(await work());
+      older.set([]);
+      read.set({});
+    } catch (e) {
+      say.say(describe(e), "poor");
+    } finally {
+      working.set(0);
+      void first.refresh();
+      void queues.refresh();
+    }
+  }
+  const retryFailed = () =>
+    bulk(async () => {
+      const r = await admin.retryFailedJobs(untracked(queue) || undefined);
+      return "Queued " + plural(r.retried, "failed job") + " again." +
+        (r.skipped
+          ? " Left out " + plural(r.skipped, "job") +
+            " that run on a schedule or are queued already."
+          : "");
+    });
+  const clearFinished = () =>
+    confirm.ask({
+      title: "Clear finished jobs",
+      text: "Remove the records of all completed, cancelled and failed jobs" + inQueue() +
+        "? Failed jobs cannot be retried after this. Waiting and running jobs stay.",
+      action: "Clear finished jobs",
+      run: () =>
+        bulk(async () => {
+          const r = await admin.removeFinishedJobs(untracked(queue) || undefined);
+          return "Removed " + plural(r.removed, "finished job") + ".";
+        }),
+    });
   const canRetry = (j: Job) =>
     j.kind !== "maintenance" && ["discarded", "cancelled", "retryable"].includes(j.state);
   const filtered = () => !!(queue() || state() || kind());
@@ -238,13 +278,37 @@ export function JobsPanel() {
           title="Jobs"
           note={rows().length ? count(rows().length) + (more() ? "+" : "") : undefined}
           extra={
-            <Button
-              small
-              id="jobs-refresh"
-              icon="restart"
-              label="Refresh"
-              press={() => void first.refresh()}
-            />
+            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+              {held(["discarded"])
+                ? (
+                  <Button
+                    small
+                    id="jobs-retry-failed"
+                    icon="restart"
+                    label={"Retry " + count(held(["discarded"])) + " failed"}
+                    disabled={!!working()}
+                    press={() => void retryFailed()}
+                  />
+                )
+                : null}
+              {held(["completed", "cancelled", "discarded"])
+                ? (
+                  <Button
+                    small
+                    id="jobs-clear-finished"
+                    label="Clear finished…"
+                    disabled={!!working()}
+                    press={clearFinished}
+                  />
+                )
+                : null}
+              <Button
+                small
+                id="jobs-refresh"
+                label="Refresh"
+                press={() => void first.refresh()}
+              />
+            </View>
           }
         >
           <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

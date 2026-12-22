@@ -103,11 +103,11 @@ const descriptions: Record<string, string> = {
   Schedules: "Recurring server tasks and their history.",
   Metadata: "Metadata lookups that need a choice or a retry.",
   Accounts: "Accounts, library access and sign-ins.",
-  "Music analysis": "Sonic analysis of music libraries.",
-  Streaming: "Playback sessions and the server's conversion hardware.",
+  "Music analysis": "How Heya listens to your music for mixes, similar songs and search.",
+  Streaming: "Who is playing, and how the server converts video.",
   Storage: "Free space, library sizes and the server's own data.",
   Logs: "What the server reports while it runs.",
-  Diagnostics: "A support report to copy. It leaves out names, paths and tokens.",
+  Diagnostics: "Database upkeep, and a support report that leaves out names, paths and tokens.",
 };
 
 function Profile() {
