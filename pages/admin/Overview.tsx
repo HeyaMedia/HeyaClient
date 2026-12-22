@@ -558,7 +558,9 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
                 flex: 1.6,
                 text: (j) =>
                   named(j.task ?? j.kind) +
-                  (library(j.library_id) ? " · " + library(j.library_id) : ""),
+                  (j.about || library(j.library_id)
+                    ? " · " + (j.about || library(j.library_id))
+                    : ""),
               },
               { label: "Queue", text: (j) => named(j.queue) },
               {

@@ -378,6 +378,16 @@ export function JobsPanel() {
                     cell: (j) => (
                       <View style={{ gap: 4 }}>
                         <Text style={[type.title, { fontSize: 14 }]}>{title(j)}</Text>
+                        {j.about
+                          ? <Text style={[type.meta, { numberOfLines: 2 }]}>{j.about}</Text>
+                          : null}
+                        {j.reason
+                          ? (
+                            <Text style={[type.meta, { color: ink.poor, numberOfLines: 3 }]}>
+                              {j.reason.replace(/^\w+ failed: /, "")}
+                            </Text>
+                          )
+                          : null}
                         {j.marker_processed != null
                           ? (
                             <Text style={type.meta}>

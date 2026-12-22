@@ -5496,6 +5496,8 @@ export interface components {
             subtitles: components["schemas"]["PlaybackTrack"][];
         };
         Job: {
+            /** @description The title, song or season that the job works on. */
+            about?: string | null;
             /** Format: int32 */
             attempt: number;
             /** Format: date-time */
@@ -5523,6 +5525,8 @@ export interface components {
             /** Format: int32 */
             max_attempts: number;
             queue: string;
+            /** @description What the last failed attempt of a media job reported. */
+            reason?: string | null;
             /** Format: date-time */
             scheduled_at: string;
             /** @enum {string} */
