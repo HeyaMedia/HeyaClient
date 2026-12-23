@@ -375,3 +375,54 @@ export function useBrowseRecords(query: () => BrowseQuery | undefined, place?: o
   });
   return { ...list, model };
 }
+
+const partsKept = new WeakMap<object, Map<string, PageModel>>();
+
+/** One row of a page, read by itself and kept with the page for Back. Rows are
+ * made inside a list, where writing a signal would make all of them again, so
+ * nothing is written until the answer arrives. */
+export function useBrowsePart(query: BrowseQuery, place: object) {
+  const key = JSON.stringify(query);
+  const version = untracked(sessionVersion);
+  const parts = partsKept.get(place) ?? new Map<string, PageModel>();
+  partsKept.set(place, parts);
+  const model = signal<PageModel | undefined>(parts.get(key));
+  const problem = signal("");
+  let alive = true;
+  let turn = 0;
+  async function load() {
+    const mine = ++turn;
+    const live = () => alive && mine === turn && untracked(sessionVersion) === version;
+    try {
+      const next = await browse(query);
+      if (!live()) return;
+      noteProgress(next);
+      parts.set(key, next);
+      batch(() => {
+        model.set(next);
+        problem.set("");
+      });
+    } catch (e) {
+      // A row that was read before stays as it is.
+      if (live() && !untracked(model)) problem.set(describe(e));
+    }
+  }
+  const timer = untracked(model) ? undefined : setTimeout(() => void load(), 0);
+  effect(() => {
+    const page = model()?.page;
+    const read = browseGeneration(page, query);
+    if (read !== undefined && browseRevision(query, page) > read) untracked(() => void load());
+  });
+  cleanup(() => {
+    alive = false;
+    clearTimeout(timer);
+  });
+  return {
+    model,
+    problem,
+    retry: () => {
+      problem.set("");
+      void load();
+    },
+  };
+}

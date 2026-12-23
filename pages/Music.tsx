@@ -45,7 +45,7 @@ import {
 } from "../api/smart";
 import { ColumnsButton } from "../components/Columns";
 import { collectTracks } from "../components/MusicTracks";
-import { Rows, useBrowseList, useBrowseRecords } from "../api/browseList";
+import { Rows, useBrowseList, useBrowsePart, useBrowseRecords } from "../api/browseList";
 import type { Album, Art, Artist } from "../model";
 import {
   audioActive,
@@ -1664,14 +1664,17 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
 /** A row of the outline, which reads its items by itself. One without items stays away. */
 function ShelfPart(p: { shelf: Schema["MediaShelf"] }) {
   const { shelf, title } = untracked(() => p.shelf);
-  const library_id = untracked(current).browse?.library_id;
-  const records = useBrowseRecords(() => ({ view: "music", part: shelf, library_id }));
-  const found = () => records.model()?.page?.music?.sections[0];
-  const state = computed(() => found() ? "ready" : records.first() ? "none" : "waiting");
+  const page = untracked(current);
+  const part = useBrowsePart(
+    { view: "music", part: shelf, library_id: page.browse?.library_id },
+    page,
+  );
+  const found = () => part.model()?.page?.music?.sections[0];
+  const state = computed(() => found() ? "ready" : part.model() ? "none" : "waiting");
   return (
     <>
       {state() === "ready"
-        ? <ServerShelf shelf={found()!} model={records.model()} />
+        ? <ServerShelf shelf={found()!} model={part.model()} />
         : state() === "none"
         ? null
         : (
@@ -1680,10 +1683,20 @@ function ShelfPart(p: { shelf: Schema["MediaShelf"] }) {
             title={title}
             square
             available={mainWidth()}
-            problem={records.problem()}
-            retry={records.retry}
+            problem={part.problem()}
+            retry={part.retry}
           />
         )}
+    </>
+  );
+}
+
+function MusicRow(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
+  // A refresh of the page brings new copies of its rows. The row stays.
+  const pending = computed(() => p.shelf.pending);
+  return (
+    <>
+      {pending() ? <ShelfPart shelf={p.shelf} /> : <ServerShelf shelf={p.shelf} model={p.model} />}
     </>
   );
 }
@@ -1716,13 +1729,7 @@ function MusicShelves(p: { model?: PageModel }) {
         )
         : (
           <Each of={p.model?.page?.music?.sections ?? []} key={(s) => s.shelf}>
-            {(s) => (
-              <>
-                {s().pending
-                  ? <ShelfPart shelf={s()} />
-                  : <ServerShelf shelf={s()} model={p.model} />}
-              </>
-            )}
+            {(s) => <MusicRow shelf={s()} model={p.model} />}
           </Each>
         )}
     </>
