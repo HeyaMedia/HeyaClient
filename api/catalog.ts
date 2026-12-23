@@ -135,7 +135,8 @@ function movieData(r: ServerItem) {
     files: videoFiles(r),
   };
 }
-export type HomeSection = Schema["HomeSection"];
+/** `pending`: its titles are on their way. `problem`: why they did not come. */
+export type HomeSection = Schema["HomeSection"] & { problem?: string };
 export type HomeBrowse = Schema["Home"];
 export type DashboardDestination = Schema["Destination"];
 export type DashboardSection = Schema["DashboardSection"];
@@ -558,6 +559,102 @@ export async function refresh(discard = false) {
   }
 }
 
+/** Each part of Home is a request of its own, so a slow row holds up nothing else. */
+const homePart = (part: string) => browse({ view: "home", part });
+
+/** Home with one part added. A row without titles leaves the page. */
+function withPart(page: BrowsePage, part: string, answer: BrowsePage): BrowsePage {
+  const items = new Map([...page.items, ...answer.items].map((item) => [item.id, item]));
+  const joined: BrowsePage = { ...page, items: [...items.values()] };
+  if (part === "banner") {
+    joined.home = page.home && { ...page.home, hero: answer.home?.hero ?? [] };
+    return joined;
+  }
+  joined.shelves = { ...page.shelves, ...answer.shelves };
+  joined.totals = { ...page.totals, ...answer.totals };
+  if (part !== "shell" && page.home) {
+    const row = answer.home?.sections.find((section) => section.id === part);
+    joined.home = {
+      ...page.home,
+      sections: page.home.sections.flatMap((section) => section.id !== part ? section : row ?? []),
+    };
+  }
+  return joined;
+}
+
+function withProblem(page: BrowsePage, part: string, problem?: string): BrowsePage {
+  if (!page.home) return page;
+  const sections: HomeSection[] = page.home.sections.map((section) =>
+    section.id === part ? { ...section, pending: !problem, problem } : section
+  );
+  return { ...page, home: { ...page.home, sections } };
+}
+
+/** The answer for a part as it stood in `page`, for when a new read fails. */
+function partOf(page: BrowsePage | undefined, part: string): BrowsePage | undefined {
+  if (part === "banner") return page?.home?.hero.length ? page : undefined;
+  if (part === "shell") return;
+  const row = page?.home?.sections.find((section) => section.id === part);
+  if (!page || !row?.shelf || (row as HomeSection).pending || (row as HomeSection).problem) return;
+  const { shelf } = row;
+  return { ...page, shelves: { [shelf]: page.shelves[shelf] ?? [] }, totals: {} };
+}
+
+const partsAtOnce = 5;
+/** Reads the parts of an outline. `shown` gets the page as it grows. */
+async function homeParts(
+  outline: BrowsePage,
+  current: () => boolean,
+  shown: (page: BrowsePage) => void,
+) {
+  const before = untracked(data).page;
+  let page = outline;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const parts = ["banner", ...(outline.home?.sections ?? []).map((row) => row.id), "shell"];
+  const next = async () => {
+    for (let part = parts.shift(); part && current(); part = parts.shift()) {
+      try {
+        const answer = (await homePart(part)).page;
+        if (answer) page = withPart(page, part, answer);
+      } catch (e) {
+        const kept = partOf(before, part);
+        page = kept ? withPart(page, part, kept) : withProblem(page, part, describe(e));
+      }
+      // Parts that arrive together show together.
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        if (current()) shown(page);
+      }, 30);
+    }
+  };
+  await Promise.all(Array.from({ length: partsAtOnce }, next));
+  clearTimeout(timer);
+  return page;
+}
+
+/** Reads one row of Home again after a failure. */
+export async function retryHomeRow(id: string) {
+  const version = untracked(sessionVersion);
+  const show = (change: (page: BrowsePage) => BrowsePage) => {
+    const before = untracked(data).page;
+    if (before && version === untracked(sessionVersion)) data.set(grown(before, change(before)));
+  };
+  show((page) => withProblem(page, id));
+  try {
+    const answer = (await homePart(id)).page;
+    if (answer) show((page) => withPart(page, id, answer));
+  } catch (e) {
+    show((page) => withProblem(page, id, describe(e)));
+  }
+}
+
+/** The model of a page that took over from `before`, as old as its first read. */
+function grown(before: BrowsePage, page: BrowsePage) {
+  const read = pageReads.get(before);
+  if (read) pageReads.set(page, read);
+  return build(page.libraries, page.items, page);
+}
+
 async function loadHome() {
   let seen = browseClock;
   const version = untracked(sessionVersion);
@@ -565,8 +662,25 @@ async function loadHome() {
   const current = () => mine === serial && version === untracked(sessionVersion);
   error.set(undefined);
   try {
-    const next = await browse({ view: "home" });
+    let next = await homePart("outline");
     if (!current()) return;
+    const outline = next.page;
+    if (outline?.home?.sections.some((section) => section.pending)) {
+      // The first time, rows fill in one by one. Later the page changes at once.
+      const first = !untracked(loaded);
+      if (first) {
+        batch(() => {
+          data.set(next);
+          visibleClock.set(seen);
+          loaded.set(true);
+        });
+      }
+      const page = await homeParts(outline, current, (page) => {
+        if (first) data.set(grown(outline, page));
+      });
+      if (!current()) return;
+      next = grown(outline, page);
+    }
     const previous = untracked(data).page?.revision?.content;
     const content = next.page?.revision?.content;
     if (

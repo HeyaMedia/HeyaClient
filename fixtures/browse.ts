@@ -219,6 +219,7 @@ function music(c: Catalog, page: Page, q: URLSearchParams) {
         shelf,
         total: rows[shelf].length,
         more: { view: "library", group, sort, library_id },
+        pending: false,
       };
     }),
   };
@@ -444,6 +445,7 @@ function homeLayout(c: Catalog, page: Page, hero: string[]): HomeBrowse {
     shelf,
     total,
     more: group ? { group, sort: "added" } : null,
+    pending: false,
   });
   const defaults: Record<string, HomeSection[]> = {
     watching: [

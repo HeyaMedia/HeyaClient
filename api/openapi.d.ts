@@ -4072,6 +4072,13 @@ export interface components {
             offset?: number;
             /** @default null */
             order?: components["schemas"]["Direction"] | null;
+            /**
+             * @description Home only: load one part by itself. `outline` lists the rows without
+             *     their titles, `banner` and `shell` hold what is around the rows, and a
+             *     row's ID gives its first titles. An empty row has no section in the answer.
+             * @default null
+             */
+            part?: string | null;
             /** @default null */
             person?: string | null;
             /** @default  */
@@ -5393,6 +5400,8 @@ export interface components {
             id: string;
             layout: components["schemas"]["HomeLayout"];
             more?: components["schemas"]["HomeDestination"] | null;
+            /** @description In an outline: the row's titles, and whether it has any, come with its part. */
+            pending: boolean;
             shelf?: string | null;
             title: string;
             /** Format: int64 */
@@ -6427,6 +6436,8 @@ export interface components {
         };
         MediaShelf: {
             more: components["schemas"]["MediaDestination"];
+            /** @description In an outline: the row's items, and whether it has any, come with its part. */
+            pending: boolean;
             shelf: string;
             title: string;
             /** Format: int64 */
@@ -10608,6 +10619,12 @@ export interface operations {
                 mood?: string;
                 offset?: number;
                 order?: components["schemas"]["Direction"];
+                /**
+                 * @description Home only: load one part by itself. `outline` lists the rows without
+                 *     their titles, `banner` and `shell` hold what is around the rows, and a
+                 *     row's ID gives its first titles. An empty row has no section in the answer.
+                 */
+                part?: string;
                 person?: string;
                 q?: string;
                 role?: components["schemas"]["CreditRole"];

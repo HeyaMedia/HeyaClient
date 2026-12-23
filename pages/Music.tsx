@@ -145,7 +145,7 @@ import { notify } from "../components/Toast";
 import { DropLine, PlaylistName } from "../player/Player";
 import { DragLabel } from "../components/Tracks";
 import { busy, mixQueue, playFrom, problem, seedRadio, working } from "../components/PlayFrom";
-import { BrowseLoadState } from "../components/BrowseLoadState";
+import { BrowseLoadState, RailPart } from "../components/BrowseLoadState";
 import { confirmation, Notice } from "./admin/parts";
 import { Genre, Genres } from "./music/Genres";
 import { Moods } from "./music/Moods";
@@ -1661,6 +1661,33 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
     />
   );
 }
+/** A row of the outline, which reads its items by itself. One without items stays away. */
+function ShelfPart(p: { shelf: Schema["MediaShelf"] }) {
+  const { shelf, title } = untracked(() => p.shelf);
+  const library_id = untracked(current).browse?.library_id;
+  const records = useBrowseRecords(() => ({ view: "music", part: shelf, library_id }));
+  const found = () => records.model()?.page?.music?.sections[0];
+  const state = computed(() => found() ? "ready" : records.first() ? "none" : "waiting");
+  return (
+    <>
+      {state() === "ready"
+        ? <ServerShelf shelf={found()!} model={records.model()} />
+        : state() === "none"
+        ? null
+        : (
+          <RailPart
+            id={shelf}
+            title={title}
+            square
+            available={mainWidth()}
+            problem={records.problem()}
+            retry={records.retry}
+          />
+        )}
+    </>
+  );
+}
+
 function MusicShelves(p: { model?: PageModel }) {
   return (
     <>
@@ -1689,7 +1716,13 @@ function MusicShelves(p: { model?: PageModel }) {
         )
         : (
           <Each of={p.model?.page?.music?.sections ?? []} key={(s) => s.shelf}>
-            {(s) => <ServerShelf shelf={s()} model={p.model} />}
+            {(s) => (
+              <>
+                {s().pending
+                  ? <ShelfPart shelf={s()} />
+                  : <ServerShelf shelf={s()} model={p.model} />}
+              </>
+            )}
           </Each>
         )}
     </>
@@ -2376,7 +2409,7 @@ export function Music() {
   const work = after("work/");
   const dashboard = useBrowseRecords(() =>
     active === "Home" || active === "Library"
-      ? { view: "music", library_id: page.browse?.library_id }
+      ? { view: "music", library_id: page.browse?.library_id, part: "outline" }
       : undefined
   );
   if (!untracked(fixtures)) {

@@ -9,12 +9,14 @@ import {
   type HomeSection,
   movies,
   refresh,
+  retryHomeRow,
   shows,
   status,
   videos,
 } from "../api/catalog";
 import { fixtures } from "../api/client";
 import { Section } from "../components/Details";
+import { RailPart } from "../components/BrowseLoadState";
 import { continuing, current, homeRows, openLibrary, openSection, type Resume } from "../store";
 import { cardWidth, compact, ink, radius, row, type, width } from "../theme";
 import { alike } from "../api/alike";
@@ -56,6 +58,28 @@ function ServerRow(p: { section: HomeSection }) {
       query={{ view: "home", section: s().id }}
       more={s().more ? more : undefined}
     />
+  );
+}
+
+/** A row's title at once, then its titles or why they did not come. */
+function HomeRow(p: { section: HomeSection }) {
+  const waiting = computed(() => !!p.section.problem || p.section.pending);
+  return (
+    <>
+      {waiting()
+        ? (
+          <RailPart
+            id={p.section.id}
+            title={p.section.title}
+            problem={p.section.problem}
+            retry={() => void retryHomeRow(p.section.id)}
+            square={p.section.layout === "squares"}
+            wide={p.section.layout === "continue"}
+            tile={p.section.layout === "continue" ? resumeWidth() : undefined}
+          />
+        )
+        : <ServerRow section={p.section} />}
+    </>
   );
 }
 
@@ -257,7 +281,7 @@ export function Home() {
     fixtures() ? <SampleRows /> : (
       <View style={{ marginTop: 6 }}>
         <Each of={home().home?.sections ?? []} key={(section) => section.id}>
-          {(section) => <ServerRow section={section()} />}
+          {(section) => <HomeRow section={section()} />}
         </Each>
       </View>
     );

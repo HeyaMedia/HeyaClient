@@ -1,4 +1,4 @@
-import { cleanup, signal, Text, View } from "nsh";
+import { cleanup, computed, signal, Text, View } from "nsh";
 import {
   cardWidth,
   center,
@@ -14,6 +14,7 @@ import {
   width,
 } from "../theme";
 import { Button } from "./Controls";
+import { Heading } from "./Layout";
 
 function Block(
   p: {
@@ -37,10 +38,16 @@ function Block(
   );
 }
 
-function PosterSkeleton(p: { width: number; square?: boolean; rail?: boolean }) {
+function PosterSkeleton(
+  p: { width: number; square?: boolean; wide?: boolean; rail?: boolean },
+) {
   return (
     <View style={{ width: p.width, gap: 10, flexShrink: p.rail ? 0 : undefined }}>
-      <Block width="100%" aspectRatio={p.square ? 1 : 2 / 3} radius={radius.art} />
+      <Block
+        width="100%"
+        aspectRatio={p.square ? 1 : p.wide ? 16 / 9 : 2 / 3}
+        radius={radius.art}
+      />
       <Block width={p.rail ? "74%" : "78%"} height={14} radius={5} raised />
       <Block width={p.rail ? "46%" : "48%"} height={11} radius={5} />
     </View>
@@ -77,23 +84,74 @@ function PosterGridSkeleton(p: { columns?: number; tileWidth?: number; square?: 
   );
 }
 
-function RailSkeleton(p: { square?: boolean }) {
-  const size = () => cardWidth(width(), p.square);
+/** `title` and `tile` stand in for a known row, so its titles arrive in place. */
+export function RailSkeleton(
+  p: { square?: boolean; wide?: boolean; title?: string; tile?: number },
+) {
+  const size = () => p.tile ?? cardWidth(width(), p.square);
   return (
     <View
       testID="skeleton-rail"
       accessible
-      accessibilityLabel="Loading shelf"
+      accessibilityLabel={p.title ? "Loading " + p.title : "Loading shelf"}
       accessibilityState={{ busy: true }}
-      style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}
+      style={p.title
+        ? { paddingHorizontal: inset(), marginTop: compact() ? 14 : 20, gap: 7 }
+        : { paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}
     >
-      <Block width={180} height={16} radius={5} raised />
+      {p.title
+        ? (
+          <View style={[row, { minHeight: 45 }]}>
+            <Heading title={p.title} mono />
+          </View>
+        )
+        : <Block width={180} height={16} radius={5} raised />}
       <View style={[row, { gap: gap(), overflow: "hidden", alignItems: "flex-start" }]}>
-        <Each of={[0, 1, 2, 3, 4, 5]}>
-          {() => <PosterSkeleton width={size()} square={p.square} rail />}
+        <Each of={[0, 1, 2, 3, 4, 5, 6, 7]}>
+          {() => <PosterSkeleton width={size()} square={p.square} wide={p.wide} rail />}
         </Each>
       </View>
     </View>
+  );
+}
+
+/** A row under its title while its items are on their way, or why they did not come. */
+export function RailPart(p: {
+  id: string;
+  title: string;
+  problem?: string;
+  retry: () => void;
+  square?: boolean;
+  wide?: boolean;
+  tile?: number;
+  available?: number;
+}) {
+  const failed = computed(() => !!p.problem);
+  return (
+    <>
+      {failed()
+        ? (
+          <View
+            style={{ paddingHorizontal: inset(), marginTop: compact() ? 14 : 20, gap: 7 }}
+          >
+            <View style={[row, { minHeight: 45 }]}>
+              <Heading title={p.title} mono />
+            </View>
+            <View style={[row, { gap: 16, flexWrap: "wrap" }]}>
+              <Text style={type.meta}>{p.problem}</Text>
+              <Button small id={"retry-" + p.id} label="Try again" press={p.retry} />
+            </View>
+          </View>
+        )
+        : (
+          <RailSkeleton
+            title={p.title}
+            square={p.square}
+            wide={p.wide}
+            tile={p.tile ?? cardWidth(p.available ?? width(), p.square)}
+          />
+        )}
+    </>
   );
 }
 
