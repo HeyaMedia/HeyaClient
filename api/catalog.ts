@@ -657,7 +657,9 @@ export async function shuffledSongs(query: BrowseQuery) {
 
 export async function hydrate(ids: string[]) {
   const asked = answers;
-  const page = browsePage(await request("POST", "/v1/browse/resolve", { body: { ids } }));
+  const page = browsePage(
+    await request("POST", "/v1/browse/resolve", { body: { ids }, timeout: 0 }),
+  );
   settle(asked, page.items);
   return build([], page.items, page);
 }

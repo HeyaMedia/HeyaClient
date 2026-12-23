@@ -210,7 +210,8 @@ async function send(
   path: string,
   body: unknown,
   secret: string,
-  timeout = 15000,
+  // Loading has no limit: a slow answer is better than none.
+  timeout = method === "GET" ? 0 : 15000,
   plain: boolean | "bytes" = false,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -224,7 +225,7 @@ async function send(
       method,
       headers,
       body: raw ? body : body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeout),
+      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
     });
   } catch (e) {
     const late = (e as { name?: string } | undefined)?.name === "TimeoutError";
@@ -356,7 +357,7 @@ export async function requestBytes(path: string): Promise<Uint8Array> {
   const base = untracked(server);
   const secret = untracked(token);
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
-  return await send(base, "GET", path, undefined, secret, 60000, "bytes") as Uint8Array;
+  return await send(base, "GET", path, undefined, secret, undefined, "bytes") as Uint8Array;
 }
 
 /** Sends a file as it is, such as a picture for a poster. */

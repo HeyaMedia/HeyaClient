@@ -26,7 +26,7 @@ export const libraries = () => request("GET", "/v1/admin/libraries");
 export type FolderListing = Schema["FolderListing"];
 /** Folders of the server, or of the SMB server that a library path uses. */
 export const folders = (query: { path?: string; connection?: string; share?: string }) =>
-  request("GET", "/v1/admin/folders", { query, timeout: 20000 });
+  request("GET", "/v1/admin/folders", { query });
 // Registration checks SMB paths in order, with up to 15 seconds per check.
 const pathCheckMs = 15000;
 export const addLibrary = (body: Schema["NewLibrary"]) =>
@@ -161,7 +161,7 @@ export const conversions = () => request("GET", "/v1/admin/conversions");
 export const setConversions = (body: Schema["SetConversions"]) =>
   request("PATCH", "/v1/admin/conversions", { body });
 // The first answer plans every video file, which takes a while in a large library.
-export const previews = () => request("GET", "/v1/admin/previews", { timeout: 120_000 });
+export const previews = () => request("GET", "/v1/admin/previews");
 export const setPreviews = (generation: Schema["Generation"]) =>
   request("PUT", "/v1/admin/previews", { body: { generation } });
 export const markers = () => request("GET", "/v1/admin/markers");

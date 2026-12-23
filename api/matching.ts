@@ -13,7 +13,6 @@ export const undecided = (library: string, offset = 0, limit = 25) =>
   request("GET", "/v1/admin/libraries/{id}/review", {
     path: { id: library },
     query: { scope: "ambiguous", offset, limit },
-    ...slow,
   });
 /** Accepts every item whose only candidate fits. A dry run says which they are. */
 export const approveCertain = (library: string, dry_run: boolean, ids?: string[]) =>
@@ -42,12 +41,10 @@ export const findTitles = (library: string, q: string, artist?: string) =>
   request("GET", "/v1/admin/libraries/{id}/files/matches", {
     path: { id: library },
     query: { q, artist: artist || undefined },
-    ...slow,
   });
 export const parts = (library: string, record: string) =>
   request("GET", "/v1/admin/libraries/{id}/files/matches/{record}/parts", {
     path: { id: library, record },
-    ...slow,
   });
 export const assign = (library: string, provider_id: string, files: FileChoice[]) =>
   request("POST", "/v1/admin/libraries/{id}/files/assign", {
@@ -72,13 +69,11 @@ export const seasons = (library: string, limit: number) =>
   request("GET", "/v1/admin/libraries/{id}/seasons/review", {
     path: { id: library },
     query: { limit },
-    ...slow,
   });
 /** The files of a season, each with its episode now and the one it seems to be. */
 export const numbering = (season: string) =>
   request("GET", "/v1/admin/seasons/{season_id}/numbering", {
     path: { season_id: season },
-    ...slow,
   });
 /** Moves files with their watched state, history and playlists. A dry run only counts. */
 export const moveFiles = (season: string, files: FileMove[], dry_run: boolean) =>

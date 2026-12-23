@@ -26,7 +26,6 @@ export const itemSubtitles = (item: string, file?: string) =>
   request("GET", "/v1/items/{id}/subtitles", {
     path: { id: item },
     query: { file },
-    timeout: 30000,
   });
 
 export async function subtitles(
