@@ -143,6 +143,8 @@ export function useArt(source: () => Art | null | undefined) {
     const path = local();
     if (!path) return source() ?? undefined;
     const value = result();
-    return value?.key === sessionVersion() + " " + path ? value.url : undefined;
+    const key = sessionVersion() + " " + path;
+    // A picture that is here already shows in the first frame.
+    return value?.key === key ? value.url : files.get(key)?.url;
   });
 }

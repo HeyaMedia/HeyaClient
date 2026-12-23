@@ -307,6 +307,12 @@ export async function openEventStream(signal: AbortSignal) {
   return response.body.getReader();
 }
 
+// Library changes that someone asks for on this device show at once.
+let edited = 0;
+const edits = /^\/v1\/(?:admin\/|music\/tracks\/)/;
+/** This device changed the library in the last few seconds. */
+export const editedLately = () => Date.now() - edited < 20000;
+
 /** Calls the signed-in server with the session token. A 401 ends the session on this device. */
 export function request<M extends Method, P extends Route<M>>(
   method: M,
@@ -319,7 +325,10 @@ export async function request(method: Method, route: string, options: RequestOpt
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   try {
     const path = url(route, options);
+    const edit = method !== "GET" && edits.test(route);
+    if (edit) edited = Date.now();
     const result = await send(base, method, path, options.body, secret, options.timeout);
+    if (edit) edited = Date.now();
     if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
     if (untracked(token) === secret && untracked(link) !== "online") link.set("online");
     return result;
@@ -355,7 +364,9 @@ export async function upload(path: string, file: Blob): Promise<void> {
   const base = untracked(server);
   const secret = untracked(token);
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  edited = Date.now();
   await send(base, "POST", path, file, secret, 120000);
+  edited = Date.now();
 }
 
 async function end(state: "signedOut" | "expired") {

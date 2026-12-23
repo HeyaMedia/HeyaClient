@@ -4,6 +4,8 @@ import { HistorySwipes } from "heya-native";
 import { fixtures, mode, onLibraryChange, signedIn } from "./api/client";
 import { Connect } from "./pages/Connect";
 import * as catalog from "./api/catalog";
+import { alike } from "./api/alike";
+import type { Artist } from "./model";
 import { clearArtwork } from "./api/artwork";
 import { rereadProfile } from "./api/userState";
 import { Button, Tap } from "./components/Controls";
@@ -96,9 +98,8 @@ function Content(props: { route: Route }) {
     </>
   );
 }
-function CatalogRoute(props: { route: Route }) {
-  const r = props.route;
-  const id = r.page === "album"
+const recordId = (r: Route) =>
+  r.page === "album"
     ? r.album.id
     : r.page === "detail"
     ? r.title.id
@@ -109,6 +110,9 @@ function CatalogRoute(props: { route: Route }) {
     : r.page === "audiobook"
     ? r.book.id
     : undefined;
+function CatalogRoute(props: { route: Route }) {
+  const r = props.route;
+  const id = recordId(r);
   // A server podcast is a listening source, not a library item.
   if (!id || untracked(fixtures) || (r.page === "detail" && r.title.kind === "podcast")) {
     return <LibraryContent route={r} />;
@@ -158,11 +162,26 @@ function CatalogRoute(props: { route: Route }) {
       }
     }
   });
+  // The page stays while new copies of its record arrive. The book pages read
+  // their record once, so they start again when it changed.
+  const found = computed(() => !!fresh());
+  const answered = computed(() => !!context());
+  const once = r.page === "audiobook" || (r.page === "detail" && r.title.kind === "book");
+  const shown = computed<Route | undefined>((before) => {
+    const next = fresh();
+    return once && before && alike(before, next) ? before : next;
+  });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      {fresh()
-        ? <LibraryContent route={fresh()!} context={context()} loadMore={remote.loadMore} />
-        : context()
+      {found()
+        ? (
+          <Each of={[shown()!]} key={(route) => (once ? route : 0)}>
+            {(route) => (
+              <LibraryContent route={route()} context={context()} loadMore={remote.loadMore} />
+            )}
+          </Each>
+        )
+        : answered()
         ? <Text style={type.body}>This item is no longer available.</Text>
         : <PageStatus state={remote} />}
       <PageEnd state={remote} />
@@ -174,7 +193,10 @@ function LibraryContent(
 ) {
   const r = props.route;
   if (r.page === "reader") return <Reader book={r.book} />;
-  if (r.page === "album") return <AlbumPage artist={r.artist} album={r.album} />;
+  if (r.page === "album") {
+    const route = () => props.route as Extract<Route, { page: "album" }>;
+    return <AlbumPage artist={route().artist} album={route().album} />;
+  }
   if (r.page === "person") return <PersonPage id={r.person} />;
   if (r.page === "season") {
     const route = () => props.route as Extract<Route, { page: "season" }>;
@@ -196,7 +218,8 @@ function LibraryContent(
   if (r.page === "detail") {
     const title = r.title;
     if (title.kind === "artist") {
-      return <ArtistPage artist={title} library={props.context?.music} />;
+      const artist = () => (props.route as Extract<Route, { page: "detail" }>).title as Artist;
+      return <ArtistPage artist={artist()} library={props.context?.music} />;
     }
     if (title.kind === "podcast") return <PodcastPage podcast={title} />;
     if (title.kind === "book") return <BookPage book={title} />;
@@ -247,6 +270,9 @@ function Shell() {
     rereadProfile();
     clearArtwork();
     resetLibrary(false);
+  }, () => {
+    const page = current();
+    return { key: page.key, id: recordId(page.route) };
   });
   let lastSection = "";
   effect(() => {

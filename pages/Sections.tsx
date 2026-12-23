@@ -211,6 +211,7 @@ export function SectionRail(p: {
     pick: (model) => model.homeItemsOn("results"),
     key: (item) => item.id,
     place,
+    live: () => s().layout === "continue",
   });
   const tile =
     () => (s().layout === "continue"

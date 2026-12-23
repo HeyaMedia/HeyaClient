@@ -73,7 +73,7 @@ test("song headers reverse order and remember each list's sort", async () => {
 }, 60000);
 
 test("equalizer presets and the now playing view", async () => {
-  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
+  const app = await open("./App.tsx", { width: 1700, height: 890, platform: "macos" });
   await app.press("id:tab-Music");
   await app.press("id:side-Artists");
   await app.press("id:artist-ado");

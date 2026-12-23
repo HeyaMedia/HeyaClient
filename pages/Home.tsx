@@ -17,6 +17,7 @@ import { fixtures } from "../api/client";
 import { Section } from "../components/Details";
 import { continuing, current, homeRows, openLibrary, openSection, type Resume } from "../store";
 import { cardWidth, compact, ink, radius, row, type, width } from "../theme";
+import { alike } from "../api/alike";
 import { Page, Rail } from "../components/Layout";
 import { TitleCard } from "../components/Cards";
 import { Cinema, Hero } from "../components/Hero";
@@ -237,12 +238,21 @@ const emptyMessages = {
 export function Home() {
   const page = untracked(current);
   const slide = signal(page.slide);
-  const shown = () => Math.min(slide(), features().length - 1);
-  const empty = () => fixtures() ? null : home().home?.empty;
-  const message = () => {
-    const reason = empty();
-    return reason ? emptyMessages[reason] : undefined;
-  };
+  // The heroes stay while the page is open, with the latest data of each.
+  const heroes = computed((before: ScreenTitle[] | undefined): ScreenTitle[] => {
+    const next = features();
+    if (!before?.length || !next.length) return next;
+    const fresh = new Map(next.map((t) => [t.id, t]));
+    const same = before.map((t) => {
+      const now = fresh.get(t.id);
+      return now && !alike(t, now) ? now : t;
+    });
+    return same.every((t, i) => t === before[i]) ? before : same;
+  });
+  const featured = computed(() => heroes().length > 0);
+  const shown = () => Math.min(slide(), heroes().length - 1);
+  const empty = computed(() => (fixtures() ? null : home().home?.empty) ?? null);
+  const failed = computed(() => !fixtures() && !!status().error && !home().home);
   const body = () =>
     fixtures() ? <SampleRows /> : (
       <View style={{ marginTop: 6 }}>
@@ -253,31 +263,31 @@ export function Home() {
     );
   return (
     <>
-      {message()
+      {empty()
         ? (
           <Empty
-            {...message()!}
+            {...emptyMessages[empty()!]}
             press={() =>
               empty() === "all_hidden" ? openSection("Settings", "Home") : void refresh()}
           />
         )
-        : !fixtures() && status().error && !home().home
+        : failed()
         ? (
           <Empty
             title="Could not load Home"
-            text={status().error!}
+            text={status().error ?? ""}
             action="Retry"
             press={status().retry}
           />
         )
-        : features().length
+        : featured()
         ? (
-          <Cinema item={features()[shown()]}>
+          <Cinema item={heroes()[shown()]}>
             <View testID="home-hero">
               <Hero
-                item={features()[shown()]}
+                item={heroes()[shown()]}
                 index={shown()}
-                count={features().length}
+                count={heroes().length}
                 select={(i) => {
                   page.slide = i;
                   slide.set(i);

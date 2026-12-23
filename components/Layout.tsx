@@ -12,6 +12,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
 import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
@@ -168,7 +169,16 @@ export function Rail<T>(p: {
   const long = computed(() => p.items.length > drawnAll);
   const from = computed(() => (long() ? Math.min(at(), p.items.length) : 0));
   const to = computed(() => (long() ? Math.min(p.items.length, at() + 4 * per()) : p.items.length));
-  const drawn = computed(() => (long() ? p.items.slice(from(), to()) : p.items));
+  // A refresh brings new copies of the same items. Their cards stay as they are.
+  let cards = new Map<string, T>();
+  const drawn = computed(() => {
+    const items = (long() ? p.items.slice(from(), to()) : p.items).map((item) => {
+      const before = cards.get(p.keyOf(item));
+      return before !== undefined && sameCard(before, item) ? before : item;
+    });
+    cards = new Map(items.map((item) => [p.keyOf(item), item]));
+    return items;
+  });
   const last = computed(() => !!p.end && to() === p.items.length);
   effect(() => {
     if (p.onEnd && !closed() && (x() > 0 || !max()) && max() - x() < viewport()) untracked(p.onEnd);

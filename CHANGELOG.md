@@ -22,10 +22,15 @@ The first public version of the new Heya client.
 - Music pages, a shared queue, playlists, smart lists, mixes, stations and journeys.
 - Lyrics, an equalizer, crossfade, loudness settings and visualizers, including MilkDrop presets.
 - Radio stations and podcasts.
+- The player bar keeps Play in the middle of the window. On narrow windows its other buttons move into More.
 
 ### Reading
 
 - Books, comics and audiobooks.
+
+### Browsing
+
+- Open pages stay still while the server adds media. New titles show on the next page you open.
 
 ### Settings and administration
 

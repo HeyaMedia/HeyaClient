@@ -493,96 +493,114 @@ function Discography(p: { artist: Artist; from: ReturnType<typeof useCatalog> })
 }
 
 export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
-  const artist = resolve(p.artist);
-  const matched = useCatalog(artist.id);
-  const owned = tracksOf(artist);
+  // The page stays while new copies of the artist arrive.
+  const artist = computed(() => resolve(p.artist));
+  const matched = useCatalog(untracked(artist).id);
+  const owned = computed(() => tracksOf(artist()));
   // A server page holds one preview song per release: counts come from the
   // server, and Play, Shuffle, Play next and Add to queue ask it for the
   // artist's songs.
   const sample = untracked(fixtures);
-  const songCount = sample
-    ? owned.length
-    : artist.albums.reduce((n, album) => n + tracksIn(album), 0);
+  const songCount = computed(() =>
+    sample ? owned().length : artist().albums.reduce((n, album) => n + tracksIn(album), 0)
+  );
   const play = () => {
-    const source = queueSourceForPage(artist.title);
-    if (sample) start(owned, 0, false, { source });
+    const source = queueSourceForPage(artist().title);
+    if (sample) start(owned(), 0, false, { source });
     else {void playFrom("artist", () =>
-        artistSongs(artist.id), (items) =>
+        artistSongs(artist().id), (items) =>
         start(items, 0, false, { source }));}
   };
   const mix = () => {
-    const source = queueSourceForPage(artist.title);
-    if (sample) shuffle(owned, source);
-    else void playFrom("artist-shuffle", () => serverShuffle(artist.id), source);
+    const source = queueSourceForPage(artist().title);
+    if (sample) shuffle(owned(), source);
+    else void playFrom("artist-shuffle", () => serverShuffle(artist().id), source);
   };
   const queue =
     () => (sample
-      ? addToQueue(owned)
-      : void playFrom("artist-queue", () => artistSongs(artist.id), addToQueue));
+      ? addToQueue(owned())
+      : void playFrom("artist-queue", () => artistSongs(artist().id), addToQueue));
   const next =
     () => (sample
-      ? addNext(owned)
-      : void playFrom("artist-next", () => artistSongs(artist.id), addNext));
-  const albums = artist.albums.filter((a) => a.type === "Album").map((album) => ({
-    artist,
-    album,
-  }));
-  const singles = artist.albums.filter((a) => a.type !== "Album").map((album) => ({
-    artist,
-    album,
-  }));
-  const releases = (artist.discography ?? []).reduce((s, g) => s + g.total, 0);
-  const cells: Cell[] = [];
-  if (artist.fans) cells.push({ label: "Deezer fans", value: count(artist.fans) });
-  if (artist.listeners) {
+      ? addNext(owned())
+      : void playFrom("artist-next", () => artistSongs(artist().id), addNext));
+  const albums = computed(() =>
+    artist().albums.filter((a) => a.type === "Album").map((album) => ({ artist: artist(), album }))
+  );
+  const singles = computed(() =>
+    artist().albums.filter((a) => a.type !== "Album").map((album) => ({ artist: artist(), album }))
+  );
+  const cells = computed(() => {
+    const cells: Cell[] = [];
+    const releases = (artist().discography ?? []).reduce((s, g) => s + g.total, 0);
+    if (artist().fans) cells.push({ label: "Deezer fans", value: count(artist().fans!) });
+    if (artist().listeners) {
+      cells.push({
+        label: "Last.fm",
+        value: count(artist().listeners!),
+        note: count(artist().plays ?? 0) + " plays",
+      });
+    }
+    if (artist().server?.play_count) {
+      const last = artist().server!.last_played_at;
+      cells.push({
+        label: "Your plays",
+        value: count(artist().server!.play_count!),
+        note: last ? longDate(last.slice(0, 10)) : undefined,
+      });
+    }
     cells.push({
-      label: "Last.fm",
-      value: count(artist.listeners),
-      note: count(artist.plays ?? 0) + " plays",
+      label: "In library",
+      value: releasesOf(artist()) + (releasesOf(artist()) === 1 ? " release" : " releases"),
+      note: sample
+        ? owned().length + " tracks  ·  " + runtime(owned())
+        : songCount() + (songCount() === 1 ? " track" : " tracks"),
     });
-  }
-  if (artist.server?.play_count) {
-    const last = artist.server.last_played_at;
-    cells.push({
-      label: "Your plays",
-      value: count(artist.server.play_count),
-      note: last ? longDate(last.slice(0, 10)) : undefined,
-    });
-  }
-  cells.push({
-    label: "In library",
-    value: releasesOf(artist) + (releasesOf(artist) === 1 ? " release" : " releases"),
-    note: sample
-      ? owned.length + " tracks  ·  " + runtime(owned)
-      : songCount + (songCount === 1 ? " track" : " tracks"),
+    if (releases) {
+      cells.push({ label: "Discography", value: releases + " releases", note: "MusicBrainz" });
+    }
+    if (artist().area) {
+      cells.push({ label: "From", value: artist().area!, note: artist().category });
+    }
+    if (artist().rating) {
+      cells.push({
+        label: "Rating",
+        value: fiveStar(artist().rating!),
+        note: count(artist().rating!.votes ?? 0) + " votes",
+      });
+    }
+    return cells;
   });
-  if (releases) {
-    cells.push({ label: "Discography", value: releases + " releases", note: "MusicBrainz" });
-  }
-  if (artist.area) cells.push({ label: "From", value: artist.area, note: artist.category });
-  if (artist.rating) {
-    cells.push({
-      label: "Rating",
-      value: fiveStar(artist.rating),
-      note: count(artist.rating.votes ?? 0) + " votes",
-    });
-  }
-  const person = artist.category === "Person";
-  const began = person ? longDate(artist.begin ?? "") : /^\d{4}/.exec(artist.begin ?? "")?.[0];
-  const since = began ? (person ? "Born " : "Formed ") + began : "";
+  const since = computed(() => {
+    const person = artist().category === "Person";
+    const began = person
+      ? longDate(artist().begin ?? "")
+      : /^\d{4}/.exec(artist().begin ?? "")?.[0];
+    return began ? (person ? "Born " : "Formed ") + began : "";
+  });
+  const backdrop = computed(() => artist().backdrop ?? artist().portrait);
+  const framed = computed(() => !!artist().portrait && !compact());
+  const described = computed(() => !!(since() || artist().genres.length));
+  const summary = computed(() => artist().summary);
+  const playable = computed(() => songCount() > 0);
+  const hasAlbums = computed(() => albums().length > 0);
+  const hasSingles = computed(() => singles().length > 0);
+  const discography = computed(() => !!artist().discography?.some((g) => g.items.length));
+  const related = computed(() => !!artist().similar?.length);
+  const linked = computed(() => !!artist().sites?.length);
   return (
-    <Frame active="Artists" art={artist.backdrop ?? artist.portrait}>
+    <Frame active="Artists" art={backdrop()}>
       <CollapsingPage
         at={360}
         bar={
           <>
             <CompactTitle
-              title={artist.title}
-              subtitle={artist.genres.slice(0, 2).join("  ·  ") || undefined}
-              art={artist.portrait}
+              title={artist().title}
+              subtitle={artist().genres.slice(0, 2).join("  ·  ") || undefined}
+              art={artist().portrait}
               shape="round"
             />
-            {songCount
+            {playable()
               ? <Button small primary icon="play" label="Play artist" press={play} />
               : null}
           </>
@@ -590,14 +608,14 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
       >
         <View style={{ minHeight: 360, justifyContent: "flex-end" }}>
           <View style={[fill, { left: compact() ? 0 : "14%" }]}>
-            <ArtView src={artist.backdrop ?? artist.portrait} position="50% 30%" />
+            <ArtView src={backdrop()} position="50% 30%" />
           </View>
           <View style={[fill, { backgroundImage: ink.shade }]} />
           <View style={[fill, { backgroundImage: ink.fade }]} />
           <View style={{ paddingHorizontal: inset(), gap: 13, paddingBottom: 22, paddingTop: 60 }}>
             {/* The portrait sits beside the name, as Hibiki shows it. */}
             <View style={[row, { gap: 26, alignItems: "flex-end" }]}>
-              {artist.portrait && !compact()
+              {framed()
                 ? (
                   <View
                     style={{
@@ -608,36 +626,36 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       overflow: "hidden",
                     }}
                   >
-                    <Enlarge src={artist.portrait} name={artist.title} radius={radius.card} />
+                    <Enlarge src={artist().portrait!} name={artist().title} radius={radius.card} />
                   </View>
                 )
                 : null}
               <View style={{ flex: 1, minWidth: 0, gap: 13 }}>
                 <Text style={[type.mono, { color: ink.accent }]}>
-                  {["Artist", artist.category, artist.area].filter(Boolean).join("  ·  ")
+                  {["Artist", artist().category, artist().area].filter(Boolean).join("  ·  ")
                     .toUpperCase()}
                 </Text>
                 <Text role="header" style={compact() ? type.page : type.display}>
-                  {artist.title}
+                  {artist().title}
                 </Text>
-                {since || artist.genres.length
+                {described()
                   ? (
                     <Text style={type.label}>
-                      {[since, ...artist.genres.slice(0, 2)].filter(Boolean).join("  ·  ")}
+                      {[since(), ...artist().genres.slice(0, 2)].filter(Boolean).join("  ·  ")}
                     </Text>
                   )
                   : null}
-                {artist.summary
+                {summary()
                   ? (
                     <Text style={[type.body, { maxWidth: 540, numberOfLines: 3 }]}>
-                      {artist.summary}
+                      {summary()}
                     </Text>
                   )
                   : null}
               </View>
             </View>
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              {songCount
+              {playable()
                 ? (
                   <>
                     <Button
@@ -645,7 +663,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       icon="play"
                       id="play-artist"
                       label={working("artist") ? "Starting…" : "Play"}
-                      detail={songCount + " TRACKS"}
+                      detail={songCount() + " TRACKS"}
                       press={play}
                     />
                     <Button
@@ -660,7 +678,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                           icon="radio"
                           label="Artist radio"
                           press={() =>
-                            seedRadio(artist.id, queueSourceForPage(artist.title + " radio"))}
+                            seedRadio(artist().id, queueSourceForPage(artist().title + " radio"))}
                         />
                       )
                       : null}
@@ -670,20 +688,20 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               <Circle
                 filled
                 id="love-artist"
-                icon={isLovedArtist(artist.id) ? "heartFilled" : "heart"}
-                color={isLovedArtist(artist.id) ? ink.accent : undefined}
-                label={isLovedArtist(artist.id) ? "Remove from loved artists" : "Love artist"}
-                press={() => void toggleLovedArtist(artist.id).then((failed) => tell(failed))}
+                icon={isLovedArtist(artist().id) ? "heartFilled" : "heart"}
+                color={isLovedArtist(artist().id) ? ink.accent : undefined}
+                label={isLovedArtist(artist().id) ? "Remove from loved artists" : "Love artist"}
+                press={() => void toggleLovedArtist(artist().id).then((failed) => tell(failed))}
               />
-              <Rate id={artist.id} what="artist" />
-              <Save id={artist.id} />
+              <Rate id={artist().id} what="artist" />
+              <Save id={artist().id} />
               <ItemMenu
-                id={artist.id}
-                library={artist.server?.library_id}
+                id={artist().id}
+                library={artist().server?.library_id}
                 kind="artist"
-                title={artist.title}
+                title={artist().title}
               >
-                {songCount
+                {playable()
                   ? (
                     <>
                       <Action icon="playNext" label="Play next" run={next} />
@@ -695,13 +713,13 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
             </View>
           </View>
         </View>
-        <Ledger cells={cells} />
+        <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          {sample && owned.length
+          {sample && owned().length
             ? (
               <Section mono title="Popular" note="by plays">
                 <View>
-                  <Each of={popular(artist)} key={(t) => t.id}>
+                  <Each of={popular(artist())} key={(t) => t.id}>
                     {(t, i) => (
                       <TrackRow
                         number={i() + 1}
@@ -711,8 +729,8 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                         // On the artist's own page, its quality says more than its name.
                         quality
                         press={() =>
-                          start(popular(artist), i(), true, {
-                            source: queueSourceForPage(artist.title),
+                          start(popular(artist()), i(), true, {
+                            source: queueSourceForPage(artist().title),
                           })}
                       />
                     )}
@@ -721,44 +739,42 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               </Section>
             )
             : null}
-          {!sample ? <TopSongs artist={artist} from={matched} /> : null}
+          {!sample ? <TopSongs artist={artist()} from={matched} /> : null}
           <View style={{ marginTop: -20 }}>
-            {albums.length
+            {hasAlbums()
               ? (
                 <ReleaseRail
                   name="Albums"
-                  note={String(albums.length)}
-                  items={albums}
+                  note={String(albums().length)}
+                  items={albums()}
                   available={mainWidth()}
                 />
               )
               : null}
-            {singles.length
+            {hasSingles()
               ? (
                 <ReleaseRail
                   id="singles"
                   name="Singles and EPs"
-                  note={String(singles.length)}
-                  items={singles}
+                  note={String(singles().length)}
+                  items={singles()}
                   available={mainWidth()}
                 />
               )
               : null}
           </View>
-          <MusicVideos id={artist.id} />
-          <Band id={artist.id} />
-          {!sample ? <Connections id={artist.id} name={artist.title} /> : null}
-          {artist.discography?.some((g) => g.items.length)
-            ? <Discography artist={artist} from={matched} />
-            : null}
-          {artist.similar?.length
+          <MusicVideos id={artist().id} />
+          <Band id={artist().id} />
+          {!sample ? <Connections id={artist().id} name={artist().title} /> : null}
+          {discography() ? <Discography artist={artist()} from={matched} /> : null}
+          {related()
             ? (
               <View style={{ marginTop: -20 }}>
                 <Rail
                   mono
                   id="similar"
                   title="Similar artists"
-                  items={artist.similar}
+                  items={artist().similar ?? []}
                   itemWidth={compact() ? 112 : 136}
                   keyOf={(a) => a.id}
                   cell={(a) => <Similar item={a} library={p.library} />}
@@ -766,11 +782,11 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               </View>
             )
             : null}
-          {artist.sites?.length
+          {linked()
             ? (
               <Section mono title="Listen elsewhere">
                 <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                  <Each of={artist.sites} key={(s) => s.name}>
+                  <Each of={artist().sites} key={(s) => s.name}>
                     {(s) => <LinkChip name={s().name} url={s().url} />}
                   </Each>
                 </View>
@@ -784,19 +800,22 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
 }
 
 export function AlbumPage(p: { artist: Artist; album: Album }) {
-  const artist = resolve(p.artist);
-  const album = artist.albums.find((a) => a.id === p.album.id) ?? p.album;
-  const own = albumQueue(artist, album);
-  const others = artist.albums.filter((a) => a.id !== album.id).map((a) => ({ artist, album: a }));
-  const music = fixtures() ? undefined : useMusicDetail(album.id);
+  // The page stays while new copies of the album arrive.
+  const artist = computed(() => resolve(p.artist));
+  const album = computed(() => artist().albums.find((a) => a.id === p.album.id) ?? p.album);
+  const own = computed(() => albumQueue(artist(), album()));
+  const others = computed(() =>
+    artist().albums.filter((a) => a.id !== album().id).map((a) => ({ artist: artist(), album: a }))
+  );
+  const music = fixtures() ? undefined : useMusicDetail(untracked(album).id);
   // The page shows the whole album until someone chooses an edition. An album
   // that is exactly its preferred edition counts as that one.
   const editions = () => music?.()?.editions ?? [];
   const chosen = signal<{ key: string; tracks: Playable[] } | null>(null);
-  const tracks = () => chosen()?.tracks ?? own;
+  const tracks = () => chosen()?.tracks ?? own();
   const plain = computed(() => {
     const first = editions().find((e) => e.preferred);
-    const ids = new Set(own.map(trackId));
+    const ids = new Set(own().map(trackId));
     return first && first.tracks.length === ids.size &&
         first.tracks.every((t) => ids.has(t.track_id))
       ? editionKey(first)
@@ -809,7 +828,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     if (!edition) return chosen.set(null);
     if (editionKey(edition) === untracked(shownEdition)) return;
     try {
-      const items = await editionTracks(edition, own);
+      const items = await editionTracks(edition, own());
       if (turn === wanted.turn && items.length) {
         chosen.set({ key: editionKey(edition), tracks: items });
       }
@@ -819,59 +838,68 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
   }
   const notes = computed(() => {
     const detail = music?.();
-    return detail && trackNotes(detail, tracks().map(trackId), artist.title);
+    return detail && trackNotes(detail, tracks().map(trackId), artist().title);
   });
   const credited = computed(() => !!music?.());
+  const backdrop = computed(() => artist().backdrop ?? artist().portrait);
+  const linked = computed(() => !!album().sites?.length);
+  const more = computed(() => others().length > 0);
+  const several = computed(() => tracks().length > 1);
   const cells = () => {
     const list: Cell[] = [];
-    if (album.released || album.year) {
+    if (album().released || album().year) {
       list.push({
         label: "Released",
-        value: album.released ? longDate(album.released) : String(album.year),
+        value: album().released ? longDate(album().released!) : String(album().year),
       });
     }
     list.push({ label: "Tracks", value: String(tracks().length), note: runtime(tracks()) });
-    if (album.quality) {
-      list.push({ label: "Quality", value: album.quality, color: ink.accent, note: "Best file" });
+    if (album().quality) {
+      list.push({
+        label: "Quality",
+        value: album().quality!,
+        color: ink.accent,
+        note: "Best file",
+      });
     }
-    if (album.server?.play_count) {
-      const last = album.server.last_played_at;
+    if (album().server?.play_count) {
+      const last = album().server!.last_played_at;
       list.push({
         label: "Your plays",
-        value: count(album.server.play_count),
+        value: count(album().server!.play_count!),
         note: last ? longDate(last.slice(0, 10)) : undefined,
       });
     }
-    if (album.rating) {
+    if (album().rating) {
       list.push({
         label: "Rating",
-        value: fiveStar(album.rating),
-        note: "MusicBrainz  ·  " + album.rating.votes + " votes",
+        value: fiveStar(album().rating!),
+        note: "MusicBrainz  ·  " + album().rating!.votes + " votes",
       });
     }
     return list;
   };
   return (
-    <Frame active="Albums" art={album.cover}>
+    <Frame active="Albums" art={album().cover}>
       <CollapsingPage
         at={300}
         bar={
           <>
             <CompactTitle
-              title={album.title}
-              subtitle={[artist.title, album.year].filter(Boolean).join("  ·  ")}
-              art={album.cover}
+              title={album().title}
+              subtitle={[artist().title, album().year].filter(Boolean).join("  ·  ")}
+              art={album().cover}
               shape="square"
             />
             <Button
               small
               primary
               icon="play"
-              label={"Play " + album.type.toLowerCase()}
+              label={"Play " + album().type.toLowerCase()}
               press={() =>
                 start(tracks(), 0, true, {
-                  album: album.id,
-                  source: queueSourceForPage(album.title),
+                  album: album().id,
+                  source: queueSourceForPage(album().title),
                 })}
             />
           </>
@@ -879,7 +907,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
       >
         {/* The artist's photo stays behind the album, faded, as Hibiki shows it. */}
         <View>
-          {artist.backdrop ?? artist.portrait
+          {backdrop()
             ? (
               <>
                 <View
@@ -892,7 +920,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   }]}
                 >
                   <ArtView
-                    src={artist.backdrop ?? artist.portrait}
+                    src={backdrop()}
                     position="50% 25%"
                     transparent
                   />
@@ -915,34 +943,34 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
           >
             <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
               <Enlarge
-                src={album.cover}
-                name={album.title}
+                src={album().cover}
+                name={album().title}
                 radius={radius.card}
-                fallback={album.title}
+                fallback={album().title}
               />
             </View>
             <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
               <Text style={[type.mono, { color: ink.accent }]}>
-                {album.type.toUpperCase()}
+                {album().type.toUpperCase()}
                 {"  ·  "}
-                {artist.title.toUpperCase()}
+                {artist().title.toUpperCase()}
               </Text>
               <Text role="header" style={compact() ? type.section : type.display}>
-                {album.title}
+                {album().title}
               </Text>
               <Tap
-                label={artist.title}
-                press={() => openTitle(artist)}
+                label={artist().title}
+                press={() => openTitle(artist())}
                 style={{ minHeight: 32, justifyContent: "center" }}
               >
-                <Text style={[type.title, { color: ink.accent }]}>{artist.title}</Text>
+                <Text style={[type.title, { color: ink.accent }]}>{artist().title}</Text>
               </Tap>
               <Text style={type.meta}>
                 {[
-                  album.year,
+                  album().year,
                   tracks().length + (tracks().length === 1 ? " track" : " tracks"),
                   runtime(tracks()),
-                  album.quality,
+                  album().quality,
                 ]
                   .filter(Boolean)
                   .join("  ·  ")}
@@ -950,24 +978,24 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 <Button
                   id="album-play"
-                  label={"Play " + album.type.toLowerCase()}
+                  label={"Play " + album().type.toLowerCase()}
                   detail={tracks().length + (tracks().length === 1 ? " TRACK" : " TRACKS")}
                   primary
                   small={compact()}
                   icon="play"
                   press={() =>
                     start(tracks(), 0, true, {
-                      album: album.id,
-                      source: queueSourceForPage(album.title),
+                      album: album().id,
+                      source: queueSourceForPage(album().title),
                     })}
                 />
-                {tracks().length > 1
+                {several()
                   ? (
                     <Button
                       label="Shuffle"
                       small={compact()}
                       icon="shuffle"
-                      press={() => shuffle(tracks(), queueSourceForPage(album.title))}
+                      press={() => shuffle(tracks(), queueSourceForPage(album().title))}
                     />
                   )
                   : null}
@@ -977,24 +1005,25 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                       small={compact()}
                       icon="radio"
                       label="Album radio"
-                      press={() => seedRadio(album.id, queueSourceForPage(album.title + " radio"))}
+                      press={() =>
+                        seedRadio(album().id, queueSourceForPage(album().title + " radio"))}
                     />
                   )
                   : null}
                 <Circle
                   filled
                   id="love-album"
-                  icon={isLovedAlbum(album.id) ? "heartFilled" : "heart"}
-                  color={isLovedAlbum(album.id) ? ink.accent : undefined}
-                  label={isLovedAlbum(album.id) ? "Remove from loved albums" : "Love album"}
-                  press={() => void toggleLovedAlbum(album.id).then((failed) => tell(failed))}
+                  icon={isLovedAlbum(album().id) ? "heartFilled" : "heart"}
+                  color={isLovedAlbum(album().id) ? ink.accent : undefined}
+                  label={isLovedAlbum(album().id) ? "Remove from loved albums" : "Love album"}
+                  press={() => void toggleLovedAlbum(album().id).then((failed) => tell(failed))}
                 />
-                <Rate id={album.id} what="album" />
+                <Rate id={album().id} what="album" />
                 <ItemMenu
-                  id={album.id}
-                  library={album.server?.library_id}
+                  id={album().id}
+                  library={album().server?.library_id}
                   kind="album"
-                  title={album.title}
+                  title={album().title}
                 >
                   <Action icon="playNext" label="Play next" run={() => addNext(tracks())} />
                   <Action icon="queue" label="Add to queue" run={() => addToQueue(tracks())} />
@@ -1015,7 +1044,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               <Tracks
                 items={tracks()}
                 quality={new Set(tracks().map(trackQuality)).size > 1}
-                album={album.id}
+                album={album().id}
                 notes={notes()?.notes}
                 headings={notes()?.headings}
               />
@@ -1024,7 +1053,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
           {credited()
             ? (
               <Editions
-                whole={plain() ? 0 : own.length}
+                whole={plain() ? 0 : own().length}
                 editions={editions()}
                 shown={shownEdition()}
                 choose={(e) => void choose(e)}
@@ -1032,27 +1061,27 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
             )
             : null}
           {credited()
-            ? <AlbumCredits music={music!()!} tracks={tracks()} artist={artist.title} />
+            ? <AlbumCredits music={music!()!} tracks={tracks()} artist={artist().title} />
             : null}
-          {!fixtures() ? <Connections id={album.id} album /> : null}
-          {album.sites?.length
+          {!fixtures() ? <Connections id={album().id} album /> : null}
+          {linked()
             ? (
               <Section mono title="Listen elsewhere">
                 <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                  <Each of={album.sites} key={(s) => s.name}>
+                  <Each of={album().sites} key={(s) => s.name}>
                     {(s) => <LinkChip name={s().name} url={s().url} />}
                   </Each>
                 </View>
               </Section>
             )
             : null}
-          {others.length
+          {more()
             ? (
               <View style={{ marginTop: -20 }}>
                 <ReleaseRail
-                  name={"More by " + artist.title}
-                  note={String(others.length)}
-                  items={others}
+                  name={"More by " + artist().title}
+                  note={String(others().length)}
+                  items={others()}
                   available={mainWidth()}
                 />
               </View>

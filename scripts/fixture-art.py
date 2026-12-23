@@ -3,6 +3,7 @@ from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,10 +17,12 @@ def tile(size, index):
     pattern = (f"color=c=0x{background}:s={size},"
                f"drawbox=x=iw/5:y=ih/5:w=iw*0.6:h=ih*0.6:c=0x{accent}:t=8,"
                f"drawbox=x=iw*0.4:y=ih*0.4:w=iw*0.2:h=ih*0.2:c=0x{accent}:t=fill")
-    return subprocess.check_output([
-        "ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", pattern,
-        "-frames:v", "1", "-c:v", "libwebp", "-lossless", "1", "-f", "webp", "pipe:1",
-    ])
+    draw = ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", pattern, "-frames:v", "1"]
+    if shutil.which("cwebp"):
+        # Homebrew's ffmpeg does not write WebP.
+        png = subprocess.check_output([*draw, "-c:v", "png", "-f", "image2pipe", "pipe:1"])
+        return subprocess.check_output(["cwebp", "-quiet", "-lossless", "-o", "-", "--", "-"], input=png)
+    return subprocess.check_output([*draw, "-c:v", "libwebp", "-lossless", "1", "-f", "webp", "pipe:1"])
 
 
 def supply(source):

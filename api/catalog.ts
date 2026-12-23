@@ -4,6 +4,7 @@ import { batch, computed, effect, lifecycle, signal, untracked } from "nsh";
 import {
   ApiError,
   describe,
+  editedLately,
   fixtures,
   onLibraryChange,
   request,
@@ -466,6 +467,14 @@ let homeRead: Promise<void> | undefined;
 // observe those notices once the authoritative Home refresh is published.
 let browseClock = emptyBrowseClock;
 let grantGeneration = 0;
+// What a scan or the matcher changed while a page was open. The page stays as
+// it is, and the next page someone opens shows the changes.
+let held: BrowseEvent[] = [];
+let heldAll = false;
+function holdAll() {
+  held = [];
+  heldAll = true;
+}
 const visibleClock = signal(emptyBrowseClock);
 export const browseRevision = (query?: BrowseQuery, page?: BrowsePage) =>
   scopedBrowseRevision(visibleClock(), query, page);
@@ -473,6 +482,8 @@ onLibraryChange(() => {
   serial++;
   homeRead = undefined;
   browseClock = emptyBrowseClock;
+  held = [];
+  heldAll = false;
   visibleClock.set(browseClock);
   written.set({});
   data.set(build([], []));
@@ -563,10 +574,13 @@ async function loadHome() {
       seen.catalog === untracked(visibleClock).catalog
     ) {
       // A manual read can discover a catalog change before any notice does.
-      seen = browseClock = advanceBrowseClock(seen);
-      const page = next.page!;
-      const read = pageReads.get(page);
-      if (read) pageReads.set(page, { ...read, clock: seen });
+      if (!editedLately()) holdAll();
+      else {
+        seen = browseClock = advanceBrowseClock(seen);
+        const page = next.page!;
+        const read = pageReads.get(page);
+        if (read) pageReads.set(page, { ...read, clock: seen });
+      }
     }
     batch(() => {
       data.set(next);
@@ -689,8 +703,23 @@ export async function resolveQueueEntries(ids: string[]): Promise<samples.Playab
   return entries;
 }
 /** Live events coalesce into one authoritative browse refresh. Poll while
- * disconnected so progress also catches up on older servers. */
-export function watchCatalog(revoke: () => void) {
+ * disconnected so progress also catches up on older servers. `place` is the
+ * open page and the record it shows. */
+export function watchCatalog(
+  revoke: () => void,
+  place: () => { key: string | number; id?: string },
+) {
+  const key = computed(() => place().key);
+  // Changes of the open record, and the first titles of a kind, show at once.
+  const shows = (event: BrowseEvent) => {
+    if (event.type !== "catalog" || editedLately()) return true;
+    const id = untracked(place).id;
+    const totals = untracked(data).page?.totals;
+    return event.changes.some((row) =>
+      id && [row.id, row.parent_id, row.previous_parent_id].includes(id) ||
+      totals?.[row.kind === "series" ? "tv" : row.kind] === 0
+    );
+  };
   const foreground = computed(() => lifecycle() !== "background");
   effect(() => {
     if (!signedIn() || !loaded() || !foreground()) return;
@@ -722,8 +751,11 @@ export function watchCatalog(revoke: () => void) {
         const unknownContent = latest && current?.content !== latest.content &&
           !notices.some((event) => event.type === "catalog") &&
           browseClock.catalog === untracked(visibleClock).catalog;
-        if (full || discard || unknownContent) browseClock = advanceBrowseClock(browseClock);
-        else if (notices.length) {
+        const quiet = unknownContent && !full && !discard && !editedLately();
+        if (quiet) holdAll();
+        if (full || discard || (unknownContent && !quiet)) {
+          browseClock = advanceBrowseClock(browseClock);
+        } else if (notices.length) {
           browseClock = advanceBrowseClock(browseClock, notices, untracked(data).page);
         }
         if (discard) revoke();
@@ -739,6 +771,11 @@ export function watchCatalog(revoke: () => void) {
     };
     const unsubscribe = onRevision(({ library, added, browse, scope, gap }) => {
       if ((!library && !added.length && !browse && !scope && !gap) || !valid()) return;
+      if (!scope && !(browse && shows(browse)) && !editedLately()) {
+        if (!browse || heldAll || held.length >= 64) holdAll();
+        else held.push(browse);
+        return;
+      }
       resync ||= !!(gap || scope) || changes.length >= 64;
       if (browse && !resync) changes.push(browse);
       checkScope ||= !!(scope || gap || library || added.length || browse?.type === "catalog");
@@ -749,6 +786,21 @@ export function watchCatalog(revoke: () => void) {
       timer = setTimeout(tick, 150);
     });
     timer = setTimeout(tick, 30000);
+    let opened = untracked(key);
+    effect(() => {
+      const next = key();
+      if (next === opened) return;
+      opened = next;
+      if (!heldAll && !held.length) return;
+      changes.push(...held);
+      resync ||= heldAll;
+      held = [];
+      heldAll = false;
+      pending = true;
+      if (checking) return;
+      clearTimeout(timer);
+      timer = setTimeout(tick, 0);
+    });
     return () => {
       unsubscribe();
       active = false;

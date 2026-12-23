@@ -113,7 +113,7 @@ test("music and spoken audio have independent rate settings", () => {
 });
 
 test("the music bar opens track info and makes the visualizer available at narrow widths", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
+  const app = await open("../App.tsx", { width: 1700, height: 890, platform: "macos", clock: {} });
   await app.press("id:tab-Music");
   await app.press("id:side-Artists");
   await app.press("id:artist-ado");

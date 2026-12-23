@@ -67,6 +67,8 @@ export interface SectionPagesOptions<T> {
   key: (row: T) => string;
   /** The history entry that keeps the rows for Back. */
   place?: object;
+  /** The order follows what the listener does, as in Continue watching. */
+  live?: () => boolean;
 }
 
 /** The section's rows so far, whether they are all, and `more` to read the next page. */
@@ -90,12 +92,37 @@ export function useSectionPages<T>(p: SectionPagesOptions<T>) {
     failures: 0,
   });
 
+  // Rows keep their places while the page is open. Items that join in front
+  // of them wait for the next visit, and later pages still join at the end.
+  let order: { key: string; rows: readonly T[] } | undefined;
+  function steady(key: string, next: readonly T[]) {
+    const before = order?.key === key ? order.rows : [];
+    let result = next;
+    if (before.length && !untracked(() => p.live?.())) {
+      const known = new Set(before.map(p.key));
+      const end = next.findLastIndex((row) => known.has(p.key(row)));
+      if (end >= 0) {
+        const fresh = new Map(next.map((row) => [p.key(row), row]));
+        // As many rows as joined can have moved past the end of the list.
+        const joined = next.slice(0, end).filter((row) => !known.has(p.key(row))).length;
+        result = [
+          ...before.flatMap((row, i) =>
+            fresh.get(p.key(row)) ?? (i >= before.length - joined ? row : [])
+          ),
+          ...next.slice(end + 1),
+        ];
+      }
+    }
+    order = { key, rows: result };
+    return result;
+  }
   function publish(r: Run<T>) {
     const shown = new Set(r.head.map(p.key));
     batch(() => {
-      rows.set(
+      rows.set(steady(
+        r.key,
         r.rest.length ? [...r.head, ...r.rest.filter((row) => !shown.has(p.key(row)))] : r.head,
-      );
+      ));
       done.set(r.next == null);
     });
   }

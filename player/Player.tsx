@@ -486,13 +486,61 @@ export function Toggle(
     />
   );
 }
-// Scrolling over the volume changes it, as in the old client.
-// The bar between compact and wide: below `roomy` the reactions, equalizer,
-// and sleep timer fold into the More menu; below `tight` shuffle and repeat
-// join them and the volume keeps only its icon (the wheel still turns it).
-const roomy = () => width() >= 1340 * Math.max(1, fontScale());
-const tight = () => width() < 1000 * Math.max(1, fontScale());
+// The transport stays in the middle of the window, so both sides get the same
+// room. Controls that do not fit fold into the More menu: each side lists its
+// own with their widths, the ones that stay longest first.
+const leftControls = [["love", 44], ["add", 40], ["thumbs", 88]] as const;
+const rightControls = [
+  ["mute", 46],
+  ["expand", 46],
+  ["lyrics", 46],
+  ["slider", 80],
+  ["equalizer", 46],
+  ["visualizer", 46],
+  ["sleep", 46],
+  ["percent", 50],
+] as const;
+type BarControl = (typeof leftControls)[number][0] | (typeof rightControls)[number][0];
+// Artwork and the start of a title; More, the queue, the devices and Stop.
+const leftLeast = 210;
+const rightLeast = 184;
+const barLayout = computed(() => {
+  if (compact()) return { middle: 0, shown: ["love", "expand", "lyrics"] as BarControl[] };
+  const inner = width() - 76;
+  const middle = Math.min(600, Math.max(262, Math.round(width() * 0.34)));
+  const side = (inner - middle) / 2;
+  const shown: BarControl[] = [];
+  const fit = (room: number, controls: readonly (readonly [BarControl, number])[]) => {
+    for (const [name, size] of controls) {
+      room -= size;
+      if (room < 0) return;
+      shown.push(name);
+    }
+  };
+  const text = Math.max(1, fontScale());
+  fit(side - leftLeast * text, leftControls);
+  fit(side - rightLeast * text, rightControls);
+  return { middle, shown };
+});
+const barShows = (name: BarControl) => computed(() => barLayout().shown.includes(name));
+const showsLove = barShows("love");
+const showsAdd = barShows("add");
+const showsThumbs = barShows("thumbs");
+const showsMute = barShows("mute");
+const showsExpand = barShows("expand");
+const showsLyrics = barShows("lyrics");
+const showsSlider = barShows("slider");
+const showsEqualizer = barShows("equalizer");
+const showsVisualizer = barShows("visualizer");
+const showsSleep = barShows("sleep");
+const showsPercent = barShows("percent");
+/** The middle has no room for shuffle and repeat beside the other buttons. */
+const tight = computed(() => barLayout().middle < 350 * Math.max(1, fontScale()));
+/** Room for the file's format beside the buttons. */
+const chipFits = computed(() => barLayout().middle >= 460);
+const barSide = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as const;
 
+// Scrolling over the volume changes it, as in the old client.
 function VolumeSlider(p: { value: number; width: number; change: (value: number) => void }) {
   return (
     <Slider
@@ -527,18 +575,18 @@ function Volume() {
         color={ink.secondary}
         press={toggleAudioMute}
       />
-      {!tight()
+      {showsSlider()
         ? (
           <VolumeSlider
             value={volume()}
-            width={roomy() ? 92 : 64}
+            width={78}
             change={(value) => volume.set(value)}
           />
         )
         : null}
-      {roomy()
+      {showsPercent()
         ? (
-          <Text style={[type.mono, { width: 34, textAlign: "right", fontSize: 10 }]}>
+          <Text style={[type.mono, { width: 46, textAlign: "right", fontSize: 10 }]}>
             {Math.round(volume() * 100)}%
           </Text>
         )
@@ -599,7 +647,7 @@ export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: numb
 function NowPlaying() {
   const p = () => now();
   return (
-    <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
+    <View style={[row, barSide, { gap: 12 }]}>
       <Tap
         label={p().album ? "Open " + p().album!.title : p().title}
         disabled={!p().album && !p().audiobook}
@@ -659,10 +707,10 @@ function NowPlaying() {
       {p().album && !compact()
         ? (
           <View style={row}>
-            <AddToPlaylist ids={[trackId(p())]} />
-            <Love item={p()} />
-            {roomy() ? <Reaction id={p().id} value={1} /> : null}
-            {roomy() ? <Reaction id={p().id} value={-1} /> : null}
+            {showsAdd() ? <AddToPlaylist ids={[trackId(p())]} /> : null}
+            {showsLove() ? <Love item={p()} /> : null}
+            {showsThumbs() ? <Reaction id={p().id} value={1} /> : null}
+            {showsThumbs() ? <Reaction id={p().id} value={-1} /> : null}
           </View>
         )
         : null}
@@ -712,20 +760,21 @@ function Reaction(p: { id: string; value: 1 | -1 }) {
   );
 }
 
+const playlistChoices = (ids: string[]) => [
+  ...songPlaylists().map((list) => ({
+    id: list.id,
+    label: list.name,
+    checked: ids.every((id) => list.tracks.includes(id)),
+  })),
+  { id: "new", label: "New playlist" },
+];
 // Adds songs to a playlist, or to a new one, from a native menu.
 export function AddToPlaylist(p: { ids: string[] }) {
   return (
     <MenuButton
       accessibilityLabel="Add to playlist"
       testID="add-to-playlist"
-      items={[
-        ...songPlaylists().map((list) => ({
-          id: list.id,
-          label: list.name,
-          checked: p.ids.every((id) => list.tracks.includes(id)),
-        })),
-        { id: "new", label: "New playlist" },
-      ]}
+      items={playlistChoices(p.ids)}
       onSelect={(e) => void addSongs(e.id === "new" ? undefined : e.id, p.ids)}
       style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
     >
@@ -1003,10 +1052,10 @@ const EqualizerActions = () => (
 
 function Equalizer() {
   const on = () => outputTone().on || !!outputCorrection()?.enabled;
-  const dialog = computed(() => eqOpen() && !roomy());
+  const dialog = computed(() => eqOpen() && !showsEqualizer());
   return (
     <>
-      {roomy()
+      {showsEqualizer()
         ? (
           <BarPopover
             id="equalizer"
@@ -1100,7 +1149,7 @@ export function toggleVisualizer() {
 
 // What the bar has no room for on narrower windows, in one native menu, and
 // the music speed at every width. A speed other than 1× shows on the button.
-function More() {
+function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
   const id = () => now().id;
   const reaction = () => reactions()[id()];
   const fast = () => music() && audioRate() !== 1;
@@ -1129,7 +1178,20 @@ function More() {
             },
           ]
           : []),
-        ...(now().album && !roomy()
+        ...(now().album && !showsLove()
+          ? [{ id: "love", label: "Love this song", checked: isLoved(trackId(now())) }]
+          : []),
+        ...(now().album && !showsAdd() && !compact()
+          ? [{
+            id: "playlists",
+            label: "Add to playlist",
+            items: playlistChoices([trackId(now())]).map((list) => ({
+              ...list,
+              id: "add-" + list.id,
+            })),
+          }]
+          : []),
+        ...(now().album && !showsThumbs()
           ? [
             { id: "up", label: "More like this", checked: reaction() === 1 },
             { id: "down", label: "Less like this", checked: reaction() === -1 },
@@ -1152,12 +1214,15 @@ function More() {
             },
           ]
           : []),
-        ...(music() && !roomy()
+        ...(music() && !showsLyrics()
+          ? [{ id: "lyrics", label: "Lyrics", checked: p.lyrics }]
+          : []),
+        ...(music() && !showsVisualizer()
           ? [{ id: "visualizer", label: "Visualizer", checked: showingVisualizer() }]
           : []),
-        ...(!roomy()
+        ...(!showsEqualizer() ? [{ id: "equalizer", label: "Equalizer…" }] : []),
+        ...(!showsSleep()
           ? [
-            { id: "equalizer", label: "Equalizer…" },
             {
               id: "sleep",
               label: "Sleep timer",
@@ -1166,12 +1231,23 @@ function More() {
             },
           ]
           : []),
+        ...(!showsExpand()
+          ? [{ id: "now-playing", label: "Now playing", checked: nowOpen() }]
+          : []),
+        ...(!showsMute() && !compact() ? [{ id: "mute", label: "Mute", checked: !volume() }] : []),
       ]}
       onSelect={(e) => {
         if (e.id === "up") react(id(), 1);
         else if (e.id === "radio") seedRadio(trackId(now()));
         else if (e.id === "down") react(id(), -1);
-        else if (e.id === "equalizer") eqOpen.set(true);
+        else if (e.id === "love") love(now());
+        else if (e.id === "lyrics") p.toggleLyrics();
+        else if (e.id === "now-playing") toggleNowPlaying();
+        else if (e.id === "mute") toggleAudioMute();
+        else if (e.id.startsWith("add-")) {
+          const list = e.id.slice(4);
+          void addSongs(list === "new" ? undefined : list, [trackId(now())]);
+        } else if (e.id === "equalizer") eqOpen.set(true);
         else if (e.id === "visualizer") toggleVisualizer();
         else if (e.id === "shuffle") toggleShuffle();
         else if (e.id.startsWith("repeat-")) repeat.set(repeats.find((r) => r.id === e.id)!.value);
@@ -1189,7 +1265,9 @@ function More() {
       <Icon
         name="more"
         size={18}
-        color={fast() || (!roomy() && (sleep() || reaction())) ? ink.accent : ink.secondary}
+        color={fast() || (!showsSleep() && sleep()) || (!showsThumbs() && reaction())
+          ? ink.accent
+          : ink.secondary}
       />
       {fast()
         ? (
@@ -1378,7 +1456,7 @@ export function IdleBar(p: { shuffle: () => void }) {
         paddingVertical: 8,
       }]}
     >
-      <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
+      <View style={[row, barSide, { gap: 12 }]}>
         <View
           style={[center, {
             width: compact() ? 40 : 56,
@@ -1406,7 +1484,7 @@ export function IdleBar(p: { shuffle: () => void }) {
           </View>
         )
         : (
-          <View style={{ flex: 1, maxWidth: 600, minWidth: tight() ? 260 : 360 }}>
+          <View style={{ flexShrink: 0, width: barLayout().middle }}>
             <View style={[row, center, { gap: 6 }]}>
               {shuffle()}
               <Circle id="previous-item" label="Previous" icon="prev" disabled press={() => {}} />
@@ -1432,7 +1510,7 @@ export function IdleBar(p: { shuffle: () => void }) {
           </View>
         )}
       {compact() ? null : (
-        <View style={[row, { flex: 1, justifyContent: "flex-end", gap: 2 }]}>
+        <View style={[row, barSide, { justifyContent: "flex-end", gap: 2 }]}>
           <Devices />
           <Volume />
         </View>
@@ -1569,7 +1647,7 @@ function barAudioFormat(item: Playable) {
 // The playing format as a chip. It opens track information above it, as Hibiki does.
 function AudioInfo() {
   const format = computed(() => barAudioFormat(now()));
-  const chip = computed(() => !compact() && !!format());
+  const chip = computed(() => chipFits() && !!format());
   const open = signal(false);
   const label = () => {
     const quality = resolvedAudio(now())?.quality;
@@ -1581,7 +1659,7 @@ function AudioInfo() {
       testID="track-info"
       accessibilityLabel={label()}
       hoverStyle={{ backgroundColor: ink.raised }}
-      style={{ flexShrink: 1, borderRadius: radius.round }}
+      style={{ flexShrink: 0, borderRadius: radius.round }}
       open={open()}
       onOpenChange={(event) => open.set(event.open)}
       placement="top"
@@ -1961,6 +2039,20 @@ export function AudioBar() {
     });
   });
 
+  const moreButton = computed(() =>
+    !live() && (musicPlaying() || !showsSleep() || !showsEqualizer() || !showsExpand())
+  );
+  const sleepButton = computed(() => !live() && showsSleep());
+  const visualizerButton = computed(() => musicPlaying() && showsVisualizer());
+  const volumeButton = computed(() => live() || showsMute());
+  const expandButton = computed(() => !live() && showsExpand());
+  const lyricsButton = computed(() => musicPlaying() && showsLyrics());
+  const more = () => (
+    <More
+      lyrics={selectedTab() === "lyrics"}
+      toggleLyrics={() => selectPanel("lyrics")}
+    />
+  );
   const panelButtons = () => (
     <>
       <Toggle
@@ -1970,7 +2062,7 @@ export function AudioBar() {
         on={queueSelected()}
         press={() => musicPlaying() ? selectPanel("queue") : queueOpen.update((v) => !v)}
       />
-      {musicPlaying()
+      {lyricsButton()
         ? (
           <>
             <Toggle
@@ -1989,8 +2081,11 @@ export function AudioBar() {
   // Shuffle and repeat are for music: audiobooks and podcasts play in
   // order, with their own speed and sleep controls below.
   const ordered = () => live() || spoken(now());
+  // What stands beside the buttons has the same room on both sides, which
+  // keeps Play in the middle.
   const transport = (
-    <View style={[row, center, { gap: compact() ? 2 : 6 }]}>
+    <View style={[row, { gap: 6 }]}>
+      <View style={barSide} />
       {!ordered() && !compact() && !tight()
         ? (
           <Toggle
@@ -2020,28 +2115,30 @@ export function AudioBar() {
           />
         )
         : null}
-      {musicPlaying() ? <AudioInfo /> : null}
-      {!musicPlaying() && !compact() && !tight() && (live() || playingQuality(now()))
-        ? (
-          <Text
-            style={[
-              type.mono,
-              {
-                marginLeft: 8,
-                fontSize: 10,
-                paddingHorizontal: 8,
-                paddingVertical: 4,
-                borderRadius: radius.round,
-                borderWidth: 1,
-                borderColor: live() ? ink.poor : ink.rule,
-                color: live() ? ink.poor : ink.secondary,
-              },
-            ]}
-          >
-            {live() ? "● LIVE" : playingQuality(now())?.toUpperCase()}
-          </Text>
-        )
-        : null}
+      <View style={[row, barSide]}>
+        {musicPlaying() ? <AudioInfo /> : null}
+        {!musicPlaying() && chipFits() && (live() || playingQuality(now()))
+          ? (
+            <Text
+              style={[
+                type.mono,
+                {
+                  marginLeft: 8,
+                  fontSize: 10,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: radius.round,
+                  borderWidth: 1,
+                  borderColor: live() ? ink.poor : ink.rule,
+                  color: live() ? ink.poor : ink.secondary,
+                },
+              ]}
+            >
+              {live() ? "● LIVE" : playingQuality(now())?.toUpperCase()}
+            </Text>
+          )
+          : null}
+      </View>
     </View>
   );
   return (
@@ -2078,7 +2175,7 @@ export function AudioBar() {
             </View>
           )
           : (
-            <View style={{ flex: 1, maxWidth: 600, minWidth: tight() ? 260 : 360, gap: 0 }}>
+            <View style={{ flexShrink: 0, width: barLayout().middle }}>
               {transport}
               {!live() ? <Scrubber /> : null}
               <ListeningControls />
@@ -2097,13 +2194,11 @@ export function AudioBar() {
           )
           : null}
         {compact() ? null : (
-          // As wide as its buttons: given a share of the row instead, they
-          // spilled left over the transport. The track details take the rest.
-          <View style={[row, { flexShrink: 0, justifyContent: "flex-end", gap: 2 }]}>
-            {!live() && (!roomy() || music()) ? <More /> : null}
+          <View style={[row, barSide, { justifyContent: "flex-end", gap: 2 }]}>
+            {moreButton() ? more() : null}
             {!live() ? <Equalizer /> : null}
-            {!live() && roomy() ? <SleepTimer /> : null}
-            {musicPlaying() && roomy()
+            {sleepButton() ? <SleepTimer /> : null}
+            {visualizerButton()
               ? (
                 <Toggle
                   id="bar-visualizer"
@@ -2116,8 +2211,8 @@ export function AudioBar() {
               : null}
             {panelButtons()}
             <Devices />
-            {!compact() ? <Volume /> : null}
-            {!live()
+            {volumeButton() ? <Volume /> : null}
+            {expandButton()
               ? (
                 <Toggle
                   id="open-now-playing"
@@ -2148,7 +2243,7 @@ export function AudioBar() {
             {!live()
               ? (
                 <View style={row}>
-                  <More />
+                  {more()}
                   <Equalizer />
                   {panelButtons()}
                   <Devices />

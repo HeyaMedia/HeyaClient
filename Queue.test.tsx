@@ -107,10 +107,13 @@ test("a narrow desktop uses the existing queue dialog and shares track info", as
   await app.press("id:open-queue");
   expect(app.shows("id:close-queue-dialog")).toBe(true);
   await app.press("id:close-queue-dialog");
-  await app.press("id:open-lyrics");
+  // The bar has no room for Lyrics here, so More holds it.
+  await app.press("id:more");
+  await app.chooseMenuItem("Lyrics");
   expect(app.shows("id:close-lyrics-dialog")).toBe(true);
   await app.press("id:close-lyrics-dialog");
   // Track information pops up over the format chip, as in Hibiki.
+  await app.setViewport(1360, 890);
   await app.press("FLAC 24/96");
   expect(app.shows("id:track-info-panel")).toBe(true);
   await app.press("id:track-info-playback");
@@ -138,7 +141,7 @@ test("keyboard only: Tab reaches a queue row in the narrow dialog, and Shift+F10
 });
 
 test("audio shortcuts work across pages and the queue source returns to the album", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await open("./App.tsx", { ...wide, width: 1900, clock: {} });
   await playAlbum(app);
   await app.press("id:tab-Home");
   await app.keyboard.press("space");
@@ -232,7 +235,7 @@ test("the queue saves as a playlist under a free name", async () => {
 });
 
 test("the More menu sets the music speed, the bar shows it, and the clock follows", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await open("./App.tsx", { ...wide, width: 1900, clock: {} });
   await playAlbum(app);
   // A wide bar has its own buttons for the rest, so More holds the speed.
   await app.press("id:more");

@@ -1729,6 +1729,10 @@ function MusicHome(p: { model?: PageModel }) {
     )[0];
   });
   const similar = () => (favourite()?.similar ?? []).filter((s) => !s.owned);
+  const none = computed(() => !summary().artists && !summary().songs);
+  const mixed = computed(() => !!(mixCount() || summary().songs));
+  const shuffles = computed(() => !!(fixtures() ? summary().songs : view()?.shuffle));
+  const seeded = computed(() => !!view()?.radio_seed);
   const rotationArtists = computed(() => {
     if (!fixtures()) return [];
     const genre = rotation();
@@ -1764,7 +1768,7 @@ function MusicHome(p: { model?: PageModel }) {
             icon="radio"
             press={() => openSection("Music", "Stations")}
           />
-          {(fixtures() ? summary().songs : view()?.shuffle)
+          {shuffles()
             ? (
               <Button
                 small
@@ -1790,7 +1794,7 @@ function MusicHome(p: { model?: PageModel }) {
                   })}
               />
             )
-            : view()?.radio_seed
+            : seeded()
             ? (
               // A radio of songs like the one played last.
               <Button
@@ -1809,14 +1813,14 @@ function MusicHome(p: { model?: PageModel }) {
             : null}
         </View>
       </View>
-      {!summary().artists && !summary().songs
+      {none()
         ? (
           <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 22 }]}>
             No music here yet. Ask the server owner to add a music library.
           </Text>
         )
         : null}
-      {mixCount() || summary().songs ? <Mixes /> : null}
+      {mixed() ? <Mixes /> : null}
       <Rail
         foldable
         mono
@@ -2382,6 +2386,9 @@ export function Music() {
       if (!untracked(section.ready)) void section.load();
     }
   }
+  const waiting = computed(() =>
+    !fixtures() && (active === "Home" || active === "Library") && !dashboard.first()
+  );
   const auto = autoAt(active) ?? soundAt(active);
   // Home and Playlists read these cards again on each visit. Other pages need them once, for the sidebar.
   if (active !== "Home" && active !== "Playlists" && !untracked(autoListsRead)) loadAutoLists();
@@ -2411,7 +2418,7 @@ export function Music() {
       art={backdrop()}
       model={dashboard.model()}
     >
-      {!fixtures() && (active === "Home" || active === "Library") && !dashboard.first()
+      {waiting()
         ? (
           <BrowseLoadState
             state={dashboard}
