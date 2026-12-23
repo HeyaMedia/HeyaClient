@@ -476,7 +476,13 @@ function ActivityControl(p: { above: boolean }) {
   const open = signal(false);
   // Like Plex, the trigger shows how many things are running next to the icon.
   const active = computed(() => adminActivityStatus() === "live" ? running().length : 0);
-  const label = () => active() ? `Server activity, ${active()} running` : "Server activity";
+  const failed = computed(() => adminActivityStatus() === "live" && failures().length > 0);
+  const label = () =>
+    [
+      "Server activity",
+      active() ? `${active()} running` : "",
+      failed() ? "needs attention" : "",
+    ].filter(Boolean).join(", ");
   const tip = iconTip(() => "Server activity");
   const target = focusTarget();
   let closeButton: ViewRef | undefined;
@@ -545,6 +551,26 @@ function ActivityControl(p: { above: boolean }) {
           >
             <Icon name="activity" size={21} color={active() || open() ? ink.accent : ink.text} />
           </View>
+          {failed()
+            ? (
+              <View
+                testID="server-activity-failed"
+                style={[center, {
+                  position: "absolute",
+                  top: 5,
+                  right: 5,
+                  width: 15,
+                  height: 15,
+                  borderRadius: radius.round,
+                  backgroundColor: ink.poor,
+                }]}
+              >
+                <Text style={{ fontSize: 11, lineHeight: 15, fontWeight: 800, color: ink.raised }}>
+                  !
+                </Text>
+              </View>
+            )
+            : null}
         </View>
       }
     >
