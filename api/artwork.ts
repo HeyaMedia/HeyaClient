@@ -2,8 +2,8 @@ import { computed, effect, signal } from "nsh";
 import type { Art } from "../model";
 import { cached, keep, wipe } from "./artworkCache";
 import {
-  failure,
   onLibraryChange,
+  passes,
   readArtwork,
   request,
   type Schema,
@@ -115,8 +115,6 @@ export function sized(path: Art | null | undefined, width: number) {
   );
 }
 
-const passing = new Set<string>(["offline", "timeout", "busy", "unavailable"]);
-
 /** Resolve relative artwork paths with bearer authentication. Assets and public provider
  * previews stay on the native image loader. No session tokens enter image URLs. */
 export function useArt(source: () => Art | null | undefined) {
@@ -146,7 +144,7 @@ export function useArt(source: () => Art | null | undefined) {
       },
       (e) => {
         if (files.get(key) === file) remove(key, file);
-        if (!active || !passing.has(failure(e).kind) || failures.count >= 8) return;
+        if (!active || !passes(e) || failures.count >= 8) return;
         const wait = Math.min(30_000, 2000 * 2 ** failures.count++);
         timer = setTimeout(() => turn.update((n) => n + 1), wait);
       },

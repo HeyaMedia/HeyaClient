@@ -134,6 +134,9 @@ export const failure = (
   e: unknown,
 ): ApiError => (e instanceof ApiError ? e : new ApiError("server", 0, "server"));
 export const describe = (e: unknown) => failure(e).message;
+const passing: Failure[] = ["offline", "timeout", "busy", "unavailable"];
+/** Whether the same request can succeed later, such as after a server restart. */
+export const passes = (e: unknown) => passing.includes(failure(e).kind);
 
 function kindOf(status: number): Failure {
   if (status === 401) return "unauthorized";

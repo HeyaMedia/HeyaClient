@@ -7,6 +7,7 @@ import {
   editedLately,
   fixtures,
   onLibraryChange,
+  passes,
   request,
   sessionVersion,
   signedIn,
@@ -455,6 +456,17 @@ function settle(asked: number, rows: ServerItem[]) {
   });
 }
 const error = signal<string | undefined>();
+// The first read tries again by itself after a failure that passes. Until then
+// no page can show, and nothing else asks for it.
+const trying = signal(false);
+let again: ReturnType<typeof setTimeout> | undefined;
+let tries = 0;
+function answered() {
+  clearTimeout(again);
+  tries = 0;
+  trying.set(false);
+  error.set(undefined);
+}
 let serial = 0;
 let homeRead: Promise<void> | undefined;
 // A page captures the latest notices when its read starts. Other views
@@ -482,7 +494,7 @@ onLibraryChange(() => {
   written.set({});
   data.set(build([], []));
   loaded.set(false);
-  error.set(undefined);
+  answered();
 });
 export const videos = () => (fixtures() ? samples.videos : data().screens);
 export const movies = () => (fixtures() ? samples.movies : data().films);
@@ -511,7 +523,11 @@ export const resolve = <T extends Title>(item: T): T => item;
 export const status = () => ({
   loading: !fixtures() && !loaded() && !error(),
   error: error(),
-  retry: () => void refresh(),
+  trying: trying(),
+  retry: () => {
+    answered();
+    void refresh();
+  },
 });
 export const ready = () => fixtures() || loaded();
 export const find = (query: string) => (fixtures() ? samples.find(query) : []);
@@ -653,7 +669,7 @@ async function loadHome() {
   const version = untracked(sessionVersion);
   const mine = ++serial;
   const current = () => mine === serial && version === untracked(sessionVersion);
-  error.set(undefined);
+  clearTimeout(again);
   try {
     let next = await homePart("outline");
     if (!current()) return;
@@ -666,6 +682,7 @@ async function loadHome() {
           data.set(next);
           visibleClock.set(seen);
           loaded.set(true);
+          answered();
         });
       }
       const page = await homeParts(outline, current, (page) => {
@@ -694,9 +711,16 @@ async function loadHome() {
       visibleClock.set(seen);
       applyProgress?.(next, false);
       loaded.set(true);
+      answered();
     });
   } catch (e) {
-    if (current()) error.set(describe(e));
+    if (!current()) return;
+    const wait = !untracked(loaded) && passes(e);
+    batch(() => {
+      error.set(describe(e));
+      trying.set(wait);
+    });
+    if (wait) again = setTimeout(() => void refresh(), Math.min(15_000, 2000 * 2 ** tries++));
   }
 }
 

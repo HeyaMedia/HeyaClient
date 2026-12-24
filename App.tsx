@@ -87,6 +87,9 @@ function Content(props: { route: Route }) {
         ? (
           <View style={[center, { flex: 1, gap: 16, paddingHorizontal: inset() }]}>
             <Text style={type.body}>{catalog.status().error || "Loading your library…"}</Text>
+            {catalog.status().trying
+              ? <Text style={type.meta}>Heya keeps trying until the server answers.</Text>
+              : null}
             {catalog.status().error
               ? (
                 <Button
