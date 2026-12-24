@@ -27,9 +27,14 @@ export function Modal(p: {
   actions?: JSX.Element;
   /** The modal holds inputs: a click on the backdrop does not close it and lose them. */
   form?: boolean;
+  /** Whether closing would lose something. Otherwise any typing counts. */
+  unsaved?: () => boolean;
+  /** The part of the window's height it takes, such as "90%"; the content fills it. */
+  height?: `${number}%`;
   children: JSX.Element;
 }) {
   const asking = signal(false);
+  const fills = () => !!(p.tall || p.height);
   let changed = false;
   let input: ViewRef | undefined;
   let primary: ViewRef | undefined;
@@ -47,12 +52,14 @@ export function Modal(p: {
     asking.set(false);
     input?.focus();
   };
+  const ask = () => {
+    asking.set(true);
+    queueMicrotask(() => keep?.focus());
+  };
   onEscape(() => {
     if (asking()) resume();
-    else if (p.form && changed) {
-      asking.set(true);
-      queueMicrotask(() => keep?.focus());
-    } else p.close();
+    else if (p.form && (p.unsaved ? p.unsaved() : changed)) ask();
+    else p.close();
   });
   return (
     <Dialog
@@ -71,7 +78,7 @@ export function Modal(p: {
         alignSelf: "center",
         marginVertical: "auto",
         width: Math.min(p.width ?? 520, width() - 32),
-        height: p.tall ? "78%" : undefined,
+        height: p.height ?? (p.tall ? "78%" : undefined),
         backgroundColor: ink.surface,
         borderRadius: radius.card,
         borderWidth: 1,
@@ -100,7 +107,7 @@ export function Modal(p: {
           id={p.closeId}
           label={"Close " + p.title.toLowerCase()}
           icon="close"
-          press={p.close}
+          press={() => p.unsaved?.() ? ask() : p.close()}
         />
       </View>
       {asking()
@@ -129,7 +136,7 @@ export function Modal(p: {
           </View>
         )
         : null}
-      <View style={{ padding: p.tall ? 0 : 20, flex: p.tall ? 1 : undefined, minHeight: 0 }}>
+      <View style={{ padding: fills() ? 0 : 20, flex: fills() ? 1 : undefined, minHeight: 0 }}>
         <modalScope.Provider value={scope}>{p.children}</modalScope.Provider>
       </View>
     </Dialog>

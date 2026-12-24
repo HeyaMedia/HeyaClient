@@ -5,7 +5,7 @@ import type * as review from "../../api/libraryReview";
 import { mayEdit, rights } from "../../api/rights";
 import { Action, Divider, MoreActions } from "../../components/Cards";
 import { Subtitles } from "../Subtitles";
-import { EditItem } from "./EditItem";
+import { EditorWindow } from "./editor/Window";
 import { findMatch, MatchDialogs, refreshMetadata } from "./FixMatch";
 
 export function ItemMenu(p: {
@@ -73,7 +73,7 @@ export function ItemMenu(p: {
         )
         : null}
       {editing()
-        ? <EditItem id={p.id} title={p.title} kind={p.kind} close={() => editing.set(false)} />
+        ? <EditorWindow id={p.id} title={p.title} close={() => editing.set(false)} />
         : null}
       {captions()
         ? (

@@ -20,7 +20,7 @@ import {
   videoItem,
 } from "../store";
 import { center, compact, gap, ink, inset, low, radius, row, type, width } from "../theme";
-import { EditItem } from "./admin/EditItem";
+import { EditorWindow } from "./admin/editor/Window";
 import { ListButton } from "../components/ListButton";
 import { ItemMenu } from "./admin/ItemMenu";
 import { mayEdit } from "../api/rights";
@@ -374,10 +374,9 @@ export function EpisodeRows(p: {
     <View>
       {editing()
         ? (
-          <EditItem
+          <EditorWindow
             id={editing()!.id}
             title={editing()!.title}
-            kind="episode"
             close={() => editing.set(null)}
           />
         )
