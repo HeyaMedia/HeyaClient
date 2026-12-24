@@ -14,12 +14,13 @@ let folder: Folder | undefined;
 let clearing = 0;
 let serial = 0;
 
-/** `items-<id>-poster-320-<version>`. Unversioned paths stay in memory. */
+/** `items-<id>-poster-320-<version>`, and the same for every other address that
+ * names a version. Unversioned paths stay in memory. */
 function nameOf(path: string) {
-  const m =
-    /^\/v1\/(items|files)\/([a-f0-9-]{36})\/artwork(?:\/([a-z]+)\?w=(\d{1,4})&|\?)v=([a-z0-9]{1,32})$/
-      .exec(path);
-  return m ? m.slice(1).filter(Boolean).join("-") : undefined;
+  const versioned =
+    /^\/v1\/[\w/-]{1,120}\?(?:w=\d{1,4}&)?v=[a-z0-9]{1,32}(?:&(?:pick|extra)=[a-f0-9-]{1,36})?$/;
+  if (!versioned.test(path)) return;
+  return path.slice(4).replace("/artwork", "").replace(/\b\w+=/g, "").replace(/[/?&]/g, "-");
 }
 
 function fail(e: unknown) {

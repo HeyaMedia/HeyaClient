@@ -7,8 +7,12 @@ import { origin, signedInStorage, testToken } from "./fixtures/server";
 type App = Awaited<ReturnType<typeof open>>;
 type Disk = Map<string, number[]>;
 const cacheDir = "/caches/media.heya.client";
-const saved =
-  /^\/caches\/media\.heya\.client\/artwork\/[a-f0-9]{16}\/items-7b1d1c1e-0000-4000-8000-0000000000a1-poster-320-0123456789ab$/;
+const folder = /^\/caches\/media\.heya\.client\/artwork\/[a-f0-9]{16}\//;
+const saved = [
+  "items-7b1d1c1e-0000-4000-8000-0000000000a1-poster-320-0123456789ab",
+  "people-7b1d1c1e-0000-4000-8000-0000000000a3-portrait-320-0123456789ab",
+  "pictures-cover-480-4f2a8e8eb2d1-4f2a8e8eb2d1",
+];
 
 function disk(files: Disk) {
   const missing = (): never => {
@@ -45,6 +49,8 @@ const launch = (files: Disk, art: StubResponse) =>
     storage: signedInStorage,
     network: {
       [`GET ${origin}/v1/items/*`]: art,
+      [`GET ${origin}/v1/people/*`]: art,
+      [`GET ${origin}/v1/pictures/*`]: art,
       [`DELETE ${origin}/v1/sessions/current`]: { status: 204 },
     },
     modules: { process: { "default.cacheDir": cacheDir }, "fs/promises": disk(files) },
@@ -58,14 +64,17 @@ test("Versioned artwork is read from the cache directory on the next launch", as
   await first.waitFor("id:versioned-ready");
   await first.waitFor("id:plain-ready");
   await first.waitUntil(() =>
-    files.size > 0 && [...files.keys()].every((path) => !path.endsWith(".tmp"))
+    files.size === 3 && [...files.keys()].every((path) => !path.endsWith(".tmp"))
   );
-  expect([...files.keys()].map((path) => saved.test(path))).toEqual([true]);
+  expect([...files.keys()].every((path) => folder.test(path))).toBe(true);
+  expect([...files.keys()].map((path) => path.replace(folder, "")).sort()).toEqual(saved);
   expect([...files.keys()].some((path) => path.includes(testToken))).toBe(false);
-  expect(artwork(first).length).toBe(2);
+  expect(artwork(first).length).toBe(4);
 
   const second = await launch(files, { status: 500 });
   await second.waitFor("id:versioned-ready");
+  await second.waitFor("id:portrait-ready");
+  await second.waitFor("id:cover-ready");
   await second.waitUntil(() => artwork(second).length > 0);
   expect(artwork(second)).toEqual([
     "/v1/items/7b1d1c1e-0000-4000-8000-0000000000a2/artwork/poster",
@@ -81,11 +90,11 @@ test("A picture comes by itself when the server is back", async () => {
   const app = await open("./fixtures/artwork.tsx", {
     storage: signedInStorage,
     network: {
-      [`GET ${origin}/v1/items/*`]: () => down ? { status: 503 } : { body: "PNG" },
+      [`GET ${origin}/v1/*`]: () => down ? { status: 503 } : { body: "PNG" },
     },
     modules: { process: { "default.cacheDir": cacheDir }, "fs/promises": disk(new Map()) },
   });
-  await app.waitUntil(() => artwork(app).length === 2);
+  await app.waitUntil(() => artwork(app).length === 4);
   expect(app.shows("id:plain-ready")).toBe(false);
   down = false;
   await app.waitFor("id:plain-ready");
