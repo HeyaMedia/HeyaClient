@@ -16,6 +16,7 @@ use super::remote::{Remote, Wait};
 pub struct Stored {
     /// Its place once complete. It has `.part` behind it before.
     pub path: PathBuf,
+    /// 0 while only the server knows it.
     pub len: u64,
 }
 
@@ -40,15 +41,20 @@ pub struct Song {
 }
 
 impl Song {
-    pub fn new(stored: Stored, url: &str, wait: Arc<Wait>) -> Self {
-        let file = stored.open();
-        let remote = Remote::known(url, stored.len, wait);
-        Self {
+    pub fn open(mut stored: Stored, url: &str, wait: Arc<Wait>) -> Result<Self, String> {
+        let remote = if stored.len == 0 {
+            let remote = Remote::open(url, wait)?;
+            stored.len = remote.byte_len().unwrap_or(0);
+            remote
+        } else {
+            Remote::known(url, stored.len, wait)
+        };
+        Ok(Self {
+            file: stored.open(),
             stored,
-            file,
             pos: 0,
             remote,
-        }
+        })
     }
 
     /// The bytes at the position that are on disk; 0 when they are not yet.
@@ -121,7 +127,7 @@ mod tests {
             len: 7,
         };
         // Nothing answers at this address, and the read does not wait.
-        let mut song = Song::new(stored, "http://127.0.0.1:1/song", Arc::default());
+        let mut song = Song::open(stored, "http://127.0.0.1:1/song", Arc::default()).unwrap();
         let mut buf = [0; 7];
         assert_eq!(song.read(&mut buf).unwrap(), 4);
         assert!(song.read(&mut buf).is_err());

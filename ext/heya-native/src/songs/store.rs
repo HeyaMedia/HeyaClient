@@ -249,14 +249,17 @@ impl Store {
     }
 
     fn file(&self, file: &str, kbps: u32) -> Option<StoredFile> {
+        if !plain(file) {
+            return None;
+        }
         self.with(|disk| {
             let size = db::size(&disk.db, disk.account, file, kbps)?;
-            Ok(size.map(|size| StoredFile {
+            Ok(Some(StoredFile {
                 path: disk
                     .path(disk.account, file, kbps)
                     .to_string_lossy()
                     .into_owned(),
-                size_bytes: size as f64,
+                size_bytes: size.unwrap_or(0) as f64,
             }))
         })
     }

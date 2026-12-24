@@ -136,6 +136,17 @@ export function setFaults(...rules: Fault[]) {
   return control<void>({ action: "faults", rules });
 }
 
+/** Takes the server away from the app, or brings it back. Checks from the test still reach it. */
+export function setAway(away: boolean) {
+  return control<void>({ action: "away", away });
+}
+
+/** Sends a word to an app of `testing/` that listens for it at `controlUrl`. */
+export function tell(text: string) {
+  return control<void>({ action: "tell", text });
+}
+export const controlUrl = () => connection().url + connection().control;
+
 /** Open Heya with a new API session. Paths are relative to the frontend directory. */
 export async function serverApp(
   path = "./App.tsx",

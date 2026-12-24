@@ -23,12 +23,15 @@ export interface ProfilePreferences {
   corners: "rounded" | "square";
   motion: "system" | "reduced";
   ambient: boolean;
+  ambientStrength: "soft" | "normal" | "strong";
+  bannerHeight: "low" | "normal" | "tall";
   textScale: number;
   homeRows: { id: string; shown: boolean }[];
   audioLanguage: string;
   subtitles: string;
   subtitlesForeignOnly: boolean;
-  subtitleFormat: "any" | "text" | "styled" | "image";
+  /** "any", or kinds with commas between them, best first. */
+  subtitleFormat: string;
   subtitleSize: "Small" | "Medium" | "Large";
   subtitleStyle: SubtitleStyle;
   autoplay: boolean;
@@ -115,13 +118,17 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   corners: (v) => oneOf(v, "rounded", "square"),
   motion: (v) => oneOf(v, "system", "reduced"),
   ambient: isBoolean,
+  ambientStrength: (v) => oneOf(v, "soft", "normal", "strong"),
+  bannerHeight: (v) => oneOf(v, "low", "normal", "tall"),
   textScale: isNumber,
   homeRows: (v) =>
     Array.isArray(v) && v.every((row) => isRecord(row) && isString(row.id) && isBoolean(row.shown)),
   audioLanguage: isString,
   subtitles: isString,
   subtitlesForeignOnly: isBoolean,
-  subtitleFormat: (v) => oneOf(v, "any", "text", "styled", "image"),
+  subtitleFormat: (v) =>
+    v === "any" ||
+    isString(v) && v.split(",").every((kind) => oneOf(kind, "text", "styled", "image")),
   subtitleSize: (v) => oneOf(v, "Small", "Medium", "Large"),
   subtitleStyle: isSubtitleStyle,
   autoplay: isBoolean,

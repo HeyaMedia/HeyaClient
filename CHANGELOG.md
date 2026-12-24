@@ -25,6 +25,16 @@ The first public version of the new Heya client.
 - A jump to the end of a video also works while the video still opens.
 - The match review says beside each suggestion why the item waits.
 - In Settings, Tab stops once per group of choices, and the arrow keys choose inside it.
+- Heya can name a new song in a system notification while another app is in front. Turn it on in Settings, This device.
+- Settings has a strength for the blurred backdrop and a height for the banner on Home.
+- N plays the next episode when the player offers it.
+- You can choose a second type of subtitles for files without your preferred one.
+- Administrators can check the OpenSubtitles account in Metadata.
+- The player's statistics can be copied.
+- The search palette opens Coming up and Loved songs.
+- Administrators can generate and copy a password for an account.
+- A song that started with the server plays to its end, and can be moved through, after the server goes away.
+- Without the server, Next names the reason when the next song is not on this device. Music waits after the last stored song and goes on when the server is back.
 - Movies and TV start higher on the page, large counts in Music have separators, and an album's title no longer flashes in place of its cover while the cover loads.
 - Requests in the server log start with their method, address and status instead of an ID.
 - A long title is set smaller on its page, so the songs or episodes below stay in view.

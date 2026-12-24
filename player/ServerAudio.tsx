@@ -190,6 +190,8 @@ export function ServerAudio() {
   let preparing = false;
   // The song ended, and the next one starts as soon as the server gives it.
   let holding = false;
+  // The last song on disk ended, and only the server has the next one.
+  const stranded = signal(false);
   const active = signal(false);
   // What Play does after a failure.
   const retry = signal<(() => void) | null>(null);
@@ -234,6 +236,7 @@ export function ServerAudio() {
       if (slot && slot !== keep) retire(slot.session);
     }
     active.set(false);
+    stranded.set(false);
     activeAudio.set(null);
     pendingAudio.set(false);
     unanswered.set(false);
@@ -669,6 +672,13 @@ export function ServerAudio() {
       queueMicrotask(() => {
         if (holding && next && !paused()) promoted(next);
       });
+    } else if (stranded()) {
+      if (link() === "offline") return;
+      queueMicrotask(() => {
+        if (!stranded() || paused()) return;
+        stranded.set(false);
+        advance(1);
+      });
     } else if (ended) {
       queueMicrotask(() => {
         if (ended && playing()?.serverAudio && !paused()) start(queue(), queueIndex(), true);
@@ -758,12 +768,22 @@ export function ServerAudio() {
     if (!atChapterEnd && preparing && scheduled && queuedItem() === scheduled.item) {
       // The next song starts when the server gives it.
       holding = true;
+      fromDisk.set(false);
       pendingAudio.set(true);
       return;
     }
     discardNext();
     if (atChapterEnd) sleep.set(null);
-    else if (canAdvance(1)) return advance(1);
+    else if (canAdvance(1)) {
+      if (link() !== "offline" || storedNeighbor(1) >= 0) return advance(1);
+      batch(() => {
+        position.set(duration);
+        fromDisk.set(false);
+        pendingAudio.set(true);
+        stranded.set(true);
+      });
+      return;
+    }
     batch(() => {
       position.set(duration);
       paused.set(true);
@@ -863,7 +883,7 @@ export function ServerAudio() {
             discardNext();
             retire(slot.session);
             reopen(slot.selection, at);
-          } else if ("stored" in slot.disk || slot.session.url.startsWith("/")) {
+          } else if (slot.disk.storedBytes || slot.session.url.startsWith("/")) {
             // The file on disk can be damaged. The server's own copy decides.
             forgetSong(slot.session);
             discardNext();

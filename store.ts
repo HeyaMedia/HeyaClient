@@ -156,6 +156,12 @@ export const activeSection = computed(() => {
 });
 export const compactGrid = signal(false);
 export const ambient = signal(true);
+export const ambientStrengths = ["soft", "normal", "strong"] as const;
+/** How much of the artwork the blurred backdrop shows. */
+export const ambientStrength = signal<typeof ambientStrengths[number]>("normal");
+export const bannerHeights = ["low", "normal", "tall"] as const;
+/** The height of the banner on Home. */
+export const bannerHeight = signal<typeof bannerHeights[number]>("normal");
 export const saved = signal<string[]>(["interstellar", "frieren"]);
 /** Detail sections the viewer expanded this session, by kind ("cast", "clips"…). */
 export const unfolded = signal<Record<string, boolean>>({});
@@ -807,8 +813,9 @@ export function choosePlaybackLanguage(kind: "audio" | "subtitles", code: string
 }
 /** Hide full subtitles while the audio is in the same language. */
 export const subtitlesForeignOnly = signal(false);
-/** The kind of subtitle to choose when a language has several. */
-export const subtitleFormat = signal<"any" | "text" | "styled" | "image">("any");
+export type SubtitleKind = "text" | "styled" | "image";
+/** The kinds of subtitle to choose when a language has several, best first, or "any". */
+export const subtitleFormat = signal<string>("any");
 /** Start the following episode when one ends. */
 export const autoplay = signal(true);
 /** Jump over each intro and recap once, when playback reaches it. */
@@ -1137,6 +1144,12 @@ export function advance(by: number) {
     moves.done = moves.done.then(async () => {
       if (moves.turn !== audioTurn || playStored(by)) return;
       const waiting = untracked(parked);
+      if (!waiting && untracked(link) === "offline") {
+        return announce(
+          "The " + (by > 0 ? "next" : "previous") +
+            " song is not on this device. The server does not answer.",
+        );
+      }
       const command = waiting
         ? { intent: queueIntent(waiting, "resume") }
         : untracked(requestedAudio);
@@ -2809,6 +2822,8 @@ export const musicQuality = signal(0);
 export const songsAhead = signal(5);
 /** The most space for songs on this device, in GB. 0 keeps none. */
 export const songSpace = signal(5);
+/** Name a new song in a system notification while another app is in front. */
+export const songNotices = signal(false);
 /** The bass enhancer, from 0 (off) to 1. */
 export const bass = signal(0);
 /** Subtitle text size in the player. */

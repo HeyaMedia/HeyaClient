@@ -286,7 +286,7 @@ pub fn probe(
     let mut hint = Hint::new();
     let mss = if let Some(url) = super::remote::url(path) {
         match stored {
-            Some(stored) => super::source::stream(Song::new(stored.clone(), url, wait.clone()))?,
+            Some(stored) => super::source::stream(Song::open(stored.clone(), url, wait.clone())?)?,
             None => super::source::stream(super::remote::Remote::open(url, wait.clone())?)?,
         }
     } else {

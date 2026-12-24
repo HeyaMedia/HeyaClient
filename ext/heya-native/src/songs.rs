@@ -136,7 +136,8 @@ impl SongStore {
         store::find(&items)
     }
 
-    /// The place of a file for the audio engine, or null when it is not stored.
+    /// The place of a file for the audio engine, also before it is there: the size
+    /// is 0 until the file was asked for. Null without a disk.
     pub fn file(file: String, kbps: u32) -> Option<StoredFile> {
         store::file(&file, kbps)
     }
