@@ -95,6 +95,14 @@ const messages: Record<string, string> = {
   already_exists: "That name is already in use (HTTP 409).",
   stream_limit:
     "This account already plays on as many devices as it may. Stop one of them first (HTTP 409).",
+  quality_not_allowed:
+    "This account may not play the file in this quality, and the server cannot make a smaller version. An administrator can change that (HTTP 403).",
+  conversion_not_allowed:
+    "This device cannot play the file as it is, and this account may not have it converted. An administrator can change that (HTTP 403).",
+  download_not_allowed: "This account may not keep files on a device (HTTP 403).",
+  edit_not_allowed: "This account may not correct titles (HTTP 403).",
+  activity_not_allowed: "This account may not see what others play (HTTP 403).",
+  admin_limit: "An administrator cannot have limits (HTTP 400).",
   clears_limits:
     "This account has streaming limits, and an administrator cannot have any (HTTP 409).",
   cannot_remove_own_admin_access:

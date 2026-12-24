@@ -269,7 +269,9 @@ export function playProblem(e: unknown, web = false): { message: string; retry: 
       retry: true,
     };
   }
-  // Starting a playback has one conflict, rescan_required: the file changed. The others answer /next.
+  // Both pass: another device stops, or the server has room again.
+  if (f.code === "stream_limit" || f.kind === "busy") return { message: describe(e), retry: true };
+  // Of the conflicts left, rescan_required says that the file changed. The others answer /next.
   if (f.status === 409 && f.code !== "confirmation_required" && f.code !== "autoplay_disabled") {
     return {
       message: "The file changed on the server. Try again once the library has been scanned.",

@@ -307,6 +307,8 @@ for (
   const [status, code, text] of [
     [409, "rescan_required", "The file changed on the server."],
     [503, "transcoder_unavailable", "The server cannot convert this video right now."],
+    [409, "stream_limit", "This account already plays on as many devices as it may."],
+    [429, "busy", "The server is busy."],
   ] as const
 ) {
   test(`HTTP ${status} ${code} names the problem and offers Try again`, async () => {

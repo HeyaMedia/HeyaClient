@@ -1,6 +1,6 @@
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
-import { link, sessionVersion } from "../api/client";
+import { failure, link, sessionVersion } from "../api/client";
 import {
   activeAudio,
   audioContext,
@@ -249,14 +249,16 @@ export function ServerAudio() {
     native.set(null);
   }
 
-  /** Goes on with the next song. Play tries this one again when nothing follows. */
-  function unplayable(choice: Selection, reason = "") {
-    const follows = untracked(() =>
-      !paused() && repeat() !== "one" && sleep()?.kind !== "track" &&
-      (activeAudio()
-        ? canAdvance(1)
-        : !!queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1))
-    );
+  /** Goes on with the next song. Play tries this one again when nothing follows,
+   * or when `stay` says that the next song would fail for the same reason. */
+  function unplayable(choice: Selection, reason = "", stay = false) {
+    const follows = !stay &&
+      untracked(() =>
+        !paused() && repeat() !== "one" && sleep()?.kind !== "track" &&
+        (activeAudio()
+          ? canAdvance(1)
+          : !!queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1))
+      );
     release();
     paused.set(true);
     notify(["Could not play " + choice.item.title + ".", reason].filter(Boolean).join(" "), {
@@ -425,7 +427,11 @@ export function ServerAudio() {
       }
       playSlot(slot);
     }, (error) => {
-      if (!serverAway(error)) return unplayable(choice, audioPlayProblem(error));
+      if (!serverAway(error)) {
+        // The limit is on the account, so it stops every song alike.
+        const limit = failure(error).code === "stream_limit";
+        return unplayable(choice, audioPlayProblem(error), limit);
+      }
       unanswered.set(true);
       setTimeout(() => {
         if (owns(choice)) request(choice, Math.min(LONGEST_PAUSE, pause * 2));

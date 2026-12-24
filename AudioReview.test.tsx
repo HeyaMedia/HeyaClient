@@ -140,6 +140,26 @@ test(
   60000,
 );
 
+test("a full stream limit keeps the song, and Play asks for it again", async () => {
+  const members: string[] = [];
+  let full = true;
+  const app = await player((r, path) => {
+    if (path !== opening) return;
+    members.push(JSON.parse(r.body!).member);
+    return full ? { status: 409, body: { code: "stream_limit" } } : undefined;
+  }, true);
+  await app.waitUntil(
+    () => app.texts().some((t) => t.startsWith("Could not play First. This account already plays")),
+    slow,
+  );
+  await app.wait(500);
+  expect(members).toEqual(["first"]);
+  full = false;
+  await app.press("id:play-pause");
+  await app.waitUntil(() => members.length === 2, slow);
+  expect(members).toEqual(["first", "first"]);
+});
+
 test("a failed ticket DELETE does not block the next audio request", async () => {
   let deletes = 0;
   const members: string[] = [];
