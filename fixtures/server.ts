@@ -1014,6 +1014,11 @@ export function serverState() {
       lastfm_available: false,
     } as Schema["Scrobbling"],
     stoppedProviders: [] as Schema["StoppedProvider"][],
+    jellyfin: {
+      enabled: false,
+      missing: ["age_limits", "web_addresses"],
+      sign_ins: 0,
+    } as Schema["JellyfinApps"],
     workWindows: {
       now: new Date().toISOString(),
       utc_offset_minutes: -new Date().getTimezoneOffset(),
@@ -1490,6 +1495,14 @@ function upkeep(
       };
       return { status: 202, body: { job_id: 1203 } };
     case "POST admin/database/statements/reset":
+      return { status: 204 };
+    case "GET admin/apps/jellyfin":
+      return { body: s.jellyfin };
+    case "PUT admin/apps/jellyfin":
+      if (body.enabled === true && s.jellyfin.missing.length) {
+        return { status: 409, body: { code: "not_ready", missing: s.jellyfin.missing } };
+      }
+      s.jellyfin.enabled = body.enabled === true;
       return { status: 204 };
     case "GET admin/discovery":
       return { body: e.discovery };

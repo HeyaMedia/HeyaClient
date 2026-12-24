@@ -713,6 +713,20 @@ test("a library stops reading local files and making collections", async () => {
   ]);
 });
 
+test("Network offers Jellyfin apps only once nothing is missing for them", async () => {
+  const { app, state } = await admin("Traffic");
+  await app.waitFor("id:jellyfin-missing");
+  expect(shown(app, "Not available yet")).toBe(true);
+  expect(shown(app, "The age limits of accounts do not reach these apps.")).toBe(true);
+  expect(app.shows("id:jellyfin")).toBe(false);
+  state.jellyfin.missing = [];
+  await app.press("id:side-Accounts");
+  await app.press("id:side-Traffic");
+  await press(app, "jellyfin");
+  await app.waitFor("text:Apps made for Jellyfin can now sign in.");
+  expect(sent(app, "PUT", "/v1/admin/apps/jellyfin")).toEqual([{ enabled: true }]);
+});
+
 test("a movie library offers to find credits", async () => {
   const { app, state } = await admin("Libraries");
   const films = state.libraries.find((library) => library.kind === "movies")!;

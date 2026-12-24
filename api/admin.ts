@@ -203,6 +203,10 @@ export const removeFinishedJobs = (queue?: string) =>
 export const ageRatings = () => request("GET", "/v1/admin/age-ratings");
 export const setAgeRatings = (country: string) =>
   request("PUT", "/v1/admin/age-ratings", { body: { country } });
+/** Whether apps made for Jellyfin may sign in, and what Heya lacks before that. */
+export const jellyfinApps = () => request("GET", "/v1/admin/apps/jellyfin");
+export const setJellyfinApps = (enabled: boolean) =>
+  request("PUT", "/v1/admin/apps/jellyfin", { body: { enabled } });
 export const discovery = () => request("GET", "/v1/admin/discovery");
 export const setDiscovery = (enabled: boolean) =>
   request("PUT", "/v1/admin/discovery", { body: { enabled } });

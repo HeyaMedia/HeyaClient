@@ -107,6 +107,7 @@ const pages: Record<string, Entry[]> = {
   ],
   Traffic: [
     ["Let devices find this server", "home network discovery bonjour"],
+    ["Let Jellyfin apps use this server", "other apps compatible"],
     ["Slow answers", "speed latency"],
     ["Server errors"],
     ["Requests by address", "ip failed sign-ins security"],
