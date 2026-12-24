@@ -50,8 +50,9 @@ import { HeroPager } from "./HeroPager";
 import { ListButton } from "./ListButton";
 
 // A compact header that fades in once the hero scrolls away. It ignores
-// the pointer until it shows, so the hero's controls stay reachable.
-export function CollapseBar(p: { y: AnimatedValue; at: number; children: JSX.Element }) {
+// the pointer until it shows, so the hero's controls stay reachable. Not a component: a
+// capital letter would make hot reload wrap it, and its `onOffset` would be lost.
+export function collapseBar(p: { y: AnimatedValue; at: number; children: JSX.Element }) {
   const start = untracked(current).offsets.page ?? 0;
   // Mount once the fade starts, so a hidden bar adds no duplicate controls
   // to the focus order or the accessibility tree.
@@ -109,7 +110,7 @@ export function CollapseBar(p: { y: AnimatedValue; at: number; children: JSX.Ele
 // A scrolling page whose hero collapses into a compact header.
 export function CollapsingPage(p: { at: number; bar: JSX.Element; children: JSX.Element }) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
-  const bar = CollapseBar({ y, at: p.at, children: p.bar });
+  const bar = collapseBar({ y, at: p.at, children: p.bar });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <Page flush scrollValue={y} onOffset={bar.onOffset}>
@@ -175,7 +176,7 @@ export function Cinema(
   const dim = y.interpolate({ inputRange: [0, GONE], outputRange: [0, 0.64] });
   const backdrop = useArt(() => p.art ?? p.item?.backdrop);
   useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow));
-  const bar = p.bar ? CollapseBar({ y, at: 380, children: p.bar }) : undefined;
+  const bar = p.bar ? collapseBar({ y, at: 380, children: p.bar }) : undefined;
   return (
     <View style={{ flex: 1 }}>
       <View
