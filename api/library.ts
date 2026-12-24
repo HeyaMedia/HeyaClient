@@ -440,6 +440,11 @@ export async function openPlay(
     for (const listener of listeners) listener(next);
   }
 
+  /** The session ran out, or the server restarted and knows it no more. */
+  const forgotten = (e: unknown) => {
+    const { status, code } = failure(e);
+    return status === 410 || code === "playback_changed";
+  };
   async function renewAt(s: PlaySource, target: number) {
     let answer: PlayResponse;
     try {
@@ -597,7 +602,7 @@ export async function openPlay(
           try {
             await advance();
           } catch (e) {
-            if (failure(e).status !== 410 || !active()) throw e;
+            if (!forgotten(e) || !active()) throw e;
             await renewAt(s, at());
             if (!active() || !sameFile(offered) || (automatic && !autoplay())) return;
             s = shown();
@@ -628,7 +633,7 @@ export async function openPlay(
         try {
           await accept(s, await playPrevious(s.playback.id), true);
         } catch (e) {
-          if (failure(e).status !== 410 || !active()) throw e;
+          if (!forgotten(e) || !active()) throw e;
           await renewAt(s, at());
           if (!active() || !sameFile(offered)) return;
           s = shown();

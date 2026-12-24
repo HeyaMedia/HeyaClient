@@ -9,6 +9,7 @@ import { type App, openSeries, shown } from "./testing/progress";
 import {
   controlUrl,
   seededItem,
+  serverAction,
   serverApp,
   serverRequest,
   serverTarget,
@@ -67,6 +68,29 @@ serverTest(
     }
   },
   90_000,
+);
+
+serverTest(
+  "the next episode starts although the server restarted",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const episode = seededItem("harbor-signal-s1e1");
+    await openSeries(app, seededItem("harbor-signal"));
+    await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
+    await app.press("id:episode-" + episode);
+    await app.waitFor("id:hero-play", { timeout: 10_000 });
+    await app.press("id:hero-play");
+    await until(app, "the episode plays", () => played(app) >= 4);
+    await serverAction("restart_server");
+    await until(
+      app,
+      "the next one plays",
+      () => shown(app, "Incoming Tide  ·  ") && !shown(app, "First Watch") && played(app) >= 2,
+      60_000,
+    );
+  },
+  120_000,
 );
 
 const song = (app: App) => JSON.parse(app.storage()["test.offline"] ?? "{}") as Offline;

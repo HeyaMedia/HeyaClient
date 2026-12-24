@@ -79,8 +79,10 @@ export function serverFixture(key: string) {
   return value;
 }
 
-export function serverAction(action: "start_worker" | "advance_scan" | "advance_metadata") {
-  return control<void>({ action }, 12000);
+export function serverAction(
+  action: "start_worker" | "advance_scan" | "advance_metadata" | "restart_server",
+) {
+  return control<void>({ action }, 30_000);
 }
 
 export async function waitForJob<T extends { state: string }>(

@@ -55,6 +55,8 @@ export interface NativeSession {
   buffering: Signal<boolean>;
   /** From a load until its first picture. */
   opening: Signal<boolean>;
+  /** Where the present load was asked to start, in seconds. */
+  start: number;
   error: Signal<string>;
   muted: Signal<boolean>;
   liveStats: Signal<RendererStats | null>;
@@ -92,6 +94,7 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
     chapters: signal<VideoChapter[]>([]),
     buffering: signal(false),
     opening: signal(true),
+    start: 0,
     error: signal(""),
     muted: signal(false),
     liveStats,
@@ -108,6 +111,7 @@ function load(
   const direct = remote?.playback.plan.action === "direct";
   if (remote) s.generation++;
   s.opening.set(true);
+  s.start = start;
   s.playbackId = remote?.playback.id;
   Video.load(
     s.id,
@@ -283,6 +287,9 @@ export function NativeVideo(p: { session: NativeSession }) {
             !currentVideoLoad(s, e.generation) || s.remote?.qualitySwitch?.() ||
             s.remote?.seekTarget() != null || !Number.isFinite(e.seconds)
           ) return;
+          // The engine can report the beginning before it reached the place that was
+          // asked for. Taking it would save 0:00 over the place in the film.
+          if (untracked(s.opening) && e.seconds < 1 && s.start > 10) return;
           s.opening.set(false);
           position.set(e.seconds);
           s.remote?.update(e.seconds);
