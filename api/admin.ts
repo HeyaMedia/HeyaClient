@@ -156,6 +156,9 @@ export const diagnostics = () => request("GET", "/v1/admin/diagnostics");
 export const load = () => request("GET", "/v1/admin/load");
 export const traffic = () => request("GET", "/v1/admin/traffic");
 export const storage = () => request("GET", "/v1/admin/storage");
+export type LibraryNumbers = Schema["Card"];
+/** The titles, sizes and some pictures of every library. */
+export const libraryCards = () => request("GET", "/v1/admin/library-cards");
 export const logs = (query: NonNullable<operations["adminLogs"]["parameters"]["query"]>) =>
   request("GET", "/v1/admin/logs", { query });
 export const logVerbosity = () => request("GET", "/v1/admin/log-level");

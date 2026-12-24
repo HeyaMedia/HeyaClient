@@ -5,6 +5,7 @@ import { Page } from "../../components/Layout";
 import { backToLibraries, current, type Entry, openAdminLibrary } from "../../store";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
+import { sized } from "../../api/artwork";
 import type { AdminLibrary, LibraryPathInput } from "../../api/admin";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
@@ -162,7 +163,11 @@ type Dialog = { kind: "add" } | { kind: "edit"; id: string } | {
   library: AdminLibrary;
 };
 function libraryActions() {
-  return { started: signal<Record<string, number | undefined>>({}), say: outcome() };
+  return {
+    started: signal<Record<string, number | undefined>>({}),
+    say: outcome(),
+    pictures: new Map<string, string>(),
+  };
 }
 const actionsByGrid = new WeakMap<Entry, ReturnType<typeof libraryActions>>();
 
@@ -178,6 +183,16 @@ export function LibrariesPanel() {
   // The server measures sizes rarely, so this does not need to ask often.
   const storage = live(admin.storage, () => 60000);
   const sizes = computed(() => new Map(storage.data()?.libraries.map((s) => [s.id, s])));
+  const cards = live(admin.libraryCards, () => 60000);
+  const numbers = computed(() => new Map(cards.data()?.libraries.map((c) => [c.id, c])));
+  // One picture per library and visit: a later answer does not change it under the reader.
+  function picture(id: string) {
+    const offered = numbers().get(id)?.pictures ?? [];
+    if (!actions.pictures.has(id) && offered.length) {
+      actions.pictures.set(id, offered[Math.floor(Math.random() * offered.length)].url);
+    }
+    return sized(actions.pictures.get(id), 640) ?? undefined;
+  }
   const media = computed(() => [...sizes().values()].reduce((n, s) => n + s.bytes, 0));
   const approved = () => roots.data() ?? [];
   const dialog = signal<Dialog | null>(null);
@@ -358,7 +373,15 @@ export function LibrariesPanel() {
             </Text>
           )
           : null}
-        {list().length ? <LibraryTotals libraries={list()} storage={storage.data()} /> : null}
+        {list().length
+          ? (
+            <LibraryTotals
+              libraries={list()}
+              storage={storage.data()}
+              numbers={cards.data()?.libraries}
+            />
+          )
+          : null}
         <View
           testID="library-grid"
           style={narrow()
@@ -371,6 +394,8 @@ export function LibrariesPanel() {
                 library={l}
                 width={cardWidth(list().length)}
                 size={sizes().get(l().id)}
+                items={numbers().get(l().id)?.items}
+                picture={picture(l().id)}
                 total={media()}
                 busy={starting() === l().id}
                 job={started()[l().id]}
@@ -400,6 +425,7 @@ export function LibrariesPanel() {
         {(library) => (
           <EditLibrary
             library={library}
+            size={sizes().get(library().id)}
             roots={approved}
             refresh={refresh}
             removed={(message) => {

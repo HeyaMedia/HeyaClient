@@ -351,6 +351,7 @@ test("a library card scans at once and its settings open over the cards", async 
   const { app, state, shows } = await libraries();
   expect(app.shows("id:library-totals")).toBe(true);
   expect(app.shows("id:libraries-summary")).toBe(true);
+  await app.waitFor("text:312 shows, 14,870 episodes");
   const ready = state.libraries.find((l) => app.enabled("id:scan-" + l.id));
   if (!ready) throw new Error("Every library is being scanned");
   await press(app, "scan-" + ready.id);

@@ -1738,6 +1738,26 @@ function answer(s: ServerState, r: Request): Response {
       return { body: s.load };
     case "storage":
       return { body: s.storage };
+    case "library-cards":
+      return {
+        body: {
+          disks: s.storage.disks.map((d) => ({ ...d, network: false })),
+          libraries: s.libraries.map((l): Schema["Card"] => ({
+            id: l.id,
+            name: l.name,
+            kind: l.kind,
+            files: 0,
+            bytes: 0,
+            items: l.kind === "movies"
+              ? { movie: 2140 }
+              : l.kind === "music"
+              ? { artist: 9000, album: 80000, track: 360000 }
+              : { series: 312, season: 900, episode: 14870 },
+            pictures: [],
+            problems: 0,
+          })),
+        } satisfies Schema["Cards"],
+      };
     case "traffic":
       return { body: s.traffic };
     case "logs": {

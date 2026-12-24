@@ -518,7 +518,7 @@ export function AccountsPanel() {
           )
           : null}
         {confirm.view()}
-        <ListeningServices />
+        {tab() === "accounts" ? <ListeningServices /> : null}
       </Panel>
     </View>
   );

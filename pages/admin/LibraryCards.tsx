@@ -2,7 +2,7 @@
 // card per library, and the window that edits one.
 import { computed, Scroll, signal, Text, View } from "nsh";
 import { MenuButton } from "nsh/base";
-import { type AdminLibrary, type StorageReport } from "../../api/admin";
+import type { AdminLibrary, LibraryNumbers, StorageReport } from "../../api/admin";
 import { type Kind, kinds } from "../../api/types";
 import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon, KindIcon, type SymbolName } from "../../components/Icon";
@@ -25,6 +25,21 @@ export const kindIcons: Record<Kind, SymbolName> = {
   audiobooks: "headphones",
 };
 type Size = StorageReport["libraries"][number];
+
+/** What people count, by the server's names, in the order that the page says it. */
+const counted: [key: string, one: string, many: string][] = [
+  ["movie", "movie", "movies"],
+  ["series", "show", "shows"],
+  ["episode", "episode", "episodes"],
+  ["track", "song", "songs"],
+  ["album", "album", "albums"],
+  ["book", "book", "books"],
+  ["audiobook", "audiobook", "audiobooks"],
+];
+/** "312 shows, 14,870 episodes" */
+export const titlesText = (items: Record<string, number>) =>
+  counted.filter(([key]) => items[key]).map(([key, one, many]) => plural(items[key], one, many))
+    .join(", ") || "No titles yet";
 
 /** Libraries of one kind stay together, in the order of the main sections. */
 export const byKind = (a: AdminLibrary, b: AdminLibrary) =>
@@ -60,7 +75,11 @@ export function summary(libraries: AdminLibrary[]): string {
 }
 
 /** Everything together: how much of each kind, and the space that is left. */
-export function LibraryTotals(p: { libraries: AdminLibrary[]; storage?: StorageReport }) {
+export function LibraryTotals(p: {
+  libraries: AdminLibrary[];
+  storage?: StorageReport;
+  numbers?: LibraryNumbers[];
+}) {
   const sizes = () => p.storage?.libraries ?? [];
   const media = () => sizes().reduce((n, s) => n + s.bytes, 0);
   const files = () => sizes().reduce((n, s) => n + s.files, 0);
@@ -73,9 +92,13 @@ export function LibraryTotals(p: { libraries: AdminLibrary[]; storage?: StorageR
       value: sizes().filter((s) => s.kind === kind).reduce((n, s) => n + s.bytes, 0),
       color: tint(kind),
     }));
+  const titles = () =>
+    counted.map(([key, one, many]) => {
+      const all = (p.numbers ?? []).reduce((n, l) => n + (l.items[key] ?? 0), 0);
+      return { all, value: count(all), label: all === 1 ? one : many };
+    }).filter((t) => t.all);
   const figures = () => [
-    { value: count(p.libraries.length), label: p.libraries.length === 1 ? "library" : "libraries" },
-    { value: count(files()), label: "files" },
+    ...(titles().length ? titles() : [{ value: count(files()), label: "files" }]),
     { value: bytes(media()), label: "of media" },
     ...(disks().length ? [{ value: bytes(free()), label: "free" }] : []),
   ];
@@ -119,6 +142,8 @@ export function LibraryCard(p: {
   library: () => AdminLibrary;
   width?: number;
   size?: Size;
+  /** How many titles of each kind it has. */
+  items?: Record<string, number>;
   /** All media together, for the bar. */
   total: number;
   picture?: Art;
@@ -189,12 +214,15 @@ export function LibraryCard(p: {
           style={[fill, {
             pointerEvents: "none",
             backgroundImage:
-              "linear-gradient(to bottom, #08080b00 0%, #08080b40 45%, #08080bcc 100%)",
+              "linear-gradient(to bottom, #08080b26 0%, #08080b80 45%, #08080be6 100%)",
           }]}
         />
         <View style={[fill, { justifyContent: "flex-end", padding: 12, pointerEvents: "none" }]}>
           <View style={[row, { gap: 10 }]}>
-            <KindIcon name={kindIcons[l().kind]} tint={l().kind} />
+            {/* The icon keeps its color on a picture of the same color. */}
+            <View style={{ borderRadius: 10, backgroundColor: "#08080bb3" }}>
+              <KindIcon name={kindIcons[l().kind]} tint={l().kind} />
+            </View>
             <Text
               style={[type.section, { flex: 1, fontSize: 19, numberOfLines: 1, color: ink.onArt }]}
             >
@@ -206,7 +234,11 @@ export function LibraryCard(p: {
       <View style={{ flex: 1, gap: 9, padding: 14 }}>
         <View style={[row, { gap: 10 }]}>
           <Text style={[type.label, { flex: 1 }]}>
-            {p.size ? plural(p.size.files, "file") : named(l().kind)}
+            {p.items
+              ? titlesText(p.items)
+              : p.size
+              ? plural(p.size.files, "file")
+              : named(l().kind)}
           </Text>
           {p.size ? <Text style={type.time}>{bytes(p.size.bytes)}</Text> : null}
         </View>
@@ -299,6 +331,7 @@ export function LibraryCard(p: {
 /** The settings of one library over the grid. */
 export function EditLibrary(p: {
   library: () => AdminLibrary;
+  size?: Size;
   roots: () => string[];
   refresh: () => void;
   removed: (message: string) => void;
@@ -321,6 +354,13 @@ export function EditLibrary(p: {
         style={{ flex: 1, minHeight: 0 }}
         contentStyle={{ gap: 16, padding: 20 }}
       >
+        {p.size
+          ? (
+            <Text testID="edit-library-size" style={type.meta}>
+              {plural(p.size.files, "file") + ", " + bytes(p.size.bytes) + "."}
+            </Text>
+          )
+          : null}
         {say.view("edit-library-outcome")}
         <SettingsTab
           tabbed

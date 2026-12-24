@@ -316,7 +316,13 @@ isolatedServerTest(
     );
     // The worker makes jobs of its own, which push this one down the list.
     await press(app, "activity-jobs");
-    if (!web()) await menu(app, "job-queue", "Library scans");
+    if (!web()) {
+      await menu(app, "job-queue", "Library scans");
+      // The choice draws the list again: wait for that one, not for the row of the old list.
+      await app.waitUntil(() =>
+        params(app, admin + "jobs").some((query) => query.get("queue") === "library")
+      );
+    }
     await press(app, "cancel-job-" + job);
     await press(app, "confirm-action");
     await waitFor(app, "activity-outcome");
