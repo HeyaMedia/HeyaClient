@@ -186,7 +186,7 @@ function Attention(p: { needs: () => Need[] }) {
   );
 }
 
-function Load(p: { samples: Live<LoadSample[]> }) {
+export function Load(p: { samples: Live<LoadSample[]> }) {
   const all = () => p.samples.data() ?? [];
   const points = (read: (s: LoadSample) => number) => () =>
     all().map((s) => ({ at: stamp(s.at) ?? 0, value: read(s) }));
@@ -244,7 +244,8 @@ function Load(p: { samples: Live<LoadSample[]> }) {
   );
 }
 
-function ServerFacts(p: { o: () => Overview }) {
+/** The server's own figures, with its restart. System shows them. */
+export function ServerFacts(p: { o: () => Overview }) {
   const online = () => p.o().processes.filter((x) => x.online);
   const roles = () =>
     [
@@ -263,9 +264,7 @@ function ServerFacts(p: { o: () => Overview }) {
     >
       <Pairs
         rows={[
-          ["Version", p.o().stats.version],
           ["Running", roles() || "nothing", roles() ? undefined : "poor"],
-          ["Database", bytes(p.o().database.size_bytes)],
           ["Requests since the start", count(p.o().traffic.requests)],
           [
             "Server errors",
@@ -696,7 +695,6 @@ export function OverviewPanel() {
       <ActiveScans running={() => overview.data()?.counts.running_scans ?? 0} />
       <RunningJobs libraries={libraries.data} />
       <Activity recent={() => overview.data()?.activity} />
-      <If when={overview.data()}>{(o) => <ServerFacts o={o} />}</If>
     </Panel>
   );
 }

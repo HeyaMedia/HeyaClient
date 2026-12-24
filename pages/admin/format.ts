@@ -31,6 +31,8 @@ export function ago(ms?: number) {
   if (ms === undefined) return "—";
   return span((Date.now() - ms) / 1000) + " ago";
 }
+/** How long something has run, from its start in milliseconds since the epoch. */
+export const uptime = (ms: number) => span((Date.now() - ms) / 1000);
 /** "45 s", "4 min", "3 h", "2 d". */
 export function span(seconds: number) {
   const s = Math.max(0, Math.round(seconds));

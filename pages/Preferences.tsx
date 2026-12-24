@@ -22,6 +22,7 @@ import { AccountsPanel } from "./admin/Accounts";
 import { SonicPanel } from "./admin/Sonic";
 import { StreamingPanel } from "./admin/Streaming";
 import { DiagnosticsPanel } from "./admin/Diagnostics";
+import { SystemPanel } from "./admin/System";
 import { LogsPanel } from "./admin/Logs";
 import { StoragePanel } from "./admin/Storage";
 import { TrafficPanel } from "./admin/Traffic";
@@ -54,6 +55,7 @@ const administration = [
   "Accounts",
   "Storage",
   "Traffic",
+  "System",
   "Logs",
   "Diagnostics",
 ];
@@ -91,6 +93,7 @@ const groups: SideGroup[] = [
       { name: "Accounts", icon: "users" },
       { name: "Storage", icon: "server" },
       { name: "Traffic", icon: "globe" },
+      { name: "System", icon: "gauge" },
       { name: "Logs", icon: "libraryList" },
       { name: "Diagnostics", icon: "activity" },
     ],
@@ -127,6 +130,7 @@ const descriptions: Record<string, string> = {
   Streaming: "Who is playing, and how the server converts video.",
   Storage: "Free space, library sizes and the server's own data.",
   Traffic: "How fast the server answers, who is connected and which sign-ins failed.",
+  System: "The computer that Heya runs on, how busy it is and how full its disks are.",
   Logs: "What the server reports while it runs.",
   Diagnostics: "Whether everything works, what is slow, and a report to share.",
 };
@@ -212,6 +216,8 @@ function Administration(p: { area: string }) {
       ? <StoragePanel />
       : p.area === "Traffic"
       ? <TrafficPanel />
+      : p.area === "System"
+      ? <SystemPanel />
       : p.area === "Logs"
       ? <LogsPanel />
       : p.area === "Diagnostics"
