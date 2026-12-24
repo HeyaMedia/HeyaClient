@@ -9007,6 +9007,7 @@ export interface components {
             path?: string | null;
             proposed?: string | null;
             reason: string;
+            /** @description Why the item waits, in plain words to show to a person. */
             reason_text: string;
             sidecars: string[];
             state?: string | null;
