@@ -51,7 +51,11 @@ function Hour(p: { r: () => Report }) {
   const points = (read: (m: Schema["MinuteTraffic"]) => number) => () =>
     minutes().map((m) => ({ at: stamp(m.at) ?? 0, value: read(m) }));
   const requests = computed(points((m) => m.requests));
-  const slow = computed(points((m) => m.slow_ms ?? 0));
+  // A minute without requests has no answer time. It stays a gap.
+  const slow = computed(() =>
+    minutes().filter((m) => m.slow_ms != null)
+      .map((m) => ({ at: stamp(m.at) ?? 0, value: m.slow_ms! }))
+  );
   const failed = computed(points((m) => m.server_errors));
   return (
     <Part id="traffic-hour" title="Requests" note="LAST HOUR">

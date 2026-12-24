@@ -363,12 +363,14 @@ export const bookFonts = {
 // One color per kind of library and of background work, the same in the
 // sidebar, lists, cards and charts. Green, amber and red stay free for states.
 const tints = {
-  movies: ["#9a96ff", "#5a50c8"],
-  tv: ["#5cabff", "#1f68b5"],
-  anime: ["#ff85c4", "#b52f78"],
-  music: ["#3fd0bf", "#0b7568"],
-  books: ["#dda06c", "#8d5524"],
-  audiobooks: ["#cf97f0", "#8443ad"],
+  // These six stand side by side in charts. In this order neighbors stay apart
+  // for color-blind people too, so check the whole row before changing one.
+  movies: ["#6c43c8", "#7661e2"],
+  tv: ["#2e9af6", "#15609f"],
+  anime: ["#c0538c", "#a21b64"],
+  music: ["#22b499", "#099179"],
+  books: ["#e9790f", "#bd7005"],
+  audiobooks: ["#9536b6", "#9030ae"],
   scans: ["#62c2ee", "#17708f"],
   files: ["#93a7d6", "#4c6196"],
   matching: ["#a98dff", "#6841c4"],

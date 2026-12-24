@@ -1,7 +1,9 @@
-// Small charts for the server pages: one measure over time as bars, and
-// parts of a whole as one stacked bar with a legend.
-import { type JSX, signal, Text, View } from "nsh";
-import { ink, radius, row, type } from "../../theme";
+// Charts for the server pages: one measure over time as a line, counts over
+// time as stacked columns, a ranking as bars, and parts of a whole as one
+// stacked bar with a legend. The charts over time read their exact values
+// under the pointer and with the arrow keys. The others always show them.
+import { Canvas, computed, type JSX, signal, Text, untracked, View } from "nsh";
+import { fill, ink, radius, ring, row, type } from "../../theme";
 import { Icon, type SymbolName } from "../../components/Icon";
 
 export interface Point {
@@ -28,7 +30,239 @@ export function buckets(points: Point[], count = bars): Point[] {
 const time = (at: number) =>
   new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
-/** One measure over time. Pointing at a bar reads its value and time. */
+const day = 86_400_000;
+/** The time, with the day once the chart covers more than one. */
+const moment = (at: number, span: number) =>
+  span < day ? time(at) : new Date(at).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(span < 14 * day ? { hour: "2-digit", minute: "2-digit" } : {}),
+  });
+
+/**
+ * Runs of points without a hole between them. A server that was off or asleep
+ * leaves no samples: that is a gap, not zero.
+ */
+export function runs(points: Point[]): Point[][] {
+  const steps = points.slice(1).map((p, i) => p.at - points[i].at).sort((a, b) => a - b);
+  const usual = steps[Math.floor(steps.length / 2)] ?? 0;
+  const found: Point[][] = [];
+  points.forEach((p, i) => {
+    if (i && p.at - points[i - 1].at <= usual * 2.6) found[found.length - 1].push(p);
+    else found.push([p]);
+  });
+  return found;
+}
+
+/**
+ * The area of a chart over time: a scale at the left, the time below, and the
+ * position that the pointer or the arrow keys pick.
+ */
+function Plot(p: {
+  id: string;
+  label: string;
+  height: number;
+  top: string;
+  start: string;
+  end: string;
+  /** The left edge of each strip, from 0 to 1. */
+  strips: number[];
+  over: number | null;
+  pick: (index: number | null) => void;
+  children: JSX.Element;
+}) {
+  const width = signal(0);
+  const point = (x: number) => {
+    const at = p.strips.findLastIndex((left) => left * width() <= x);
+    if (at >= 0 && at !== p.over) p.pick(at);
+  };
+  const step = (by: number) => {
+    const last = p.strips.length - 1;
+    if (last < 0) return;
+    p.pick(p.over === null ? last : Math.min(last, Math.max(0, p.over + by)));
+  };
+  return (
+    <View style={{ gap: 5 }}>
+      <View
+        testID={p.id + "-plot"}
+        focusable
+        role="image"
+        accessibilityLabel={p.label}
+        focusVisibleStyle={ring()}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") step(-1);
+          else if (e.key === "ArrowRight") step(1);
+          else if (e.key === "Escape" && p.over !== null) p.pick(null);
+        }}
+        onBlur={() => p.pick(null)}
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        onMouseMove={(e) => point(e.position.x)}
+        onMouseLeave={() => p.pick(null)}
+        style={{ height: p.height, borderRadius: 4, borderBottomWidth: 1, borderColor: ink.rule }}
+      >
+        {p.children}
+        <Text
+          style={[type.time, {
+            position: "absolute",
+            top: 0,
+            left: 0,
+            fontSize: 10.5,
+            color: ink.muted,
+            pointerEvents: "none",
+          }]}
+        >
+          {p.top}
+        </Text>
+      </View>
+      <View style={[row, { justifyContent: "space-between" }]}>
+        <Text style={[type.time, { fontSize: 10.5, color: ink.muted }]}>{p.start}</Text>
+        <Text style={[type.time, { fontSize: 10.5, color: ink.muted }]}>{p.end}</Text>
+      </View>
+    </View>
+  );
+}
+
+export interface Column {
+  at: number;
+  /** One value per series, from the bottom up. Undefined without data. */
+  values?: number[];
+}
+
+/** Counts over time, stacked by series. Pressing a column can lead there. */
+export function Columns(p: {
+  id: string;
+  title: string;
+  series: { name: string; color: string }[];
+  columns: Column[];
+  /** The length of one column in milliseconds. */
+  step: number;
+  press?: (column: Column) => void;
+}) {
+  const over = signal<number | null>(null);
+  const sum = (c?: Column) => (c?.values ?? []).reduce((n, v) => n + v, 0);
+  const top = () => Math.max(1, ...p.columns.map(sum));
+  const span = () => p.columns.length * p.step;
+  const words = (c: Column) =>
+    moment(c.at, span()) + ": " +
+    (c.values
+      ? p.series.map((s, i) => c.values![i].toLocaleString() + " " + s.name.toLowerCase())
+        .join(", ")
+      : "no data");
+  const read = () => {
+    const c = over() === null ? undefined : p.columns[over()!];
+    return c ? words(c) : "";
+  };
+  const first = () => p.columns[0];
+  return (
+    <View testID={p.id} style={{ gap: 9 }}>
+      <View style={[row, { gap: 14, rowGap: 5, flexWrap: "wrap", minHeight: 18 }]}>
+        <Each of={p.series} key={(s) => s.name}>
+          {(s) => (
+            <View style={[row, { gap: 6 }]}>
+              <View
+                style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: s().color }}
+              />
+              <Text style={[type.meta, { fontSize: 12, color: ink.secondary }]}>{s().name}</Text>
+            </View>
+          )}
+        </Each>
+        <View style={{ flex: 1 }} />
+        <Text testID={p.id + "-value"} style={type.time}>{read()}</Text>
+      </View>
+      <View
+        onPress={() => {
+          const at = untracked(over);
+          if (at !== null) p.press?.(p.columns[at]);
+        }}
+        style={{ cursor: p.press ? "pointer" : "default" }}
+      >
+        <Plot
+          id={p.id}
+          label={p.title + (read() ? ". " + read() : "")}
+          height={96}
+          top={top().toLocaleString()}
+          start={first() ? moment(first().at, span()) : ""}
+          end="Now"
+          strips={p.columns.map((_, i) => i / p.columns.length)}
+          over={over()}
+          pick={(i) => over.set(i)}
+        >
+          <Canvas
+            style={[fill, { pointerEvents: "none" }]}
+            draw={(cx, { width, height }) => {
+              const each = width / Math.max(1, p.columns.length);
+              const room = height - 16;
+              p.columns.forEach((c, i) => {
+                cx.globalAlpha = over() === null || over() === i ? 1 : 0.5;
+                if (!c.values) {
+                  cx.fillStyle = ink.track;
+                  cx.fillRect(i * each, height - 2, each, 2);
+                  return;
+                }
+                let y = height;
+                c.values.forEach((value, s) => {
+                  if (!value) return;
+                  const h = Math.max(2, room * value / top());
+                  y -= h;
+                  cx.fillStyle = p.series[s].color;
+                  cx.fillRect(i * each + 1, y, Math.max(1, each - 2), Math.max(1, h - 1));
+                });
+              });
+              cx.globalAlpha = 1;
+            }}
+          />
+        </Plot>
+      </View>
+    </View>
+  );
+}
+
+/** A ranking: the longest bar first, each with its name and value. */
+export function Ranking(p: {
+  id: string;
+  rows: { key: string; name: string; value: number; note?: string }[];
+  say: (value: number) => string;
+  color?: string;
+}) {
+  const top = () => Math.max(1e-9, ...p.rows.map((r) => r.value));
+  return (
+    <View testID={p.id} style={{ gap: 11 }}>
+      <Each of={p.rows} key={(r) => r.key}>
+        {(r) => (
+          <View
+            accessible
+            accessibilityLabel={r().name + ": " + p.say(r().value) +
+              (r().note ? ", " + r().note : "")}
+            style={{ gap: 5 }}
+          >
+            <View style={[row, { gap: 10 }]}>
+              <Text style={[type.label, { flex: 1, fontSize: 13, numberOfLines: 1 }]}>
+                {r().name}
+              </Text>
+              {r().note ? <Text style={[type.meta, { fontSize: 12 }]}>{r().note}</Text> : null}
+              <Text style={[type.time, { minWidth: 62, textAlign: "right" }]}>
+                {p.say(r().value)}
+              </Text>
+            </View>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: ink.track }}>
+              <View
+                style={{
+                  height: 6,
+                  minWidth: 3,
+                  borderRadius: 3,
+                  width: `${r().value / top() * 100}%` as const,
+                  backgroundColor: p.color ?? ink.primary,
+                }}
+              />
+            </View>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+/** One measure over time as a line. A hole in the samples stays a hole. */
 export function Trend(p: {
   id: string;
   title: string;
@@ -38,9 +272,16 @@ export function Trend(p: {
   /** The top of the scale; without it, the highest value in view. */
   top?: number;
   note?: string;
+  color?: string;
 }) {
-  const over = signal<Point | null>(null);
-  const shown = () => buckets(p.points);
+  const picked = signal<number | null>(null);
+  const shown = computed(() => buckets(p.points));
+  const over = () => picked() === null ? null : shown()[picked()!] ?? null;
+  const from = () => shown()[0]?.at ?? 0;
+  const span = () => Math.max(1, (shown()[shown().length - 1]?.at ?? 0) - from());
+  // A strip reaches halfway to the points beside it.
+  const strips = () =>
+    shown().map((x, i, all) => i ? ((x.at + all[i - 1].at) / 2 - from()) / span() : 0);
   const top = () => p.top ?? Math.max(...shown().map((x) => x.value), 1);
   const latest = () => p.points[p.points.length - 1];
   const peak = () => Math.max(0, ...p.points.map((x) => x.value));
@@ -68,7 +309,7 @@ export function Trend(p: {
           {p.title.toUpperCase()}
         </Text>
         <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-          {over() ? time(over()!.at) : latest() ? "PEAK " + p.say(peak()) : ""}
+          {over() ? moment(over()!.at, span()) : latest() ? "PEAK " + p.say(peak()) : ""}
         </Text>
       </View>
       <View style={[row, { gap: 8, alignItems: "flex-end" }]}>
@@ -83,36 +324,68 @@ export function Trend(p: {
           )
           : null}
       </View>
-      <View
-        onMouseLeave={() => over.set(null)}
-        style={[row, {
-          height: 52,
-          gap: 2,
-          alignItems: "stretch",
-          justifyContent: "flex-end",
-          borderBottomWidth: 1,
-          borderColor: ink.rule,
-        }]}
+      <Plot
+        id={p.id}
+        label={p.title +
+          (over() ? ". " + moment(over()!.at, span()) + ": " + p.say(over()!.value) : "")}
+        height={72}
+        top={latest() ? p.say(top()) : ""}
+        start={latest() ? moment(from(), span()) : ""}
+        end={latest() ? moment(latest().at, span()) : ""}
+        strips={strips()}
+        over={picked()}
+        pick={(i) => picked.set(i)}
       >
-        <Each of={shown()} key={(x) => String(x.at)}>
-          {(x) => (
-            <View
-              onMouseEnter={() => over.set(x())}
-              style={{ flex: 1, maxWidth: 14, justifyContent: "flex-end" }}
-            >
-              <View
-                style={{
-                  height: Math.max(2, Math.round(50 * Math.min(1, x().value / top()))),
-                  borderTopLeftRadius: 2,
-                  borderTopRightRadius: 2,
-                  backgroundColor: ink.primary,
-                  opacity: over() === x() ? 1 : 0.62,
-                }}
-              />
-            </View>
-          )}
-        </Each>
-      </View>
+        <Canvas
+          style={[fill, { pointerEvents: "none" }]}
+          draw={(cx, { width, height }) => {
+            const color = p.color ?? ink.primary;
+            const x = (point: Point) => 4 + (point.at - from()) / span() * (width - 8);
+            const y = (point: Point) =>
+              height - 2 - Math.min(1, point.value / top()) * (height - 20);
+            for (const run of runs(shown())) {
+              if (run.length === 1) {
+                cx.fillStyle = color;
+                cx.beginPath();
+                cx.arc(x(run[0]), y(run[0]), 2, 0, Math.PI * 2);
+                cx.fill();
+                continue;
+              }
+              const line = () => {
+                cx.beginPath();
+                run.forEach((point, i) =>
+                  i ? cx.lineTo(x(point), y(point)) : cx.moveTo(x(point), y(point))
+                );
+              };
+              line();
+              cx.lineTo(x(run[run.length - 1]), height);
+              cx.lineTo(x(run[0]), height);
+              cx.closePath();
+              cx.fillStyle = color;
+              cx.globalAlpha = 0.14;
+              cx.fill();
+              cx.globalAlpha = 1;
+              line();
+              cx.strokeStyle = color;
+              cx.lineWidth = 2;
+              cx.lineJoin = "round";
+              cx.stroke();
+            }
+            const at = over();
+            if (!at) return;
+            cx.fillStyle = ink.rule;
+            cx.fillRect(x(at) - 0.5, 0, 1, height);
+            cx.fillStyle = ink.surface;
+            cx.beginPath();
+            cx.arc(x(at), y(at), 6, 0, Math.PI * 2);
+            cx.fill();
+            cx.fillStyle = color;
+            cx.beginPath();
+            cx.arc(x(at), y(at), 4, 0, Math.PI * 2);
+            cx.fill();
+          }}
+        />
+      </Plot>
     </View>
   );
 }
