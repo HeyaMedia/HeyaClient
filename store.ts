@@ -2799,7 +2799,10 @@ export function setContinueHidden(entry: Resume, hidden: boolean) {
           new Map(all).set(id, { ...edit, through: catalog.browseRead() })
         );
       }
-      void catalog.refresh();
+      const item = entry.kind === "video"
+        ? entry.item.episode?.server ?? entry.item.video?.server
+        : entry.book.server;
+      void (item ? catalog.refreshPlayed(item) : catalog.refresh());
     },
   );
 }
