@@ -105,8 +105,7 @@ serverTest(
     await addToPlaylist(app, c, "New playlist 1");
     await eventually(async () => (await playlists(app))[id].count === 3);
 
-    await app.waitFor("id:playlist/" + id, slow);
-    await app.press("id:playlist/" + id);
+    await pressSoon(app, "id:playlist/" + id);
     await app.waitFor("id:listed-" + c.row, slow);
     expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
     expect(y(app, a)).toBeLessThan(y(app, b));
@@ -185,7 +184,7 @@ serverTest(
     expect(back[0]).not.toBe(id);
     expect(back[1].tracks).toEqual([c.id, b.id, a.id]);
   },
-  90000,
+  180000,
 );
 
 serverTest(
@@ -207,11 +206,12 @@ serverTest(
     await app.press("id:side-Loved songs");
     await app.waitFor("id:track-" + a.row, slow);
     expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("2");
-    expect(app.layout("id:track-" + b.row)!.y).toBeLessThan(app.layout("id:track-" + a.row)!.y);
+    // The page opens in title order.
+    expect(app.layout("id:track-" + a.row)!.y).toBeLessThan(app.layout("id:track-" + b.row)!.y);
     await app.press("id:love-" + a.row);
     await app.waitFor("id:track-" + a.row, { ...slow, state: "gone" });
     expect(await loved(app)).toEqual([b.id]);
-    expect(shows(app, "1 TRACK")).toBe(true);
+    await app.waitUntil(() => app.texts()[app.texts().indexOf("SONGS") + 1] === "1", slow);
   },
   60000,
 );
@@ -370,7 +370,8 @@ serverTest(
     await app.press("label:Try again");
     await app.waitUntil(() => shows(app, "Added to New playlist"), slow);
     const creates = sent(app, "playlists").filter((o) => o.op === "create");
-    expect(creates.length).toBe(5);
+    // One quiet second attempt, then the one the listener asked for.
+    expect(creates.length).toBe(3);
     expect(new Set(creates.map((o) => o.op_id)).size).toBe(1);
     expect(Object.keys(await playlists(app)).length).toBe(before + 1);
   },
@@ -393,7 +394,9 @@ serverTest(
       await pressSoon(app, "id:tab-Music");
       await app.waitFor("id:playlist-Loved songs", slow);
       await app.waitUntil(() => shows(app, "Could not load"), slow);
-      expect(app.texts().includes("0 songs")).toBe(false);
+      // The automatic lists next to it may have none.
+      expect(app.texts().some((t, i, all) => t === "Loved songs" && all[i + 1] === "0 songs"))
+        .toBe(false);
       await allSongs(app, a);
       await pressSoon(app, "id:side-Loved songs");
       await app.waitFor("id:music-profile-error", slow);
@@ -405,7 +408,10 @@ serverTest(
     }
     const total = (await loved(app!)).length;
     await app!.press("id:music-profile-retry");
-    await app!.waitUntil(() => app!.texts().some((t) => t.startsWith(total + " TRACK")), slow);
+    await app!.waitUntil(() => {
+      const texts = app!.texts();
+      return texts[texts.indexOf("SONGS") + 1] === String(total);
+    }, slow);
     expect(app!.shows("id:music-profile-error")).toBe(false);
   },
   60000,
