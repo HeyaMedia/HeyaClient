@@ -2756,8 +2756,12 @@ function followVideo(
 ) {
   const recovering = signal(false);
   // The line delivers less than the video needs, although nothing is broken.
+  // A reconnection is a new playback of the same stream.
+  const streamOf = (source: ReturnType<ServerPlayback["source"]>) =>
+    source.file_id + "/" + (source.playback.plan.quality ?? "auto");
+  const streamId = computed(() => streamOf(remote.source()));
   const slow = linkedSignal(() => {
-    remote.source().playback.id;
+    streamId();
     return false;
   });
   let stream = {
@@ -2768,8 +2772,8 @@ function followVideo(
   };
   effect(() => {
     const source = remote.source();
-    if (stream.id !== source.playback.id) {
-      stream = { id: source.playback.id, started: false, asked: false, waits: [] };
+    if (stream.id !== streamOf(source)) {
+      stream = { id: streamOf(source), started: false, asked: false, waits: [] };
     }
     const { waits } = stream;
     if (!buffering()) stream.started = true;
@@ -2777,18 +2781,24 @@ function followVideo(
     if (!buffering() || !stream.started || stream.asked) return;
     if (paused() || error() || remote.busy()) return;
     const from = Date.now();
+    let counts = true;
     const waited = waits.filter((wait) => wait.to > from - 120_000)
       .reduce((sum, wait) => sum + wait.to - wait.from, 0);
     const timer = setTimeout(async () => {
       const state = await sourceState(source.file_id);
-      if (!active || state !== "ready" || untracked(remote.source) !== source) return;
-      if (stream.asked) return;
+      if (state !== "ready") {
+        // The files or the server are away. That says nothing about the line.
+        counts = false;
+        waits.length = 0;
+        return;
+      }
+      if (!active || stream.asked || untracked(streamId) !== stream.id) return;
       stream.asked = true;
       slow.set(true);
     }, Math.max(0, 8000 - waited));
     return () => {
       clearTimeout(timer);
-      waits.push({ from, to: Date.now() });
+      if (counts) waits.push({ from, to: Date.now() });
     };
   });
   // Why the player waits: the server is away, or its files are.

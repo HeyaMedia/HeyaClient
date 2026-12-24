@@ -76,6 +76,14 @@ serverTest(
     if (serverTarget() !== "macos") return;
     const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
     const episode = seededItem("harbor-signal-s1e1");
+    // The test before this one leaves a place in the episode.
+    const { status } = await serverRequest(
+      "PUT",
+      "/v1/items/" + episode + "/watched",
+      app.storage()["heya.token"],
+      { finished: false },
+    );
+    expect(status).toBeLessThan(300);
     await openSeries(app, seededItem("harbor-signal"));
     await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
     await app.press("id:episode-" + episode);
@@ -83,7 +91,12 @@ serverTest(
     try {
       await setMedia({ rate: 11_000 });
       await app.press("id:hero-play");
-      await until(app, "the film plays", () => played(app) >= 2);
+      // The line gets slow after the first picture: opening does not count.
+      await until(
+        app,
+        "the film plays from the start",
+        () => !shown(app, "OPENING…") && played(app) >= 2 && played(app) < 9,
+      );
       await setMedia({ rate: 3_000 });
       await until(app, "the player says why", () => app.shows("id:slow-line"), 50_000);
       expect(shown(app, "Waiting for the connection")).toBe(false);
