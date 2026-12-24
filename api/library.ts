@@ -7,7 +7,7 @@ import {
   server,
   sessionVersion,
 } from "./client";
-import { noteItem, refresh } from "./catalog";
+import { noteItem, refreshPlayed } from "./catalog";
 import {
   checkPlayback,
   endPlayback,
@@ -792,7 +792,7 @@ export async function openPlay(
         await endOnce(shown().playback.id);
         await Promise.all(ending);
         removeSignOutListener();
-        if (saved && current()) void refresh();
+        if (saved && current()) void refreshPlayed(shown().item);
       });
       return closing;
     },

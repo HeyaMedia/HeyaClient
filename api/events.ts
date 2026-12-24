@@ -129,7 +129,7 @@ interface CatalogChange extends MediaChange {
   previous_parent_id: string | null;
   sections: CatalogSection[];
 }
-interface WatchChange extends MediaChange {
+export interface WatchChange extends MediaChange {
   position: number | null;
   finished: boolean;
   continue_hidden: boolean;

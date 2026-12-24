@@ -19,7 +19,7 @@ import {
   emptyBrowseClock,
   scopedBrowseRevision,
 } from "./browseScope";
-import { type BrowseEvent, eventStreamLive, onRevision } from "./events";
+import { type BrowseEvent, eventStreamLive, onRevision, type WatchChange } from "./events";
 import type { Library } from "./types";
 import type { Schema } from "./client";
 import { chapterRecord, type MediaSource, type ServerItem, serverItem } from "./itemRecords";
@@ -567,6 +567,19 @@ export async function refresh(discard = false) {
   } finally {
     if (homeRead === read) homeRead = undefined;
   }
+}
+
+/** Reads again what a film or episode played or marked here can change. The server's events tell the
+ * open page about it. Without them, the page would show the old place until the next poll. */
+export function refreshPlayed(item: ServerItem) {
+  if (!untracked(eventStreamLive)) {
+    browseClock = advanceBrowseClock(browseClock, [{
+      type: "watch",
+      changes: [{ id: item.id, library_id: item.library_id, kind: item.kind } as WatchChange],
+      up_next: [],
+    }], untracked(data).page);
+  }
+  return refresh();
 }
 
 /** Counts for the menus from the server, while Home itself is not on screen. */

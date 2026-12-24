@@ -48,7 +48,7 @@ serverTest(
     await app.waitFor("id:episode-" + id("breaking-bad-s1e1"), { timeout: 10000 });
     await press(app, "episode-" + id("breaking-bad-s1e1"));
     await app.waitFor("id:next-episode", { timeout: 10000 });
-    expect(app.shows("id:hero-play")).toBe(false);
+    expect(app.accessibility("id:hero-play")?.name).toBe("Play episode");
     // Each page reads its own record: the series, the season, then the episode.
     expect(views(app, "detail").map((q) => q.get("id"))).toEqual([
       id("breaking-bad"),
@@ -95,12 +95,11 @@ serverTest("Play on a started series resumes the server's episode", async () => 
 
   // The browser path starts a playback on every host the harness drives.
   const app = await serverApp("./App.tsx", { platform: "web" });
-  // Severance's files did not pass inspection, so Play is unavailable, but
-  // the series still names the server's episode.
+  // The series names the server's episode and the place in it.
   await showsLibrary(app);
   await press(app, "result-" + id("severance"));
   await app.waitUntil(() => shown(app, "S1 E2") && shown(app, "Half Loop"));
-  expect(app.shows("id:hero-play")).toBe(false);
+  expect(app.accessibility("id:hero-play")?.name).toBe("Resume at 1:30");
   expect(shown(app, "S1 E2")).toBe(true);
   expect(shown(app, "Half Loop")).toBe(true);
   await press(app, "back");

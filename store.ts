@@ -613,18 +613,18 @@ function writePosition<T>(
 /** Puts back what a watched change replaced. Resolves with the number of episodes kept because they played since. */
 export type WatchedUndo = () => Promise<number>;
 // The server keeps the replaced positions behind a token for ten minutes.
-function serverUndo(id: string, token: string, parts: string[]): WatchedUndo {
+function serverUndo(item: ServerItem, token: string, parts: string[]): WatchedUndo {
   const session = untracked(sessionVersion);
   return async () => {
     if (session !== untracked(sessionVersion)) return 0;
     try {
       const { skipped } = await request("POST", "/v1/items/{id}/watched/undo", {
-        path: { id },
+        path: { id: item.id },
         body: { undo: token },
       });
       if (session !== untracked(sessionVersion)) return 0;
-      catalog.forget([id, ...parts]);
-      void catalog.refresh();
+      catalog.forget([item.id, ...parts]);
+      void catalog.refreshPlayed(item);
       return skipped;
     } catch (e) {
       if (session === untracked(sessionVersion)) playbackError.set(describe(e));
@@ -658,9 +658,14 @@ function markServerWatched(id: string, on: boolean, parts: string[] = []) {
         resolve(undefined);
       },
       (change) => {
-        if (change) catalog.noteItem(serverItem(change), parts);
-        void catalog.refresh();
-        resolve(change?.undo ? serverUndo(id, change.undo, parts) : undefined);
+        if (!change) {
+          void catalog.refresh();
+          return resolve(undefined);
+        }
+        const item = serverItem(change);
+        catalog.noteItem(item, parts);
+        void catalog.refreshPlayed(item);
+        resolve(change.undo ? serverUndo(item, change.undo, parts) : undefined);
       },
     );
   });
