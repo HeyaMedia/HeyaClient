@@ -8,7 +8,6 @@ import {
   Image,
   nativeComponent,
   platform,
-  Scroll,
   signal,
   Text,
   untracked,
@@ -27,9 +26,8 @@ import { time } from "../library";
 import { paused as mainPaused, volume } from "../store";
 import { center, fill, ink, radius, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
-import { Section } from "./Details";
 import { Icon } from "./Icon";
-import { scrollGuard } from "./Layout";
+import { Rail } from "./Layout";
 import { Modal } from "./Modal";
 
 type Extra = Schema["Extra"];
@@ -115,42 +113,34 @@ export function LocalExtras(p: { id: string; accent: string }) {
     <>
       {extras().length
         ? (
-          <Section flush title="On this server" count={extras().length}>
-            <Scroll
-              {...scrollGuard()}
-              horizontal
-              scrollbar={false}
-              contentStyle={{ flexDirection: "row", gap: 10, paddingVertical: 2 }}
-            >
-              <Each of={extras()} key={(extra) => extra.id}>
-                {(extra) => (
-                  <Tap
-                    id={"extra-" + extra().id}
-                    label={"Play " + extra().title + ", " + names[extra().type]}
-                    press={() => open.set(extra())}
-                    style={{
-                      width: 232,
-                      gap: 9,
-                      padding: 6,
-                      paddingBottom: 10,
-                      borderRadius: radius.card,
-                    }}
-                    hover={{ backgroundColor: ink.raised }}
-                  >
-                    <Picture extra={extra()} accent={p.accent} />
-                    <View style={{ minWidth: 0, gap: 2, paddingHorizontal: 4 }}>
-                      <Text style={[type.title, { fontSize: 13, numberOfLines: 1 }]}>
-                        {extra().title}
-                      </Text>
-                      <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-                        {note(extra())}
-                      </Text>
-                    </View>
-                  </Tap>
-                )}
-              </Each>
-            </Scroll>
-          </Section>
+          <Rail
+            flush
+            id="extras"
+            title="On this server"
+            note={String(extras().length)}
+            items={extras()}
+            itemWidth={220}
+            keyOf={(extra) => extra.id}
+            cell={(extra) => (
+              <Tap
+                id={"extra-" + extra.id}
+                label={"Play " + extra.title + ", " + names[extra.type]}
+                press={() => open.set(extra)}
+                style={{ gap: 9, borderRadius: radius.art }}
+                hover={{ opacity: 0.85 }}
+              >
+                <Picture extra={extra} accent={p.accent} />
+                <View style={{ minWidth: 0, gap: 2 }}>
+                  <Text style={[type.title, { fontSize: 13, numberOfLines: 1 }]}>
+                    {extra.title}
+                  </Text>
+                  <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
+                    {note(extra)}
+                  </Text>
+                </View>
+              </Tap>
+            )}
+          />
         )
         : null}
       <Each of={open() ? [open()!] : []} key={(extra) => extra.id}>
