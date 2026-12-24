@@ -118,7 +118,7 @@ const descriptions: Record<string, string> = {
   Keyboard: "Keyboard shortcuts. They work while no text field has the focus.",
   Dashboard: "Who is playing, what the server is doing and what needs you.",
   Activity: "Everything the server does in the background, when it runs and what failed.",
-  Libraries: "Registered folders, scans and file issues.",
+  Libraries: "What the server holds, where it is and how its scans go.",
   Jobs: "Background work queues and the jobs in them.",
   Schedules: "Recurring server tasks and their history.",
   Metadata: "Metadata lookups that need a choice or a retry.",

@@ -1310,6 +1310,18 @@ function pathsRequest(
   return { status: 201, body: { id: row.id } };
 }
 
+function changeAccount(s: ServerState, r: Request, route: string): Response | undefined {
+  const id = /^\/v1\/admin\/users\/([^/]+)$/.exec(route)?.[1];
+  if (!id || r.method !== "PATCH") return undefined;
+  const user = s.users.find((u) => u.id === id);
+  if (!user) return problem(404, "not_found");
+  const { password: _, ...changes } = json(r.body);
+  Object.assign(user, changes);
+  if (changes.all_libraries) user.library_ids = s.libraries.map((library) => library.id);
+  if (changes.library_ids) user.all_libraries = false;
+  return { status: 204 };
+}
+
 function write(s: ServerState, r: Request, route: string): Response | undefined {
   const match = /^\/v1\/admin\/libraries(?:\/([^/]+)(\/paths(?:\/([^/]+))?)?)?$/.exec(route);
   if (!match) return undefined;
@@ -1654,7 +1666,7 @@ function answer(s: ServerState, r: Request): Response {
   const browsed = browseAnswer(s.catalog, { ...r, body: r.body ?? null });
   if (browsed) return browsed;
   const missing = { status: 404, body: { code: "not_found" } };
-  const written = upkeep(s, r, path, q) ?? write(s, r, path);
+  const written = upkeep(s, r, path, q) ?? changeAccount(s, r, path) ?? write(s, r, path);
   if (written) return written;
   if (r.method !== "GET" || !path.startsWith("/v1/admin/")) return missing;
   const issueRoute = /^\/v1\/admin\/libraries\/([^/]+)\/issues$/.exec(path);

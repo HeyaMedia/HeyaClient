@@ -869,37 +869,6 @@ export function Pick(
   );
 }
 
-/** A row's menu of actions; hidden items are left out by the caller. */
-export function Manage(
-  p: {
-    id: string;
-    label: string;
-    items: { id: string; label: string; destructive?: boolean; disabled?: boolean }[];
-    choose: (id: string) => void;
-  },
-) {
-  return (
-    <MenuButton
-      testID={p.id}
-      accessibilityLabel={p.label}
-      items={p.items}
-      onSelect={(e) => p.choose(e.id)}
-      style={[row, center, {
-        gap: 6,
-        height: 36,
-        paddingHorizontal: 12,
-        borderRadius: radius.button,
-        backgroundColor: ink.glass,
-      }]}
-      hoverStyle={{ backgroundColor: ink.raised }}
-      focusVisibleStyle={ring()}
-    >
-      <Text style={[type.label, { fontSize: 13 }]}>Manage</Text>
-      <Icon name="right" size={12} color={ink.muted} />
-    </MenuButton>
-  );
-}
-
 /** The result of the last action on a panel, until the next one. */
 export function outcome() {
   const state = signal<{ text: string; tone: Tone } | null>(null);

@@ -10,25 +10,23 @@ import { notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
-import type { AdminLibrary } from "../../api/admin";
 import type { User } from "../../api/types";
 import {
   Badge,
   confirmation,
   Field,
   Freshness,
-  Manage,
   Notice,
   outcome,
   Panel,
   Part,
   Pending,
-  Switch,
   Table,
 } from "./parts";
 import { Discovery } from "./Discovery";
+import { accessText, EditUser } from "./EditUser";
 import { ListeningServices } from "./Scrobbling";
-import { count, named, plural, span, when } from "./format";
+import { count, span, when } from "./format";
 
 /** Hours keep counting past a day, so accounts compare at a glance. */
 const playedTime = (ms: number) =>
@@ -137,9 +135,7 @@ function CreateUser(
           submit={() => void create()}
         />
         <SuggestPassword choose={password.set} />
-        <Text style={type.meta}>
-          The account starts without library access. Grant libraries after you create it.
-        </Text>
+        <Text style={type.meta}>You choose its libraries in the next step.</Text>
         {error() ? <Notice id="create-user-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
           <Button quiet label="Cancel" press={p.close} />
@@ -220,158 +216,32 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
   );
 }
 
-function Grants(
-  p: { user: User; libraries: AdminLibrary[]; close: () => void; done: (text: string) => void },
-) {
-  const chosen = signal<string[]>(p.user.library_ids);
-  const busy = signal(false);
-  const error = signal("");
-  async function save() {
-    busy.set(true);
-    error.set("");
-    try {
-      // The list replaces every grant the account had.
-      await admin.changeUser(p.user.id, { library_ids: untracked(chosen) });
-      const n = untracked(chosen).length;
-      p.done(
-        p.user.username +
-          (n
-            ? " can now read " + plural(n, "library", "libraries") + "."
-            : " has no library access now."),
-      );
-      p.close();
-    } catch (e) {
-      error.set(describe(e));
-    } finally {
-      busy.set(false);
-    }
-  }
-  return (
-    <Modal
-      label={"Library access of " + p.user.username}
-      title={p.user.username}
-      eyebrow="Library access"
-      closeId="close-grants"
-      close={p.close}
-      width={560}
-    >
-      <View style={{ gap: 10 }}>
-        <Text style={type.meta}>
-          {"The selection replaces all of " + p.user.username +
-            "'s grants. Removing a library also ends its open file links."}
-        </Text>
-        <Each of={p.libraries} key={(l) => l.id}>
-          {(l) => (
-            <Switch
-              id={"grant-" + l().id}
-              name={l().name}
-              description={named(l().kind) + " · " + plural(l().paths.length, "folder")}
-              on={chosen().includes(l().id)}
-              change={(on) =>
-                chosen.update((all) => (on ? [...all, l().id] : all.filter((x) => x !== l().id)))}
-            />
-          )}
-        </Each>
-        {p.libraries.length
-          ? null
-          : <Text style={type.body}>The server has no libraries yet.</Text>}
-        {error() ? <Notice id="grants-error" tone="poor" text={error()} /> : null}
-        <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
-          <Button
-            id="grants-save"
-            primary
-            label={busy() ? "Saving…" : "Save access"}
-            disabled={busy()}
-            press={() => void save()}
-          />
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 export function AccountsPanel() {
   const say = outcome();
   const confirm = confirmation();
   const users = live(admin.users, () => 15000);
   const sessions = live(admin.sessions, () => 15000);
   const libraries = live(admin.libraries);
-  const dialog = signal<{ kind: "create" | "password" | "grants"; user?: User } | null>(null);
-  // The session list marks the one this app uses; the server refuses to
-  // disable or demote that account (HTTP 409), so the menu leaves it out.
+  const dialog = signal<{ kind: "create" | "password" | "edit"; user?: User } | null>(null);
+  // The session list marks the one this app uses. The server refuses to
+  // disable or demote that account, so its window says why.
   const self = computed(() => sessions.data()?.find((s) => s.current)?.user_id);
-  const libraryNames = (u: User) =>
-    u.library_ids.length
-      ? u.library_ids.map((id) =>
-        libraries.data()?.find((l) => l.id === id)?.name ?? "Unknown library"
-      ).join(", ")
-      : "None";
   const refresh = () => {
     void users.refresh();
     void sessions.refresh();
   };
-  async function change(u: User, changes: Parameters<typeof admin.changeUser>[1], text: string) {
-    try {
-      await admin.changeUser(u.id, changes);
-      say.say(text);
-    } finally {
-      refresh();
-    }
-  }
-  function choose(u: User, action: string) {
-    if (action === "grants") return dialog.set({ kind: "grants", user: u });
-    if (action === "password") return dialog.set({ kind: "password", user: u });
-    if (action === "delete") {
-      return confirm.ask({
-        title: "Delete " + u.username + "?",
-        text:
-          "This permanently removes the account, saved progress, library access, and all sessions. Media files stay on disk.",
-        action: "Delete account",
-        run: async () => {
-          await admin.deleteUser(u.id);
-          say.say("Deleted the account for " + u.username + ".");
-          refresh();
-        },
-      });
-    }
-    if (action === "enable") {
-      return void change(u, { enabled: true }, u.username + " can sign in again.").catch((e) =>
-        say.say(describe(e), "poor")
-      );
-    }
-    const asks: Record<
-      string,
-      [string, string, string, Parameters<typeof admin.changeUser>[1], string]
-    > = {
-      promote: [
-        "Make " + u.username + " an administrator",
-        "Give " + u.username +
-        " full control of this server? The role change signs the account out on every device.",
-        "Make administrator",
-        { admin: true },
-        u.username + " is an administrator now.",
-      ],
-      demote: [
-        "Remove administrator role",
-        "Make " + u.username +
-        " a standard account? The role change signs the account out on every device. Library grants stay.",
-        "Remove administrator",
-        { admin: false },
-        u.username + " is a standard account now.",
-      ],
-      disable: [
-        "Disable " + u.username,
-        "Disable " + u.username + "? The account cannot sign in, and its " +
-        (u.sessions === 1 ? "session ends" : count(u.sessions) + " sessions end") + " now.",
-        "Disable account",
-        { enabled: false },
-        u.username + " is disabled.",
-      ],
-    };
-    const [title, text, label, changes, done] = asks[action];
-    confirm.ask({ title, text, action: label, run: () => change(u, changes, done) });
-  }
+  const remove = (u: User) =>
+    confirm.ask({
+      title: "Delete " + u.username + "?",
+      text:
+        "This permanently removes the account, saved progress, library access, and all sessions. Media files stay on disk.",
+      action: "Delete account",
+      run: async () => {
+        await admin.deleteUser(u.id);
+        say.say("Deleted the account for " + u.username + ".");
+        refresh();
+      },
+    });
   const totals = () => {
     const userList = users.data() ?? [];
     const sessionList = sessions.data() ?? [];
@@ -461,7 +331,11 @@ export function AccountsPanel() {
                       />
                     ),
                   },
-                  { label: "Libraries", flex: 1.4, text: (u) => libraryNames(u) },
+                  {
+                    label: "Libraries",
+                    flex: 1.2,
+                    text: (u) => accessText(u, libraries.data()?.length ?? u.library_ids.length),
+                  },
                   {
                     label: "Last played",
                     flex: 1,
@@ -476,31 +350,18 @@ export function AccountsPanel() {
                   { label: "Sessions", flex: 0.6, figure: true, text: (u) => count(u.sessions) },
                 ]}
                 actions={(u) => (
-                  <Manage
-                    id={"manage-" + u.username}
-                    label={"Manage " + u.username}
-                    choose={(a) => choose(u, a)}
-                    items={[
-                      { id: "grants", label: "Library access…" },
-                      { id: "password", label: "Reset password…" },
-                      ...(u.id === self() ? [] : [
-                        u.admin
-                          ? { id: "demote", label: "Remove administrator role", destructive: true }
-                          : { id: "promote", label: "Make administrator" },
-                        u.enabled
-                          ? { id: "disable", label: "Disable account", destructive: true }
-                          : { id: "enable", label: "Enable account" },
-                        { id: "delete", label: "Delete account…", destructive: true },
-                      ]),
-                    ]}
+                  <Button
+                    small
+                    id={"edit-user-" + u.username}
+                    label="Edit"
+                    press={() => dialog.set({ kind: "edit", user: u })}
                   />
                 )}
               />
             )
             : null}
           <Text style={[type.meta, { fontSize: 12 }]}>
-            Administrators need a library grant to browse and play media, like any account. A role
-            change, password reset or disabling ends the account's sessions.
+            A role change, password reset or disabling signs the account out on every device.
           </Text>
         </Part>
         <Part
@@ -586,12 +447,11 @@ export function AccountsPanel() {
           ? (
             <CreateUser
               close={() => dialog.set(null)}
-              created={(_, name) => {
-                say.say(
-                  "Created " + name +
-                    ". It has no library access yet: use Manage › Library access.",
-                );
+              created={(user, name) => {
+                say.say("Created " + name + ". Choose the libraries it can open.");
                 void users.refresh();
+                // Its libraries are the next thing to choose.
+                queueMicrotask(() => dialog.set(user ? { kind: "edit", user } : null));
               }}
             />
           )
@@ -606,11 +466,19 @@ export function AccountsPanel() {
               }}
             />
           )
-          : dialog()?.kind === "grants"
+          : dialog()?.kind === "edit"
           ? (
-            <Grants
+            <EditUser
               user={dialog()!.user!}
+              users={users.data() ?? []}
               libraries={libraries.data() ?? []}
+              self={dialog()!.user!.id === self()}
+              resetPassword={() => dialog.update((d) => d && { ...d, kind: "password" })}
+              remove={() => {
+                const user = untracked(dialog)!.user!;
+                dialog.set(null);
+                remove(user);
+              }}
               close={() => dialog.set(null)}
               done={(t) => {
                 say.say(t);

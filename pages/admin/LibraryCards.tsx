@@ -163,7 +163,8 @@ export function LibraryCard(p: {
         <View
           style={[fill, {
             pointerEvents: "none",
-            backgroundImage: "linear-gradient(to bottom, #08080b33 0%, #08080bd9 100%)",
+            backgroundImage:
+              "linear-gradient(to bottom, #08080b00 0%, #08080b40 45%, #08080bcc 100%)",
           }]}
         />
         <View style={[fill, { justifyContent: "flex-end", padding: 12, pointerEvents: "none" }]}>
@@ -223,12 +224,12 @@ export function LibraryCard(p: {
           ? (
             <Tap
               id={"library-failed-" + l().id}
-              label={plural(failed(), "file") + " failed. Show problems"}
+              label={plural(failed(), "file") + " could not be read. Show problems"}
               press={() => p.open("issues")}
               style={{ alignSelf: "flex-start", minHeight: 24, justifyContent: "center" }}
             >
               <Text style={[type.meta, { color: ink.accent }]}>
-                {plural(failed(), "file") + " failed"}
+                {plural(failed(), "file") + " could not be read"}
               </Text>
             </Tap>
           )

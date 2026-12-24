@@ -20,7 +20,7 @@ fn shade(uv: vec2f) -> vec4f {
   // A thin bright crest where the two waves meet.
   let crest = pow(1.0 - abs(a - b) * 0.5, 14.0);
   let base = vec3f(0.045, 0.045, 0.065);
-  let color = mix(base, uniforms.color.rgb * 0.62, light * light) + uniforms.color.rgb * crest * 0.22;
+  let color = mix(base, uniforms.color.rgb * 0.95, 0.12 + 0.88 * light) + uniforms.color.rgb * crest * 0.4;
   return vec4f(color * (1.0 - 0.3 * uv.y), 1.0);
 }
 `;

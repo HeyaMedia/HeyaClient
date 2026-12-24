@@ -94,7 +94,7 @@ const messages: Record<string, string> = {
   conflict: "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",
   already_exists: "That name is already in use (HTTP 409).",
   cannot_remove_own_admin_access:
-    "You cannot disable or demote the account you are signed in with (HTTP 409).",
+    "One administrator who can sign in has to stay, and nobody can take their own role away (HTTP 409).",
   not_retryable: "This item cannot be retried in its current state (HTTP 409).",
   job_finalized: "This job already finished (HTTP 409).",
   run_schedule_again:

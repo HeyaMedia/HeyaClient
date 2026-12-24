@@ -390,12 +390,14 @@ isolatedServerTest(
     const password = "æøåæøå";
     const overlong = "ø".repeat(513);
     if (web()) {
-      await waitFor(app, "manage-" + viewer.username);
+      await waitFor(app, "edit-user-" + viewer.username);
       await api(app, path, "PATCH", { password: overlong }, 400);
       await api(app, path, "PATCH", { password }, 204);
     } else {
       if (serverTarget() === "macos") await api(app, path, "PATCH", { password: overlong }, 400);
-      await menu(app, "manage-" + viewer.username, "Reset password…");
+      await press(app, "edit-user-" + viewer.username);
+      await press(app, "user-tab-account");
+      await press(app, "user-password");
       await waitFor(app, "reset-password");
       if (serverTarget() === null) {
         await app.paste("id:reset-password", { text: overlong });
@@ -430,20 +432,16 @@ isolatedServerTest(
     const password = "temporary reader password";
     await app.type("id:new-password", password);
     await press(app, "create-user-save");
-    await waitFor(app, "manage-test-reader");
+    // The new account opens at once, to choose its libraries.
+    await waitFor(app, "user-save");
     expect(shown(app, password)).toBe(false);
     const shelf = await library(app, "Shelf");
     const created = await user(app, "test-reader");
-    if (web()) {
-      await api(app, admin + "users/" + created.id, "PATCH", { library_ids: [shelf.id] }, 204);
-    } else {
-      await menu(app, "manage-test-reader", "Library access…");
-      await press(app, "grant-" + shelf.id);
-      await press(app, "grants-save");
-      await app.waitFor("id:close-grants", { state: "gone" });
-      expect(JSON.parse(calls(app, "PATCH", admin + "users/" + created.id)[0].body ?? "null"))
-        .toEqual({ library_ids: [shelf.id] });
-    }
+    await press(app, "grant-" + shelf.id);
+    await press(app, "user-save");
+    await app.waitFor("id:user-save", { state: "gone" });
+    expect(JSON.parse(calls(app, "PATCH", admin + "users/" + created.id)[0].body ?? "null"))
+      .toEqual({ library_ids: [shelf.id] });
     const reader = await user(app, "test-reader");
     expect(reader.library_ids).toEqual([shelf.id]);
     const registered = await login("test-reader", password);
@@ -466,28 +464,22 @@ isolatedServerTest(
     await press(app, "confirm-action");
     await app.waitFor("id:revoke-" + session.id, { state: "gone" });
     expect((await serverRequest("GET", "/v1/sessions/current", other.data.token)).status).toBe(401);
-    if (web()) {
-      await api(app, admin + "users/" + session.user_id, "PATCH", { enabled: false }, 204);
-      await reloadAccounts(app);
-    } else {
-      await menu(app, "manage-" + viewer.username, "Disable account");
-      await press(app, "confirm-action");
-    }
+    await press(app, "edit-user-" + viewer.username);
+    await press(app, "user-tab-account");
+    await press(app, "user-enabled");
+    await press(app, "user-save");
+    await press(app, "confirm-action");
+    await app.waitFor("id:user-save", { state: "gone" });
     await app.waitUntil(() =>
       app.accessibility("id:state-" + viewer.username)?.name === "Disabled"
     );
     expect((await login(viewer.username, viewer.password)).status).toBe(401);
-    if (web()) {
-      const self = await user(app, owner.username);
-      await api(app, admin + "users/" + self.id, "PATCH", { enabled: false }, 409);
-    } else {
-      await press(app, "manage-" + owner.username);
-      await app.waitUntil(() => app.menu()?.length === 2);
-      expect(app.menu()?.map((entry) => entry.label)).toEqual([
-        "Library access…",
-        "Reset password…",
-      ]);
-    }
+    const self = await user(app, owner.username);
+    await api(app, admin + "users/" + self.id, "PATCH", { enabled: false }, 409);
+    await press(app, "edit-user-" + owner.username);
+    await press(app, "user-tab-account");
+    expect(app.enabled("id:user-enabled")).toBe(false);
+    expect(app.shows("id:user-delete")).toBe(false);
   },
 );
 
@@ -694,20 +686,19 @@ isolatedServerTest(
     const app = await adminApp("Accounts");
     const account = await user(app, viewer.username);
     const path = admin + "users/" + account.id;
-    const trigger = "manage-" + viewer.username;
-    if (web()) {
-      await waitFor(app, trigger);
-      await api(app, path, "DELETE", undefined, 204);
-      await reloadAccounts(app);
-    } else {
-      await menu(app, trigger, "Delete account…");
-      await waitFor(app, "confirm-cancel");
-      expect(shown(app, "saved progress")).toBe(true);
-      await press(app, "confirm-cancel");
-      expect(calls(app, "DELETE", path).length).toBe(0);
-      await menu(app, trigger, "Delete account…");
-      await press(app, "confirm-action");
-    }
+    const trigger = "edit-user-" + viewer.username;
+    const ask = async () => {
+      await press(app, trigger);
+      await press(app, "user-tab-account");
+      await press(app, "user-delete");
+    };
+    await ask();
+    await waitFor(app, "confirm-cancel");
+    expect(shown(app, "saved progress")).toBe(true);
+    await press(app, "confirm-cancel");
+    expect(calls(app, "DELETE", path).length).toBe(0);
+    await ask();
+    await press(app, "confirm-action");
     await app.waitFor("id:" + trigger, { state: "gone" });
     const users = await api<User[]>(app, admin + "users");
     expect(users.map((row) => row.username)).toEqual([owner.username]);

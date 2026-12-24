@@ -608,6 +608,37 @@ test("Metadata chooses the country of the age ratings", async () => {
   expect(sent(app, "PUT", "/v1/admin/age-ratings")).toEqual([{ country: "DK" }]);
 });
 
+test("an account gets all libraries at once, and the only administrator keeps the role", async () => {
+  const { app, state } = await admin("Accounts");
+  const viewer = state.users.find((user) => user.username === "viewer")!;
+  const books = state.libraries.find((library) => !viewer.library_ids.includes(library.id))!;
+  const route = "/v1/admin/users/" + viewer.id;
+  await press(app, "edit-user-viewer");
+  await app.waitFor("id:grant-" + books.id);
+  expect(app.enabled("id:user-save")).toBe(false);
+  await press(app, "grant-" + books.id);
+  await press(app, "user-save");
+  await app.waitFor("id:user-save", { state: "gone" });
+  await press(app, "edit-user-viewer");
+  await press(app, "grant-all");
+  await app.waitFor("id:grant-" + books.id, { state: "gone" });
+  await press(app, "user-tab-account");
+  await press(app, "user-admin");
+  await press(app, "user-save");
+  await press(app, "confirm-action");
+  await app.waitFor("id:user-save", { state: "gone" });
+  expect(sent(app, "PATCH", route)).toEqual([
+    { library_ids: [state.libraries.find((l) => l.name === "Films")!.id, books.id] },
+    { all_libraries: true, admin: true },
+  ]);
+  await press(app, "edit-user-owner");
+  await press(app, "user-tab-account");
+  expect(app.enabled("id:user-admin")).toBe(false);
+  expect(app.enabled("id:user-enabled")).toBe(false);
+  expect(app.shows("id:user-locked")).toBe(true);
+  expect(app.shows("id:user-delete")).toBe(false);
+});
+
 test("Accounts lets new devices find the server on the home network", async () => {
   const { app } = await admin("Accounts");
   await app.waitFor("id:discovery");
