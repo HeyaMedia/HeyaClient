@@ -1987,6 +1987,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/apps/jellyfin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show whether Jellyfin apps can use this server */
+        get: operations["adminJellyfin"];
+        /**
+         * Let Jellyfin apps use this server, or stop them
+         * @description Turning it off ends what the apps are playing. Their sign-ins stay. Turning it on is refused with `not_ready` while `missing` has entries.
+         */
+        put: operations["adminSetJellyfin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/library-cards": {
         parameters: {
             query?: never;
@@ -6444,6 +6465,16 @@ export interface components {
              */
             subtitles: components["schemas"]["PlaybackTrack"][];
         };
+        JellyfinApps: {
+            enabled: boolean;
+            /** @description What Heya still lacks. The setting cannot be turned on until this is empty. */
+            missing: string[];
+            /**
+             * Format: int64
+             * @description Apps that are signed in now.
+             */
+            sign_ins: number;
+        };
         Job: {
             /** @description The title, song or season that the job works on. */
             about?: string | null;
@@ -7761,6 +7792,11 @@ export interface components {
             part_position_ms?: number | null;
             /** Format: uint32 */
             preparation?: number | null;
+        };
+        NotReady: {
+            /** @description Always `not_ready`. */
+            code: string;
+            missing: string[];
         };
         NumberedFile: {
             /** @description A person placed this file. */
@@ -9911,6 +9947,9 @@ export interface components {
             engine?: string | null;
             /** Format: uint64 */
             video_jobs?: number | null;
+        };
+        SetJellyfinApps: {
+            enabled: boolean;
         };
         SetLogLevel: {
             /** @description Null returns to the configured level. */
@@ -19630,6 +19669,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminJellyfin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JellyfinApps"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetJellyfin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetJellyfinApps"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JellyfinApps"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotReady"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */
