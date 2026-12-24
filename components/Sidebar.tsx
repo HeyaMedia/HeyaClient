@@ -136,6 +136,8 @@ export function Sidebar(p: {
   groups: SideGroup[];
   active: string;
   art?: Art;
+  /** Stands above the links, such as a search field. */
+  top?: JSX.Element;
   children: JSX.Element;
 }) {
   useBackdrop(() => p.art);
@@ -175,6 +177,7 @@ export function Sidebar(p: {
           <View testID="side-column" style={{ backgroundColor: ink.frame, width: sideWidth() }}>
             <Page id="sidebar" flush>
               <View style={{ padding: 13, gap: 18 }}>
+                {p.top ?? null}
                 <Each of={p.groups}>
                   {(group) => (
                     <View style={{ gap: 3 }}>

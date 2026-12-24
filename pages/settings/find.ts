@@ -1,0 +1,162 @@
+// Finds a setting by its name or by another word for it. Each line names a page
+// of Settings and what is on it, so add a line's entry with the setting itself.
+import type { SideGroup, SideLink } from "../../components/Sidebar";
+
+/** What a page holds: the name on the page, and other words people look for. */
+type Entry = [name: string, words?: string];
+
+const pages: Record<string, Entry[]> = {
+  Profile: [["Lists"], ["My list"]],
+  History: [["History", "watched listened recent"]],
+  Statistics: [["Statistics", "charts numbers year"]],
+  Server: [
+    ["Change password", "sign in security"],
+    ["Signed-in devices", "sessions sign out log out"],
+    ["API tokens", "keys apps access"],
+    ["Listening services", "last.fm listenbrainz scrobble"],
+  ],
+  Appearance: [
+    ["Accent color", "colour theme"],
+    ["Surface", "dark black background theme"],
+    ["Corners", "round"],
+    ["Reduce transparency", "glass blur accessibility"],
+    ["Reduce motion", "animation accessibility"],
+    ["Ambient artwork", "background picture"],
+    ["Backdrop strength", "background picture"],
+    ["Compact grid", "posters size"],
+    ["TV layout", "television remote couch"],
+    ["Text size", "font accessibility zoom"],
+  ],
+  Home: [
+    ["Large banner", "hero"],
+    ["Banner height", "hero"],
+    ["Play trailers", "video sound"],
+    ["Rows of Home", "order hide"],
+  ],
+  Playback: [
+    ["Languages by library", "audio subtitles dub"],
+    ["Hide subtitles for audio in the same language", "captions"],
+    ["Preferred subtitle type", "captions forced sdh"],
+    ["Subtitle size", "captions"],
+    ["Subtitle style", "captions"],
+    ["Play the next episode", "autoplay"],
+    ["Skip intros and recaps", "credits"],
+    ["Skip previews of the next episode"],
+    ["Preferred edition", "director's cut"],
+    ["Crossfade", "gapless music"],
+    ["Equalizer", "eq sound bass treble"],
+    ["Loudness normalization", "volume replaygain"],
+    ["Target level", "volume loudness"],
+    ["Headphone crossfeed", "sound"],
+    ["Bass boost", "sound"],
+    ["Play radio streams", "stations"],
+  ],
+  Reading: [
+    ["Page color", "colour dark sepia books"],
+    ["Book layout", "scroll pages"],
+    ["Typeface", "font"],
+    ["Line spacing"],
+    ["Page fit", "comics"],
+  ],
+  Keyboard: [["Keyboard shortcuts", "keys hotkeys"]],
+  "This device": [
+    ["Automatic video quality", "bitrate resolution"],
+    ["Music quality", "bitrate lossless"],
+    ["New song", "notifications"],
+    ["Space for music", "cache offline storage"],
+    ["Songs to keep ready", "cache offline"],
+    ["Reset settings", "defaults"],
+  ],
+  About: [["About Heya", "tmdb credits licenses"]],
+  Dashboard: [["Playing now", "streams who"], ["Background work", "jobs"]],
+  Activity: [
+    ["Pause or resume work", "jobs queues stop"],
+    ["Jobs at once", "workers parallel"],
+    ["Schedules", "cron times nightly tasks"],
+    ["Failed jobs", "errors retry"],
+  ],
+  Libraries: [
+    ["Add library", "new folder smb nas share"],
+    ["Library folders", "path smb nas share"],
+    ["Watch folders", "automatic changes"],
+    ["Scheduled scans"],
+    ["Use NFO files and local pictures", "metadata"],
+    ["Create collections automatically"],
+    ["Find intros and credits", "markers skip"],
+    ["Remove library", "delete"],
+  ],
+  Metadata: [["Metadata lookups", "match wrong title"], ["All matches", "wrong title fix"]],
+  "Music analysis": [["Music analysis models", "sonic mixes similar songs"]],
+  Accounts: [
+    ["Create account", "user new"],
+    ["Library access", "user permissions rights"],
+    ["Streaming limits", "user quality bitrate devices"],
+    ["Administrator", "user role rights"],
+    ["Account sessions", "sign out devices"],
+  ],
+  Streaming: [
+    ["Playback sessions", "streams stop message"],
+    ["Hardware conversion", "transcode gpu encoder ffmpeg"],
+    ["Converted video", "cache transcode space"],
+  ],
+  Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],
+  System: [
+    ["Processor and memory", "cpu ram load"],
+    ["Server version", "update"],
+    ["Restart server", "reboot"],
+  ],
+  Traffic: [
+    ["Slow answers", "speed latency"],
+    ["Server errors"],
+    ["Requests by address", "ip failed sign-ins security"],
+  ],
+  Logs: [["Server logs", "messages errors warnings"]],
+  Diagnostics: [
+    ["Health", "status problems"],
+    ["Slowest requests", "speed"],
+    ["Database queries", "sql slow postgres"],
+    ["Database indexes", "rebuild postgres"],
+    ["Support report", "copy help"],
+  ],
+};
+
+/**
+ * The settings that match every word of `query`, on the pages that `groups`
+ * show. Names that start with the query come first.
+ */
+export function findSettings(query: string, groups: readonly SideGroup[]): SideLink[] {
+  // "subtitles" also finds "Subtitle size".
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    .map((word) => word.length > 3 ? word.replace(/s$/, "") : word);
+  if (!words.length) return [];
+  const found = groups.flatMap((group) =>
+    group.links.flatMap((page) => {
+      // The page itself matches by its own name.
+      const own: Entry[] = [[page.name]];
+      const rest = (pages[page.name] ?? []).filter(([name]) => name !== page.name);
+      const also = pages[page.name]?.find(([name]) => name === page.name)?.[1];
+      if (also) own[0][1] = also;
+      return [...own, ...rest].flatMap(([name, other]) => {
+        const text = (name + " " + page.name + " " + (other ?? "")).toLowerCase();
+        if (!words.every((word) => text.includes(word))) return [];
+        const title = name.toLowerCase();
+        return [{
+          rank: title.startsWith(words[0])
+            ? 0
+            : words.every((word) => title.includes(word))
+            ? 1
+            : 2,
+          link: {
+            name,
+            key: page.name,
+            id: "find-" + page.name + "-" + name,
+            icon: page.icon,
+            note: name === page.name ? group.heading : page.name,
+            again: true,
+          },
+        }];
+      });
+    })
+  );
+  return found.sort((a, b) => a.rank - b.rank).slice(0, 12).map((f) => f.link);
+}

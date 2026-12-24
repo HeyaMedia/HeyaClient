@@ -2,6 +2,7 @@
 // connected Heya server. The sidebar's links are pages of one route; each
 // page mounts on its own, so polling stops when another page shows.
 import { effect, signal, Text, untracked, View } from "nsh";
+import { Input } from "nsh/base";
 import { videos } from "../library";
 import { current, isWatched, loved, openSection, playlists, saved } from "../store";
 import { center, compact, ink, inset, radius, row, type } from "../theme";
@@ -36,6 +37,7 @@ import {
   ReadingSettings,
 } from "./settings/Panels";
 import { Group } from "./settings/controls";
+import { findSettings } from "./settings/find";
 import { ProfileLists } from "./Lists";
 import { StatsPanel } from "./Stats";
 import { HistoryPanel } from "./History";
@@ -89,11 +91,16 @@ const groups: SideGroup[] = [
       { name: "Libraries", icon: "folder", tint: "books" },
       { name: "Metadata", icon: "globe" },
       { name: "Music analysis", icon: "equalizer" },
-      { name: "Streaming", icon: "broadcast" },
       { name: "Accounts", icon: "users" },
+    ],
+  },
+  {
+    heading: "Server",
+    links: [
+      { name: "System", icon: "gauge" },
+      { name: "Streaming", icon: "broadcast" },
       { name: "Storage", icon: "server" },
       { name: "Traffic", icon: "globe" },
-      { name: "System", icon: "gauge" },
       { name: "Logs", icon: "libraryList" },
       { name: "Diagnostics", icon: "activity" },
     ],
@@ -107,7 +114,7 @@ const groups: SideGroup[] = [
     ],
   },
 ];
-const forAdministrators = ["Administration", "Earlier pages"];
+const forAdministrators = ["Administration", "Server", "Earlier pages"];
 const descriptions: Record<string, string> = {
   Server: "The Heya server this app connects to.",
   History: "Everything you watched and listened to, newest first.",
@@ -252,6 +259,46 @@ function Administration(p: { area: string }) {
   );
 }
 
+/** The text in the search field above the pages of Settings. */
+const sought = signal("");
+
+function SettingsSearch() {
+  return (
+    <View
+      style={[row, {
+        gap: 9,
+        paddingHorizontal: 11,
+        height: 42,
+        borderRadius: radius.button,
+        backgroundColor: ink.page,
+        borderWidth: 1,
+        borderColor: ink.rule,
+      }]}
+      focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
+    >
+      <Icon name="search" size={16} color={ink.muted} />
+      <Input
+        testID="settings-search"
+        accessibilityLabel="Search settings"
+        placeholder="Search settings"
+        value={sought()}
+        onChange={(e) => sought.set(e.value)}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: 38,
+          fontSize: 14,
+          color: ink.text,
+          caretColor: ink.accent,
+          placeholderColor: ink.muted,
+        }}
+      />
+    </View>
+  );
+}
+
 // On a phone the sidebar becomes an index: Settings opens on a grouped list
 // of its pages, and each page leads back to it.
 function Index(p: { groups: SideGroup[] }) {
@@ -264,23 +311,20 @@ function Index(p: { groups: SideGroup[] }) {
             : "HEYA"}
         </Text>
         <Text style={[type.display, { fontSize: 34 }]}>Settings</Text>
+        <View style={{ marginTop: 8 }}>
+          <SettingsSearch />
+        </View>
       </View>
       <View style={{ paddingHorizontal: inset(), gap: 26 }}>
         <Each of={p.groups} key={(g) => g.heading ?? ""}>
           {(g) => (
             <Group title={g().heading}>
-              <Each of={g().links} key={(l) => l.name}>
+              <Each of={g().links} key={(l) => l.id ?? l.name}>
                 {(l) => (
                   <Tap
-                    id={"settings-" + l().name}
+                    id={l().id ?? "settings-" + l().name}
                     label={l().name}
-                    press={() =>
-                      enterPage(() =>
-                        openSection(
-                          l().name === "Profile" ? "Profile" : "Settings",
-                          l().name === "Profile" ? "" : l().name,
-                        )
-                      )}
+                    press={() => enterPage(() => open(l().key ?? l().name))}
                     style={[row, {
                       gap: 14,
                       paddingHorizontal: 14,
@@ -299,7 +343,12 @@ function Index(p: { groups: SideGroup[] }) {
                     >
                       <Icon name={l().icon ?? "settings"} size={17} color={ink.accent} />
                     </View>
-                    <Text style={[type.label, { flex: 1, fontSize: 15 }]}>{l().name}</Text>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text style={[type.label, { fontSize: 15 }]}>{l().name}</Text>
+                      {l().note
+                        ? <Text style={[type.meta, { fontSize: 12 }]}>{l().note}</Text>
+                        : null}
+                    </View>
                     <Icon name="right" size={16} color={ink.muted} />
                   </Tap>
                 )}
@@ -310,6 +359,12 @@ function Index(p: { groups: SideGroup[] }) {
       </View>
     </Page>
   );
+}
+
+/** Opens a page of Settings and ends the search that led to it. */
+function open(name: string) {
+  sought.set("");
+  openSection(name === "Profile" ? "Profile" : "Settings", name === "Profile" ? "" : name);
 }
 
 // Whether the server said that this session's account is no administrator. The
@@ -339,6 +394,11 @@ export function Preferences(p: { profile: boolean }) {
       : plain()
       ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
       : groups;
+  const listed = (): SideGroup[] => {
+    if (!sought().trim()) return shown();
+    const links = findSettings(sought(), shown());
+    return [{ heading: links.length ? "Found" : "Nothing found", links }];
+  };
   const body = () =>
     page.adminLibrary && signedIn()
       ? <LibrariesPanel />
@@ -428,21 +488,19 @@ export function Preferences(p: { profile: boolean }) {
       );
   return (
     <>
-      {compact() && !p.profile && !page.area ? <Index groups={shown()} /> : compact()
+      {compact() && !p.profile && !page.area ? <Index groups={listed()} /> : compact()
         ? (
           body()
         )
         : (
           <Sidebar
-            groups={shown()}
+            groups={listed()}
             tab={page.tab}
             active={active}
+            top={<SettingsSearch />}
             onSelect={(name) => {
-              if (name === active && !page.adminLibrary) return;
-              openSection(
-                name === "Profile" ? "Profile" : "Settings",
-                name === "Profile" ? "" : name,
-              );
+              if (name === active && !page.adminLibrary) sought.set("");
+              else open(name);
             }}
           >
             {body()}
