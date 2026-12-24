@@ -18,6 +18,7 @@
   "narrow",
   "relocate",
   "delete-account",
+  "fix-match",
   "metadata-refresh",
   "markers",
   "library-detail",

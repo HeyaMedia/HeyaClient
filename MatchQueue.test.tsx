@@ -27,6 +27,14 @@ async function queue() {
         if (path === "/v1/admin/libraries/" + library.id + "/review/select") {
           return { body: review.choose(body()) };
         }
+        if (/^\/v1\/admin\/metadata\/[^/]+\/matches$/.test(path)) {
+          return {
+            body: [
+              { id: id(901), title: "Silver Rivers", date: "1998", already_linked: false },
+              { id: id(902), title: "Silver River", date: "2004", already_linked: true },
+            ],
+          };
+        }
         const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
         if (select) return { body: review.select(select[1], body().choice) };
         return answer(r);
@@ -104,4 +112,22 @@ test("the keyboard opens an item, chooses by number and goes on to the next", as
   await app.waitUntil(() => review.chosen.size === 1);
   expect(review.chosen.get(id(2))).toBe("00000005-0000-4000-8000-000000000002");
   await app.waitFor("id:candidate-" + id(3) + "-0");
+});
+
+test("another record is found and used, and asks again when it is taken", async () => {
+  const { app } = await queue();
+  await app.waitFor("id:undecided-other-" + id(4));
+  await app.press("id:undecided-other-" + id(4));
+  await app.waitFor("id:review-find");
+  expect(app.shows("id:review-entity")).toBe(false);
+  await app.press("id:review-search");
+  await app.waitFor("id:review-use-" + id(902));
+  const sent = () => app.requests().filter((r) => r.method === "POST" && r.url.endsWith("/review"));
+  await app.press("id:review-use-" + id(902));
+  await app.waitUntil(() => app.texts().includes("Use it anyway"));
+  expect(sent().length).toBe(0);
+  await app.wait(300);
+  await app.press("id:review-use-" + id(901));
+  await app.waitUntil(() => sent().length === 1);
+  expect(sent()[0].body).toContain(id(901));
 });

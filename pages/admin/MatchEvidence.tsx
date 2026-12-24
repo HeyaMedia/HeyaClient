@@ -9,8 +9,8 @@ import { Badge } from "./parts";
 
 const confidence: Record<MatchAssessment["confidence"], { label: string; tone: Tone }> = {
   conflicting: { label: "Evidence disagrees", tone: "poor" },
-  verified_ids: { label: "Verified by ID", tone: "good" },
-  supported: { label: "Supporting evidence", tone: "good" },
+  verified_ids: { label: "Confirmed by ID", tone: "good" },
+  supported: { label: "Fits", tone: "good" },
   position_only: { label: "Number only", tone: "fair" },
   unverified: { label: "Unverified match", tone: "fair" },
   unmatched: { label: "No match", tone: "quiet" },
@@ -118,17 +118,17 @@ export function MatchEvidence(p: {
   const match = p.data;
   const badge = confidence[match.confidence];
   const titles = [
-    ["Local", match.local_title],
+    ["From the files", match.local_title],
     ["In the file", match.embedded_titles.join(" · ")],
     ["NFO", match.sidecar_titles.join(" · ")],
-    ["Displayed", match.display_title],
+    ["Shown in Heya", match.display_title],
   ].filter(([, value]) => !!value);
   return (
     <View
       style={{ padding: 14, gap: 10, borderRadius: radius.button, backgroundColor: ink.raised }}
     >
       <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-        <Text style={type.label}>Match evidence</Text>
+        <Text style={type.label}>Why this match</Text>
         <Badge id="match-confidence" label={badge.label} tone={badge.tone} />
         {match.provider_id && !match.downloaded
           ? <Badge label="Details pending" tone="quiet" />

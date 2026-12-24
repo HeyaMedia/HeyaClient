@@ -126,7 +126,8 @@ const messages: Record<string, string> = {
   stale_cursor: "Your profile changed on the server. It was read again.",
   busy: "The server is busy. Try again in a moment (HTTP 429).",
   unavailable: "The server cannot reach its database. Try again later (HTTP 503).",
-  service_unavailable: "The server cannot reach its database. Try again later (HTTP 503).",
+  service_unavailable:
+    "The server cannot reach its files or its database. Try again later (HTTP 503).",
 };
 
 export class ApiError extends Error {

@@ -760,6 +760,33 @@ isolatedServerTest(
 );
 
 isolatedServerTest(
+  "fix-match",
+  "an administrator finds another match from the menu of a movie, an ordinary account cannot",
+  async () => {
+    const menu = async (app: App) => {
+      await press(app, "tab-Movies");
+      await app.waitFor("text:Blade Runner >> nth=0", { timeout: 15_000 });
+      await app.press("text:Blade Runner >> nth=0");
+      await press(app, "movie-more");
+    };
+    const viewer = await serverApp("./App.tsx", wide);
+    await menu(viewer);
+    await viewer.waitFor("text:Pictures");
+    expect(shown(viewer, "Fix match")).toBe(false);
+    const app = await serverApp("./App.tsx", { ...wide, account: "admin" });
+    await menu(app);
+    await app.press("text:Fix match");
+    await waitFor(app, "review-find");
+    expect(app.shows("id:review-entity")).toBe(false);
+    // The disposable server has no metadata service.
+    await press(app, "review-search");
+    await app.waitUntil(() => shown(app, "The metadata service does not answer."));
+    await press(app, "review-advanced");
+    await waitFor(app, "review-entity");
+  },
+);
+
+isolatedServerTest(
   "metadata-refresh",
   "recheck a matched item and library without making a new lookup",
   async () => {

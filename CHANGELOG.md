@@ -25,6 +25,7 @@ The first public version of the new Heya client.
 - A jump to the end of a video also works while the video still opens.
 - The match review says beside each suggestion why the item waits.
 - In Settings and Administration, Tab stops once per group of choices, and the arrow keys choose inside it.
+- Fix match starts with the search, and one press uses a result. Rare actions are under Advanced.
 - Administrators always find "Fix match" and "Refresh metadata" in the menu of a title.
 - A video waits when the server or its files are away, says so, and goes on by itself. It shows when it still opens.
 - An album with several editions shows them above its songs.

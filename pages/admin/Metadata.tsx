@@ -273,6 +273,8 @@ export function ReviewEditor(p: {
   const item = p.item;
   const title = signal(item.local_title ?? item.title);
   const entity = signal("");
+  const byId = signal("");
+  const advanced = signal(false);
   const searchTitle = signal(item.title);
   const found = signal<review.ReviewMatch[] | null>(null);
   const selected = () => found()?.find((hit) => hit.id === entity());
@@ -315,7 +317,11 @@ export function ReviewEditor(p: {
     try {
       found.set(await review.matches(item.id, q));
     } catch (e) {
-      error.set(describe(e));
+      error.set(
+        failure(e).status === 503
+          ? "The metadata service does not answer. Try again later."
+          : describe(e),
+      );
     } finally {
       busy.set(false);
     }
@@ -338,7 +344,7 @@ export function ReviewEditor(p: {
       busy.set(false);
     }
   }
-  const validId = () => /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(entity().trim());
+  const validId = () => /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(byId());
   async function apply(
     action: review.ReviewAction | "choose" | "retry" | "refresh",
     value?: string,
@@ -383,6 +389,16 @@ export function ReviewEditor(p: {
       busy.set(false);
     }
   }
+  // A finished match has nothing to dismiss in everyday use.
+  const settled = item.status === "matched";
+  const dismiss = () => (
+    <Button
+      small
+      label={item.status === "rejected" ? "Reopen review" : "Dismiss this review"}
+      disabled={locked()}
+      press={() => void apply(item.status === "rejected" ? "reopen" : "reject")}
+    />
+  );
   return (
     <>
       {choosing()
@@ -409,41 +425,13 @@ export function ReviewEditor(p: {
           >
             <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 16 }}>
               {item.context ? <Text style={type.label}>{item.context}</Text> : null}
-              <Text style={type.body}>{problem(item.reason)}</Text>
-              <Pending live={match} id="match-evidence" what="the match evidence" />
-              {match.data()
-                ? <MatchEvidence data={match.data()!} locked={locked()} openParent={openParent} />
-                : null}
-              <Text style={type.meta}>{"Local evidence · " + (item.evidence || item.title)}</Text>
-              <Text style={type.meta}>{"Item ID · " + item.id}</Text>
-              {item.entity_id
-                ? <Text style={type.meta}>{"Current catalog ID · " + item.entity_id}</Text>
-                : null}
-              {item.proposed
-                ? <Text style={type.body}>{"Proposed identity · " + item.proposed}</Text>
-                : null}
-              {item.sidecars.length
-                ? <Text style={type.meta}>{"Sidecar evidence\n" + item.sidecars.join("\n")}</Text>
-                : null}
-              {item.duplicates.length
-                ? (
-                  <View style={{ gap: 6 }}>
-                    <Text style={type.label}>Possible duplicates</Text>
-                    <Text style={type.meta}>{item.duplicates.join("\n")}</Text>
-                    <Text style={type.meta}>
-                      Compare the local IDs. The records, matches and saved positions stay separate.
-                    </Text>
-                  </View>
-                )
-                : null}
-              {item.latest
-                ? (
-                  <Text style={type.meta}>
-                    {"Last operation · " + item.latest + " · " + when(item.occurred_at)}
-                  </Text>
-                )
+              {item.reason && item.reason !== "ready"
+                ? <Text style={type.body}>{item.reason_text || problem(item.reason)}</Text>
                 : null}
               {error() ? <Notice tone="poor" text={error()} /> : null}
+              {item.proposed && !settled
+                ? <Text style={type.body}>{"Suggested · " + item.proposed}</Text>
+                : null}
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                 {item.state === "needs_selection" && item.enabled
                   ? (
@@ -466,18 +454,99 @@ export function ReviewEditor(p: {
                     />
                   )
                   : null}
-                <Button
-                  small
-                  label={item.status === "rejected" ? "Reopen review" : "Dismiss this review"}
-                  disabled={locked()}
-                  press={() => void apply(item.status === "rejected" ? "reopen" : "reject")}
-                />
+                {settled ? null : dismiss()}
               </View>
               {!item.enabled
                 ? (
                   <Text style={type.meta}>
                     Enable Metadata lookups in library settings to request a match.
                   </Text>
+                )
+                : null}
+              {canMatch
+                ? (
+                  <View style={{ gap: 10 }}>
+                    <View style={[row, { flexWrap: "wrap", gap: 8, alignItems: "flex-end" }]}>
+                      <Field
+                        id="review-find"
+                        label="Find the right title"
+                        placeholder="Title or provider ID"
+                        value={searchTitle()}
+                        disabled={locked()}
+                        change={(text) => {
+                          searchTitle.set(text);
+                          found.set(null);
+                          entity.set("");
+                        }}
+                        submit={() => void findMatches()}
+                      />
+                      <Button
+                        small
+                        id="review-search"
+                        icon="search"
+                        label="Search"
+                        disabled={locked() || !searchTitle().trim()}
+                        press={() => void findMatches()}
+                      />
+                    </View>
+                    {found()?.length === 0
+                      ? (
+                        <Text style={type.meta}>
+                          Nothing else found. Try another title or a provider ID.
+                        </Text>
+                      )
+                      : null}
+                    <Each of={found() ?? []} key={(hit) => hit.id}>
+                      {(hit) => (
+                        <View
+                          style={[row, {
+                            padding: 12,
+                            gap: 10,
+                            borderRadius: radius.button,
+                            backgroundColor: entity() === hit().id ? ink.selected : ink.raised,
+                            flexWrap: "wrap",
+                          }]}
+                        >
+                          <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
+                            <Text style={type.label}>{hit().title}</Text>
+                            <Text style={type.meta}>
+                              {[
+                                hit().slot
+                                  ? "Season " + hit().slot?.replace("/", " · Episode ")
+                                  : "",
+                                hit().date,
+                                hit().id === item.entity_id ? "In use now" : "",
+                              ].filter(Boolean).join(" · ")}
+                            </Text>
+                            {hit().already_linked && hit().id !== item.entity_id
+                              ? <Badge label="Already in this library" tone="fair" />
+                              : null}
+                          </View>
+                          {/* A title that another item has asks once more. */}
+                          <Button
+                            small
+                            id={"review-use-" + hit().id}
+                            label={entity() === hit().id ? "Use it anyway" : "Use this"}
+                            about={hit().title}
+                            disabled={locked() || hit().id === item.entity_id}
+                            press={() => {
+                              const { id, already_linked } = untracked(hit);
+                              if (already_linked && untracked(entity) !== id) entity.set(id);
+                              else void apply("match", id);
+                            }}
+                          />
+                        </View>
+                      )}
+                    </Each>
+                    {selected()
+                      ? (
+                        <Text style={type.body}>
+                          {"Another item in this library already uses “" + selected()!.title +
+                            "”. Both would show the same title."}
+                        </Text>
+                      )
+                      : null}
+                  </View>
                 )
                 : null}
               {canIdentify()
@@ -504,176 +573,157 @@ export function ReviewEditor(p: {
                   </Text>
                 )
                 : null}
-              {canMatch
+              {item.duplicates.length
                 ? (
-                  <View style={{ gap: 10 }}>
-                    <View style={[row, { flexWrap: "wrap", gap: 8, alignItems: "flex-end" }]}>
-                      <Field
-                        id="review-find"
-                        label="Find a catalog match"
-                        placeholder="Title, alias or provider ID"
-                        value={searchTitle()}
-                        disabled={locked()}
-                        change={(text) => {
-                          searchTitle.set(text);
-                          found.set(null);
-                          entity.set("");
-                        }}
-                        submit={() => void findMatches()}
-                      />
-                      <Button
-                        small
-                        label="Search catalog"
-                        disabled={locked() || !searchTitle().trim()}
-                        press={() => void findMatches()}
-                      />
-                    </View>
-                    {found()?.length === 0
+                  <View style={{ gap: 6 }}>
+                    <Text style={type.label}>Possible duplicates</Text>
+                    <Text style={type.meta}>{item.duplicates.join("\n")}</Text>
+                    <Text style={type.meta}>
+                      Compare the local IDs. The records, matches and saved positions stay separate.
+                    </Text>
+                  </View>
+                )
+                : null}
+              <Pending live={match} id="match-evidence" what="the match evidence" />
+              {match.data()
+                ? <MatchEvidence data={match.data()!} locked={locked()} openParent={openParent} />
+                : null}
+              <View style={row}>
+                <Button
+                  small
+                  quiet
+                  id="review-advanced"
+                  label={advanced() ? "Hide advanced" : "Advanced"}
+                  press={() => advanced.update((on) => !on)}
+                />
+              </View>
+              {advanced()
+                ? (
+                  <View style={{ gap: 16 }}>
+                    {canMatch
                       ? (
-                        <Text style={type.meta}>
-                          No other saved matches. Try an alias or provider ID.
-                        </Text>
-                      )
-                      : null}
-                    <Each of={found() ?? []} key={(hit) => hit.id}>
-                      {(hit) => (
-                        <View
-                          style={[row, {
-                            padding: 12,
-                            gap: 10,
-                            borderRadius: radius.button,
-                            backgroundColor: entity() === hit().id ? ink.selected : ink.raised,
-                            flexWrap: "wrap",
-                          }]}
-                        >
-                          <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
-                            <Text style={type.label}>{hit().title}</Text>
-                            <Text style={type.meta}>
-                              {[
-                                hit().slot
-                                  ? "Season " + hit().slot?.replace("/", " · Episode ")
-                                  : "",
-                                hit().date,
-                                hit().id.slice(0, 8),
-                              ].filter(Boolean).join(" · ")}
-                            </Text>
-                            {hit().already_linked
-                              ? <Badge label="Already in this library" tone="fair" />
+                        <View style={{ gap: 10 }}>
+                          <Field
+                            id="review-entity"
+                            label={item.entity_id ? "Replacement catalog ID" : "Catalog ID"}
+                            value={byId()}
+                            change={(v) => byId.set(v.trim())}
+                            hint="The ID of a record in Heya Metadata."
+                          />
+                          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                            <Button
+                              small
+                              label="Use this ID"
+                              disabled={locked() || !validId() || byId() === item.entity_id}
+                              press={() => void apply("match", byId())}
+                            />
+                            {item.has_lookup
+                              ? (
+                                <Button
+                                  small
+                                  label="Look it up again from its files"
+                                  disabled={locked()}
+                                  press={() => void apply("original")}
+                                />
+                              )
                               : null}
                           </View>
+                        </View>
+                      )
+                      : null}
+                    {item.kind === "season" && item.number != null
+                      ? (
+                        <View style={{ gap: 8 }}>
+                          <Text style={type.label}>
+                            {"Episode matching · " +
+                              (item.absolute_order ? "Absolute order" : "Season order")}
+                          </Text>
+                          <Text style={type.meta}>
+                            Only unmatched episodes change order. Absolute order needs a unique
+                            number for every episode and a published placement.
+                          </Text>
                           <Button
                             small
-                            label={entity() === hit().id ? "Selected" : "Select"}
-                            disabled={locked() || entity() === hit().id}
-                            press={() => entity.set(hit().id)}
+                            label={item.absolute_order ? "Use season order" : "Use absolute order"}
+                            disabled={locked()}
+                            press={() => void apply(item.absolute_order ? "season" : "absolute")}
                           />
                         </View>
-                      )}
-                    </Each>
-                    {selected()
+                      )
+                      : null}
+                    {item.has_lookup || canAssign
                       ? (
-                        <Text style={type.body}>
-                          {"Match “" + item.title + "” to “" + selected()!.title + "”" +
-                            (selected()!.already_linked
-                              ? "? Another item already uses this record."
-                              : "?")}
+                        <View style={{ gap: 8 }}>
+                          <Field
+                            id="review-title"
+                            label="Local display title"
+                            value={title()}
+                            change={(v) => title.set(v)}
+                            hint="Only this server uses the override. Reset restores the catalog or scanned title."
+                          />
+                          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                            <Button
+                              small
+                              primary
+                              label="Save title"
+                              disabled={locked() || !title().trim() ||
+                                title().trim() === item.local_title || title().length > 256}
+                              press={() => void apply("edit_title", title().trim())}
+                            />
+                            <Button
+                              small
+                              label="Reset title"
+                              disabled={locked() || !item.local_title}
+                              press={() => void apply("reset_title")}
+                            />
+                          </View>
+                        </View>
+                      )
+                      : null}
+                    {canAssign
+                      ? saved()
+                        ? (
+                          <SavedFields
+                            data={saved()!}
+                            locked={locked()}
+                            save={(a, v) => void apply(a, v)}
+                          />
+                        )
+                        : (
+                          <View style={row}>
+                            <Button
+                              small
+                              label="Compare fields and artwork"
+                              disabled={locked()}
+                              press={() => void compare()}
+                            />
+                          </View>
+                        )
+                      : null}
+                    <Text style={type.meta}>
+                      {"Local evidence · " + (item.evidence || item.title)}
+                    </Text>
+                    <Text style={type.meta}>{"Item ID · " + item.id}</Text>
+                    {item.entity_id
+                      ? <Text style={type.meta}>{"Current catalog ID · " + item.entity_id}</Text>
+                      : null}
+                    {item.sidecars.length
+                      ? (
+                        <Text style={type.meta}>
+                          {"Sidecar evidence\n" + item.sidecars.join("\n")}
                         </Text>
                       )
                       : null}
-                    <Field
-                      id="review-entity"
-                      label={item.entity_id ? "Replacement catalog ID" : "Catalog ID"}
-                      value={entity()}
-                      change={(v) => entity.set(v.trim())}
-                      hint="Select a result or paste a Heya Metadata UUID. Request a match to save your choice."
-                    />
-                    <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                      <Button
-                        small
-                        label="Request new match"
-                        disabled={locked() || !validId() || entity() === item.entity_id}
-                        press={() => void apply("match", entity())}
-                      />
-                      {item.has_lookup
-                        ? (
-                          <Button
-                            small
-                            label="Search with original evidence"
-                            disabled={locked()}
-                            press={() => void apply("original")}
-                          />
-                        )
-                        : null}
-                    </View>
+                    {item.latest
+                      ? (
+                        <Text style={type.meta}>
+                          {"Last operation · " + item.latest + " · " + when(item.occurred_at)}
+                        </Text>
+                      )
+                      : null}
+                    {settled ? <View style={row}>{dismiss()}</View> : null}
                   </View>
                 )
-                : null}
-              {item.kind === "season" && item.number != null
-                ? (
-                  <View style={{ gap: 8 }}>
-                    <Text style={type.label}>
-                      {"Episode matching · " +
-                        (item.absolute_order ? "Absolute order" : "Season order")}
-                    </Text>
-                    <Text style={type.meta}>
-                      Only unmatched episodes change order. Absolute order needs a unique number for
-                      every episode and a published placement.
-                    </Text>
-                    <Button
-                      small
-                      label={item.absolute_order ? "Use season order" : "Use absolute order"}
-                      disabled={locked()}
-                      press={() => void apply(item.absolute_order ? "season" : "absolute")}
-                    />
-                  </View>
-                )
-                : null}
-              {item.has_lookup || canAssign
-                ? (
-                  <View style={{ gap: 8 }}>
-                    <Field
-                      id="review-title"
-                      label="Local display title"
-                      value={title()}
-                      change={(v) => title.set(v)}
-                      hint="Only this server uses the override. Reset restores the catalog or scanned title."
-                    />
-                    <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                      <Button
-                        small
-                        primary
-                        label="Save title"
-                        disabled={locked() || !title().trim() ||
-                          title().trim() === item.local_title || title().length > 256}
-                        press={() => void apply("edit_title", title().trim())}
-                      />
-                      <Button
-                        small
-                        label="Reset title"
-                        disabled={locked() || !item.local_title}
-                        press={() => void apply("reset_title")}
-                      />
-                    </View>
-                  </View>
-                )
-                : null}
-              {canAssign
-                ? saved()
-                  ? (
-                    <SavedFields
-                      data={saved()!}
-                      locked={locked()}
-                      save={(a, v) => void apply(a, v)}
-                    />
-                  )
-                  : (
-                    <Button
-                      small
-                      label="Compare fields and artwork"
-                      disabled={locked()}
-                      press={() => void compare()}
-                    />
-                  )
                 : null}
               {busy() ? <Text style={type.meta}>Working…</Text> : null}
             </Scroll>
@@ -815,7 +865,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
                   [x.context, x.title, x.year, named(x.kind)].filter(Boolean).join(" · "),
               },
               { label: "Status", flex: 1, text: (x) => named(x.status) },
-              { label: "Reason", flex: 1.4, text: (x) => problem(x.reason) },
+              { label: "Reason", flex: 1.4, text: (x) => x.reason_text || problem(x.reason) },
               { label: "Proposed identity", flex: 1.3, text: (x) => x.proposed || "—" },
               {
                 label: "Last operation",
