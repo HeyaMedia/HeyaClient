@@ -1,7 +1,7 @@
 // Every song of the library, or of one genre: a list as long as the library,
 // which reads only the part it shows.
 import { computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
-import { useBrowseWindow } from "../../api/browseWindow";
+import { endKeys, useBrowseWindow } from "../../api/browseWindow";
 import { type BrowseQuery, shuffledSongs, songPage, songQueue } from "../../api/catalog";
 import { foldLetters, type Letter } from "../../api/libraryQuery";
 import { PageEnd, PageStatus } from "../../components/BrowseControls";
@@ -57,6 +57,12 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
     state.jump(letter.offset);
     list?.scrollToIndex({ index: letter.offset, animated: false });
   }
+
+  const keys = endKeys(() => state.rows().length, (index) => {
+    picked.set(undefined);
+    state.jump(index);
+    list?.scrollToIndex({ index, animated: false });
+  });
 
   const selection = useTrackSelection(() => state.rows().loaded(), {
     query,
@@ -120,85 +126,89 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
           )
           : null}
       </View>
-      {state.ready()
-        ? (
-          <View style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}>
-            <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+      {/* The headings stay mounted while a new order loads, so they keep the focus. */}
+      <View
+        onKeyDown={keys}
+        style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
+      >
+        <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+          {state.ready()
+            ? (
               <TrackSelectionBar
                 selection={selection}
                 inset={inset()}
                 empty={!state.filled()}
                 extra={<ColumnsButton />}
               />
-              <PlaylistHeader own={false} sort={sort} />
-              {state.filled()
-                ? (
-                  <List
-                    testID="songs"
-                    ref={(node) => (list = node)}
-                    each={state.rows()}
-                    keyExtractor={(_, index) => String(index)}
-                    estimatedItemSize={rowHeight}
-                    style={{ flex: 1, minHeight: 0 }}
-                    contentOffset={{ y: page.offsets.songs ?? 0 }}
-                    onScroll={(e) => {
-                      page.offsets.songs = e.offset.y;
-                    }}
-                    onViewableItemsChange={({ viewableItems }) => {
-                      if (!viewableItems.length) return;
-                      const indices = viewableItems.map((item) => item.index);
-                      const jumped = untracked(picked);
-                      if (jumped && !indices.includes(jumped.offset)) picked.set(undefined);
-                      const top = Math.min(...indices);
-                      shown.set(top);
-                      state.show(top, Math.max(...indices));
-                    }}
-                    onLoadMore={state.loadMore}
-                    contentStyle={{ paddingHorizontal: inset(), paddingBottom: 46 }}
-                  >
-                    {(item, index) => {
-                      const slot = useSlot(item);
-                      return (
-                        <View style={{ minHeight: rowHeight, justifyContent: "center" }}>
-                          {slot.loaded()
-                            ? (
-                              <TrackRow
-                                number={index() + 1}
-                                item={slot.item()}
-                                showArt
-                                columns
-                                selection={selection}
-                                press={() => play(index())}
-                              />
-                            )
-                            : (
-                              <View
-                                testID={"song-slot-" + index()}
-                                style={[row, { gap: 12, paddingLeft: 43 }]}
-                              >
-                                <Block width={44} height={44} radius={6} />
-                                <View style={{ gap: 8 }}>
-                                  <Block width={180} height={12} radius={5} raised />
-                                  <Block width={110} height={10} radius={5} />
-                                </View>
-                              </View>
-                            )}
-                        </View>
-                      );
-                    }}
-                  </List>
-                )
-                : (
-                  <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
-                    No songs here yet.
-                  </Text>
-                )}
-            </View>
-            {rail() ? <LetterRail letters={letters()} active={active()} jump={jump} /> : null}
-            <PageEnd state={state} />
-          </View>
-        )
-        : <PageStatus state={state} />}
+            )
+            : null}
+          <PlaylistHeader own={false} sort={sort} />
+          {!state.ready() ? <PageStatus state={state} /> : state.filled()
+            ? (
+              <List
+                testID="songs"
+                ref={(node) => (list = node)}
+                each={state.rows()}
+                keyExtractor={(_, index) => String(index)}
+                estimatedItemSize={rowHeight}
+                style={{ flex: 1, minHeight: 0 }}
+                contentOffset={{ y: page.offsets.songs ?? 0 }}
+                onScroll={(e) => {
+                  page.offsets.songs = e.offset.y;
+                }}
+                onViewableItemsChange={({ viewableItems }) => {
+                  if (!viewableItems.length) return;
+                  const indices = viewableItems.map((item) => item.index);
+                  const jumped = untracked(picked);
+                  if (jumped && !indices.includes(jumped.offset)) picked.set(undefined);
+                  const top = Math.min(...indices);
+                  shown.set(top);
+                  state.show(top, Math.max(...indices));
+                }}
+                onLoadMore={state.loadMore}
+                contentStyle={{ paddingHorizontal: inset(), paddingBottom: 46 }}
+              >
+                {(item, index) => {
+                  const slot = useSlot(item);
+                  return (
+                    <View style={{ minHeight: rowHeight, justifyContent: "center" }}>
+                      {slot.loaded()
+                        ? (
+                          <TrackRow
+                            number={index() + 1}
+                            item={slot.item()}
+                            showArt
+                            columns
+                            selection={selection}
+                            press={() => play(index())}
+                          />
+                        )
+                        : (
+                          <View
+                            testID={"song-slot-" + index()}
+                            style={[row, { gap: 12, paddingLeft: 43 }]}
+                          >
+                            <Block width={44} height={44} radius={6} />
+                            <View style={{ gap: 8 }}>
+                              <Block width={180} height={12} radius={5} raised />
+                              <Block width={110} height={10} radius={5} />
+                            </View>
+                          </View>
+                        )}
+                    </View>
+                  );
+                }}
+              </List>
+            )
+            : (
+              <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
+                No songs here yet.
+              </Text>
+            )}
+        </View>
+        {rail() ? <LetterRail letters={letters()} active={active()} jump={jump} /> : null}
+        <PageEnd state={state} />
+      </View>
     </View>
   );
 }

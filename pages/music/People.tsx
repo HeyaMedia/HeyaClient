@@ -49,7 +49,8 @@ const amount = (n: number, one: string, many = one + "s") =>
 type Tab = MusicRole | "works";
 interface Choice {
   tab?: Tab;
-  sort: PeopleSort;
+  /** Undefined until the listener picks one. */
+  sort?: PeopleSort;
   text: string;
 }
 // Going back to the list shows the role and the search it was left with.
@@ -151,12 +152,14 @@ function WorkLine(p: { work: WorkSummary }) {
 
 export function People() {
   const page = untracked(current);
-  const kept: Choice = choices.get(page) ?? { sort: "name", text: "" };
+  const kept: Choice = choices.get(page) ?? { text: "" };
   choices.set(page, kept);
   const tab = signal<Tab>(kept.tab ?? "composer");
-  const sort = signal(kept.sort);
+  const picked = signal(kept.sort);
   const text = signal(kept.text);
   const asked = signal(kept.text.trim());
+  // A search shows who has the most tracks first, until the listener picks an order.
+  const sort = computed((): PeopleSort => picked() ?? (asked() ? "tracks" : "name"));
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
   const search = () => {
@@ -256,7 +259,7 @@ export function People() {
                       id: "tracks",
                       label: "Most tracks",
                     }]}
-                    choose={(id) => sort.set(kept.sort = id as PeopleSort)}
+                    choose={(id) => picked.set(kept.sort = id as PeopleSort)}
                   />
                 )
                 : null}

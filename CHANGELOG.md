@@ -36,6 +36,8 @@ The first public version of the new Heya client.
 - Genres show at once, the largest first, with a search, also in a library with thousands of them.
 - Albums and songs in title order have letters to jump to, and the letters of a large library fit beside the list.
 - All songs scrolls to any place at once, also with hundreds of thousands of songs.
+- Home and End lead to the first and the last artist, album or song of a list.
+- A search in Credits shows the people with the most tracks first.
 - An album's year stays readable beside a long artist name.
 - Doubtful matches in Music start with the albums, then songs, then artists. Every row says why its suggestion fits, and a likely match is marked as one. Undo takes back a choice or a whole group while the page is open.
 - Files, all matches, age ratings, the subtitle account and lookups stand folded on the Metadata page.

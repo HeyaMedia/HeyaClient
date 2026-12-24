@@ -387,3 +387,11 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     },
   };
 }
+
+/** Home and End for a list as long as its library: the first and the last row. */
+export function endKeys(length: () => number, go: (index: number) => void) {
+  return ({ key }: { key: string }) => {
+    const rows = untracked(length);
+    if (rows && (key === "Home" || key === "End")) go(key === "Home" ? 0 : rows - 1);
+  };
+}

@@ -1,6 +1,6 @@
 import { cleanup, computed, List, type ListRef, signal, Storage, Text, untracked, View } from "nsh";
 import { albums, artists, type PageModel } from "../../api/catalog";
-import { pageSize, useBrowseWindow } from "../../api/browseWindow";
+import { endKeys, pageSize, useBrowseWindow } from "../../api/browseWindow";
 import { fixtures } from "../../api/client";
 import {
   applyQuery,
@@ -169,6 +169,12 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
     list?.scrollToIndex({ index: letter.offset, animated: false, viewOffset: 20 });
   }
 
+  const keys = endKeys(() => state.rows().length, (index) => {
+    picked.set(undefined);
+    state.jump(index);
+    list?.scrollToIndex({ index, animated: false, viewOffset: 20 });
+  });
+
   const known = shelfOptions.find((option) => option.id === initial);
   const extra = known && { ...known, label: page.browse?.sort_label ?? known.label };
   const sortOptions = extra ? [...albumOptions, extra] : albumOptions;
@@ -210,7 +216,10 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
       </View>
       {ready()
         ? (
-          <View style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}>
+          <View
+            onKeyDown={keys}
+            style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
+          >
             {none()
               ? (
                 <Text style={[type.body, { padding: inset() }]}>
