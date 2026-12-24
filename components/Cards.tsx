@@ -1564,7 +1564,7 @@ function ContinueTile(p: {
               >
                 {p.note}
               </Text>
-              <Progress fraction={p.fraction} />
+              {p.fraction > 0 ? <Progress fraction={p.fraction} /> : null}
             </View>
           </View>
         </View>

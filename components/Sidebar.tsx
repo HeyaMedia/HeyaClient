@@ -212,7 +212,7 @@ export function Sidebar(p: {
                             {group().count != null
                               ? (
                                 <Text style={[type.time, { color: ink.muted }]}>
-                                  {group().count}
+                                  {group().count?.toLocaleString()}
                                 </Text>
                               )
                               : null}
@@ -346,7 +346,7 @@ export function Sidebar(p: {
                                     : null}
                                 </View>
                                 {link().count != null
-                                  ? <Text style={type.time}>{link().count}</Text>
+                                  ? <Text style={type.time}>{link().count?.toLocaleString()}</Text>
                                   : null}
                               </Tap>
                             </View>
