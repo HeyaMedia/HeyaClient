@@ -14,6 +14,8 @@ The first public version of the new Heya client.
 ### Watching
 
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
+- A path such as TV › show › season stands above the title of a season or an episode. Rest on the season, or press its arrow, to go to another one. After scrolling, the path stays below the top bar with Play, watched, lists and more.
+- A season's page starts with its poster on the left and its episodes much higher.
 - The bar of a movie or an episode is lower, and Audio, Subtitles, Video and Season open a menu there. A chosen language stays for the movie or the whole show.
 - An episode's page shows the other episodes of its season, and its cast and guests.
 - Collections across movies and TV in watching order, such as Star Wars and the Arrowverse, with a choice of order, split seasons and gaps for titles that are not in your library.

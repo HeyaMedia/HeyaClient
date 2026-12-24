@@ -88,23 +88,20 @@ test("trailers are grouped by type with Trailers first and keep fold-clips behav
   expect(gtFeaturettes!.y).toBeLessThan(gtBehind!.y);
 });
 
-test("season page shows the ghost number hidden from accessibility at wide and narrow widths", async () => {
+test("a season page names its show and season once at wide and narrow widths", async () => {
   const wideApp = await open("./App.tsx", wide);
   await wideApp.keyboard.press("/");
   await wideApp.type("id:query", "Breaking");
   await wideApp.press("id:result-breaking-bad");
   await wideApp.press("id:season-1");
   await wideApp.waitFor("id:season-play");
-  expect(wideApp.shows("id:season-ghost-number")).toBe(true);
-  const ghostWide = wideApp.layout("id:season-ghost-number");
-  expect(ghostWide && ghostWide.width > 0 && ghostWide.height > 0).toBe(true);
-  expect(wideApp.accessibility("id:season-ghost-number")).toBeNull();
+  expect(wideApp.texts().filter((t) => t === "Breaking Bad").length).toBe(1);
   expect(wideApp.shows("id:go-to-series")).toBe(true);
 
-  await wideApp.press("id:season-tab-2");
+  await wideApp.press("id:season-list");
+  await wideApp.chooseMenuItem("Season 2");
   await wideApp.waitFor("id:season-play");
-  expect(wideApp.shows("id:season-ghost-number")).toBe(true);
-  expect(wideApp.accessibility("id:season-ghost-number")).toBeNull();
+  expect(wideApp.texts().filter((t) => t === "Breaking Bad").length).toBe(1);
 
   // Narrow 400px with reduced motion.
   const narrowApp = await open("./App.tsx", { width: 400, height: 844, reducedMotion: true });
@@ -114,10 +111,7 @@ test("season page shows the ghost number hidden from accessibility at wide and n
   await narrowApp.press("id:result-breaking-bad");
   await narrowApp.press("id:season-1");
   await narrowApp.waitFor("id:season-play");
-  expect(narrowApp.shows("id:season-ghost-number")).toBe(true);
-  const ghostNarrow = narrowApp.layout("id:season-ghost-number");
-  expect(ghostNarrow && ghostNarrow.x >= 0 && ghostNarrow.x + ghostNarrow.width <= 401).toBe(true);
-  expect(narrowApp.accessibility("id:season-ghost-number")).toBeNull();
+  expect(narrowApp.texts().filter((t) => t === "Breaking Bad").length).toBe(1);
   await narrowApp.press("id:go-to-series");
   await narrowApp.waitFor("id:season-1");
 });

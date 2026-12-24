@@ -1,5 +1,5 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
-import type { Episode, Season, Series } from "../model";
+import type { Art, Episode, Season, Series } from "../model";
 import { landscape, longDate, type Playable, time } from "../library";
 import {
   canPlay,
@@ -19,19 +19,7 @@ import {
   seasonWatched,
   videoItem,
 } from "../store";
-import {
-  center,
-  compact,
-  gap,
-  ink,
-  inset,
-  radius,
-  reduceMotion,
-  reduceTransparency,
-  row,
-  type,
-  width,
-} from "../theme";
+import { center, compact, gap, ink, inset, low, radius, row, type, width } from "../theme";
 import { EditItem } from "./admin/EditItem";
 import { ListButton } from "../components/ListButton";
 import { ItemMenu } from "./admin/ItemMenu";
@@ -47,12 +35,14 @@ import {
 } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
-import { Cinema, CompactTitle } from "../components/Hero";
+import { Cinema } from "../components/Hero";
 import { Icon } from "../components/Icon";
-import { type Cell, FaceTile, Ledger, Section } from "../components/Details";
+import { FaceTile, Section } from "../components/Details";
 import { mediaCells, PlayBar, type PlayCell, useVersion } from "../components/PlayBar";
 import { Rail } from "../components/Layout";
+import { Neighbors, Path, PathBar, type PathPart } from "../components/Path";
 import { detailOf, latest as record } from "../api/catalog";
+import { seasonsOf } from "../api/seasons";
 import { loadLanguageRules } from "../api/languages";
 import { SeeAll } from "../components/BrowseControls";
 import { detailPlayback } from "./videoDetailPlayback";
@@ -461,79 +451,93 @@ export function SeasonGrid(
 }
 
 function Heading(p: {
-  eyebrow: string;
-  accent?: string;
-  parent?: JSX.Element;
+  path: JSX.Element;
   title: string;
+  /** Beside the title, such as the list of seasons. */
+  beside?: JSX.Element;
   meta: string;
   summary?: string;
+  poster?: Art;
+  posterName?: string;
   children: JSX.Element;
 }) {
   return (
     <View
-      style={{
-        minHeight: compact() ? 360 : 420,
-        justifyContent: "flex-end",
+      style={[row, {
+        minHeight: low() ? 0 : p.poster ? 380 : compact() ? 360 : 400,
+        alignItems: "flex-end",
         paddingHorizontal: inset(),
-        paddingTop: 60,
-        paddingBottom: compact() ? 16 : 28,
-        gap: 14,
-      }}
+        paddingTop: low() ? 16 : 40,
+        paddingBottom: compact() || low() ? 16 : 28,
+        gap: 34,
+      }]}
     >
-      <Text style={[type.mono, { color: p.accent ?? ink.accent }]}>{p.eyebrow.toUpperCase()}</Text>
-      {p.parent ?? null}
-      <Text
-        role="header"
-        style={[type.display, {
-          fontSize: compact() ? 34 : 46,
-          maxWidth: compact() ? "100%" : "62%",
-        }]}
-      >
-        {p.title}
-      </Text>
-      <Text style={type.label}>{p.meta}</Text>
-      {p.summary
+      {p.poster && !compact()
         ? (
-          <Text
-            style={[type.body, {
-              maxWidth: compact() ? "100%" : Math.min(600, width() * 0.48),
-              numberOfLines: 4,
-            }]}
-          >
-            {p.summary}
-          </Text>
+          <View style={{ width: Math.min(220, width() * 0.15), aspectRatio: 2 / 3 }}>
+            <Enlarge src={p.poster} name={p.posterName ?? p.title} radius={radius.card} />
+          </View>
         )
         : null}
-      {p.children}
+      <View style={{ flex: 1, minWidth: 0, gap: 13 }}>
+        {p.path}
+        <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+          <Text
+            role="header"
+            style={[type.display, { fontSize: compact() ? 34 : 46, flexShrink: 1 }]}
+          >
+            {p.title}
+          </Text>
+          {p.beside ?? null}
+        </View>
+        <Text style={type.label}>{p.meta}</Text>
+        {p.summary
+          ? (
+            <Text
+              style={[type.body, {
+                maxWidth: compact() ? "100%" : Math.min(600, width() * 0.48),
+                numberOfLines: low() ? 2 : 4,
+              }]}
+            >
+              {p.summary}
+            </Text>
+          )
+          : null}
+        {p.children}
+      </View>
     </View>
   );
 }
 
-function SeriesLink(p: { series: Series; accent?: string }) {
-  const color = () => p.accent ?? ink.accent;
-  return (
-    <Tap
-      id="go-to-series"
-      label={"Go to " + p.series.title}
-      press={() => openTitle(p.series)}
-      style={[
-        row,
-        {
-          gap: 6,
-          minHeight: 44,
-          paddingHorizontal: 10,
-          marginLeft: -10,
-          marginVertical: -6,
-          borderRadius: radius.button,
-          alignSelf: "flex-start",
-        },
-      ]}
-    >
-      <Icon name="tv" size={15} color={color()} />
-      <Text style={[type.label, { color: color() }]}>{p.series.title}</Text>
-      <Icon name="right" size={14} color={color()} />
-    </Tap>
-  );
+/** TV > show, and on an episode's page the season with its neighbors. */
+function pathOf(series: Series, season: Season, episode?: Episode): PathPart[] {
+  const seasons = seasonsOf(series);
+  const name = season.number || !season.title ? seasonName(season.number) : season.title;
+  return [
+    { id: "go-to-tv", label: "TV", open: () => openSection("TV") },
+    { id: "go-to-series", label: series.title, open: () => openTitle(series) },
+    {
+      id: "go-to-season",
+      label: name,
+      what: "season",
+      open: episode ? () => openSeason(series, series.seasons.indexOf(season)) : undefined,
+      places: seasons.map((s) => ({
+        id: s.id,
+        label: seasonName(s.number ?? 0),
+        current: s.id === season.id,
+      })),
+      choose: (id) => {
+        if (episode || id !== season.id) openSeasonOf(series, id);
+      },
+    },
+    ...(episode ? [{ id: "go-to-episode", label: episode.title }] : []),
+  ];
+}
+/** Opens a season that the page may not have loaded. */
+function openSeasonOf(series: Series, id: string) {
+  const loaded = series.seasons.findIndex((s) => s.id === id);
+  if (loaded >= 0) return openSeason(series, loaded);
+  openSeason({ ...series, seasons: [{ id, number: 0, episodes: [] }] }, 0);
 }
 
 export function SeasonPage(p: { series: Series; season: number; loadMore?: () => void }) {
@@ -553,55 +557,53 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
   const available = () => counts()?.total_count ?? season().episodes.length;
   const allWatched = () => seasonWatched(series(), season());
   const legacyPlay = () => !detail() && items().length > 0;
-  const openNeighbor = (id: string) => {
-    const loaded = series().seasons.findIndex((s) => s.id === id);
-    if (loaded >= 0) return openSeason(series(), loaded);
-    openSeason({ ...series(), seasons: [{ id, number: 0, episodes: [] }] }, 0);
-  };
+  const parts = computed(() => pathOf(series(), season()));
+  const neighbor = computed(() => (parts()[2].places?.length ?? 0) > 1);
+  // Many services give a first season the name of its show.
+  const title = () =>
+    season().title && season().title !== series().title
+      ? season().title!
+      : seasonName(season().number);
   const duration = computed(() => {
     const timed = season().episodes.filter((e) => e.minutes);
     return timed.length ? Math.round(timed.reduce((s, e) => s + e.minutes, 0) / timed.length) : 0;
   });
   const dates = computed(() => aired(season().episodes));
-  // A season page loads only its own season; the series record counts the rest.
-  const total = () =>
-    series().total?.seasons ?? series().server?.children ?? series().seasons.length;
-  const cells = (): Cell[] => [
-    {
-      label: "In library",
-      value: available() + " of " + (season().count ?? available()),
-      note: "episodes",
-    },
-    {
-      label: "Watched",
-      value: String(counts()?.watched_count ?? items().filter(watched).length),
-      note: (counts()?.started_count ?? items().filter(started).length) + " in progress",
-    },
-    ...(duration()
-      ? [{ label: "Runtime", value: "~" + duration() + " min", note: "per episode" }]
-      : []),
-    ...(dates()
-      ? [{
-        label: "Aired",
-        value: dates().split(" – ")[0],
-        // The date already names the year; the note says when the run ended.
-        note: dates().split(" – ")[1] ? "to " + dates().split(" – ")[1] : undefined,
-      }]
-      : []),
-    ...(series().network
-      ? [{ label: "Network", value: series().network!, note: series().status }]
-      : []),
-  ];
+  const facts = () => {
+    const seen = counts()?.watched_count ?? items().filter(watched).length;
+    const begun = counts()?.started_count ?? items().filter(started).length;
+    const all = Math.max(available(), season().count ?? 0);
+    return [
+      (all > available() ? available() + " of " + all : available()) +
+      (all === 1 ? " episode" : " episodes"),
+      seen ? (seen >= available() ? "all watched" : seen + " watched") : "",
+      begun ? begun + " in progress" : "",
+      duration() ? "about " + duration() + " min each" : "",
+      dates() || season().year,
+    ].filter(Boolean).join("  ·  ");
+  };
+  const listed = () => ({
+    titleId: season().server ? season().id : series().id,
+    titleName: season().server ? series().title + " · " + title() : series().title,
+  });
+  const menu = () =>
+    season().server
+      ? (
+        <ItemMenu
+          id={season().id}
+          library={series().server?.library_id}
+          kind="season"
+          title={title()}
+          matched={false}
+        />
+      )
+      : null;
   return (
     <Cinema
       item={series()}
       bar={
         <>
-          <CompactTitle
-            title={series().title}
-            subtitle={seasonName(season().number)}
-            art={season().poster ?? series().poster}
-          />
+          <PathBar parts={parts()} art={season().poster ?? series().poster} />
           {action()
             ? (
               <Button
@@ -624,220 +626,130 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               />
             )
             : null}
+          {available()
+            ? (
+              <Circle
+                id="bar-season-watched"
+                label={allWatched() ? "Mark season as unwatched" : "Mark season as watched"}
+                icon="check"
+                selected={allWatched()}
+                filled
+                press={() => toggleSeasonWatched(series(), season())}
+              />
+            )
+            : null}
+          <ListButton small {...listed()} />
+          {menu()}
         </>
       }
     >
-      <View style={[row, { alignItems: "flex-end", position: "relative", overflow: "hidden" }]}>
-        <View
-          testID="season-ghost-number"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            position: "absolute",
-            left: compact() ? Math.max(6, inset() - 6) : Math.max(12, inset() - 14),
-            bottom: compact() ? 172 : 96,
-            zIndex: 0,
-            pointerEvents: "none",
-            transitionProperty: "opacity",
-            transitionDuration: reduceMotion() ? 0 : 180,
-          }}
-        >
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              fontSize: compact() ? 116 : 220,
-              lineHeight: compact() ? 112 : 208,
-              fontWeight: 850,
-              letterSpacing: compact() ? -6 : -10,
-              fontVariant: ["tabular-nums"],
-              color: reduceTransparency() ? ink.surface : ink.ghost,
-            }}
-          >
-            {season().number ? pad(season().number) : "SP"}
-          </Text>
-        </View>
-        <View style={{ flex: 1, zIndex: 1 }}>
-          <Heading
-            eyebrow={series().title + "  ·  " + seasonName(season().number) +
-              (season().number ? " of " + total() : "")}
-            accent={accent()}
-            parent={<SeriesLink series={series()} accent={accent()} />}
-            title={season().title ?? seasonName(season().number)}
-            summary={season().server?.overview ?? undefined}
-            meta={[season().year, available() + " episodes", dates()].filter(Boolean).join("  ·  ")}
-          >
-            {detail()
-              ? (
-                playback().subtitle ? <Text style={type.label}>{playback().subtitle}</Text> : null
-              )
-              : next()?.episode
-              ? <Text style={type.label}>{next().subtitle}</Text>
+      <Heading
+        path={<Path parts={parts().slice(0, 2)} accent={accent()} />}
+        title={title()}
+        beside={
+          <View style={row}>
+            {neighbor()
+              ? <Neighbors part={parts()[2]} id="season-list" size={18} color={accent()} />
               : null}
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              {action()
-                ? (
-                  <Button
-                    id="season-play"
-                    primary
-                    icon="play"
-                    label={action()!.label}
-                    detail={action()!.detail}
-                    press={() => action()?.play()}
-                  />
-                )
-                : legacyPlay()
-                ? (
-                  <Button
-                    id="season-play"
-                    primary
-                    icon="play"
-                    disabled={!playable()}
-                    label={!playable()
-                      ? "Unavailable"
-                      : started(next())
-                      ? "Resume at " + time(at(next()))
-                      : ("Play " + episodeLabel(next())).trim()}
-                    detail={!playable()
-                      ? episodeLabel(next()).toUpperCase() || undefined
-                      : undefined}
-                    press={() => playVideo(series(), next(), false, season())}
-                  />
-                )
-                : null}
-              {action()?.restart
-                ? (
-                  <Button
-                    quiet
-                    icon="restart"
-                    label="Play from start"
-                    press={() => action()?.restart?.()}
-                  />
-                )
-                : legacyPlay() && playable() && started(next())
-                ? (
-                  <Button
-                    quiet
-                    icon="restart"
-                    label="Play from start"
-                    press={() => playVideo(series(), next(), true, season())}
-                  />
-                )
-                : null}
-              {available()
-                ? (
-                  <Circle
-                    id="season-watched"
-                    label={allWatched() ? "Mark season as unwatched" : "Mark season as watched"}
-                    icon="check"
-                    selected={allWatched()}
-                    filled
-                    press={() => toggleSeasonWatched(series(), season())}
-                  />
-                )
-                : null}
-              <ListButton
-                titleId={season().server ? season().id : series().id}
-                titleName={season().server
-                  ? series().title + " · " + (season().title ?? seasonName(season().number))
-                  : series().title}
+            {previous()
+              ? (
+                <Circle
+                  id="previous-season"
+                  label="Previous season"
+                  icon="left"
+                  press={() => openSeasonOf(series(), previous()!)}
+                />
+              )
+              : null}
+            {following()
+              ? (
+                <Circle
+                  id="next-season"
+                  label="Next season"
+                  icon="right"
+                  press={() => openSeasonOf(series(), following()!)}
+                />
+              )
+              : null}
+          </View>
+        }
+        summary={season().server?.overview ?? undefined}
+        meta={facts()}
+        poster={season().poster ?? series().poster}
+        posterName={series().title + ", " + title()}
+      >
+        {detail()
+          ? (
+            playback().subtitle ? <Text style={type.label}>{playback().subtitle}</Text> : null
+          )
+          : next()?.episode
+          ? <Text style={type.label}>{next().subtitle}</Text>
+          : null}
+        <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+          {action()
+            ? (
+              <Button
+                id="season-play"
+                primary
+                icon="play"
+                label={action()!.label}
+                detail={action()!.detail}
+                press={() => action()?.play()}
               />
-              {season().server
-                ? (
-                  <ItemMenu
-                    id={season().id}
-                    library={series().server?.library_id}
-                    kind="season"
-                    title={season().title ?? seasonName(season().number)}
-                    matched={false}
-                  />
-                )
-                : null}
-            </View>
-          </Heading>
+            )
+            : legacyPlay()
+            ? (
+              <Button
+                id="season-play"
+                primary
+                icon="play"
+                disabled={!playable()}
+                label={!playable()
+                  ? "Unavailable"
+                  : started(next())
+                  ? "Resume at " + time(at(next()))
+                  : ("Play " + episodeLabel(next())).trim()}
+                detail={!playable() ? episodeLabel(next()).toUpperCase() || undefined : undefined}
+                press={() => playVideo(series(), next(), false, season())}
+              />
+            )
+            : null}
+          {action()?.restart
+            ? (
+              <Button
+                quiet
+                icon="restart"
+                label="Play from start"
+                press={() => action()?.restart?.()}
+              />
+            )
+            : legacyPlay() && playable() && started(next())
+            ? (
+              <Button
+                quiet
+                icon="restart"
+                label="Play from start"
+                press={() => playVideo(series(), next(), true, season())}
+              />
+            )
+            : null}
+          {available()
+            ? (
+              <Circle
+                id="season-watched"
+                label={allWatched() ? "Mark season as unwatched" : "Mark season as watched"}
+                icon="check"
+                selected={allWatched()}
+                filled
+                press={() => toggleSeasonWatched(series(), season())}
+              />
+            )
+            : null}
+          <ListButton {...listed()} />
+          {menu()}
         </View>
-        {!compact() && (season().poster ?? series().poster)
-          ? (
-            <View
-              style={{
-                width: Math.min(220, width() * 0.18),
-                aspectRatio: 2 / 3,
-                marginRight: inset(),
-                marginBottom: 28,
-                zIndex: 1,
-              }}
-            >
-              <Enlarge
-                src={season().poster ?? series().poster}
-                name={series().title}
-                radius={radius.card}
-              />
-            </View>
-          )
-          : null}
-      </View>
-      <Ledger cells={cells()} />
-      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 20 }}>
-        {previous() || following()
-          ? (
-            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-              {previous()
-                ? (
-                  <Button
-                    id="previous-season"
-                    quiet
-                    label="Previous season"
-                    icon="left"
-                    press={() => openNeighbor(previous()!)}
-                  />
-                )
-                : null}
-              {following()
-                ? (
-                  <Button
-                    id="next-season"
-                    quiet
-                    label="Next season"
-                    icon="right"
-                    press={() => openNeighbor(following()!)}
-                  />
-                )
-                : null}
-            </View>
-          )
-          : !detail() && series().seasons.length > 1
-          ? (
-            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-              <Each of={series().seasons} key={(s) => s.id}>
-                {(s, i) => (
-                  <Tap
-                    id={"season-tab-" + s().number}
-                    label={seasonName(s().number)}
-                    selected={i() === p.season}
-                    press={() => {
-                      if (i() !== p.season) openSeason(series(), i());
-                    }}
-                    style={[
-                      center,
-                      {
-                        minHeight: 44,
-                        paddingHorizontal: 16,
-                        borderRadius: radius.round,
-                        backgroundColor: i() === p.season ? ink.selected : ink.surface,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[type.label, { color: i() === p.season ? accent() : ink.secondary }]}
-                    >
-                      {seasonName(s().number)}
-                    </Text>
-                  </Tap>
-                )}
-              </Each>
-            </View>
-          )
-          : null}
+      </Heading>
+      <View style={{ paddingHorizontal: inset(), paddingTop: 14, gap: 20 }}>
         {detail()
           ? (
             <Each of={detail()!.view.sections} key={(section) => section.id}>
@@ -930,6 +842,20 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
       versions: version.cell(),
     }),
   ]);
+  const parts = computed(() => pathOf(series, season, episode));
+  const menu = () =>
+    episode.server
+      ? (
+        <ItemMenu
+          id={episode.id}
+          library={series.server?.library_id}
+          kind="episode"
+          title={episode.title}
+          matched={false}
+          subtitles={{ file: version.file()?.id }}
+        />
+      )
+      : null;
   const people = () => [...(episode.server?.details?.cast ?? [])];
   // The row begins one before this episode, so that the next ones show.
   const page = untracked(current);
@@ -941,12 +867,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
       art={episode.still ?? series.backdrop}
       bar={
         <>
-          <CompactTitle
-            title={episode.title}
-            subtitle={[series.title, episodeLabel(item())].filter(Boolean).join("  ·  ")}
-            art={episode.still}
-            shape="wide"
-          />
+          <PathBar parts={parts()} art={episode.still} shape="wide" />
           {action()
             ? (
               <Button
@@ -968,15 +889,23 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
               />
             )
             : null}
+          <Circle
+            id="bar-episode-watched"
+            label={watched(item()) ? "Mark as unwatched" : "Mark as watched"}
+            icon="check"
+            selected={watched(item())}
+            filled
+            press={() => toggleEpisodeWatched(item())}
+          />
+          {episode.server
+            ? <ListButton small titleId={episode.id} titleName={episode.title} />
+            : null}
+          {menu()}
         </>
       }
     >
       <Heading
-        eyebrow={[series.title, seasonName(season.number), "Episode " + episode.number].join(
-          "  ·  ",
-        )}
-        accent={accent()}
-        parent={<SeriesLink series={series} accent={accent()} />}
+        path={<Path parts={parts().slice(0, 3)} accent={accent()} />}
         title={episode.title}
         meta={[
           episode.aired ? longDate(episode.aired) : "",
@@ -1044,14 +973,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <>
                 <ListButton titleId={episode.id} titleName={episode.title} />
-                <ItemMenu
-                  id={episode.id}
-                  library={series.server?.library_id}
-                  kind="episode"
-                  title={episode.title}
-                  matched={false}
-                  subtitles={{ file: version.file()?.id }}
-                />
+                {menu()}
               </>
             )
             : null}

@@ -7,7 +7,12 @@ import { center, ink, radius, ring, row, type } from "../theme";
 import { NewListDialog, toggleList } from "./Cards";
 import { Icon } from "./Icon";
 
-export function ListButton(p: { titleId: string; titleName: string }) {
+export function ListButton(p: {
+  titleId: string;
+  titleName: string;
+  /** Only the icon, for a narrow bar. */
+  small?: boolean;
+}) {
   void ensureLists();
   const creating = signal(false);
   const holding = computed(() => [
@@ -28,7 +33,7 @@ export function ListButton(p: { titleId: string; titleName: string }) {
   return (
     <>
       <MenuButton
-        testID="add-to-list"
+        testID={p.small ? "bar-add-to-list" : "add-to-list"}
         accessibilityLabel={listed()
           ? p.titleName + " is in " + holding().join(", ")
           : "Add " + p.titleName + " to a list"}
@@ -42,8 +47,8 @@ export function ListButton(p: { titleId: string; titleName: string }) {
         hoverStyle={{ backgroundColor: ink.raised }}
         style={[row, center, {
           gap: 9,
-          minHeight: 46,
-          paddingHorizontal: 18,
+          minHeight: p.small ? 39 : 46,
+          paddingHorizontal: p.small ? 11 : 18,
           borderRadius: radius.button,
           backgroundColor: listed() ? ink.selected : ink.glass,
         }]}
@@ -53,20 +58,22 @@ export function ListButton(p: { titleId: string; titleName: string }) {
           size={19}
           color={listed() ? ink.accent : ink.text}
         />
-        <Text
-          style={[type.label, {
-            fontSize: 15,
-            maxWidth: 200,
-            numberOfLines: 1,
-            color: listed() ? ink.accent : ink.text,
-          }]}
-        >
-          {holding().length > 1
-            ? "In " + holding().length + " lists"
-            : listed()
-            ? "In " + holding()[0]
-            : "Add to list"}
-        </Text>
+        {p.small ? null : (
+          <Text
+            style={[type.label, {
+              fontSize: 15,
+              maxWidth: 200,
+              numberOfLines: 1,
+              color: listed() ? ink.accent : ink.text,
+            }]}
+          >
+            {holding().length > 1
+              ? "In " + holding().length + " lists"
+              : listed()
+              ? "In " + holding()[0]
+              : "Add to list"}
+          </Text>
+        )}
       </MenuButton>
       {creating()
         ? (
