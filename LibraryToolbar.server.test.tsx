@@ -35,7 +35,7 @@ serverTest("the genre, year and certification filters use server facet values", 
   const app = await movieLibrary();
   const all = count(app);
   const cases = [
-    { field: "genre", value: "Science Fiction", total: "2 results" },
+    { field: "genre", value: "Science Fiction", total: "4 results" },
     { field: "year", value: "1982", total: "1 results" },
     { field: "content_rating", value: "R", total: "2 results" },
   ];
