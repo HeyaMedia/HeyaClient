@@ -760,12 +760,44 @@ test("Network offers Jellyfin apps only once nothing is missing for them", async
   expect(shown(app, "Not available yet")).toBe(true);
   expect(shown(app, "The age limits of accounts do not reach these apps.")).toBe(true);
   expect(app.shows("id:jellyfin")).toBe(false);
+  expect(shown(app, "Nobody has tried a real app with this server.")).toBe(true);
   state.jellyfin.missing = [];
   await app.press("id:side-Accounts");
   await app.press("id:side-Traffic");
   await press(app, "jellyfin");
   await app.waitFor("text:Apps made for Jellyfin can now sign in.");
   expect(sent(app, "PUT", "/v1/admin/apps/jellyfin")).toEqual([{ enabled: true }]);
+});
+
+test("people add a music app, see its password once and remove it", async () => {
+  const { app, state } = await admin("Server");
+  await app.waitFor("text:SIGNED-IN DEVICES");
+  expect(app.shows("text:MUSIC APPS")).toBe(false);
+  state.subsonic = { enabled: true, missing: [], sign_ins: 0 };
+  await app.press("id:side-Appearance");
+  await app.press("id:side-Server");
+  const add = async (name: string) => {
+    await press(app, "app-password-create");
+    await app.waitFor("id:app-password-name");
+    await app.type("id:app-password-name", name);
+    await press(app, "app-password-save");
+  };
+  await add("Amperfy, iPhone");
+  await app.waitFor("id:app-secret");
+  expect(shown(app, "http://heya.test:3070")).toBe(true);
+  await press(app, "app-password-done");
+  await app.waitUntil(() => !app.shows("id:app-secret"));
+  const made = state.sessions.find((s) => s.app === "subsonic")!;
+  await app.waitFor("id:app-" + made.id);
+  // An app is no device.
+  expect(app.shows("id:session-" + made.id)).toBe(false);
+  await add("Amperfy, iPhone");
+  await app.waitFor("text:Another app has this name. Add the device, such as “iPhone”.");
+  await press(app, "close-app-password");
+  await press(app, "app-remove-" + made.id);
+  await app.press("label:Remove app");
+  await app.waitUntil(() => !state.sessions.some((s) => s.app === "subsonic"));
+  await app.waitUntil(() => !app.shows("id:app-" + made.id));
 });
 
 test("a movie library offers to find credits", async () => {

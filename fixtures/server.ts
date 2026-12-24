@@ -822,7 +822,7 @@ export function serverState() {
       last_played_at: null,
     },
   ];
-  const sessions: SignIn[] = [
+  const sessions: (SignIn & { app?: string })[] = [
     {
       id: "b0000000-0000-4000-8000-000000000001",
       user_id: owner,
@@ -1106,7 +1106,12 @@ export function serverState() {
       enabled: false,
       missing: ["age_limits", "web_addresses"],
       sign_ins: 0,
-    } as Schema["JellyfinApps"],
+    } as Schema["CompatibleApps"],
+    subsonic: {
+      enabled: false,
+      missing: ["smaller_copies", "real_app"],
+      sign_ins: 0,
+    } as Schema["CompatibleApps"],
     workWindows: {
       now: new Date().toISOString(),
       utc_offset_minutes: -new Date().getTimezoneOffset(),
@@ -1592,6 +1597,35 @@ function upkeep(
       }
       s.jellyfin.enabled = body.enabled === true;
       return { status: 204 };
+    case "GET admin/apps/subsonic":
+      return { body: s.subsonic };
+    case "PUT admin/apps/subsonic":
+      s.subsonic.enabled = body.enabled === true;
+      return { body: s.subsonic };
+    case "POST account/app-passwords": {
+      if (!s.subsonic.enabled) return problem(409, "not_ready");
+      if (s.sessions.some((x) => x.app === "subsonic" && x.client_name === body.name)) {
+        return problem(409, "name_taken");
+      }
+      const made = {
+        id: "b0000000-0000-4000-8000-0000000000a" + s.sessions.length,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+      };
+      const { user_id, username } = s.sessions[0];
+      s.sessions.push({
+        ...made,
+        user_id,
+        username,
+        client_name: String(body.name),
+        app: "subsonic",
+        current: false,
+        api_token: false,
+        valid_tickets: 0,
+      });
+      const answer = { ...made, name: String(body.name), username, password: "sample".repeat(3) };
+      return { status: 201, body: answer satisfies Schema["CreatedAppPassword"] };
+    }
     case "GET admin/discovery":
       return { body: e.discovery };
     case "PUT admin/discovery":
@@ -1704,6 +1738,11 @@ function upkeep(
     if (!kind) return problem(404, "not_found");
     kind.window = span[1] === "PUT" ? body as unknown as Schema["DailyWindow"] : null;
     return { body: s.workWindows };
+  }
+  const ended = /^DELETE sessions\/([^/]+)$/.exec(route);
+  if (ended && s.sessions.some((x) => x.id === ended[1])) {
+    s.sessions = s.sessions.filter((x) => x.id !== ended[1]);
+    return { status: 204 };
   }
   const token = /^DELETE account\/tokens\/([^/]+)$/.exec(route);
   if (token) {

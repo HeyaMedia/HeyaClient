@@ -804,6 +804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/app-passwords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a password for one music app and return it once */
+        post: operations["createAppPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/tokens": {
         parameters: {
             query?: never;
@@ -2001,6 +2018,27 @@ export interface paths {
          * @description Turning it off ends what the apps are playing. Their sign-ins stay. Turning it on is refused with `not_ready` while `missing` has entries.
          */
         put: operations["adminSetJellyfin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/apps/subsonic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show whether Subsonic apps can use this server */
+        get: operations["adminSubsonic"];
+        /**
+         * Let Subsonic apps use this server, or stop them
+         * @description Turning it off ends what the apps are playing. Their sign-ins stay. Turning it on is refused with `not_ready` while `missing` has entries.
+         */
+        put: operations["adminSetSubsonic"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5142,6 +5180,16 @@ export interface components {
             /** Format: uint64 */
             position_ms?: number | null;
         };
+        CompatibleApps: {
+            enabled: boolean;
+            /** @description What Heya still lacks. The setting cannot be turned on until this is empty. */
+            missing: string[];
+            /**
+             * Format: int64
+             * @description Apps that are signed in now.
+             */
+            sign_ins: number;
+        };
         ConflictBody: components["schemas"]["OperationConflict"] | components["schemas"]["TimedProblem"];
         ConnectLastFm: {
             /** @description The token of `authorizeLastFm`, after the listener allowed it. */
@@ -5221,6 +5269,25 @@ export interface components {
             name: string;
             /** @description The bearer token. No later request returns it. */
             token: string;
+        };
+        CreatedAppPassword: {
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description It moves ahead while the app is used, up to a year after the start.
+             */
+            expires_at: string;
+            /**
+             * Format: uuid
+             * @description Revoke it as a sign-in, with `DELETE /v1/sessions/{id}`.
+             */
+            id: string;
+            name: string;
+            /** @description No later request returns it. */
+            password: string;
+            /** @description What to type as the name in the app. */
+            username: string;
         };
         Credentials: {
             /** @description User-facing client label. Omit for an unnamed device. Maximum 80 characters. */
@@ -5497,6 +5564,8 @@ export interface components {
             name: string;
         };
         DeviceSession: {
+            /** @description The kind of app: `jellyfin` or `subsonic`. Null for Heya's own clients. */
+            app?: string | null;
             client_name?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -6616,16 +6685,6 @@ export interface components {
              *     (`downloaded`).
              */
             subtitles: components["schemas"]["PlaybackTrack"][];
-        };
-        JellyfinApps: {
-            enabled: boolean;
-            /** @description What Heya still lacks. The setting cannot be turned on until this is empty. */
-            missing: string[];
-            /**
-             * Format: int64
-             * @description Apps that are signed in now.
-             */
-            sign_ins: number;
         };
         Job: {
             /** @description The title, song or season that the job works on. */
@@ -7908,6 +7967,13 @@ export interface components {
              */
             days?: number | null;
             /** @description 1 to 80 characters after surrounding spaces are removed. */
+            name: string;
+        };
+        NewAppPassword: {
+            /**
+             * @description The app and the device, such as `Amperfy, iPhone`. 1 to 80 characters
+             *     after surrounding spaces are removed.
+             */
             name: string;
         };
         NewLibrary: {
@@ -10178,13 +10244,13 @@ export interface components {
             /** Format: int64 */
             workers: number;
         };
+        SetCompatibleApps: {
+            enabled: boolean;
+        };
         SetConversions: {
             engine?: string | null;
             /** Format: uint64 */
             video_jobs?: number | null;
-        };
-        SetJellyfinApps: {
-            enabled: boolean;
         };
         SetLogLevel: {
             /** @description Null returns to the configured level. */
@@ -14336,6 +14402,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createAppPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAppPassword"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedAppPassword"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include name_taken, not_ready, password_limit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -19977,7 +20118,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JellyfinApps"];
+                    "application/json": components["schemas"]["CompatibleApps"];
                 };
             };
             /** @description Problem codes include invalid_session. */
@@ -20018,7 +20159,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetJellyfinApps"];
+                "application/json": components["schemas"]["SetCompatibleApps"];
             };
         };
         responses: {
@@ -20027,7 +20168,138 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JellyfinApps"];
+                    "application/json": components["schemas"]["CompatibleApps"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotReady"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSubsonic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibleApps"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetSubsonic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCompatibleApps"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibleApps"];
                 };
             };
             /** @description Problem codes include invalid_input. */

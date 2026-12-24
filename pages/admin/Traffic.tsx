@@ -8,7 +8,7 @@ import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
 import { Trend } from "./charts";
 import { Discovery } from "./Discovery";
-import { JellyfinApps } from "./JellyfinApps";
+import { CompatibleApps } from "./CompatibleApps";
 import { ago, bytes, count, plural, stamp } from "./format";
 import {
   Card,
@@ -292,7 +292,7 @@ export function TrafficPanel() {
         )}
       </If>
       <Discovery />
-      <JellyfinApps />
+      <CompatibleApps />
     </Panel>
   );
 }

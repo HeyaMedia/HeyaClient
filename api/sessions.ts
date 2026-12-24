@@ -28,6 +28,10 @@ export const createToken = (name: string, days?: number) =>
 export const revokeToken = (id: string) =>
   request("DELETE", "/v1/account/tokens/{id}", { path: { id } });
 
+/** Makes a password for one music app. The answer holds it, and no later request does. */
+export const createAppPassword = (name: string) =>
+  request("POST", "/v1/account/app-passwords", { body: { name } });
+
 export type Service = "listenbrainz" | "lastfm";
 /** Copies the plays that the service knows into this server's history. */
 export const importListens = (service: Service) =>

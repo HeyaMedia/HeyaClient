@@ -37,7 +37,10 @@ import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
 import { plural, when } from "./format";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
 import { ScrobblingGroup } from "./Scrobbling";
+import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
+import { rights } from "../../api/rights";
+import { compatibleApps } from "../../api/admin";
 
 function signInMessage(e: ApiError, address: string) {
   if (e.kind === "address") return e.message;
@@ -491,7 +494,39 @@ function Devices(p: { leave: () => Promise<void> }) {
   const name = (s: DeviceSession) => s.client_name?.trim() || "Unknown device";
   const others = () => (sessions.data() ?? []).filter((s) => !s.current).length;
   const sorted = () =>
-    [...(sessions.data() ?? [])].sort((a, b) => Number(b.current) - Number(a.current));
+    (sessions.data() ?? []).filter((s) => s.app !== "subsonic").sort((a, b) =>
+      Number(b.current) - Number(a.current)
+    );
+  const apps = () => (sessions.data() ?? []).filter((s) => s.app === "subsonic");
+  const elsewhere = () => {
+    const devices = others() - apps().length;
+    const parts = [
+      devices ? plural(devices, "other device") : "",
+      apps().length ? plural(apps().length, "music app") : "",
+    ];
+    return parts.filter(Boolean).join(" and ");
+  };
+  // Only an administrator can read the switch. Others see the apps they already have.
+  const subsonic = live(async () =>
+    untracked(rights)?.admin ? (await compatibleApps("subsonic")).enabled : false
+  );
+  // The account's rights can arrive after this page.
+  effect(() => {
+    if (rights()?.admin) untracked(() => void subsonic.refresh());
+  });
+  const music = computed(() => !!subsonic.data() || apps().length > 0);
+  const removeApp = (s: DeviceSession) =>
+    ask.ask({
+      title: "Remove " + name(s),
+      text: "Remove the password of " + name(s) +
+        "? The app stops playing and can no longer sign in. This cannot be undone.",
+      action: "Remove app",
+      run: async () => {
+        await revokeSession(s.id);
+        sessions.set((untracked(sessions.data) ?? []).filter((x) => x.id !== s.id));
+        notify("Removed " + name(s) + ".", { tone: "good" });
+      },
+    });
   const end = (s: DeviceSession) =>
     s.current
       ? ask.ask({
@@ -524,7 +559,7 @@ function Devices(p: { leave: () => Promise<void> }) {
         ? (
           <Group
             title="Signed-in devices"
-            note={String(sessions.data()!.length)}
+            note={String(sorted().length)}
             footer="Signing out a device ends its session and the file links it opened."
           >
             <Each of={sorted()} key={(s) => s.id}>
@@ -557,7 +592,7 @@ function Devices(p: { leave: () => Promise<void> }) {
               ? (
                 <Row
                   name="Everywhere else"
-                  description={"Sign out " + plural(others(), "other device") + " at once."}
+                  description={"Sign out " + elsewhere() + " at once."}
                 >
                   <Button
                     small
@@ -566,8 +601,11 @@ function Devices(p: { leave: () => Promise<void> }) {
                     press={() =>
                       ask.ask({
                         title: "Sign out other devices",
-                        text: "Sign out " + plural(others(), "other device") +
-                          "? What they play stops, and signing in again needs your password. This device stays signed in.",
+                        text: "Sign out " + elsewhere() +
+                          "? What they play stops, and signing in again needs your password. This device stays signed in." +
+                          (apps().length
+                            ? " The passwords of your music apps stop working too."
+                            : ""),
                         action: "Sign out other devices",
                         run: async () => {
                           const { revoked } = await signOutOthers();
@@ -582,6 +620,16 @@ function Devices(p: { leave: () => Promise<void> }) {
               )
               : null}
           </Group>
+        )
+        : null}
+      {music()
+        ? (
+          <AppPasswords
+            apps={apps()}
+            open={!!subsonic.data()}
+            changed={() => sessions.refresh()}
+            remove={removeApp}
+          />
         )
         : null}
       {ask.view()}

@@ -12,6 +12,7 @@ const pages: Record<string, Entry[]> = {
   Server: [
     ["Change password", "sign in security"],
     ["Signed-in devices", "sessions sign out log out"],
+    ["Music apps", "subsonic password phone app"],
     ["API tokens", "keys apps access"],
     ["Listening services", "last.fm listenbrainz scrobble"],
   ],
@@ -110,6 +111,7 @@ const pages: Record<string, Entry[]> = {
   Traffic: [
     ["Let devices find this server", "home network discovery bonjour"],
     ["Let Jellyfin apps use this server", "other apps compatible"],
+    ["Let Subsonic apps use this server", "other music apps compatible"],
     ["Slow answers", "speed latency"],
     ["Server errors"],
     ["Requests by address", "ip failed sign-ins security"],
