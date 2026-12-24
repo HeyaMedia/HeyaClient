@@ -75,8 +75,6 @@ interface Need {
 }
 /** What an administrator should look at, the most urgent first. */
 function needs(o: Overview, disks?: StorageReport): Need[] {
-  const paused = o.queues.filter((q) => q.paused);
-  const held = paused.reduce((n, q) => n + q.waiting, 0);
   const list: (Need | false | undefined)[] = [
     !o.processes.some((x) => x.online && x.worker) && {
       id: "worker",
@@ -101,15 +99,6 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
       text: "The last metadata sync failed.",
       tone: "fair",
       page: "Metadata",
-    },
-    paused.length > 0 && {
-      id: "paused",
-      text: (paused.length === 1
-        ? named(paused[0].name) + " is paused"
-        : paused.length + " job queues are paused") +
-        (held ? " with " + plural(held, "job") + " waiting." : "."),
-      tone: "fair",
-      page: "Jobs",
     },
     o.queues.some((q) => q.discarded > 0) && {
       id: "jobs",
@@ -356,7 +345,7 @@ function Queues(p: { o: () => Overview }) {
                 <Text style={[type.label, { fontSize: 13, numberOfLines: 1, flexShrink: 1 }]}>
                   {named(x().name)}
                 </Text>
-                {x().paused ? <Badge label="Paused" tone="fair" /> : null}
+                {x().paused ? <Badge label="Paused" tone="quiet" /> : null}
               </View>
               <Text
                 style={[type.time, {

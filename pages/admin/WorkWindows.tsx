@@ -76,7 +76,7 @@ function Line(p: {
   const error = signal("");
   const state = (): [string, "good" | "fair" | "quiet"] =>
     p.item.paused
-      ? ["Paused", "fair"]
+      ? ["Paused", "quiet"]
       : p.item.running
       ? ["Running " + p.item.running, "good"]
       : p.item.waiting

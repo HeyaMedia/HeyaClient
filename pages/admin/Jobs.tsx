@@ -41,9 +41,24 @@ import { Workers } from "./Workers";
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+/** Queues that keep the server's processor or graphics busy for hours. */
+const heavy = ["artwork", "audio_preparation", "video_preparation", "markers", "sonic"];
+
 function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]> }) {
   const queues = p.queues;
   const busy = signal("");
+  const confirm = confirmation();
+  function choose(q: QueueStatus) {
+    if (!q.paused || !heavy.includes(q.name)) return void toggle(q.name, !q.paused);
+    confirm.ask({
+      title: "Resume " + named(q.name) + "?",
+      text: "This work uses a lot of processor and graphics power. " +
+        (q.waiting ? plural(q.waiting, "job") + " can start now." : "No job waits now."),
+      action: "Resume",
+      cancel: "Keep paused",
+      run: () => toggle(q.name, false),
+    });
+  }
   async function toggle(name: string, paused: boolean) {
     busy.set(name);
     try {
@@ -62,6 +77,7 @@ function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]
   }
   return (
     <Part id="queues" title="Background work">
+      {confirm.view()}
       <Pending live={queues} id="queues" what="queues" />
       <Freshness live={queues} id="queues" />
       {queues.data()
@@ -80,7 +96,7 @@ function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]
                   <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                     <Text style={[type.title, { fontSize: 14 }]}>{named(q.name)}</Text>
                     {q.paused
-                      ? <Badge id={"queue-paused-" + q.name} label="Paused" tone="fair" />
+                      ? <Badge id={"queue-paused-" + q.name} label="Paused" tone="quiet" />
                       : null}
                     {q.registered ? null : <Badge label="No worker yet" tone="quiet" />}
                   </View>
@@ -105,7 +121,7 @@ function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]
                 icon={q.paused ? "play" : "pause"}
                 label={busy() === q.name ? "…" : q.paused ? "Resume" : "Pause"}
                 disabled={!!busy() || !q.registered}
-                press={() => void toggle(q.name, !q.paused)}
+                press={() => choose(q)}
               />
             )}
           />
@@ -264,7 +280,7 @@ export function JobsPanel() {
       { label: "Waiting", value: count(q.reduce((n, x) => n + x.waiting, 0)) },
       { label: "Running", value: count(q.reduce((n, x) => n + x.running, 0)) },
       { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
-      { label: "Paused queues", value: count(paused), color: paused ? ink.fair : undefined },
+      { label: "Paused queues", value: count(paused) },
     ];
   };
   return (

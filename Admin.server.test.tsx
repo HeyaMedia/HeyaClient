@@ -298,6 +298,7 @@ isolatedServerTest(
     await app.waitUntil(() => app.enabled("id:pause-sonic"), { timeout: 12000 });
     await press(app, "pause-sonic");
     await press(app, "resume-sonic");
+    await press(app, "confirm-action");
     await waitFor(app, "pause-sonic");
     await press(app, "pause-library");
     await waitFor(app, "resume-library");

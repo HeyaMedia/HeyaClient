@@ -370,6 +370,8 @@ export interface Ask {
   text: string;
   /** The button that does it: "Revoke session". */
   action: string;
+  /** The button that changes nothing. "Keep" when left out. */
+  cancel?: string;
   run: () => Promise<unknown>;
 }
 /**
@@ -418,7 +420,13 @@ export function confirmation() {
               <Text style={[type.body, { color: ink.text }]}>{asking()!.text}</Text>
               {error() ? <Notice id="confirm-error" tone="poor" text={error()} /> : null}
               <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-                <Button id="confirm-cancel" label="Keep" quiet press={close} disabled={busy()} />
+                <Button
+                  id="confirm-cancel"
+                  label={asking()!.cancel ?? "Keep"}
+                  quiet
+                  press={close}
+                  disabled={busy()}
+                />
                 <Button
                   id="confirm-action"
                   label={busy() ? "Working…" : asking()!.action}
