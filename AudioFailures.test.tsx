@@ -158,3 +158,58 @@ test("a place that is not saved says nothing and goes with the next report", asy
   await app.waitUntil(() => saves.length === 2);
   expect(saves.map((save) => save.position)).toEqual([42_000, 60_000]);
 });
+
+test("a start waits for a server that is away and plays when it is back", async () => {
+  let away = true;
+  let asked = 0;
+  const { app, played } = await playFirst((_, path) => {
+    if (path !== opening) return;
+    asked++;
+    return away ? { status: 503, body: { code: "server_error" } } : undefined;
+  });
+  await app.waitFor("id:audio-waiting");
+  await app.clock!.runFor(1_100);
+  await app.waitFor("text:The server does not answer. Music continues when it is back.");
+  expect(app.shows("label:Pause")).toBe(true);
+  await app.clock!.runFor(12_000);
+  expect(asked).toBeGreaterThan(2);
+  expect(app.shows("id:toast")).toBe(false);
+  expect(app.shows("id:audio-waiting")).toBe(true);
+  away = false;
+  await app.clock!.runFor(5_000);
+  await app.waitUntil(() => played.length === 1);
+  expect(played).toEqual(["first"]);
+  await app.waitFor("id:audio-waiting", { state: "gone" });
+});
+
+test("another song ends the wait for the first one", async () => {
+  const asked: string[] = [];
+  const { app, played } = await playFirst((r, path) => {
+    if (path !== opening) return;
+    const { member } = JSON.parse(r.body!);
+    asked.push(member);
+    return member === "first" ? { status: 503, body: { code: "server_error" } } : undefined;
+  });
+  await app.waitFor("id:audio-waiting");
+  await app.press("id:track-artist/album/third");
+  await app.waitUntil(() => played.length === 1);
+  expect(played).toEqual(["third"]);
+  const before = asked.length;
+  await app.clock!.runFor(12_000);
+  expect(asked.slice(before)).not.toContain("first");
+  expect(app.shows("id:audio-waiting")).toBe(false);
+});
+
+test("Stop ends the wait", async () => {
+  let asked = 0;
+  const { app } = await playFirst((_, path) => {
+    if (path !== opening) return;
+    asked++;
+    return { status: 503, body: { code: "server_error" } };
+  });
+  await app.waitFor("id:audio-waiting");
+  await app.press("id:stop");
+  const before = asked;
+  await app.clock!.runFor(12_000);
+  expect(asked).toBe(before);
+});

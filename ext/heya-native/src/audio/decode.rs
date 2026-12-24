@@ -7,7 +7,7 @@
 use std::{
     fs::File,
     path::{Path, PathBuf},
-    sync::LazyLock,
+    sync::{Arc, LazyLock},
 };
 
 use symphonia::core::audio::{
@@ -26,6 +26,7 @@ use symphonia::core::meta::{MetadataOptions, RawValue, StandardTag};
 use symphonia::core::packet::Packet;
 use symphonia::core::units::{Duration, Time, TimeBase, Timestamp};
 
+use super::remote::Wait;
 use super::types::SourceFormat;
 use symphonia::core::io::BufReader;
 use symphonia_common::{
@@ -137,6 +138,8 @@ fn positional_layout(channels: &ChannelDescriptor) -> Result<Channels, String> {
 pub struct DecoderSetup {
     pub format: Box<dyn FormatReader + 'static>,
     path: PathBuf,
+    /// How long reads from the server wait for it.
+    pub wait: Arc<Wait>,
     decoder: Decoder,
     params: AudioCodecParameters,
     pub track_id: u32,
@@ -193,6 +196,16 @@ impl DecoderSetup {
             left: frames,
         });
         self.seek_skip_seconds = Some(f64::from(delay) / f64::from(self.container_rate));
+    }
+
+    /// The demuxer has no more packets. That is the end of the song only when
+    /// every read succeeded and the stated end was reached.
+    fn end(&mut self) {
+        self.finished = true;
+        self.aborted = self.wait.lost()
+            || self
+                .expected_end_ts
+                .is_some_and(|end| self.last_packet_end_ts < end);
     }
 
     /// The duration in milliseconds, when the container states it.
@@ -256,11 +269,17 @@ fn output_gain(params: &AudioCodecParameters) -> f32 {
     1.0
 }
 
-/// Probe on the decoder thread. Keep network I/O off the audio callback.
+/// Opens a file. A stream from the server fails at its first missing answer.
 pub fn probe_file(path: &Path) -> Result<DecoderSetup, String> {
+    probe(path, Arc::default())
+}
+
+/// Probe on the decoder thread. Keep network I/O off the audio callback.
+pub fn probe(path: &Path, wait: Arc<Wait>) -> Result<DecoderSetup, String> {
+    wait.restart();
     let mut hint = Hint::new();
     let mss = if let Some(url) = super::remote::url(path) {
-        super::source::stream(super::remote::Remote::open(url)?)?
+        super::source::stream(super::remote::Remote::open(url, wait.clone())?)?
     } else {
         let file = File::open(path).map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
         if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -315,9 +334,13 @@ pub fn probe_file(path: &Path) -> Result<DecoderSetup, String> {
         .transpose()?
         .unwrap_or(channel_layout);
     let tags = track_tags(format.as_mut(), track_id);
+    if wait.lost() {
+        return Err("The audio stream broke off".into());
+    }
     Ok(DecoderSetup {
         format,
         path: path.to_path_buf(),
+        wait,
         decoder,
         output_gain: output_gain(&params),
         params,
@@ -410,11 +433,14 @@ fn track_tags(format: &mut dyn FormatReader, track_id: u32) -> TrackTags {
 /// Seeks so that the next samples start at `position_ms`. Accurate seeks
 /// land on a packet before the target: its pre-roll is decoded and dropped.
 pub fn seek_to_ms(setup: &mut DecoderSetup, position_ms: u64) -> Result<(), String> {
-    if setup.finished && setup.format.format_info().format == FORMAT_ID_ISOMP4 {
+    if setup.wait.lost()
+        || (setup.finished && setup.format.format_info().format == FORMAT_ID_ISOMP4)
+    {
         // The ISO MP4 reader can locate a sample after EOF but its atom
-        // iterator can no longer read it. Reopen before seeking back.
+        // iterator can no longer read it. Reopen before seeking back. A read
+        // that gave up can leave any reader in the middle of a packet.
         let (trim, num_frames) = (setup.trim, setup.num_frames);
-        *setup = probe_file(&setup.path)?;
+        *setup = probe(&setup.path, setup.wait.clone())?;
         (setup.trim, setup.num_frames) = (trim, num_frames);
     }
     // Let the overlap filters and Opus predictor warm up before the target.
@@ -500,19 +526,13 @@ pub fn decode_batch_interruptible(
         let packet = match setup.format.next_packet() {
             Ok(Some(p)) => p,
             Ok(None) => {
-                setup.finished = true;
-                setup.aborted = setup
-                    .expected_end_ts
-                    .is_some_and(|end| setup.last_packet_end_ts < end);
+                setup.end();
                 break;
             }
             Err(symphonia::core::errors::Error::IoError(ref e))
                 if e.kind() == std::io::ErrorKind::UnexpectedEof =>
             {
-                setup.finished = true;
-                setup.aborted = setup
-                    .expected_end_ts
-                    .is_some_and(|end| setup.last_packet_end_ts < end);
+                setup.end();
                 break;
             }
             Err(_) => {

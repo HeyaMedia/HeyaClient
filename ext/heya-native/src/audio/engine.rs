@@ -12,7 +12,7 @@ use std::{
     collections::HashMap,
     path::PathBuf,
     sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
+        Arc, Mutex, MutexGuard, PoisonError, Weak,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread::JoinHandle,
@@ -28,6 +28,7 @@ use super::device_eq::DeviceEq;
 use super::dsp::NUM_BANDS;
 use super::loudness;
 use super::output::{self, Output};
+use super::remote::Wait;
 use super::resample::StreamingResampler;
 use super::spectrum::{self, Visualizer};
 use super::types::{
@@ -627,6 +628,7 @@ struct Prepared {
     finished: bool,
     norm_gain: f32,
     seek_tx: Sender<SeekRequest>,
+    held: Arc<()>,
 }
 
 impl Worker {
@@ -665,7 +667,10 @@ impl Worker {
             return;
         }
         let deck = self.atomics.active_deck().other();
-        match self.prepare(&track, start_ms, deck) {
+        let atomics = self.atomics.clone();
+        // A newer Play or a stop ends the wait for the server.
+        let wait = Wait::until(move || atomics.request_epoch.load(Ordering::SeqCst) != epoch);
+        match self.prepare(&track, start_ms, deck, wait) {
             Ok((prepared, load_id, generation)) => {
                 if !self.epoch_is(epoch) {
                     return;
@@ -711,7 +716,13 @@ impl Worker {
             return;
         }
         let deck = self.atomics.active_deck().other();
-        match self.prepare(&track, 0, deck) {
+        let atomics = self.atomics.clone();
+        // This thread also starts songs, so any newer request ends the wait.
+        let wait = Wait::until(move || {
+            atomics.request_epoch.load(Ordering::SeqCst) != epoch
+                || atomics.preload_revision.load(Ordering::SeqCst) != revision
+        });
+        match self.prepare(&track, 0, deck, wait) {
             Ok((prepared, load_id, generation)) => {
                 if current() {
                     self.load(deck, prepared, load_id, generation, 0, Some(revision));
@@ -743,6 +754,7 @@ impl Worker {
             batches: p.batches,
             fully_decoded: p.finished,
             seek_tx: Some(p.seek_tx),
+            held: p.held,
             offset_frames: start_ms * u64::from(self.rate) / 1000,
             meta: p.meta,
         });
@@ -755,10 +767,11 @@ impl Worker {
         track: &Track,
         start_ms: u64,
         deck: DeckId,
+        wait: Arc<Wait>,
     ) -> Result<(Prepared, u64, u64), String> {
         let load_id = self.atomics.load_id(deck).fetch_add(1, Ordering::SeqCst) + 1;
         let generation = self.atomics.generation(deck).fetch_add(1, Ordering::SeqCst) + 1;
-        let mut decoder = decode::probe_file(&track.path)?;
+        let mut decoder = decode::probe(&track.path, wait)?;
         if let Some((delay, padding)) = track.trim {
             decoder.trim(delay, padding);
         }
@@ -768,6 +781,9 @@ impl Worker {
         }
         let size = batch_size(&decoder);
         let first = decode::decode_batch(&mut decoder, size)?;
+        if decoder.wait.lost() {
+            return Err("The audio stream broke off".into());
+        }
         if first.is_empty() && decoder.finished && start_ms == 0 {
             return Err("The file has no audio".into());
         }
@@ -819,6 +835,16 @@ impl Worker {
         // A short track can finish decoding before the first callback.
         // Publish its receiver together with the deck, including any queued EOF.
         let (tx, batches) = bounded(8);
+        let held = Arc::new(());
+        // From here on the deck decides: its reads wait while it holds this
+        // track and no seek asks for another place.
+        let (atomics, deck_holds, seeks) =
+            (self.atomics.clone(), Arc::downgrade(&held), seek_rx.clone());
+        decoder.wait.set(move || {
+            deck_holds.strong_count() == 0
+                || atomics.load_id(deck).load(Ordering::SeqCst) != load_id
+                || !seeks.is_empty()
+        });
         let worker = Decoder {
             decoder,
             resampler,
@@ -828,6 +854,7 @@ impl Worker {
             generation,
             load_id,
             tx,
+            held: Arc::downgrade(&held),
             atomics: self.atomics.clone(),
             rate: self.rate,
             seek_rx,
@@ -845,6 +872,7 @@ impl Worker {
                 finished,
                 norm_gain: loudness::replay_gain(gain_db),
                 seek_tx,
+                held,
             },
             load_id,
             generation,
@@ -867,6 +895,8 @@ struct Decoder {
     generation: u64,
     load_id: u64,
     tx: Sender<SampleBatch>,
+    /// Dead once the deck let the track go.
+    held: Weak<()>,
     atomics: Arc<SharedAtomics>,
     rate: u32,
     seek_rx: Receiver<SeekRequest>,
@@ -875,7 +905,8 @@ struct Decoder {
 
 impl Decoder {
     fn current(&self) -> bool {
-        self.atomics.load_id(self.deck).load(Ordering::SeqCst) == self.load_id
+        self.held.strong_count() > 0
+            && self.atomics.load_id(self.deck).load(Ordering::SeqCst) == self.load_id
     }
 
     fn send(&self, mut batch: SampleBatch) -> Result<(), ()> {
@@ -923,6 +954,14 @@ impl Decoder {
                 // A container that cannot seek there (the last page of an
                 // Ogg file) ends the track rather than failing playback.
                 if decode::seek_to_ms(&mut self.decoder, seek.position_ms).is_err() {
+                    if self.decoder.wait.lost() {
+                        // The server did not bring that place: a newer seek
+                        // replaced this one, or the stream is gone.
+                        if self.seek_rx.is_empty() {
+                            return self.fail("The audio stream broke off".into());
+                        }
+                        continue;
+                    }
                     self.decoder.finished = true;
                     self.decoder.aborted = false;
                 }
@@ -1140,25 +1179,35 @@ mod tests {
             server_gain: true,
             ..Track::default()
         };
-        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
+        let (prepared, _, _) = worker
+            .prepare(&track, 0, DeckId::A, Arc::default())
+            .unwrap();
         assert_eq!(prepared.meta.gain_db, None);
         assert!(pending_jobs.is_empty());
 
         lock(&worker.shared.gains).insert(path, -8.0);
-        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::B).unwrap();
+        let (prepared, _, _) = worker
+            .prepare(&track, 0, DeckId::B, Arc::default())
+            .unwrap();
         assert_eq!(prepared.meta.gain_db, None);
         assert!(pending_jobs.is_empty());
 
         track.gain_db = Some(60.0);
-        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
+        let (prepared, _, _) = worker
+            .prepare(&track, 0, DeckId::A, Arc::default())
+            .unwrap();
         assert_eq!(prepared.meta.gain_db, Some(60.0));
 
         track.server_gain = false;
-        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::B).unwrap();
+        let (prepared, _, _) = worker
+            .prepare(&track, 0, DeckId::B, Arc::default())
+            .unwrap();
         assert_eq!(prepared.meta.gain_db, Some(-8.0));
 
         lock(&worker.shared.gains).clear();
-        let (prepared, _, _) = worker.prepare(&track, 0, DeckId::A).unwrap();
+        let (prepared, _, _) = worker
+            .prepare(&track, 0, DeckId::A, Arc::default())
+            .unwrap();
         assert_eq!(
             pending_jobs.try_recv().unwrap(),
             (track.path, prepared.meta.key)

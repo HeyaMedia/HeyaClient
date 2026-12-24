@@ -1,21 +1,113 @@
 //! A seekable, bounded source for the Symphonia decoder. The server verifies
 //! the session and file identity again for every range, including after seeks.
+//!
+//! A server that does not answer is no failure: the read waits and asks again,
+//! until its [`Wait`] ends.
 use std::{
     io::{self, Read, Seek, SeekFrom},
     path::Path,
-    sync::LazyLock,
-    time::Duration,
+    sync::{
+        Arc, LazyLock, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
 };
+
+use crossbeam_channel::{RecvTimeoutError, bounded};
 use symphonia::core::io::MediaSource;
 
 const WINDOW: u64 = 512 * 1024;
+/// The pause before the second request, doubled up to the longest one.
+const FIRST_PAUSE: Duration = Duration::from_millis(250);
+const LONGEST_PAUSE: Duration = Duration::from_secs(4);
+/// How often a waiting read looks whether it is still wanted.
+const TICK: Duration = Duration::from_millis(10);
+/// A server that answers with an error of its own gets this many requests, about
+/// half a minute. One that is away gets them until the listener moves on.
+const BROKEN_TRIES: u32 = 10;
+
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(10)))
+        .http_status_as_error(false)
         .max_redirects(0)
+        .max_redirects_will_error(false)
         .build()
         .into()
 });
+
+type Unwanted = Box<dyn Fn() -> bool + Send>;
+
+/// How long the reads of one stream wait for the server. By default they do not:
+/// the first failure is final.
+#[derive(Default)]
+pub struct Wait {
+    unwanted: Mutex<Option<Unwanted>>,
+    lost: AtomicBool,
+}
+
+impl Wait {
+    /// Waits for the server until `unwanted` is true.
+    pub fn until(unwanted: impl Fn() -> bool + Send + 'static) -> Arc<Self> {
+        let wait = Self::default();
+        wait.set(unwanted);
+        Arc::new(wait)
+    }
+
+    /// Another reason to stop waiting, once the stream has a new owner.
+    pub fn set(&self, unwanted: impl Fn() -> bool + Send + 'static) {
+        *self.unwanted.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(unwanted));
+    }
+
+    /// A read gave up, so what the demuxer reports next is not the file's end.
+    pub fn lost(&self) -> bool {
+        self.lost.load(Ordering::Acquire)
+    }
+
+    pub(super) fn restart(&self) {
+        self.lost.store(false, Ordering::Release);
+    }
+
+    /// `None`: this stream does not wait.
+    fn unwanted(&self) -> Option<bool> {
+        self.unwanted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map(|unwanted| unwanted())
+    }
+
+    /// Pauses between two requests; false when the stream is no longer wanted.
+    fn pause(&self, pause: Duration) -> bool {
+        let end = Instant::now() + pause;
+        while Instant::now() < end {
+            if self.unwanted() != Some(false) {
+                return false;
+            }
+            std::thread::sleep(TICK);
+        }
+        self.unwanted() == Some(false)
+    }
+}
+
+/// Why a request brought nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Failure {
+    /// No answer, or one that says to come back.
+    Away,
+    /// The server failed on this request.
+    Broken,
+    /// The answer will not change: no access, no such file, another file.
+    Final,
+}
+
+fn failure(status: u16) -> Failure {
+    match status {
+        408 | 425 | 429 | 502..=504 => Failure::Away,
+        500..=599 => Failure::Broken,
+        _ => Failure::Final,
+    }
+}
 
 pub fn url(path: &Path) -> Option<&str> {
     path.to_str()
@@ -28,6 +120,7 @@ pub struct Remote {
     pos: u64,
     start: u64,
     data: Vec<u8>,
+    wait: Arc<Wait>,
 }
 
 fn invalid() -> io::Error {
@@ -35,60 +128,116 @@ fn invalid() -> io::Error {
 }
 
 impl Remote {
-    pub fn open(url: &str) -> Result<Self, String> {
+    pub fn open(url: &str, wait: Arc<Wait>) -> Result<Self, String> {
         let mut source = Self {
             url: url.into(),
             len: 0,
             pos: 0,
             start: 0,
             data: Vec::new(),
+            wait,
         };
         source.fill().map_err(|e| e.to_string())?;
         Ok(source)
     }
 
+    /// Loads the piece at the position, waiting for a server that is away.
     fn fill(&mut self) -> io::Result<()> {
-        let end = self.pos.saturating_add(WINDOW - 1);
-        // Keep library errors private. HTTP diagnostics can include the ticket.
-        let mut response = AGENT
-            .get(&self.url)
-            .header("Range", format!("bytes={}-{end}", self.pos))
-            .header("Accept-Encoding", "identity")
-            .call()
-            .map_err(|_| invalid())?;
-        if response.status() != 206 {
-            return Err(invalid());
+        let mut pause = FIRST_PAUSE;
+        let mut broken = 0;
+        loop {
+            let failure = match self.request() {
+                Ok((len, data)) => {
+                    self.len = len;
+                    self.start = self.pos;
+                    self.data = data;
+                    return Ok(());
+                }
+                Err(failure) => failure,
+            };
+            broken += u32::from(failure == Failure::Broken);
+            if failure == Failure::Final || broken >= BROKEN_TRIES || !self.wait.pause(pause) {
+                self.wait.lost.store(true, Ordering::Release);
+                return Err(invalid());
+            }
+            pause = (pause * 2).min(LONGEST_PAUSE);
         }
-        let range = response
-            .headers()
-            .get("Content-Range")
-            .and_then(|v| v.to_str().ok())
-            .ok_or_else(invalid)?;
-        let (_, total) = range.split_once('/').ok_or_else(invalid)?;
-        let len = total.parse::<u64>().map_err(|_| invalid())?;
-        if len <= self.pos || (self.len != 0 && self.len != len) {
-            return Err(invalid());
-        }
-        let last = end.min(len - 1);
-        if range != format!("bytes {}-{last}/{len}", self.pos) {
-            return Err(invalid());
-        }
-        let size = last - self.pos + 1;
-        let mut data = Vec::with_capacity(size as usize);
-        response
-            .body_mut()
-            .as_reader()
-            .take(size + 1)
-            .read_to_end(&mut data)
-            .map_err(|_| invalid())?;
-        if data.len() as u64 != size {
-            return Err(invalid());
-        }
-        self.len = len;
-        self.start = self.pos;
-        self.data = data;
-        Ok(())
     }
+
+    /// Asks on a thread of its own when the listener can move on meanwhile: a
+    /// server that is away can hold a request for seconds.
+    fn request(&self) -> Result<(u64, Vec<u8>), Failure> {
+        match self.wait.unwanted() {
+            None => return fetch(&self.url, self.pos, self.len),
+            Some(true) => return Err(Failure::Final),
+            Some(false) => {}
+        }
+        let (tx, rx) = bounded(1);
+        let (url, pos, len) = (self.url.clone(), self.pos, self.len);
+        std::thread::Builder::new()
+            .name("heya-audio-read".into())
+            .spawn(move || {
+                let _ = tx.send(fetch(&url, pos, len));
+            })
+            .map_err(|_| Failure::Away)?;
+        loop {
+            match rx.recv_timeout(TICK) {
+                Ok(result) => return result,
+                Err(RecvTimeoutError::Disconnected) => return Err(Failure::Away),
+                Err(RecvTimeoutError::Timeout) if self.wait.unwanted() == Some(false) => {}
+                Err(RecvTimeoutError::Timeout) => return Err(Failure::Final),
+            }
+        }
+    }
+}
+
+/// One range request from `pos` on: the file's length and the bytes that arrived.
+/// `known` is the length so far, 0 before the first answer.
+fn fetch(url: &str, pos: u64, known: u64) -> Result<(u64, Vec<u8>), Failure> {
+    let end = pos.saturating_add(WINDOW - 1);
+    // Keep library errors private. HTTP diagnostics can include the ticket.
+    let mut response = AGENT
+        .get(url)
+        .header("Range", format!("bytes={pos}-{end}"))
+        .header("Accept-Encoding", "identity")
+        .call()
+        .map_err(|error| match error {
+            ureq::Error::BadUri(_) | ureq::Error::Http(_) => Failure::Final,
+            _ => Failure::Away,
+        })?;
+    if response.status() != 206 {
+        return Err(failure(response.status().as_u16()));
+    }
+    let range = response
+        .headers()
+        .get("Content-Range")
+        .and_then(|v| v.to_str().ok())
+        .ok_or(Failure::Final)?;
+    let (_, total) = range.split_once('/').ok_or(Failure::Final)?;
+    let len = total.parse::<u64>().map_err(|_| Failure::Final)?;
+    if len <= pos || (known != 0 && known != len) {
+        return Err(Failure::Final);
+    }
+    let last = end.min(len - 1);
+    if range != format!("bytes {pos}-{last}/{len}") {
+        return Err(Failure::Final);
+    }
+    let size = last - pos + 1;
+    let mut data = Vec::with_capacity(size as usize);
+    let read = response
+        .body_mut()
+        .as_reader()
+        .take(size + 1)
+        .read_to_end(&mut data);
+    if data.len() as u64 > size {
+        return Err(Failure::Final);
+    }
+    // A connection that broke off still brought its first bytes. The next read
+    // asks for the rest, so a slow connection gets on too.
+    if data.is_empty() || (read.is_err() && data.len() < 1024) {
+        return Err(Failure::Away);
+    }
+    Ok((len, data))
 }
 
 impl Read for Remote {
@@ -105,6 +254,7 @@ impl Read for Remote {
                     pos: self.pos,
                     start: self.pos,
                     data: Vec::new(),
+                    wait: self.wait.clone(),
                 };
                 tail.fill()?;
                 let count = buf.len().min(tail.data.len());
@@ -151,6 +301,7 @@ mod tests {
             pos: 0,
             start: 0,
             data: b"playing".to_vec(),
+            wait: Arc::default(),
         };
         f.seek(SeekFrom::End(-3)).unwrap();
         let mut tail = String::new();
@@ -160,5 +311,16 @@ mod tests {
         assert_eq!(f.stream_position().unwrap(), 7);
         assert!(url(Path::new("https://example.test/stream")).is_some());
         assert!(url(Path::new("/local/track.flac")).is_none());
+    }
+
+    #[test]
+    fn only_a_server_that_can_come_back_is_worth_waiting_for() {
+        for status in [401, 403, 404, 409, 416, 200, 302] {
+            assert_eq!(failure(status), Failure::Final, "{status}");
+        }
+        for status in [429, 502, 503, 504] {
+            assert_eq!(failure(status), Failure::Away, "{status}");
+        }
+        assert_eq!(failure(500), Failure::Broken);
     }
 }

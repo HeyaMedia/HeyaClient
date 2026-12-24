@@ -138,7 +138,7 @@ import {
 import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
 import { ListeningControls } from "../components/ListeningControls";
-import { openingAudio } from "./ServerAudio";
+import { openingAudio, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { engineFormat, nativeActive } from "./audio";
 import { SignalPath } from "./SignalPath";
@@ -717,7 +717,17 @@ function NowPlaying() {
       <View style={{ flexShrink: 1, minWidth: 0, gap: 3 }}>
         <Text style={[type.title, { numberOfLines: 1 }]}>{p().title}</Text>
         <View style={[row, { gap: 5, minWidth: 0 }]}>
-          {p().artist
+          {waitingAudio()
+            ? (
+              <Text
+                testID="audio-waiting"
+                accessibilityLiveRegion="polite"
+                style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}
+              >
+                Waiting for the server
+              </Text>
+            )
+            : p().artist
             ? (
               <Tap
                 label={"Open " + p().artist!.title}
@@ -731,7 +741,7 @@ function NowPlaying() {
               </Tap>
             )
             : <Text style={[type.meta, { numberOfLines: 1 }]}>{p().subtitle}</Text>}
-          {p().album && !compact()
+          {p().album && !compact() && !waitingAudio()
             ? (
               <>
                 <Text style={type.meta}>·</Text>

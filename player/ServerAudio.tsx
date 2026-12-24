@@ -1,6 +1,6 @@
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
-import { sessionVersion } from "../api/client";
+import { link, sessionVersion } from "../api/client";
 import {
   activeAudio,
   audioContext,
@@ -11,6 +11,7 @@ import {
   ListenedTime,
   loudnessGain,
   playAudio,
+  serverAway,
 } from "../api/music";
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
@@ -57,6 +58,15 @@ const pendingAudio = signal(false);
 export const openingAudio = computed(() =>
   !!playing()?.serverAudio && !paused() && (pendingAudio() || engineState() === "buffering")
 );
+/** The last request for a song or its ticket found the server away. */
+const unanswered = signal(false);
+/** Nothing sounds until the server is back. */
+export const waitingAudio = computed(() =>
+  openingAudio() && (unanswered() || link() === "offline")
+);
+/** The pause before asking an absent server again, doubled up to the longest one. */
+const FIRST_PAUSE = 1000;
+const LONGEST_PAUSE = 5000;
 /** Songs in a row that may fail before the player stops trying the next one. */
 const MAX_SKIPS = 3;
 
@@ -160,6 +170,10 @@ export function ServerAudio() {
   let checking = false;
   let disposed = false;
   let skips = 0;
+  // The server has yet to answer for the scheduled song.
+  let preparing = false;
+  // The song ended, and the next one starts as soon as the server gives it.
+  let holding = false;
   const active = signal(false);
   // What Play does after a failure.
   const retry = signal<(() => void) | null>(null);
@@ -183,6 +197,7 @@ export function ServerAudio() {
 
   function discardNext() {
     scheduled = undefined;
+    preparing = false;
     if (!next) return;
     Audio.queueNext(null);
     retire(next.session);
@@ -197,6 +212,7 @@ export function ServerAudio() {
     current = next = outgoing = undefined;
     sounding = false;
     ended = false;
+    holding = preparing = false;
     if (wasPlaying) Audio.stop();
     for (const slot of old) {
       if (slot && slot !== keep) retire(slot.session);
@@ -204,19 +220,10 @@ export function ServerAudio() {
     active.set(false);
     activeAudio.set(null);
     pendingAudio.set(false);
+    unanswered.set(false);
     engineState.set("stopped");
     retry.set(null);
     native.set(null);
-  }
-
-  function failed(message: string, again?: () => void) {
-    release();
-    paused.set(true);
-    retry.set(again ?? null);
-    notify(message, {
-      tone: "poor",
-      action: again && { label: "Try again", run: () => paused.set(false) },
-    });
   }
 
   /** Goes on with the next song. Play tries this one again when nothing follows. */
@@ -310,6 +317,8 @@ export function ServerAudio() {
   function playSlot(slot: Slot) {
     current = slot;
     sounding = false;
+    holding = false;
+    unanswered.set(false);
     pendingAudio.set(true);
     engineState.set("buffering");
     const { chapter, resolved } = slot.session;
@@ -339,22 +348,44 @@ export function ServerAudio() {
     retry.set(null);
     engineFormat.set(null);
     pendingAudio.set(true);
+    unanswered.set(false);
     engineState.set("buffering");
+    request(choice);
+  }
+
+  /** Asks for the song until the server answers or the listener moves on. */
+  function request(choice: Selection, pause = FIRST_PAUSE) {
     acquire(choice, () => owns(choice), (slot) => {
       if (!Audio.available()) {
         retire(slot.session);
-        failed("Audio playback needs a desktop audio output.");
+        release();
+        paused.set(true);
+        notify("Audio playback needs a desktop audio output.", { tone: "poor" });
         position.set(slot.session.resolved.position_ms / 1000);
         publish(slot);
         return;
       }
       playSlot(slot);
     }, (error) => {
-      const problem = audioPlayProblem(error);
-      if (problem.retry) failed(problem.message, () => reopen(choice));
-      else unplayable(choice, problem.message);
+      if (!serverAway(error)) return unplayable(choice, audioPlayProblem(error));
+      unanswered.set(true);
+      setTimeout(() => {
+        if (owns(choice)) request(choice, Math.min(LONGEST_PAUSE, pause * 2));
+      }, pause);
     });
   }
+
+  // One toast for each outage that stops the music.
+  let told = false;
+  effect(() => {
+    if (!waitingAudio()) return;
+    const timer = setTimeout(() => {
+      if (told) return;
+      told = true;
+      notify("The server does not answer. Music continues when it is back.");
+    }, 1000);
+    return () => clearTimeout(timer);
+  });
 
   // Play tries a failed song again.
   effect(() => {
@@ -419,6 +450,15 @@ export function ServerAudio() {
     const selecting = selectingAudio();
     untracked(() => {
       const owner = current;
+      if (
+        holding && owner && scheduled && !selecting && owns(owner.selection) &&
+        (!ready || scheduled.item !== item)
+      ) {
+        // The queue changed while the player waited: ask what follows now.
+        scheduled = undefined;
+        preparing = false;
+        return advance(1);
+      }
       if (!owner || !owns(owner.selection) || !sounding || ended || outgoing) return;
       if (
         next && selecting && sameStart(next.selection.intent, { ...selecting, repeat: repeat() })
@@ -448,16 +488,31 @@ export function ServerAudio() {
       const wait = platform.os !== "web" && musicQuality()
         ? Math.min(8000, slotLength(owner) * 250)
         : 0;
-      const preload = () =>
-        acquire(choice, () =>
-          scheduled === choice && owns(owner.selection) &&
-          currentAudioOrder(audio) && queuedItem() === item, (slot) => {
+      const wanted = () =>
+        scheduled === choice && owns(owner.selection) &&
+        currentAudioOrder(audio) && queuedItem() === item;
+      const preload = (pause = FIRST_PAUSE) =>
+        acquire(choice, wanted, (slot) => {
           next = slot;
-          if (!owner.session.chapter && !slot.session.chapter) Audio.queueNext(track(slot));
-        }, () => {
-          // Keep the current track audible. A later explicit play or the normal
-          // end-of-track path can try the item again.
+          preparing = false;
+          if (holding) {
+            if (!paused()) promoted(slot);
+          } else if (!owner.session.chapter && !slot.session.chapter) Audio.queueNext(track(slot));
+        }, (error) => {
+          // Keep the current track audible. Without a retry here, a later explicit
+          // play or the normal end-of-track path can try the item again.
+          if (!serverAway(error)) {
+            preparing = false;
+            // Go there the normal way, which tells why it fails.
+            if (holding) advance(1);
+            return;
+          }
+          if (holding) unanswered.set(true);
+          setTimeout(() => {
+            if (wanted()) preload(Math.min(LONGEST_PAUSE, pause * 2));
+          }, pause);
         });
+      preparing = true;
       if (wait) setTimeout(preload, wait);
       else preload();
     });
@@ -485,6 +540,7 @@ export function ServerAudio() {
     if (previous.retired || duration == null) retire(previous.session);
     else outgoing = previous;
     ended = false;
+    holding = preparing = false;
     batch(() => {
       promoteAudio(queue(), index, slot.selection.intent);
       if (duration == null) playSlot(slot);
@@ -512,10 +568,17 @@ export function ServerAudio() {
       await Promise.all([current, next, outgoing].map(async (slot) => {
         if (!slot) return;
         try {
-          if (!(await slot.session.check())) revoke(slot);
-          else if (slot === next && slot.session.forgotten()) discardNext();
-        } catch {
+          const allowed = await slot.session.check();
+          if (slot === current && !holding && owns(slot.selection)) unanswered.set(false);
+          if (!allowed) revoke(slot);
+          else if (slot === next && slot.session.forgotten()) {
+            // Prepare it again with the server that restarted.
+            discardNext();
+            deckChanged.update((n) => n + 1);
+          }
+        } catch (e) {
           // A temporary connection failure does not revoke buffered playback.
+          if (slot === current && owns(slot.selection) && serverAway(e)) unanswered.set(true);
         }
       }));
     } finally {
@@ -567,6 +630,10 @@ export function ServerAudio() {
       outgoing?.listened.interrupt();
       Audio.pause();
       current?.session.flush?.();
+    } else if (holding) {
+      queueMicrotask(() => {
+        if (holding && next && !paused()) promoted(next);
+      });
     } else if (ended) {
       queueMicrotask(() => {
         if (ended && playing()?.serverAudio && !paused()) start(queue(), queueIndex(), true);
@@ -653,6 +720,12 @@ export function ServerAudio() {
       promoted(next);
       return;
     }
+    if (!atChapterEnd && preparing && scheduled && queuedItem() === scheduled.item) {
+      // The next song starts when the server gives it.
+      holding = true;
+      pendingAudio.set(true);
+      return;
+    }
     discardNext();
     if (atChapterEnd) sleep.set(null);
     else if (canAdvance(1)) return advance(1);
@@ -734,7 +807,10 @@ export function ServerAudio() {
       onState={(e) => {
         if (!current || !owns(current.selection)) return;
         engineState.set(e.state);
-        if (e.state !== "playing") {
+        // Learn whether the server is away, and not only slow.
+        if (e.state === "buffering") void checkTickets();
+        if (e.state === "playing") told = false;
+        else {
           current.listened.interrupt();
           outgoing?.listened.interrupt();
         }
@@ -742,12 +818,26 @@ export function ServerAudio() {
       onError={(e) => {
         const slot = current;
         if (!slot || (e.id && e.id !== slot.selection.key) || !owns(slot.selection)) return;
-        void slot.session.check().catch(() => true).then((allowed) => {
+        // The engine waits for a server that is away, so this stream is refused or broken.
+        void slot.session.check().catch(() => undefined).then((allowed) => {
           if (slot !== current || !owns(slot.selection)) return;
-          if (!allowed) revoke(slot);
-          else if (slot.session.forgotten()) {
-            reopen(slot.selection, untracked(position));
-          } else unplayable({ ...slot.selection, seek: untracked(position) });
+          const at = untracked(position);
+          if (allowed === false) revoke(slot);
+          else if (allowed == null || slot.session.forgotten()) {
+            // The server restarted, or left again: open the song at the same place.
+            discardNext();
+            retire(slot.session);
+            reopen(slot.selection, at);
+          } else if (
+            next && !paused() && repeat() !== "one" && skips < MAX_SKIPS &&
+            queuedItem() === next.selection.item &&
+            Audio.status()?.queued === next.selection.key
+          ) {
+            // The other deck holds the next song. Resume starts it.
+            skips++;
+            notify("Could not play " + slot.selection.item.title + ".", { tone: "poor" });
+            Audio.resume();
+          } else unplayable({ ...slot.selection, seek: at });
         });
       }}
     />

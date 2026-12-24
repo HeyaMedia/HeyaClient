@@ -86,6 +86,8 @@ pub struct DeckState {
     pub generation: u64,
     pub seek_tx: Option<crossbeam_channel::Sender<SeekRequest>>,
     pub batches: Option<crossbeam_channel::Receiver<SampleBatch>>,
+    /// Dropped with the track, which ends its decoder's wait for the server.
+    pub held: Option<std::sync::Arc<()>>,
 }
 
 impl Default for DeckState {
@@ -119,6 +121,7 @@ impl DeckState {
             generation: 0,
             seek_tx: None,
             batches: None,
+            held: None,
         }
     }
 

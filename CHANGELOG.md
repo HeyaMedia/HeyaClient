@@ -26,6 +26,7 @@ The first public version of the new Heya client.
 - Podcasts and Radio start with what is popular in your country, and with genres, categories and countries to choose from. Discover podcasts has a country choice.
 - The player bar keeps Play in the middle of the window. On narrow windows its other buttons move into More.
 - Messages no longer push the player bar up. A ring on Play shows that a song is opening, and a song that cannot play gives way to the next one.
+- Music waits when the server is away and goes on by itself, at the same place, when it is back. The player shows "Waiting for the server" meanwhile.
 
 ### Reading
 

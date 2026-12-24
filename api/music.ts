@@ -237,22 +237,24 @@ export function readAudioOrder(input: AudioIntent) {
   return request("POST", "/v1/play/audio/order", { body: input }).then(audioOrder);
 }
 
-/** An audio start can fail before the desktop engine receives a stream. */
-export function audioPlayProblem(error: unknown): { message: string; retry: boolean } {
+/** No answer, or one that says to come back. Asking again later can work. */
+export function serverAway(error: unknown) {
+  const { kind, status, code } = failure(error);
+  return code !== "transcoder_unavailable" &&
+    (kind === "offline" || kind === "timeout" || kind === "busy" || kind === "unavailable" ||
+      status === 502);
+}
+
+/** Why the server gives no stream for a song. */
+export function audioPlayProblem(error: unknown): string {
   const { status, code, message } = failure(error);
   if (status === 409 && code === "rescan_required") {
-    return {
-      message: "The audio file changed on the server. Try again once the library has been scanned.",
-      retry: true,
-    };
+    return "The audio file changed on the server. Try again once the library has been scanned.";
   }
   if (status === 503 && code === "transcoder_unavailable") {
-    return {
-      message: "The server cannot convert this audio right now. Try again in a moment.",
-      retry: true,
-    };
+    return "The server cannot convert this audio right now. Try again in a moment.";
   }
-  if (status === 404) return { message: "This audio is unavailable.", retry: false };
+  if (status === 404) return "This audio is unavailable.";
   if (status === 422) {
     const reasons: Record<string, string> = {
       encrypted: "This audio file is encrypted.",
@@ -260,12 +262,9 @@ export function audioPlayProblem(error: unknown): { message: string; retry: bool
       not_playable: "No audio file for this title passed inspection.",
       invalid_stream: "The selected audio cannot play from this file.",
     };
-    return {
-      message: reasons[code] ?? "This audio format cannot play on this device.",
-      retry: false,
-    };
+    return reasons[code] ?? "This audio format cannot play on this device.";
   }
-  return { message, retry: status === 0 || status >= 500 };
+  return message;
 }
 
 /** The level of the server's own gain (`gain_db`), in LUFS. */

@@ -132,6 +132,8 @@ pub enum AudioCommand {
         batches: crossbeam_channel::Receiver<SampleBatch>,
         fully_decoded: bool,
         seek_tx: Option<crossbeam_channel::Sender<SeekRequest>>,
+        /// Its decoder stops once the deck drops this.
+        held: std::sync::Arc<()>,
         /// Where the first PCM starts in the track, in mixing-rate frames.
         offset_frames: u64,
     },
@@ -145,7 +147,7 @@ pub enum AudioCommand {
     },
     /// Forget the queued track.
     ClearPreload,
-    /// A play request failed before its deck loaded.
+    /// A play request failed before its deck loaded. The song it replaced stops too.
     FailPlay {
         message: String,
         epoch: u64,

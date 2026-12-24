@@ -5,6 +5,8 @@
 
 use std::{
     f32::consts::TAU,
+    io::{BufRead, BufReader, Write},
+    net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::Command,
     sync::{Arc, Mutex},
@@ -1165,4 +1167,283 @@ fn flac_with_leading_id3_and_trailing_id3v1_keeps_the_last_frame() {
     bytes.extend([0; 125]);
     std::fs::write(&wrapped, bytes).unwrap();
     assert!(decode(&wrapped) == expected);
+}
+
+/// How the fake server answers a request for a piece of its file.
+#[derive(Clone, Copy, PartialEq)]
+enum Answer {
+    Piece,
+    /// The connection breaks off inside every piece.
+    Cut,
+    /// The connection closes without an answer, as from a proxy during a restart.
+    Closed,
+    /// The connection opens and nothing comes.
+    Silent,
+    Status(u16),
+}
+
+/// A server with one file, which answers range requests as told.
+struct FakeServer {
+    url: PathBuf,
+    answer: Arc<Mutex<Answer>>,
+    requests: Arc<Mutex<Vec<Instant>>>,
+}
+
+impl FakeServer {
+    fn new(file: &Path) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/song", listener.local_addr().unwrap()).into();
+        let bytes = Arc::new(std::fs::read(file).unwrap());
+        let answer = Arc::new(Mutex::new(Answer::Piece));
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let (told, seen) = (answer.clone(), requests.clone());
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let (bytes, told, seen) = (bytes.clone(), told.clone(), seen.clone());
+                std::thread::spawn(move || Self::reply(stream, &bytes, &told, &seen));
+            }
+        });
+        Self {
+            url,
+            answer,
+            requests,
+        }
+    }
+
+    fn reply(
+        mut stream: TcpStream,
+        bytes: &[u8],
+        told: &Mutex<Answer>,
+        seen: &Mutex<Vec<Instant>>,
+    ) {
+        let mut range = None;
+        for line in BufReader::new(stream.try_clone().unwrap()).lines() {
+            let line = line.unwrap_or_default().to_ascii_lowercase();
+            if let Some(value) = line.strip_prefix("range: bytes=") {
+                let (from, to) = value.split_once('-').unwrap();
+                range = Some((
+                    from.parse::<usize>().unwrap(),
+                    to.parse::<usize>().unwrap().min(bytes.len() - 1),
+                ));
+            }
+            if line.is_empty() {
+                break;
+            }
+        }
+        let Some((from, to)) = range else { return };
+        seen.lock().unwrap().push(Instant::now());
+        let answer = *told.lock().unwrap();
+        let head = |status: &str, length: usize| {
+            format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {length}\r\n\
+                 Content-Range: bytes {from}-{to}/{}\r\nConnection: close\r\n\r\n",
+                bytes.len()
+            )
+        };
+        let piece = &bytes[from..=to];
+        let _ = match answer {
+            Answer::Closed => Ok(()),
+            Answer::Silent => {
+                std::thread::sleep(Duration::from_secs(8));
+                Ok(())
+            }
+            Answer::Status(code) => stream.write_all(head(&format!("{code} No"), 0).as_bytes()),
+            Answer::Piece | Answer::Cut => stream
+                .write_all(head("206 Partial Content", piece.len()).as_bytes())
+                .and_then(|()| {
+                    let sent = if answer == Answer::Cut {
+                        piece.len().min(200_000)
+                    } else {
+                        piece.len()
+                    };
+                    stream.write_all(&piece[..sent])
+                }),
+        };
+    }
+
+    fn answers(&self, answer: Answer) {
+        *self.answer.lock().unwrap() = answer;
+    }
+
+    fn asked(&self) -> usize {
+        self.requests.lock().unwrap().len()
+    }
+}
+
+fn song(dir: &Dir, name: &str, seconds: usize) -> PathBuf {
+    let path = dir.file(name);
+    write_wav(
+        &path,
+        RATE,
+        2,
+        &sine(441.0, 0.25, 0, RATE as usize * seconds),
+    );
+    path
+}
+
+impl Rig {
+    fn failed(&self) -> bool {
+        let updates = self.updates.lock().unwrap();
+        updates.iter().any(|u| matches!(u, Update::Error { .. }))
+    }
+
+    /// Renders until the decoded audio runs out.
+    fn dry(&self) {
+        self.until(10.0, |e| e.state() == EngineState::Buffering);
+    }
+}
+
+#[test]
+fn an_outage_in_a_song_waits_and_goes_on_at_the_same_place() {
+    let dir = Dir::new("outage");
+    for outage in [Answer::Closed, Answer::Status(503), Answer::Status(500)] {
+        let server = FakeServer::new(&song(&dir, "song.wav", 40));
+        let rig = Rig::new();
+        rig.engine.play(track(&server.url, "song"), 0.0);
+        rig.playing();
+        server.answers(outage);
+        rig.dry();
+        let stopped = rig.engine.status().0;
+        assert!(stopped > 1.0 && stopped < 39.0, "{stopped}");
+        std::thread::sleep(Duration::from_millis(700));
+        rig.engine.render(BLOCK);
+        assert_eq!(rig.engine.state(), EngineState::Buffering);
+        assert_eq!(rig.engine.status().0, stopped);
+        server.answers(Answer::Piece);
+        rig.until(6.0, |e| e.state() == EngineState::Playing);
+        let next = rig.engine.status().0;
+        assert!((next - stopped).abs() < 0.1, "{stopped} then {next}");
+        rig.until(20.0, |e| e.state() == EngineState::Stopped);
+        assert!(rig.saw(|u| matches!(u, Update::Ended { .. })));
+        assert!((rig.engine.status().0 - 40.0).abs() < 0.1);
+        assert!(!rig.failed());
+    }
+}
+
+#[test]
+fn a_piece_that_breaks_off_is_not_the_end_of_the_song() {
+    let dir = Dir::new("cut");
+    let server = FakeServer::new(&song(&dir, "song.wav", 12));
+    server.answers(Answer::Cut);
+    let rig = Rig::new();
+    rig.engine.play(track(&server.url, "song"), 0.0);
+    let out = rig.until(30.0, |e| {
+        e.state() == EngineState::Stopped && e.status().0 > 0.0
+    });
+    let sounded = out.chunks_exact(2).filter(|f| f[0].abs() > 1e-4).count();
+    assert!(sounded > RATE as usize * 11, "{sounded} frames");
+    assert!((rig.engine.status().0 - 12.0).abs() < 0.1);
+    assert!(!rig.failed());
+}
+
+#[test]
+fn a_new_play_a_skip_and_a_stop_end_the_wait_at_once() {
+    let dir = Dir::new("move-on");
+    let local = song(&dir, "local.wav", 20);
+    for away in [Answer::Silent, Answer::Closed] {
+        let server = FakeServer::new(&local);
+        server.answers(away);
+        let rig = Rig::new();
+        // A play that waits gives way to another play.
+        rig.engine.play(track(&server.url, "away"), 0.0);
+        std::thread::sleep(Duration::from_millis(100));
+        rig.engine.play(track(&local, "local"), 0.0);
+        rig.until(1.0, |e| e.state() == EngineState::Playing);
+        assert_eq!(rig.engine.status().2.as_deref(), Some("local"));
+        // So does a queued song, which waits on the same thread.
+        rig.engine.queue_next(Some(track(&server.url, "away")));
+        std::thread::sleep(Duration::from_millis(100));
+        rig.engine.play(track(&local, "again"), 0.0);
+        rig.until(1.0, |e| e.status().2.as_deref() == Some("again"));
+        assert!(!rig.failed());
+    }
+    // A stop ends the requests, before and after the song started to sound.
+    for sounding in [false, true] {
+        let server = FakeServer::new(&song(&dir, "long.wav", 40));
+        let rig = Rig::new();
+        if !sounding {
+            server.answers(Answer::Closed);
+        }
+        rig.engine.play(track(&server.url, "away"), 0.0);
+        if sounding {
+            rig.playing();
+            server.answers(Answer::Closed);
+            rig.dry();
+        } else {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        rig.engine.stop();
+        rig.engine.render(BLOCK);
+        std::thread::sleep(Duration::from_millis(100));
+        let asked = server.asked();
+        std::thread::sleep(Duration::from_millis(1500));
+        assert_eq!(server.asked(), asked);
+        assert!(!rig.failed());
+    }
+}
+
+#[test]
+fn a_seek_during_an_outage_plays_from_the_new_place() {
+    let dir = Dir::new("outage-seek");
+    let server = FakeServer::new(&song(&dir, "song.wav", 60));
+    let rig = Rig::new();
+    rig.engine.play(track(&server.url, "song"), 0.0);
+    rig.playing();
+    server.answers(Answer::Closed);
+    rig.dry();
+    // The second seek arrives while the first one waits for the server.
+    for seconds in [40.0, 50.0] {
+        rig.engine.seek(seconds);
+        rig.engine.render(BLOCK);
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    server.answers(Answer::Piece);
+    rig.until(6.0, |e| e.state() == EngineState::Playing);
+    let at = rig.engine.status().0;
+    assert!((50.0..50.5).contains(&at), "{at}");
+    rig.until(20.0, |e| e.state() == EngineState::Stopped);
+    assert!((rig.engine.status().0 - 60.0).abs() < 0.1);
+    assert!(!rig.failed());
+}
+
+#[test]
+fn a_refusal_is_final_and_leaves_the_queued_song_ready() {
+    let dir = Dir::new("refused");
+    let next = song(&dir, "next.wav", 3);
+    for status in [401, 403, 404, 409] {
+        let server = FakeServer::new(&song(&dir, "song.wav", 40));
+        let rig = Rig::new();
+        rig.engine.play(track(&server.url, "song"), 0.0);
+        rig.playing();
+        rig.engine.queue_next(Some(track(&next, "next")));
+        rig.until(5.0, |e| e.queued().is_some());
+        server.answers(Answer::Status(status));
+        let asked = server.asked();
+        rig.until(10.0, |e| e.state() == EngineState::Stopped);
+        assert!(rig.saw(|u| matches!(u, Update::Error { id: Some(id), .. } if id == "song")));
+        assert!(server.asked() <= asked + 2, "{status} is not asked again");
+        assert_eq!(rig.engine.queued().as_deref(), Some("next"));
+        // Resume moves on to it.
+        rig.engine.resume();
+        rig.until(2.0, |e| e.status().2.as_deref() == Some("next"));
+        assert_eq!(rig.engine.state(), EngineState::Playing);
+        assert!(rig.saw(|u| matches!(u, Update::Track { id, .. } if id == "next")));
+    }
+}
+
+#[test]
+fn a_queued_song_that_fails_leaves_the_playing_one_alone() {
+    let dir = Dir::new("next-refused");
+    let server = FakeServer::new(&song(&dir, "next.wav", 40));
+    let rig = Rig::new();
+    rig.engine
+        .play(track(&song(&dir, "song.wav", 10), "song"), 0.0);
+    rig.playing();
+    server.answers(Answer::Status(404));
+    rig.engine.queue_next(Some(track(&server.url, "next")));
+    assert!(rig.saw(|u| matches!(u, Update::PreloadFailed { id } if id == "next")));
+    rig.render(BLOCK * 4);
+    assert_eq!(rig.engine.state(), EngineState::Playing);
+    assert_eq!(rig.engine.status().2.as_deref(), Some("song"));
+    assert!(!rig.failed());
 }

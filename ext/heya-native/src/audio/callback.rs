@@ -495,6 +495,7 @@ impl AudioCallbackState {
                 batches,
                 fully_decoded,
                 seek_tx,
+                held,
                 offset_frames,
             } => {
                 let preload = meta.preload_revision.is_some();
@@ -529,6 +530,7 @@ impl AudioCallbackState {
                 d.sample_offset = offset_frames as usize * channels as usize;
                 d.fully_decoded = fully_decoded;
                 d.seek_tx = seek_tx;
+                d.held = Some(held);
                 self.atomics.pending_key.store(key, Ordering::SeqCst);
                 self.update_position_atomics();
                 if !self.waiting_for_play {
@@ -573,6 +575,10 @@ impl AudioCallbackState {
                 }
                 if self.waiting_for_play {
                     self.pending_play_paused = false;
+                } else if !self.deck_mgr.active_deck().loaded && self.deck_mgr.pending_deck().loaded
+                {
+                    // The playing track failed, and the queued one is ready.
+                    self.handle_gapless_transition();
                 }
                 let active = self.deck_mgr.active_deck();
                 if active.loaded && !active.is_finished() {
@@ -982,12 +988,7 @@ impl AudioCallbackState {
             && active.position >= active.samples.len()
             && let Some(message) = active.decode_error.clone()
         {
-            let epoch = self.atomics.request_epoch.load(Ordering::SeqCst);
-            self.handle_command(AudioCommand::FailPlay {
-                message,
-                epoch,
-                id: None,
-            });
+            self.fail_active(message);
             return;
         }
         if !self.is_crossfading && self.deck_mgr.pending_deck().decode_error.is_some() {
@@ -996,6 +997,27 @@ impl AudioCallbackState {
             });
             self.clear_pending();
         }
+    }
+
+    /// The playing track cannot go on. A queued track stays ready: Resume starts it.
+    fn fail_active(&mut self, message: String) {
+        if self.is_crossfading {
+            self.crossfade_remaining_frames = 0;
+            self.check_crossfade_complete(0);
+        }
+        let key = self.deck_mgr.active_deck().key();
+        self.report_track_ended(self.deck_mgr.active_id(), TrackEndReason::Error);
+        self.deck_mgr.active_deck_mut().reset();
+        self.scheduled_transition = None;
+        self.scheduler.reset();
+        self.seek_after_fade_ms = None;
+        self.playback_envelope.silence();
+        self.set_state(EngineState::Stopped);
+        self.emit(EngineEvent::Error {
+            message,
+            id: None,
+            key,
+        });
     }
 
     fn discard_stale_preload(&mut self) {
