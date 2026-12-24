@@ -66,6 +66,7 @@ function play(input: AudioIntent): AudioPlay {
 
 async function player(
   handle: (r: Request, path: string, catalog: Catalog) => Response | undefined,
+  output = false,
 ) {
   const catalog: Catalog = {
     libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
@@ -88,6 +89,9 @@ async function player(
     height: 900,
     platform: "macos",
     storage: signedInStorage,
+    ...(output
+      ? { modules: { "heya-native": { "Audio.available": true, "Audio.play": () => {} } } }
+      : {}),
     network: Object.fromEntries(
       ["GET", "POST", "PUT", "PATCH", "DELETE"].map((
         method,
@@ -104,7 +108,7 @@ async function player(
 }
 
 test(
-  "changed audio files and unavailable transcodes offer a retry of the original request",
+  "changed audio files and unavailable transcodes say why and go on to the next song",
   async () => {
     for (
       const [status, code, message] of [
@@ -120,24 +124,16 @@ test(
         ],
       ] as const
     ) {
-      const inputs: unknown[] = [];
+      const members: string[] = [];
       const app = await player((r, path) => {
         if (path !== opening) return;
-        inputs.push(JSON.parse(r.body!));
-        return inputs.length === 1
-          ? { status, body: { code } }
-          : { status: 422, body: { code: "encrypted" } };
-      });
-      await app.waitFor("text:" + message, slow);
-      expect(inputs.length).toBe(1);
-      await app.press("id:toast >> label:Try again");
-      // An encrypted file cannot be tried again, so the player goes on to the next song.
-      await app.waitUntil(
-        () => app.texts().some((text) => text.endsWith("This audio file is encrypted.")),
-        slow,
-      );
-      expect(inputs[1]).toEqual(inputs[0]);
-      expect(app.shows("label:Try again")).toBe(false);
+        const { member } = JSON.parse(r.body!);
+        members.push(member);
+        return member === "first" ? { status, body: { code } } : undefined;
+      }, true);
+      await app.waitFor("text:Could not play First. " + message, slow);
+      await app.waitUntil(() => members.includes("second"), slow);
+      expect(members.filter((member) => member === "first").length).toBe(1);
       app.dispose();
     }
   },

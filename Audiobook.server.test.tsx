@@ -98,7 +98,7 @@ serverTest(
     });
     expect(reopened.shows("text:CHAPTER 2 OF 3")).toBe(true);
     if (serverTarget() === "macos") {
-      await reopened.waitFor("text:Opening audio…", { state: "gone" });
+      await reopened.waitFor("id:audio-opening", { state: "gone" });
       if (reopened.shows("text:Audio playback needs a desktop audio output.")) {
         console.log(
           "Audio output unavailable on this macOS host. The mocked transport test covers the client progress body.",

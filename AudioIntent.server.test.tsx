@@ -67,7 +67,7 @@ async function playSongs(app: App) {
   await app.waitFor("label:Play", slow);
   await app.press("label:Play");
   await app.waitUntil(() => posted(app).length > 0, slow);
-  await app.waitFor("text:Opening audio…", { state: "gone", ...slow });
+  await app.waitFor("id:audio-opening", { state: "gone", ...slow });
   return (await queue(app)).entries.active!;
 }
 
@@ -90,7 +90,7 @@ serverTest(
         return active.items[active.index] === third;
       });
       await app.waitUntil(() => audioRequests(app).some((r) => r.item === third), slow);
-      await app.waitFor("text:Opening audio…", { state: "gone", ...slow });
+      await app.waitFor("id:audio-opening", { state: "gone", ...slow });
     } finally {
       await setFaults();
     }
@@ -297,7 +297,7 @@ serverTest(
     expect(JSON.parse(posted(app)[0].body!)).toMatchObject({ item: album.id, intent: "start" });
     await app.waitFor("id:mute", slow);
     await app.press("id:mute");
-    await app.waitFor("text:Opening audio…", { state: "gone", ...slow });
+    await app.waitFor("id:audio-opening", { state: "gone", ...slow });
     expect(app.shows("text:Audio playback needs a desktop audio output.")).toBe(false);
     await app.waitUntil(
       () => posted(app).some((r) => JSON.parse(r.body!).member === second.id),
@@ -354,7 +354,7 @@ serverTest(
     const starts = posted(app).length;
     await app.press("id:album-play");
     await app.waitUntil(() => posted(app).length > starts, slow);
-    await app.waitFor("text:Opening audio…", { state: "gone", ...slow });
+    await app.waitFor("id:audio-opening", { state: "gone", ...slow });
     const timeline = app.layout("id:waveform-timeline")!;
     await app.drag("id:waveform-timeline", { x: Math.floor(timeline.width * 0.43) });
     await app.press("id:stop");
