@@ -17,13 +17,18 @@ import { queueSourceForPage, start, trackId } from "../store";
 import { ink, radius, row, type } from "../theme";
 import { addNext, addSongs, addToQueue, loveSongs, PlaylistPicker } from "./Cards";
 import { Button } from "./Controls";
-import { collectTracks } from "./MusicTracks";
+import { collectTracks, readTracks } from "./MusicTracks";
 import { notify } from "./Toast";
 
 const primary = (event: PressEvent) =>
   platform.os === "macos" || platform.os === "ios"
     ? event.modifiers.platform
     : event.modifiers.control || (platform.os === "web" && event.modifiers.platform);
+
+/** A range over more songs than this is most likely a slip, and slow to read. */
+const longest = 1000;
+/** All songs of a list, for a playlist or the queue. A whole library is too much for both. */
+const most = 10000;
 
 export type TrackSelection = ReturnType<typeof useTrackSelection>;
 
@@ -33,13 +38,18 @@ export function useTrackSelection(
     query: () => BrowseQuery;
     complete: () => boolean;
     revision?: () => string;
-    /** The rows from one song to another, or undefined where some of them are not loaded.
-     * For a list that loads only what it shows. */
-    between?: (from: string, to: string) => readonly Playable[] | undefined;
+    /** How many songs the list has, where the server says so. */
+    total?: () => number | undefined;
+    /** For a list that loads only what it shows: where a loaded song stands in it. */
+    place?: (id: string) => number | undefined;
+    /** The loaded songs of a range, or undefined where one of them is not loaded. */
+    loaded?: (start: number, end: number) => readonly Playable[] | undefined;
   },
 ) {
   // A long list lets go of rows far from view. Selected ones stay here.
   const held = new Map<string, Playable>();
+  /** Where the held songs stand in a list with places, so that they play in its order. */
+  const places = new Map<string, number>();
   const mode = signal(false);
   const ids = signal<ReadonlySet<string>>(new Set());
   const all = signal<readonly Playable[] | undefined>();
@@ -50,9 +60,20 @@ export function useTrackSelection(
     const found = (all() ?? rows()).filter((item) => shown.has(item.id));
     if (found.length === shown.size) return found;
     const have = new Set(found.map((item) => item.id));
-    return [...found, ...[...held.values()].filter(({ id }) => shown.has(id) && !have.has(id))];
+    const list = [
+      ...found,
+      ...[...held.values()].filter((x) => shown.has(x.id) && !have.has(x.id)),
+    ];
+    const at = (item: Playable) => places.get(item.id) ?? Infinity;
+    return places.size ? list.sort((a, b) => at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0) : list;
   });
   let anchor: string | undefined;
+  /** Where the anchor stands, as the list may let go of its row. */
+  let anchorAt: number | undefined;
+  function hold(id: string | undefined) {
+    anchor = id;
+    anchorAt = id === undefined ? undefined : server?.place?.(id);
+  }
   let turn = 0;
   function cancelRead() {
     turn++;
@@ -63,8 +84,9 @@ export function useTrackSelection(
     ids.set(new Set());
     all.set(undefined);
     held.clear();
+    places.clear();
     mode.set(false);
-    anchor = undefined;
+    hold(undefined);
   }
   const scope = computed(() =>
     JSON.stringify([sessionVersion(), server?.query(), server?.revision?.()])
@@ -75,30 +97,57 @@ export function useTrackSelection(
   });
   cleanup(() => turn++);
 
+  function extendTo(range: readonly Playable[], add: boolean, start?: number) {
+    range.forEach((item, n) => {
+      held.set(item.id, item);
+      if (start !== undefined) places.set(item.id, start + n);
+    });
+    ids.set(new Set([...(add ? untracked(ids) : []), ...range.map((item) => item.id)]));
+  }
+  /** Selects the songs of a range, and reads those that the list has not loaded. */
+  async function stretch(start: number, end: number, add: boolean) {
+    if (end - start > longest) {
+      notify(
+        "That is " + (end - start).toLocaleString() + " songs. Select up to " +
+          longest.toLocaleString() + " at a time.",
+      );
+      return;
+    }
+    const here = server!.loaded?.(start, end);
+    if (here) return extendTo(here, add, start);
+    const request = ++turn;
+    const key = untracked(scope);
+    const active = () => turn === request && untracked(scope) === key;
+    pending.set(true);
+    try {
+      const range = await readTracks(untracked(server!.query), start, end);
+      if (active()) extendTo(range, add, start);
+    } catch (error) {
+      if (active()) notify("Could not select these songs. " + describe(error), { tone: "poor" });
+    } finally {
+      if (active()) pending.set(false);
+    }
+  }
+
   function press(id: string, event?: PressEvent) {
     const extend = event?.modifiers.shift;
     const toggle = !!event && primary(event);
     if (!extend && !toggle && !mode()) {
       clear();
-      anchor = id;
+      hold(id);
       return false;
     }
     cancelRead();
-    if (extend) {
+    const end = server?.place?.(id);
+    if (extend && end !== undefined && anchorAt !== undefined) {
+      void stretch(Math.min(anchorAt, end), Math.max(anchorAt, end) + 1, toggle);
+    } else if (extend) {
       const items = rows();
       const from = items.findIndex((item) => item.id === anchor);
       const to = items.findIndex((item) => item.id === id);
       const start = from < 0 ? to : from;
-      const range = server?.between && anchor
-        ? server.between(anchor, id)
-        : items.slice(Math.min(start, to), Math.max(start, to) + 1);
-      if (!range) {
-        notify("Some songs in between are not loaded yet. Select fewer songs at a time.");
-        return true;
-      }
-      for (const item of range) held.set(item.id, item);
-      ids.set(new Set([...(toggle ? ids() : []), ...range.map((item) => item.id)]));
-      if (from < 0) anchor = id;
+      extendTo(items.slice(Math.min(start, to), Math.max(start, to) + 1), toggle);
+      if (from < 0) hold(id);
     } else {
       const changed = new Set(ids());
       if (changed.has(id)) changed.delete(id);
@@ -106,22 +155,31 @@ export function useTrackSelection(
         changed.add(id);
         const item = rows().find((item) => item.id === id);
         if (item) held.set(id, item);
+        if (item && end !== undefined) places.set(id, end);
       }
       ids.set(changed);
-      anchor = id;
+      hold(id);
     }
     return true;
   }
 
   function applyAll(items: readonly Playable[]) {
     ids.set(new Set(items.map((item) => item.id)));
-    anchor ??= items[0]?.id;
+    if (anchor === undefined) hold(items[0]?.id);
   }
   async function selectAll() {
     if (pending()) return;
     if (!server || server.complete()) {
       all.set(undefined);
       applyAll(rows());
+      return;
+    }
+    const total = server.total?.() ?? 0;
+    if (total > most) {
+      notify(
+        "This list has " + total.toLocaleString() + " songs. Heya selects all of up to " +
+          most.toLocaleString() + ".",
+      );
       return;
     }
     const request = ++turn;
@@ -254,7 +312,7 @@ export function TrackSelectionBar(
                 />
               )}
             {selection.pending()
-              ? <Text role="status" style={type.meta}>Selecting all tracks…</Text>
+              ? <Text role="status" style={type.meta}>Selecting tracks…</Text>
               : null}
             {p.extra && !hasSelection()
               ? (

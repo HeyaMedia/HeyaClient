@@ -51,6 +51,13 @@ export class Window<T> implements ReadonlyListSource<T | undefined> {
     }
     return rows;
   }
+  /** The place of the first loaded row that fits. */
+  find(fits: (row: T) => boolean): number | undefined {
+    for (const [page, rows] of this.pages) {
+      const at = rows.findIndex(fits);
+      if (at >= 0) return page * this.size + at;
+    }
+  }
   /** Every loaded row, in order. Quick also where the list has hundreds of thousands. */
   loaded() {
     return [...this.pages.keys()].sort((a, b) => a - b).flatMap((page) => this.pages.get(page)!);

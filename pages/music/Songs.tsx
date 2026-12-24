@@ -68,12 +68,11 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
   const selection = useTrackSelection(() => state.rows().loaded(), {
     query,
     complete: () => state.rows().loaded().length === state.rows().length,
-    between: (from, to) => {
-      const rows = state.rows();
-      const at = untracked(shown);
-      const near = rows.around(at).rows;
-      const [a, b] = [from, to].map((id) => near.findIndex((song) => song.id === id));
-      return a < 0 || b < 0 ? undefined : near.slice(Math.min(a, b), Math.max(a, b) + 1);
+    total: () => total() ?? undefined,
+    place: (id) => untracked(state.rows).find((song) => song.id === id),
+    loaded: (start, end) => {
+      const songs = untracked(state.rows).slice(start, end);
+      return songs.length === end - start ? songs : undefined;
     },
   });
   const source = () => queueSourceForPage(p.title);

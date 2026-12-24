@@ -41,6 +41,8 @@ The first public version of the new Heya client.
 - The trailers and extras of a movie or show have arrows to move through them.
 - Home loads once when you open it, not twice, and leaving Settings for another page no longer loads it in the background.
 - The page of a library lists the files that a scan did not find, and marks them as missing after you confirm it.
+- Shift-click in All songs selects up to 1,000 songs in a row, also when you scrolled past some of them quickly.
+- Select all stops at 10,000 songs. In All songs it tried to read the whole library.
 - A page that failed because the server was away loads by itself a few seconds after the server is back.
 - Search calls its usual order "Best match", which it is, and writes large numbers with a separator.
 - Metadata lists the albums that Heya accepted by itself, with Undo for one or for all.
