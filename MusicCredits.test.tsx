@@ -3,6 +3,7 @@ import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
 import { editionQuality } from "./components/Editions";
 import { creditsByRole, ranges, trackNotes } from "./components/MusicCredits";
+import { printedNumbers } from "./components/Tracks";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
 
@@ -131,6 +132,18 @@ test("a pop song does not repeat its writers in the track list", () => {
     tracks: { t1: { ...none, credits: [credit("composer", "A Writer")] } },
   };
   expect(trackNotes(pop, ["t1"], "Singer").notes.t1).toBe("");
+});
+
+test("tracks keep their printed numbers, with a gap for a missing one", () => {
+  const { numbers, discs } = printedNumbers([
+    { id: "a", number: 2, disc: 1 },
+    { id: "b", number: 3, disc: 1 },
+    { id: "c", number: 1, disc: 2 },
+  ]);
+  expect(numbers).toEqual({ a: 2, b: 3, c: 1 });
+  expect(discs).toEqual({ a: "Disc 1", c: "Disc 2" });
+  // Two songs with one number tell nothing, so the list counts for itself.
+  expect(printedNumbers([{ id: "a", number: 1 }, { id: "b", number: 1 }]).numbers).toEqual({});
 });
 
 test("an album page shows its works and credits", async () => {

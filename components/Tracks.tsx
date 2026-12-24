@@ -527,6 +527,25 @@ export function TrackRow(p: {
     </>
   );
 }
+/**
+ * The printed track numbers of an album and a heading for each of its discs.
+ * A missing track leaves a gap. Without usable numbers, rows count from one.
+ */
+export function printedNumbers(tracks: { id: string; number?: number; disc?: number }[]) {
+  const numbers: Record<string, number> = {};
+  const discs: Record<string, string> = {};
+  const places = new Set(tracks.map((t) => (t.disc ?? 1) + "-" + t.number));
+  if (tracks.some((t) => !t.number) || places.size < tracks.length) return { numbers, discs };
+  const several = new Set(tracks.map((t) => t.disc ?? 1)).size > 1;
+  let disc = 0;
+  for (const t of tracks) {
+    numbers[t.id] = t.number!;
+    if (several && (t.disc ?? 1) !== disc) discs[t.id] = "Disc " + (t.disc ?? 1);
+    disc = t.disc ?? 1;
+  }
+  return { numbers, discs };
+}
+
 export function Tracks(
   p: {
     items: Playable[];
@@ -536,6 +555,8 @@ export function Tracks(
     /** Notes and headings by track ID; a heading stands above its track. */
     notes?: Record<string, string>;
     headings?: Record<string, string>;
+    /** Track numbers by track ID. Without them, rows count from one. */
+    numbers?: Record<string, number>;
   },
 ) {
   const selection = useTrackSelection(() => p.items);
@@ -562,7 +583,7 @@ export function Tracks(
               : null}
             <TrackRow
               item={t()}
-              number={i() + 1}
+              number={p.numbers?.[trackId(t())] ?? i() + 1}
               showArt={p.showArt}
               quality={p.quality}
               note={p.notes?.[trackId(t())]}

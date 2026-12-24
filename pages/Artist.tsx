@@ -58,7 +58,7 @@ import { FilterBar, Rail } from "../components/Layout";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
 import { notify } from "../components/Toast";
-import { TrackRow, Tracks } from "../components/Tracks";
+import { printedNumbers, TrackRow, Tracks } from "../components/Tracks";
 import {
   Action,
   addNext,
@@ -856,6 +856,25 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
   });
   const credited = computed(() => !!music?.());
   const backdrop = computed(() => artist().backdrop ?? artist().portrait);
+  // Another edition has its own order, so its rows count from one.
+  const printed = computed(() =>
+    printedNumbers(
+      chosen() ? [] : album().tracks.map((t) => ({
+        id: t.id,
+        number: t.server?.number ?? undefined,
+        disc: t.server?.disc ?? undefined,
+      })),
+    )
+  );
+  const headings = computed(() => {
+    const works = notes()?.headings ?? {};
+    const { discs } = printed();
+    const all = { ...works };
+    for (const [id, disc] of Object.entries(discs)) {
+      all[id] = [disc, works[id]].filter(Boolean).join("  ·  ");
+    }
+    return all;
+  });
   const linked = computed(() => !!album().sites?.length);
   const more = computed(() => others().length > 0);
   const several = computed(() => tracks().length > 1);
@@ -1062,7 +1081,8 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 quality={new Set(tracks().map(trackQuality)).size > 1}
                 album={album().id}
                 notes={notes()?.notes}
-                headings={notes()?.headings}
+                headings={headings()}
+                numbers={printed().numbers}
               />
             </View>
           </Section>
