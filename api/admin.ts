@@ -161,6 +161,8 @@ export const loadHistory = (range: Schema["Range"]) =>
 export const jobHistory = (range: "day" | "week") =>
   request("GET", "/v1/admin/history/jobs", { query: { range } });
 export const traffic = () => request("GET", "/v1/admin/traffic");
+/** The computer that the server runs on. */
+export const system = () => request("GET", "/v1/admin/system");
 export const storage = () => request("GET", "/v1/admin/storage");
 export type LibraryNumbers = Schema["Card"];
 /** The titles, sizes and some pictures of every library. */

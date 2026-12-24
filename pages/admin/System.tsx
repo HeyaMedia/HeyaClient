@@ -1,19 +1,16 @@
 // Administration › System: the computer that the server runs on, how busy it is
 // and how full its disks are.
-import { computed, Text, View } from "nsh";
+import { Text, View } from "nsh";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { row, type } from "../../theme";
-import { bytes, count, engine, stamp, uptime } from "./format";
+import { bytes, count, engine, plural, span } from "./format";
 import { LoadHistory } from "./History";
 import { ServerFacts } from "./Overview";
 import { Card, Figure, Freshness, Pairs, Panel, Part, Pending } from "./parts";
 import { DiskCard } from "./Storage";
 
 const names: Record<string, string> = {
-  macos: "macOS",
-  linux: "Linux",
-  windows: "Windows",
   aarch64: "ARM, 64-bit",
   x86_64: "Intel or AMD, 64-bit",
 };
@@ -22,35 +19,41 @@ const readable = (name?: string) => name ? names[name] ?? name : "—";
 export function SystemPanel() {
   const overview = live(admin.overview, () => 15_000);
   const report = live(admin.diagnostics);
-  const samples = live(admin.load, () => 15_000);
+  const system = live(admin.system, () => 60_000);
   const storage = live(admin.storage, () => 60_000);
-  const last = computed(() => samples.data()?.[samples.data()!.length - 1]);
-  const started = () =>
-    Math.min(
-      ...(overview.data()?.processes ?? []).filter((x) => x.online && x.http)
-        .map((x) => stamp(x.started_at) ?? Infinity),
-    );
+  const s = system.data;
+  const lasted = (seconds?: number | null) => seconds == null ? "—" : span(seconds);
   const engines = () => (report.data()?.video_candidates ?? []).filter((e) => e !== "software");
   return (
     <Panel wide>
-      <Freshness live={overview} id="system" />
-      <Pending live={overview} id="system" what="the system" />
+      <Freshness live={system} id="system" />
+      <Pending live={system} id="system" what="the system" />
       <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
         <Card id="system-server" title="Heya" icon="server">
-          <Figure value={overview.data()?.stats.version ?? "—"} note="version" />
+          <Figure value={s()?.version ?? "—"} note="version" />
           <Pairs
             rows={[
-              ["Running for", Number.isFinite(started()) ? uptime(started()) : "—"],
+              ["Running for", lasted(s()?.server_uptime_seconds)],
               ["Database", bytes(overview.data()?.database.size_bytes)],
             ]}
           />
         </Card>
         <Card id="system-computer" title="Computer" icon="gauge">
-          <Figure value={bytes(last()?.memory_total_bytes)} note="memory" />
+          <Figure value={bytes(s()?.memory_total_bytes)} note="memory" />
           <Pairs
             rows={[
-              ["System", readable(report.data()?.os)],
-              ["Processor type", readable(report.data()?.architecture)],
+              ["System", s()?.os ?? "—"],
+              ["Processor", s()?.processor ?? readable(s()?.architecture)],
+              [
+                "Cores",
+                s()
+                  ? (s()!.cores ? count(s()!.cores!) + ", " : "") + plural(s()!.threads, "thread")
+                  : "—",
+              ],
+              ...(s()?.graphics.length
+                ? [["Graphics", s()!.graphics.join(", ")] as [string, string]]
+                : []),
+              ["Running for", lasted(s()?.computer_uptime_seconds)],
             ]}
           />
         </Card>

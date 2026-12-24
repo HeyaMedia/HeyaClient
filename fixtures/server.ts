@@ -340,6 +340,14 @@ function engineState() {
     database: {
       size_bytes: 1_240_000_000,
       cache_hit_rate: 0.9934,
+      groups: [
+        { name: "music", bytes: 610_000_000 },
+        { name: "catalog", bytes: 380_000_000 },
+        { name: "metadata", bytes: 190_000_000 },
+        { name: "activity", bytes: 34_000_000 },
+        { name: "jobs", bytes: 16_000_000 },
+        { name: "other", bytes: 10_000_000 },
+      ],
       tables: [
         {
           name: "sonic_analysis",
@@ -1837,6 +1845,21 @@ function answer(s: ServerState, r: Request): Response {
       return { body: loadHistory(q.get("range") ?? "day") };
     case "history/jobs":
       return { body: jobHours(q.get("range") === "week" ? 168 : 24) };
+    case "system":
+      return {
+        body: {
+          version: "0.3.0",
+          os: "Debian 13",
+          architecture: "x86_64",
+          processor: "Example Core 8",
+          cores: 8,
+          threads: 16,
+          memory_total_bytes: 64_000_000_000,
+          graphics: ["Example Graphics"],
+          server_uptime_seconds: 7_200,
+          computer_uptime_seconds: 864_000,
+        } satisfies Schema["SystemReport"],
+      };
     case "storage":
       return { body: s.storage };
     case "library-cards":

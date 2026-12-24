@@ -44,7 +44,8 @@ The first public version of the new Heya client.
 - Search all settings by name or by another word for them, above the list of settings pages.
 - Administration and the server have groups of their own in Settings.
 - An account can get or lose the rights to keep media on its devices, to correct titles and to see what others play. The app hides what the account may not do.
-- Administration has a System page: the server's computer, its load over an hour, a day, a week or a month, its jobs per hour, its disks and the restart.
+- Diagnostics shows what takes the space in the database.
+- Administration has a System page: the server's computer with its processor and graphics, its load over an hour, a day, a week or a month, its jobs per hour, its disks and the restart.
 - Logs has a chart of the lines over time, a filter for one part of the server and the most repeated messages. A bar opens its lines.
 - A library names the files and folders that its last scan could not open.
 - An account can have an age limit for movies and shows. Music, books and podcasts have no age rating, so the limit does not cover them.

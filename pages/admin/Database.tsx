@@ -1,15 +1,26 @@
 // Administration › Diagnostics › Database: size, cache use, the largest tables
 // and one background tidy-up (VACUUM ANALYZE).
 import { Text, View } from "nsh";
-import { ink, row, type } from "../../theme";
+import { ink, row, tint, type TintName, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
+import { Split } from "./charts";
 import { changes } from "./Engine";
 import { Card, Figure, Freshness, outcome, Part, Pending, Table } from "./parts";
-import { bytes, count, when } from "./format";
+import { bytes, count, named, when } from "./format";
 
 const working = ["available", "pending", "scheduled", "retryable", "running"];
+
+/** What each group of tables holds, and its color in the bar. */
+const groups: Record<string, [string, TintName]> = {
+  catalog: ["Titles and files", "files"],
+  metadata: ["Details from the web", "matching"],
+  music: ["Music analysis", "analysis"],
+  jobs: ["Jobs", "scans"],
+  activity: ["History and accounts", "streams"],
+  other: ["Other", "upkeep"],
+};
 
 export function DatabaseUpkeep() {
   const say = outcome();
@@ -70,6 +81,16 @@ export function DatabaseUpkeep() {
                 <Figure value={count(d().tables.reduce((n, t) => n + t.dead_rows, 0))} />
               </Card>
             </View>
+            <Split
+              label="Database size by content"
+              total={d().size_bytes}
+              say={bytes}
+              slices={d().groups.map((g) => ({
+                name: groups[g.name]?.[0] ?? named(g.name),
+                value: g.bytes,
+                color: tint(groups[g.name]?.[1] ?? "upkeep"),
+              }))}
+            />
             <Table
               id="database-tables"
               rows={d().tables.slice(0, 12)}

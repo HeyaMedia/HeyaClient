@@ -793,6 +793,7 @@ test("System shows the computer, its load and its disks, and restarts the server
   const { app } = await admin("System");
   await app.waitFor("id:system-computer");
   await app.waitUntil(() => shown(app, "64 GB"));
+  await app.waitFor("text:8, 16 threads");
   await app.waitFor("id:history-cpu");
   await app.waitFor("id:history-jobs");
   await press(app, "history-range-week");
