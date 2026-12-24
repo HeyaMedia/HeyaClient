@@ -238,6 +238,8 @@ export function ArtView(p: {
   position?: string;
   fallback?: string;
   fallbackIcon?: SymbolName;
+  /** What shows until the picture is here, in place of the small `fallback`. */
+  empty?: () => JSX.Element;
   transparent?: boolean;
 }) {
   const src = useArt(() => p.src);
@@ -267,6 +269,8 @@ export function ArtView(p: {
             onError={() => failed.set(src())}
           />
         )
+        : p.empty
+        ? p.empty()
         : p.fallbackIcon
         ? (
           <View style={[fill, center, { backgroundImage: ink.artFallback }]}>

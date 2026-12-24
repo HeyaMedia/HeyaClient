@@ -381,7 +381,18 @@ export function Hero(p: {
                 <ArtView
                   transparent
                   src={item().logo}
-                  fallback={item().title}
+                  empty={() => (
+                    <View style={{ width: "100%", height: "100%", justifyContent: "flex-end" }}>
+                      <Text
+                        style={[type.display, {
+                          fontSize: compact() ? 30 : 40,
+                          numberOfLines: compact() ? 2 : 3,
+                        }]}
+                      >
+                        {item().title}
+                      </Text>
+                    </View>
+                  )}
                   fit="contain"
                   position="left center"
                 />

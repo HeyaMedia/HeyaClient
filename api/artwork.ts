@@ -1,7 +1,14 @@
 import { computed, effect, signal } from "nsh";
 import type { Art } from "../model";
 import { cached, keep, wipe } from "./artworkCache";
-import { onLibraryChange, readArtwork, request, type Schema, sessionVersion } from "./client";
+import {
+  failure,
+  onLibraryChange,
+  readArtwork,
+  request,
+  type Schema,
+  sessionVersion,
+} from "./client";
 
 type ImageFile = { users: number; ready: Promise<string>; url?: string; abort: AbortController };
 const capacity = 64;
@@ -108,6 +115,8 @@ export function sized(path: Art | null | undefined, width: number) {
   );
 }
 
+const passing = new Set<string>(["offline", "timeout", "busy", "unavailable"]);
+
 /** Resolve relative artwork paths with bearer authentication. Assets and public provider
  * previews stay on the native image loader. No session tokens enter image URLs. */
 export function useArt(source: () => Art | null | undefined) {
@@ -119,9 +128,15 @@ export function useArt(source: () => Art | null | undefined) {
       : undefined;
   });
   const result = signal<{ key: string; url: string } | undefined>();
+  // Bumped to ask again after a failure that passes, such as a restarting server.
+  const turn = signal(0);
+  let failures = { path: "", count: 0 };
   effect(() => {
+    turn();
     const path = local();
     if (!path) return;
+    if (failures.path !== path) failures = { path, count: 0 };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const key = sessionVersion() + " " + path;
     const file = borrow(key, path);
     let active = true;
@@ -129,12 +144,16 @@ export function useArt(source: () => Art | null | undefined) {
       (url) => {
         if (active && url) result.set({ key, url });
       },
-      () => {
+      (e) => {
         if (files.get(key) === file) remove(key, file);
+        if (!active || !passing.has(failure(e).kind) || failures.count >= 8) return;
+        const wait = Math.min(30_000, 2000 * 2 ** failures.count++);
+        timer = setTimeout(() => turn.update((n) => n + 1), wait);
       },
     );
     return () => {
       active = false;
+      clearTimeout(timer);
       file.users--;
       if (!file.users && (!file.url || files.get(key) !== file)) remove(key, file);
     };

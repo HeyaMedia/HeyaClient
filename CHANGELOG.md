@@ -17,6 +17,7 @@ The first public version of the new Heya client.
 - Collections across movies and TV in watching order, such as Star Wars and the Arrowverse, with a choice of order, split seasons and gaps for titles that are not in your library.
 - The song that a radio station plays now, in the player and in the system's media controls.
 - A podcast's description and latest episodes before you subscribe.
+- Pictures that could not load come by themselves when the server is back.
 - A faster review of uncertain matches: groups by reason, several at once, all clear ones of a library in one step, and a key for every action.
 - A video player with quality, subtitle and sound choices, skipped intros, statistics and picture previews.
 - Space pauses and plays the video, also right after a click on the picture.

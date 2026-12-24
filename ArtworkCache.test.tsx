@@ -75,3 +75,19 @@ test("Versioned artwork is read from the cache directory on the next launch", as
   await second.press("id:sign-out");
   await second.waitUntil(() => files.size === 0);
 });
+
+test("A picture comes by itself when the server is back", async () => {
+  let down = true;
+  const app = await open("./fixtures/artwork.tsx", {
+    storage: signedInStorage,
+    network: {
+      [`GET ${origin}/v1/items/*`]: () => down ? { status: 503 } : { body: "PNG" },
+    },
+    modules: { process: { "default.cacheDir": cacheDir }, "fs/promises": disk(new Map()) },
+  });
+  await app.waitUntil(() => artwork(app).length === 2);
+  expect(app.shows("id:plain-ready")).toBe(false);
+  down = false;
+  await app.waitFor("id:plain-ready");
+  await app.waitFor("id:versioned-ready");
+});
