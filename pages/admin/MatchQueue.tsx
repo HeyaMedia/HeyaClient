@@ -66,11 +66,17 @@ const vague = "Several records could fit, or the only one is not certain. Pick o
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
 }
-/** What the numbers say: "12 songs here, 14 there." Empty while one side is not known. */
+/**
+ * What the numbers say: "12 songs here, 14 there." Empty while one side is not known.
+ * The editions of one album can differ: "12 songs here, 10 to 14 there."
+ */
 const compared = (c: matching.Candidate) =>
   [
     c.songs_here == null || c.songs_there == null
       ? ""
+      : c.songs_there_to != null && c.songs_there_to !== c.songs_there
+      ? plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " to " +
+        count(c.songs_there_to) + " there."
       : c.songs_here === c.songs_there
       ? "Both have " + plural(c.songs_here, "song") + "."
       : plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " there.",

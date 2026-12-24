@@ -4940,9 +4940,16 @@ export interface components {
             songs_here?: number | null;
             /**
              * Format: int32
-             * @description Songs of the candidate, where a stored record says.
+             * @description Songs of the candidate, where stored data says. For a release group it
+             *     is the fewest songs of its editions.
              */
             songs_there?: number | null;
+            /**
+             * Format: int32
+             * @description The most songs of those editions, when they differ: the candidate has
+             *     from `songs_there` to this many.
+             */
+            songs_there_to?: number | null;
             /**
              * @description Title, and year, runtime or artist agree and no other candidate has
              *     this title.
@@ -6367,6 +6374,17 @@ export interface components {
              *     cached before this field existed omit it.
              */
             recording?: components["schemas"]["FingerprintRecording"] | null;
+            /**
+             * Format: int32
+             * @description The largest number of songs of the same editions.
+             */
+            songs_max?: number | null;
+            /**
+             * Format: int32
+             * @description The smallest number of songs of an official edition of a release
+             *     group, or of any edition when none is official. Lookup candidates only.
+             */
+            songs_min?: number | null;
             /**
              * @description What a store reported. Present only on candidates that exist in a store
              *     search. Such a candidate has no MusicBrainz ID.

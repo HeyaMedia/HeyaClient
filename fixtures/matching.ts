@@ -53,7 +53,12 @@ function waiting(n: number, kind: "artist" | "album" | "track"): Row {
         title: "The " + title,
         why: ["The title differs."],
       }),
-      candidate(n, 1, { ...music, title: title + " Trio", why: ["The title differs."] }),
+      candidate(n, 1, {
+        ...music,
+        ...kind === "album" ? { songs_here: 12, songs_there: 10, songs_there_to: 14 } : {},
+        title: title + " Trio",
+        why: ["The title differs."],
+      }),
     ],
     [],
   ];

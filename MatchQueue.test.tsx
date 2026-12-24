@@ -92,6 +92,9 @@ test("a row says why its suggestion fits, also when the artist and year are know
   expect(app.texts()).toContain(
     "12 songs here, 14 there. 1998 here, 2001 there. The title differs.",
   );
+  // Editions of one album can have different numbers of songs.
+  await app.press("id:open-" + album(1));
+  await app.waitFor("text:12 songs here, 10 to 14 there. The title differs.");
 });
 
 test("several suggestions are accepted at once after a confirmation", async () => {
