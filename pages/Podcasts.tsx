@@ -63,6 +63,7 @@ import {
   compact,
   fill,
   gap,
+  headline,
   ink,
   inset,
   mainWidth,
@@ -1008,7 +1009,7 @@ export function PodcastPage(p: { podcast: Podcast }) {
             <Text style={[type.mono, { color: ink.accent }]}>
               PODCAST · {show.genres.join("  ·  ").toUpperCase()}
             </Text>
-            <Text role="header" style={compact() ? type.section : type.display}>
+            <Text role="header" style={headline(show.title)}>
               {show.title}
             </Text>
             <Text style={[type.title, { color: ink.accent }]}>{show.publisher}</Text>
@@ -1712,7 +1713,7 @@ function ServerShowPage(p: { podcast: Podcast }) {
               </View>
               <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
                 <Text style={[type.mono, { color: ink.accent }]}>PODCAST</Text>
-                <Text role="header" style={compact() ? type.section : type.display}>
+                <Text role="header" style={headline(info().title)}>
                   {info().title}
                 </Text>
                 <Text style={[type.title, { color: ink.accent }]}>{info().publisher}</Text>

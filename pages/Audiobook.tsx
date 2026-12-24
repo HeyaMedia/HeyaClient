@@ -42,7 +42,7 @@ import {
   stop,
   togglePause,
 } from "../store";
-import { cardWidth, compact, ink, inset, mainWidth, radius, row, type } from "../theme";
+import { cardWidth, compact, headline, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { BookCover } from "../components/BookCover";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
@@ -413,7 +413,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
             <Text style={[type.mono, { color: ink.accent }]}>
               {["AUDIOBOOK", ...book.genres].join("  ·  ").toUpperCase()}
             </Text>
-            <Text role="header" style={compact() ? type.section : type.display}>
+            <Text role="header" style={headline(book.title)}>
               {book.title}
             </Text>
             {book.author

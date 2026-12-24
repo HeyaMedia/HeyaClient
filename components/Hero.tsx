@@ -403,7 +403,7 @@ export function Hero(p: {
                 role="header"
                 style={[type.display, {
                   maxWidth: compact() ? "100%" : "65%",
-                  fontSize: compact() ? 35 : 49,
+                  fontSize: item().title.length > 50 ? (compact() ? 26 : 36) : compact() ? 35 : 49,
                 }]}
               >
                 {item().title}

@@ -41,6 +41,7 @@ import {
   compact,
   fill,
   gap,
+  headline,
   ink,
   inset,
   mainWidth,
@@ -637,7 +638,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   {["Artist", artist().category, artist().area].filter(Boolean).join("  ·  ")
                     .toUpperCase()}
                 </Text>
-                <Text role="header" style={compact() ? type.page : type.display}>
+                <Text role="header" style={headline(artist().title, type.page)}>
                   {artist().title}
                 </Text>
                 {described()
@@ -963,7 +964,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 {"  ·  "}
                 {artist().title.toUpperCase()}
               </Text>
-              <Text role="header" style={compact() ? type.section : type.display}>
+              <Text role="header" style={headline(album().title)}>
                 {album().title}
               </Text>
               <Tap

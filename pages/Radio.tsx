@@ -41,6 +41,7 @@ import {
   center,
   compact,
   gap,
+  headline,
   ink,
   inset,
   mainWidth,
@@ -872,7 +873,7 @@ export function StationPage(p: { station: Station }) {
               </Text>
               {on() && !paused() ? <LiveBadge /> : null}
             </View>
-            <Text role="header" style={compact() ? type.section : type.display}>
+            <Text role="header" style={headline(s.title)}>
               {s.title}
             </Text>
             {s.description && !compact()
