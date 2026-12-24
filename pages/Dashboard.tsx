@@ -6,6 +6,7 @@ import { ListEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { BookCover } from "../components/BookCover";
 import { Button, Empty, Progress, Tap } from "../components/Controls";
+import { noLibrary, noTitles } from "../components/noLibrary";
 import { type Domain, selectTitles } from "../fixtures/libraries";
 import type { Art, Title } from "../model";
 import { type Cell, Ledger, Section } from "../components/Details";
@@ -235,6 +236,7 @@ function ServerDashboard(p: { name: Domain }) {
   const active = link ??
     (page.browse?.collection ? "Collections" : !area ? "Browse" : (chosen ?? listed ?? area));
   const lists = useListLinks(tab);
+  const bare = () => !count(titled());
   const links = computed(() => {
     const list: SideGroup[] = [
       {
@@ -245,7 +247,11 @@ function ServerDashboard(p: { name: Domain }) {
             name: "Roulette",
             icon: "shuffle",
             disabled: !side().roulette,
-            note: side().roulette === null ? "Every title is started" : undefined,
+            note: side().roulette !== null
+              ? undefined
+              : bare()
+              ? "No titles yet"
+              : "Every title is started",
           },
           ...(titled().length
             ? [{ name: "Library", icon: "grid", count: count(titled()) } as const]
@@ -321,7 +327,11 @@ function ServerDashboard(p: { name: Domain }) {
         const roulette = side().roulette;
         if (key === "Roulette") {
           if (roulette) openSection(tab, "Roulette");
-          else if (roulette === null) notify("You have started every title here.");
+          else if (roulette === null) {
+            notify(
+              bare() ? "There are no titles here yet." : "You have started every title here.",
+            );
+          }
         } else {
           // A library lists its own titles, as Library lists the whole group's.
           const library = libs().find((l) => l.id === key);
@@ -352,17 +362,13 @@ function ServerDashboard(p: { name: Domain }) {
   );
 }
 
+const goHome = () => openSection("Home");
 const emptyText = (tab: Domain, d: DashboardBrowse) =>
-  d.empty === "no_grants"
-    ? {
-      title: "No " + nouns[tab] + " shared with you",
-      text: "Ask the server owner for access to a " + (tab === "TV" ? "TV" : tab.toLowerCase()) +
-        " library.",
-    }
-    : {
-      title: d.library_id ? d.title + " is empty" : "No " + nouns[tab] + " yet",
-      text: "Titles appear here once the library is scanned.",
-    };
+  d.empty === "no_grants" ? noLibrary(nouns[tab], goHome, "Go to Home") : noTitles(
+    d.library_id ? d.title + " is empty" : "No " + nouns[tab] + " yet",
+    goHome,
+    "Go to Home",
+  );
 
 function summaryCells(s: DashboardBrowse["summary"]): Cell[] {
   return [
@@ -429,8 +435,6 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
           <Page flush>
             <Empty
               {...emptyText(p.tab, dash()!)}
-              action={empty() === "no_grants" ? "Go to Home" : "Open Settings"}
-              press={() => openSection(empty() === "no_grants" ? "Home" : "Settings")}
             />
           </Page>
         )

@@ -98,7 +98,8 @@ import {
   row,
   type,
 } from "../theme";
-import { ArtView, Button, Circle, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
+import { noLibrary } from "../components/noLibrary";
 import {
   DescribePlaylist,
   ImportFromListenBrainz,
@@ -1809,7 +1810,7 @@ function MusicHome(p: { model?: PageModel }) {
   });
   const similar = () => (favourite()?.similar ?? []).filter((s) => !s.owned);
   const none = computed(() => !summary().artists && !summary().songs);
-  const mixed = computed(() => !!(mixCount() || summary().songs));
+  const mixed = computed(() => !none() && !!(mixCount() || summary().songs));
   const shuffles = computed(() => !!(fixtures() ? summary().songs : view()?.shuffle));
   const seeded = computed(() => !!view()?.radio_seed);
   const rotationArtists = computed(() => {
@@ -1896,9 +1897,9 @@ function MusicHome(p: { model?: PageModel }) {
       </View>
       {none()
         ? (
-          <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 22 }]}>
-            No music here yet. Ask the server owner to add a music library.
-          </Text>
+          <Empty
+            {...noLibrary("music", () => openSection("Radio"), "Listen to the radio")}
+          />
         )
         : null}
       {mixed() ? <Mixes /> : null}

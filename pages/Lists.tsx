@@ -70,6 +70,7 @@ import {
   TitleCard,
 } from "../components/Cards";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
+import { noLibrary } from "../components/noLibrary";
 import { Icon } from "../components/Icon";
 import { FilterBar, Page, scrollGuard } from "../components/Layout";
 import { ListEnd } from "../components/BrowseControls";
@@ -961,10 +962,7 @@ export function SavedPage(p: { listKey?: string }) {
               : empty() === "no_grants"
               ? (
                 <Empty
-                  title="No libraries available"
-                  text="Ask the server owner for library access."
-                  action="Try again"
-                  press={server.reload}
+                  {...noLibrary(undefined, server.reload, "Try again")}
                 />
               )
               : empty() === "no_matches"

@@ -2,6 +2,7 @@ import { computed, signal, Text, untracked, View } from "nsh";
 import { SeeAll } from "../components/BrowseControls";
 import { AlbumTile, RankedTile, ResumeTile, resumeWidth, SectionRail } from "./Sections";
 import { Button, Empty } from "../components/Controls";
+import { noLibrary, noTitles } from "../components/noLibrary";
 import {
   albums,
   books,
@@ -261,21 +262,14 @@ function SampleRows() {
 }
 
 const emptyMessages = {
-  no_grants: {
-    title: "No shared libraries",
-    text: "Ask the server owner to give you access to a library.",
-    action: "Refresh",
-  },
-  no_titles: {
-    title: "No titles yet",
-    text: "Ask the server owner to scan your libraries for media.",
-    action: "Refresh",
-  },
-  all_hidden: {
+  no_grants: () => noLibrary(undefined, () => void refresh(), "Refresh"),
+  no_titles: () => noTitles("No titles yet", () => void refresh(), "Refresh"),
+  all_hidden: () => ({
     title: "All Home rows are hidden",
     text: "Choose which rows to show in Home settings.",
     action: "Open Home settings",
-  },
+    press: () => openSection("Settings", "Home"),
+  }),
 };
 
 function Banner(p: {
@@ -356,9 +350,7 @@ export function Home() {
       {empty()
         ? (
           <Empty
-            {...emptyMessages[empty()!]}
-            press={() =>
-              empty() === "all_hidden" ? openSection("Settings", "Home") : void refresh()}
+            {...emptyMessages[empty()!]()}
           />
         )
         : failed()

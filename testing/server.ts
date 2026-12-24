@@ -80,7 +80,13 @@ export function serverFixture(key: string) {
 }
 
 export function serverAction(
-  action: "start_worker" | "advance_scan" | "advance_metadata" | "restart_server" | "accept_albums",
+  action:
+    | "start_worker"
+    | "advance_scan"
+    | "advance_metadata"
+    | "restart_server"
+    | "accept_albums"
+    | "empty_server",
 ) {
   return control<void>({ action }, 30_000);
 }
