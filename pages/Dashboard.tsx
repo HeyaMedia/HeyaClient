@@ -28,8 +28,17 @@ import { loadFacets } from "../api/facets";
 import { facetsOf } from "../api/libraryQuery";
 import { TileSkeleton } from "../components/LibraryViews";
 import type { Library as ServerLibrary } from "../api/types";
+import { createList, ensureLists, namedLists } from "../api/lists";
 import { useBrowseList, useBrowseRecords } from "../api/browseList";
-import { continueReading, current, openLibrary, openSection, readBook, unfinished } from "../store";
+import {
+  continueReading,
+  current,
+  openLibrary,
+  openSection,
+  readBook,
+  saved,
+  unfinished,
+} from "../store";
 import {
   cardWidth,
   compact,
@@ -44,6 +53,7 @@ import {
 } from "../theme";
 import { Library } from "./Library";
 import { Roulette, type RouletteFilters, sampleMatches } from "./Roulette";
+import { ListFormModal, openList } from "./Lists";
 import { AudiobookCard } from "./Podcasts";
 import { SectionRail } from "./Sections";
 import { ComingRail, Upcoming } from "./Upcoming";
@@ -74,8 +84,63 @@ type RouletteQuery = DashboardBrowse["roulette"];
 // Undefined roulette is not known yet.
 const sidebars = new Map<
   string,
-  { version: number; libraries: ServerLibrary[]; roulette?: RouletteQuery }
+  { version: number; libraries: ServerLibrary[]; roulette?: RouletteQuery; collections?: number }
 >();
+
+/** How many named lists the sidebar shows before "All lists". */
+const listLinks = 8;
+/**
+ * The viewer's lists below the libraries of Movies and TV. A list can mix movies and shows,
+ * so both sections show every list. Lists on Home come first, then the others by name.
+ */
+function useListLinks(tab: Domain) {
+  const creating = signal(false);
+  const video = tab !== "Books";
+  if (video) void ensureLists();
+  const groups = computed((): SideGroup[] => {
+    if (!video) return [];
+    const all = [...namedLists()].sort((a, b) =>
+      (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || a.name.localeCompare(b.name)
+    );
+    const links = [
+      { name: "My list", key: "list:", id: "side-list-saved", count: saved().length },
+      ...all.slice(0, listLinks).map((list) => ({
+        name: list.name,
+        key: "list:" + list.id,
+        id: "side-list-" + list.id,
+        count: list.count,
+      })),
+      { name: "All lists", key: "Lists", id: "side-all-lists", count: all.length + 1 },
+      { name: "New list", key: "New list", id: "side-new-list" },
+    ];
+    return [{ heading: "Lists", icon: "queue", page: true, links }];
+  });
+  return {
+    groups,
+    /** Follows a link of the group. False for a key of another group. */
+    select: (key: string) => {
+      if (key === "Lists") openList(":overview");
+      else if (key === "New list") creating.set(true);
+      else if (key.startsWith("list:")) openList(key.slice(5));
+      else return false;
+      return true;
+    },
+    dialog: () => (
+      <>
+        {creating()
+          ? (
+            <ListFormModal
+              title="New list"
+              submitLabel="Create list"
+              close={() => creating.set(false)}
+              onSubmit={(name) => createList(name)}
+            />
+          )
+          : null}
+      </>
+    ),
+  };
+}
 
 /** Opens where a section's See all or a collection leads. The server sends a null library. */
 function follow(more: DashboardDestination, label?: string) {
@@ -122,8 +187,18 @@ function ServerDashboard(p: { name: Domain }) {
   const side = computed(() => {
     const m = model();
     const d = m?.page?.dashboard;
-    if (!m || !d) return known ?? { libraries: granted(), roulette: undefined };
-    const fresh = { version: untracked(sessionVersion), libraries: m.libs, roulette: d.roulette };
+    if (!m || !d) {
+      return known ?? { libraries: granted(), roulette: undefined, collections: undefined };
+    }
+    const fresh = {
+      version: untracked(sessionVersion),
+      libraries: m.libs,
+      roulette: d.roulette,
+      // One library's dashboard counts only its own collections.
+      collections: d.library_id
+        ? known?.collections
+        : d.sections.find((s) => s.id === "collections")?.total ?? 0,
+    };
     sidebars.set(group, fresh);
     return fresh;
   });
@@ -132,6 +207,7 @@ function ServerDashboard(p: { name: Domain }) {
   const spoken = () => libs().filter((l) => l.kind === "audiobooks");
   const count = (list: ServerLibrary[]) => list.reduce((n, l) => n + l.roots, 0);
   const active = !area ? "Browse" : (chosen ?? listed ?? area);
+  const lists = useListLinks(tab);
   const links = computed(() => {
     const list: SideGroup[] = [
       {
@@ -150,6 +226,9 @@ function ServerDashboard(p: { name: Domain }) {
           ...(spoken().length
             ? [{ name: "Audiobooks", icon: "headphones", count: count(spoken()) } as const]
             : []),
+          ...(tab === "Books"
+            ? []
+            : [{ name: "Collections", icon: "folder", count: side().collections } as const]),
         ],
       },
       {
@@ -162,6 +241,7 @@ function ServerDashboard(p: { name: Domain }) {
           icon: icons[l.kind] ?? icons[group],
         })),
       },
+      ...lists.groups(),
     ];
     return list.filter((g) => g.links.length);
   });
@@ -210,6 +290,7 @@ function ServerDashboard(p: { name: Domain }) {
       active={active}
       art={art()}
       onSelect={(key) => {
+        if (lists.select(key)) return;
         const roulette = side().roulette;
         if (key === "Roulette") {
           if (roulette) openSection(tab, "Roulette");
@@ -230,11 +311,14 @@ function ServerDashboard(p: { name: Domain }) {
         ? (rouletteReady() ? <Roulette tab={tab} draw={draw} genres={genres} shared /> : null)
         : area === "Coming up"
         ? <Upcoming />
+        : area === "Collections"
+        ? <CollectionsPage tab={tab} />
         : board
         ? <DashboardBody tab={tab} records={records} />
         : audio
         ? <AudiobookList libraries={libs()} />
         : <Library name={listName()} available={mainWidth()} />}
+      {lists.dialog()}
     </Sidebar>
   );
 }
@@ -327,7 +411,7 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
               <Each of={dash()!.sections} key={(s) => s.id}>
                 {(s, i) => (
                   <>
-                    <DashboardRow section={s()} records={p.records} />
+                    <DashboardRow tab={p.tab} section={s()} records={p.records} />
                     {p.tab === "TV" && i() === 0 && !dash()!.library_id ? <ComingRail /> : null}
                   </>
                 )}
@@ -340,7 +424,7 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
 }
 
 function DashboardRow(
-  p: { section: DashboardSection; records: ReturnType<typeof useBrowseRecords> },
+  p: { tab: Domain; section: DashboardSection; records: ReturnType<typeof useBrowseRecords> },
 ) {
   const collections = computed(() => p.section.layout === "collections");
   const more = () => {
@@ -362,7 +446,7 @@ function DashboardRow(
   return (
     <>
       {collections()
-        ? <CollectionRail section={p.section} records={p.records} query={query()} />
+        ? <CollectionRail tab={p.tab} section={p.section} records={p.records} query={query()} />
         : (
           <SectionRail
             section={p.section}
@@ -387,6 +471,7 @@ const withCover = (model: PageModel | undefined, c: Collection) => {
 /** Collections as cards with their cover poster; each opens the library filtered to it. */
 function CollectionRail(
   p: {
+    tab: Domain;
     section: DashboardSection;
     records: ReturnType<typeof useBrowseRecords>;
     query?: BrowseQuery;
@@ -414,6 +499,14 @@ function CollectionRail(
       items={pages.rows()}
       keyOf={(c) => c.id}
       onEnd={pages.more}
+      more={() => openSection(p.tab, "Collections")}
+      extra={
+        <SeeAll
+          id="see-all-collections"
+          label="collections"
+          press={() => openSection(p.tab, "Collections")}
+        />
+      }
       end={pages.done() ? undefined : (
         <TileSkeleton
           testID={p.section.id + "-loading"}
@@ -422,17 +515,89 @@ function CollectionRail(
           label="Loading more collections"
         />
       )}
-      cell={(c) => (
-        <Card
-          id={"collection-" + c.id}
-          title={c.name}
-          subtitle={c.count + (c.count === 1 ? " title" : " titles")}
-          src={c.art}
-          icon="bookmark"
-          press={() => follow(c.more, c.name)}
-        />
-      )}
+      cell={(c) => <CollectionCard item={c} />}
     />
+  );
+}
+
+function CollectionCard(p: { item: ReturnType<typeof withCover> }) {
+  return (
+    <Card
+      id={"collection-" + p.item.id}
+      title={p.item.name}
+      subtitle={p.item.count + (p.item.count === 1 ? " title" : " titles")}
+      src={p.item.art}
+      icon="folder"
+      press={() => follow(p.item.more, p.item.name)}
+    />
+  );
+}
+
+/** Every collection of Movies or TV, the largest first. */
+function CollectionsPage(p: { tab: Domain }) {
+  const page = untracked(current);
+  const state = useBrowseList({
+    query: () => ({
+      view: "dashboard",
+      group: groups[p.tab],
+      section: "collections",
+      limit: 48,
+    }),
+    pick: (model) => (model.page?.collections ?? []).map((c) => withCover(model, c)),
+    key: (c) => c.id,
+    place: page,
+  });
+  const columns = () => (compact() ? 2 : Math.max(3, Math.round(mainWidth() / 205)));
+  const tile = () => tileWidth(mainWidth() - inset() * 2, columns());
+  const total = () => state.first()?.page?.total;
+  const tv = p.tab === "TV";
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
+        <Text role="header" style={type.page}>Collections</Text>
+        <Text style={type.mono}>
+          {total() == null ? "" : total() + (total() === 1 ? " COLLECTION" : " COLLECTIONS")}
+        </Text>
+      </View>
+      {!state.ready()
+        ? <BrowseLoadState state={state} kind="grid" columns={columns()} tileWidth={tile()} />
+        : state.filled()
+        ? (
+          <List
+            testID="collections"
+            each={state.rows()}
+            keyExtractor={(c) => c.id}
+            numColumns={columns()}
+            estimatedItemSize={tile() * 1.5}
+            style={{ flex: 1, minHeight: 0 }}
+            contentStyle={{
+              paddingHorizontal: inset(),
+              paddingTop: 22,
+              paddingBottom: 46,
+              columnGap: gap(),
+              rowGap: 26,
+            }}
+            contentOffset={{ y: page.offsets.collections ?? 0 }}
+            onScroll={(e) => {
+              page.offsets.collections = e.offset.y;
+            }}
+            onLoadMore={state.loadMore}
+            footer={<ListEnd state={state} />}
+          >
+            {(c) => <CollectionCard item={c()} />}
+          </List>
+        )
+        : (
+          <Empty
+            title={tv ? "No TV collections yet" : "No collections yet"}
+            text={tv
+              ? "None of your shows belong to a collection. To group shows yourself, make a list."
+              : "Movies that belong to a series, such as a trilogy, appear here together."}
+            action={tv ? "Go to lists" : "Browse movies"}
+            press={() => tv ? openList(":overview") : openSection("Movies")}
+          />
+        )}
+    </View>
   );
 }
 
@@ -614,6 +779,7 @@ function SampleDashboard(p: { name: Domain }) {
   const reading = computed(() =>
     continueReading().filter((r) => all().some((t) => t.id === r.book.id))
   );
+  const lists = useListLinks(tab);
   const groups = computed(() => {
     const list: SideGroup[] = [
       {
@@ -622,7 +788,7 @@ function SampleDashboard(p: { name: Domain }) {
           ...(all().length ? [{ name: "Roulette", icon: "shuffle" } as const] : []),
           { name: "Library", icon: "grid", count: all().length },
           ...(Object.keys(data().collections).length
-            ? [{ name: "Collections", icon: "bookmark" } as const]
+            ? [{ name: "Collections", icon: "folder" } as const]
             : []),
           ...(Object.keys(data().playlists).length
             ? [{ name: "Playlists", icon: "queue" } as const]
@@ -650,6 +816,7 @@ function SampleDashboard(p: { name: Domain }) {
           return { name, cover: first && cover(first), note: ids.length + " titles" };
         }),
       },
+      ...lists.groups(),
     ];
     // A group without links would leave an empty heading.
     return list.filter((g) => g.links.length);
@@ -703,7 +870,9 @@ function SampleDashboard(p: { name: Domain }) {
       tab={tab}
       active={active}
       art={art()}
-      onSelect={(name) => openSection(tab, name === "Browse" ? "" : name)}
+      onSelect={(name) => {
+        if (!lists.select(name)) openSection(tab, name === "Browse" ? "" : name);
+      }}
     >
       {active === "Roulette"
         ? <Roulette tab={tab} draw={sampleDraw} genres={sampleGenres} />
@@ -886,6 +1055,7 @@ function SampleDashboard(p: { name: Domain }) {
             ordered={active in data().playlists}
           />
         )}
+      {lists.dialog()}
     </Sidebar>
   );
 }

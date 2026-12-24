@@ -129,7 +129,7 @@ function searchEntry(hit: SearchHit, group: string): Entry {
     case "person":
       return entry(group, id, hit.item.name, run, "Person", { icon: "user", round: true });
     case "collection":
-      return entry(group, id, hit.item.name, run, "Collection", { art: hit.art, icon: "bookmark" });
+      return entry(group, id, hit.item.name, run, "Collection", { art: hit.art, icon: "folder" });
     case "audiobook":
       return entry(group, id, hit.book.title, run, "Audiobook", {
         art: hit.book.cover,
@@ -267,6 +267,22 @@ function commands(): Entry[] {
     entry("Pages", "page:My list", "My list", navigate(() => openSection("My list")), undefined, {
       icon: "bookmark",
     }),
+    entry(
+      "Pages",
+      "page:All lists",
+      "All lists",
+      navigate(() => openSection("My list", ":overview")),
+      undefined,
+      { icon: "queue" },
+    ),
+    entry(
+      "Pages",
+      "page:Collections",
+      "Movie collections",
+      navigate(() => openSection("Movies", "Collections")),
+      undefined,
+      { icon: "folder" },
+    ),
     entry("Pages", "page:Profile", "Profile", navigate(() => openSection("Profile")), undefined, {
       icon: "user",
     }),

@@ -110,7 +110,8 @@ const refusal = (text: string) =>
 const seenItems = new WeakMap<object, string>();
 const savedDestinations = new WeakMap<object, BrowseQuery>();
 
-function openList(id = "", destination?: BrowseQuery) {
+/** Opens a list, "" for My list, or ":overview" for all of them. */
+export function openList(id = "", destination?: BrowseQuery) {
   const origin = current();
   const scope = origin.browse?.library_id ?? origin.libraryScope;
   batch(() => {
@@ -392,6 +393,14 @@ export function ListsOverview() {
               text={cards.directory.problem()}
               action={<Button small label="Retry" press={cards.directory.retry} />}
             />
+          )
+          : null}
+        {listsStatus().loaded && !namedLists().length
+          ? (
+            <Text testID="lists-hint" style={type.body}>
+              Make a list with New list. To add a movie or show, right-click it and choose Add to
+              list.
+            </Text>
           )
           : null}
         <View
