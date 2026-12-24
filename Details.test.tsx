@@ -170,8 +170,8 @@ test("server mode shows a single TMDB rating card, hides empty sections, and for
   await app.press("id:movies-single-tmdb");
   await app.waitFor("id:ratings-section");
   // The collection beside the kind is a link that opens it.
-  expect(app.texts()).toContain("SOLO COLLECTION");
-  expect(app.accessibility("id:title-collection")?.name).toBe("Open Solo Collection");
+  expect(app.texts()).toContain("Solo Collection");
+  expect(app.accessibility("id:title-collection")?.name).toBe("Go to Solo Collection");
   expect(app.shows("id:rating-tmdb")).toBe(true);
   expect(app.shows("id:rating-imdb")).toBe(false);
   expect(app.shows("id:fold-clips")).toBe(false);

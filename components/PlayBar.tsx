@@ -5,6 +5,8 @@ import { MenuButton, type MenuButtonItem } from "nsh/base";
 import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
 import { type ServerItem } from "../api/library";
+import { channelName, codecName, trackLabel, trackNote } from "../api/play";
+import type { ItemTracks } from "../api/tracks";
 import type { MediaFile, Stream } from "../model";
 import { current, preferredEdition } from "../store";
 import { compact, ink, inset, ring, row, type } from "../theme";
@@ -33,6 +35,8 @@ const commentary = (s: Stream) => /commentary|コメンタリー/i.test(s.title 
 export function mediaCells(p: {
   target: RuleTarget;
   file?: MediaFile;
+  /** What the server would play, once it says so. */
+  tracks?: ItemTracks;
   /** The cell that chooses a version, when the title has several. */
   versions?: Pick<PlayCell, "id" | "items" | "choose">;
 }): PlayCell[] {
@@ -68,7 +72,14 @@ export function mediaCells(p: {
   const chosen = rule?.audio
     ? sounds.find((a) => a.language === label("audio", rule.audio!))
     : undefined;
-  const sound = chosen ?? sounds.find((a) => a.default) ?? sounds[0] ?? file.audio[0];
+  const taken = p.tracks?.audio_tracks.find((t) => t.selected);
+  const sound = taken
+    ? {
+      language: label("audio", taken.language) ?? "",
+      codec: codecName(taken.codec),
+      channels: channelName(taken.channels),
+    }
+    : chosen ?? sounds.find((a) => a.default) ?? sounds[0] ?? file.audio[0];
   if (sound?.codec) {
     const items = languages("audio", sounds);
     cells.push({
@@ -90,21 +101,31 @@ export function mediaCells(p: {
 
   const texts = languages("subtitles", file.subtitles);
   const wanted = rule?.subtitles ?? undefined;
-  const held = texts.find((t) => t.id === wanted);
+  const text = p.tracks?.subtitle_tracks.find((t) => t.selected);
+  const held = text
+    ? { label: label("subtitles", text.language) ?? trackLabel(text, "subtitles") }
+    : texts.find((t) => t.id === wanted);
+  const none = p.tracks ? !p.tracks.subtitle_tracks.length : !file.subtitles.length;
   const forced = file.subtitles.some((s) => s.forced || /signs|forced/i.test(s.title ?? ""));
   cells.push({
     label: "Subtitles",
-    value: !file.subtitles.length
+    value: none
       ? "None"
-      : wanted === "off"
-      ? "Off"
-      : wanted === "forced"
+      : text?.forced
       ? "Signs only"
-      : held?.label ?? "Automatic",
-    note: !file.subtitles.length || held || wanted === "off"
+      : held
+      ? held.label
+      : p.tracks || wanted === "off"
+      ? "Off"
+      : "Automatic",
+    note: none
       ? undefined
-      : wanted && wanted !== "forced"
+      : text
+      ? trackNote(text)
+      : wanted && !["off", "forced"].includes(wanted) && !held
       ? "No " + (label("subtitles", wanted) ?? wanted)
+      : held || p.tracks || wanted === "off"
+      ? undefined
       : texts.length > 1
       ? texts.length + " languages"
       : texts[0]?.label,
@@ -161,7 +182,9 @@ export function useVersion(
       choose: (id) => choose(id === "auto" ? undefined : id),
     };
   };
-  return { file, choose, cell };
+  /** The version chosen on the page; the server picks without one. */
+  const chosen = () => versions()?.some((v) => v.file_id === picked()) ? picked() : undefined;
+  return { file, choose, cell, chosen };
 }
 
 /** A low bar of facts. A cell with a menu shows an arrow and reacts to the pointer. */

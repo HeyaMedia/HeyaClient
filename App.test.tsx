@@ -179,7 +179,7 @@ test("settings and a second season survive a player round trip", async () => {
   await app.press("id:result-breaking-bad");
   await app.press("id:season-2");
   await app.press("id:episode-breaking-bad-s2-e1");
-  expect(app.texts()).toContain("BREAKING BAD  ·  SEASON 2  ·  EPISODE 1");
+  expect(app.accessibility("id:bar-episodes")?.name).toBe("Season: Season 2, Episode 1 of 3");
   await app.press("id:hero-play");
   await app.waitFor("id:play-pause");
   const sample = await playsSampleVideo(app);

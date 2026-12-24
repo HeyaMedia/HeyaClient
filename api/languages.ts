@@ -54,6 +54,7 @@ export async function setLanguageRule(
   if (untracked(fixtures)) return;
   try {
     await request("PUT", "/v1/languages/rules/{id}", { path: { id: target.id }, body: next });
+    languageRules.update((rules) => rules && [...rules]);
   } catch (e) {
     languageRules.set(before);
     throw e;

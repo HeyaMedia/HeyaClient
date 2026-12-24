@@ -57,7 +57,8 @@ import {
 import { BookCover } from "../components/BookCover";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
-import { CollapsingPage, CompactTitle } from "../components/Hero";
+import { CollapsingPage } from "../components/Hero";
+import { PathBar } from "../components/Path";
 import { FilterBar, Rail } from "../components/Layout";
 import { speedLabel } from "../components/ListeningControls";
 import { notify } from "../components/Toast";
@@ -383,9 +384,12 @@ export function AudiobookPage(p: { book: Audiobook }) {
         at={300}
         bar={
           <>
-            <CompactTitle
-              title={book.title}
-              subtitle={book.author || undefined}
+            <PathBar
+              parts={[
+                { id: "go-to-books", label: "Books", open: () => openSection("Books") },
+                { id: "go-to-book", label: book.title },
+              ]}
+              note={book.author || undefined}
               art={book.cover}
               shape="square"
             />

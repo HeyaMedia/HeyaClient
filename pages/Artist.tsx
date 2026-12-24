@@ -27,6 +27,7 @@ import {
   isLovedAlbum,
   isLovedArtist,
   openAlbum,
+  openSection,
   openTitle,
   queueSourceForPage,
   saved,
@@ -56,7 +57,8 @@ import { Enlarge } from "../components/Enlarge";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
 import { type AlbumEdition, editionKey, Editions, editionTracks } from "../components/Editions";
 import { FilterBar, Rail } from "../components/Layout";
-import { CollapsingPage, CompactTitle } from "../components/Hero";
+import { CollapsingPage } from "../components/Hero";
+import { Path, PathBar, type PathPart } from "../components/Path";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
 import { notify } from "../components/Toast";
 import { printedNumbers, TrackRow, Tracks } from "../components/Tracks";
@@ -598,21 +600,54 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   const discography = computed(() => !!artist().discography?.some((g) => g.items.length));
   const related = computed(() => !!artist().similar?.length);
   const linked = computed(() => !!artist().sites?.length);
+  const parts = (): PathPart[] => [
+    { id: "go-to-music", label: "Music", open: () => openSection("Music") },
+    { id: "go-to-artist", label: artist().title },
+  ];
+  const love = () => (
+    <Circle
+      filled
+      id="love-artist"
+      icon={isLovedArtist(artist().id) ? "heartFilled" : "heart"}
+      color={isLovedArtist(artist().id) ? ink.accent : undefined}
+      label={isLovedArtist(artist().id) ? "Remove from loved artists" : "Add to loved artists"}
+      press={() => void toggleLovedArtist(artist().id).then((failed) => tell(failed))}
+    />
+  );
+  const menu = () => (
+    <ItemMenu
+      id={artist().id}
+      library={artist().server?.library_id}
+      kind="artist"
+      title={artist().title}
+    >
+      {playable()
+        ? (
+          <>
+            <Action icon="playNext" label="Play next" run={next} />
+            <Action icon="queue" label="Add to queue" run={queue} />
+          </>
+        )
+        : null}
+      <Action
+        icon={saved().includes(artist().id) ? "bookmark" : "plus"}
+        label={saved().includes(artist().id) ? "Remove from my list" : "Add to my list"}
+        run={() => toggleList(artist().id)}
+      />
+    </ItemMenu>
+  );
   return (
     <Frame active="Artists" art={backdrop()}>
       <CollapsingPage
         at={360}
         bar={
           <>
-            <CompactTitle
-              title={artist().title}
-              subtitle={artist().genres.slice(0, 2).join("  ·  ") || undefined}
-              art={artist().portrait}
-              shape="round"
-            />
+            <PathBar parts={parts()} art={artist().portrait} shape="round" />
             {playable()
               ? <Button small primary icon="play" label="Play artist" press={play} />
               : null}
+            {love()}
+            {menu()}
           </>
         }
       >
@@ -648,10 +683,13 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 )
                 : null}
               <View style={{ flex: 1, minWidth: 0, gap: low() ? 6 : 13 }}>
-                <Text style={[type.mono, { color: ink.accent }]}>
-                  {["Artist", artist().category, artist().area].filter(Boolean).join("  ·  ")
-                    .toUpperCase()}
-                </Text>
+                <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+                  <Path parts={parts().slice(0, 1)} accent={ink.accent} />
+                  <Text style={[type.mono, { fontSize: 10 }]}>
+                    {["Artist", artist().category, artist().area].filter(Boolean).join("  ·  ")
+                      .toUpperCase()}
+                  </Text>
+                </View>
                 <Text role="header" style={headline(artist().title, type.page)}>
                   {artist().title}
                 </Text>
@@ -702,37 +740,9 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   </>
                 )
                 : null}
-              <Circle
-                filled
-                id="love-artist"
-                icon={isLovedArtist(artist().id) ? "heartFilled" : "heart"}
-                color={isLovedArtist(artist().id) ? ink.accent : undefined}
-                label={isLovedArtist(artist().id)
-                  ? "Remove from loved artists"
-                  : "Add to loved artists"}
-                press={() => void toggleLovedArtist(artist().id).then((failed) => tell(failed))}
-              />
+              {love()}
               <Rate id={artist().id} what="artist" />
-              <ItemMenu
-                id={artist().id}
-                library={artist().server?.library_id}
-                kind="artist"
-                title={artist().title}
-              >
-                {playable()
-                  ? (
-                    <>
-                      <Action icon="playNext" label="Play next" run={next} />
-                      <Action icon="queue" label="Add to queue" run={queue} />
-                    </>
-                  )
-                  : null}
-                <Action
-                  icon={saved().includes(artist().id) ? "bookmark" : "plus"}
-                  label={saved().includes(artist().id) ? "Remove from my list" : "Add to my list"}
-                  run={() => toggleList(artist().id)}
-                />
-              </ItemMenu>
+              {menu()}
             </View>
           </View>
         </View>
@@ -923,18 +933,53 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
   };
   /** Beside the cover, smaller buttons keep the row in one line. */
   const tight = () => compact() || low() || mainWidth() < 760;
+  const parts = (): PathPart[] => [
+    { id: "go-to-music", label: "Music", open: () => openSection("Music") },
+    { id: "go-to-artist", label: artist().title, open: () => openTitle(artist()) },
+    {
+      id: "go-to-album",
+      label: album().title,
+      what: "album",
+      places: artist().albums.map((a) => ({
+        id: a.id,
+        label: [a.title, a.year].filter(Boolean).join("  ·  "),
+        current: a.id === album().id,
+      })),
+      choose: (id) => {
+        const chosen = artist().albums.find((a) => a.id === id);
+        if (chosen && id !== album().id) openAlbum(artist(), chosen);
+      },
+    },
+  ];
+  const love = () => (
+    <Circle
+      filled
+      id="love-album"
+      icon={isLovedAlbum(album().id) ? "heartFilled" : "heart"}
+      color={isLovedAlbum(album().id) ? ink.accent : undefined}
+      label={isLovedAlbum(album().id) ? "Remove from loved albums" : "Add to loved albums"}
+      press={() => void toggleLovedAlbum(album().id).then((failed) => tell(failed))}
+    />
+  );
+  const menu = () => (
+    <ItemMenu
+      id={album().id}
+      library={album().server?.library_id}
+      kind="album"
+      title={album().title}
+    >
+      <Action icon="playNext" label="Play next" run={() => addNext(tracks())} />
+      <Action icon="queue" label="Add to queue" run={() => addToQueue(tracks())} />
+      <PlaylistActions add={(list) => void addSongs(list, tracks().map(trackId))} />
+    </ItemMenu>
+  );
   return (
     <Frame active="Albums" art={album().cover}>
       <CollapsingPage
         at={300}
         bar={
           <>
-            <CompactTitle
-              title={album().title}
-              subtitle={[artist().title, album().year].filter(Boolean).join("  ·  ")}
-              art={album().cover}
-              shape="square"
-            />
+            <PathBar parts={parts()} art={album().cover} shape="square" />
             <Button
               small
               primary
@@ -946,6 +991,8 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   source: queueSourceForPage(album().title),
                 })}
             />
+            {love()}
+            {menu()}
           </>
         }
       >
@@ -994,21 +1041,13 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               />
             </View>
             <View style={{ gap: low() ? 5 : 12, flex: 1, alignItems: "flex-start" }}>
-              <Text style={[type.mono, { color: ink.accent }]}>
-                {album().type.toUpperCase()}
-                {"  ·  "}
-                {artist().title.toUpperCase()}
-              </Text>
+              <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+                <Path parts={parts().slice(0, 2)} accent={ink.accent} />
+                <Text style={[type.mono, { fontSize: 10 }]}>{album().type.toUpperCase()}</Text>
+              </View>
               <Text role="header" style={headline(album().title, low() ? type.page : undefined)}>
                 {album().title}
               </Text>
-              <Tap
-                label={artist().title}
-                press={() => openTitle(artist())}
-                style={{ minHeight: 32, justifyContent: "center" }}
-              >
-                <Text style={[type.title, { color: ink.accent }]}>{artist().title}</Text>
-              </Tap>
               <Text style={type.meta}>
                 {[
                   album().year,
@@ -1054,27 +1093,9 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                     />
                   )
                   : null}
-                <Circle
-                  filled
-                  id="love-album"
-                  icon={isLovedAlbum(album().id) ? "heartFilled" : "heart"}
-                  color={isLovedAlbum(album().id) ? ink.accent : undefined}
-                  label={isLovedAlbum(album().id)
-                    ? "Remove from loved albums"
-                    : "Add to loved albums"}
-                  press={() => void toggleLovedAlbum(album().id).then((failed) => tell(failed))}
-                />
+                {love()}
                 <Rate id={album().id} what="album" />
-                <ItemMenu
-                  id={album().id}
-                  library={album().server?.library_id}
-                  kind="album"
-                  title={album().title}
-                >
-                  <Action icon="playNext" label="Play next" run={() => addNext(tracks())} />
-                  <Action icon="queue" label="Add to queue" run={() => addToQueue(tracks())} />
-                  <PlaylistActions add={(list) => void addSongs(list, tracks().map(trackId))} />
-                </ItemMenu>
+                {menu()}
               </View>
             </View>
           </View>

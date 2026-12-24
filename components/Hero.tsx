@@ -11,7 +11,6 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { Icon } from "./Icon";
 import { useArt } from "../api/artwork";
 import { useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
@@ -26,6 +25,7 @@ import {
   isWatched,
   nextItem,
   openLibrary,
+  openSection,
   openTitle,
   playVideo,
   resumeAt,
@@ -48,6 +48,7 @@ import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
 import { HeroPager } from "./HeroPager";
 import { ListButton } from "./ListButton";
+import { Path, type PathPart } from "./Path";
 
 // A compact header that fades in once the hero scrolls away. It ignores
 // the pointer until it shows, so the hero's controls stay reachable. Not a component: a
@@ -213,6 +214,31 @@ export function Cinema(
   );
 }
 
+/** Movies > collection, or TV: what stands above a title's page. */
+export function titlePath(t: ScreenTitle): PathPart[] {
+  if (t.kind !== "movie") {
+    return [{ id: "go-to-tv", label: "TV", open: () => openSection("TV") }];
+  }
+  const collection = t.collection && t.collectionId
+    ? { id: t.collectionId, name: t.collection }
+    : undefined;
+  return [
+    { id: "go-to-movies", label: "Movies", open: () => openSection("Movies") },
+    ...(collection
+      ? [{
+        id: "title-collection",
+        label: collection.name,
+        open: () =>
+          openLibrary({
+            group: "movies",
+            collection: collection.id,
+            collection_label: collection.name,
+          }),
+      }]
+      : []),
+  ];
+}
+
 function eyebrow(t: ScreenTitle) {
   if (t.kind === "movie") return ["Movie", t.collection].filter(Boolean).join("  ·  ");
   return [t.kind === "anime" ? "Anime" : "Series", t.network, t.status].filter(Boolean).join(
@@ -220,51 +246,32 @@ function eyebrow(t: ScreenTitle) {
   );
 }
 
-/** The line above the title. On a film's own page its collection opens the whole of it. */
+/** The line above the title. A title's own page has the path there. */
 function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
   const style = [type.mono, { color: ink.accent }];
-  const collection = () => {
-    const t = p.item;
-    return !p.featured && t.kind === "movie" && t.collection && t.collectionId
-      ? { id: t.collectionId, name: t.collection }
-      : undefined;
-  };
+  // The path names the kind; a series adds where it runs and whether it goes on.
+  const rest = () =>
+    p.item.kind === "movie"
+      ? (p.item.collectionId ? "" : p.item.collection ?? "")
+      : [p.item.kind === "anime" ? "Anime" : "", p.item.network, p.item.status].filter(Boolean)
+        .join("  ·  ");
   return (
-    <>
-      {collection()
+    <View>
+      {p.featured
         ? (
-          <View style={[row, { gap: 6 }]}>
-            <Text style={style}>MOVIE</Text>
-            <Text style={style}>·</Text>
-            <Tap
-              id="title-collection"
-              label={"Open " + collection()!.name}
-              press={() =>
-                openLibrary({
-                  group: "movies",
-                  collection: collection()!.id,
-                  collection_label: collection()!.name,
-                })}
-              style={[row, {
-                gap: 4,
-                marginVertical: -5,
-                paddingVertical: 5,
-                paddingHorizontal: 7,
-                borderRadius: radius.button,
-              }]}
-            >
-              <Text style={style}>{collection()!.name.toUpperCase()}</Text>
-              <Icon name="right" size={12} color={ink.accent} />
-            </Tap>
-          </View>
+          <Text style={style}>
+            {((p.label ?? "Featured") + "  ·  " + eyebrow(p.item)).toUpperCase()}
+          </Text>
         )
         : (
-          <Text style={style}>
-            {((p.featured ? (p.label ?? "Featured") + "  ·  " : "") + eyebrow(p.item))
-              .toUpperCase()}
-          </Text>
+          <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+            <Path parts={titlePath(p.item)} accent={ink.accent} />
+            {rest()
+              ? <Text style={[type.mono, { fontSize: 10 }]}>{rest().toUpperCase()}</Text>
+              : null}
+          </View>
         )}
-    </>
+    </View>
   );
 }
 

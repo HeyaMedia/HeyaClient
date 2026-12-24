@@ -2763,6 +2763,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/metadata/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe the files of one title
+         * @description A series answers with its seasons, a season with its episodes and their files, everything else with its files.
+         */
+        get: operations["adminItemFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/libraries/{id}/seasons/review": {
         parameters: {
             query?: never;
@@ -2843,6 +2863,57 @@ export interface paths {
         put?: never;
         /** Accept the items whose only candidate agrees, or count them */
         post: operations["adminApproveMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/metadata/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the items of a library, one level at a time */
+        get: operations["adminMetadataTree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/metadata/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find items of a library by name or state */
+        get: operations["adminMetadataSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metadata/{id}/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Name an item and the items above it */
+        get: operations["adminItemPath"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3690,6 +3761,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the versions and tracks of a film or an episode
+         * @description Read from what is stored: no file is opened.
+         */
+        get: operations["itemTracks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/{id}/next": {
         parameters: {
             query?: never;
@@ -4459,6 +4550,12 @@ export interface components {
             /** @description The metadata service's popular songs, most popular first. */
             top_tracks: components["schemas"]["ChartTrack"][];
         };
+        ArtworkLanguage: {
+            /** Format: uint */
+            count: number;
+            /** @description Null for pictures without text. */
+            language?: string | null;
+        };
         /** @description The main colors of an artwork. */
         ArtworkPalette: {
             /**
@@ -4472,10 +4569,33 @@ export interface components {
             id: string;
             role: components["schemas"]["Role"];
         };
+        ArtworkQuery: {
+            /** @description A language code, or `none` for pictures without text. */
+            language?: string | null;
+            /**
+             * Format: uint
+             * @description The most pictures of each slot. All without it.
+             */
+            limit?: number | null;
+            /**
+             * Format: uint
+             * @default 0
+             */
+            offset?: number;
+            /** @description Read one slot only. */
+            slot?: string | null;
+        };
         ArtworkSlot: {
+            /** @description The pictures of this slot in each language. */
+            languages: components["schemas"]["ArtworkLanguage"][];
             slot: string;
             /** @description upload, chosen or automatic. */
             state: string;
+            /**
+             * Format: uint
+             * @description The pictures of this slot in the asked language.
+             */
+            total: number;
             /** @description The picture that this server shows. It can return 404 when there is none. */
             url: string;
         };
@@ -5978,6 +6098,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        FileAudio: {
+            atmos: boolean;
+            /** Format: int64 */
+            bit_rate?: number | null;
+            channel_layout?: string | null;
+            /** Format: int32 */
+            channels?: number | null;
+            codec?: string | null;
+            /** @description Its title says so. */
+            commentary: boolean;
+            default: boolean;
+            language?: string | null;
+            profile?: string | null;
+            /** Format: int64 */
+            sample_rate?: number | null;
+            title?: string | null;
+        };
         FileChoice: {
             /** Format: int32 */
             disc?: number | null;
@@ -6059,6 +6196,57 @@ export interface components {
             q: string;
             /** Format: int32 */
             year?: number | null;
+        };
+        FileSubtitle: {
+            codec?: string | null;
+            default: boolean;
+            forced: boolean;
+            hearing_impaired: boolean;
+            language?: string | null;
+            /** @description `embedded`, `sidecar` beside the file or a `download`. */
+            source: string;
+            title?: string | null;
+        };
+        FileVideo: {
+            /** Format: int32 */
+            bit_depth?: number | null;
+            /** Format: int64 */
+            bit_rate?: number | null;
+            codec?: string | null;
+            /** Format: int32 */
+            dolby_vision_profile?: number | null;
+            /** Format: double */
+            frame_rate?: number | null;
+            /** @description `dolby_vision`, `hdr10_plus`, `hdr10` or `hlg`. */
+            hdr?: string | null;
+            /** Format: int32 */
+            height?: number | null;
+            profile?: string | null;
+            /** Format: int32 */
+            width?: number | null;
+        };
+        FilesOfEpisode: {
+            files: components["schemas"]["ItemFile"][];
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number?: number | null;
+            title: string;
+        };
+        FilesOfSeason: {
+            /** Format: int64 */
+            episodes: number;
+            /** Format: int64 */
+            episodes_with_file: number;
+            /** Format: int64 */
+            files: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number?: number | null;
+            /** Format: int64 */
+            size_bytes: number;
+            title: string;
         };
         Filter: {
             /** @description Only unfinished items with saved progress. */
@@ -6259,6 +6447,40 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        FoundPage: {
+            next?: string | null;
+            rows: components["schemas"]["FoundRow"][];
+            /**
+             * Format: int64
+             * @description Asked for with `count`, and left out when counting takes too long.
+             */
+            total?: number | null;
+        };
+        FoundRow: {
+            /** @description A person changed a field or picture. */
+            edited: boolean;
+            has_children: boolean;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /**
+             * @description No picture is known: the poster of a film, series or season (its own),
+             *     the still of an episode, the portrait of an artist, the cover of an
+             *     album. A picture whose address is known but that is not fetched yet is
+             *     not missing. A song has no picture, so this is never true for one.
+             */
+            missing_picture: boolean;
+            name: string;
+            number: components["schemas"]["TreeNumber"];
+            /** @description matched, review, searching, failed or none. */
+            state: string;
+            /** @description The items above it, the top first. */
+            under: components["schemas"]["PathStep"][];
+            /** Format: int32 */
+            year?: number | null;
+        };
+        /** @enum {string} */
+        FoundState: "matched" | "review" | "searching" | "failed" | "none";
         /** @description Source sample counts. Decoders and demuxers may already account for them. */
         Gapless: {
             /** Format: uint32 */
@@ -6692,7 +6914,11 @@ export interface components {
             year?: number | null;
         };
         ItemArtwork: {
-            /** @description Every picture that the saved metadata record lists for these slots. */
+            /**
+             * @description The pictures that the saved metadata record lists for these slots, per
+             *     slot: the one in use, then by votes, then those in the item's language
+             *     or without text, then by size.
+             */
             pictures: components["schemas"]["ReviewArtwork"][];
             slots: components["schemas"]["ArtworkSlot"][];
         };
@@ -6718,9 +6944,55 @@ export interface components {
              */
             revision: string;
         };
+        ItemFile: {
+            audio: components["schemas"]["FileAudio"][];
+            /** Format: int64 */
+            bit_rate?: number | null;
+            /** Format: int64 */
+            chapters: number;
+            container?: string | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            edition?: string | null;
+            /** Format: uuid */
+            file_id: string;
+            /** @description Inside the library folder. */
+            folder: string;
+            /**
+             * Format: uuid
+             * @description The episode, song or movie the file is of.
+             */
+            item_id: string;
+            library: string;
+            /** Format: uuid */
+            library_id: string;
+            /** Format: date-time */
+            modified_at: string;
+            name: string;
+            /** Format: int32 */
+            part_number?: number | null;
+            /** @description The full path. */
+            path: string;
+            problem?: string | null;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description `ok`, `missing` or `error`. */
+            state: string;
+            subtitles: components["schemas"]["FileSubtitle"][];
+            title: string;
+            video?: components["schemas"]["FileVideo"] | null;
+        };
         ItemPath: {
             /** Format: uuid */
             id: string;
+        };
+        ItemPath2: {
+            /** Format: uuid */
+            library_id: string;
+            /** @description The top first and the item itself last. */
+            path: components["schemas"]["PathStep"][];
+            /** @description The item as the tree shows it, to redraw its row after a change. */
+            row: components["schemas"]["TreeRow"];
         };
         ItemQuery: {
             /**
@@ -6752,6 +7024,17 @@ export interface components {
              *     (`downloaded`).
              */
             subtitles: components["schemas"]["PlaybackTrack"][];
+        };
+        ItemTracks: {
+            audio_tracks: components["schemas"]["PlaybackTrack"][];
+            /**
+             * Format: uuid
+             * @description The file that the tracks belong to. `selected` marks what would play.
+             */
+            file_id: string;
+            remembered: components["schemas"]["Remembered"];
+            subtitle_tracks: components["schemas"]["PlaybackTrack"][];
+            versions: components["schemas"]["VideoVersion"][];
         };
         Job: {
             /** @description The title, song or season that the job works on. */
@@ -8252,6 +8535,12 @@ export interface components {
             /** @description Counters for the HTTP process serving this request. */
             traffic: components["schemas"]["Traffic"];
         };
+        Page: {
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+        };
         PageQuery: {
             /** Format: uuid */
             after?: string | null;
@@ -8302,6 +8591,13 @@ export interface components {
             id: string;
             /** Format: uuid */
             path_id: string;
+        };
+        PathStep: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            name: string;
+            number: components["schemas"]["TreeNumber"];
         };
         Pause: {
             paused: boolean;
@@ -8941,6 +9237,11 @@ export interface components {
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
             more?: components["schemas"]["SearchDestination"] | null;
+            /**
+             * Format: int32
+             * @description As the score of a section.
+             */
+            score?: number | null;
             /** Format: int64 */
             total: number;
         };
@@ -9733,6 +10034,13 @@ export interface components {
             /** Format: uint32 */
             preparation: number;
         };
+        /** @description What the account has chosen for this film, or for the show of this episode. */
+        Remembered: {
+            audio: boolean;
+            subtitles: boolean;
+            /** @description A version of this very film or episode. */
+            version: boolean;
+        };
         /** @description What a removal took from the video cache. */
         Removed: {
             /**
@@ -9873,12 +10181,24 @@ export interface components {
             /** Format: uint64 */
             height?: number | null;
             id: string;
+            /** @description The picture that the item shows now. */
+            in_use: boolean;
             language?: string | null;
             preview: string;
+            /**
+             * Format: double
+             * @description Their average out of ten. Fanart.tv counts upvotes and has none.
+             */
+            score?: number | null;
             selected: boolean;
             slot: string;
             /** @description The provider of the picture. */
             source: string;
+            /**
+             * Format: uint64
+             * @description How many people voted for it, where the provider counts that.
+             */
+            votes?: number | null;
             /** Format: uint64 */
             width?: number | null;
         };
@@ -10245,6 +10565,11 @@ export interface components {
             group: string;
             playlists?: components["schemas"]["PlaylistResults"] | null;
             sections: components["schemas"]["SearchSection"][];
+            /**
+             * @description The one result to show first: the best name that fits the question. Only
+             *     a search over all groups has one, and only when a name fits.
+             */
+            top?: components["schemas"]["TopHit"] | null;
             /** Format: int64 */
             total: number;
         };
@@ -10268,10 +10593,34 @@ export interface components {
         };
         /** @enum {string} */
         SearchLayout: "posters" | "artists" | "albums" | "audiobooks" | "episodes" | "tracks" | "people" | "collections";
+        /** @description Without a filter, `q` is needed. */
+        SearchQuery: {
+            after?: string | null;
+            /**
+             * @description Also answer how many items there are.
+             * @default false
+             */
+            count?: boolean;
+            edited?: boolean | null;
+            /** @description series, season, episode, movie, artist, album, track or book. */
+            kind?: string | null;
+            /** Format: uint */
+            limit?: number | null;
+            missing_picture?: boolean | null;
+            /** @description A part of the name. */
+            q?: string | null;
+            state?: components["schemas"]["FoundState"] | null;
+        };
         SearchSection: {
             id: string;
             layout: components["schemas"]["SearchLayout"];
             more?: components["schemas"]["SearchDestination"] | null;
+            /**
+             * Format: int32
+             * @description How well the best name of the group fits the question; more is better.
+             *     A group without it has hits through other text only.
+             */
+            score?: number | null;
             shelf?: string | null;
             title: string;
             /** Format: int64 */
@@ -11159,6 +11508,32 @@ export interface components {
             /** Format: date-time */
             server_time: string;
         };
+        TitleFiles: {
+            /**
+             * Format: date-time
+             * @description When the title was added. The date of one file is not kept.
+             */
+            added?: string | null;
+            /** @description Of a season, also those without a file. */
+            episodes: components["schemas"]["FilesOfEpisode"][];
+            /** @description Of everything else. */
+            files: components["schemas"]["ItemFile"][];
+            /** @description Of a series. Ask for a season to read its files. */
+            seasons: components["schemas"]["FilesOfSeason"][];
+            /** Format: int64 */
+            total: number;
+        };
+        TopHit: {
+            /** @description The group of the result, as in the sections. */
+            group: string;
+            /**
+             * @description The item, the person, the collection or the playlist. An item is also in
+             *     the shelf `top`.
+             */
+            id: string;
+            /** Format: int32 */
+            score: number;
+        };
         TrackAnalysis: {
             /** Format: uint64 */
             active_end_ms: number;
@@ -11299,6 +11674,54 @@ export interface components {
         };
         /** @enum {string} */
         Transition: "none" | "next_part" | "next_episode";
+        /** @description The numbers that an item has. Each kind has its own. */
+        TreeNumber: {
+            /** Format: int32 */
+            disc?: number | null;
+            /** Format: int32 */
+            episode?: number | null;
+            /** Format: int32 */
+            season?: number | null;
+            /** Format: int32 */
+            track?: number | null;
+        };
+        TreePage: {
+            next?: string | null;
+            rows: components["schemas"]["TreeRow"][];
+        };
+        TreeQuery: {
+            /** @description The `next` of the page before. */
+            after?: string | null;
+            /** Format: uint */
+            limit?: number | null;
+            /**
+             * Format: uuid
+             * @description List the items below this one. Without it, the top of the library:
+             *     series, films, artists or books.
+             */
+            parent?: string | null;
+        };
+        TreeRow: {
+            /** @description A person changed a field or picture. */
+            edited: boolean;
+            has_children: boolean;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /**
+             * @description No picture is known: the poster of a film, series or season (its own),
+             *     the still of an episode, the portrait of an artist, the cover of an
+             *     album. A picture whose address is known but that is not fetched yet is
+             *     not missing. A song has no picture, so this is never true for one.
+             */
+            missing_picture: boolean;
+            name: string;
+            number: components["schemas"]["TreeNumber"];
+            /** @description matched, review, searching, failed or none. */
+            state: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
         Unassign: {
             file_ids: string[];
         };
@@ -11407,6 +11830,13 @@ export interface components {
             job_id: number;
         };
         Version: {
+            /**
+             * Format: uuid
+             * @description One of the item's files. Without it: the one that playback would take.
+             */
+            file_id?: string | null;
+        };
+        Version2: {
             /**
              * Format: uuid
              * @description One of the item's files. Without it: the saved version, else the first
@@ -23858,7 +24288,15 @@ export interface operations {
     };
     adminItemArtwork: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A language code, or `none` for pictures without text. */
+                language?: string;
+                /** @description The most pictures of each slot. All without it. */
+                limit?: number;
+                offset?: number;
+                /** @description Read one slot only. */
+                slot?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -24517,6 +24955,74 @@ export interface operations {
             };
         };
     };
+    adminItemFiles: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleFiles"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminSeasonReview: {
         parameters: {
             query?: {
@@ -24950,6 +25456,221 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminMetadataTree: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. */
+                after?: string;
+                limit?: number;
+                /**
+                 * @description List the items below this one. Without it, the top of the library:
+                 *     series, films, artists or books.
+                 */
+                parent?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreePage"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminMetadataSearch: {
+        parameters: {
+            query?: {
+                after?: string;
+                /** @description Also answer how many items there are. */
+                count?: boolean;
+                edited?: boolean;
+                /** @description series, season, episode, movie, artist, album, track or book. */
+                kind?: string;
+                limit?: number;
+                missing_picture?: boolean;
+                /** @description A part of the name. */
+                q?: string;
+                state?: components["schemas"]["FoundState"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundPage"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminItemPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPath2"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */
@@ -28057,6 +28778,71 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    itemTracks: {
+        parameters: {
+            query?: {
+                /** @description One of the item's files. Without it: the one that playback would take. */
+                file_id?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTracks"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             422: {

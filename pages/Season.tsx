@@ -42,6 +42,7 @@ import { mediaCells, PlayBar, type PlayCell, useVersion } from "../components/Pl
 import { Rail } from "../components/Layout";
 import { Neighbors, Path, PathBar, type PathPart } from "../components/Path";
 import { detailOf, latest as record } from "../api/catalog";
+import { useTracks } from "../api/tracks";
 import { seasonsOf } from "../api/seasons";
 import { loadLanguageRules } from "../api/languages";
 import { SeeAll } from "../components/BrowseControls";
@@ -808,6 +809,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
   const item = computed(() => videoItem(p.series, p.episode));
   const version = useVersion(() => p.episode.files, () => p.episode.server?.video_versions);
   if (series.server) void loadLanguageRules();
+  const tracks = useTracks(episode.server?.id, version.chosen);
   const cells = computed((): PlayCell[] => [
     ...(episode.aired ? [{ label: "Aired", value: longDate(episode.aired) }] : []),
     ...(episode.minutes
@@ -839,6 +841,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
     ...mediaCells({
       target: { id: series.server?.id ?? series.id, kind: "series", title: series.title },
       file: version.file() ?? series.files?.[0],
+      tracks: tracks(),
       versions: version.cell(),
     }),
   ]);

@@ -22,6 +22,7 @@ import {
 import {
   canPlay,
   episodeLabel,
+  isWatched,
   nextItem,
   openLibrary,
   openPerson,
@@ -32,14 +33,17 @@ import {
   unfolded,
 } from "../store";
 import { center, compact, fill, ink, inset, radius, row, tileWidth, type, width } from "../theme";
-import { ArtView, Button, Empty, Tap } from "../components/Controls";
-import { Action, TitleCard } from "../components/Cards";
-import { Cinema, CompactTitle, Hero } from "../components/Hero";
+import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
+import { Action, TitleCard, toggleWatched } from "../components/Cards";
+import { ListButton } from "../components/ListButton";
+import { PathBar } from "../components/Path";
+import { Cinema, Hero, titlePath } from "../components/Hero";
 import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
 import { SeeAll } from "../components/BrowseControls";
 import { ItemMenu } from "./admin/ItemMenu";
 import { loadLanguageRules } from "../api/languages";
+import { useTracks } from "../api/tracks";
 import { MissingEpisodes } from "../components/MissingEpisodes";
 import { useBackdrops } from "../components/Backdrops";
 import { LocalExtras } from "../components/LocalExtras";
@@ -781,6 +785,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const action = () => playback()?.action;
   const version = useVersion(() => title.files, () => title.server?.video_versions);
   const file = version.file;
+  const tracks = title.kind === "movie" ? useTracks(title.server?.id, version.chosen) : undefined;
   const all = detail() ? [] : p.context?.screens ?? untracked(videos);
   const director = title.crew?.find((c) => c.job === "Director" || c.job === "Creator");
   const byDirector = director
@@ -828,6 +833,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
       ? mediaCells({
         target: { id: title.server?.id ?? title.id, kind: "movie", title: title.title },
         file: file(),
+        tracks: tracks?.(),
         versions: version.cell(),
       })
       : []),
@@ -848,18 +854,44 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
       !!byDirector.length ||
       !!related.length
     );
+  const menu = () => (
+    <ItemMenu
+      id={title.id}
+      library={title.server?.library_id}
+      kind={title.kind}
+      title={title.title}
+      subtitles={title.server && title.kind === "movie" ? { file: file()?.id } : undefined}
+    >
+      {drawable() || album()
+        ? (
+          <>
+            {drawable()
+              ? <Action icon="shuffle" label="Play a random episode" run={random} />
+              : null}
+            {album()
+              ? (
+                <Action
+                  icon="image"
+                  label="Pictures"
+                  run={() => pictures && pictures.open()}
+                />
+              )
+              : null}
+          </>
+        )
+        : null}
+    </ItemMenu>
+  );
   return (
     <Cinema
       item={title}
       bar={
         <>
-          <CompactTitle
-            title={title.title}
-            subtitle={playback()?.subtitle ||
-              (!detail() && playable() && next().episode
-                ? next().subtitle
-                : [title.year, title.genres[0]].filter(Boolean).join("  ·  "))}
+          <PathBar
+            parts={[...titlePath(title), { id: "go-to-title", label: title.title }]}
             art={title.poster ?? title.backdrop}
+            note={playback()?.subtitle ||
+              (!detail() && playable() && next().episode ? next().subtitle : undefined)}
           />
           {action()
             ? (
@@ -882,6 +914,16 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
               />
             )
             : null}
+          <Circle
+            id="bar-watched"
+            label={isWatched(title) ? "Mark as unwatched" : "Mark as watched"}
+            icon="check"
+            selected={isWatched(title)}
+            filled
+            press={() => toggleWatched(title)}
+          />
+          <ListButton small titleId={title.id} titleName={title.title} />
+          {menu()}
         </>
       }
     >
@@ -892,32 +934,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         chooseFile={(f) => version.choose(f.id)}
         actions={
           <>
-            <ItemMenu
-              id={title.id}
-              library={title.server?.library_id}
-              kind={title.kind}
-              title={title.title}
-              subtitles={title.server && title.kind === "movie" ? { file: file()?.id } : undefined}
-            >
-              {drawable() || album()
-                ? (
-                  <>
-                    {drawable()
-                      ? <Action icon="shuffle" label="Play a random episode" run={random} />
-                      : null}
-                    {album()
-                      ? (
-                        <Action
-                          icon="image"
-                          label="Pictures"
-                          run={() => pictures && pictures.open()}
-                        />
-                      )
-                      : null}
-                  </>
-                )
-                : null}
-            </ItemMenu>
+            {menu()}
             {pictures ? pictures.view : null}
           </>
         }
