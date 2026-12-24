@@ -49,6 +49,10 @@ export interface SideGroup {
   icon?: SymbolName;
   /** The heading opens a page of its own name, and only the chevron folds the links. */
   page?: boolean;
+  /** An expandable group starts closed. */
+  folded?: boolean;
+  /** Stands between the heading and the links while the group is open, such as a search field. */
+  tools?: () => JSX.Element;
   links: SideLink[];
 }
 // Expandable groups stay as the viewer left them for the session.
@@ -63,7 +67,9 @@ const settle = () => queueMicrotask(() => mounted.set(count));
 /** Whether the page shows a sidebar (reactive). */
 export const hasSidebar = () => mounted() > 0;
 
-const fold = (heading: string) => closed.update((all) => ({ ...all, [heading]: !all[heading] }));
+const shut = (group: SideGroup) => closed()[group.heading!] ?? !!group.folded;
+const fold = (group: SideGroup) =>
+  closed.update((all) => ({ ...all, [group.heading!]: !(all[group.heading!] ?? !!group.folded) }));
 
 /** A group's heading that opens its page, with a chevron beside it that folds the group. */
 function PageHeading(p: {
@@ -115,7 +121,7 @@ function PageHeading(p: {
       <Tap
         id={"group-" + p.heading}
         label={(closed()[p.heading] ? "Show " : "Hide ") + p.heading + " links"}
-        press={() => fold(p.heading)}
+        press={() => fold({ heading: p.heading, links: [] })}
         style={[center, {
           width: tv() ? 56 : 38,
           minHeight: tv() ? 56 : 44,
@@ -178,7 +184,8 @@ export function Sidebar(p: {
             <Page id="sidebar" flush>
               <View style={{ padding: 13, gap: 18 }}>
                 {p.top ?? null}
-                <Each of={p.groups}>
+                {/* Keyed, so a field in a group keeps its text and focus while links change. */}
+                <Each of={p.groups} key={(group) => group.heading ?? group.links[0]?.name ?? ""}>
                   {(group) => (
                     <View style={{ gap: 3 }}>
                       {group().heading && group().icon && group().page
@@ -195,8 +202,8 @@ export function Sidebar(p: {
                           <Tap
                             id={"group-" + group().heading}
                             label={group().heading!}
-                            selected={!closed()[group().heading!]}
-                            press={() => fold(group().heading!)}
+                            selected={!shut(group())}
+                            press={() => fold(group())}
                             style={[
                               row,
                               {
@@ -214,7 +221,7 @@ export function Sidebar(p: {
                             <View
                               style={{
                                 transform: [{
-                                  rotate: closed()[group().heading!] ? "0deg" : "90deg",
+                                  rotate: shut(group()) ? "0deg" : "90deg",
                                 }],
                               }}
                             >
@@ -238,8 +245,11 @@ export function Sidebar(p: {
                           </View>
                         )
                         : null}
+                      <View>
+                        {group().tools && !shut(group()) ? group().tools!() : null}
+                      </View>
                       <Each
-                        of={group().icon && closed()[group().heading!] ? [] : group().links}
+                        of={group().icon && shut(group()) ? [] : group().links}
                         key={(link) => link.id ?? link.name}
                       >
                         {(link) => {
