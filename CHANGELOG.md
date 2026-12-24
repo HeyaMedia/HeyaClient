@@ -32,6 +32,7 @@ The first public version of the new Heya client.
 - The password for a music app comes with a server address only when other devices can use it.
 - When the connection is too slow for a video, the player says so and offers a lower quality.
 - Music asks for each of its rows once, and Home loads again only when it opens. Both are quicker while an import runs.
+- The search shows the title a person is known for.
 - Doubtful matches in Music start with the albums, then songs, then artists. Every row says why its suggestion fits, and the clear matches show as a list with ticks. Undo takes back a choice or a whole group while the page is open.
 - Files, all matches, age ratings, the subtitle account and lookups stand folded on the Metadata page.
 - A jump on the timeline of a 4K film is quicker on computers that cannot decode it in hardware. It can land a few seconds before the place.

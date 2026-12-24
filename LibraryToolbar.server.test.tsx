@@ -63,9 +63,11 @@ serverTest("collection and actor facets filter by the stable server identifiers"
   expect(app.shows(movieRow("blade-runner-2049"))).toBe(true);
   await app.press("id:library-filter-clear");
   await app.waitUntil(() => count(app) === all);
-  await facet(app, "actor", "test-deckard");
+  // The server makes the ID of a person from the provider's one, always the same.
+  const ford = "11e17536-cc74-59d4-8a0a-26d153a44e2a";
+  await facet(app, "actor", ford);
   await app.waitUntil(() =>
-    browseCalls(app).at(-1)?.get("person") === "test-deckard" && count(app) === "2 results"
+    browseCalls(app).at(-1)?.get("person") === ford && count(app) === "2 results"
   );
   expect(browseCalls(app).at(-1)?.get("role")).toBe("actor");
   expect(browseCalls(app).at(-1)?.has("collection")).toBe(false);

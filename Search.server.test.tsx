@@ -175,7 +175,8 @@ serverTest(
     expect(app.value("id:query")).toBe("half loop");
 
     await search(app, "harrison ford");
-    await wait(app, "person-test-deckard");
+    // The title tells people of one name apart.
+    await app.waitFor("text:Blade Runner  ·  2 titles", { timeout: 10_000 });
     expect(count(app)).toBe("1 match");
     expect(app.shows("id:search-section-people")).toBe(true);
 

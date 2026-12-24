@@ -61,6 +61,19 @@ const vague = "Several records could fit, or the only one is not certain. Pick o
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
 }
+/** What the numbers say: "12 songs here, 14 there." Empty while one side is not known. */
+const compared = (c: matching.Candidate) =>
+  [
+    c.songs_here == null || c.songs_there == null
+      ? ""
+      : c.songs_here === c.songs_there
+      ? "Both have " + plural(c.songs_here, "song") + "."
+      : plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " there.",
+    c.year_here == null || c.year_there == null || c.year_here === c.year_there
+      ? ""
+      : c.year_here + " here, " + c.year_there + " there.",
+  ].filter(Boolean);
+const why = (c: matching.Candidate) => [...compared(c), ...c.why].join(" ");
 const about = (c: matching.Candidate) =>
   facts([c.artist, c.year, c.runtime_minutes && c.runtime_minutes + " min", c.note]);
 
@@ -101,7 +114,7 @@ function Candidate(p: {
         <Text style={[type.meta, { numberOfLines: 2 }]}>
           {about(p.item) || (p.item.details_pending ? "Reading…" : named(p.item.kind))}
         </Text>
-        <Text style={[type.meta, { fontSize: 12, numberOfLines: 3 }]}>{p.item.why.join(" ")}</Text>
+        <Text style={[type.meta, { fontSize: 12, numberOfLines: 3 }]}>{why(p.item)}</Text>
         <Text style={[type.meta, { fontWeight: 700, color: ink.accent, paddingTop: 2 }]}>
           {"Use this" + (p.digit <= 9 ? "  " + p.digit : "")}
         </Text>
@@ -202,10 +215,10 @@ function Waiting(p: {
                     </Text>
                   )
                   : null}
-                {best()?.why.length
+                {best() && why(best()!)
                   ? (
                     <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
-                      {best()!.why.join(" ")}
+                      {why(best()!)}
                     </Text>
                   )
                   : null}

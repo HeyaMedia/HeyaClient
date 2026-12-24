@@ -23,6 +23,12 @@ type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = R
   PageModel[K]
 >[number];
 type PersonHit = NonNullable<NonNullable<PageModel["page"]>["people"]>[number];
+/** What tells people of one name apart: the title they are known for, and how many there are. */
+const roles = (who: PersonHit) => {
+  if (who.known && who.titles === 1) return who.known;
+  const titles = who.titles + (who.titles === 1 ? " title" : " titles");
+  return who.known ? who.known + "  ·  " + titles : titles;
+};
 type SearchHit =
   | { kind: "title"; id: string; item: ShelfRow<"titlesOn"> }
   | { kind: "album"; id: string; item: ShelfRow<"albumsOn"> }
@@ -200,7 +206,7 @@ export function SearchResult(p: { hit: SearchHit }) {
             id={p.hit.id}
             name={p.hit.item.name}
             photo={p.hit.item.photo ?? undefined}
-            note={p.hit.item.titles + (p.hit.item.titles === 1 ? " title" : " titles")}
+            note={roles(p.hit.item)}
             press={() => openSearchHit(p.hit)}
           />
         )

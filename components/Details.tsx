@@ -510,7 +510,7 @@ export function PersonChip(
             </View>
           )}
       </View>
-      <View style={{ gap: 2 }}>
+      <View style={{ gap: 2, flexShrink: 1, maxWidth: 260 }}>
         <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{p.name}</Text>
         <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{p.note}</Text>
       </View>

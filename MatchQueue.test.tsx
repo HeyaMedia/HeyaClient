@@ -89,6 +89,9 @@ test("a row says why its suggestion fits, also when the artist and year are know
   await app.waitFor("id:undecided-" + album(0));
   expect(app.texts()).toContain("The title is the same. 3 candidates have this title.");
   expect(app.texts().some((t) => t.endsWith("1 of 3"))).toBe(true);
+  expect(app.texts()).toContain(
+    "12 songs here, 14 there. 1998 here, 2001 there. The title differs.",
+  );
 });
 
 test("several suggestions are accepted at once after a confirmation", async () => {
