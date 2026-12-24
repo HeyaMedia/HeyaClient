@@ -1,7 +1,7 @@
 // Settings: the account, this app's settings, and administration of the
 // connected Heya server. The sidebar's links are pages of one route; each
 // page mounts on its own, so polling stops when another page shows.
-import { Text, untracked, View } from "nsh";
+import { effect, signal, Text, untracked, View } from "nsh";
 import { videos } from "../library";
 import { current, isWatched, loved, openSection, playlists, saved } from "../store";
 import { center, compact, ink, inset, radius, row, type } from "../theme";
@@ -10,7 +10,7 @@ import { Icon } from "../components/Icon";
 import { type Cell, Ledger } from "../components/Details";
 import { Page } from "../components/Layout";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
-import { fixtures, link, server, signedIn } from "../api/client";
+import { fixtures, link, request, server, sessionVersion, signedIn } from "../api/client";
 import { ServerPanel } from "./admin/Server";
 import { OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
@@ -293,7 +293,21 @@ function Index(p: { groups: SideGroup[] }) {
   );
 }
 
+// Whether the server said that this session's account is no administrator. The
+// links stay until then, so an administrator never sees them appear late.
+const account = signal<{ session: number; admin: boolean } | undefined>(undefined);
+const plain = () => account()?.session === sessionVersion() && !account()!.admin;
+
 export function Preferences(p: { profile: boolean }) {
+  effect(() => {
+    const session = sessionVersion();
+    if (!signedIn() || untracked(account)?.session === session) return;
+    void request("GET", "/v1/sessions/current").then((answer) => {
+      if (answer && session === untracked(sessionVersion)) {
+        account.set({ session, admin: answer.admin !== false });
+      }
+    }).catch(() => {}); // The server checks the account on each administration page.
+  });
   const page = untracked(current);
   const active = p.profile ? "Profile" : page.area || "Appearance";
   const admin = administration.includes(active);
@@ -303,6 +317,8 @@ export function Preferences(p: { profile: boolean }) {
         ...group,
         links: group.links.filter((link) => link.name !== "Statistics" && link.name !== "History"),
       }))
+      : plain()
+      ? groups.filter((group) => group.heading !== "Administration")
       : groups;
   const body = () =>
     page.adminLibrary && signedIn()

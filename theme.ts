@@ -244,7 +244,9 @@ const palette = computed(() => {
     ...tint,
     onArtAccent: dark.accent,
     avatar: `linear-gradient(145deg, ${tint.avatar})`,
-    shade: `linear-gradient(to right, ${page} 16%, ${page}bf 30%, ${page}40 53%, ${page}00 78%)`,
+    // Text runs to about 60%. It stays readable there on a white picture too.
+    shade:
+      `linear-gradient(to right, ${page} 16%, ${page}e0 34%, ${page}b8 56%, ${page}40 78%, ${page}00 94%)`,
     fade: `linear-gradient(to bottom, ${page}00 45%, ${page}52 70%, ${page} 100%)`,
     narrowFade:
       `linear-gradient(to bottom, ${page}00 10%, ${page}9c 35%, ${page}de 54%, ${page} 78%)`,

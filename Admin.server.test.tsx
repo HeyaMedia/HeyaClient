@@ -498,11 +498,12 @@ isolatedServerTest(
   "a viewer gets the real 403, then a revoked session gets sent to sign-in",
   async () => {
     const app = await serverApp("./App.tsx", { ...wide, account: "viewer" });
-    await settings(app, "Accounts");
-    await waitFor(app, "users-error");
-    expect(shown(app, "this account is not a server administrator")).toBe(true);
+    await settings(app, "Appearance");
+    // The menu leaves Administration out, and the server refuses it as well.
+    await app.waitUntil(() => !shown(app, "Accounts"));
+    expect((await serverRequest("GET", "/v1/admin/users", token(app))).status).toBe(403);
     await api(app, "/v1/sessions/current", "DELETE", undefined, 204);
-    await press(app, "users-retry");
+    await settings(app, "Statistics");
     await app.waitUntil(() => shown(app, "Sign in again"));
     expect(token(app)).toBeUndefined();
     expect(app.storage()["heya.server"]).toBe(serverUrl());
