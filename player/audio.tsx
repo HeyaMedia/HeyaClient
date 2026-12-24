@@ -1,6 +1,7 @@
 import { batch, cleanup, computed, effect, signal, untracked } from "nsh";
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import type { Playable } from "../library";
+import { notify } from "../components/Toast";
 import {
   advance,
   audioRate,
@@ -58,8 +59,6 @@ const trackOf = (p: Playable): AudioTrack => ({
 export const engineState = signal("stopped");
 /** The playing file's format ("Vorbis · 44.1 kHz · Stereo"), while the engine plays. */
 export const engineFormat = signal<string | null>(null);
-/** The newest playback failure, cleared by the next track. */
-export const engineError = signal("");
 /** Whether the engine plays the current item. */
 export const nativeActive = computed(() => !!native() && native()!.id === playing()?.id);
 
@@ -131,7 +130,6 @@ export function MusicEngine() {
     }
     untracked(() => {
       own(p);
-      engineError.set("");
       Audio.play(trackOf(p), position());
       started.set(true);
       if (paused()) Audio.pause();
@@ -245,7 +243,12 @@ export function MusicEngine() {
               if (e.id === current && !ended) finished();
             }}
             onState={(e) => engineState.set(e.state)}
-            onError={(e) => engineError.set(e.message)}
+            onError={() => {
+              const p = playing();
+              notify(p ? "Could not play " + p.title + "." : "Could not play the song.", {
+                tone: "poor",
+              });
+            }}
           />
         )
         : null}
