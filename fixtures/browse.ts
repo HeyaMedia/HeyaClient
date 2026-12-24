@@ -1016,7 +1016,7 @@ function hydrate(c: Catalog, page: Page) {
       const root = item.kind === "episode"
         ? byId.get(byId.get(item.parent_id ?? "")?.parent_id ?? "")
         : item;
-      if (root?.backdrop && !featured.includes(root.id)) featured.push(root.id);
+      if (root?.artwork?.backdrop && !featured.includes(root.id)) featured.push(root.id);
       if (featured.length === 5) break;
     }
     page.shelves.featured = featured;

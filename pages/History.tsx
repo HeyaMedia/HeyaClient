@@ -84,8 +84,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
   const square = () => p.play.kind === "track" || p.play.kind === "audiobook";
   const art = () => {
     const a = p.play.artwork;
-    return (wide() ? a.still ?? a.backdrop : square() ? a.cover : a.poster) ?? p.play.poster ??
-      undefined;
+    return (wide() ? a.still ?? a.backdrop : square() ? a.cover : a.poster) ?? undefined;
   };
   return (
     <View style={[row, { gap: 6 }]}>

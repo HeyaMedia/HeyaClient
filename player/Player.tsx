@@ -2553,7 +2553,8 @@ function ServerUpNext(
   return (
     <UpNext
       title={p.item?.subtitle ?? [episodeCode(next()), next()?.title].filter(Boolean).join(" · ")}
-      image={next()?.artwork?.still ?? p.item?.image ?? next()?.backdrop ?? undefined}
+      image={next()?.artwork?.still ?? p.item?.image ??
+        next()?.artwork?.backdrop ?? undefined}
       confirm={confirm()}
       counting={autoplay() && offer().autoplay && p.remote.asked() !== "manual"}
       waiting={p.waiting || p.remote.busy()}

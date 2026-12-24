@@ -277,6 +277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pictures/artwork/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a sized picture that belongs to no library title */
+        get: operations["pictureArtwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/artwork/{role}": {
         parameters: {
             query?: never;
@@ -5757,7 +5774,6 @@ export interface components {
                 [key: string]: string;
             };
             atmos: boolean;
-            backdrop?: string | null;
             /** Format: int64 */
             children: number;
             content_rating?: string | null;
@@ -5786,7 +5802,6 @@ export interface components {
             /** Format: uuid */
             library_id: string;
             locator?: components["schemas"]["Locator"] | null;
-            logo?: string | null;
             metadata_state?: string | null;
             next?: components["schemas"]["NextItem"] | null;
             /** Format: uuid */
@@ -5806,7 +5821,6 @@ export interface components {
             playable?: boolean | null;
             /** Format: int64 */
             position?: number | null;
-            poster?: string | null;
             /** Format: uuid */
             previous_id?: string | null;
             /** Format: date-time */
@@ -7399,7 +7413,6 @@ export interface components {
             artwork: {
                 [key: string]: string;
             };
-            backdrop?: string | null;
             /** @description The play counted: half a song or four minutes, or a title's end. */
             completed: boolean;
             /** @description The credited performers of a song or the authors of a book. */
@@ -7412,7 +7425,6 @@ export interface components {
             /** Format: uuid */
             item_id: string;
             kind: string;
-            logo?: string | null;
             /**
              * Format: int32
              * @description The episode or track number.
@@ -7423,7 +7435,6 @@ export interface components {
              * @description Time really played, without pauses and seeks.
              */
             played_ms: number;
-            poster?: string | null;
             /** Format: int32 */
             season?: number | null;
             /** Format: uuid */
@@ -9089,6 +9100,20 @@ export interface components {
         };
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
+        SharedPath: {
+            role: components["schemas"]["Role"];
+        };
+        SharedQuery: {
+            /** @description The picture, from the answer that named it. */
+            pick: string;
+            /** @description Source revision from the answer that named the picture. */
+            v?: string | null;
+            /**
+             * Format: uint32
+             * @description Requested width in pixels. The server selects the nearest preview size.
+             */
+            w?: number | null;
+        };
         ShortSong: {
             album: string;
             /** Format: uuid */
@@ -9999,7 +10024,6 @@ export interface components {
                 [key: string]: string;
             };
             atmos: boolean;
-            backdrop?: string | null;
             /** Format: int64 */
             changed: number;
             /** Format: int64 */
@@ -10030,7 +10054,6 @@ export interface components {
             /** Format: uuid */
             library_id: string;
             locator?: components["schemas"]["Locator"] | null;
-            logo?: string | null;
             metadata_state?: string | null;
             next?: components["schemas"]["NextItem"] | null;
             /** Format: uuid */
@@ -10050,7 +10073,6 @@ export interface components {
             playable?: boolean | null;
             /** Format: int64 */
             position?: number | null;
-            poster?: string | null;
             /** Format: uuid */
             previous_id?: string | null;
             /** Format: date-time */
@@ -11039,6 +11061,74 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pictureArtwork: {
+        parameters: {
+            query: {
+                /** @description The picture, from the answer that named it. */
+                pick: string;
+                /** @description Source revision from the answer that named the picture. */
+                v?: string;
+                /** @description Requested width in pixels. The server selects the nearest preview size. */
+                w?: number;
+            };
+            header?: {
+                /** @description Entity tag from an earlier preview. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                role: components["schemas"]["Role"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sized WebP image */
+            200: {
+                headers: {
+                    /** @description Entity tag for the returned preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description The preview matches If-None-Match */
+            304: {
+                headers: {
+                    /** @description Entity tag for the matching preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -118,6 +118,12 @@ function videoFiles(r: ServerItem) {
     return index === 0 && !r.video_versions ? { ...info, hdr: hdrLabel(r) } : info;
   });
 }
+// The server names the pictures of an item by role, as sized addresses of its own.
+const posterOf = (r: ServerItem) => {
+  const a = r.artwork;
+  return a?.poster ?? a?.cover ?? a?.portrait ?? undefined;
+};
+const backdropOf = (r: ServerItem) => r.artwork?.backdrop ?? r.artwork?.still ?? undefined;
 function movieData(r: ServerItem) {
   const collection = r.details?.collection;
   return {
@@ -125,9 +131,9 @@ function movieData(r: ServerItem) {
     ...common(r),
     collection: typeof collection === "string" ? collection : collection?.label,
     collectionId: typeof collection === "string" ? undefined : collection?.id,
-    poster: r.poster ?? undefined,
-    backdrop: r.backdrop ?? undefined,
-    logo: r.logo ?? undefined,
+    poster: posterOf(r),
+    backdrop: backdropOf(r),
+    logo: r.artwork?.logo ?? undefined,
     released: r.release_date ?? undefined,
     tagline: r.tagline ?? undefined,
     rating: r.content_rating ?? undefined,
@@ -179,19 +185,6 @@ function browsePage(page: Schema["BrowsePage"]): BrowsePage {
 }
 
 export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
-  // Public origin fields remain in the API. Signed-in screens prefer the
-  // authenticated, bounded preview chosen by the server.
-  rows = rows.map((row) => {
-    const a = row.artwork;
-    return a
-      ? {
-        ...row,
-        poster: a.poster ?? a.cover ?? a.portrait ?? row.poster,
-        backdrop: a.backdrop ?? a.still ?? row.backdrop,
-        logo: a.logo ?? row.logo,
-      }
-      : row;
-  });
   const children = new Map<string, ServerItem[]>();
   for (const r of rows) {
     if (!r.parent_id) continue;
@@ -223,7 +216,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         number: s.number ?? 1,
         count: s.children,
         year: year(s) || undefined,
-        poster: s.poster ?? r.poster ?? undefined,
+        poster: posterOf(s) ?? posterOf(r),
         episodes: parts(s.id).map(
           (e, i): Episode => ({
             id: e.id,
@@ -232,7 +225,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
             number: e.number ?? i + 1,
             minutes: e.runtime_minutes || Math.round((e.duration_ms ?? 0) / 60000),
             summary: e.overview ?? undefined,
-            still: e.backdrop ?? e.poster ?? undefined,
+            still: backdropOf(e) ?? posterOf(e),
             aired: e.release_date ?? undefined,
             files: videoFiles(e),
           }),
@@ -250,7 +243,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
           year: year(a),
           released: a.release_date ?? undefined,
           type: a.release_type ?? "Album",
-          cover: a.poster ?? undefined,
+          cover: posterOf(a),
           quality: a.quality ?? undefined,
           tracks: parts(a.id).map((t) => ({
             id: t.id,
@@ -267,8 +260,8 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         area: r.details?.area,
         category: r.details?.category,
         begin: r.release_date ?? undefined,
-        portrait: r.poster ?? releases.find((a) => a.cover)?.cover,
-        backdrop: r.backdrop ?? undefined,
+        portrait: posterOf(r) ?? releases.find((a) => a.cover)?.cover,
+        backdrop: backdropOf(r),
         albums: releases,
       });
     }
@@ -277,7 +270,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         ...common(r),
         kind: "book",
         author: r.creator ?? "",
-        cover: r.poster ?? "",
+        cover: posterOf(r) ?? "",
         pages: r.pages ?? 0,
         excerpt: "",
         serverItem: r.id,
@@ -291,7 +284,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         author: r.creator ?? "",
         reader: "",
         language: "",
-        cover: r.poster ?? undefined,
+        cover: posterOf(r),
         chapters: [],
       });
     }

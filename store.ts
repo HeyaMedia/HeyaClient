@@ -973,7 +973,7 @@ async function streamPlay(choice: PlayRequest, shown: Playable, preview = false)
           unit: offer.unit ?? "ms",
         })
         : null;
-      const still = offer?.artwork?.still ?? offer?.backdrop;
+      const still = offer?.artwork?.still ?? offer?.artwork?.backdrop;
       const fallback = preview && still ? { ...preview, image: still } : preview;
       upNextItem.set(fallback);
       void dress(id, [s.item.id, offer?.id ?? ""]).then(({ find }) => {

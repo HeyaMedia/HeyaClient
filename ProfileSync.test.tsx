@@ -51,7 +51,7 @@ function catalog(): Catalog {
         title: "User movie",
         library_id: "l",
         children: 0,
-        backdrop: "/art/one.jpg",
+        artwork: { backdrop: "/art/one.jpg" },
         playable: true,
       },
     ],
