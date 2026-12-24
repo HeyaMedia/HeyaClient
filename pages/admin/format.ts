@@ -189,6 +189,8 @@ const actions: Record<string, string> = {
   "account.sessions_revoked": "Other devices signed out",
   "conversions.configured": "Conversion settings changed",
   "database.vacuum_requested": "Database tidy-up requested",
+  "database.reindex_requested": "Index rebuild requested",
+  "database.statements_reset": "Query statistics reset",
   "job.all_retried": "Failed jobs retried",
   "job.finished_removed": "Finished jobs cleared",
   "library.missing_removed": "Missing files removed",

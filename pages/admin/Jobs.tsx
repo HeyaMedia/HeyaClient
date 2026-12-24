@@ -37,6 +37,8 @@ import {
   when,
 } from "./format";
 
+import { Workers } from "./Workers";
+
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]> }) {
@@ -273,6 +275,7 @@ export function JobsPanel() {
       <Panel wide>
         {say.view("jobs-outcome")}
         <Queues say={say} queues={queues} />
+        <Workers say={say} />
         <Part
           id="jobs"
           title="Jobs"

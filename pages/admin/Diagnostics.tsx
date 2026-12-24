@@ -25,6 +25,7 @@ import {
   Badge,
   Card,
   Choices,
+  confirmation,
   Freshness,
   Notice,
   Pairs,
@@ -34,6 +35,7 @@ import {
   Table,
 } from "./parts";
 import { DatabaseUpkeep } from "./Database";
+import { Indexes } from "./Indexes";
 import { bytes, count, engine, plural, when } from "./format";
 
 export function Resources(p: { processes: () => Process[] | undefined }) {
@@ -182,22 +184,40 @@ function elapsed(ms: number) {
   return ms.toFixed(ms < 10 ? 2 : 1) + " ms";
 }
 
-function Queries(p: { database: Database }) {
+function Queries(p: { database: Database; refresh: () => unknown }) {
   const metric = signal("max");
+  const confirm = confirmation();
+  const reset = () =>
+    confirm.ask({
+      title: "Reset query statistics?",
+      text:
+        "The call counts and times of the media server's queries start again at zero. Your library does not change.",
+      action: "Reset statistics",
+      run: async () => {
+        await admin.resetStatements();
+        await p.refresh();
+      },
+    });
   const rows = () => metric() === "total" ? p.database.most_time : p.database.slowest;
   return (
     <Part
       id="database-queries"
       title="Database queries"
       extra={
-        <Choices
-          id="query-ranking"
-          value={metric()}
-          choose={(value) => metric.set(value)}
-          items={[{ id: "max", label: "Longest call" }, { id: "total", label: "Total time" }]}
-        />
+        <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+          {p.database.tracking === "active"
+            ? <Button small id="queries-reset" label="Reset statistics" press={reset} />
+            : null}
+          <Choices
+            id="query-ranking"
+            value={metric()}
+            choose={(value) => metric.set(value)}
+            items={[{ id: "max", label: "Longest call" }, { id: "total", label: "Total time" }]}
+          />
+        </View>
       }
     >
+      {confirm.view()}
       {p.database.tracking === "active"
         ? (
           <>
@@ -325,7 +345,7 @@ function Report() {
       <Systems report={report.data()} />
       <Pending live={report} id="report" what="the support report" />
       {report.data()?.database
-        ? <Queries database={report.data()!.database!} />
+        ? <Queries database={report.data()!.database!} refresh={() => report.refresh()} />
         : report.data()
         ? <Notice text="Database telemetry is unavailable for this report." />
         : null}
@@ -421,6 +441,7 @@ export function DiagnosticsPanel() {
   return (
     <Panel wide>
       <DatabaseUpkeep />
+      <Indexes />
       <Report />
     </Panel>
   );

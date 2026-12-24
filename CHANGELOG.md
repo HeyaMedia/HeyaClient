@@ -31,6 +31,7 @@ The first public version of the new Heya client.
 - In the TV layout the arrow keys pass through the choices in Settings again.
 - N plays the next episode when the player offers it.
 - You can choose a second type of subtitles for files without your preferred one.
+- Administrators can choose how many jobs of a queue run at once, rebuild a database index and reset the query statistics.
 - Administrators can check the OpenSubtitles account in Metadata.
 - The player's statistics can be copied.
 - The search palette opens Coming up and Loved songs.

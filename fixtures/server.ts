@@ -282,6 +282,22 @@ function engineState() {
       ],
       vacuum: null,
     } as Schema["AdminDatabase"],
+    indexes: {
+      indexes: [
+        {
+          name: "sonic_analysis_embedding_idx",
+          table: "sonic_analysis",
+          bytes: 154_000_000,
+          valid: true,
+        },
+        { name: "library_files_pkey", table: "library_files", bytes: 2_100_000, valid: false },
+      ],
+      reindex: null,
+    } as Schema["DatabaseIndexes"],
+    workers: [
+      { queue: "library", workers: 1, default: 1, max: 4 },
+      { queue: "artwork", workers: 2, default: 4, max: 16 },
+    ] as Schema["QueueWorkers"][],
   };
 }
 
@@ -1376,6 +1392,26 @@ function upkeep(
     case "POST admin/database/vacuum":
       e.database.vacuum = { job_id: 1202, queued_at: "2026-12-19T21:52:00Z", state: "running" };
       return { status: 202, body: { job_id: 1202 } };
+    case "GET admin/database/indexes":
+      return { body: e.indexes };
+    case "POST admin/database/reindex":
+      e.indexes.reindex = {
+        job_id: 1203,
+        index: String(body.index),
+        queued_at: "2026-12-19T21:52:00Z",
+        state: "running",
+      };
+      return { status: 202, body: { job_id: 1203 } };
+    case "POST admin/database/statements/reset":
+      return { status: 204 };
+    case "GET admin/workers":
+      return { body: e.workers };
+    case "PATCH admin/workers":
+      for (const [queue, number] of Object.entries((body as Schema["SetWorkers"]).queues)) {
+        const held = e.workers.find((x) => x.queue === queue);
+        if (held) held.workers = number ?? held.default;
+      }
+      return { body: e.workers };
     case "POST admin/scans":
       return { status: 202, body: { job_ids: s.libraries.map((_, n) => 1300 + n) } };
     case "DELETE admin/scans":

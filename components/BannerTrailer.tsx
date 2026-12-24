@@ -35,6 +35,15 @@ interface Trailer {
   over: () => void;
 }
 
+/** Ends the ticket of a trailer that has stopped. */
+function release(id: string, address: string) {
+  const ticket = new URL(address, "http://local").searchParams.get("ticket");
+  if (ticket) {
+    void request("DELETE", "/v1/files/{id}/ticket", { path: { id }, query: { ticket } })
+      .catch(() => {});
+  }
+}
+
 export function BannerTrailer(p: { trailer?: Schema["Trailer"] | null }) {
   const url = signal("");
   const visible = signal(false);
@@ -50,9 +59,11 @@ export function BannerTrailer(p: { trailer?: Schema["Trailer"] | null }) {
     const id = wanted();
     if (!id) return;
     let open = true;
+    let held = "";
     const timer = setTimeout(() => {
       void request("POST", "/v1/files/{id}/ticket", { path: { id } }).then((ticket) => {
-        if (!open) return;
+        if (!open) return release(id, ticket.url);
+        held = ticket.url;
         muted.set(true);
         url.set(untracked(server) + ticket.url);
       }, () => {});
@@ -61,6 +72,7 @@ export function BannerTrailer(p: { trailer?: Schema["Trailer"] | null }) {
       open = false;
       clearTimeout(timer);
       over();
+      if (held) release(id, held);
     };
   });
   const still = () => lifecycle() === "background";

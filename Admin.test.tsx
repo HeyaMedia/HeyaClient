@@ -512,6 +512,36 @@ test("a schedule takes a local time and models and the database have their upkee
   await app.waitFor("text:Tidying…");
 });
 
+test("an index is rebuilt and the query statistics are reset from Diagnostics", async () => {
+  const { app } = await admin("Diagnostics");
+  await app.waitFor("text:Needs a rebuild");
+  await press(app, "reindex-library_files_pkey");
+  await app.waitFor("text:Rebuilding…");
+  expect(sent(app, "POST", "/v1/admin/database/reindex")).toEqual([
+    { index: "library_files_pkey" },
+  ]);
+  await press(app, "queries-reset");
+  const reset = () =>
+    app.requests().filter((r) => r.url.endsWith("/v1/admin/database/statements/reset")).length;
+  expect(reset()).toBe(0);
+  await press(app, "confirm-action");
+  await app.waitUntil(() => reset() === 1);
+});
+
+test("Jobs changes how many jobs of a queue run at once", async () => {
+  const { app } = await admin("Jobs");
+  await app.waitFor("id:workers-library");
+  expect(app.shows("id:workers-default-library")).toBe(false);
+  await press(app, "workers-more-library");
+  await app.waitFor("id:workers-default-library");
+  await press(app, "workers-default-library");
+  await app.waitFor("id:workers-default-library", { state: "gone" });
+  expect(sent(app, "PATCH", "/v1/admin/workers")).toEqual([
+    { queues: { library: 2 } },
+    { queues: { library: null } },
+  ]);
+});
+
 test("cron expressions read and write in the local time zone", () => {
   // Copenhagen in winter is an hour ahead, New York five hours behind.
   expect(cadence("30 3 * * *", 60)).toBe("Every day at 04:30");

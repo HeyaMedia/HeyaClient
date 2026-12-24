@@ -22,6 +22,11 @@ export const activity = (before?: Event["id"], limit = 50) =>
 export type SubtitleAccount = Schema["SubtitleAccount"];
 export const subtitleAccount = () => request("GET", "/v1/admin/subtitles/account");
 
+/** How many jobs of each queue run at once. Null returns a queue to its default. */
+export const workers = () => request("GET", "/v1/admin/workers");
+export const setWorkers = (queues: Schema["SetWorkers"]["queues"]) =>
+  request("PATCH", "/v1/admin/workers", { body: { queues } });
+
 /** Stops running work and starts the server again. It answers before it stops. */
 export const restartServer = () => request("POST", "/v1/admin/restart");
 export const roots = () => request("GET", "/v1/admin/roots");
@@ -189,3 +194,7 @@ export const removeFinishedJobs = (queue?: string) =>
   request("DELETE", "/v1/admin/jobs", { query: { queue }, timeout: 60_000 });
 export const database = () => request("GET", "/v1/admin/database");
 export const vacuumDatabase = () => request("POST", "/v1/admin/database/vacuum");
+export const indexes = () => request("GET", "/v1/admin/database/indexes");
+export const rebuildIndex = (index: string) =>
+  request("POST", "/v1/admin/database/reindex", { body: { index } });
+export const resetStatements = () => request("POST", "/v1/admin/database/statements/reset");
