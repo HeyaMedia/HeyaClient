@@ -777,9 +777,13 @@ export function MatchQueue(p: {
     const unsure = list.filter((x) => x.item.candidates.length > 1 && !x.candidate.sure).length;
     confirm.ask({
       title: "Accept " + plural(list.length, "suggestion") + "?",
-      text: listed(list.map((x) =>
-        x.item.title + " → " + facts([x.candidate.title, about(x.candidate)])
-      )) +
+      text: (list.length > 1
+        ? "Some likely matches are wrong. Look at the year first, and in music also at the " +
+          "number of songs. You can undo this while the page is open.\n\n"
+        : "") +
+        listed(list.map((x) =>
+          x.item.title + " → " + facts([x.candidate.title, about(x.candidate)])
+        )) +
         (unsure
           ? "\n\n" + plural(unsure, "item has", "items have") +
             " other suggestions too. Heya uses the one in the row."

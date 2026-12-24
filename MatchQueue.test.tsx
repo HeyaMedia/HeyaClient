@@ -104,6 +104,7 @@ test("several suggestions are accepted at once after a confirmation", async () =
   await app.press("id:queue-accept-" + library);
   await app.waitFor("id:confirm-action");
   expect(review.chosen.size).toBe(0);
+  expect(app.texts().some((x) => x.startsWith("Some likely matches are wrong."))).toBe(true);
   await app.press("id:confirm-action");
   await app.waitUntil(() => review.chosen.size === 2);
   await app.waitUntil(() => !app.accessibility("id:open-" + id(0)));
