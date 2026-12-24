@@ -141,6 +141,15 @@ export function setAway(away: boolean) {
   return control<void>({ action: "away", away });
 }
 
+/**
+ * How films and songs arrive from the server: `rate` in bytes a second, 0 to
+ * freeze them, or `gone` when the server cannot reach its files. Call without
+ * a value for a good line. Everything else of the server still answers.
+ */
+export function setMedia(media: { rate?: number; gone?: boolean } = {}) {
+  return control<void>({ action: "media", ...media });
+}
+
 /** Sends a word to an app of `testing/` that listens for it at `controlUrl`. */
 export function tell(text: string) {
   return control<void>({ action: "tell", text });

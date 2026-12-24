@@ -1052,6 +1052,9 @@ impl Player {
             {
                 self.ready_pending = true;
                 self.opened = true;
+                // `keep-open` pauses where a stream broke off, and pauses again
+                // while that one is still loaded, so ask once more here.
+                self.set_flag(c"pause", self.wanted_pause);
                 self.select_remote_tracks();
                 self.add_captions();
                 // A resume position inside the file; past its end it starts over.

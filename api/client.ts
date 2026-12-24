@@ -536,6 +536,23 @@ export function readSeekFrame(file: string, at: number, signal: AbortSignal) {
   return readBinary(path, signal);
 }
 
+export type SourceState = "ready" | "server" | "files";
+/** Whether the server answers and can read this file, by its first byte. */
+export async function sourceState(file: string): Promise<SourceState> {
+  try {
+    const path = getUrl("/v1/files/{id}/content", { path: { id: file } });
+    await readBinary(path, AbortSignal.timeout(8000), { Range: "bytes=0-0" });
+    return "ready";
+  } catch (e) {
+    // A body that stops arriving ends in the timeout, which is no answer either.
+    if (!(e instanceof ApiError)) return "server";
+    const { kind, status } = e;
+    if (kind === "offline" || kind === "timeout" || status === 502) return "server";
+    // Any other refusal is about the title, and a new stream names it.
+    return status === 503 ? "files" : "ready";
+  }
+}
+
 export function readArtwork(path: string, signal?: AbortSignal) {
   const file = /^\/v1\/files\/[a-f0-9-]{36}\/artwork(?:\?v=[a-z0-9]+)?$/;
   const item =
@@ -556,13 +573,17 @@ export function readArtwork(path: string, signal?: AbortSignal) {
   return readBinary(path, signal);
 }
 
-async function readBinary(path: string, signal?: AbortSignal) {
+async function readBinary(
+  path: string,
+  signal?: AbortSignal,
+  headers: Record<string, string> = {},
+) {
   const secret = untracked(token);
   const base = untracked(server);
   if (!secret || !base) throw new ApiError("unauthorized", 401, "invalid_session");
   const res = await fetch(base + path, {
     signal,
-    headers: { Authorization: "Bearer " + secret },
+    headers: { ...headers, Authorization: "Bearer " + secret },
   }).catch(() => {
     throw new ApiError("offline", 0, "offline");
   });

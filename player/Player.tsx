@@ -123,7 +123,7 @@ import { addSongs, love, NameField } from "../components/Cards";
 import { notify } from "../components/Toast";
 import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
 import { type Direction, moveFocus } from "../shell/focus";
-import { describe, fixtures } from "../api/client";
+import { describe, fixtures, type SourceState, sourceState } from "../api/client";
 import {
   chapterAt,
   followStore,
@@ -2746,6 +2746,8 @@ export function VideoPlayer() {
   );
 }
 
+const goesOn = "The video goes on from here by itself when it is back.";
+
 function followVideo(
   remote: ServerPlayback,
   error: Signal<string>,
@@ -2753,6 +2755,8 @@ function followVideo(
   height: () => number | undefined,
 ) {
   const recovering = signal(false);
+  // Why the player waits: the server is away, or its files are.
+  const away = signal<Exclude<SourceState, "ready"> | null>(null);
   const sourceFile = computed(() => remote.source().file_id);
   const recovery = linkedSignal(() => {
     sourceFile();
@@ -2813,13 +2817,27 @@ function followVideo(
     const at = untracked(position);
     if (at >= failedAt + 30) failures = 0;
     if (failures >= 2) return;
-    const timer = setTimeout(async () => {
-      if (
-        !active || untracked(remote.source) !== source || !untracked(error) ||
-        untracked(remote.busy)
-      ) return;
-      failedAt = at;
-      failures++;
+    let stopped = false;
+    let waited = false;
+    const wanted = () =>
+      active && !stopped && untracked(remote.source) === source && !!untracked(error) &&
+      !untracked(remote.busy);
+    const attempt = async () => {
+      // A new stream cannot help while nobody can read the file. Ask until the
+      // line is back, so that playing goes on without anybody at the controls.
+      const state = await sourceState(source.file_id);
+      if (!wanted()) return;
+      if (state !== "ready") {
+        waited = true;
+        away.set(state);
+        timer = setTimeout(attempt, 5000);
+        return;
+      }
+      away.set(null);
+      if (!waited) {
+        failedAt = at;
+        failures++;
+      }
       recovering.set(true);
       // A copied stream fails like the original file when the codec does not play.
       const convert = failures === 2 && source.playback.plan.action !== "transcode" &&
@@ -2834,10 +2852,14 @@ function followVideo(
       } finally {
         if (active) recovering.set(false);
       }
-    }, failures ? 3000 : 800);
-    return () => clearTimeout(timer);
+    };
+    let timer = setTimeout(attempt, failures ? 3000 : 800);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   });
-  return { recovering, recovery };
+  return { recovering, recovery, away: () => error() ? away() : null };
 }
 
 function VideoTitle(p: { item: Playable }) {
@@ -2875,7 +2897,8 @@ function VideoTitle(p: { item: Playable }) {
     muted.set(false);
     nudgeVolume(by);
   };
-  const buffering = native?.buffering ?? web?.buffering;
+  const opening = () => !!native?.opening();
+  const buffering = native ? () => native.opening() || native.buffering() : web?.buffering;
   const error = native?.error ?? web?.error;
   const reliability = remote && error && buffering
     ? followVideo(remote, error, buffering, () => native?.preferredHeight)
@@ -3391,7 +3414,11 @@ function VideoTitle(p: { item: Playable }) {
               <Text
                 style={[type.mono, { color: ink.text, backgroundColor: ink.darkGlass, padding: 8 }]}
               >
-                {switchingQuality() ? "Changing video quality…" : "BUFFERING…"}
+                {switchingQuality()
+                  ? "Changing video quality…"
+                  : opening()
+                  ? "OPENING…"
+                  : "BUFFERING…"}
               </Text>
             </View>
           )
@@ -3411,8 +3438,18 @@ function VideoTitle(p: { item: Playable }) {
                 borderColor: ink.rule,
               }}
             >
-              <Text style={type.title}>{playing().title} could not play</Text>
-              <Text style={type.meta}>{error()}</Text>
+              <Text style={type.title}>
+                {reliability?.away()
+                  ? "Waiting for the connection"
+                  : playing().title + " could not play"}
+              </Text>
+              <Text style={type.meta}>
+                {reliability?.away() === "server"
+                  ? "The server does not answer. " + goesOn
+                  : reliability?.away() === "files"
+                  ? "The server cannot reach its files. " + goesOn
+                  : error()}
+              </Text>
               <View style={[row, { gap: 8 }]}>
                 <Button
                   small

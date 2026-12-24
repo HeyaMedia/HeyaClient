@@ -53,6 +53,8 @@ export interface NativeSession {
   tracks: Signal<VideoTrack[]>;
   chapters: Signal<VideoChapter[]>;
   buffering: Signal<boolean>;
+  /** From a load until its first picture. */
+  opening: Signal<boolean>;
   error: Signal<string>;
   muted: Signal<boolean>;
   liveStats: Signal<RendererStats | null>;
@@ -89,6 +91,7 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
     tracks: signal<VideoTrack[]>([]),
     chapters: signal<VideoChapter[]>([]),
     buffering: signal(false),
+    opening: signal(true),
     error: signal(""),
     muted: signal(false),
     liveStats,
@@ -104,6 +107,7 @@ function load(
   // A direct file selects the server's streams by FFprobe index.
   const direct = remote?.playback.plan.action === "direct";
   if (remote) s.generation++;
+  s.opening.set(true);
   s.playbackId = remote?.playback.id;
   Video.load(
     s.id,
@@ -279,6 +283,7 @@ export function NativeVideo(p: { session: NativeSession }) {
             !currentVideoLoad(s, e.generation) || s.remote?.qualitySwitch?.() ||
             s.remote?.seekTarget() != null || !Number.isFinite(e.seconds)
           ) return;
+          s.opening.set(false);
           position.set(e.seconds);
           s.remote?.update(e.seconds);
           if (s.error()) s.error.set("");

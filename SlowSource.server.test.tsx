@@ -1,0 +1,65 @@
+// A film over a bad line, as with a server at home and a viewer elsewhere: a
+// slow start, and files that go away in the middle and come back.
+// HEYA_NATIVE_VIDEO_TESTS=1 plays it for real, without a window.
+import { expect } from "nsh/test";
+import { type App, openSeries, shown } from "./testing/progress";
+import {
+  seededItem,
+  serverApp,
+  serverRequest,
+  serverTarget,
+  serverTest,
+  setMedia,
+} from "./testing/server";
+
+const played = (app: App) => {
+  const time = app.texts().map((t) => /^(\d+):(\d\d)$/.exec(t)).find(Boolean);
+  return time ? Number(time[1]) * 60 + Number(time[2]) : -1;
+};
+// The controls hide while a film plays, so each look moves the pointer.
+async function until(app: App, what: string, check: () => boolean, timeout = 30_000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    await app.hover("id:video-player").catch(() => {});
+    if (check()) return;
+    await app.wait(300);
+  }
+  throw new Error("Not reached: " + what + ". " + app.texts().join(" | "));
+}
+
+serverTest(
+  "a film waits for files that go away in the middle, goes on by itself and is not finished",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const episode = seededItem("harbor-signal-s1e1");
+    await openSeries(app, seededItem("harbor-signal"));
+    await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
+    await app.press("id:episode-" + episode);
+    await app.waitFor("id:hero-play", { timeout: 10_000 });
+    try {
+      // About as fast as the film plays, so little of it waits in the buffer.
+      await setMedia({ rate: 11_000 });
+      await app.press("id:hero-play");
+      await app.waitFor("text:OPENING…", { timeout: 10_000 });
+      await until(app, "the film plays", () => played(app) >= 5);
+      await setMedia({ gone: true });
+      await until(app, "the player waits", () => shown(app, "Waiting for the connection"));
+      const cut = played(app);
+      expect(shown(app, "The server cannot reach its files.")).toBe(true);
+      expect(shown(app, "Up next")).toBe(false);
+      const { data } = await serverRequest<{ item: { finished?: boolean } }>(
+        "GET",
+        "/v1/items/" + episode,
+        app.storage()["heya.token"],
+      );
+      expect(!!data.item.finished).toBe(false);
+      await setMedia({ rate: 60_000 });
+      await until(app, "the film goes on", () => played(app) > cut + 2 && played(app) < cut + 15);
+      expect(shown(app, "Waiting for the connection")).toBe(false);
+    } finally {
+      await setMedia();
+    }
+  },
+  90_000,
+);
