@@ -4,7 +4,16 @@ import { computed, untracked } from "nsh";
 import { cardWidth, compact, inset, tileWidth, width } from "../theme";
 import { cover, score } from "../library";
 import { Rail } from "../components/Layout";
-import { Card, ListeningCard, ReadingCard, ResumeCard, TitleCard } from "../components/Cards";
+import {
+  Card,
+  ListeningCard,
+  ReadingCard,
+  ResumeCard,
+  SeasonCard,
+  seasonName,
+  TitleCard,
+  titlePreview,
+} from "../components/Cards";
 import { TileSkeleton } from "../components/LibraryViews";
 import {
   continueId,
@@ -31,7 +40,6 @@ export interface SectionShape {
   total: number;
 }
 
-const seasonName = (n: number) => (n ? "Season " + n : "Specials");
 const episodeCode = (season: number, episode: number) =>
   episode
     ? "S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0")
@@ -66,7 +74,7 @@ export function RankedTile(p: { title: Title; sample?: boolean }) {
     <Card
       id={"top-" + p.title.id}
       preview={p.title.kind === "movie" || p.title.kind === "tv" || p.title.kind === "anime"
-        ? p.title
+        ? titlePreview(p.title)
         : undefined}
       title={p.title.title}
       subtitle={[label(), "year" in p.title ? p.title.year : undefined].filter(Boolean).join(
@@ -127,21 +135,31 @@ export function SeasonTile(
   p: { id: string; item: Extract<HomeItem, { kind: "season" | "episode" }> },
 ) {
   const season = () => p.item.season;
-  const name = () => season().title ?? seasonName(season().number);
+  const whole = computed(() => p.item.kind === "season");
+  const episode = () => (p.item as Extract<HomeItem, { kind: "episode" }>).episode;
   return (
-    <Card
-      id={p.id}
-      title={p.item.series.title}
-      subtitle={p.item.kind === "season"
-        ? name()
-        : [episodeCode(season().number, p.item.episode.number), p.item.episode.title]
-          .filter(Boolean).join("  ·  ")}
-      src={season().poster ?? p.item.series.poster}
-      press={() =>
-        p.item.kind === "season"
-          ? openSeason({ ...p.item.series, seasons: [season()] }, 0)
-          : openEpisode(p.item.series, p.item.episode)}
-    />
+    <>
+      {whole()
+        ? (
+          <SeasonCard
+            id={p.id}
+            series={{ ...p.item.series, seasons: [season()] }}
+            season={season()}
+            title={p.item.series.title}
+            subtitle={seasonName(season())}
+          />
+        )
+        : (
+          <Card
+            id={p.id}
+            title={p.item.series.title}
+            subtitle={[episodeCode(season().number, episode().number), episode().title]
+              .filter(Boolean).join("  ·  ")}
+            src={season().poster ?? p.item.series.poster}
+            press={() => openEpisode(p.item.series, episode())}
+          />
+        )}
+    </>
   );
 }
 

@@ -32,7 +32,7 @@ import {
   seriesEpisodes,
   time,
 } from "../library";
-import type { Art, Artist, Audiobook, Book, ScreenTitle, Title } from "../model";
+import type { Art, Artist, Audiobook, Book, ScreenTitle, Season, Series, Title } from "../model";
 import {
   addToPlaylist,
   addUpNext,
@@ -46,16 +46,19 @@ import {
   listening,
   lovedSection,
   markItemWatched,
+  markSeasonWatched,
   markWatched,
   newPlaylistName,
   nextItem,
   openAlbum,
   openAudiobook,
   openEpisode,
+  openSeason,
   openTitle,
   playedFraction,
   playing,
   playlists,
+  playSeason,
   playVideo,
   positions,
   type QueueSource,
@@ -64,6 +67,8 @@ import {
   type Resume,
   resumeAt,
   saved,
+  seasonNext,
+  seasonWatched,
   setContinueHidden,
   songPlaylists,
   start,
@@ -232,13 +237,57 @@ export function toggleWatched(t: ScreenTitle) {
   const on = !isWatched(t);
   watchedNotice("Marked " + t.title + (on ? " as watched" : " as unwatched"), markWatched(t, on));
 }
-const toggleList = (t: Title) => {
-  const had = saved().includes(t.id);
-  toggleSaved(t.id);
+/** "Season 2", or the season's own name. */
+export const seasonName = (s: Season) => s.title ?? (s.number ? "Season " + s.number : "Specials");
+const seasonIndex = (series: Series, season: Season) =>
+  series.seasons.findIndex((s) => s.id === season.id);
+/** Marks a season watched or unwatched and says so, with Undo. */
+export function toggleSeasonWatched(series: Series, season: Season) {
+  const on = !seasonWatched(series, season);
+  watchedNotice(
+    "Marked " + seasonName(season) + (on ? " as watched" : " as unwatched"),
+    markSeasonWatched(series, seasonIndex(series, season), on),
+  );
+}
+const toggleList = (id: string) => {
+  const had = saved().includes(id);
+  toggleSaved(id);
   notify(had ? "Removed from my list" : "Added to my list", {
-    action: { label: "Undo", run: () => toggleSaved(t.id) },
+    action: { label: "Undo", run: () => toggleSaved(id) },
   });
 };
+/** What the buttons over a card act on: a title, or one season of a series. */
+interface Preview {
+  id: string;
+  name: string;
+  backdrop?: Art;
+  play?: () => void;
+  watched: boolean;
+  toggle: () => void;
+  /** Whether a list can hold it. A sample season cannot join one. */
+  lists: boolean;
+}
+export const titlePreview = (t: ScreenTitle): Preview => ({
+  id: t.id,
+  name: t.title,
+  backdrop: t.backdrop,
+  play: () => playVideo(t),
+  watched: isWatched(t),
+  toggle: () => toggleWatched(t),
+  lists: true,
+});
+const seasonPlayable = (s: Season) =>
+  s.server
+    ? s.server.playable !== false && latest(s.server).total_count !== 0
+    : !!s.episodes.length;
+const seasonPreview = (series: Series, season: Season): Preview => ({
+  id: season.id,
+  name: series.title + " · " + seasonName(season),
+  play: seasonPlayable(season) ? () => playSeason(series, season) : undefined,
+  watched: seasonWatched(series, season),
+  toggle: () => toggleSeasonWatched(series, season),
+  lists: !!season.server,
+});
 /** "Add to playlist" with the playlists beside it. `add` receives a playlist ID, or none for a new playlist. */
 export function PlaylistActions(p: { add: (list?: string) => void }) {
   return (
@@ -799,7 +848,7 @@ export function Card(p: {
   music?: PlaylistSource;
   /** Art of its own in place of `src`. It gets whether the pointer is over the card. */
   art?: (over: () => boolean) => JSX.Element;
-  preview?: ScreenTitle;
+  preview?: Preview;
   node?: (node: ViewRef) => void;
 }) {
   const jacket = () => !p.src && (p.icon === "book" || p.icon === "headphones");
@@ -1013,7 +1062,7 @@ export function Card(p: {
         ? (
           <NewListDialog
             titleId={p.preview!.id}
-            titleName={p.preview!.title}
+            titleName={p.preview!.name}
             close={() => createList.set(false)}
           />
         )
@@ -1093,7 +1142,7 @@ export function TitleActions(p: {
         <Action
           icon={saved().includes(p.item.id) ? "bookmark" : "plus"}
           label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
-          run={() => toggleList(p.item)}
+          run={() => toggleList(p.item.id)}
         />
         <ListActions
           titleId={p.item.id}
@@ -1142,7 +1191,7 @@ function posterHover() {
 
 function PosterActions(p: {
   id: string;
-  item: ScreenTitle;
+  item: Preview;
   setMenu: (open: boolean) => void;
   onNew: () => void;
 }) {
@@ -1152,7 +1201,9 @@ function PosterActions(p: {
     borderRadius: radius.round,
     backgroundColor: ink.artPill,
   }];
-  const watched = () => isWatched(p.item);
+  const watched = () => p.item.watched;
+  const playable = computed(() => !!p.item.play);
+  const lists = computed(() => p.item.lists);
   const tip = iconTip(() => "Add to list");
   return (
     <View
@@ -1164,51 +1215,169 @@ function PosterActions(p: {
         pointerEvents: "box-none",
       }]}
     >
-      <Tap
-        id={p.id + "-preview-play"}
-        label="Play"
-        tip
-        press={() => playVideo(p.item)}
-        style={button()}
-      >
-        <Icon name="play" size={17} color={ink.onArt} />
-      </Tap>
+      {playable()
+        ? (
+          <Tap
+            id={p.id + "-preview-play"}
+            label="Play"
+            tip
+            press={() => p.item.play?.()}
+            style={button()}
+          >
+            <Icon name="play" size={17} color={ink.onArt} />
+          </Tap>
+        )
+        : null}
       <Tap
         id={p.id + "-preview-watched"}
         label={watched() ? "Mark as unwatched" : "Mark as watched"}
         tip
-        press={() => toggleWatched(p.item)}
+        press={() => p.item.toggle()}
         style={button()}
       >
         <Icon name="check" size={17} color={watched() ? ink.good : ink.onArt} />
       </Tap>
-      <Menu
-        accessibilityLabel="Add to list"
-        onOpenChange={({ open }) => p.setMenu(open)}
-        tooltip={tip.tooltip()}
-        onFocusIn={tip.focus}
-        onFocusOut={tip.blur}
-        popupStyle={surface}
-        focusVisibleStyle={ring()}
-        style={{ borderRadius: radius.round }}
-        trigger={
-          <View
-            testID={p.id + "-preview-list"}
-            style={button()}
-            hoverStyle={{ backgroundColor: ink.hover }}
+      {lists()
+        ? (
+          <Menu
+            accessibilityLabel="Add to list"
+            onOpenChange={({ open }) => p.setMenu(open)}
+            tooltip={tip.tooltip()}
+            onFocusIn={tip.focus}
+            onFocusOut={tip.blur}
+            popupStyle={surface}
+            focusVisibleStyle={ring()}
+            style={{ borderRadius: radius.round }}
+            trigger={
+              <View
+                testID={p.id + "-preview-list"}
+                style={button()}
+                hoverStyle={{ backgroundColor: ink.hover }}
+              >
+                <Icon name="queue" size={17} color={ink.onArt} />
+              </View>
+            }
           >
-            <Icon name="queue" size={17} color={ink.onArt} />
-          </View>
-        }
-      >
-        <Action
-          icon="bookmark"
-          label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
-          run={() => toggleList(p.item)}
-        />
-        <NamedListEntries titleId={p.item.id} titleName={p.item.title} onNew={p.onNew} />
-      </Menu>
+            <Action
+              icon="bookmark"
+              label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
+              run={() => toggleList(p.item.id)}
+            />
+            <NamedListEntries titleId={p.item.id} titleName={p.item.name} onNew={p.onNew} />
+          </Menu>
+        )
+        : null}
     </View>
+  );
+}
+
+/** A season's poster. Its buttons and menu play, mark and list the season. */
+export function SeasonCard(p: {
+  id: string;
+  series: Series;
+  season: Season;
+  title: string;
+  subtitle: string;
+  /** The accessible name, when it says more than the title. */
+  label?: string;
+}) {
+  const preview = () => seasonPreview(p.series, p.season);
+  const record = () => latest(p.season.server);
+  const playable = computed(() => seasonPlayable(p.season));
+  const lists = computed(() => !!p.season.server);
+  const started = computed(() => {
+    const next = seasonNext(p.series, p.season);
+    return !!next && resumeAt(next) > 0;
+  });
+  const listed = () => saved().includes(p.season.id);
+  // The server's fraction for the season, or a share of the sample's episodes.
+  const fraction = () => {
+    const r = record();
+    if (r) return r.progress_fraction ?? 0;
+    const items = p.season.episodes.map((e) => movieItem(p.series, e));
+    const done = items.filter((x) => x.duration > 0 && (positions()[x.id] ?? 0) >= x.duration);
+    const begun = items.filter((x) => (positions()[x.id] ?? 0) > 0);
+    return items.length ? Math.max(done.length, begun.length * 0.5) / items.length : 0;
+  };
+  const watched = () => seasonWatched(p.series, p.season);
+  const open = () => openSeason(p.series, seasonIndex(p.series, p.season));
+  const creating = signal(false);
+  let main: ViewRef | undefined;
+  const card = (
+    <Card
+      node={(node) => {
+        main = node;
+      }}
+      id={p.id}
+      title={p.title}
+      subtitle={p.subtitle}
+      label={p.label}
+      preview={preview()}
+      saved={listed()}
+      watched={watched()}
+      progress={watched() ? undefined : fraction()}
+      src={p.season.poster ?? p.series.poster}
+      icon="tv"
+      press={open}
+    />
+  );
+  return (
+    <>
+      <Actions trigger={card} refocus={() => main?.focus()}>
+        {playable()
+          ? (
+            <>
+              <Action
+                icon="play"
+                label={started() ? "Resume" : "Play"}
+                run={() => playSeason(p.series, p.season)}
+              />
+              <Action
+                icon="restart"
+                label="Play from start"
+                run={() => playSeason(p.series, p.season, true)}
+              />
+              <Divider />
+            </>
+          )
+          : null}
+        <Action icon="info" label="Open" run={open} />
+        {onPage(p.series.id)
+          ? null
+          : <Action icon="tv" label="Go to series" run={() => openTitle(p.series)} />}
+        <Divider />
+        <Action
+          icon="check"
+          label={watched() ? "Mark as unwatched" : "Mark as watched"}
+          run={() => toggleSeasonWatched(p.series, p.season)}
+        />
+        {lists()
+          ? (
+            <>
+              <Action
+                icon={listed() ? "bookmark" : "plus"}
+                label={listed() ? "Remove from my list" : "Add to my list"}
+                run={() => toggleList(p.season.id)}
+              />
+              <ListActions
+                titleId={p.season.id}
+                titleName={preview().name}
+                onNew={() => creating.set(true)}
+              />
+            </>
+          )
+          : null}
+      </Actions>
+      {creating()
+        ? (
+          <NewListDialog
+            titleId={p.season.id}
+            titleName={preview().name}
+            close={() => creating.set(false)}
+          />
+        )
+        : null}
+    </>
   );
 }
 
@@ -1265,7 +1434,7 @@ export function TitleCard(p: {
       node={(node) => {
         main = node;
       }}
-      preview={screen()}
+      preview={screen() && titlePreview(screen()!)}
       id={p.prefix + "-" + p.item.id}
       title={p.item.title}
       subtitle={p.note ?? caption(p.item)}

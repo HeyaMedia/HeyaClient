@@ -1078,6 +1078,14 @@ export function playRoot(
     ...(file ? { file_id: file } : {}),
   }, videoItem(t));
 }
+/** Plays a season to its end: the episode in progress or the next unwatched one. A watched season, or `fromStart`, begins at the first. */
+export function playSeason(t: Series, season: Season, fromStart = false) {
+  const first = fromStart || seasonWatched(t, season);
+  if (season.server) return playRoot(t, season.id, first ? "start" : "resume", season);
+  const episode = season.episodes[0];
+  if (!episode) return;
+  playVideo(t, (first ? undefined : seasonNext(t, season)) ?? movieItem(t, episode), first, season);
+}
 export function endRevokedStream() {
   stop();
   if (!untracked(signedIn)) return;

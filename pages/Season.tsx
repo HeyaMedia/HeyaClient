@@ -1,20 +1,18 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
 import type { Episode, Season, Series } from "../model";
-import { landscape, longDate, movieItem, type Playable, time } from "../library";
+import { landscape, longDate, type Playable, time } from "../library";
 import {
   canPlay,
   current,
   episodeLabel,
   itemWatched,
   markItemWatched,
-  markSeasonWatched,
   openEpisode,
   openSeason,
   openSection,
   openTitle,
   playedFraction,
   playVideo,
-  positions,
   resumeAt,
   seasonNext,
   seasonWatched,
@@ -37,7 +35,15 @@ import { AddToListButton } from "./Lists";
 import { SubtitlesButton } from "./Subtitles";
 import { RefreshButton } from "./admin/FixMatch";
 import { adminActivityStatus } from "../api/events";
-import { Action, Actions, Divider, MoreActions, watchedNotice } from "../components/Cards";
+import {
+  Action,
+  Actions,
+  Divider,
+  MoreActions,
+  SeasonCard,
+  toggleSeasonWatched,
+  watchedNotice,
+} from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Save, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { Cinema, CompactTitle, VersionPicker } from "../components/Hero";
@@ -413,7 +419,6 @@ export function SeasonGrid(
   p: { series: Series; title?: string; count?: number; seasons?: Season[] },
 ) {
   const size = () => (compact() ? 128 : width() >= 1280 ? 168 : 150);
-  const progressColor = () => toneOf(p.series);
   return (
     <Section
       flush
@@ -423,65 +428,24 @@ export function SeasonGrid(
       <View style={[row, { flexWrap: "wrap", gap: 18, rowGap: 24, alignItems: "flex-start" }]}>
         <Each of={p.seasons ?? p.series.seasons} key={(s) => s.id}>
           {(s) => {
-            // The server's fraction for the season, or a share of the sample's episodes.
-            const server = () => record(s().server);
-            const fraction = () => {
-              const r = server();
-              if (r) return r.progress_fraction ?? 0;
-              const items = s().episodes.map((e) => movieItem(p.series, e));
-              const done =
-                items.filter((x) => x.duration > 0 && (positions()[x.id] ?? 0) >= x.duration)
-                  .length;
-              const begun = items.filter((x) => (positions()[x.id] ?? 0) > 0).length;
-              return items.length ? Math.max(done, begun * 0.5) / items.length : 0;
-            };
-            const count = () => server()?.total_count ?? s().episodes.length;
             const title = () => s().title ?? seasonName(s().number);
-            const episodesLabel = () => {
-              const available = count();
-              const total = server() ? available : Math.max(available, s().count ?? 0);
+            const episodes = () => {
+              const counted = record(s().server);
+              const available = counted?.total_count ?? s().episodes.length;
+              const total = counted ? available : Math.max(available, s().count ?? 0);
               return (total > available ? available + " of " + total : available) +
                 (total === 1 ? " episode" : " episodes");
             };
             return (
               <View style={{ width: size() }}>
-                <Tap
+                <SeasonCard
                   id={"season-" + (s().server ? s().id : s().number)}
-                  label={title() + ", " + episodesLabel()}
-                  press={() =>
-                    openSeason(
-                      p.series,
-                      p.series.seasons.findIndex((season) => season.id === s().id),
-                    )}
-                  hover={{ opacity: 0.84 }}
-                  style={{ gap: 10, borderRadius: radius.art }}
-                >
-                  <View style={{ width: "100%", aspectRatio: 2 / 3 }}>
-                    <ArtView
-                      src={s().poster ?? p.series.poster}
-                      radius={radius.art}
-                      fallback={title()}
-                    />
-                    {fraction() > 0
-                      ? (
-                        <View style={{ position: "absolute", bottom: 8, left: 8, right: 8 }}>
-                          <ToneProgress fraction={fraction()} color={progressColor()} />
-                        </View>
-                      )
-                      : null}
-                  </View>
-                  <View style={{ gap: 3 }}>
-                    <Text style={[type.title, { numberOfLines: 1 }]}>{title()}</Text>
-                    <Text style={[type.meta, { numberOfLines: 1 }]}>
-                      {[
-                        s().year,
-                        episodesLabel(),
-                      ]
-                        .filter(Boolean)
-                        .join("  ·  ")}
-                    </Text>
-                  </View>
-                </Tap>
+                  series={p.series}
+                  season={s()}
+                  title={title()}
+                  subtitle={[s().year, episodes()].filter(Boolean).join("  ·  ")}
+                  label={title() + ", " + episodes()}
+                />
               </View>
             );
           }}
@@ -588,14 +552,6 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
     const loaded = series().seasons.findIndex((s) => s.id === id);
     if (loaded >= 0) return openSeason(series(), loaded);
     openSeason({ ...series(), seasons: [{ id, number: 0, episodes: [] }] }, 0);
-  };
-  const toggleSeason = () => {
-    const on = !allWatched();
-    const name = season().title ?? seasonName(season().number);
-    watchedNotice(
-      "Marked " + name + (on ? " as watched" : " as unwatched"),
-      markSeasonWatched(series(), p.season, on),
-    );
   };
   const duration = computed(() => {
     const timed = season().episodes.filter((e) => e.minutes);
@@ -771,7 +727,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                     icon="check"
                     selected={allWatched()}
                     filled
-                    press={toggleSeason}
+                    press={() => toggleSeasonWatched(series(), season())}
                   />
                 )
                 : null}

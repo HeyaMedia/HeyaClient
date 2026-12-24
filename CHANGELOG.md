@@ -31,6 +31,7 @@ The first public version of the new Heya client.
 ### Browsing
 
 - Open pages stay still while the server adds media. New titles show on the next page you open.
+- Season posters have buttons to play, mark as watched and add to a list, and the same menu as other posters.
 - The sidebar of Movies and TV shows your lists and all collections.
 - Libraries, lists and search results keep their place when you mark a title as watched.
 
