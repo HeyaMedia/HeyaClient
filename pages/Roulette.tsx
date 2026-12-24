@@ -356,7 +356,8 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
     >
       <View
         style={{
-          width: compact() ? "100%" : 380,
+          width: compact() ? "100%" : "40%",
+          maxWidth: compact() ? undefined : 380,
           aspectRatio: 16 / 9,
           borderRadius: radius.card,
           overflow: "hidden",
