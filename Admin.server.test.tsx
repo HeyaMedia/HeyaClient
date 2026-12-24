@@ -59,7 +59,12 @@ async function adminApp(page?: string) {
 
 async function api<T>(app: App, path: string, method = "GET", body?: unknown, expected = 200) {
   const result = await serverRequest<T>(method, path, token(app), body);
-  expect(result.status).toBe(expected);
+  if (result.status !== expected) {
+    throw new Error(
+      `${method} ${path} answered ${result.status} instead of ${expected}: ` +
+        JSON.stringify(result.data),
+    );
+  }
   return result.data;
 }
 
@@ -163,7 +168,7 @@ isolatedServerTest(
     const app = await adminApp("Dashboard");
     const scanRoute = admin + "scans";
     const route = admin + "overview";
-    await waitFor(app, "card-traffic");
+    await waitFor(app, "load-cpu");
     const active = await api<Attempt[]>(app, scanRoute + "?active=true");
     const cinema = active.find((scan) => scan.library === "Cinema");
     if (!cinema) throw new Error("Missing active Cinema scan");
@@ -178,7 +183,7 @@ isolatedServerTest(
     await setFaults({ path: route, status: 500 });
     await waitFor(app, "overview-stale");
     expect(shown(app, "Showing data from")).toBe(true);
-    expect(app.shows("id:card-traffic")).toBe(true);
+    expect(app.shows("id:load-cpu")).toBe(true);
     await setFaults();
     await press(app, "overview-retry");
     await app.waitFor("id:overview-stale", { state: "gone" });
@@ -310,6 +315,8 @@ isolatedServerTest(
       {},
       202,
     );
+    // The worker makes jobs of its own, which push this one down the list.
+    if (!web()) await menu(app, "job-queue", "Library scans");
     await press(app, "cancel-job-" + job);
     await press(app, "confirm-action");
     await waitFor(app, "jobs-outcome");
@@ -338,10 +345,12 @@ isolatedServerTest(
     await press(app, "confirm-action");
     await waitFor(app, "resume-schedule-cleanup");
     await press(app, "edit-schedule-cleanup");
+    await press(app, "schedule-every-cron");
     await app.clear("id:schedule-expression");
     await app.type("id:schedule-expression", "5 4 * * *");
     await press(app, "schedule-save");
-    await app.waitUntil(() => shown(app, "5 4 * * *"));
+    // The page says the times in words and in local time.
+    await app.waitUntil(() => shown(app, "Cleanup now runs: every day at"));
     const schedule = (await api<Schedule[]>(app, admin + "schedules")).find((row) =>
       row.name === "cleanup"
     );
@@ -370,7 +379,7 @@ isolatedServerTest(
     await press(app, "choose-0");
     await waitFor(app, "metadata-outcome");
     expect((await api<Lookup>(app, admin + "metadata/" + item)).state).toBe("queued");
-    await press(app, "lookup-state-");
+    await press(app, "lookup-state-failed");
     await press(app, "retry-lookup-" + retry);
     await app.waitUntil(() => shown(app, "is queued for a new lookup"));
     expect((await api<Lookup>(app, admin + "metadata/" + retry)).state).toBe("queued");
@@ -566,10 +575,8 @@ isolatedServerTest(
     const data = await api<{ instance_id: string }[]>(app, admin + "resources");
     expect(new Set(data.map((row) => row.instance_id)).size).toBeGreaterThan(1);
     const instance = data[0].instance_id;
-    await press(app, "side-Accounts");
-    await press(app, "side-Dashboard");
-    await waitFor(app, "resource-table-" + instance);
     await press(app, "side-Diagnostics");
+    await waitFor(app, "resource-table-" + instance);
     await waitFor(app, "report-ffmpeg");
     const report = await api<SupportReport>(app, admin + "diagnostics");
     await press(app, "report-copy");
@@ -585,12 +592,13 @@ isolatedServerTest(
   "the real Jobs table and Libraries cards adapt when the settings index opens on a narrow window",
   async () => {
     const app = await adminApp("Libraries");
-    const first = await library(app, "Anime");
-    const second = await library(app, "Audiobooks");
-    await waitFor(app, "library-" + second.id);
-    expect(app.layout("id:library-" + second.id)!.x).toBeGreaterThan(
-      app.layout("id:library-" + first.id)!.x,
-    );
+    const all = await api<AdminLibrary[]>(app, admin + "libraries");
+    const columns = () =>
+      new Set(
+        all.map((row) => app.layout("id:library-" + row.id)?.x).filter((x) => x !== undefined),
+      ).size;
+    await waitFor(app, "library-" + all[0].id);
+    expect(columns()).toBeGreaterThan(1);
     const cinema = await library(app);
     const { job_id: job } = await api<Schema["Queued"]>(
       app,
@@ -604,15 +612,16 @@ isolatedServerTest(
     await press(app, "settings");
     expect(app.shows("id:settings-Appearance")).toBe(true);
     await press(app, "settings-Jobs");
+    // The list draws only the rows in view, and a narrow window has the queues above it.
+    await waitFor(app, "job-table");
+    await app.scroll("id:page", 9000);
     await waitFor(app, "job-table-" + job);
     expect(app.layout("id:job-table-" + job)!.width).toBeLessThanOrEqual(420);
     expect(app.shows("id:cancel-job-" + job)).toBe(true);
     await press(app, "settings-index");
     await press(app, "settings-Libraries");
-    await waitFor(app, "library-" + second.id);
-    expect(app.layout("id:library-" + second.id)!.y).toBeGreaterThan(
-      app.layout("id:library-" + first.id)!.y,
-    );
+    await waitFor(app, "library-" + all[0].id);
+    expect(columns()).toBe(1);
   },
 );
 
@@ -666,6 +675,7 @@ isolatedServerTest(
     expect(scanned.last_scan?.added_count).toBeGreaterThan(0);
 
     await press(app, "library-tab-settings");
+    await waitFor(app, "library-remove");
     await app.scroll("id:library-detail-scroll", 1000);
     await press(app, "library-remove");
     expect(shown(app, "Media files stay in place")).toBe(true);
@@ -748,7 +758,7 @@ isolatedServerTest(
     const lib = serverFixture("library");
     await press(app, "open-library-" + lib);
     await press(app, "markers-" + lib);
-    await waitFor(app, "markers-outcome-" + lib);
+    await app.waitUntil(() => shown(app, "Marker detection queued as job"));
     const job = await latestJob(app, "detect_markers", lib);
     await serverAction("start_worker");
     const finished = await waitForJob<Job>(job.id, token(app), 40);
@@ -756,8 +766,10 @@ isolatedServerTest(
     await press(app, "library-back-to-grid");
     const cinema = await library(app);
     await press(app, "open-library-" + cinema.id);
-    expect(app.shows("id:markers-" + cinema.id)).toBe(false);
+    await waitFor(app, "markers-" + cinema.id);
     await press(app, "side-Jobs");
+    await waitFor(app, "job-table");
+    if (!web()) await menu(app, "job-queue", "Intros and credits");
     await waitFor(app, "job-table-" + job.id);
     await app.waitUntil(() => shown(app, "checked"));
   },
