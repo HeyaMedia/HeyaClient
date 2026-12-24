@@ -533,3 +533,31 @@ export function optionsOf(titles: readonly Title[]): LibraryOptions {
     ],
   };
 }
+
+const scripts: [RegExp, string][] = [
+  [/\p{Script=Latin}/u, "Æ"],
+  [/\p{Script=Greek}/u, "Ω"],
+  [/\p{Script=Cyrillic}/u, "Я"],
+  [/\p{Script=Hebrew}/u, "א"],
+  [/\p{Script=Arabic}/u, "ع"],
+  [/\p{Script=Thai}/u, "ก"],
+  [/\p{Script=Hangul}/u, "한"],
+  [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "あ"],
+  [/\p{Script=Han}/u, "漢"],
+];
+/** More letters than this do not fit beside a list. */
+const manyLetters = 36;
+/** A large library starts with hundreds of characters. The rail then keeps A to Z, one
+ * mark for all that comes before, and one for each other script. */
+export function foldLetters(letters: readonly Letter[]): readonly Letter[] {
+  if (letters.length <= manyLetters) return letters;
+  const folded = new Map<string, Letter>();
+  let past = false;
+  for (const { letter, offset } of letters) {
+    const plain = /^[A-Z]$/.test(letter);
+    past ||= plain;
+    const mark = plain ? letter : past ? scripts.find(([script]) => script.test(letter))?.[1] : "#";
+    if (mark && !folded.has(mark)) folded.set(mark, { letter: mark, offset });
+  }
+  return [...folded.values()].sort((a, b) => a.offset - b.offset);
+}

@@ -597,7 +597,7 @@ export function MusicSearch(p: { samplePlaylists: () => readonly MusicPlaylistHi
                       </View>
                     )
                     : null}
-                  <GenreLinks chips />
+                  <GenreLinks />
                 </>
               )}
           </Scroll>

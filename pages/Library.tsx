@@ -46,6 +46,7 @@ import {
   defaultQuery,
   fieldLabels,
   filterLabels,
+  foldLetters,
   type Letter,
   lettersOf,
   type LibraryLook,
@@ -373,7 +374,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
       ? []
       : fixtures()
       ? lettersOf(local())
-      : (server.first()?.letters ?? [])
+      : foldLetters(server.first()?.letters ?? [])
   );
   // The list below stays mounted, at its place, while a refresh brings new
   // counts, letters and rows. Its branches read only these.

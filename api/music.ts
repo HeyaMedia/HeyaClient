@@ -121,27 +121,35 @@ export function musicHits(model: PageModel, group: MusicSearchGroup): MusicHit[]
 }
 
 /** Include album tags that the catalog does not also attach to an artist. */
-export async function musicGenres(libraryId?: string): Promise<FacetValue[]> {
-  const sample = fixtures();
-  async function all(group: "music" | "albums") {
-    const values: FacetValue[] = [];
-    let next: number | null = 0;
-    while (next !== null) {
-      const page: FacetPage = sample
-        ? await sampleFacets(artists(), "genre", "", next)
-        : await loadFacets(group, libraryId, "genre", "", next);
-      values.push(...page.values);
-      next = page.next;
+export interface MusicGenre extends FacetValue {
+  of: "album" | "artist";
+}
+/** One step through the genres of the albums and of the artists. Many stand on only one of
+ * them. A genre can come again in a later step, so the reader drops what it already has. */
+export async function musicGenres(
+  libraryId: string | undefined,
+  q: string,
+  offset: number,
+  limit = 60,
+): Promise<{ values: MusicGenre[]; next: number | null }> {
+  const pages: [MusicGenre["of"], FacetPage][] = fixtures()
+    ? [["artist", await sampleFacets(artists(), "genre", q, offset, limit)]]
+    : await Promise.all((["albums", "music"] as const).map(async (group) =>
+      [
+        group === "albums" ? "album" : "artist",
+        await loadFacets(group, libraryId, "genre", q, offset, limit),
+      ] as [MusicGenre["of"], FacetPage]
+    ));
+  const values = new Map<string, MusicGenre>();
+  for (const [of, page] of pages) {
+    for (const value of page.values) {
+      if (!values.has(value.id)) values.set(value.id, { ...value, of });
     }
-    return values;
   }
-  const [artistGenres, albumGenres] = await Promise.all([
-    all("music"),
-    sample ? [] : all("albums"),
-  ]);
-  const values = new Map(albumGenres.map((value) => [value.id, value]));
-  for (const value of artistGenres) values.set(value.id, value);
-  return [...values.values()].sort((a, b) => a.label.localeCompare(b.label));
+  return {
+    values: [...values.values()].sort((a, b) => a.label.localeCompare(b.label)),
+    next: pages.some(([, page]) => page.next !== null) ? offset + limit : null,
+  };
 }
 
 // Match the Symphonia features compiled into the native engine. It consumes

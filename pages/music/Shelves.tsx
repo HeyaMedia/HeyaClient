@@ -2,7 +2,13 @@ import { cleanup, computed, List, type ListRef, signal, Storage, Text, untracked
 import { albums, artists, type PageModel } from "../../api/catalog";
 import { pageSize, useBrowseWindow } from "../../api/browseWindow";
 import { fixtures } from "../../api/client";
-import { applyQuery, defaultQuery, type Letter, lettersOf } from "../../api/libraryQuery";
+import {
+  applyQuery,
+  defaultQuery,
+  foldLetters,
+  type Letter,
+  lettersOf,
+} from "../../api/libraryQuery";
 import { BrowseLoadState } from "../../components/BrowseLoadState";
 import { PageEnd } from "../../components/BrowseControls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
@@ -133,11 +139,11 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   });
   const ready = computed(() => fixtures() || !!state.first());
   const letters = computed((): readonly Letter[] =>
-    isAlbums || sort() !== "title"
+    sort() !== "title" || isAlbums && fixtures()
       ? []
       : fixtures()
       ? lettersOf(sampleArtists())
-      : state.first()?.letters ?? []
+      : foldLetters(state.first()?.letters ?? [])
   );
   const shown = signal(0);
   // A jumped-to letter stays lit while its first item is on screen; a row
@@ -173,7 +179,13 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
       >
         <View style={{ flex: 1, minWidth: 140, gap: 6 }}>
           <Text role="header" style={type.page}>{p.genre ? p.genre + " · " + label : label}</Text>
-          {total() != null ? <Text style={type.mono}>{total()} {label.toLowerCase()}</Text> : null}
+          {total() != null
+            ? (
+              <Text style={type.mono}>
+                {total()!.toLocaleString("en-US")} {label.toLowerCase()}
+              </Text>
+            )
+            : null}
         </View>
         {albumSort && albumSort.picked()
           ? (

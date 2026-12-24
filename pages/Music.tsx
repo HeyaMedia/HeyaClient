@@ -1214,13 +1214,28 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
           : <View />}
         <View style={{ gap: 3 }}>
           <Text style={[type.title, { color: ink.onArt, numberOfLines: 2 }]}>{p.album.title}</Text>
-          <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft, numberOfLines: 1 }]}>
-            {(p.credits
-              ? [p.artist.title, p.album.year]
-              : [p.album.year, count(tracksIn(p.album), "track")])
-              .filter(Boolean)
-              .join("  ·  ")}
-          </Text>
+          {/* A long name gives way, so the year stays whole. */}
+          <View style={row}>
+            <Text
+              style={[type.meta, {
+                flexShrink: 1,
+                fontSize: 12,
+                color: ink.onArtSoft,
+                numberOfLines: 1,
+              }]}
+            >
+              {p.credits
+                ? p.artist.title
+                : [p.album.year, count(tracksIn(p.album), "track")].filter(Boolean).join("  ·  ")}
+            </Text>
+            {p.credits && p.album.year
+              ? (
+                <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft }]}>
+                  {"  ·  " + p.album.year}
+                </Text>
+              )
+              : null}
+          </View>
         </View>
       </View>
     </Tap>
