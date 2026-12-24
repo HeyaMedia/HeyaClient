@@ -8,9 +8,13 @@ import { videos } from "../../library";
 import { type HomeBanner, homeBanners, isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
   ambient,
+  ambientStrength,
+  ambientStrengths,
   audioLanguage,
   autoplay,
   bands,
+  bannerHeight,
+  bannerHeights,
   bass,
   choosePlaybackLanguage,
   compactGrid,
@@ -34,9 +38,11 @@ import {
   setOutputToneBand,
   skipIntros,
   skipPreviews,
+  songNotices,
   songsAhead,
   songSpace,
   subtitleFormat,
+  type SubtitleKind,
   subtitles,
   subtitlesForeignOnly,
   subtitleSize,
@@ -90,6 +96,8 @@ import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePick
 import { Choice, Group, Keys, Knob, Row, Setting, Swatches, SwitchChoice, Value } from "./controls";
 import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes, plural } from "../admin/format";
+import { isAvailable } from "nsh/desktop";
+import { allowSongNotices } from "../../player/SongNotices";
 import { notify } from "../../components/Toast";
 
 function Column(p: { children: import("nsh").JSX.Element }) {
@@ -284,6 +292,21 @@ export function AppearanceSettings() {
           description="Extend the blurred backdrop behind your library."
           state={ambient}
         />
+        {ambient()
+          ? (
+            <Choice
+              id="ambient-strength"
+              name="Backdrop strength"
+              description="How much of the artwork shows through."
+              options={ambientStrengths.map(sentence)}
+              value={sentence(ambientStrength())}
+              choose={(label) =>
+                ambientStrength.set(
+                  ambientStrengths.find((value) => sentence(value) === label) ?? "normal",
+                )}
+            />
+          )
+          : null}
         <Setting
           name="Compact grid"
           description="Fit more titles in each row."
@@ -348,6 +371,19 @@ export function HomeSettings() {
           choose={(label) =>
             homeBanner.set(homeBanners.find((id) => bannerNames[id] === label) ?? "mixed")}
         />
+        {homeBanner() === "off" ? null : (
+          <Choice
+            id="banner-height"
+            name="Banner height"
+            description="A low banner leaves more room for the rows."
+            options={bannerHeights.map(sentence)}
+            value={sentence(bannerHeight())}
+            choose={(label) =>
+              bannerHeight.set(
+                bannerHeights.find((value) => sentence(value) === label) ?? "normal",
+              )}
+          />
+        )}
       </Group>
       <Group title="Rows" footer="Home shows these rows under the banner, in this order.">
         <Each of={homeRows()} key={(r) => r.id}>
@@ -498,7 +534,22 @@ function Equalizer() {
   );
 }
 
-const subtitleFormats = { any: "Any", text: "Plain text", styled: "Styled", image: "Image" };
+const subtitleKinds: Record<SubtitleKind, string> = {
+  text: "Plain text",
+  styled: "Styled",
+  image: "Image",
+};
+/** The chosen kinds, best first. */
+const subtitleOrder = () =>
+  subtitleFormat() === "any" ? [] : subtitleFormat().split(",") as SubtitleKind[];
+function preferSubtitles(place: number, label: string) {
+  const kind = (Object.keys(subtitleKinds) as SubtitleKind[])
+    .find((key) => subtitleKinds[key] === label);
+  const order = subtitleOrder().slice(0, 2);
+  if (kind) order[place] = kind;
+  else order.length = place;
+  subtitleFormat.set([...new Set(order)].join(",") || "any");
+}
 
 /** Languages that differ by library or by series. */
 function OwnLanguages() {
@@ -572,13 +623,25 @@ export function PlaybackSettings() {
           id="subtitle-format"
           name="Preferred subtitle type"
           description="Used when a file has several subtitles in your language. Image subtitles can need a conversion."
-          options={Object.values(subtitleFormats)}
-          value={subtitleFormats[subtitleFormat()]}
-          choose={(v) => {
-            const found = Object.entries(subtitleFormats).find(([, label]) => label === v);
-            if (found) subtitleFormat.set(found[0] as keyof typeof subtitleFormats);
-          }}
+          options={["Any", ...Object.values(subtitleKinds)]}
+          value={subtitleKinds[subtitleOrder()[0]] ?? "Any"}
+          choose={(v) => preferSubtitles(0, v)}
         />
+        {subtitleFormat() === "any" ? null : (
+          <Choice
+            id="subtitle-format-second"
+            name="Second choice"
+            description="Used when a file has no subtitles of the preferred type."
+            options={[
+              "Any",
+              ...Object.values(subtitleKinds).filter((label) =>
+                label !== subtitleKinds[subtitleOrder()[0]]
+              ),
+            ]}
+            value={subtitleKinds[subtitleOrder()[1]] ?? "Any"}
+            choose={(v) => preferSubtitles(1, v)}
+          />
+        )}
         <Choice
           id="subtitle-size"
           name="Subtitle size"
@@ -872,6 +935,7 @@ const shortcuts: { title: string; rows: [string, string][] }[] = [
       ["Home / End", "Go to the start or the end"],
       ["M", "Mute or unmute"],
       ["F", "Full screen (desktop app)"],
+      ["N", "Play the next episode when it is offered"],
       ["I", "Statistics for nerds"],
       ["Esc", "Close a menu, leave full screen, or close the player"],
     ],
@@ -971,6 +1035,25 @@ function DevicePlayback() {
         )}
       </Group>
       {platform.os === "web" ? null : <StoredMusic />}
+      {isAvailable
+        ? (
+          <Group title="Notifications">
+            <SwitchChoice
+              id="song-notices"
+              name="New song"
+              description="Shows the song's name when it starts while another app is in front."
+              checked={songNotices()}
+              change={(on) => {
+                if (!on) return songNotices.set(false);
+                void allowSongNotices().then((problem) => {
+                  if (problem) notify(problem, { tone: "fair" });
+                  else songNotices.set(true);
+                });
+              }}
+            />
+          </Group>
+        )
+        : null}
     </>
   );
 }

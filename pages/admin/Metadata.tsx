@@ -12,6 +12,7 @@ import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
 import { LooseFiles } from "./Matching";
 import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
+import { SubtitleAccount } from "./SubtitleAccount";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -1026,6 +1027,9 @@ export function MetadataPanel() {
           )}
         </Each>
         {library() ? null : <Ledger cells={totals()} />}
+      </Panel>
+      <Panel wide>
+        <SubtitleAccount />
       </Panel>
       <Panel wide>
         {say.view("metadata-outcome")}

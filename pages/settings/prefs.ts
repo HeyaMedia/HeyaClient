@@ -6,10 +6,14 @@ import { validCorrection } from "../../api/autoEq";
 import { OutputDeviceEvents } from "../../components/OutputEqualizer";
 import {
   ambient,
+  ambientStrength,
+  ambientStrengths,
   audioLanguage,
   audioOutput,
   autoplay,
   bands,
+  bannerHeight,
+  bannerHeights,
   bass,
   compactGrid,
   crossfade,
@@ -30,6 +34,7 @@ import {
   radioStreams,
   skipIntros,
   skipPreviews,
+  songNotices,
   songsAhead,
   songSpace,
   subtitleFormat,
@@ -107,6 +112,8 @@ const kept: Record<string, Signal<any>> = {
   motion,
   compactGrid,
   ambient,
+  ambientStrength,
+  bannerHeight,
   textScale,
   homeBanner,
   homeRows,
@@ -145,6 +152,10 @@ function valid(name: string, value: unknown) {
   if (name === "accent") return isAccent(value) ? value : undefined;
   if (name === "homeBanner") {
     return homeBanners.some((choice) => choice === value) ? value : undefined;
+  }
+  if (name === "ambientStrength" || name === "bannerHeight") {
+    const options: readonly unknown[] = name === "bannerHeight" ? bannerHeights : ambientStrengths;
+    return options.includes(value) ? value : undefined;
   }
   if (name === "subtitleStyle") return isSubtitleStyle(value) ? value : undefined;
   const base = defaults[name];
@@ -198,6 +209,7 @@ export function resetSettings() {
     pictureLimit.set(0);
     songsAhead.set(5);
     songSpace.set(5);
+    songNotices.set(false);
     outputProfiles.set({});
     forgetChosenRates();
   });
@@ -263,6 +275,7 @@ export function SettingsKeeper() {
         if ([320, 256, 192, 128].includes(saved?.musicQuality)) {
           musicQuality.set(saved.musicQuality);
         }
+        if (saved?.songNotices === true) songNotices.set(true);
         if (songsAheadChoices.includes(saved?.songsAhead)) songsAhead.set(saved.songsAhead);
         if (songSpaceChoices.includes(saved?.songSpace)) songSpace.set(saved.songSpace);
       } catch {}
@@ -276,6 +289,7 @@ export function SettingsKeeper() {
       tvLayout: tvLayout(),
       ...(pictureLimit() ? { pictureLimit: pictureLimit() } : {}),
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
+      ...(songNotices() ? { songNotices: true } : {}),
       songsAhead: songsAhead(),
       songSpace: songSpace(),
     });

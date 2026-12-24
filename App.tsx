@@ -52,6 +52,7 @@ import { streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { MusicEngine } from "./player/audio";
 import { MediaSession } from "./player/MediaSession";
+import { SongNotices } from "./player/SongNotices";
 import { SettingsKeeper } from "./pages/settings/prefs";
 import { shuffleLibrary } from "./pages/Music";
 import {
@@ -427,6 +428,7 @@ function Shell() {
         )
         : null}
       <MediaSession />
+      {isAvailable ? <SongNotices /> : null}
       <SettingsKeeper />
       <CommandPalette />
       <ServerMessage />

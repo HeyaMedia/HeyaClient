@@ -377,6 +377,20 @@ test("canceling Up next leaves the following episode available to play", async (
   }
 });
 
+test("N plays the next episode while it is offered", async () => {
+  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
+  await app.press("id:tab-TV");
+  await app.press("id:side-Series");
+  await app.press("id:result-breaking-bad");
+  await app.press("id:season-1");
+  await app.press("id:play-breaking-bad-s1-e1");
+  await app.press("id:play-pause");
+  await app.keyboard.press("end");
+  await app.waitFor("id:up-next");
+  await app.keyboard.press("n");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("S1 E2  ·  Cat's in the Bag...")));
+});
+
 test("the command palette opens from search and remembers a keyboard selection", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
   await app.keyboard.press("/");

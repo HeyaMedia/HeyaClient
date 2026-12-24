@@ -256,11 +256,12 @@ function commands(): Entry[] {
     );
   return [
     ...actions,
-    ...tabs.map((tab) =>
-      entry("Pages", "page:" + tab, tab, navigate(() => openSection(tab)), undefined, {
+    ...tabs.map((tab) => ({
+      ...entry("Pages", "page:" + tab, tab, navigate(() => openSection(tab)), undefined, {
         icon: pageIcons[tab] ?? "grid",
-      })
-    ),
+      }),
+      keywords: tab === "Home" ? ["continue watching resume"] : undefined,
+    })),
     entry("Pages", "page:Search", "Search", navigate(() => openSection("Search")), undefined, {
       icon: "search",
     }),
@@ -282,6 +283,22 @@ function commands(): Entry[] {
       navigate(() => openSection("Movies", "Collections")),
       undefined,
       { icon: "folder" },
+    ),
+    entry(
+      "Pages",
+      "page:Coming up",
+      "Coming up",
+      navigate(() => openSection("TV", "Coming up")),
+      "TV",
+      { icon: "calendar" },
+    ),
+    entry(
+      "Pages",
+      "page:Loved songs",
+      "Loved songs",
+      navigate(() => openSection("Music", "Loved songs")),
+      "Music",
+      { icon: "heart" },
     ),
     entry("Pages", "page:Profile", "Profile", navigate(() => openSection("Profile")), undefined, {
       icon: "user",

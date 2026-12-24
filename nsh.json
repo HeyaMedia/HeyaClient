@@ -19,6 +19,7 @@
     "openUrl": true,
     "clipboard": true,
     "picker": true,
+    "notifications": true,
     "audio": true
   }
 }

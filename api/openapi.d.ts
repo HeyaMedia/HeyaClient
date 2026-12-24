@@ -2526,6 +2526,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/subtitles/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check the OpenSubtitles account of the metadata service */
+        get: operations["adminSubtitleAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/libraries/{id}/review": {
         parameters: {
             query?: never;
@@ -5933,6 +5950,11 @@ export interface components {
             title: string;
             /** Format: int64 */
             total_count?: number | null;
+            /**
+             * @description The local trailer of a Home banner title, null without one. Absent on
+             *     every other row.
+             */
+            trailer?: components["schemas"]["Trailer"] | null;
             unit?: string | null;
             /** @description Playable alternatives for the first part of this movie or episode. */
             video_versions: components["schemas"]["BrowseVideoVersion"][];
@@ -9812,6 +9834,28 @@ export interface components {
         SubscriptionInput: {
             subscribed: boolean;
         };
+        /**
+         * @description The state of the OpenSubtitles sign-in. It never has a user name, an account
+         *     ID or a token.
+         */
+        SubtitleAccount: {
+            /** @description The service has OpenSubtitles credentials for this installation. */
+            configured: boolean;
+            /**
+             * Format: uint32
+             * @description Null when unknown.
+             */
+            downloads_left?: number | null;
+            /** @description `credentials_rejected`, `limited` or `unavailable`. Null without an error. */
+            error?: string | null;
+            /**
+             * Format: uint64
+             * @description Seconds until the download count starts again. Null when unknown.
+             */
+            reset_seconds?: number | null;
+            /** @description OpenSubtitles accepted the sign-in and answered. */
+            working: boolean;
+        };
         SubtitleCue: {
             /** Format: uint64 */
             end_ms: number;
@@ -10061,6 +10105,13 @@ export interface components {
             requests: components["schemas"]["RequestTraffic"];
             sign_ins: components["schemas"]["SignIns"];
             totals: components["schemas"]["Traffic"];
+        };
+        /** @description A local trailer. Ask for a ticket for the file as for any extra. */
+        Trailer: {
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            id: string;
         };
         /** @enum {string} */
         Transition: "none" | "next_part" | "next_episode";
@@ -10361,6 +10412,11 @@ export interface components {
             title: string;
             /** Format: int64 */
             total_count?: number | null;
+            /**
+             * @description The local trailer of a Home banner title, null without one. Absent on
+             *     every other row.
+             */
+            trailer?: components["schemas"]["Trailer"] | null;
             /** Format: uuid */
             undo?: string | null;
             unit?: string | null;
@@ -21745,6 +21801,65 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSubtitleAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description The state of the OpenSubtitles sign-in. It never has a user name, an account
+             *     ID or a token.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubtitleAccount"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */

@@ -422,6 +422,9 @@ function UpNext(p: {
   const left = signal(10);
   const canceled = signal(false);
   const counting = computed(() => p.counting && !p.confirm && !canceled() && left() > 0);
+  keymap.bind("n", () => {
+    if (!p.waiting) p.play(false);
+  }, { when: "notEditing" });
   let prompt: ViewRef | undefined;
   let tookFocus = false;
   cleanup(() => {

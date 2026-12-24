@@ -19,6 +19,9 @@ export const overview = () => request("GET", "/v1/admin/overview");
 export const activity = (before?: Event["id"], limit = 50) =>
   request("GET", "/v1/admin/activity", { query: { before, limit } });
 
+export type SubtitleAccount = Schema["SubtitleAccount"];
+export const subtitleAccount = () => request("GET", "/v1/admin/subtitles/account");
+
 /** Stops running work and starts the server again. It answers before it stops. */
 export const restartServer = () => request("POST", "/v1/admin/restart");
 export const roots = () => request("GET", "/v1/admin/roots");

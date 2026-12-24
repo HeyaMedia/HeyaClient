@@ -1,11 +1,12 @@
 // Administration › Accounts: users with role, state, library grants and
 // sessions; new standard accounts; role, state, password and grant changes;
 // and every unexpired sign-in with a revoke action.
-import { computed, signal, Text, untracked, View } from "nsh";
+import { Clipboard, computed, signal, Text, untracked, View } from "nsh";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
+import { notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -37,6 +38,33 @@ export function passwordError(value: string) {
   if (bytes === 0) return "Enter a password.";
   if (bytes > 1024) return "Password is too long. Use at most 1024 UTF-8 bytes.";
   return "";
+}
+
+/** A password to read out or paste: 100 bits, without letters that look alike. */
+export function newPassword() {
+  const letters = "abcdefghijkmnpqrstuvwxyz23456789";
+  const picks = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => letters[b % 32]);
+  return [0, 5, 10, 15].map((at) => picks.slice(at, at + 5).join("")).join("-");
+}
+
+function SuggestPassword(p: { choose: (password: string) => void }) {
+  return (
+    <View style={{ alignSelf: "flex-start" }}>
+      <Button
+        small
+        id="suggest-password"
+        label="Generate and copy a password"
+        press={() => {
+          const password = newPassword();
+          p.choose(password);
+          void Clipboard.writeText(password).then(
+            () => notify("Copied the new password.", { tone: "good" }),
+            () => notify("Could not copy the password.", { tone: "poor" }),
+          );
+        }}
+      />
+    </View>
+  );
 }
 
 function CreateUser(
@@ -106,6 +134,7 @@ function CreateUser(
           hint="A long phrase is harder to guess than a short, complicated word."
           submit={() => void create()}
         />
+        <SuggestPassword choose={password.set} />
         <Text style={type.meta}>
           The account starts without library access. Grant libraries after you create it.
         </Text>
@@ -168,6 +197,7 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
           hint="A long phrase is harder to guess than a short, complicated word."
           submit={() => void save()}
         />
+        <SuggestPassword choose={password.set} />
         <Notice
           tone="fair"
           text={"Resetting the password signs " + p.user.username + " out on every device."}

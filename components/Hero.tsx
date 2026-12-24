@@ -21,6 +21,7 @@ import type { Art, MediaFile, ScreenTitle } from "../model";
 import { landscape, minutes, movieItem, time } from "../library";
 import { watchUrl } from "./Details";
 import {
+  bannerHeight,
   canPlay,
   current,
   episodeLabel,
@@ -320,8 +321,11 @@ export function Hero(p: {
   const subtitle = () =>
     p.playback?.subtitle ?? (next().episode && (!featured || resumed()) ? next().subtitle : "");
   const poster = () => !item().backdrop && !!item().poster;
-  const heroH =
-    () => (compact() ? 450 : Math.round(Math.min(510, Math.max(382, windowSize().height * 0.49))));
+  const heroH = () =>
+    Math.round(
+      (compact() ? 450 : Math.min(510, Math.max(382, windowSize().height * 0.49))) *
+        (featured ? { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()] : 1),
+    );
   // A narrow hero has no room for the pager beside its buttons.
   const stacked = () => width() < 1000;
   const pick = (delta: number) => p.select?.(((p.index ?? 0) + delta + p.count!) % p.count!);

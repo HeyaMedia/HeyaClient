@@ -4,7 +4,7 @@
 import { cleanup, computed, Image, signal, untracked, View } from "nsh";
 import type { Art } from "../model";
 import { useArt } from "../api/artwork";
-import { ambient, playing } from "../store";
+import { ambient, ambientStrength, playing } from "../store";
 import { fill, ink, reduceTransparency } from "../theme";
 
 const pages = signal<{ art: () => Art | undefined }[]>([]);
@@ -35,9 +35,18 @@ export function Backdrop() {
             <Image
               src={shown()}
               blurRadius={48}
-              style={[fill, { objectFit: "cover", filter: ink.backdropTone }]}
+              style={[fill, {
+                objectFit: "cover",
+                filter: ink.backdropTone,
+                opacity: ambientStrength() === "soft" ? 0.55 : 1,
+              }]}
             />
-            <View style={[fill, { backgroundColor: ink.backdrop }]} />
+            <View
+              style={[fill, {
+                backgroundColor: ink.backdrop,
+                opacity: ambientStrength() === "strong" ? 0.8 : 1,
+              }]}
+            />
           </>
         )
         : reduceTransparency()

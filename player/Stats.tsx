@@ -1,9 +1,10 @@
-import { Scroll, Text, View } from "nsh";
+import { Clipboard, Scroll, Text, View } from "nsh";
 import type { VideoStats } from "heya-native";
 import { time } from "../library";
 import { audioTrack, playing, position } from "../store";
 import { barHeight, compact, ink, inset, radius, row, type } from "../theme";
-import { Circle } from "../components/Controls";
+import { Button, Circle } from "../components/Controls";
+import { notify } from "../components/Toast";
 import type { MediaFile } from "../model";
 import type { PlaybackDynamicRange, PlaybackPlan } from "../api/types";
 import type { PlaySummary } from "../api/play";
@@ -255,7 +256,27 @@ export function Stats(p: {
     >
       <View style={[row, { justifyContent: "space-between", marginTop: -6, marginRight: -8 }]}>
         <Text style={[type.mono, { color: ink.accent }]}>STATS FOR NERDS</Text>
-        <Circle id="close-stats" label="Close statistics" icon="close" size={16} press={p.close} />
+        <View style={[row, { gap: 4 }]}>
+          <Button
+            small
+            id="copy-stats"
+            label="Copy"
+            press={() => {
+              const text = rows().filter((r) => r[1]).map((r) => r.join(": ")).join("\n");
+              void Clipboard.writeText(text).then(
+                () => notify("Copied the playback details.", { tone: "good" }),
+                () => notify("Could not copy the playback details.", { tone: "poor" }),
+              );
+            }}
+          />
+          <Circle
+            id="close-stats"
+            label="Close statistics"
+            icon="close"
+            size={16}
+            press={p.close}
+          />
+        </View>
       </View>
       <Scroll style={{ flexShrink: 1, minHeight: 0 }}>
         <View style={{ gap: 7 }}>
