@@ -10,15 +10,13 @@ import { Button, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { type Cell, Ledger } from "../components/Details";
 import { Page } from "../components/Layout";
-import { Sidebar, type SideGroup } from "../components/Sidebar";
+import { Sidebar, type SideGroup, type SideLink } from "../components/Sidebar";
 import { fixtures, link, server, signedIn } from "../api/client";
 import { rights } from "../api/rights";
 import { ServerPanel } from "./admin/Server";
 import { OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
 import { ActivityPanel } from "./admin/Activity";
-import { JobsPanel } from "./admin/Jobs";
-import { SchedulesPanel } from "./admin/Schedules";
 import { MetadataPanel } from "./admin/Metadata";
 import { AccountsPanel } from "./admin/Accounts";
 import { SonicPanel } from "./admin/Sonic";
@@ -50,8 +48,6 @@ const administration = [
   "Dashboard",
   "Activity",
   "Libraries",
-  "Jobs",
-  "Schedules",
   "Metadata",
   "Music analysis",
   "Streaming",
@@ -68,7 +64,6 @@ const groups: SideGroup[] = [
     links: [
       { name: "Profile", icon: "user" },
       { name: "History", icon: "restart" },
-      { name: "Statistics", icon: "activity" },
       { name: "Server", icon: "server" },
     ],
   },
@@ -76,12 +71,8 @@ const groups: SideGroup[] = [
     heading: "This app",
     links: [
       { name: "Appearance", icon: "grid" },
-      { name: "Home", icon: "home" },
       { name: "Playback", icon: "play" },
-      { name: "Reading", icon: "book" },
-      { name: "Keyboard", icon: "keyboard" },
       { name: "This device", icon: "settings" },
-      { name: "About", icon: "info" },
     ],
   },
   {
@@ -91,31 +82,37 @@ const groups: SideGroup[] = [
       { name: "Activity", icon: "queue", tint: "scans" },
       { name: "Libraries", icon: "folder", tint: "books" },
       { name: "Metadata", icon: "globe" },
-      { name: "Music analysis", icon: "equalizer" },
-      { name: "Accounts", icon: "users" },
+      { name: "Music analysis", icon: "equalizer", tint: "analysis" },
+      { name: "Users", key: "Accounts", id: "side-Accounts", icon: "users" },
     ],
   },
   {
     heading: "Server",
     links: [
-      { name: "System", icon: "gauge" },
-      { name: "Streaming", icon: "broadcast" },
+      { name: "System", icon: "gauge", tint: "processor" },
+      { name: "Streaming", icon: "broadcast", tint: "streams" },
       { name: "Storage", icon: "server" },
-      { name: "Traffic", icon: "globe" },
+      { name: "Network", key: "Traffic", id: "side-Traffic", icon: "globe" },
       { name: "Logs", icon: "libraryList" },
       { name: "Diagnostics", icon: "activity" },
     ],
   },
-  // Pages that a newer one replaces. They go away once the new structure is settled.
-  {
-    heading: "Earlier pages",
-    links: [
-      { name: "Jobs", icon: "queue" },
-      { name: "Schedules", icon: "restart" },
-    ],
-  },
 ];
-const forAdministrators = ["Administration", "Server", "Earlier pages"];
+const forAdministrators = ["Administration", "Server"];
+/** Pages that share one link stand side by side as tabs. The first has the link's name. */
+const together: SideLink[][] = [
+  [{ name: "History", icon: "restart" }, { name: "Statistics", icon: "activity" }],
+  [{ name: "Appearance", icon: "grid" }, { name: "Home", icon: "home" }],
+  [{ name: "Playback", icon: "play" }, { name: "Reading", icon: "book" }],
+  [
+    { name: "This device", icon: "settings" },
+    { name: "Keyboard", icon: "keyboard" },
+    { name: "About", icon: "info" },
+  ],
+];
+const tabsOf = (area: string) => together.find((pages) => pages.some((x) => x.name === area)) ?? [];
+/** The areas that have another name on the screen. */
+const titles: Record<string, string> = { Accounts: "Users", Traffic: "Network" };
 const descriptions: Record<string, string> = {
   Server: "The Heya server this app connects to.",
   History: "Everything you watched and listened to, newest first.",
@@ -130,10 +127,8 @@ const descriptions: Record<string, string> = {
   Dashboard: "Who is playing, what the server is doing and what needs you.",
   Activity: "Everything the server does in the background, when it runs and what failed.",
   Libraries: "What the server holds, where it is and how its scans go.",
-  Jobs: "Background work queues and the jobs in them.",
-  Schedules: "Recurring server tasks and their history.",
   Metadata: "Metadata lookups that need a choice or a retry.",
-  Accounts: "Accounts, library access and sign-ins.",
+  Accounts: "Who can sign in, what they can open and on which devices they are.",
   "Music analysis": "How Heya listens to your music for mixes, similar songs and search.",
   Streaming: "Who is playing, and how the server converts video.",
   Storage: "Free space, library sizes and the server's own data.",
@@ -182,6 +177,52 @@ function Profile() {
   );
 }
 
+/** The pages behind one link of the side list. Each is a link, because it opens another page. */
+function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) => void }) {
+  return (
+    <View
+      accessibilityLabel={p.pages[0].name + " pages"}
+      style={[row, {
+        marginTop: 8,
+        alignSelf: "flex-start",
+        maxWidth: "100%",
+        flexWrap: "wrap",
+        gap: 3,
+        padding: 3,
+        borderRadius: radius.button + 3,
+        backgroundColor: ink.surface,
+      }]}
+    >
+      <Each of={p.pages} key={(x) => x.name}>
+        {(x) => (
+          <Tap
+            id={"area-" + x().name}
+            label={x().name}
+            selected={x().name === p.active}
+            press={() => x().name !== p.active && p.open(x().name)}
+            hover={{ backgroundColor: x().name === p.active ? ink.selected : ink.hover }}
+            style={[row, {
+              height: 36,
+              paddingHorizontal: 13,
+              borderRadius: radius.button,
+              backgroundColor: x().name === p.active ? ink.selected : ink.clear,
+            }]}
+          >
+            <Text
+              style={[type.label, {
+                fontSize: 13,
+                color: x().name === p.active ? ink.accent : ink.secondary,
+              }]}
+            >
+              {x().name}
+            </Text>
+          </Tap>
+        )}
+      </Each>
+    </View>
+  );
+}
+
 function About() {
   return (
     <View style={{ paddingHorizontal: inset() }}>
@@ -210,10 +251,6 @@ function Administration(p: { area: string }) {
       ? <LibrariesPanel />
       : p.area === "Activity"
       ? <ActivityPanel />
-      : p.area === "Jobs"
-      ? <JobsPanel />
-      : p.area === "Schedules"
-      ? <SchedulesPanel />
       : p.area === "Metadata"
       ? <MetadataPanel />
       : p.area === "Music analysis"
@@ -323,7 +360,7 @@ function Index(p: { groups: SideGroup[] }) {
               <Each of={g().links} key={(l) => l.id ?? l.name}>
                 {(l) => (
                   <Tap
-                    id={l().id ?? "settings-" + l().name}
+                    id={l().note ? l().id! : "settings-" + (l().key ?? l().name)}
                     label={l().name}
                     press={() => enterPage(() => open(l().key ?? l().name))}
                     style={[row, {
@@ -376,18 +413,26 @@ export function Preferences(p: { profile: boolean }) {
   const page = untracked(current);
   const active = p.profile ? "Profile" : page.area || "Appearance";
   const admin = administration.includes(active);
+  const tabs = tabsOf(active);
   const shown = () =>
     fixtures()
       ? groups.slice(0, 2).map((group) => ({
         ...group,
-        links: group.links.filter((link) => link.name !== "Statistics" && link.name !== "History"),
+        links: group.links.filter((link) => link.name !== "History"),
       }))
       : plain()
       ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
       : groups;
   const listed = (): SideGroup[] => {
     if (!sought().trim()) return shown();
-    const links = findSettings(sought(), shown());
+    const every = shown().map((group) => ({
+      ...group,
+      links: group.links.flatMap((link) => {
+        const tabs = tabsOf(link.name);
+        return tabs.length ? tabs : [link];
+      }),
+    }));
+    const links = findSettings(sought(), every);
     return [{ heading: links.length ? "Found" : "Nothing found", links }];
   };
   const body = () =>
@@ -430,12 +475,23 @@ export function Preferences(p: { profile: boolean }) {
                   (server() ? "  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "")
                 : "SETTINGS"}
             </Text>
-            <Text style={[type.display, compact() && { fontSize: 34 }]}>{active}</Text>
+            <Text style={[type.display, compact() && { fontSize: 34 }]}>
+              {titles[active] ?? active}
+            </Text>
             {descriptions[active]
               ? (
                 <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>
                   {descriptions[active]}
                 </Text>
+              )
+              : null}
+            {tabs.length
+              ? (
+                <AreaTabs
+                  pages={tabs}
+                  active={active}
+                  open={(name) => enterPage(() => open(name))}
+                />
               )
               : null}
           </View>
@@ -487,7 +543,7 @@ export function Preferences(p: { profile: boolean }) {
           <Sidebar
             groups={listed()}
             tab={page.tab}
-            active={active}
+            active={tabs[0]?.name ?? active}
             top={<SettingsSearch />}
             onSelect={(name) => {
               if (name === active && !page.adminLibrary) sought.set("");

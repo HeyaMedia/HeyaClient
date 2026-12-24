@@ -1987,6 +1987,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/library-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read numbers, pictures and disks of all libraries */
+        get: operations["adminLibraryCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/roots": {
         parameters: {
             query?: never;
@@ -2731,6 +2748,26 @@ export interface paths {
         };
         /** Check the OpenSubtitles account of the metadata service */
         get: operations["adminSubtitleAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metadata/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Name the metadata providers that are not asked at the moment
+         * @description Empty while everything runs. Items that need one of them wait and go on by themselves.
+         */
+        get: operations["adminStoppedProviders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4689,6 +4726,36 @@ export interface components {
              * @description Release year. Artists have none.
              */
             year?: number | null;
+        };
+        Card: {
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            files: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Items by kind: movie, series, season, episode, artist, album, track,
+             *     book and audiobook. A kind that the library has none of is left out.
+             */
+            items: {
+                [key: string]: number;
+            };
+            kind: string;
+            last_scan?: components["schemas"]["Scan"] | null;
+            name: string;
+            /** @description Up to five backdrops or covers. Empty when the library has none. */
+            pictures: components["schemas"]["Picture"][];
+            /**
+             * Format: int64
+             * @description Files that are missing, unreadable or have another problem.
+             */
+            problems: number;
+        };
+        Cards: {
+            /** @description A disk that several libraries share appears once. */
+            disks: components["schemas"]["Volume"][];
+            libraries: components["schemas"]["Card"][];
         };
         /** @description What a move or its undo carried along. */
         Carried: {
@@ -7963,6 +8030,13 @@ export interface components {
             id: string;
             key: string;
         };
+        Picture: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description An artwork address of this server. Its `w` can be changed. */
+            url: string;
+        };
         PictureQuery: {
             /** @description Source revision from the answer that named the picture. */
             v?: string | null;
@@ -9591,6 +9665,22 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        Scan: {
+            /** Format: int64 */
+            added: number;
+            /** Format: int64 */
+            changed: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: int64 */
+            missing: number;
+            /** @description Null while it runs. Else completed, failed, cancelled or interrupted. */
+            outcome?: string | null;
+            /** Format: date-time */
+            started_at: string;
+        };
         ScanFilter: {
             active?: boolean | null;
             /** Format: uuid */
@@ -10292,6 +10382,22 @@ export interface components {
             /** Format: int64 */
             titles: number;
         };
+        /**
+         * @description A provider that the service does not ask at the moment. Items that need it
+         *     wait, and go on by themselves when it is asked again.
+         */
+        StoppedProvider: {
+            provider: string;
+            /**
+             * @description `key_rejected`, `operator`, `requests_refused`, `rate_limited`,
+             *     `provider_quota`, `mapping_unavailable` or `banned`. Null when unknown.
+             */
+            reason?: string | null;
+            /** @description When this stop began, in RFC 3339. */
+            since?: string | null;
+            /** @description When it is asked again, in RFC 3339. Null when an operator has to act. */
+            until?: string | null;
+        };
         StorageReport: {
             data_path: string;
             /** Format: int64 */
@@ -10845,6 +10951,18 @@ export interface components {
             width?: number | null;
         };
         View: ("home" | "dashboard" | "library" | "search" | "detail" | "saved" | "lists" | "music" | "shuffle" | "playlist" | "person" | "facets") | "smart";
+        Volume: {
+            /** Format: uint64 */
+            available_bytes: number;
+            /** @description Whether the server's own data is on this disk. */
+            data: boolean;
+            libraries: string[];
+            /** @description Where the disk is mounted, or the share's address. */
+            mount: string;
+            network: boolean;
+            /** Format: uint64 */
+            total_bytes: number;
+        };
         WaitingJobs: {
             comeback: components["schemas"]["Comeback"];
             /**
@@ -19525,6 +19643,61 @@ export interface operations {
             };
         };
     };
+    adminLibraryCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cards"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminRoots: {
         parameters: {
             query?: never;
@@ -23721,6 +23894,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubtitleAccount"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminStoppedProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoppedProvider"][];
                 };
             };
             /** @description Problem codes include invalid_input. */

@@ -179,7 +179,7 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                         const r = await admin.downloadModels();
                         return r.missing
                           ? "The download of " + plural(r.missing, "model") +
-                            " is queued. Follow it in Jobs."
+                            " is queued. Follow it in Activity."
                           : "Every model is installed.";
                       })}
                   />

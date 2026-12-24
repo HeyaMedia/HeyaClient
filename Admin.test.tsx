@@ -1,13 +1,13 @@
 import { expect, open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
-import { cadence, cron, timing } from "./pages/admin/format";
-import { clock } from "./pages/admin/WorkWindows";
+import { cadence, cron, serverClock, timeOfDay, timing } from "./pages/admin/format";
+import { openArea } from "./testing/settings";
 
 type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
 async function settings(app: App, page: string) {
   await app.press("id:settings");
-  await app.press("id:side-" + page);
+  await openArea(app, page);
 }
 async function press(app: App, id: string) {
   await app.waitFor("id:" + id);
@@ -109,7 +109,7 @@ test("settings: Home rows hide and move, and settings last across launches", asy
   await app.press("id:side-Playback");
   await app.press("id:subtitle-size-Large");
   await app.press("id:loudness-Off");
-  await app.press("id:side-Reading");
+  await app.press("id:area-Reading");
   await app.press("id:paper-Sepia");
   await app.press("id:reading-larger");
   await app.press("id:tab-Home");
@@ -145,7 +145,7 @@ test("settings: the keyboard reference and this device", async () => {
   expect(app.accessibility("id:shortcut-Find")?.name).toContain("⌘ F");
   expect(app.texts()).toContain("⌘");
   expect(app.texts()).toContain("Statistics for nerds");
-  await app.press("id:side-This device");
+  await app.press("id:area-This device");
   await app.waitFor("id:reset-settings");
   expect(app.texts()).toContain("No connection");
   await app.press("id:reset-settings");
@@ -493,7 +493,8 @@ test("conversions, converted video and previews change from Streaming", async ()
 });
 
 test("jobs retry and clear in bulk, and scans start and stop together", async () => {
-  const { app } = await admin("Jobs");
+  const { app } = await admin("Activity");
+  await press(app, "activity-jobs");
   await press(app, "jobs-retry-failed");
   await app.waitFor("text:Queued 4 failed jobs again.");
   await press(app, "jobs-clear-finished");
@@ -524,8 +525,8 @@ test("a library watches its folders and drops the records of missing files", asy
 });
 
 test("a schedule takes a local time and models and the database have their upkeep", async () => {
-  const { app } = await admin("Schedules");
-  await press(app, "edit-schedule-cleanup");
+  const { app } = await admin("Activity");
+  await press(app, "edit-maintenance");
   await press(app, "schedule-every-week");
   await press(app, "schedule-weekday-3");
   await app.clear("id:schedule-time");
@@ -533,14 +534,14 @@ test("a schedule takes a local time and models and the database have their upkee
   expect(shown(app, "Every Wednesday at 12:30.")).toBe(true);
   await app.clear("id:schedule-time");
   await app.type("id:schedule-time", "25:00");
-  await press(app, "schedule-save");
-  await app.waitFor("id:schedule-error");
-  await press(app, "close-schedule");
+  await press(app, "work-save");
+  await app.waitFor("id:work-error");
+  await press(app, "close-work");
   await app.press("id:side-Music analysis");
   await press(app, "tracks-at-once-2");
   await app.waitFor("text:Each worker analyzes up to 2 tracks at once.");
   await press(app, "models-download");
-  await app.waitUntil(() => shown(app, "is queued. Follow it in Jobs."));
+  await app.waitUntil(() => shown(app, "is queued. Follow it in Activity."));
   await app.press("id:side-Diagnostics");
   await press(app, "diagnostics-tab-database");
   await press(app, "database-tidy");
@@ -548,8 +549,10 @@ test("a schedule takes a local time and models and the database have their upkee
 });
 
 test("resuming heavy work asks first and a pause is no problem on the Dashboard", async () => {
-  const { app, state } = await admin("Jobs");
-  await press(app, "pause-sonic");
+  const { app, state } = await admin("Activity");
+  // Work that rests offers Run now on its row, and Pause behind Edit.
+  await press(app, "edit-sonic");
+  await press(app, "work-toggle");
   await app.waitFor("id:resume-sonic");
   const paused = () => state.queues.find((queue) => queue.name === "sonic")!.paused;
   await press(app, "resume-sonic");
@@ -559,7 +562,7 @@ test("resuming heavy work asks first and a pause is no problem on the Dashboard"
   await app.press("id:side-Dashboard");
   await app.waitFor("id:need-jobs");
   expect(app.shows("id:need-paused")).toBe(false);
-  await app.press("id:side-Jobs");
+  await app.press("id:side-Activity");
   await press(app, "resume-sonic");
   await press(app, "confirm-action");
   await app.waitUntil(() => !paused());
@@ -686,8 +689,8 @@ test("an account gets all libraries at once, and the only administrator keeps th
   expect(app.shows("id:user-delete")).toBe(false);
 });
 
-test("Accounts lets new devices find the server on the home network", async () => {
-  const { app } = await admin("Accounts");
+test("Network lets new devices find the server on the home network", async () => {
+  const { app } = await admin("Traffic");
   await app.waitFor("id:discovery");
   await press(app, "discovery");
   await app.waitFor("text:New devices on your home network can now find this server.");
@@ -757,14 +760,14 @@ test("an index is rebuilt and the query statistics are reset from Diagnostics", 
   await app.waitUntil(() => reset() === 1);
 });
 
-test("Jobs changes how many jobs of a queue run at once", async () => {
-  const { app } = await admin("Jobs");
-  await app.waitFor("id:workers-library");
-  expect(app.shows("id:workers-default-library")).toBe(false);
-  await press(app, "workers-more-library");
-  await app.waitFor("id:workers-default-library");
-  await press(app, "workers-default-library");
-  await app.waitFor("id:workers-default-library", { state: "gone" });
+test("Activity changes how many jobs of a queue run at once", async () => {
+  const { app } = await admin("Activity");
+  for (const step of ["work-more", "work-fewer"]) {
+    await press(app, "edit-library");
+    await press(app, step);
+    await press(app, "work-save");
+    await app.waitFor("id:work-save", { state: "gone" });
+  }
   expect(sent(app, "PATCH", "/v1/admin/workers")).toEqual([
     { queues: { library: 2 } },
     { queues: { library: null } },
@@ -835,27 +838,49 @@ test("people make API tokens, see the secret once and revoke them", async () => 
   await app.waitUntil(() => state.tokens.length === 0);
 });
 
-test("each kind of work gets its own hours", async () => {
-  expect(clock("1:30")).toBe("01:30");
-  expect(clock("20.00")).toBe("20:00");
-  expect(clock("0030")).toBe("00:30");
-  expect(clock("24:00")).toBe(undefined);
+test("Diagnostics names a paused metadata provider and says who has to act", async () => {
+  const { app, state } = await admin("Dashboard");
+  state.stoppedProviders = [
+    {
+      provider: "deezer",
+      reason: "requests_refused",
+      since: "2026-12-24T07:39:00Z",
+      until: "2026-12-24T07:44:00Z",
+    },
+    { provider: "tmdb", reason: "key_rejected", since: null, until: null },
+  ];
+  await app.press("id:side-Diagnostics");
+  await app.waitFor("id:health-provider-deezer");
+  const said = (id: string) => app.accessibility("id:health-provider-" + id)?.name;
+  expect(said("deezer")).toContain("Deezer: Look at this. Paused since ");
+  expect(said("deezer")).toContain("go on by themselves");
+  expect(said("tmdb")).toContain("TMDB: Broken. Paused: it does not accept the key.");
+});
 
-  const { app, state } = await admin("Schedules");
+test("each kind of work gets its own hours", async () => {
+  expect(timeOfDay("1:30")).toBe("01:30");
+  expect(timeOfDay("20.00")).toBe("20:00");
+  expect(timeOfDay("0030")).toBe("00:30");
+  expect(timeOfDay("24:00")).toBe(undefined);
+  // Only a server in another time zone needs its own clock beside the hours.
+  const here = -new Date().getTimezoneOffset();
+  const now = "2026-12-24T10:00:00Z";
+  expect(serverClock({ now, utc_offset_minutes: here })).toBe(undefined);
+  if (here !== 330) expect(serverClock({ now, utc_offset_minutes: 330 })).toBe("15:30");
+
+  const { app, state } = await admin("Activity");
   const markers = () => state.workWindows.kinds.find((k) => k.kind === "skip_markers")!;
-  await app.waitFor("id:window-skip_markers");
-  await press(app, "window-skip_markers-edit");
-  await app.clear("id:window-skip_markers-from");
-  await app.type("id:window-skip_markers-from", "late");
-  await press(app, "window-skip_markers-save");
-  await app.waitFor("id:window-skip_markers-error");
-  await app.clear("id:window-skip_markers-from");
-  await app.type("id:window-skip_markers-from", "23:30");
-  await press(app, "window-skip_markers-save");
+  await press(app, "edit-markers");
+  await press(app, "work-hours-limited");
+  await app.clear("id:work-from");
+  await app.type("id:work-from", "23:30");
+  await press(app, "work-save");
   await app.waitUntil(() => markers().window?.start === "23:30");
-  expect(markers().window?.end).toBe("02:00");
-  await press(app, "window-skip_markers-edit");
-  await press(app, "window-skip_markers-clear");
+  expect(markers().window?.end).toBe("07:00");
+  await app.waitFor("id:work-save", { state: "gone" });
+  await press(app, "edit-markers");
+  await press(app, "work-hours-any");
+  await press(app, "work-save");
   await app.waitUntil(() => !markers().window);
 });
 

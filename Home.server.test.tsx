@@ -1,6 +1,7 @@
 import { expect } from "nsh/test";
 import type { BrowsePage, HomeBrowse, HomeSection } from "./api/catalog";
 import { seededItem, serverApp, serverRequest, serverTest } from "./testing/server";
+import { openArea } from "./testing/settings";
 
 type App = Awaited<ReturnType<typeof serverApp>>;
 type HomePage = BrowsePage & { home: HomeBrowse };
@@ -177,8 +178,7 @@ serverTest(
       (await api<Preferences>(app, "GET", "/v1/profile/preferences")).data.entries.homeRows;
     const openSettings = async () => {
       await app.press("id:settings");
-      await app.waitFor("id:side-Home", slow);
-      await app.press("id:side-Home");
+      await openArea(app, "Home", slow.timeout);
     };
     const changed = async (since: number) => {
       await app.waitUntil(() => queries(app, "home").length > since, slow);

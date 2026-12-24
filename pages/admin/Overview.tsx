@@ -80,7 +80,7 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
       id: "worker",
       text: "No worker is online. Scans and other jobs wait until one starts.",
       tone: "poor",
-      page: "Jobs",
+      page: "Activity",
     },
     ...(disks?.disks ?? []).filter(lowDisk).map((d): Need => ({
       id: "disk-" + d.mount,
@@ -105,7 +105,7 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
       text: plural(o.queues.reduce((n, q) => n + q.discarded, 0), "job") +
         " failed and will not run again by themselves.",
       tone: "fair",
-      page: "Jobs",
+      page: "Activity",
     },
     (o.metadata.lookup_counts?.needs_review ?? 0) > 0 && {
       id: "review",

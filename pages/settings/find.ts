@@ -92,7 +92,7 @@ const pages: Record<string, Entry[]> = {
     ["Library access", "user permissions rights"],
     ["Streaming limits", "user quality bitrate devices"],
     ["Administrator", "user role rights"],
-    ["Account sessions", "sign out devices"],
+    ["Signed-in devices", "sessions sign out revoke"],
   ],
   Streaming: [
     ["Playback sessions", "streams stop message"],
@@ -106,6 +106,7 @@ const pages: Record<string, Entry[]> = {
     ["Restart server", "reboot"],
   ],
   Traffic: [
+    ["Let devices find this server", "home network discovery bonjour"],
     ["Slow answers", "speed latency"],
     ["Server errors"],
     ["Requests by address", "ip failed sign-ins security"],
@@ -132,9 +133,10 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
   const found = groups.flatMap((group) =>
     group.links.flatMap((page) => {
       // The page itself matches by its own name.
+      const area = page.key ?? page.name;
       const own: Entry[] = [[page.name]];
-      const rest = (pages[page.name] ?? []).filter(([name]) => name !== page.name);
-      const also = pages[page.name]?.find(([name]) => name === page.name)?.[1];
+      const rest = (pages[area] ?? []).filter(([name]) => name !== page.name);
+      const also = pages[area]?.find(([name]) => name === page.name)?.[1];
       if (also) own[0][1] = also;
       return [...own, ...rest].flatMap(([name, other]) => {
         const text = (name + " " + page.name + " " + (other ?? "")).toLowerCase();
@@ -148,8 +150,8 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
             : 2,
           link: {
             name,
-            key: page.name,
-            id: "find-" + page.name + "-" + name,
+            key: area,
+            id: "find-" + area + "-" + name,
             icon: page.icon,
             note: name === page.name ? group.heading : page.name,
             again: true,

@@ -1,4 +1,4 @@
-// Administration › Accounts: users with role, state, library grants and
+// Administration › Users: users with role, state, library grants and
 // sessions; new standard accounts; role, state, password and grant changes;
 // and every unexpired sign-in with a revoke action.
 import { Clipboard, computed, signal, Text, untracked, View } from "nsh";
@@ -13,6 +13,7 @@ import { live } from "../../api/live";
 import type { User } from "../../api/types";
 import {
   Badge,
+  Choices,
   confirmation,
   Field,
   Freshness,
@@ -23,7 +24,6 @@ import {
   Pending,
   Table,
 } from "./parts";
-import { Discovery } from "./Discovery";
 import { accessText, EditUser, limitsText, unlimited, usualRights } from "./EditUser";
 import { ListeningServices } from "./Scrobbling";
 import { count, span, when } from "./format";
@@ -224,6 +224,7 @@ export function AccountsPanel() {
   const users = live(admin.users, () => 15000);
   const sessions = live(admin.sessions, () => 15000);
   const libraries = live(admin.libraries);
+  const tab = signal("accounts");
   const dialog = signal<{ kind: "create" | "password" | "edit"; user?: User } | null>(null);
   // The session list marks the one this app uses. The server refuses to
   // disable or demote that account, so its window says why.
@@ -266,186 +267,212 @@ export function AccountsPanel() {
       </View>
       <Panel wide>
         {say.view("accounts-outcome")}
-        <Part
-          id="users"
-          title="Accounts"
-          note={users.data() ? count(users.data()!.length) : undefined}
-          extra={
-            <Button
-              small
-              primary
-              id="create-user"
-              icon="plus"
-              label="Create account"
-              press={() => dialog.set({ kind: "create" })}
-            />
-          }
-        >
-          <Pending live={users} id="users" what="accounts" />
-          <Freshness live={users} id="users" />
-          {users.data()
-            ? (
-              <Table
-                id="user-table"
-                rows={users.data()!}
-                keyOf={(u) => u.id}
-                empty="No accounts yet. Create an account to get started."
-                emptyAction={
-                  <Button
-                    small
-                    primary
-                    icon="plus"
-                    label="Create account"
-                    press={() => dialog.set({ kind: "create" })}
-                  />
-                }
-                actionsWidth={110}
-                columns={[
-                  {
-                    label: "Account",
-                    flex: 1.3,
-                    cell: (u) => (
-                      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                        <Text style={[type.title, { fontSize: 14 }]}>{u.username}</Text>
-                        {u.id === self() ? <Badge label="This app" tone="accent" /> : null}
-                      </View>
-                    ),
-                  },
-                  {
-                    label: "Role",
-                    flex: 0.9,
-                    cell: (u) => (
-                      <Badge
-                        id={"role-" + u.username}
-                        label={u.admin ? "Administrator" : "Standard"}
-                        tone={u.admin ? "accent" : "quiet"}
+        <Choices
+          id="users-tab"
+          name="Users"
+          items={[
+            { id: "accounts", label: "Accounts" },
+            {
+              id: "devices",
+              label: "Signed-in devices" +
+                (sessions.data() ? " " + count(sessions.data()!.length) : ""),
+            },
+          ]}
+          value={tab()}
+          choose={(id) => tab.set(id)}
+        />
+        {tab() === "accounts"
+          ? (
+            <Part
+              id="users"
+              title="Accounts"
+              note={users.data() ? count(users.data()!.length) : undefined}
+              extra={
+                <Button
+                  small
+                  primary
+                  id="create-user"
+                  icon="plus"
+                  label="Create account"
+                  press={() => dialog.set({ kind: "create" })}
+                />
+              }
+            >
+              <Pending live={users} id="users" what="accounts" />
+              <Freshness live={users} id="users" />
+              {users.data()
+                ? (
+                  <Table
+                    id="user-table"
+                    rows={users.data()!}
+                    keyOf={(u) => u.id}
+                    empty="No accounts yet. Create an account to get started."
+                    emptyAction={
+                      <Button
+                        small
+                        primary
+                        icon="plus"
+                        label="Create account"
+                        press={() => dialog.set({ kind: "create" })}
                       />
-                    ),
-                  },
-                  {
-                    label: "State",
-                    flex: 0.8,
-                    cell: (u) => (
-                      <Badge
-                        id={"state-" + u.username}
-                        label={u.enabled ? "Enabled" : "Disabled"}
-                        tone={u.enabled ? "good" : "poor"}
+                    }
+                    actionsWidth={110}
+                    columns={[
+                      {
+                        label: "Account",
+                        flex: 1.3,
+                        cell: (u) => (
+                          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                            <Text style={[type.title, { fontSize: 14 }]}>{u.username}</Text>
+                            {u.id === self() ? <Badge label="This app" tone="accent" /> : null}
+                          </View>
+                        ),
+                      },
+                      {
+                        label: "Role",
+                        flex: 1.1,
+                        cell: (u) => (
+                          <Badge
+                            id={"role-" + u.username}
+                            label={u.admin ? "Administrator" : "Standard"}
+                            tone={u.admin ? "accent" : "quiet"}
+                          />
+                        ),
+                      },
+                      {
+                        label: "State",
+                        flex: 0.8,
+                        cell: (u) => (
+                          <Badge
+                            id={"state-" + u.username}
+                            label={u.enabled ? "Enabled" : "Disabled"}
+                            tone={u.enabled ? "good" : "poor"}
+                          />
+                        ),
+                      },
+                      {
+                        label: "Libraries",
+                        flex: 1.2,
+                        text: (u) =>
+                          accessText(u, libraries.data()?.length ?? u.library_ids.length),
+                      },
+                      { label: "Streaming", flex: 1.1, text: (u) => limitsText(u.streaming) },
+                      {
+                        label: "Last played",
+                        flex: 1,
+                        text: (u) => u.last_played_at ? when(u.last_played_at) : "Never",
+                      },
+                      {
+                        label: "30 days",
+                        flex: 0.7,
+                        figure: true,
+                        text: (u) => u.played_ms_30d ? playedTime(u.played_ms_30d) : "–",
+                      },
+                      {
+                        label: "Sessions",
+                        flex: 0.6,
+                        figure: true,
+                        text: (u) => count(u.sessions),
+                      },
+                    ]}
+                    actions={(u) => (
+                      <Button
+                        small
+                        id={"edit-user-" + u.username}
+                        label="Edit"
+                        press={() => dialog.set({ kind: "edit", user: u })}
                       />
-                    ),
-                  },
-                  {
-                    label: "Libraries",
-                    flex: 1.2,
-                    text: (u) => accessText(u, libraries.data()?.length ?? u.library_ids.length),
-                  },
-                  { label: "Streaming", flex: 1.1, text: (u) => limitsText(u.streaming) },
-                  {
-                    label: "Last played",
-                    flex: 1,
-                    text: (u) => u.last_played_at ? when(u.last_played_at) : "Never",
-                  },
-                  {
-                    label: "30 days",
-                    flex: 0.7,
-                    figure: true,
-                    text: (u) => u.played_ms_30d ? playedTime(u.played_ms_30d) : "–",
-                  },
-                  { label: "Sessions", flex: 0.6, figure: true, text: (u) => count(u.sessions) },
-                ]}
-                actions={(u) => (
-                  <Button
-                    small
-                    id={"edit-user-" + u.username}
-                    label="Edit"
-                    press={() => dialog.set({ kind: "edit", user: u })}
+                    )}
                   />
-                )}
-              />
-            )
-            : null}
-          <Text style={[type.meta, { fontSize: 12 }]}>
-            A role change, password reset or disabling signs the account out on every device.
-          </Text>
-        </Part>
-        <Part
-          id="sessions"
-          title="Sessions"
-          note={sessions.data() ? count(sessions.data()!.length) : undefined}
-        >
-          <Pending live={sessions} id="sessions" what="sessions" />
-          <Freshness live={sessions} id="sessions" />
-          {sessions.data()
-            ? (
-              <Table
-                id="session-table"
-                long
-                rows={sessions.data()!}
-                keyOf={(s) => s.id}
-                empty="No active sessions."
-                actionsWidth={110}
-                columns={[
-                  {
-                    label: "Account",
-                    flex: 1.2,
-                    cell: (s) => (
-                      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                        <Text style={[type.title, { fontSize: 14 }]}>{s.username}</Text>
-                        {s.client_name ? <Text style={type.meta}>{s.client_name}</Text> : null}
-                        {s.current
-                          ? <Badge id="current-session" label="This app" tone="accent" />
-                          : null}
-                        {s.api_token ? <Badge label="API token" tone="quiet" /> : null}
-                      </View>
-                    ),
-                  },
-                  { label: "Signed in", flex: 1, text: (s) => when(s.created_at) },
-                  {
-                    label: "Expires",
-                    flex: 1,
-                    // A token without an end is stored with a date in the year 9999.
-                    text: (s) => s.expires_at.startsWith("9999") ? "Never" : when(s.expires_at),
-                  },
-                  {
-                    label: "File links",
-                    flex: 0.7,
-                    figure: true,
-                    text: (s) => count(s.valid_tickets),
-                  },
-                ]}
-                actions={(s) => (
-                  <Button
-                    small
-                    id={"revoke-" + s.id}
-                    label="Revoke"
-                    press={() =>
-                      confirm.ask({
-                        title: s.api_token ? "Revoke API token" : "Revoke session",
-                        text: s.api_token
-                          ? "Revoke the token “" + (s.client_name ?? "") + "” of " + s.username +
-                            "? Whatever uses it loses access at once."
-                          : s.current
-                          ? "Revoke the session this app uses? The app signs out, and you need to sign in again in Settings › Server."
-                          : "Revoke the session of " + s.username +
-                            (s.client_name ? " on " + s.client_name : "") + " from " +
-                            when(s.created_at) + "? That device signs out, and its " +
-                            count(s.valid_tickets) + " open file links stop working.",
-                        action: s.api_token ? "Revoke token" : "Revoke session",
-                        run: async () => {
-                          await admin.revokeSession(s.id);
-                          say.say(
-                            (s.api_token ? "The token of " : "The session of ") + s.username +
-                              " from " + when(s.created_at) +
-                              " is revoked.",
-                          );
-                          refresh();
-                        },
-                      })}
+                )
+                : null}
+              <Text style={[type.meta, { fontSize: 12 }]}>
+                A role change, password reset or disabling signs the account out on every device.
+              </Text>
+            </Part>
+          )
+          : (
+            <Part
+              id="sessions"
+              title="Signed-in devices"
+              note={sessions.data() ? count(sessions.data()!.length) : undefined}
+            >
+              <Pending live={sessions} id="sessions" what="sessions" />
+              <Freshness live={sessions} id="sessions" />
+              {sessions.data()
+                ? (
+                  <Table
+                    id="session-table"
+                    long
+                    rows={sessions.data()!}
+                    keyOf={(s) => s.id}
+                    empty="No active sessions."
+                    actionsWidth={110}
+                    columns={[
+                      {
+                        label: "Account",
+                        flex: 1.2,
+                        cell: (s) => (
+                          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                            <Text style={[type.title, { fontSize: 14 }]}>{s.username}</Text>
+                            {s.client_name ? <Text style={type.meta}>{s.client_name}</Text> : null}
+                            {s.current
+                              ? <Badge id="current-session" label="This app" tone="accent" />
+                              : null}
+                            {s.api_token ? <Badge label="API token" tone="quiet" /> : null}
+                          </View>
+                        ),
+                      },
+                      { label: "Signed in", flex: 1, text: (s) => when(s.created_at) },
+                      {
+                        label: "Expires",
+                        flex: 1,
+                        // A token without an end is stored with a date in the year 9999.
+                        text: (s) => s.expires_at.startsWith("9999") ? "Never" : when(s.expires_at),
+                      },
+                      {
+                        label: "File links",
+                        flex: 0.7,
+                        figure: true,
+                        text: (s) => count(s.valid_tickets),
+                      },
+                    ]}
+                    actions={(s) => (
+                      <Button
+                        small
+                        id={"revoke-" + s.id}
+                        label="Revoke"
+                        press={() =>
+                          confirm.ask({
+                            title: s.api_token ? "Revoke API token" : "Revoke session",
+                            text: s.api_token
+                              ? "Revoke the token “" + (s.client_name ?? "") + "” of " +
+                                s.username +
+                                "? Whatever uses it loses access at once."
+                              : s.current
+                              ? "Revoke the session this app uses? The app signs out, and you need to sign in again in Settings › Server."
+                              : "Revoke the session of " + s.username +
+                                (s.client_name ? " on " + s.client_name : "") + " from " +
+                                when(s.created_at) + "? That device signs out, and its " +
+                                count(s.valid_tickets) + " open file links stop working.",
+                            action: s.api_token ? "Revoke token" : "Revoke session",
+                            run: async () => {
+                              await admin.revokeSession(s.id);
+                              say.say(
+                                (s.api_token ? "The token of " : "The session of ") + s.username +
+                                  " from " + when(s.created_at) +
+                                  " is revoked.",
+                              );
+                              refresh();
+                            },
+                          })}
+                      />
+                    )}
                   />
-                )}
-              />
-            )
-            : null}
-        </Part>
+                )
+                : null}
+            </Part>
+          )}
         {dialog()?.kind === "create"
           ? (
             <CreateUser
@@ -491,7 +518,6 @@ export function AccountsPanel() {
           )
           : null}
         {confirm.view()}
-        <Discovery />
         <ListeningServices />
       </Panel>
     </View>

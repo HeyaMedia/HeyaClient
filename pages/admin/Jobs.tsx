@@ -1,27 +1,15 @@
-// Administration › Jobs: River queues with pause and resume, and jobs by
-// queue, kind and state, with cancel and retry. After an action the panel
-// reads the job back and reports its final state.
+// Administration › Activity › Jobs: jobs by queue, kind and state, with cancel
+// and retry. After an action the list reads the job back and reports its final
+// state.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
 import { current, pushView, selectView } from "../../store";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import type { Job, QueueStatus } from "../../api/types";
-import {
-  Badge,
-  confirmation,
-  Freshness,
-  More,
-  outcome,
-  Panel,
-  Part,
-  Pending,
-  Pick,
-  Table,
-} from "./parts";
+import { Badge, confirmation, Freshness, More, outcome, Part, Pending, Pick, Table } from "./parts";
 import {
   ago,
   count,
@@ -32,136 +20,14 @@ import {
   plural,
   problem,
   queueName,
-  span,
   stamp,
   when,
 } from "./format";
-
-import { Workers } from "./Workers";
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Queues that keep the server's processor or graphics busy for hours. */
 export const heavy = ["artwork", "audio_preparation", "video_preparation", "markers", "sonic"];
-
-function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]> }) {
-  const queues = p.queues;
-  const busy = signal("");
-  const confirm = confirmation();
-  function choose(q: QueueStatus) {
-    if (!q.paused || !heavy.includes(q.name)) return void toggle(q.name, !q.paused);
-    confirm.ask({
-      title: "Resume " + named(q.name) + "?",
-      text: "This work uses a lot of processor and graphics power. " +
-        (q.waiting ? plural(q.waiting, "job") + " can start now." : "No job waits now."),
-      action: "Resume",
-      cancel: "Keep paused",
-      run: () => toggle(q.name, false),
-    });
-  }
-  async function toggle(name: string, paused: boolean) {
-    busy.set(name);
-    try {
-      await admin.pauseQueue(name, paused);
-      p.say.say(
-        paused
-          ? named(name) + " queue paused. Running jobs can finish."
-          : named(name) + " queue resumed.",
-      );
-    } catch (e) {
-      p.say.say(describe(e), "poor");
-    } finally {
-      busy.set("");
-      await queues.refresh();
-    }
-  }
-  return (
-    <Part id="queues" title="Background work">
-      {confirm.view()}
-      <Pending live={queues} id="queues" what="queues" />
-      <Freshness live={queues} id="queues" />
-      {queues.data()
-        ? (
-          <Table
-            id="queue-table"
-            rows={queues.data()!}
-            keyOf={(q) => q.name}
-            empty="The server reports no queues."
-            actionsWidth={112}
-            columns={[
-              {
-                label: "Queue",
-                flex: 1.2,
-                cell: (q) => (
-                  <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                    <Text style={[type.title, { fontSize: 14 }]}>{named(q.name)}</Text>
-                    {q.paused
-                      ? <Badge id={"queue-paused-" + q.name} label="Paused" tone="quiet" />
-                      : null}
-                    {q.registered ? null : <Badge label="No worker yet" tone="quiet" />}
-                  </View>
-                ),
-              },
-              { label: "Waiting", flex: 0.7, figure: true, text: (q) => count(q.waiting) },
-              { label: "Running", flex: 0.7, figure: true, text: (q) => count(q.running) },
-              { label: "Done", flex: 0.7, figure: true, text: (q) => count(q.completed) },
-              { label: "Failed", flex: 0.7, figure: true, text: (q) => count(q.discarded) },
-              { label: "Cancelled", flex: 0.8, figure: true, text: (q) => count(q.cancelled) },
-              {
-                label: "Oldest wait",
-                flex: 0.9,
-                figure: true,
-                text: (q) => (q.oldest_wait_seconds != null ? span(q.oldest_wait_seconds) : "—"),
-              },
-            ]}
-            actions={(q) => (
-              <Button
-                small
-                id={(q.paused ? "resume-" : "pause-") + q.name}
-                icon={q.paused ? "play" : "pause"}
-                label={busy() === q.name ? "…" : q.paused ? "Resume" : "Pause"}
-                disabled={!!busy() || !q.registered}
-                press={() => choose(q)}
-              />
-            )}
-          />
-        )
-        : null}
-      <Text style={[type.meta, { fontSize: 12 }]}>
-        Counts include retained jobs. A paused queue takes no new jobs; jobs already running finish.
-      </Text>
-    </Part>
-  );
-}
-
-export function JobsPanel() {
-  const say = outcome();
-  const queues = live(admin.queues, () => 5000);
-  const totals = () => {
-    const q = queues.data() ?? [];
-    const failed = q.reduce((n, x) => n + x.discarded, 0);
-    const paused = q.filter((x) => x.paused).length;
-    return [
-      { label: "Waiting", value: count(q.reduce((n, x) => n + x.waiting, 0)) },
-      { label: "Running", value: count(q.reduce((n, x) => n + x.running, 0)) },
-      { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
-      { label: "Paused queues", value: count(paused) },
-    ];
-  };
-  return (
-    <View style={{ gap: 26 }}>
-      <View style={{ marginTop: -8 }}>
-        <Ledger cells={totals()} />
-      </View>
-      <Panel wide>
-        {say.view("jobs-outcome")}
-        <Queues say={say} queues={queues} />
-        <Workers say={say} />
-        <JobList say={say} queues={queues} />
-      </Panel>
-    </View>
-  );
-}
 
 /** Single jobs, by queue, state and kind. With `failed`, only jobs that gave up. */
 export function JobList(
@@ -520,7 +386,7 @@ export function JobList(
           )
           : null}
         <Text style={[type.meta, { fontSize: 12, color: ink.muted }]}>
-          Maintenance jobs do not retry. Use Run now in Schedules to repeat one.
+          Maintenance jobs do not retry. Use Run now in Activity to repeat one.
         </Text>
       </Part>
       {confirm.view()}

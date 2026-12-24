@@ -24,9 +24,11 @@ The first public version of the new Heya client.
 - A click on the player's timeline or between its buttons no longer pauses the video, and a quick click on Back always goes back.
 - A jump to the end of a video also works while the video still opens.
 - The match review says beside each suggestion why the item waits.
-- In Settings, Tab stops once per group of choices, and the arrow keys choose inside it.
+- In Settings and Administration, Tab stops once per group of choices, and the arrow keys choose inside it.
+- Settings has fewer entries: pages that belong together are tabs, and Activity holds all background jobs and schedules.
+- Diagnostics names a metadata provider that is paused, says why, and when Heya asks it again.
 - Heya can name a new song in a system notification while another app is in front. Turn it on in Settings, This device.
-- The banner on Home can show what to watch tonight or albums, and can play local trailers. Trailers are off until you turn them on in Settings, Home, and start without sound.
+- The banner on Home can show what to watch tonight or albums, and can play local trailers. Trailers are off until you turn them on in Settings, Appearance, Home, and start without sound.
 - Settings has a strength for the blurred backdrop and a height for the banner on Home.
 - In the TV layout the arrow keys pass through the choices in Settings again.
 - N plays the next episode when the player offers it.

@@ -342,6 +342,20 @@ export interface Timing {
 }
 /** Minutes that this device's clock is ahead of UTC. */
 export const zone = () => -new Date().getTimezoneOffset();
+
+const two = (n: number) => String(n).padStart(2, "0");
+/** "1:30", "01.30" or "0130" as "01:30". Undefined for anything else. */
+export function timeOfDay(text: string) {
+  const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(text.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return;
+  return two(Number(m[1])) + ":" + m[2];
+}
+/** The server's time of day, only when its clock differs from this device's. */
+export function serverClock(at?: { now: string; utc_offset_minutes: number }) {
+  if (!at || at.utc_offset_minutes === zone()) return;
+  const there = new Date(Date.parse(at.now) + at.utc_offset_minutes * 60000);
+  return two(there.getUTCHours()) + ":" + two(there.getUTCMinutes());
+}
 const minutesOfDay = 1440;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 

@@ -4,6 +4,7 @@ import type { PlayStats } from "./api/stats";
 import type { ServerItem } from "./api/library";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
+import { openArea } from "./testing/settings";
 
 const item = (id: string, kind: string, title: string, extra: Partial<ServerItem> = {}) =>
   ({ id, library_id: "records", kind, title, children: 0, ...extra }) as ServerItem;
@@ -127,7 +128,7 @@ const shown = (c: Catalog, width = 1440, height = 1000) =>
 test("Settings shows what the account played", async () => {
   const app = await shown(catalog());
   await app.press("id:settings");
-  await app.press("id:side-Statistics");
+  await openArea(app, "Statistics");
   await app.waitFor("id:stats-timeline");
   expect(app.texts()).toContain("33 hr 50 min");
   expect(app.texts()).toContain("+35% on the 30 days before");
@@ -148,7 +149,7 @@ test("A period without plays says so, and the choice changes the request", async
     },
   }));
   await app.press("id:settings");
-  await app.press("id:side-Statistics");
+  await openArea(app, "Statistics");
   await app.waitFor("id:stats-timeline");
   await app.press("id:filter-kind-music");
   await app.wait(100);

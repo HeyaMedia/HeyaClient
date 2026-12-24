@@ -136,9 +136,9 @@ test("the menus list their items, reflect playback, and run their actions", asyn
   await app.waitUntil(() => app.window("main").state()?.mode === "fullScreen");
 
   await choose(app, "Help", "Keyboard shortcuts");
-  expect(selected(app, "side-Keyboard")).toBe(true);
+  expect(selected(app, "area-Keyboard")).toBe(true);
   await choose(app, "Help", "About Heya");
-  expect(selected(app, "side-About")).toBe(true);
+  expect(selected(app, "area-About")).toBe(true);
   await choose(app, "File", "Settings…");
   expect(selected(app, "settings")).toBe(true);
   expect(app.requests()).toEqual([]);
@@ -207,7 +207,7 @@ test("macOS menu shortcuts reach the same actions without the keymap repeating t
   await app.keyboard.press("mod+,");
   expect(selected(app, "settings")).toBe(true);
   await app.keyboard.press("shift+/");
-  expect(selected(app, "side-Keyboard")).toBe(true);
+  expect(selected(app, "area-Keyboard")).toBe(true);
   await app.keyboard.press("mod+f");
   await app.waitFor("id:query");
   // Headless, the shortcuts wait while someone types. The macOS host's menu
@@ -347,9 +347,9 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
     tvLayout: true,
   });
   expect("tvLayout" in JSON.parse(app.storage()["heya.settings"])).toBe(false);
-  // The chosen page's side item has the focus. Right reaches the preview's
-  // button; Down passes the Surface and Corners segments to the switch rows.
-  await keys(app, "right", "down", "down", "down", "enter");
+  // The chosen page's side item has the focus. Right reaches the page's tabs and
+  // Down the preview's button, then the Surface and Corners segments and the switch rows.
+  await keys(app, "right", "down", "down", "down", "down", "enter");
   expect(app.accessibility("id:reduce-transparency")?.checked).toBe("true");
   await keys(app, "down", "enter");
   expect(app.accessibility("id:reduce-motion")?.checked).toBe("true");

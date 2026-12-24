@@ -1,4 +1,4 @@
-// Administration › Accounts: whether new devices find this server on the home network.
+// Administration › Network: whether new devices find this server on the home network.
 import { signal, View } from "nsh";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";

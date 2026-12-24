@@ -22,7 +22,7 @@ test("the banner shows albums, and Play starts the one that shows", async () => 
 test("Settings offers a height and trailers only while a banner shows titles", async () => {
   const app = await home({ homeBanner: "tonight" });
   await app.press("id:settings");
-  await app.press("id:side-Home");
+  await app.press("id:area-Home");
   expect(app.shows("id:banner-height-Tall")).toBe(true);
   expect(app.accessibility("id:banner-trailer")?.checked).toBe("false");
   await app.press("id:home-banner-Music");

@@ -1013,6 +1013,7 @@ export function serverState() {
       lastfm: null,
       lastfm_available: false,
     } as Schema["Scrobbling"],
+    stoppedProviders: [] as Schema["StoppedProvider"][],
     workWindows: {
       now: new Date().toISOString(),
       utc_offset_minutes: -new Date().getTimezoneOffset(),
@@ -1556,8 +1557,8 @@ function upkeep(
     }
     case "GET admin/work":
       return { body: work(s) };
-    case "GET admin/work-windows":
-      return { body: s.workWindows };
+    case "GET admin/metadata/providers":
+      return { body: s.stoppedProviders };
     case "GET account/scrobbling":
       return { body: s.scrobbling };
     case "PUT account/scrobbling/listenbrainz":

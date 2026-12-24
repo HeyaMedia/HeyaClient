@@ -47,10 +47,10 @@ const tabs = (n: number) => Array<string>(n).fill("tab");
 // headless and on the top bar on the macOS host. The macOS counts follow the
 // top bar, so recount them when it gains or loses a control.
 type Route = { headless: number; macos: number };
-const THIS_DEVICE = 5; // ⌘, (Appearance) › This device in the side list
-const RESET = 6; // This device › About, four groups of choices, Reset
-const ACCOUNTS = 14; // ⌘, › Accounts, including the signed-in Home settings link
-const CREATE_USER = 5; // Accounts › Create account
+const THIS_DEVICE = 2; // ⌘, (Appearance) › This device in the side list
+const RESET = 9; // This device › its three tabs, four groups of choices, notifications, Reset
+const ACCOUNTS = 8; // ⌘, › Users in the side list
+const CREATE_USER = 8; // Users › the six Server pages, the tabs, Create account
 const RESUME_CARD: Route = { headless: 13, macos: 24 }; // Home › the first Continue watching card
 const TRACK_MORE: Route = { headless: 32, macos: 45 }; // Album › More actions for the first track
 const PREVIOUS: Route = { headless: 10, macos: 21 }; // Home › Previous featured title
@@ -88,8 +88,7 @@ test("every control in Administration has an accessible name", async () => {
     const page of [
       "Dashboard",
       "Libraries",
-      "Jobs",
-      "Schedules",
+      "Activity",
       "Metadata",
       "Music analysis",
       "Streaming",
@@ -142,11 +141,11 @@ test("keyboard only: Settings, This device, and Reset return the focus to the op
   expect(selected(app, "side-This device")).toBe(true);
   // A group of choices is one stop. The arrow keys choose inside it.
   const checked = (id: string) => app.accessibility("id:" + id)?.checked;
-  await keys(app, "tab", "tab", "right");
+  await keys(app, ...tabs(4), "right");
   expect(checked("picture-limit-1080p")).toBe("true");
   await keys(app, "left");
   expect(checked("picture-limit-1080p")).toBe("false");
-  await keys(app, ...tabs(RESET - 2), "enter");
+  await keys(app, ...tabs(RESET - 4), "enter");
   expect(app.shows("id:reset-settings-confirm")).toBe(true);
   // The primary action has the focus; Shift+Tab reaches Keep settings.
   await keys(app, "shift+tab", "enter");
@@ -189,21 +188,21 @@ test("keyboard only: an admin form asks before Escape discards it and returns th
 test("keyboard only: choosing a Settings page with Return keeps the focus in the side list", async () => {
   const app = await open("./App.tsx", wide);
   await keys(app, "mod+,", ...tabs(THIS_DEVICE), "enter", "shift+tab", "enter");
-  expect(selected(app, "side-Keyboard")).toBe(true);
-  await keys(app, "tab", "tab", "enter");
-  expect(selected(app, "side-About")).toBe(true);
+  expect(selected(app, "side-Playback")).toBe(true);
+  await keys(app, "tab", "enter");
+  expect(selected(app, "side-This device")).toBe(true);
 });
 
 test("keyboard history returns to the Settings list and restores the section opener", async () => {
   const app = await open("./App.tsx", wide);
   await keys(app, "mod+,", "tab", "enter");
-  expect(selected(app, "side-Home")).toBe(true);
+  expect(selected(app, "side-Playback")).toBe(true);
   await keys(app, "alt+left");
   expect(selected(app, "side-Appearance")).toBe(true);
   await keys(app, "enter");
-  expect(selected(app, "side-Home")).toBe(true);
+  expect(selected(app, "side-Playback")).toBe(true);
   await keys(app, "alt+left", "alt+right");
-  expect(selected(app, "side-Home")).toBe(true);
+  expect(selected(app, "side-Playback")).toBe(true);
 });
 
 // ⌘, and a pointer press on a section move the focus into the page, not
@@ -211,7 +210,7 @@ test("keyboard history returns to the Settings list and restores the section ope
 test("keyboard only: Settings and the bar's sections put the focus in the page", async () => {
   const app = await open("./App.tsx", wide);
   await keys(app, "mod+,", "tab", "enter");
-  expect(selected(app, "side-Home")).toBe(true);
+  expect(selected(app, "side-Playback")).toBe(true);
   // Music opens on Home. Tab through Search, Library and its fold button to Artists.
   await app.press("id:tab-Music");
   await keys(app, ...tabs(4), "enter");

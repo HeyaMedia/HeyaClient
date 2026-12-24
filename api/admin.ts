@@ -23,7 +23,6 @@ export type SubtitleAccount = Schema["SubtitleAccount"];
 export const subtitleAccount = () => request("GET", "/v1/admin/subtitles/account");
 
 /** How many jobs of each queue run at once. Null returns a queue to its default. */
-export const workers = () => request("GET", "/v1/admin/workers");
 export const setWorkers = (queues: Schema["SetWorkers"]["queues"]) =>
   request("PATCH", "/v1/admin/workers", { body: { queues } });
 
@@ -93,8 +92,6 @@ export const pauseQueues = (queues: string[], paused: boolean, all = false) =>
   request("PUT", "/v1/admin/queues", {
     body: { queues, paused, all, confirm_resume: !paused },
   });
-export const pauseQueue = (name: string, paused: boolean) =>
-  request("PUT", "/v1/admin/queues/{name}", { path: { name }, body: { paused } });
 export type JobFilter = NonNullable<operations["adminJobs"]["parameters"]["query"]>;
 export const jobs = (query: JobFilter) => request("GET", "/v1/admin/jobs", { query });
 /** River can expire a job while a client is watching it. */
@@ -134,9 +131,9 @@ export const changeUser = (id: string, body: Schema["AccountChanges"]) =>
   request("PATCH", "/v1/admin/users/{id}", { path: { id }, body });
 export const deleteUser = (id: string) =>
   request("DELETE", "/v1/admin/users/{id}", { path: { id } });
-export type WorkWindows = Schema["WorkWindows"];
 export type WorkKind = Schema["WorkKind"];
-export const workWindows = () => request("GET", "/v1/admin/work-windows");
+/** The metadata providers that are not asked at the moment. */
+export const stoppedProviders = () => request("GET", "/v1/admin/metadata/providers");
 export const setWorkWindow = (kind: WorkKind["kind"], body: Schema["DailyWindow"]) =>
   request("PUT", "/v1/admin/work-windows/{kind}", { path: { kind }, body });
 export const clearWorkWindow = (kind: WorkKind["kind"]) =>

@@ -14,6 +14,7 @@ import type {
   User,
 } from "./api/types";
 import type { Schema } from "./api/client";
+import { openArea } from "./testing/settings";
 import { waitFor } from "./testing/library";
 import {
   accounts,
@@ -48,7 +49,7 @@ async function press(app: App, id: string) {
 
 async function settings(app: App, page: string) {
   await press(app, "settings");
-  await press(app, "side-" + page);
+  await openArea(app, page);
 }
 
 async function adminApp(page?: string) {
@@ -291,22 +292,20 @@ isolatedServerTest(
   "jobs",
   "pause and resume queues and read back a real job cancellation and retry",
   async () => {
-    const app = await adminApp("Jobs");
+    const app = await adminApp("Activity");
     const lib = await library(app);
-    for (const queue of ["default", "library", "maintenance", "markers", "sonic"]) {
-      await waitFor(
-        app,
-        "pause-" + queue,
-      );
+    for (const work of ["library", "maintenance", "markers", "sonic"]) {
+      await waitFor(app, "edit-" + work);
     }
-    expect(app.enabled("id:pause-sonic")).toBe(false);
     await serverAction("start_worker");
-    await app.waitUntil(() => app.enabled("id:pause-sonic"), { timeout: 12000 });
-    await press(app, "pause-sonic");
+    // Work that rests offers Run now on its row, and Pause behind Edit.
+    await press(app, "edit-sonic");
+    await press(app, "work-toggle");
     await press(app, "resume-sonic");
     await press(app, "confirm-action");
-    await waitFor(app, "pause-sonic");
-    await press(app, "pause-library");
+    await app.waitFor("id:resume-sonic", { state: "gone" });
+    await press(app, "edit-library");
+    await press(app, "work-toggle");
     await waitFor(app, "resume-library");
     const { job_id: job } = await api<Schema["Queued"]>(
       app,
@@ -316,10 +315,11 @@ isolatedServerTest(
       202,
     );
     // The worker makes jobs of its own, which push this one down the list.
+    await press(app, "activity-jobs");
     if (!web()) await menu(app, "job-queue", "Library scans");
     await press(app, "cancel-job-" + job);
     await press(app, "confirm-action");
-    await waitFor(app, "jobs-outcome");
+    await waitFor(app, "activity-outcome");
     expect((await api<Job>(app, admin + "jobs/" + job)).state).toBe("cancelled");
     await press(app, "retry-job-" + job);
     await app.waitUntil(() => shown(app, "is queued again"));
@@ -331,26 +331,27 @@ isolatedServerTest(
   "schedules",
   "run a schedule, refuse a duplicate, and save a paused schedule's expression",
   async () => {
-    const app = await adminApp("Schedules");
-    await press(app, "run-cleanup");
-    await app.waitUntil(() => shown(app, "is queued as job"));
-    await press(app, "run-cleanup");
-    await app.waitUntil(() => shown(app, "This task is already queued or running"));
+    const app = await adminApp("Activity");
+    await press(app, "run-maintenance");
+    await app.waitUntil(() => shown(app, "Cleanup starts now."));
+    // The row offers Pause while the job waits, so the server is asked directly.
+    await api(app, admin + "schedules/cleanup/runs", "POST", {}, 409);
     const job = await latestJob(app, "maintenance");
     await api(app, admin + "schedules/cleanup", "PUT", { enabled: true }, 204);
     await press(app, "side-Accounts");
-    await press(app, "side-Schedules");
-    await press(app, "pause-schedule-cleanup");
-    expect(shown(app, "Stop automatic runs of cleanup")).toBe(true);
-    await press(app, "confirm-action");
-    await waitFor(app, "resume-schedule-cleanup");
-    await press(app, "edit-schedule-cleanup");
+    await press(app, "side-Activity");
+    await press(app, "edit-maintenance");
     await press(app, "schedule-every-cron");
     await app.clear("id:schedule-expression");
     await app.type("id:schedule-expression", "5 4 * * *");
-    await press(app, "schedule-save");
-    // The page says the times in words and in local time.
-    await app.waitUntil(() => shown(app, "Cleanup now runs: every day at"));
+    await press(app, "work-save");
+    await app.waitFor("id:work-save", { state: "gone" });
+    await press(app, "edit-maintenance");
+    // The window says the times in words and in local time.
+    await app.waitUntil(() => shown(app, "Every day at"));
+    await press(app, "work-automatic");
+    await press(app, "work-save");
+    await app.waitFor("id:work-save", { state: "gone" });
     const schedule = (await api<Schedule[]>(app, admin + "schedules")).find((row) =>
       row.name === "cleanup"
     );
@@ -467,11 +468,13 @@ isolatedServerTest(
     const sessions = await api<SignIn[]>(app, admin + "sessions");
     const session = sessions.find((row) => row.username === viewer.username)!;
     await reloadAccounts(app);
+    await press(app, "users-tab-devices");
     await press(app, "revoke-" + session.id);
     await waitFor(app, "confirm-action");
     expect(shown(app, "Revoke the session of " + viewer.username)).toBe(true);
     await press(app, "confirm-action");
     await app.waitFor("id:revoke-" + session.id, { state: "gone" });
+    await press(app, "users-tab-accounts");
     expect((await serverRequest("GET", "/v1/sessions/current", other.data.token)).status).toBe(401);
     await press(app, "edit-user-" + viewer.username);
     await press(app, "user-tab-account");
@@ -612,7 +615,8 @@ isolatedServerTest(
     await app.setViewport(420, 860);
     await press(app, "settings");
     expect(app.shows("id:settings-Appearance")).toBe(true);
-    await press(app, "settings-Jobs");
+    await press(app, "settings-Activity");
+    await press(app, "activity-jobs");
     // The list draws only the rows in view, and a narrow window has the queues above it.
     await waitFor(app, "job-table");
     await app.scroll("id:page", 9000);
@@ -768,7 +772,8 @@ isolatedServerTest(
     const cinema = await library(app);
     await press(app, "open-library-" + cinema.id);
     await waitFor(app, "markers-" + cinema.id);
-    await press(app, "side-Jobs");
+    await press(app, "side-Activity");
+    await press(app, "activity-jobs");
     await waitFor(app, "job-table");
     if (!web()) await menu(app, "job-queue", "Intros and credits");
     await waitFor(app, "job-table-" + job.id);

@@ -15,7 +15,17 @@ import { Modal } from "../../components/Modal";
 import { current, openSection, pushView, selectView } from "../../store";
 import { ink, row, type TintName, type } from "../../theme";
 import { Group } from "../settings/controls";
-import { count, named, plural, queueName, span, type Tone, when } from "./format";
+import {
+  count,
+  named,
+  plural,
+  queueName,
+  serverClock,
+  span,
+  timeOfDay,
+  type Tone,
+  when,
+} from "./format";
 import { heavy, JobList } from "./Jobs";
 import {
   Badge,
@@ -29,11 +39,10 @@ import {
   outcome,
   Panel,
   Pending,
+  Step,
   Switch,
 } from "./parts";
 import { RunHistory, scheduleForm } from "./Schedules";
-import { clock } from "./WorkWindows";
-import { Step } from "./Workers";
 
 interface Work {
   /** The queue's name, or the schedule's for work without a queue. */
@@ -61,7 +70,8 @@ const known: Work[] = [
   {
     id: "library",
     name: "Library scans",
-    about: "Finds new, changed and removed files.",
+    about:
+      "Finds new, changed and removed files. The schedule scans every library that has scheduled scans on.",
     icon: "folder",
     tint: "scans",
     queue: "library",
@@ -253,7 +263,8 @@ function facts(work: Work, now: Now) {
     if (schedule()?.next_run) return when(schedule()!.next_run);
     return window ? window.start + "–" + window.end : "When needed";
   };
-  return { queue, schedule, state, progress, text, last, next, failed };
+  const serverTime = () => serverClock(now.data());
+  return { queue, schedule, state, progress, text, last, next, failed, serverTime };
 }
 type Facts = ReturnType<typeof facts>;
 
@@ -362,8 +373,8 @@ function EditWork(p: {
 
   async function save() {
     if (busy()) return;
-    const start = clock(from());
-    const end = clock(to());
+    const start = timeOfDay(from());
+    const end = timeOfDay(to());
     if (kind && limited()) {
       if (!start || !end) return error.set("Write each time as hours and minutes, such as 01:30.");
       if (start === end) return error.set("Choose two different times.");
@@ -471,6 +482,16 @@ function EditWork(p: {
                       />
                     </View>
                   </View>
+                )
+                : null}
+              {limited()
+                ? (
+                  <Text style={[type.meta, { lineHeight: 18 }]}>
+                    {(f.serverTime()
+                      ? "These are the server's hours. Its clock shows " + f.serverTime() + " now. "
+                      : "") +
+                      "Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away."}
+                  </Text>
                 )
                 : null}
             </View>
@@ -810,6 +831,7 @@ export function ActivityPanel() {
       </View>
       <Choices
         id="activity"
+        name="Activity"
         items={[
           { id: "work", label: "Work" },
           { id: "jobs", label: "Jobs" },

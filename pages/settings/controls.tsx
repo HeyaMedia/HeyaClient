@@ -6,6 +6,7 @@ import {
   type Signal,
   type StyleProp,
   Text,
+  untracked,
   View,
   type ViewRef,
   type ViewStyle,
@@ -14,6 +15,7 @@ import { Radio, RadioGroup } from "nsh/base";
 import { center, compact, ink, radius, ring, row, type } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { focusTarget } from "../../shell/focus";
+import { current, restoreFocus } from "../../store";
 
 // Getters read the theme when a row renders, so a live theme change reaches them.
 const divided = {
@@ -189,7 +191,7 @@ export function Segments(
   );
 }
 
-function Segment(p: {
+export function Segment(p: {
   id: string;
   label: string;
   on: boolean;
@@ -201,11 +203,15 @@ function Segment(p: {
   // Only the checked option takes the focus. The TV layout's arrow keys enter the
   // group there, and Left and Right choose inside it.
   const target = focusTarget(() => p.on, undefined, p.group);
+  const page = untracked(current);
   return (
     // A Radio does not report its own focus.
     <View onFocusIn={target.onFocus} onFocusOut={target.onBlur}>
       <Radio
-        ref={target.ref}
+        ref={(node) => {
+          target.ref(node);
+          restoreFocus(page, p.id, node);
+        }}
         testID={p.id}
         accessibilityLabel={p.label}
         checked={p.on}

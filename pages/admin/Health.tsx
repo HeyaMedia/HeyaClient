@@ -8,7 +8,8 @@ import type { SupportReport } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { ink, radius, row, type } from "../../theme";
 import { Ranking } from "./charts";
-import { count, elapsed, engine, plural } from "./format";
+import type { Schema } from "../../api/client";
+import { count, elapsed, engine, plural, when } from "./format";
 import { Freshness, Part, Pending } from "./parts";
 
 interface Check {
@@ -91,10 +92,66 @@ function checks(r: SupportReport): Check[] {
   ];
 }
 
+const providers: Record<string, string> = {
+  acoustid: "AcoustID",
+  apple: "Apple Music",
+  deezer: "Deezer",
+  fanart: "Fanart.tv",
+  itunes: "iTunes",
+  lastfm: "Last.fm",
+  listenbrainz: "ListenBrainz",
+  musicbrainz: "MusicBrainz",
+  omdb: "OMDb",
+  tmdb: "TMDB",
+  tvdb: "TVDB",
+  tvmaze: "TVmaze",
+};
+const reasons: Record<string, string> = {
+  key_rejected: "it does not accept the key",
+  operator: "someone paused it in the metadata service",
+  requests_refused: "it refused several requests in a row",
+  rate_limited: "it got too many requests",
+  provider_quota: "the requests it allows are used up",
+  mapping_unavailable: "the list that links its titles is not available",
+  banned: "it does not answer this server for a while",
+};
+/** A paused provider goes on by itself at `until`. Without that time a person has to act. */
+function pausedProvider(p: Schema["StoppedProvider"]): Check {
+  const name = providers[p.provider] ?? p.provider;
+  return {
+    id: "provider-" + p.provider,
+    name,
+    text: "Paused" + (p.since ? " since " + when(p.since) : "") +
+      (reasons[p.reason ?? ""] ? ": " + reasons[p.reason!] : "") + ". " +
+      (p.until
+        ? "Heya asks again on " + when(p.until) +
+          ". Titles that need it wait and go on by themselves."
+        : p.reason === "key_rejected"
+        ? "Titles that need it wait until the metadata service has a new key."
+        : "Titles that need it wait until someone starts it again."),
+    tone: p.until ? "fair" : "poor",
+  };
+}
+
 const words = { good: "Good", fair: "Look at this", poor: "Broken" };
 
 export function Health(p: { report: Live<SupportReport> }) {
-  const list = computed(() => p.report.data() ? checks(p.report.data()!) : []);
+  const stopped = live(admin.stoppedProviders, () => 30_000);
+  const list = computed(() => {
+    const report = p.report.data();
+    if (!report) return [];
+    const all = checks(report);
+    const at = all.findIndex((c) => c.id === "metadata");
+    // A 503 comes from the metadata service itself.
+    if (stopped.error()?.status === 503) {
+      all[at] = {
+        ...all[at],
+        text: "The metadata service does not answer. New titles wait until it is back.",
+        tone: "poor",
+      };
+    } else all.splice(at + 1, 0, ...(stopped.data() ?? []).map(pausedProvider));
+    return all;
+  });
   return (
     <Part id="health" title="Health">
       <Pending live={p.report} id="report" what="the server's health" />

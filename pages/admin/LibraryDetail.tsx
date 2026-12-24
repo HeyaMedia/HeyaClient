@@ -232,7 +232,7 @@ function OverviewTab(p: {
         }
         case "markers": {
           const { job_id } = await admin.detectMarkers(id);
-          p.say.say("Marker detection queued as job " + job_id + ". Follow it in Jobs.");
+          p.say.say("Marker detection queued as job " + job_id + ". Follow it in Activity.");
           break;
         }
         case "metadata": {
@@ -246,7 +246,7 @@ function OverviewTab(p: {
         }
         case "probes": {
           const { job_id } = await admin.startProbes(id);
-          p.say.say("File inspection queued as job " + job_id + ". Follow it in Jobs.");
+          p.say.say("File inspection queued as job " + job_id + ". Follow it in Activity.");
           break;
         }
       }

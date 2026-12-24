@@ -263,11 +263,11 @@ test("history controls and mouse side buttons where supported", async () => {
   expect(app.texts()).toContain("All movies");
 
   await app.press("id:settings");
-  await app.press("id:side-Reading");
-  await app.press("id:side-Keyboard");
-  await app.press("id:side-Keyboard");
+  await app.press("id:side-Playback");
+  await app.press("id:side-This device");
+  await app.press("id:side-This device");
   await step("back");
-  expect(app.accessibility("id:side-Reading")?.selected).toBe(true);
+  expect(app.accessibility("id:side-Playback")?.selected).toBe(true);
   await step("back");
   expect(app.accessibility("id:side-Appearance")?.selected).toBe(true);
   await step("back");
@@ -275,7 +275,7 @@ test("history controls and mouse side buttons where supported", async () => {
   await step("forward");
   await step("forward");
   await step("forward");
-  expect(app.accessibility("id:side-Keyboard")?.selected).toBe(true);
+  expect(app.accessibility("id:side-This device")?.selected).toBe(true);
 });
 
 test("return to a scrolled rail and activate the originating card with Return", async () => {

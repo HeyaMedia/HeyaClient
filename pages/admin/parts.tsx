@@ -1,7 +1,7 @@
 // Shared pieces of the server settings panels: status badges, notices, form
 // fields, switches, confirmation, and dense tables that stack in narrow windows.
-import { type JSX, List, signal, Text, untracked, View } from "nsh";
-import { Input, MenuButton } from "nsh/base";
+import { type JSX, List, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { Input, MenuButton, RadioGroup } from "nsh/base";
 import { center, ink, inset, mainWidth, radius, ring, row, type } from "../../theme";
 import { Button, Circle, Tap } from "../../components/Controls";
 import { Modal, modalScope } from "../../components/Modal";
@@ -10,6 +10,7 @@ import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
 import { current, rememberFocus, restoreFocus } from "../../store";
+import { Segment } from "../settings/controls";
 
 /** The panel's content is narrower than a dense table needs. */
 export const narrow = () => mainWidth() - inset() * 2 < 680;
@@ -303,24 +304,55 @@ export function Switch(p: {
 }
 
 /** A row of choices, one selected, as a segmented control that wraps. */
+/** A small button that takes a number one step down or up. */
+export function Step(
+  p: { id: string; label: string; sign: string; disabled: boolean; press: () => void },
+) {
+  return (
+    <Tap
+      id={p.id}
+      label={p.label}
+      disabled={p.disabled}
+      press={p.press}
+      hover={{ backgroundColor: ink.raised }}
+      style={[center, {
+        width: 36,
+        height: 36,
+        borderRadius: radius.button,
+        backgroundColor: ink.page,
+        opacity: p.disabled ? 0.4 : 1,
+      }]}
+    >
+      <Text style={type.title}>{p.sign}</Text>
+    </Tap>
+  );
+}
+
+/** One choice of a few. Tab stops once per group, and the arrow keys choose inside it. */
 export function Choices(
   p: {
     id: string;
     label?: string;
+    /** What assistive technology calls the group when it shows no label. */
+    name?: string;
     items: { id: string; label: string }[];
     value: string;
     choose: (id: string) => void;
   },
 ) {
   const scope = modalScope();
+  let group: ViewRef | undefined;
   return (
     <View style={{ gap: 7, maxWidth: "100%" }}>
       {p.label
         ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
         : null}
-      <View
-        role="radiogroup"
-        accessibilityLabel={p.label ?? p.id}
+      <RadioGroup
+        ref={(node) => {
+          group = node;
+        }}
+        axis="horizontal"
+        accessibilityLabel={p.label ?? p.name ?? p.id}
         style={[row, {
           alignSelf: "flex-start",
           maxWidth: "100%",
@@ -333,15 +365,15 @@ export function Choices(
       >
         <Each of={p.items} key={(i) => i.id}>
           {(item) => (
-            <Tap
+            <Segment
               id={p.id + "-" + item().id}
               label={item().label}
-              selected={item().id === p.value}
-              press={() => {
+              on={item().id === p.value}
+              group={() => group}
+              choose={() => {
                 if (item().id !== p.value) scope.changed();
                 p.choose(item().id);
               }}
-              hover={{ backgroundColor: item().id === p.value ? ink.selected : ink.hover }}
               style={[row, {
                 height: 36,
                 paddingHorizontal: 13,
@@ -357,10 +389,10 @@ export function Choices(
               >
                 {item().label}
               </Text>
-            </Tap>
+            </Segment>
           )}
         </Each>
-      </View>
+      </RadioGroup>
     </View>
   );
 }

@@ -120,7 +120,7 @@ test("shortcuts open Settings, Search and the keyboard reference, and wait while
   await app.keyboard.press("mod+,");
   expect(selected(app, "settings")).toBe(true);
   await app.keyboard.press("shift+/");
-  expect(selected(app, "side-Keyboard")).toBe(true);
+  expect(selected(app, "area-Keyboard")).toBe(true);
   expect(app.shows("id:shortcut-Open Settings")).toBe(true);
   expect(
     app.accessibility("id:shortcut-Go to the action of the latest message, such as Undo")?.name,
