@@ -166,7 +166,12 @@ function MissingMedia(
   );
 }
 
-/** What the last scan could not open. The rest of the library was read. */
+/** Why a scan left something out, where the path alone does not tell. */
+const unreadWhy: Record<string, string> = {
+  case_collision: "another name here differs only in upper and lower case",
+};
+
+/** What the last scan could not read. The rest of the library was read. */
 function UnreadMedia(p: { id: string }) {
   const id = untracked(() => p.id);
   const unread = live(() => admin.unreadPaths(id), () => 60_000);
@@ -181,9 +186,9 @@ function UnreadMedia(p: { id: string }) {
             <Notice
               id="unread-paths"
               tone="fair"
-              text={"The last scan could not open " +
+              text={"The last scan could not read " +
                 plural(total(), "file or folder", "files or folders") +
-                ". What Heya knew about them stays. Check their permissions, then scan again."}
+                ". What Heya knew about them stays. Check their names and permissions, then scan again."}
               action={
                 <Button
                   small
@@ -199,7 +204,9 @@ function UnreadMedia(p: { id: string }) {
                   testID="unread-list"
                   style={[type.meta, { lineHeight: 20, userSelect: "text" }]}
                 >
-                  {paths().join("\n") +
+                  {paths().map((x) =>
+                    unreadWhy[x.reason] ? x.path + "  ·  " + unreadWhy[x.reason] : x.path
+                  ).join("\n") +
                     (total() > paths().length
                       ? "\nand " + count(total() - paths().length) + " more"
                       : "")}

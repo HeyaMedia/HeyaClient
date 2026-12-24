@@ -3,6 +3,7 @@ import { computed, Text, View } from "nsh";
 import * as admin from "../../api/admin";
 import { server } from "../../api/client";
 import { live } from "../../api/live";
+import { refreshRights } from "../../api/rights";
 import { ink, type } from "../../theme";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
 import { changes } from "./Engine";
@@ -14,7 +15,6 @@ const lacks: Record<string, string> = {
   age_limits: "The age limits of accounts do not reach these apps.",
   streams_by_device: "The server cannot count the streams of each device.",
   web_addresses: "Nobody has compared the addresses of these apps with those of Heya in a browser.",
-  smaller_copies: "Music plays only in its original quality, so an account's limit cannot apply.",
   real_app: "Nobody has tried a real app with this server.",
 };
 
@@ -55,6 +55,7 @@ function AppSwitch(p: { kind: typeof kinds[number]; say: ReturnType<typeof outco
   const choose = (enabled: boolean) =>
     void change.run(id, async () => {
       await admin.setCompatibleApps(id, enabled);
+      refreshRights();
       return enabled
         ? "Apps made for " + name + " can now sign in."
         : "Apps made for " + name + " can no longer use this server.";

@@ -4,7 +4,11 @@ import { computed, effect, signal, untracked } from "nsh";
 import { fixtures, request, type Schema, sessionVersion, signedIn } from "./client";
 import { onRevision } from "./events";
 
-type Rights = Schema["Permissions"] & { admin: boolean };
+type Rights = Schema["Permissions"] & {
+  admin: boolean;
+  /** Music apps can use this server, so the account can make passwords for them. */
+  subsonic: boolean;
+};
 const answer = signal<{ session: number; rights: Rights } | undefined>(undefined);
 
 /** Undefined until the server answered for this session. */
@@ -17,12 +21,16 @@ export const mayDownload = computed(() => rights()?.may_download !== false);
 export const mayEdit = computed(() => !!rights()?.may_edit_metadata);
 export const maySeeActivity = computed(() => fixtures() || !!rights()?.may_see_activity);
 
+let ask = () => {};
+/** Reads the rights again, as after an administrator changed what the server offers. */
+export const refreshRights = () => ask();
+
 /** Keeps the rights of the account up to date while the app runs. */
 export function KeepRights() {
   effect(() => {
     const session = sessionVersion();
     if (!signedIn() || fixtures()) return;
-    const ask = () =>
+    ask = () =>
       void request("GET", "/v1/sessions/current").then((me) => {
         if (session !== untracked(sessionVersion)) return;
         // An administrator may do everything, also on a server that sends no rights yet.
@@ -30,6 +38,7 @@ export function KeepRights() {
           session,
           rights: {
             admin: me.admin !== false,
+            subsonic: !!me.subsonic,
             may_download: me.permissions?.may_download ?? true,
             may_edit_metadata: me.admin || !!me.permissions?.may_edit_metadata,
             may_see_activity: me.admin || !!me.permissions?.may_see_activity,

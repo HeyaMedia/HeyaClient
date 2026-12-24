@@ -2299,7 +2299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the folders and files that the last scan could not open */
+        /** List the folders and files that the last scan could not read */
         get: operations["adminUnreadPaths"];
         put?: never;
         post?: never;
@@ -9242,6 +9242,8 @@ export interface components {
             id: string;
             /** @description What to offer: the server refuses the rest. */
             permissions: components["schemas"]["Permissions"];
+            /** @description Music apps can use this server, so the account can make app passwords. */
+            subsonic: boolean;
             username: string;
         };
         ProfilePage: {
@@ -11155,13 +11157,19 @@ export interface components {
             /** @description The text after the comma of `#EXTINF`. */
             title?: string | null;
         };
+        UnreadPath: {
+            path: string;
+            /** @description `unopenable` or `case_collision`. */
+            reason: string;
+        };
         /**
-         * @description Folders and files inside a library that did not open in the last scan. The
-         *     rest was read, and what is saved under them stays as it was.
+         * @description Folders and files inside a library that the last scan did not read: they did
+         *     not open, or differ only in case from another and the storage does not keep
+         *     them apart. The rest was read, and what is saved under them stays as it was.
          */
         UnreadPaths: {
             /** @description At most 500, in name order. */
-            paths: string[];
+            paths: components["schemas"]["UnreadPath"][];
             /** Format: int64 */
             total: number;
         };
@@ -21886,8 +21894,9 @@ export interface operations {
         requestBody?: never;
         responses: {
             /**
-             * @description Folders and files inside a library that did not open in the last scan. The
-             *     rest was read, and what is saved under them stays as it was.
+             * @description Folders and files inside a library that the last scan did not read: they did
+             *     not open, or differ only in case from another and the storage does not keep
+             *     them apart. The rest was read, and what is saved under them stays as it was.
              */
             200: {
                 headers: {

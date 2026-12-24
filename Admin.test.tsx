@@ -462,6 +462,7 @@ test("a library names the files that its last scan could not open", async () => 
   await app.waitFor("id:unread-show");
   await press(app, "unread-show");
   expect(shown(app, "/media/films/Broken Arrow (1996)/film.mkv")).toBe(true);
+  expect(shown(app, "heat (1995)  ·  another name here differs only")).toBe(true);
 });
 
 async function admin(page: string) {
@@ -773,8 +774,11 @@ test("people add a music app, see its password once and remove it", async () => 
   const { app, state } = await admin("Server");
   await app.waitFor("text:SIGNED-IN DEVICES");
   expect(app.shows("text:MUSIC APPS")).toBe(false);
-  state.subsonic = { enabled: true, missing: [], sign_ins: 0 };
-  await app.press("id:side-Appearance");
+  // Nobody reloads anything: turning the switch on is enough.
+  state.subsonic = { enabled: false, missing: [], sign_ins: 0 };
+  await app.press("id:side-Traffic");
+  await press(app, "subsonic");
+  await app.waitFor("text:Apps made for Subsonic can now sign in.");
   await app.press("id:side-Server");
   const add = async (name: string) => {
     await press(app, "app-password-create");

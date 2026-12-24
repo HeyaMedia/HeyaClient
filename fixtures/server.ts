@@ -1109,7 +1109,7 @@ export function serverState() {
     } as Schema["CompatibleApps"],
     subsonic: {
       enabled: false,
-      missing: ["smaller_copies", "real_app"],
+      missing: ["real_app"],
       sign_ins: 0,
     } as Schema["CompatibleApps"],
     workWindows: {
@@ -1753,7 +1753,12 @@ function upkeep(
   if (!library) return;
   if (library[3] === "previews") return { status: 202, body: { queued: 574, already_queued: 0 } };
   if (library[3] === "unread") {
-    const paths = library[2] === films ? ["/media/films/Broken Arrow (1996)/film.mkv"] : [];
+    const paths = library[2] === films
+      ? [
+        { path: "/media/films/Broken Arrow (1996)/film.mkv", reason: "unopenable" },
+        { path: "/media/films/heat (1995)", reason: "case_collision" },
+      ]
+      : [];
     return { body: { paths, total: paths.length } satisfies Schema["UnreadPaths"] };
   }
   if (library[1] === "GET") {
@@ -1809,7 +1814,7 @@ function answer(s: ServerState, r: Request): Response {
     r.headers.Authorization === "Bearer " + testToken;
   if (!signed) return { status: 401, body: { code: "invalid_session" } };
   if (r.method === "GET" && path === "/v1/sessions/current") {
-    return { body: { id: owner, username: "owner", admin: true } };
+    return { body: { id: owner, username: "owner", admin: true, subsonic: s.subsonic.enabled } };
   }
   if (r.method === "GET" && path === "/v1/libraries") return { body: s.catalog.libraries };
   const browsed = browseAnswer(s.catalog, { ...r, body: r.body ?? null });

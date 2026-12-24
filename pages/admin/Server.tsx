@@ -40,7 +40,6 @@ import { ScrobblingGroup } from "./Scrobbling";
 import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
 import { rights } from "../../api/rights";
-import { compatibleApps } from "../../api/admin";
 
 function signInMessage(e: ApiError, address: string) {
   if (e.kind === "address") return e.message;
@@ -506,15 +505,7 @@ function Devices(p: { leave: () => Promise<void> }) {
     ];
     return parts.filter(Boolean).join(" and ");
   };
-  // Only an administrator can read the switch. Others see the apps they already have.
-  const subsonic = live(async () =>
-    untracked(rights)?.admin ? (await compatibleApps("subsonic")).enabled : false
-  );
-  // The account's rights can arrive after this page.
-  effect(() => {
-    if (rights()?.admin) untracked(() => void subsonic.refresh());
-  });
-  const music = computed(() => !!subsonic.data() || apps().length > 0);
+  const music = computed(() => !!rights()?.subsonic || apps().length > 0);
   const removeApp = (s: DeviceSession) =>
     ask.ask({
       title: "Remove " + name(s),
@@ -626,7 +617,7 @@ function Devices(p: { leave: () => Promise<void> }) {
         ? (
           <AppPasswords
             apps={apps()}
-            open={!!subsonic.data()}
+            open={!!rights()?.subsonic}
             changed={() => sessions.refresh()}
             remove={removeApp}
           />
