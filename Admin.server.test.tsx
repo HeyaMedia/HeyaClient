@@ -484,6 +484,7 @@ isolatedServerTest(
     expect((await serverRequest("GET", "/v1/sessions/current", other.data.token)).status).toBe(401);
     await press(app, "edit-user-" + viewer.username);
     await press(app, "user-tab-account");
+    expect(app.shows("id:state-" + viewer.username)).toBe(false);
     await press(app, "user-enabled");
     await press(app, "user-save");
     await press(app, "confirm-action");

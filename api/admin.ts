@@ -154,6 +154,12 @@ export const startSonic = (id: string, body: Schema["SonicOptions"]) =>
 export const resources = () => request("GET", "/v1/admin/resources");
 export const diagnostics = () => request("GET", "/v1/admin/diagnostics");
 export const load = () => request("GET", "/v1/admin/load");
+/** The load over a longer time. A time without a point had no server running. */
+export const loadHistory = (range: Schema["Range"]) =>
+  request("GET", "/v1/admin/history", { query: { range } });
+/** Finished jobs by hour and queue, for a day or a week. */
+export const jobHistory = (range: "day" | "week") =>
+  request("GET", "/v1/admin/history/jobs", { query: { range } });
 export const traffic = () => request("GET", "/v1/admin/traffic");
 export const storage = () => request("GET", "/v1/admin/storage");
 export type LibraryNumbers = Schema["Card"];

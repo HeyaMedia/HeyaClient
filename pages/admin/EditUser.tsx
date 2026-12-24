@@ -17,10 +17,18 @@ type Changes = Parameters<typeof admin.changeUser>[1];
 
 /** "All libraries", "9 of 15 libraries" or "No libraries". */
 export function accessText(user: User, total: number) {
-  if (user.all_libraries) return "All libraries";
   const n = user.library_ids.length;
-  return n ? count(n) + " of " + plural(total, "library", "libraries") : "No libraries";
+  const libraries = user.all_libraries
+    ? "All libraries"
+    : n
+    ? count(n) + " of " + plural(total, "library", "libraries")
+    : "No libraries";
+  const age = ageOf(user).max_age;
+  return age == null ? libraries : libraries + ", up to age " + age;
 }
+
+/** The age limit of an account. A server from before age limits sends none. */
+const ageOf = (user: User): User["age"] => user.age ?? {};
 
 /** Why the role and the sign-in of this account have to stay. */
 export function lockedText(user: User, users: User[], self: boolean) {
@@ -74,7 +82,7 @@ function Limit(p: {
 }) {
   const values = () =>
     p.value && !p.values.includes(p.value)
-      ? [...p.values, p.value].sort((a, b) => b - a)
+      ? [...p.values, p.value].sort((a, b) => p.values[0] < p.values[1] ? a - b : b - a)
       : p.values;
   return (
     <Choices
@@ -141,11 +149,19 @@ export function EditUser(p: {
   const enabled = signal(user.enabled);
   const limits = signal<Limits>(user.streaming);
   const rights = signal(user.permissions);
+  const before = ageOf(user);
+  const age = signal(before);
+  const limited = computed(() => age().max_age != null);
+  const sameAge = () =>
+    (age().max_age ?? null) === (before.max_age ?? null) &&
+    (!limited() || !!age().show_unrated === !!before.show_unrated);
+  // An editor would see titles that the limit hides.
+  const allowed = computed(() => limited() ? { ...rights(), may_edit_metadata: false } : rights());
   const right = (part: Partial<typeof usualRights>) =>
     rights.update((now) => ({ ...now, ...part }));
   const sameRights = () =>
     (Object.keys(usualRights) as (keyof typeof usualRights)[])
-      .every((key) => rights()[key] === user.permissions[key]);
+      .every((key) => allowed()[key] === user.permissions[key]);
   const limit = (part: Partial<Limits>) => limits.update((now) => ({ ...now, ...part }));
   const busy = signal(false);
   const error = signal("");
@@ -163,12 +179,14 @@ export function EditUser(p: {
   });
   // An administrator has no limits, so the role lifts them.
   const lifts = computed(() =>
-    administrator() && (!same(user.streaming, unlimited) || !user.permissions.may_download)
+    administrator() &&
+    (!same(user.streaming, unlimited) || !user.permissions.may_download || before.max_age != null)
   );
   const changes = computed<Changes>(() => ({
     ...access(),
     ...(administrator() || same(limits(), user.streaming) ? {} : { streaming: limits() }),
-    ...(administrator() || sameRights() ? {} : { permissions: rights() }),
+    ...(administrator() || sameRights() ? {} : { permissions: allowed() }),
+    ...(administrator() || sameAge() ? {} : { age: age() }),
     ...(lifts() ? { clears_limits: true } : {}),
     ...(administrator() === user.admin ? {} : { admin: administrator() }),
     ...(enabled() === user.enabled ? {} : { enabled: enabled() }),
@@ -301,6 +319,38 @@ export function EditUser(p: {
                   </View>
                 )}
               </Each>
+              {administrator() ? null : (
+                <View style={{ gap: 12 }}>
+                  <Limit
+                    id="limit-age"
+                    label="Age limit for movies and shows"
+                    none="No limit"
+                    values={[7, 10, 13, 16, 18]}
+                    value={age().max_age}
+                    say={(n) => "Up to " + n}
+                    change={(max_age) => age.update((now) => ({ ...now, max_age }))}
+                  />
+                  {limited()
+                    ? (
+                      <Switch
+                        id="age-unrated"
+                        name="Also show titles without a rating"
+                        description="Off: movies and shows without an age rating stay hidden."
+                        on={!!age().show_unrated}
+                        change={(show_unrated) => age.update((now) => ({ ...now, show_unrated }))}
+                      />
+                    )
+                    : null}
+                  {limited()
+                    ? (
+                      <Text style={type.meta}>
+                        Music, books and podcasts have no age rating, so the limit does not cover
+                        them. Leave out their libraries if they do not fit.
+                      </Text>
+                    )
+                    : null}
+                </View>
+              )}
               {user.admin
                 ? (
                   <Text style={type.meta}>
@@ -399,8 +449,11 @@ export function EditUser(p: {
                   <Switch
                     id="right-edit"
                     name="May correct titles"
-                    description="Can change names, pictures and matches in its libraries."
-                    on={rights().may_edit_metadata}
+                    description={limited()
+                      ? "Not with an age limit, because an editor sees every title."
+                      : "Can change names and pictures in its libraries."}
+                    on={allowed().may_edit_metadata}
+                    disabled={limited()}
                     change={(may_edit_metadata) => right({ may_edit_metadata })}
                   />
                   <Switch

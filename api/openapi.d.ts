@@ -2025,6 +2025,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the load of the server over an hour, a day, a week or a month */
+        get: operations["adminHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/history/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read finished jobs by hour and queue */
+        get: operations["adminJobHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/roots": {
         parameters: {
             query?: never;
@@ -2214,6 +2248,23 @@ export interface paths {
         put?: never;
         /** Mark the held files that are still not on disk as missing */
         post: operations["adminConfirmHeldFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the folders and files that the last scan could not open */
+        get: operations["adminUnreadPaths"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4057,6 +4108,12 @@ export interface components {
         AccountChanges: {
             admin?: boolean | null;
             /**
+             * @description Replace the age limit. Omit to keep it. A stricter one ends the
+             *     account's running streams. An administrator cannot have one, and an
+             *     account with one cannot edit metadata.
+             */
+            age?: components["schemas"]["Age"] | null;
+            /**
              * @description Grant every library, also the ones added later. `false` keeps the
              *     libraries the account has now. Do not send `true` with a list.
              */
@@ -4140,6 +4197,22 @@ export interface components {
             /** @description Scan soon after files change in a local folder. */
             watch: boolean;
             watch_status: components["schemas"]["WatchStatus"];
+        };
+        /**
+         * @description The oldest audience whose films and shows an account may see. Music, books
+         *     and podcasts carry no rating, and the limit does not apply to them.
+         */
+        Age: {
+            /**
+             * Format: int16
+             * @description Years, 0 to 21. Null or left out is no limit.
+             */
+            max_age?: number | null;
+            /**
+             * @description Whether an account with a limit also sees titles without a rating.
+             * @default false
+             */
+            show_unrated?: boolean;
         };
         AgeRatings: {
             /**
@@ -4298,6 +4371,10 @@ export interface components {
             state: string;
             /** @description The picture that this server shows. It can return 404 when there is none. */
             url: string;
+        };
+        Asked: {
+            /** @description The default is `day`. */
+            range?: components["schemas"]["Range"] | null;
         };
         Assign: {
             files: components["schemas"]["FileChoice"][];
@@ -4765,11 +4842,17 @@ export interface components {
             kind: string;
             last_scan?: components["schemas"]["Scan"] | null;
             name: string;
+            /**
+             * Format: int64
+             * @description Files that work but have a remark, such as an NFO file or cover that
+             *     disagrees or could not be checked.
+             */
+            notes: number;
             /** @description Up to five backdrops or covers. Empty when the library has none. */
             pictures: components["schemas"]["Picture"][];
             /**
              * Format: int64
-             * @description Files that are missing, unreadable or have another problem.
+             * @description Files that are missing or cannot be read. Someone has to look at them.
              */
             problems: number;
         };
@@ -6043,6 +6126,16 @@ export interface components {
             entries: components["schemas"]["ListeningProgress"][];
             next?: string | null;
         };
+        History2: {
+            /** @description Oldest first, at most 124. */
+            points: components["schemas"]["Point"][];
+            /**
+             * Format: int64
+             * @description The time that each point covers. A time without a point had no
+             *     server running.
+             */
+            step_seconds: number;
+        };
         HistoryImport: {
             /** @description Null before the first import since the server started. */
             import?: components["schemas"]["ListenBrainzImport"] | null;
@@ -6529,6 +6622,15 @@ export interface components {
             queue?: string | null;
             state?: string | null;
         };
+        JobHour: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            failed: number;
+            queue: string;
+        };
         JobId: {
             /** Format: int64 */
             id: number;
@@ -6537,6 +6639,10 @@ export interface components {
             kind: string;
         };
         JobOperation: ("cancel" | "retry") | "rescue";
+        JobsAsked: {
+            /** @description 24 hours, or 7 days with `week`. */
+            range?: components["schemas"]["Range"] | null;
+        };
         Kept: {
             /**
              * Format: uint64
@@ -8823,6 +8929,43 @@ export interface components {
             /** @description Words from a show's title or publisher. Without them the answer is the chart. */
             q?: string | null;
         };
+        Point: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int16 */
+            conversions: number;
+            /** Format: float */
+            cpu_percent: number;
+            /** Format: int64 */
+            disk_read_bytes_per_second: number;
+            /** Format: int64 */
+            disk_write_bytes_per_second: number;
+            /**
+             * Format: double
+             * @description Half of the requests got an answer within this time. Null without requests.
+             */
+            median_ms?: number | null;
+            /** Format: int64 */
+            memory_total_bytes: number;
+            /** Format: int64 */
+            memory_used_bytes: number;
+            /** Format: int64 */
+            network_in_bytes_per_second: number;
+            /** Format: int64 */
+            network_out_bytes_per_second: number;
+            /** Format: int64 */
+            requests: number;
+            /**
+             * Format: double
+             * @description 95 of 100 requests got an answer within this time.
+             */
+            slow_ms?: number | null;
+            /**
+             * Format: int16
+             * @description The most at one time.
+             */
+            streams: number;
+        };
         PosterPath: {
             /** @description The collection ID that browsing returns. */
             key: string;
@@ -9226,6 +9369,8 @@ export interface components {
             podcasts?: components["schemas"]["PodcastBrowse"] | null;
             radio?: components["schemas"]["RadioBrowse"] | null;
         };
+        /** @enum {string} */
+        Range: "hour" | "day" | "week" | "month";
         Reader: {
             /** Format: uuid */
             file_id: string;
@@ -10819,6 +10964,16 @@ export interface components {
             /** @description The text after the comma of `#EXTINF`. */
             title?: string | null;
         };
+        /**
+         * @description Folders and files inside a library that did not open in the last scan. The
+         *     rest was read, and what is saved under them stays as it was.
+         */
+        UnreadPaths: {
+            /** @description At most 500, in name order. */
+            paths: string[];
+            /** Format: int64 */
+            total: number;
+        };
         UpNext: {
             action: components["schemas"]["Transition"];
             autoplay: boolean;
@@ -10852,6 +11007,7 @@ export interface components {
         };
         User: {
             admin: boolean;
+            age: components["schemas"]["Age"];
             /** @description The account gets every library, also the ones added later. */
             all_libraries: boolean;
             enabled: boolean;
@@ -19859,6 +20015,122 @@ export interface operations {
             };
         };
     };
+    adminHistory: {
+        parameters: {
+            query?: {
+                /** @description The default is `day`. */
+                range?: components["schemas"]["Range"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["History2"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminJobHistory: {
+        parameters: {
+            query?: {
+                /** @description 24 hours, or 7 days with `week`. */
+                range?: components["schemas"]["Range"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobHour"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminRoots: {
         parameters: {
             query?: never;
@@ -21192,6 +21464,76 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminUnreadPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description Folders and files inside a library that did not open in the last scan. The
+             *     rest was read, and what is saved under them stays as it was.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadPaths"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */

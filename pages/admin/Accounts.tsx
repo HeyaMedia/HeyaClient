@@ -94,6 +94,7 @@ function CreateUser(
         played_ms_30d: 0,
         streaming: unlimited,
         permissions: usualRights,
+        age: {},
       }, n);
       p.close();
     } catch (e) {
@@ -320,34 +321,25 @@ export function AccountsPanel() {
                     columns={[
                       {
                         label: "Account",
-                        flex: 1.3,
+                        flex: 2,
+                        // Only what sets an account apart gets a badge.
                         cell: (u) => (
                           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                             <Text style={[type.title, { fontSize: 14 }]}>{u.username}</Text>
-                            {u.id === self() ? <Badge label="This app" tone="accent" /> : null}
+                            {u.admin
+                              ? (
+                                <Badge
+                                  id={"role-" + u.username}
+                                  label="Administrator"
+                                  tone="accent"
+                                />
+                              )
+                              : null}
+                            {u.enabled
+                              ? null
+                              : <Badge id={"state-" + u.username} label="Disabled" tone="poor" />}
+                            {u.id === self() ? <Badge label="This app" tone="quiet" /> : null}
                           </View>
-                        ),
-                      },
-                      {
-                        label: "Role",
-                        flex: 1.1,
-                        cell: (u) => (
-                          <Badge
-                            id={"role-" + u.username}
-                            label={u.admin ? "Administrator" : "Standard"}
-                            tone={u.admin ? "accent" : "quiet"}
-                          />
-                        ),
-                      },
-                      {
-                        label: "State",
-                        flex: 0.8,
-                        cell: (u) => (
-                          <Badge
-                            id={"state-" + u.username}
-                            label={u.enabled ? "Enabled" : "Disabled"}
-                            tone={u.enabled ? "good" : "poor"}
-                          />
                         ),
                       },
                       {
@@ -370,7 +362,7 @@ export function AccountsPanel() {
                       },
                       {
                         label: "Sessions",
-                        flex: 0.6,
+                        flex: 0.9,
                         figure: true,
                         text: (u) => count(u.sessions),
                       },

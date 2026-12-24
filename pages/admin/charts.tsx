@@ -43,12 +43,12 @@ const moment = (at: number, span: number) =>
  * Runs of points without a hole between them. A server that was off or asleep
  * leaves no samples: that is a gap, not zero.
  */
-export function runs(points: Point[]): Point[][] {
+export function runs(points: Point[], step?: number): Point[][] {
   const steps = points.slice(1).map((p, i) => p.at - points[i].at).sort((a, b) => a - b);
-  const usual = steps[Math.floor(steps.length / 2)] ?? 0;
+  const hole = step ? step * 1.5 : (steps[Math.floor(steps.length / 2)] ?? 0) * 2.6;
   const found: Point[][] = [];
   points.forEach((p, i) => {
-    if (i && p.at - points[i - 1].at <= usual * 2.6) found[found.length - 1].push(p);
+    if (i && p.at - points[i - 1].at <= hole) found[found.length - 1].push(p);
     else found.push([p]);
   });
   return found;
@@ -278,11 +278,16 @@ export function Trend(p: {
   say: (value: number) => string;
   /** The top of the scale; without it, the highest value in view. */
   top?: number;
+  /** The time between two points in milliseconds, when it is known. Every
+   * point then shows, and one that is missing leaves a gap. */
+  step?: number;
+  /** The width from which the card wraps to the next line. */
+  basis?: number;
   note?: string;
   color?: string;
 }) {
   const picked = signal<number | null>(null);
-  const shown = computed(() => buckets(p.points));
+  const shown = computed(() => p.step ? p.points : buckets(p.points));
   const over = () => picked() === null ? null : shown()[picked()!] ?? null;
   const from = () => shown()[0]?.at ?? 0;
   const span = () => Math.max(1, (shown()[shown().length - 1]?.at ?? 0) - from());
@@ -300,7 +305,7 @@ export function Trend(p: {
         (latest() ? p.say(latest().value) + ", highest " + p.say(peak()) : "no samples yet")}
       style={{
         flexGrow: 1,
-        flexBasis: 230,
+        flexBasis: p.basis ?? 230,
         minWidth: 0,
         gap: 12,
         padding: 16,
@@ -350,7 +355,7 @@ export function Trend(p: {
             const x = (point: Point) => 4 + (point.at - from()) / span() * (width - 8);
             const y = (point: Point) =>
               height - 2 - Math.min(1, point.value / top()) * (height - 20);
-            for (const run of runs(shown())) {
+            for (const run of runs(shown(), p.step)) {
               if (run.length === 1) {
                 cx.fillStyle = color;
                 cx.beginPath();

@@ -102,6 +102,8 @@ const messages: Record<string, string> = {
   download_not_allowed: "This account may not keep files on a device (HTTP 403).",
   edit_not_allowed: "This account may not correct titles (HTTP 403).",
   activity_not_allowed: "This account may not see what others play (HTTP 403).",
+  age_excludes_editing:
+    "An account with an age limit cannot correct titles, because an editor sees every title (HTTP 400).",
   admin_limit: "An administrator cannot have limits (HTTP 400).",
   clears_limits:
     "This account has streaming limits, and an administrator cannot have any (HTTP 409).",

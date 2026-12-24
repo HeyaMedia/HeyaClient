@@ -5,7 +5,8 @@ import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { row, type } from "../../theme";
 import { bytes, count, engine, stamp, uptime } from "./format";
-import { Load, ServerFacts } from "./Overview";
+import { LoadHistory } from "./History";
+import { ServerFacts } from "./Overview";
 import { Card, Figure, Freshness, Pairs, Panel, Part, Pending } from "./parts";
 import { DiskCard } from "./Storage";
 
@@ -67,7 +68,7 @@ export function SystemPanel() {
           </Text>
         </Card>
       </View>
-      <Load samples={samples} />
+      <LoadHistory />
       <Part
         id="system-disks"
         title="Disks"

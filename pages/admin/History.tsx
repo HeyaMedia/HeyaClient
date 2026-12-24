@@ -1,0 +1,206 @@
+// Administration › System: how busy the server was over an hour, a day, a week
+// or a month, and how many jobs it finished in each hour.
+import { computed, signal, Text, View } from "nsh";
+import * as admin from "../../api/admin";
+import type { Schema } from "../../api/client";
+import { live } from "../../api/live";
+import { openSection } from "../../store";
+import { ink, row, tint, type } from "../../theme";
+import { Columns, Trend } from "./charts";
+import { bytes, count, plural, stamp } from "./format";
+import { Choices, Part, Pending } from "./parts";
+
+type Range = Schema["Range"];
+type Sample = Schema["Point"];
+const HOUR = 3_600_000;
+// Each range keeps one function, so that its last answer shows at once.
+const loads = {
+  hour: () => admin.loadHistory("hour"),
+  day: () => admin.loadHistory("day"),
+  week: () => admin.loadHistory("week"),
+  month: () => admin.loadHistory("month"),
+} satisfies Record<Range, unknown>;
+const jobs = { day: () => admin.jobHistory("day"), week: () => admin.jobHistory("week") };
+const ranges: { id: Range; label: string }[] = [
+  { id: "hour", label: "Hour" },
+  { id: "day", label: "Day" },
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+];
+const milliseconds = (n: number) => n < 1000 ? Math.round(n) + " ms" : (n / 1000).toFixed(1) + " s";
+
+function Charts(p: { range: Range }) {
+  const state = live(loads[p.range], () => 60_000);
+  const all = () => state.data()?.points ?? [];
+  const step = () => (state.data()?.step_seconds ?? 60) * 1000;
+  const points = (read: (s: Sample) => number | null | undefined) =>
+    computed(() =>
+      all().flatMap((s) => {
+        const value = read(s);
+        return value == null ? [] : [{ at: stamp(s.at) ?? 0, value }];
+      })
+    );
+  const cpu = points((s) => s.cpu_percent);
+  const memory = points((s) => s.memory_used_bytes);
+  const disk = points((s) => s.disk_read_bytes_per_second);
+  const network = points((s) => s.network_out_bytes_per_second);
+  const streams = points((s) => s.streams);
+  // A time without requests has no answer time. It stays a gap.
+  const answers = points((s) => s.slow_ms);
+  const last = () => all()[all().length - 1];
+  return (
+    <View style={{ gap: 14 }}>
+      <Pending live={state} id="history" what="the load history" />
+      {state.data() && !all().length
+        ? (
+          <Text style={type.meta}>
+            Nothing is recorded for this time yet. Heya adds one value a minute.
+          </Text>
+        )
+        : null}
+      <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
+        <Trend
+          id="history-cpu"
+          color={tint("processor")}
+          title="Processor"
+          icon="gauge"
+          points={cpu()}
+          step={step()}
+          basis={290}
+          top={100}
+          say={(n) => Math.round(n) + "%"}
+          note="all cores"
+        />
+        <Trend
+          id="history-memory"
+          color={tint("memory")}
+          title="Memory"
+          icon="server"
+          points={memory()}
+          step={step()}
+          basis={290}
+          top={last()?.memory_total_bytes}
+          say={bytes}
+          note={last() ? "of " + bytes(last()!.memory_total_bytes) : ""}
+        />
+        <Trend
+          id="history-answers"
+          color={tint("answers")}
+          title="Slow answers"
+          icon="gauge"
+          points={answers()}
+          step={step()}
+          basis={290}
+          say={milliseconds}
+          note="95 of 100 are faster"
+        />
+        <Trend
+          id="history-disk"
+          color={tint("reading")}
+          title="Read from disks"
+          icon="folder"
+          points={disk()}
+          step={step()}
+          basis={290}
+          say={(n) => bytes(n) + "/s"}
+        />
+        <Trend
+          id="history-network"
+          color={tint("network")}
+          title="Sent to the network"
+          icon="activity"
+          points={network()}
+          step={step()}
+          basis={290}
+          say={(n) => bytes(n) + "/s"}
+        />
+        <Trend
+          id="history-streams"
+          color={tint("streams")}
+          title="Streams"
+          icon="play"
+          points={streams()}
+          step={step()}
+          basis={290}
+          say={count}
+          note={last()?.conversions ? plural(last()!.conversions, "conversion") : "at once"}
+        />
+      </View>
+    </View>
+  );
+}
+
+function JobHours(p: { week: boolean }) {
+  const state = live(jobs[p.week ? "week" : "day"], () => 60_000);
+  const columns = computed(() => {
+    const found = state.data();
+    if (!found) return [];
+    const sums = new Map<number, [done: number, failed: number]>();
+    for (const x of found) {
+      const at = Math.floor((stamp(x.at) ?? 0) / HOUR) * HOUR;
+      const now = sums.get(at) ?? [0, 0];
+      sums.set(at, [now[0] + x.done, now[1] + x.failed]);
+    }
+    const end = Math.floor(Math.max(Date.now(), ...sums.keys()) / HOUR) * HOUR;
+    const hours = p.week ? 7 * 24 : 24;
+    return Array.from({ length: hours }, (_, i) => {
+      const at = end - (hours - 1 - i) * HOUR;
+      return { at, values: sums.get(at) ?? [0, 0] };
+    });
+  });
+  const total = (i: number) => columns().reduce((n, c) => n + c.values[i], 0);
+  return (
+    <View style={{ gap: 12 }}>
+      <Pending live={state} id="history-jobs" what="the finished jobs" />
+      {state.data()
+        ? (
+          <>
+            <Text style={type.meta}>
+              {count(total(0)) + " done, " + count(total(1)) + " failed in " +
+                (p.week ? "7 days" : "24 hours")}
+            </Text>
+            <Columns
+              id="history-jobs"
+              title="Jobs per hour"
+              series={[
+                { name: "Done", color: tint("previews") },
+                { name: "Failed", color: ink.poor },
+              ]}
+              columns={columns()}
+              step={HOUR}
+              press={() => openSection("Settings", "Activity")}
+            />
+          </>
+        )
+        : null}
+    </View>
+  );
+}
+
+export function LoadHistory() {
+  const range = signal<Range>("hour");
+  // Jobs are counted by the hour, so an hour or a month shows the closest range.
+  const week = computed(() => range() === "week" || range() === "month");
+  return (
+    <View style={{ gap: 26 }}>
+      <Part
+        id="history"
+        title="Load"
+        extra={
+          <Choices
+            id="history-range"
+            name="Time of the charts"
+            items={ranges}
+            value={range()}
+            choose={(id) => range.set(id as Range)}
+          />
+        }
+      >
+        <Each of={[range()]} key={String}>{(r) => <Charts range={r()} />}</Each>
+      </Part>
+      <Part id="history-hours" title="Jobs per hour" note={week() ? "7 DAYS" : "24 HOURS"}>
+        <Each of={[week()]} key={String}>{(w) => <JobHours week={w()} />}</Each>
+      </Part>
+    </View>
+  );
+}

@@ -90,6 +90,7 @@ const pages: Record<string, Entry[]> = {
   Accounts: [
     ["Create account", "user new"],
     ["Library access", "user permissions rights"],
+    ["Age limit", "user children kids rating parental"],
     ["Streaming limits", "user quality bitrate devices"],
     ["Administrator", "user role rights"],
     ["Signed-in devices", "sessions sign out revoke"],
@@ -101,7 +102,8 @@ const pages: Record<string, Entry[]> = {
   ],
   Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],
   System: [
-    ["Processor and memory", "cpu ram load"],
+    ["Processor and memory", "cpu ram load history chart"],
+    ["Jobs per hour", "history chart finished failed"],
     ["Server version", "update"],
     ["Restart server", "reboot"],
   ],

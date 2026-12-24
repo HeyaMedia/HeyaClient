@@ -385,6 +385,8 @@ const tints = {
   memory: ["#c58bff", "#7c3bb0"],
   reading: ["#35d0c0", "#0b7568"],
   streams: ["#ff8ab8", "#a83268"],
+  answers: ["#f0a868", "#955012"],
+  network: ["#8f9bff", "#4550b8"],
 } satisfies Record<string, [dark: string, paper: string]>;
 export type TintName = keyof typeof tints;
 export const tint = (name: TintName) => tints[name][light() ? 1 : 0];

@@ -629,6 +629,27 @@ test("an account gets the right to correct titles", async () => {
   }]);
 });
 
+test("an age limit takes the right to correct titles", async () => {
+  const { app, state } = await admin("Logs");
+  const viewer = state.users.find((u) => u.username === "viewer")!;
+  viewer.permissions.may_edit_metadata = true;
+  await press(app, "side-Accounts");
+  await press(app, "edit-user-viewer");
+  await app.waitFor("id:limit-age-13");
+  expect(app.shows("id:age-unrated")).toBe(false);
+  await press(app, "limit-age-13");
+  await press(app, "age-unrated");
+  await press(app, "user-tab-account");
+  expect(app.enabled("id:right-edit")).toBe(false);
+  await press(app, "user-save");
+  await app.waitFor("id:user-save", { state: "gone" });
+  expect(sent(app, "PATCH", "/v1/admin/users/" + viewer.id)).toEqual([{
+    permissions: { may_download: true, may_edit_metadata: false, may_see_activity: false },
+    age: { max_age: 13, show_unrated: true },
+  }]);
+  await app.waitUntil(() => app.texts().some((t) => t.endsWith(", up to age 13")));
+});
+
 test("the settings search finds a setting by another word and opens its page", async () => {
   const { app } = await admin("Dashboard");
   await app.waitFor("id:settings-search");
@@ -752,7 +773,13 @@ test("System shows the computer, its load and its disks, and restarts the server
   const { app } = await admin("System");
   await app.waitFor("id:system-computer");
   await app.waitUntil(() => shown(app, "64 GB"));
-  await app.waitFor("id:load-cpu");
+  await app.waitFor("id:history-cpu");
+  await app.waitFor("id:history-jobs");
+  await press(app, "history-range-week");
+  await app.waitUntil(() =>
+    app.requests().some((r) => r.url.endsWith("/v1/admin/history?range=week")) &&
+    app.requests().some((r) => r.url.endsWith("/v1/admin/history/jobs?range=week"))
+  );
   await app.waitUntil(() => shown(app, "/srv/media"));
   await press(app, "restart-server");
   expect(shown(app, "Restart the server?")).toBe(true);

@@ -57,6 +57,44 @@ const retiredWorker = fixtureId(603);
 const owner = "a0000000-0000-4000-8000-000000000001";
 const viewer = "a0000000-0000-4000-8000-000000000002";
 
+/** A day of load by quarter hours, or another range. The server was off for a while. */
+function loadHistory(range: string): Schema["History2"] {
+  const [step, amount] =
+    ({ hour: [60, 60], week: [7200, 84], month: [21600, 124] } as Record<string, number[]>)[
+      range
+    ] ?? [900, 96];
+  const now = Math.floor(Date.now() / 1000 / step) * step;
+  const points = Array.from({ length: amount }, (_, i) => ({
+    at: new Date((now - (amount - 1 - i) * step) * 1000).toISOString(),
+    cpu_percent: 22 + 14 * Math.sin(i / 8) + (i % 17 === 0 ? 30 : 0),
+    memory_used_bytes: 31e9 + 4e9 * Math.sin(i / 20),
+    memory_total_bytes: 64e9,
+    disk_read_bytes_per_second: Math.max(0, 40e6 * Math.sin(i / 11)),
+    disk_write_bytes_per_second: 2e6,
+    network_in_bytes_per_second: 1e6,
+    network_out_bytes_per_second: Math.max(0, 9e6 * Math.sin(i / 14)),
+    streams: i % 30 > 20 ? 2 : 0,
+    conversions: i % 30 > 25 ? 1 : 0,
+    requests: i % 23 ? 240 : 0,
+    median_ms: i % 23 ? 9 : null,
+    slow_ms: i % 23 ? 60 + 45 * Math.sin(i / 6) : null,
+  }));
+  return {
+    step_seconds: step,
+    points: points.filter((_, i) => i < amount * 0.4 || i > amount * 0.5),
+  };
+}
+
+function jobHours(hours: number): Schema["JobHour"][] {
+  const now = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+  return Array.from({ length: hours }, (_, i) => ({
+    at: new Date(now - (hours - 1 - i) * 3_600_000).toISOString(),
+    queue: i % 2 ? "library" : "maintenance",
+    done: Math.round(400 + 380 * Math.sin(i / 3)),
+    failed: i % 9 ? 0 : 40,
+  }));
+}
+
 function loadSamples(): Schema["LoadSample"][] {
   const end = Date.parse("2026-12-19T21:52:00Z");
   return Array.from({ length: 240 }, (_, i) => ({
@@ -718,6 +756,7 @@ export function serverState() {
       played_ms_30d: 97_320_000,
       streaming: { may_convert_video: true },
       permissions: { may_download: true, may_edit_metadata: true, may_see_activity: true },
+      age: { max_age: null, show_unrated: false },
       last_played_at: "2026-12-19T21:52:01Z",
     },
     {
@@ -731,6 +770,7 @@ export function serverState() {
       played_ms_30d: 0,
       streaming: { may_convert_video: true },
       permissions: { may_download: true, may_edit_metadata: false, may_see_activity: false },
+      age: { max_age: null, show_unrated: false },
       last_played_at: null,
     },
   ];
@@ -1749,6 +1789,10 @@ function answer(s: ServerState, r: Request): Response {
     }
     case "load":
       return { body: s.load };
+    case "history":
+      return { body: loadHistory(q.get("range") ?? "day") };
+    case "history/jobs":
+      return { body: jobHours(q.get("range") === "week" ? 168 : 24) };
     case "storage":
       return { body: s.storage };
     case "library-cards":
@@ -1760,6 +1804,7 @@ function answer(s: ServerState, r: Request): Response {
             name: l.name,
             kind: l.kind,
             files: 0,
+            notes: 0,
             bytes: 0,
             items: l.kind === "movies"
               ? { movie: 2140 }
