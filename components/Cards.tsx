@@ -508,8 +508,8 @@ export function NewListDialog(p: { titleId: string; titleName: string; close: ()
             if (serverError()) serverError.set("");
           }}
           error={error}
-          hint="1 to 80 characters, unique among your lists."
-          placeholder="Weekend movies"
+          hint="Give each list its own name."
+          placeholder="For example, Weekend movies"
           disabled={busy}
           submit={() => void save()}
         />

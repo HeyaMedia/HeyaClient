@@ -179,9 +179,9 @@ export function ListFormModal(p: {
             name.set(v);
             if (serverError()) serverError.set("");
           }}
-          placeholder="Weekend movies"
+          placeholder="For example, Weekend movies"
           error={() => serverError() || (checked() ? validation() : "")}
-          hint="1 to 80 characters, unique among your lists."
+          hint="Give each list its own name."
           errorId="list-form-error"
           disabled={busy}
           submit={() => void submit()}

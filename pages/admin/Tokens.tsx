@@ -92,7 +92,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                 label="Name"
                 value={name()}
                 change={(v) => name.set(v)}
-                placeholder="Home automation"
+                placeholder="For example, Home automation"
                 submit={() => void save()}
               />
               <View style={{ gap: 7 }}>

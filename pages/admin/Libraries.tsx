@@ -80,7 +80,7 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
             label="Name"
             value={name()}
             change={(v) => name.set(v)}
-            placeholder="Films"
+            placeholder="For example, Films"
           />
           <Choices
             id="new-library-kind"

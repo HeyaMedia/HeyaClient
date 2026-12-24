@@ -211,7 +211,7 @@ function Message(p: { s: Playback; close: () => void; sent: () => void }) {
           label="Message"
           value={text()}
           change={(v) => text.set(v.slice(0, 300))}
-          placeholder="The server restarts in ten minutes."
+          placeholder="For example, The server restarts in ten minutes."
           submit={() => void send()}
         />
         {error() ? <Notice id="message-error" tone="poor" text={error()} /> : null}

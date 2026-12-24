@@ -69,7 +69,7 @@ export function DescribePlaylist(p: { list: Playlist; close: () => void }) {
         <Field
           id="playlist-tags"
           label="Tags"
-          placeholder="night, driving, 90s"
+          placeholder="For example, night, driving, 90s"
           hint="Separate tags with commas. Search finds playlists by their tags."
           value={tags()}
           change={(v) => tags.set(v)}
