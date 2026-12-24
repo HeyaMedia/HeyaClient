@@ -353,7 +353,7 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
   expect(app.accessibility("id:reduce-transparency")?.checked).toBe("true");
   await keys(app, "down", "enter");
   expect(app.accessibility("id:reduce-motion")?.checked).toBe("true");
-  await keys(app, "up", "up", "enter");
+  await keys(app, "up", "up", "right");
   expect(app.accessibility("id:corners-Square")?.selected).toBe(true);
   await app.press("id:tv-layout");
   expect((await peek(app, "View", "TV layout")).checked).toBe("false");

@@ -1,7 +1,15 @@
 // The rows of the settings pages. Settings sit in grouped cards: a heading,
 // then rows divided by rules. A row is an on/off switch, a choice among a few
 // options, or a label beside its own control.
-import { type JSX, type Signal, type StyleProp, Text, View, type ViewStyle } from "nsh";
+import {
+  type JSX,
+  type Signal,
+  type StyleProp,
+  Text,
+  View,
+  type ViewRef,
+  type ViewStyle,
+} from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { center, compact, ink, radius, ring, row, type } from "../../theme";
 import { Icon } from "../../components/Icon";
@@ -131,8 +139,12 @@ export function Setting(
 export function Segments(
   p: { name: string; id: string; options: string[]; value: string; choose: (v: string) => void },
 ) {
+  let group: ViewRef | undefined;
   return (
     <RadioGroup
+      ref={(node) => {
+        group = node;
+      }}
       accessibilityLabel={p.name}
       axis="horizontal"
       style={[row, {
@@ -151,6 +163,7 @@ export function Segments(
             id={p.id + "-" + opt()}
             on={opt() === p.value}
             choose={() => p.choose(opt())}
+            group={() => group}
             style={[
               row,
               {
@@ -181,24 +194,29 @@ function Segment(p: {
   label: string;
   on: boolean;
   choose: () => void;
+  group: () => ViewRef | undefined;
   style: StyleProp<ViewStyle>;
   children: JSX.Element;
 }) {
-  // The TV layout's arrow keys move the focus between controls.
-  const target = focusTarget(() => true);
+  // Only the checked option takes the focus. The TV layout's arrow keys enter the
+  // group there, and Left and Right choose inside it.
+  const target = focusTarget(() => p.on, undefined, p.group);
   return (
-    <Radio
-      {...target}
-      testID={p.id}
-      accessibilityLabel={p.label}
-      checked={p.on}
-      onChange={p.choose}
-      focusVisibleStyle={ring()}
-      hoverStyle={{ backgroundColor: p.on ? ink.selected : ink.hover }}
-      style={[{ cursor: "pointer" }, p.style]}
-    >
-      {p.children}
-    </Radio>
+    // A Radio does not report its own focus.
+    <View onFocusIn={target.onFocus} onFocusOut={target.onBlur}>
+      <Radio
+        ref={target.ref}
+        testID={p.id}
+        accessibilityLabel={p.label}
+        checked={p.on}
+        onChange={p.choose}
+        focusVisibleStyle={ring()}
+        hoverStyle={{ backgroundColor: p.on ? ink.selected : ink.hover }}
+        style={[{ cursor: "pointer" }, p.style]}
+      >
+        {p.children}
+      </Radio>
+    </View>
   );
 }
 

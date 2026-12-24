@@ -12,6 +12,7 @@ interface Target {
   node?: ViewRef;
   enabled: () => boolean;
   start?: () => boolean;
+  area?: () => ViewRef | undefined;
 }
 const targets = new Set<Target>();
 let focused: Target | null = null;
@@ -20,10 +21,15 @@ let bar: ViewRef | undefined;
 /**
  * Lets the arrow keys reach a control: give its view `ref`, `onFocus` and
  * `onBlur`. `start` marks the control a newly opened page focuses first,
- * such as the selected sidebar item.
+ * such as the selected sidebar item. `area` is the group that stands for the
+ * control when the keys look for the nearest one.
  */
-export function focusTarget(enabled: () => boolean = () => true, start?: () => boolean) {
-  const target: Target = { enabled, start };
+export function focusTarget(
+  enabled: () => boolean = () => true,
+  start?: () => boolean,
+  area?: () => ViewRef | undefined,
+) {
+  const target: Target = { enabled, start, area };
   targets.add(target);
   cleanup(() => {
     targets.delete(target);
@@ -135,13 +141,15 @@ async function land(page: Entry) {
   next.node.reveal({ vertical: "nearest", horizontal: "nearest", animated: false });
 }
 
+const place = (t: Target) => t.area?.() ?? t.node;
+
 /** Moves the keyboard focus to the nearest control towards `direction`; `view` bounds the first pick. */
 export async function moveFocus(direction: Direction, view: Box) {
   const from = focused;
   const list = [...targets].filter((t) => t.node && t !== from && t.enabled());
   const [origin, ...boxes] = await Promise.all([
-    from?.node?.measure() ?? null,
-    ...list.map((t) => t.node!.measure()),
+    from && place(from)?.measure() || null,
+    ...list.map((t) => place(t)!.measure()),
   ]);
   const shown = boxes.map(box);
   const candidates = list.filter((_, i) => shows(shown[i]));
