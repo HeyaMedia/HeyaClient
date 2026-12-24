@@ -687,6 +687,7 @@ test("the settings search finds a setting by another word and opens its page", a
 
 test("Metadata chooses the country of the age ratings", async () => {
   const { app } = await admin("Metadata");
+  await press(app, "fold-age-ratings-fold");
   await app.waitFor("id:age-rating-country");
   await press(app, "age-rating-country");
   await app.chooseMenuItem("Denmark");

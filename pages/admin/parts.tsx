@@ -767,6 +767,36 @@ export function Part(
   );
 }
 
+/** A part that rarely matters. Its content loads when somebody opens it. */
+export function Fold(p: {
+  id: string;
+  title: string;
+  about: string;
+  open?: boolean;
+  children: JSX.Element;
+}) {
+  const open = signal(!!p.open);
+  return (
+    <View testID={p.id} style={{ gap: 14 }}>
+      <Tap
+        id={p.id + "-fold"}
+        label={(open() ? "Hide " : "Show ") + p.title}
+        press={() => open.update((on) => !on)}
+        style={[row, { gap: 12, minHeight: 48, padding: 8, borderRadius: radius.button }]}
+      >
+        <View style={{ transform: [{ rotate: open() ? "90deg" : "0deg" }] }}>
+          <Icon name="right" size={14} color={ink.muted} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={type.label}>{open() ? "Hide " + p.title.toLowerCase() : p.title}</Text>
+          {open() ? null : <Text style={[type.meta, { fontSize: 12 }]}>{p.about}</Text>}
+        </View>
+      </Tap>
+      {open() ? p.children : null}
+    </View>
+  );
+}
+
 /** Measured progress, or a moving stripe while the total is unknown. */
 export function Meter(p: { fraction?: number; label: string }) {
   const known = () => p.fraction !== undefined && Number.isFinite(p.fraction);

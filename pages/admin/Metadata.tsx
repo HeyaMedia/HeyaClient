@@ -22,6 +22,7 @@ import type { Hit, Lookup } from "../../api/types";
 import {
   Badge,
   Choices,
+  Fold,
   Freshness,
   More,
   Notice,
@@ -908,6 +909,10 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
   );
 }
 
+// The library that "Review all" opens. The keyboard goes on in its list; other ways in
+// keep their focus. The panel starts anew with every page of the history.
+let arrived = "";
+
 export function MetadataPanel() {
   const say = outcome();
   const page = untracked(historyEntry);
@@ -920,6 +925,9 @@ export function MetadataPanel() {
   const choosing = signal<Lookup | null>(null);
   const editing = signal<{ library: string; item: review.ReviewRow }[]>([]);
   const libraries = live(admin.libraries);
+  const edited = outcome();
+  const start = arrived;
+  arrived = "";
   const filter = () => ({
     state: untracked(state) || undefined,
     library_id: untracked(library) || undefined,
@@ -1027,24 +1035,39 @@ export function MetadataPanel() {
             </Text>
           )}
         </View>
-        <Each of={library() ? [library()] : []} key={(id) => id}>
+        {edited.view("match-outcome")}
+        <Each of={library() && libraries.data() ? [library()] : []} key={(id) => id}>
           {(id) => (
             <>
               <MatchQueue
                 library={id()}
                 name={libraryName(id())}
+                music={libraryKind(id()) === "music"}
+                start={start === id()}
                 open={(item) => editing.set([{ library: untracked(id), item }])}
                 changed={() => void first.refresh()}
               />
               {libraryKind(id()) === "tv" || libraryKind(id()) === "anime"
                 ? <SeasonQueue library={id()} changed={() => void first.refresh()} />
                 : null}
-              <LooseFiles
-                library={id()}
-                kind={libraryKind(id())}
-                changed={() => void first.refresh()}
-              />
-              <LibraryReview library={id()} changed={() => void first.refresh()} />
+              <Fold
+                id="files-by-hand"
+                title="Place files by hand"
+                about="Say which title a file belongs to."
+              >
+                <LooseFiles
+                  library={id()}
+                  kind={libraryKind(id())}
+                  changed={() => void first.refresh()}
+                />
+              </Fold>
+              <Fold
+                id="every-match"
+                title="All matches"
+                about="Every item of this library with its state, also the ones without a match."
+              >
+                <LibraryReview library={id()} changed={() => void first.refresh()} />
+              </Fold>
             </>
           )}
         </Each>
@@ -1057,7 +1080,10 @@ export function MetadataPanel() {
               library={l().id}
               name={l().name}
               open={(item) => editing.set([{ library: l().id, item }])}
-              all={() => selectView("lookup-library", l().id, "", "lookup-library")}
+              all={() => {
+                arrived = l().id;
+                selectView("lookup-library", l().id, "");
+              }}
               changed={() => void first.refresh()}
             />
           )}
@@ -1073,7 +1099,7 @@ export function MetadataPanel() {
               reload={() => {}}
               done={(text) => {
                 editing.set([]);
-                say.say(text);
+                edited.say(text);
               }}
             />
           )}
@@ -1081,172 +1107,201 @@ export function MetadataPanel() {
         {library() ? null : <Ledger cells={totals()} />}
       </Panel>
       <Panel wide>
-        <AgeRatings />
-        <SubtitleAccount />
-      </Panel>
-      <Panel wide>
-        {say.view("metadata-outcome")}
-        <Part
-          id="lookups"
+        {library() ? null : (
+          <>
+            <Fold
+              id="fold-age-ratings"
+              title="Age ratings"
+              about="The country whose age ratings titles show."
+            >
+              <AgeRatings />
+            </Fold>
+            <Fold
+              id="fold-subtitles"
+              title="Subtitle account"
+              about="The OpenSubtitles account that downloads subtitles."
+            >
+              <SubtitleAccount />
+            </Fold>
+          </>
+        )}
+        <Fold
+          id="fold-lookups"
           title="Metadata lookups"
-          extra={
-            <Button
-              small
-              id="lookups-refresh"
-              icon="restart"
-              label="Reload list"
-              press={() => void first.refresh()}
-            />
-          }
+          about="Every request for details with its state, and a retry for failed ones."
+          open={!!page.views?.["lookup-state"]}
         >
-          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-            <Choices
-              id="lookup-state"
-              items={[
-                { id: "", label: "All" },
-                ...lookupStateNames.map((s) => ({ id: s, label: lookupState(s)[0] })),
-              ]}
-              value={state()}
-              choose={(v) => selectView("lookup-state", v, "needs_selection", "lookup-state-" + v)}
-            />
-          </View>
-          {library() && libraries.data()?.some((l) => l.id === library() && l.enrich)
-            ? (
-              <View style={[row, { flexWrap: "wrap", gap: 12 }]}>
-                <Button
-                  small
-                  id="recheck-library"
-                  icon="restart"
-                  label="Recheck library"
-                  disabled={!!working()}
-                  press={() => void refresh()}
-                />
-                <Text style={type.meta}>
-                  Check all matched records in this library. Keep current matches and local edits.
-                </Text>
-              </View>
-            )
-            : null}
-          <Pending live={first} id="lookups" what="metadata lookups" />
-          <Freshness live={first} id="lookups" />
-          {first.data()
-            ? (
-              <Table
-                id="lookup-table"
-                long
-                rows={rows()}
-                keyOf={(x) => x.id}
-                empty="No item matches these filters."
-                emptyAction={state() || library()
-                  ? (
-                    <Button
-                      small
-                      id="lookups-clear-filters"
-                      label="Show all lookups"
-                      press={() =>
-                        pushView(page, {
-                          views: { ...page.views, "lookup-state": "", "lookup-library": "" },
-                        }, "lookup-state-")}
-                    />
-                  )
-                  : undefined}
-                actionsWidth={204}
-                columns={[
-                  { label: "Item", flex: 1.6, text: (x) => x.title },
-                  { label: "Kind", flex: 0.7, text: (x) => named(x.kind) },
-                  {
-                    label: "Library",
-                    flex: 0.9,
-                    text: (x) => libraryName(x.library_id) + (x.enabled ? "" : " · lookups off"),
-                  },
-                  {
-                    label: "State",
-                    flex: 1.2,
-                    cell: (x) => (
-                      <Badge
-                        id={"lookup-state-" + x.id}
-                        label={lookupState(x.state)[0]}
-                        tone={lookupState(x.state)[1]}
-                      />
-                    ),
-                  },
-                  {
-                    label: "Details",
-                    flex: 1.3,
-                    text: (x) =>
-                      [
-                        x.attempts ? plural(x.attempts, "attempt") : "",
-                        x.error_code ? problem(x.error_code) : "",
-                        x.refresh_error
-                          ? problem(x.refresh_error)
-                          : x.refresh_pending
-                          ? "Check pending"
-                          : x.checked_at
-                          ? "Checked " + when(x.checked_at)
-                          : "",
-                        x.due ? "Due " + when(x.due) : "",
-                        x.state === "needs_selection"
-                          ? plural(x.candidates.length, "candidate")
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || "—",
-                  },
-                ]}
-                actions={(x) => (
-                  <View style={[row, { gap: 8 }]}>
-                    {x.state === "needs_selection"
-                      ? (
-                        <Button
-                          small
-                          primary
-                          id={"choose-match-" + x.id}
-                          label="Choose"
-                          about={x.title}
-                          disabled={!x.enabled}
-                          press={() => choosing.set(x)}
-                        />
-                      )
-                      : null}
-                    {x.state === "ready"
-                      ? (
-                        <Button
-                          small
-                          id={"recheck-" + x.id}
-                          icon="restart"
-                          label={x.refresh_pending ? "Pending" : "Recheck"}
-                          about={x.title}
-                          disabled={!x.enabled || x.refresh_pending || !!working()}
-                          press={() => void refresh(x)}
-                        />
-                      )
-                      : null}
-                    {retryable(x.state)
-                      ? (
-                        <Button
-                          small
-                          id={"retry-lookup-" + x.id}
-                          icon="restart"
-                          label={working() === x.id ? "…" : "Retry"}
-                          about={x.title}
-                          disabled={!x.enabled || !!working()}
-                          press={() => void retry(x)}
-                        />
-                      )
-                      : null}
-                  </View>
-                )}
+          {say.view("metadata-outcome")}
+          <Part
+            id="lookups"
+            title="Metadata lookups"
+            extra={
+              <Button
+                small
+                id="lookups-refresh"
+                icon="restart"
+                label="Reload list"
+                press={() => void first.refresh()}
               />
-            )
-            : null}
-          {rows().length
-            ? <More id="lookups-more" more={more()} busy={paging()} press={() => void earlier()} />
-            : null}
-          <Text style={[type.meta, { fontSize: 12 }]}>
-            Lookups need Metadata lookups on in the library's settings. Retry resubmits the original
-            evidence of a failed, unmatched or removed item.
-          </Text>
-        </Part>
+            }
+          >
+            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+              <Choices
+                id="lookup-state"
+                items={[
+                  { id: "", label: "All" },
+                  ...lookupStateNames.map((s) => ({ id: s, label: lookupState(s)[0] })),
+                ]}
+                value={state()}
+                choose={(v) =>
+                  selectView("lookup-state", v, "needs_selection", "lookup-state-" + v)}
+              />
+            </View>
+            {library() && libraries.data()?.some((l) => l.id === library() && l.enrich)
+              ? (
+                <View style={[row, { flexWrap: "wrap", gap: 12 }]}>
+                  <Button
+                    small
+                    id="recheck-library"
+                    icon="restart"
+                    label="Recheck library"
+                    disabled={!!working()}
+                    press={() => void refresh()}
+                  />
+                  <Text style={type.meta}>
+                    Check all matched records in this library. Keep current matches and local edits.
+                  </Text>
+                </View>
+              )
+              : null}
+            <Pending live={first} id="lookups" what="metadata lookups" />
+            <Freshness live={first} id="lookups" />
+            {first.data()
+              ? (
+                <Table
+                  id="lookup-table"
+                  long
+                  rows={rows()}
+                  keyOf={(x) => x.id}
+                  empty="No item matches these filters."
+                  emptyAction={state() || library()
+                    ? (
+                      <Button
+                        small
+                        id="lookups-clear-filters"
+                        label="Show all lookups"
+                        press={() =>
+                          pushView(page, {
+                            views: { ...page.views, "lookup-state": "", "lookup-library": "" },
+                          }, "lookup-state-")}
+                      />
+                    )
+                    : undefined}
+                  actionsWidth={204}
+                  columns={[
+                    { label: "Item", flex: 1.6, text: (x) => x.title },
+                    { label: "Kind", flex: 0.7, text: (x) => named(x.kind) },
+                    {
+                      label: "Library",
+                      flex: 0.9,
+                      text: (x) => libraryName(x.library_id) + (x.enabled ? "" : " · lookups off"),
+                    },
+                    {
+                      label: "State",
+                      flex: 1.2,
+                      cell: (x) => (
+                        <Badge
+                          id={"lookup-state-" + x.id}
+                          label={lookupState(x.state)[0]}
+                          tone={lookupState(x.state)[1]}
+                        />
+                      ),
+                    },
+                    {
+                      label: "Details",
+                      flex: 1.3,
+                      text: (x) =>
+                        [
+                          x.attempts ? plural(x.attempts, "attempt") : "",
+                          x.error_code ? problem(x.error_code) : "",
+                          x.refresh_error
+                            ? problem(x.refresh_error)
+                            : x.refresh_pending
+                            ? "Check pending"
+                            : x.checked_at
+                            ? "Checked " + when(x.checked_at)
+                            : "",
+                          x.due ? "Due " + when(x.due) : "",
+                          x.state === "needs_selection"
+                            ? plural(x.candidates.length, "candidate")
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—",
+                    },
+                  ]}
+                  actions={(x) => (
+                    <View style={[row, { gap: 8 }]}>
+                      {x.state === "needs_selection"
+                        ? (
+                          <Button
+                            small
+                            primary
+                            id={"choose-match-" + x.id}
+                            label="Choose"
+                            about={x.title}
+                            disabled={!x.enabled}
+                            press={() => choosing.set(x)}
+                          />
+                        )
+                        : null}
+                      {x.state === "ready"
+                        ? (
+                          <Button
+                            small
+                            id={"recheck-" + x.id}
+                            icon="restart"
+                            label={x.refresh_pending ? "Pending" : "Recheck"}
+                            about={x.title}
+                            disabled={!x.enabled || x.refresh_pending || !!working()}
+                            press={() => void refresh(x)}
+                          />
+                        )
+                        : null}
+                      {retryable(x.state)
+                        ? (
+                          <Button
+                            small
+                            id={"retry-lookup-" + x.id}
+                            icon="restart"
+                            label={working() === x.id ? "…" : "Retry"}
+                            about={x.title}
+                            disabled={!x.enabled || !!working()}
+                            press={() => void retry(x)}
+                          />
+                        )
+                        : null}
+                    </View>
+                  )}
+                />
+              )
+              : null}
+            {rows().length
+              ? (
+                <More
+                  id="lookups-more"
+                  more={more()}
+                  busy={paging()}
+                  press={() => void earlier()}
+                />
+              )
+              : null}
+            <Text style={[type.meta, { fontSize: 12 }]}>
+              Lookups need Metadata lookups on in the library's settings. Retry resubmits the
+              original evidence of a failed, unmatched or removed item.
+            </Text>
+          </Part>
+        </Fold>
         {choosing()
           ? (
             <Choose

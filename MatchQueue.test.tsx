@@ -54,26 +54,42 @@ async function queue() {
 }
 const id = (n: number) => "00000003-0000-4000-8000-" + n.toString(16).padStart(12, "0");
 
-test("thousands of waiting items load in pages and group by reason", async () => {
+const album = (n: number) => id(3252 + n);
+/** The artists come last. Their numbers start at 0. */
+async function artists() {
+  const opened = await queue();
+  await opened.app.press("id:queue-kind-" + opened.library + "-artist");
+  await opened.app.waitFor("id:undecided-" + id(0));
+  return opened;
+}
+
+test("albums come first, and each step says what is left", async () => {
   const { app, library } = await queue();
-  expect(app.texts()).toContain("All 5,020");
+  await app.waitFor("id:undecided-" + album(0));
+  expect(app.shows("id:queue-kind-" + library + "-all")).toBe(false);
   // The groups count the whole library, not only the loaded rows.
-  expect(app.texts()).toContain("Same name 1,004");
+  expect(app.texts()).toContain("696 albums need your choice  ·  174 have a clear match");
   await app.press("id:queue-group-" + library + "-same_name");
-  await app.waitUntil(() => app.accessibility("id:open-" + id(0)) === null);
-  await app.waitFor("id:undecided-" + id(2));
-  await app.press("id:queue-kind-" + library + "-album");
-  await app.waitUntil(() => app.texts().includes("Same name 174"));
-  await app.press("id:queue-kind-" + library + "-all");
+  await app.waitUntil(() => app.accessibility("id:open-" + album(1)) === null);
+  await app.waitUntil(() => app.texts().includes("Songs 180"));
+  await app.press("id:queue-kind-" + library + "-artist");
+  await app.waitUntil(() => app.texts().some((t) => /^Same name 6\d\d$/.test(t)));
   await app.press("id:queue-group-" + library + "-all");
   await app.waitFor("id:undecided-" + id(0));
-  expect(app.texts()).toContain("Select all 40");
+  expect(app.texts()).toContain("Select the 40 shown");
   await app.press("id:queue-more-" + library);
-  await app.waitUntil(() => app.texts().includes("Select all 80"));
+  await app.waitUntil(() => app.texts().includes("Select the 80 shown"));
+});
+
+test("a row says why its suggestion fits, also when the artist and year are known", async () => {
+  const { app } = await queue();
+  await app.waitFor("id:undecided-" + album(0));
+  expect(app.texts()).toContain("The title is the same. 3 candidates have this title.");
+  expect(app.texts().some((t) => t.endsWith("1 of 3"))).toBe(true);
 });
 
 test("several suggestions are accepted at once after a confirmation", async () => {
-  const { app, review, library } = await queue();
+  const { app, review, library } = await artists();
   await app.press("id:pick-" + id(0));
   await app.press("id:pick-" + id(1));
   await app.press("id:queue-accept-" + library);
@@ -84,38 +100,49 @@ test("several suggestions are accepted at once after a confirmation", async () =
   await app.waitUntil(() => !app.accessibility("id:open-" + id(0)));
 });
 
-test("the clear ones of the whole library are found, not only the first page", async () => {
-  const { app, review, library } = await queue();
+test("the clear ones of a step are listed with ticks and wait for an undo", async () => {
+  const { app, review, library } = await artists();
   await app.press("id:accept-certain-" + library);
-  await app.waitFor("id:confirm-action");
-  expect(app.texts().some((t) => t === "Accept 1,004 matches?")).toBe(true);
-  await app.press("id:confirm-action");
-  await app.waitUntil(() => review.chosen.size === 1004);
+  await app.waitFor("id:clear-accept");
+  const clear = app.texts().find((t) => t.endsWith(" clear matches"))!;
+  const all = Number(clear.replace(/\D/g, ""));
+  expect(all).toBe(651);
+  // Only the rows in view exist.
+  expect(app.shows("id:clear-" + id(0))).toBe(true);
+  expect(app.shows("id:clear-" + id(3250))).toBe(false);
+  await app.press("id:clear-" + id(5));
+  await app.waitFor("text:Accept 650");
+  expect(app.enabled("id:clear-accept")).toBe(false);
+  await app.waitFor("id:clear-locked");
+  await app.press("id:clear-" + id(5));
+  await app.waitFor("text:Accept 651");
+  await app.press("id:clear-cancel");
+  expect(review.chosen.size).toBe(0);
 });
 
 test("the keyboard opens an item, chooses by number and goes on to the next", async () => {
   const { app, review } = await queue();
-  // Tab reaches the list when X selects its first item.
-  for (let i = 0; i < 60 && !app.shows("text:Accept 1 suggestion"); i++) {
-    await app.keyboard.press("tab");
-    await app.keyboard.press("x");
-  }
+  // "Review all" puts the keyboard on the first row.
+  await app.waitFor("id:undecided-" + album(0));
+  await new Promise((done) => setTimeout(done, 100));
+  await app.keyboard.press("x");
+  await app.waitFor("text:Accept 1 suggestion");
   // The focus follows in the next task.
   const settled = () => new Promise((done) => setTimeout(done, 50));
   await app.keyboard.press("down");
   await settled();
-  await app.keyboard.press("down");
+  await app.keyboard.press("up");
   await settled();
   await app.keyboard.press("return");
-  await app.waitFor("id:candidate-" + id(2) + "-1");
+  await app.waitFor("id:candidate-" + album(0) + "-1");
   await app.keyboard.press("2");
   await app.waitUntil(() => review.chosen.size === 1);
-  expect(review.chosen.get(id(2))).toBe("00000005-0000-4000-8000-000000000002");
-  await app.waitFor("id:candidate-" + id(3) + "-0");
+  expect(review.chosen.get(album(0))).toBe("00000005-0000-4000-8000-000000000cb4");
+  await app.waitFor("id:candidate-" + album(1) + "-0");
 });
 
 test("another record is found and used, and asks again when it is taken", async () => {
-  const { app } = await queue();
+  const { app } = await artists();
   await app.waitFor("id:undecided-other-" + id(4));
   await app.press("id:undecided-other-" + id(4));
   await app.waitFor("id:review-find");

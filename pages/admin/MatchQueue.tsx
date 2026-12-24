@@ -1,7 +1,7 @@
 // The items of a library with several possible records, made for thousands of
 // them: short rows, pages that load while you work, groups by reason, several
 // at once and a key for every step.
-import { batch, cleanup, computed, keymap, List, signal, Text, untracked, View } from "nsh";
+import { batch, cleanup, computed, keymap, List, Scroll, signal, Text, untracked, View } from "nsh";
 import type { ViewRef } from "nsh";
 import { describe } from "../../api/client";
 import type { ReviewRow } from "../../api/libraryReview";
@@ -10,6 +10,7 @@ import * as admin from "../../api/admin";
 import * as matching from "../../api/matching";
 import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
+import { Modal } from "../../components/Modal";
 import { center, ink, radius, row, type } from "../../theme";
 import { count, named, plural } from "./format";
 import {
@@ -45,12 +46,16 @@ const kinds = [
   { id: "series", label: "Series" },
   { id: "season", label: "Seasons" },
   { id: "episode", label: "Episodes" },
-  { id: "artist", label: "Artists" },
+  // An album settles its songs, and both settle their artists.
   { id: "album", label: "Albums" },
   { id: "track", label: "Songs" },
+  { id: "artist", label: "Artists" },
   { id: "book", label: "Books" },
   { id: "audiobook", label: "Audiobooks" },
 ];
+const steps = ["album", "track", "artist"];
+/** What the server says when it knows no more than the group. */
+const vague = "Several records could fit, or the only one is not certain. Pick one.";
 /** The best candidate. The server puts it first, and `reason_text` speaks about it. */
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
@@ -160,7 +165,7 @@ function Waiting(p: {
                   plural(p.item.files, "file"),
                 ])}
               </Text>
-              {p.item.reason_text
+              {p.item.reason_text && !(best()?.why.length && p.item.reason_text === vague)
                 ? (
                   <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
                     {p.item.reason_text}
@@ -192,7 +197,14 @@ function Waiting(p: {
                       {facts([
                         about(best()!) || (best()!.details_pending && "Reading…"),
                         p.item.candidates.length > 1 && "1 of " + p.item.candidates.length,
-                      ]) || best()!.why.join(" ")}
+                      ])}
+                    </Text>
+                  )
+                  : null}
+                {best()?.why.length
+                  ? (
+                    <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
+                      {best()!.why.join(" ")}
                     </Text>
                   )
                   : null}
@@ -273,12 +285,132 @@ function Waiting(p: {
   );
 }
 
+/** Title, artist and year are the same on both sides, as far as both are known. */
+const same = (a: matching.Accepted) => {
+  const equal = (x?: string | number | null, y?: string | number | null) =>
+    x == null || y == null || String(x).toLowerCase() === String(y).toLowerCase();
+  return equal(a.title, a.candidate) && equal(a.artist, a.candidate_artist) &&
+    equal(a.year, a.candidate_year);
+};
+
+/** Every clear match with a tick. No covers: the list can hold a thousand rows. */
+function ClearOnes(p: {
+  rows: matching.Accepted[];
+  close: () => void;
+  accept: (ids: string[]) => Promise<void>;
+}) {
+  const without = signal<ReadonlySet<string>>(new Set());
+  const busy = signal(false);
+  const error = signal("");
+  const chosen = () => p.rows.filter((r) => !without().has(r.id));
+  const flip = (id: string) =>
+    without.update((all) => {
+      const next = new Set(all);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  async function accept() {
+    if (untracked(busy)) return;
+    busy.set(true);
+    error.set("");
+    try {
+      await p.accept(untracked(chosen).map((r) => r.id));
+    } catch (e) {
+      error.set(describe(e));
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <Modal
+      label="Clear matches"
+      title={plural(p.rows.length, "clear match", "clear matches")}
+      eyebrow="Your files → the suggestion"
+      closeId="clear-close"
+      close={() => {
+        if (!untracked(busy)) p.close();
+      }}
+      width={820}
+      tall
+    >
+      <Scroll style={{ flex: 1 }} contentStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+        <List
+          each={p.rows}
+          viewport="parent"
+          keyExtractor={(r) => r.id}
+          estimatedItemSize={narrow() ? 92 : 56}
+        >
+          {(r) => (
+            <Tap
+              id={"clear-" + r().id}
+              label={(without().has(r().id) ? "Add " : "Leave out ") + r().title}
+              selected={!without().has(r().id)}
+              press={() => flip(untracked(r).id)}
+              style={[row, { gap: 14, minHeight: 52, padding: 6, borderRadius: radius.button }]}
+            >
+              <TickBox on={!without().has(r().id)} />
+              <View
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  flexDirection: narrow() ? "column" : "row",
+                  gap: narrow() ? 4 : 14,
+                }}
+              >
+                <Half title={r().title} note={facts([r().artist, r().year])} />
+                <Half
+                  title={r().candidate}
+                  note={facts([r().candidate_artist, r().candidate_year])}
+                />
+              </View>
+            </Tap>
+          )}
+        </List>
+      </Scroll>
+      <View style={{ gap: 12, padding: 20, borderTopWidth: 1, borderColor: ink.rule }}>
+        {error() ? <Notice id="clear-error" tone="poor" text={error()} /> : null}
+        {matching.canUndo ? null : (
+          <Text testID="clear-locked" style={type.meta}>
+            You can look through the list now. Accepting it opens when the server can take a whole
+            group back.
+          </Text>
+        )}
+        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
+          <Button id="clear-cancel" quiet label="Close" disabled={busy()} press={p.close} />
+          <Button
+            id="clear-accept"
+            primary
+            icon="check"
+            label={busy() ? "Accepting…" : "Accept " + count(chosen().length)}
+            disabled={!matching.canUndo || busy() || !chosen().length}
+            press={() => void accept()}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+function Half(p: { title: string; note: string }) {
+  return (
+    <View style={{ flex: narrow() ? undefined : 1, minWidth: 0, gap: 2 }}>
+      <Text style={[type.label, { numberOfLines: 1 }]}>{p.title}</Text>
+      {p.note
+        ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{p.note}</Text>
+        : null}
+    </View>
+  );
+}
+
 type Page = Awaited<ReturnType<typeof matching.undecided>>;
 
 /** Items of one library with several possible records. Quiet when there are none. */
 export function MatchQueue(p: {
   library: string;
   name: string;
+  /** Albums come first, then songs, then artists. */
+  music?: boolean;
+  /** The keyboard starts on the first row. */
+  start?: boolean;
   open: (item: ReviewRow) => void;
   changed?: () => void;
   /** Opens the queue of this library alone. With it, only the first rows show here. */
@@ -289,7 +421,9 @@ export function MatchQueue(p: {
   const total = signal(0);
   const gone = signal<ReadonlySet<string>>(new Set());
   const picked = signal<ReadonlySet<string>>(new Set());
-  const kind = signal("all");
+  const ordered = !!p.music && !p.all;
+  const kind = signal(ordered ? steps[0] : "all");
+  const clear = signal<matching.Accepted[] | null>(null);
   const group = signal("all");
   const counts = signal<Page["counts"] | undefined>(undefined);
   const opened = signal("");
@@ -300,6 +434,8 @@ export function MatchQueue(p: {
   const confirm = confirmation();
   const nodes = new Map<string, ViewRef>();
   let cursor = "";
+  /** A row that gets the focus as soon as it exists. */
+  let wanted = "";
   let alive = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => {
@@ -310,16 +446,26 @@ export function MatchQueue(p: {
   const waiting = computed(() => rows().filter((r) => !gone().has(r.id)));
   const left = () => Math.max(0, total() - gone().size);
   const sifted = () => kind() !== "all" || group() !== "all";
-  /** The names with items, and how many wait in each. A choice counts at once. */
+  /** How many of a group or kind still wait. A choice counts at once. */
+  const waits = (
+    sizes: Record<string, number> | undefined,
+    of: (item: ReviewRow) => string | null | undefined,
+    id: string,
+  ) =>
+    Math.max(
+      0,
+      (sizes?.[id] ?? 0) - rows().filter((r) => gone().has(r.id) && of(r) === id).length,
+    );
+  const ofGroup = (id: string) => waits(counts()?.groups, (r) => r.group, id);
+  const ofKind = (id: string) => waits(counts()?.kinds, (r) => r.kind, id);
+  /** The names with items, and how many wait in each. */
   const tabs = (
     names: { id: string; label: string }[],
     sizes: Record<string, number> | undefined,
     of: (item: ReviewRow) => string | null | undefined,
     open: string,
   ) => {
-    const done = rows().filter((r) => gone().has(r.id)).map(of);
-    const size = (id: string) =>
-      Math.max(0, (sizes?.[id] ?? 0) - done.filter((x) => x === id).length);
+    const size = (id: string) => waits(sizes, of, id);
     const all = names.reduce((sum, n) => sum + size(n.id), 0);
     return [
       { id: "all", label: "All " + count(all) },
@@ -327,7 +473,31 @@ export function MatchQueue(p: {
         .map((n) => ({ id: n.id, label: n.label + " " + count(size(n.id)) })),
     ];
   };
-  const kindTabs = computed(() => tabs(kinds, counts()?.kinds, (r) => r.kind, kind()));
+  const kindTabs = computed(() =>
+    tabs(kinds, counts()?.kinds, (r) => r.kind, kind()).slice(ordered ? 1 : 0)
+  );
+  /** The kind that comes after this one, when something of it waits. */
+  const nextStep = computed(() =>
+    ordered ? steps.slice(steps.indexOf(kind()) + 1).find((id) => ofKind(id) > 0) : undefined
+  );
+  const what = (n: number) => {
+    const names: Record<string, [string, string]> = {
+      album: ["album", "albums"],
+      track: ["song", "songs"],
+      artist: ["artist", "artists"],
+    };
+    return plural(n, ...(names[kind()] ?? ["item", "items"]));
+  };
+  /** What is left for a person, in one line. */
+  const summary = () => {
+    const sure = ofGroup("clear");
+    const all = groups.reduce((sum, g) => sum + ofGroup(g.id), 0);
+    if (!all) return "";
+    return facts([
+      all > sure && what(all - sure) + (all - sure === 1 ? " needs" : " need") + " your choice",
+      sure && count(sure) + (sure === 1 ? " has" : " have") + " a clear match",
+    ]);
+  };
   const groupTabs = computed(() => tabs(groups, counts()?.groups, (r) => r.group, group()));
   const chosen = computed(() => waiting().filter((r) => picked().has(r.id) && suggestion(r)));
 
@@ -361,10 +531,20 @@ export function MatchQueue(p: {
   }
   // An answer for an earlier choice of kind or group is too late.
   let turn = 0;
+  let moved = false;
   async function load() {
     const asked = ++turn;
-    const page = await read(0);
+    let page = await read(0);
     if (!alive || asked !== turn) return page;
+    // Start at the first step that has something to do.
+    const step = ordered && !page.rows.length && untracked(group) === "all" && !moved &&
+      steps.find((id) => page.counts?.kinds[id]);
+    moved = true;
+    if (step) {
+      kind.set(step);
+      page = await read(0);
+      if (!alive || asked !== turn) return page;
+    }
     batch(() => {
       rows.set(page.rows);
       total.set(page.counts?.total ?? page.rows.length);
@@ -373,6 +553,10 @@ export function MatchQueue(p: {
     });
     clearTimeout(timer);
     again(0, page.rows, 0);
+    if (p.start && !cursor && page.rows.length) {
+      cursor = wanted = page.rows[0].id;
+      if (nodes.has(wanted)) to(wanted);
+    }
     return page;
   }
   const state = live(load);
@@ -495,15 +679,17 @@ export function MatchQueue(p: {
     });
   }
 
+  /** Reads every clear match, so that a person can look at them before they count. */
   async function certain() {
     if (untracked(checking)) return;
+    const only = untracked(kind) === "all" ? undefined : untracked(kind);
     checking.set("Checking…");
     try {
       const found: matching.Accepted[] = [];
       let after: string | undefined;
       let seen = 0;
       do {
-        const plan = await matching.approveCertain(p.library, { dry_run: true, after });
+        const plan = await matching.approveCertain(p.library, { dry_run: true, after, kind: only });
         if (!alive) return;
         found.push(...plan.accepted);
         seen += plan.accepted.length + plan.skipped.length;
@@ -513,30 +699,25 @@ export function MatchQueue(p: {
       if (!found.length) {
         return result.say("No item has just one candidate that fits. Each needs a look.", "quiet");
       }
-      confirm.ask({
-        title: "Accept " + plural(found.length, "match", "matches") + "?",
-        text: listed(
-          found.map((a) =>
-            a.title + " → " + facts([a.candidate, a.candidate_artist, a.candidate_year])
-          ),
-        ) + "\n\nThe other items stay in this list.",
-        action: "Accept",
-        run: async () => {
-          let accepted = 0;
-          for (let i = 0; i < found.length; i += 200) {
-            const ids = found.slice(i, i + 200).map((a) => a.id);
-            accepted += (await matching.approveCertain(p.library, { ids })).accepted.length;
-          }
-          result.say("Accepted " + plural(accepted, "match", "matches") + ".");
-          await state.refresh();
-          p.changed?.();
-        },
-      });
+      // Whatever differs deserves the first look.
+      clear.set([...found.filter((a) => !same(a)), ...found.filter(same)]);
     } catch (e) {
       result.say(describe(e), "poor");
     } finally {
       checking.set("");
     }
+  }
+
+  async function acceptClear(chosen: string[]) {
+    let accepted = 0;
+    for (let i = 0; i < chosen.length; i += 200) {
+      const ids = chosen.slice(i, i + 200);
+      accepted += (await matching.approveCertain(p.library, { ids })).accepted.length;
+    }
+    clear.set(null);
+    result.say("Accepted " + plural(accepted, "match", "matches") + ".");
+    await state.refresh();
+    p.changed?.();
   }
 
   const toggle = (id: string) => opened.set(untracked(opened) === id ? "" : id);
@@ -592,7 +773,7 @@ export function MatchQueue(p: {
             title={p.all ? p.name : "Waiting for your choice"}
             note={left() ? count(left()) : undefined}
             extra={p.all
-              ? (
+              ? !left() ? undefined : (
                 <Button
                   small
                   id={"queue-all-" + p.library}
@@ -601,13 +782,13 @@ export function MatchQueue(p: {
                   press={p.all}
                 />
               )
-              : waiting().length
+              : ofGroup("clear")
               ? (
                 <Button
                   small
                   id={"accept-certain-" + p.library}
                   icon="check"
-                  label={checking() || "Accept the clear ones"}
+                  label={checking() || "Check the " + count(ofGroup("clear")) + " clear ones"}
                   disabled={!!checking()}
                   press={() => void certain()}
                 />
@@ -619,7 +800,14 @@ export function MatchQueue(p: {
             {!p.all && (waiting().length || sifted())
               ? (
                 <View style={{ gap: 10 }}>
-                  {kindTabs().length > 2
+                  {group() === "all" && summary()
+                    ? (
+                      <Text testID={"queue-summary-" + p.library} style={type.body}>
+                        {summary()}
+                      </Text>
+                    )
+                    : null}
+                  {kindTabs().length > (ordered ? 1 : 2)
                     ? (
                       <Choices
                         id={"queue-kind-" + p.library}
@@ -642,11 +830,12 @@ export function MatchQueue(p: {
                       id={"queue-pick-all-" + p.library}
                       label={allPicked()
                         ? "Deselect all"
-                        : "Select all " + count(pickable().length)}
+                        : "Select the " + count(pickable().length) + " shown"}
                       disabled={!pickable().length}
-                      press={() => picked.set(
-                        allPicked() ? new Set() : new Set(pickable().map((r) => r.id)),
-                      )}
+                      press={() =>
+                        picked.set(
+                          allPicked() ? new Set() : new Set(pickable().map((r) => r.id)),
+                        )}
                     />
                     {chosen().length
                       ? (
@@ -664,7 +853,7 @@ export function MatchQueue(p: {
                     <Text style={[type.meta, { fontSize: 12, flexShrink: 1 }]}>
                       {narrow()
                         ? ""
-                        : "Keys: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches."}
+                        : "In the list: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches."}
                     </Text>
                   </View>
                 </View>
@@ -692,7 +881,13 @@ export function MatchQueue(p: {
                     pick={() => pick(r().id)}
                     choose={(c) => void choose(r(), c)}
                     other={() => p.open(r())}
-                    node={(node) => nodes.set(untracked(r).id, node)}
+                    node={(node) => {
+                      const { id } = untracked(r);
+                      nodes.set(id, node);
+                      if (wanted !== id) return;
+                      wanted = "";
+                      to(id);
+                    }}
                     focus={() => cursor = r().id}
                   />
                 )}
@@ -702,9 +897,25 @@ export function MatchQueue(p: {
               ? (
                 <Notice
                   tone="good"
-                  text={sifted()
+                  text={group() !== "all"
                     ? "Nothing waits in this group."
+                    : nextStep()
+                    ? "Nothing more waits here."
                     : "Nothing waits for a choice in this library."}
+                  action={group() === "all" && nextStep()
+                    ? (
+                      <Button
+                        small
+                        id={"queue-next-" + p.library}
+                        label={"Go on with " +
+                          kinds.find((k) => k.id === nextStep())!.label.toLowerCase()}
+                        press={() => {
+                          const step = untracked(nextStep);
+                          if (step) void sift(() => kind.set(step));
+                        }}
+                      />
+                    )
+                    : undefined}
                 />
               )
               : null}
@@ -723,6 +934,9 @@ export function MatchQueue(p: {
         )
         : null}
       {confirm.view()}
+      {clear()
+        ? <ClearOnes rows={clear()!} close={() => clear.set(null)} accept={acceptClear} />
+        : null}
     </>
   );
 }

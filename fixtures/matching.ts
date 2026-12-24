@@ -125,7 +125,9 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
       return { results: choices.map((c) => ({ id: c.id, result: "selected" })) };
     },
     approve(body: Schema["Approve"]): Schema["Approval"] {
-      const list = left().filter((r) => !body.ids || body.ids.includes(r.id));
+      const list = left().filter((r) =>
+        (!body.ids || body.ids.includes(r.id)) && (!body.kind || r.kind === body.kind)
+      );
       const start = body.after ? list.findIndex((r) => r.id === body.after) + 1 : 0;
       const page = list.slice(start, start + (body.limit ?? 100));
       const clear = page.filter((r) => r.candidates.length === 1 && r.candidates[0].sure);
@@ -135,6 +137,8 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
         accepted: clear.map((r) => ({
           id: r.id,
           title: r.title,
+          artist: r.context,
+          year: r.year,
           candidate: r.candidates[0].title,
           candidate_artist: r.candidates[0].artist,
           candidate_year: r.candidates[0].year,

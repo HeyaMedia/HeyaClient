@@ -25,10 +25,12 @@ export const choose = (library: string, choices: Schema["ItemChoice"][]) =>
     ...slow,
   });
 export type Accepted = Schema["Accepted"];
+/** Whether the server can take back what one press accepted. */
+export const canUndo: boolean = false;
 /** Accepts the items whose only candidate fits, 200 at a time. A dry run says which they are. */
 export const approveCertain = (
   library: string,
-  options: { dry_run?: boolean; ids?: string[]; after?: string },
+  options: { dry_run?: boolean; ids?: string[]; after?: string; kind?: string },
 ) =>
   request("POST", "/v1/admin/libraries/{id}/review/approve", {
     path: { id: library },

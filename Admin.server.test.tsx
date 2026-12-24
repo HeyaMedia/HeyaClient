@@ -375,6 +375,7 @@ isolatedServerTest(
     const app = await adminApp("Metadata");
     const item = seededItem("blade-runner");
     const retry = seededItem("blade-runner-2049");
+    await press(app, "fold-lookups-fold");
     await press(app, "choose-match-" + item);
     await waitFor(app, "choose-1");
     expect(app.enabled("id:choose-1")).toBe(false);
@@ -792,6 +793,7 @@ isolatedServerTest(
   async () => {
     const app = await adminApp("Metadata");
     const item = seededItem("blade-runner");
+    await press(app, "fold-lookups-fold");
     await press(app, "lookup-state-ready");
     await press(app, "recheck-" + item);
     await app.waitUntil(() => shown(app, "Queued 1 metadata check."));

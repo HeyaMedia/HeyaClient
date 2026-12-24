@@ -86,7 +86,13 @@ const pages: Record<string, Entry[]> = {
     ["Find intros and credits", "markers skip"],
     ["Remove library", "delete"],
   ],
-  Metadata: [["Metadata lookups", "match wrong title"], ["All matches", "wrong title fix"]],
+  Metadata: [
+    ["Metadata lookups", "match wrong title"],
+    ["All matches", "wrong title fix"],
+    ["Place files by hand", "unrecognized files"],
+    ["Age ratings", "country fsk pg parental"],
+    ["Subtitle account", "opensubtitles"],
+  ],
   "Music analysis": [["Music analysis models", "sonic mixes similar songs"]],
   Accounts: [
     ["Create account", "user new"],
