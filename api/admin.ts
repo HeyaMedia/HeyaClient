@@ -178,6 +178,16 @@ export const logSummary = (
 /** Folders and files that the last scan could not open. */
 export const unreadPaths = (id: string) =>
   request("GET", "/v1/admin/libraries/{id}/unread", { path: { id } });
+/** Files that a scan did not find any more. They count as present until `confirmHeldFiles`. */
+export const heldFiles = (id: string, query: { limit?: number; offset?: number }) =>
+  request("GET", "/v1/admin/libraries/{id}/missing/held", { path: { id }, query });
+/** Looks for the listed files again and marks those that are gone. `seen` names the list. */
+export const confirmHeldFiles = (id: string, seen: Schema["HeldFilesConfirmation"]) =>
+  request("POST", "/v1/admin/libraries/{id}/missing/held", {
+    path: { id },
+    body: seen,
+    timeout: 300_000,
+  });
 export const logVerbosity = () => request("GET", "/v1/admin/log-level");
 /** Null returns to the configured level. */
 export const setLogVerbosity = (level: Schema["LogVerbosity"] | null) =>

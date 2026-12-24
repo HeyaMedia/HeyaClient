@@ -466,6 +466,36 @@ test("a library names the files that its last scan could not open", async () => 
   expect(shown(app, "heat (1995)  ·  another name here differs only")).toBe(true);
 });
 
+test("files that a scan did not find are marked as missing only after a confirmation", async () => {
+  const { app, state } = await admin("Libraries");
+  state.held = Array.from({ length: 29 }, (_, n) => ({
+    path: n ? "Heat (1995)/extra " + n + ".mkv" : "Ran (1985)/Ran.mkv",
+    found_at: "2026-12-23T20:15:00Z",
+    reason: "over_limit",
+  }));
+  await app.waitFor("text:15 files are missing or cannot be read");
+  await app.press("text:15 files are missing or cannot be read");
+  await press(app, "library-tab-overview");
+  await app.waitFor("text:29 files were not found. Heya changes nothing until you confirm it.");
+  expect(app.shows("id:held-mark")).toBe(false);
+  await press(app, "held-show");
+  expect(shown(app, "Ran.mkv")).toBe(true);
+  expect(shown(app, "Ran (1985)  ·  Many files were gone at once.")).toBe(true);
+  // A storage that does not answer changes nothing, and the page says why.
+  state.heldRefusal = [503, "service_unavailable"];
+  await press(app, "held-mark");
+  await app.waitFor("text:Mark 29 files as missing?");
+  expect(shown(app, "No file is deleted, on the NAS or on a disk.")).toBe(true);
+  await press(app, "confirm-action");
+  await app.waitUntil(() => shown(app, "could not read the storage again"));
+  expect(state.held.length).toBe(29);
+  state.heldRefusal = undefined;
+  await press(app, "held-mark");
+  await press(app, "confirm-action");
+  await app.waitFor("text:28 files are marked as missing. 1 file was found again.");
+  expect(app.shows("id:held-files")).toBe(false);
+});
+
 async function admin(page: string) {
   const state = serverState();
   const app = await open("./App.tsx", {
@@ -1069,6 +1099,7 @@ test("a song found by its sound shows why it needs a choice, and a refused key i
   await app.waitFor("id:need-fingerprints");
   expect(shown(app, "Key refused")).toBe(true);
   await press(app, "need-fingerprints");
+  await press(app, "fold-lookups-fold");
   await press(app, "choose-match-c0000000-0000-4000-8000-000000000011");
   await app.waitFor("id:choose-0");
   expect(shown(app, "97% sound match")).toBe(true);

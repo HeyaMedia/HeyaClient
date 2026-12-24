@@ -1090,6 +1090,10 @@ export function serverState() {
     issues,
     occupiedPaths: new Set([filmPath, musicPath, showShare, showLocal]),
     nextId: 1000,
+    /** Files that a scan did not find, for the first library. */
+    held: [] as Schema["HeldFile"][],
+    /** The status and code that a confirmation answers instead. */
+    heldRefusal: undefined as [number, string] | undefined,
     load: loadSamples(),
     storage: storageReport(),
     traffic: trafficReport(),
@@ -1748,6 +1752,31 @@ function upkeep(
   if (token) {
     s.tokens = s.tokens.filter((t) => t.id !== token[1]);
     return { status: 204 };
+  }
+  const held = /^(\w+) admin\/libraries\/([^/]+)\/missing\/held$/.exec(route);
+  if (held) {
+    const all = held[2] === films ? s.held : [];
+    const as_of = all[0]?.found_at ?? null;
+    if (held[1] === "GET") {
+      const q = new URL(r.url).searchParams;
+      const from = Number(q.get("offset") ?? 0);
+      return {
+        body: {
+          as_of,
+          total: all.length,
+          files: all.slice(from, from + Number(q.get("limit") ?? 100)),
+          folders: all.length
+            ? [{ folder: "Heat (1995)", files: all.length - 1 }, { folder: "Ran (1985)", files: 1 }]
+            : [],
+        } satisfies Schema["HeldFiles"],
+      };
+    }
+    if (s.heldRefusal) return problem(...s.heldRefusal);
+    if (body.total !== all.length || body.as_of !== as_of) return problem(409, "list_changed");
+    s.held = [];
+    return {
+      body: { marked: all.length - 1, found: 1 } satisfies Schema["HeldFilesConfirmed"],
+    };
   }
   const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|unread|previews)$/.exec(route);
   if (!library) return;

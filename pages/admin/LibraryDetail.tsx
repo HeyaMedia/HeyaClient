@@ -11,6 +11,7 @@ import { describe, failure } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { libraryState, ScanTracker, StartScan } from "./ScanTracker";
 import { LibraryReview } from "./Metadata";
+import { HeldFiles } from "./HeldFiles";
 import { ShortSongs } from "./ShortSongs";
 import { pathDraft, PathFields, pathLabel, pathProblem, readPath, storageLabel } from "./Smb";
 import { count, duration, named, plural, problem, scanState, stage, stamp, when } from "./format";
@@ -316,6 +317,7 @@ function OverviewTab(p: {
   return (
     <View style={{ gap: 24 }}>
       <MissingMedia library={l} say={p.say} refresh={p.refresh} />
+      <HeldFiles library={l().id} name={l().name} changed={p.refresh} />
       <UnreadMedia id={l().id} />
       <Part id="detail-actions" title="Actions">
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
