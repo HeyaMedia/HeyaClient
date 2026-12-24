@@ -50,12 +50,14 @@ export function SearchField(p: {
   value: string;
   change: (text: string) => void;
   submit: () => void;
+  /** Fits a column narrower than a page, such as the sidebar. */
+  narrow?: boolean;
 }) {
   return (
     <View
       style={[row, {
         flex: 1,
-        minWidth: 200,
+        minWidth: p.narrow ? 0 : 200,
         maxWidth: 520,
         paddingLeft: 14,
         paddingRight: 4,

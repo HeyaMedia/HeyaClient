@@ -70,6 +70,7 @@ function countryLinks(): SideLink[] {
 const CountrySearch = () => (
   <View style={{ flexDirection: "row", paddingHorizontal: 4, paddingBottom: 6 }}>
     <SearchField
+      narrow
       id="country-search"
       label="Find a country"
       value={countrySearch()}
