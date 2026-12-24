@@ -223,7 +223,7 @@ export function TrackSelectionBar(
                   id="select-tracks"
                   small
                   quiet
-                  icon={selection.mode() ? "close" : "check"}
+                  icon={selection.mode() ? "close" : undefined}
                   label={selection.mode() ? "Cancel selection" : "Select tracks"}
                   press={selection.toggleMode}
                 />

@@ -1213,7 +1213,7 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
           )
           : <View />}
         <View style={{ gap: 3 }}>
-          <Text style={[type.title, { color: ink.onArt, numberOfLines: 1 }]}>{p.album.title}</Text>
+          <Text style={[type.title, { color: ink.onArt, numberOfLines: 2 }]}>{p.album.title}</Text>
           <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft, numberOfLines: 1 }]}>
             {(p.credits
               ? [p.artist.title, p.album.year]

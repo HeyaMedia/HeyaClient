@@ -385,11 +385,19 @@ export function Heading(p: { title: string; mono?: boolean; note?: string; count
  * apart: `active`, the chip's ID and `choose` then use the key, not the label.
  */
 export function FilterBar(
-  p: { items: string[]; keys?: string[]; active: string; choose: (s: string) => void },
+  p: {
+    items: string[];
+    keys?: string[];
+    /** How much each choice finds, by key. */
+    counts?: Record<string, number>;
+    active: string;
+    choose: (s: string) => void;
+  },
 ) {
   // Scroll only this row to the active chip. `reveal` would also move the
   // page, which jumps a detail page down to its season picker.
   let scroll: ScrollRef | undefined;
+  const found = (key: string) => p.counts?.[key];
   let viewport = 0;
   let chip = { x: 0, width: 0 };
   const show = () => {
@@ -421,7 +429,8 @@ export function FilterBar(
             }}
           >
             <Tap
-              label={opt().label}
+              label={opt().label +
+                (found(opt().key) === undefined ? "" : ", " + found(opt().key)!.toLocaleString())}
               id={"filter-" + opt().key}
               selected={opt().key === p.active}
               press={() => p.choose(opt().key)}
@@ -440,6 +449,13 @@ export function FilterBar(
               >
                 {opt().label}
               </Text>
+              {found(opt().key) === undefined
+                ? null
+                : (
+                  <Text style={[type.time, { marginLeft: 7, color: ink.muted }]}>
+                    {found(opt().key)!.toLocaleString()}
+                  </Text>
+                )}
             </Tap>
           </View>
         )}

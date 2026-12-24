@@ -179,7 +179,7 @@ function Credits(p: {
         </View>
         <View style={{ flex: 1, gap: 14, maxWidth: 720 }}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            {["Person", department(), birthplace()].filter(Boolean).join("  ·  ").toUpperCase()}
+            {["Person", birthplace()].filter(Boolean).join("  ·  ").toUpperCase()}
           </Text>
           <Text role="header" style={compact() ? type.page : type.display}>
             {base.name}

@@ -964,7 +964,9 @@ async function streamPlay(choice: PlayRequest, shown: Playable, preview = false)
     const { platform } = await import("nsh");
     const web = platform.os === "web";
     if (!web && !Video.available()) {
-      return playbackError.set("Playback needs the Heya desktop app with libmpv.");
+      return playbackError.set(
+        "Video plays in the Heya desktop app. This copy was made without its player.",
+      );
     }
     const session = await openPlay(choice, {
       ...(web ? webPlaybackProfile() : nativePlaybackProfile()),

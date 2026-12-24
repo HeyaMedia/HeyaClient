@@ -675,6 +675,9 @@ export function Library(
 
 const allSearch = [{ id: "all", title: "All" }];
 const searchDestination = new WeakMap<Entry, SearchQuery>();
+/** The latest numbers for each kind. Only a search over everything counts them,
+ * and choosing one kind opens the page anew. */
+let kindCounts: { about: string; found: Record<string, number> } | undefined;
 
 function SearchPage() {
   const page = untracked(current);
@@ -728,6 +731,16 @@ function SearchPage() {
   const filters = computed((previous: SearchView["filters"] | undefined) =>
     searchView()?.filters ?? previous ?? allSearch
   );
+  const counts = computed(() => {
+    const view = searchView();
+    const about = JSON.stringify([term(), destination?.library_id ?? page.libraryScope]);
+    if (view?.group === "all") {
+      const found = Object.fromEntries(view.filters.map((f) => [f.id, 0]));
+      for (const section of view.sections) found[section.id] = section.total;
+      kindCounts = { about, found: { ...found, all: view.total } };
+    }
+    return kindCounts?.about === about ? kindCounts.found : undefined;
+  });
   const previews = computed(() => {
     const model = hits.first();
     const view = searchView();
@@ -1078,6 +1091,7 @@ function SearchPage() {
                   <FilterBar
                     items={filters().map((f) => f.title)}
                     keys={filters().map((f) => f.id)}
+                    counts={counts()}
                     active={filter()}
                     choose={choose}
                   />
