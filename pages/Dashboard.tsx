@@ -102,18 +102,31 @@ function useListLinks(tab: Domain) {
     const all = [...namedLists()].sort((a, b) =>
       (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || a.name.localeCompare(b.name)
     );
-    const links = [
-      { name: "My list", key: "list:", id: "side-list-saved", count: saved().length },
+    const links: SideGroup["links"] = [
+      {
+        name: "My list",
+        key: "list:",
+        id: "side-list-saved",
+        icon: "bookmark",
+        count: saved().length,
+      },
       ...all.slice(0, listLinks).map((list) => ({
         name: list.name,
         key: "list:" + list.id,
         id: "side-list-" + list.id,
+        icon: "queue" as const,
         count: list.count,
       })),
-      { name: "All lists", key: "Lists", id: "side-all-lists", count: all.length + 1 },
-      { name: "New list", key: "New list", id: "side-new-list" },
+      {
+        name: "All lists",
+        key: "Lists",
+        id: "side-all-lists",
+        icon: "libraryList",
+        count: all.length + 1,
+      },
+      { name: "New list", key: "New list", id: "side-new-list", icon: "plus" },
     ];
-    return [{ heading: "Lists", icon: "queue", page: true, links }];
+    return [{ heading: "Lists", links }];
   });
   return {
     groups,
