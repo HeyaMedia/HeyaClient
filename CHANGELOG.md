@@ -31,6 +31,15 @@ The first public version of the new Heya client.
 - In the TV layout the arrow keys pass through the choices in Settings again.
 - N plays the next episode when the player offers it.
 - You can choose a second type of subtitles for files without your preferred one.
+- A library can ignore NFO files and local pictures, and can stop making collections by itself.
+- Administrators can choose the country whose age ratings titles show. A title's page names the country.
+- A new server without accounts offers to create its administrator, with the one-time code from the server log.
+- Administrators can let devices find the server on the home network. The sign-in page can look for such servers.
+- The first play of a song starts sooner. A volume that arrives later fades in.
+- Resuming heavy background work asks first. The Dashboard no longer lists paused work as a problem.
+- Next works while the first song still opens.
+- A seek that lands late no longer counts the skipped part of a song as listened.
+- Schedules, Storage and Metadata in Administration fit a narrow window.
 - Administrators can let the server find the credits of the films in a movie library.
 - Administrators can choose how many jobs of a queue run at once, rebuild a database index and reset the query statistics.
 - Administrators can check the OpenSubtitles account in Metadata.

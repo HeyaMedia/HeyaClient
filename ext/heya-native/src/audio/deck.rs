@@ -126,14 +126,14 @@ impl DeckState {
     }
 
     /// Changes loudness normalization, fading when the deck already sounds.
-    pub fn set_normalization_gain(&mut self, target: f32) {
+    pub fn set_normalization_gain(&mut self, target: f32, fade_ms: u64) {
         if self.has_started_playing {
             let fade = self.norm_fade.get_or_insert_with(|| {
                 let mut fade = PlaybackEnvelope::new();
                 fade.set_gain(self.norm_gain);
                 fade
             });
-            fade.fade_to(target, self.sample_rate);
+            fade.fade_over(target, self.sample_rate, fade_ms);
         } else {
             self.norm_fade = None;
         }

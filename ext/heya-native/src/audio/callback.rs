@@ -17,7 +17,7 @@ use super::crossfade::{
 };
 use super::deck::{DeckManager, DeckState, FadeCurve};
 use super::dsp::{DspChain, EqScene};
-use super::envelope::PlaybackEnvelope;
+use super::envelope::{FADE_MS, LEVEL_FADE_MS, PlaybackEnvelope};
 use super::loudness;
 use super::mixer;
 use super::spectrum::VisSender;
@@ -667,7 +667,7 @@ impl AudioCallbackState {
                     } else {
                         1.0
                     };
-                    deck.set_normalization_gain(target);
+                    deck.set_normalization_gain(target, FADE_MS);
                 }
                 if !self.is_crossfading {
                     self.compute_and_set_schedule();
@@ -683,7 +683,8 @@ impl AudioCallbackState {
                             meta.gain_db = Some(gain_db);
                         }
                         if enabled {
-                            deck.set_normalization_gain(loudness::replay_gain(Some(gain_db)));
+                            let target = loudness::replay_gain(Some(gain_db));
+                            deck.set_normalization_gain(target, LEVEL_FADE_MS);
                         }
                     }
                 }

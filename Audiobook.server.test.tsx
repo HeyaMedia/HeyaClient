@@ -66,7 +66,7 @@ serverTest(
   async () => {
     const name = "the-hobbit-audio";
     const path = bookPath(name);
-    const first = await serverApp("./App.tsx", { account: "admin" });
+    const first = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
     const token = tokenOf(first);
     const page = await chapters(path, token, 1, 1);
     expect(page.total).toBe(3);
@@ -83,7 +83,7 @@ serverTest(
     });
     first.dispose();
 
-    const reopened = await serverApp("./App.tsx", { account: "admin" });
+    const reopened = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
     await openBook(reopened, name);
     expect(reopened.accessibility("id:audiobook-play")?.name).toContain("Resume chapter 2");
     await reopened.waitFor("text:AT 0:31");
@@ -129,7 +129,7 @@ serverTest(
   "Finishing one audiobook chapter keeps the book unfinished and its row can be marked both ways",
   async () => {
     const name = "the-martian-audio";
-    const app = await serverApp("./App.tsx", { account: "admin" });
+    const app = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
     const token = tokenOf(app);
     const path = bookPath(name);
     const [first, second] = (await chapters(path, token)).items;
@@ -162,7 +162,7 @@ serverTest(
 serverTest("Mark book played and Play from start each offer server Undo", async () => {
   const name = "the-martian-audio";
   const path = bookPath(name);
-  const app = await serverApp("./App.tsx", { account: "admin" });
+  const app = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
   const token = tokenOf(app);
   const [first, second] = (await chapters(path, token)).items;
   await progress(path, token, second, 17000);
@@ -222,7 +222,7 @@ serverTest(
 
 serverTest("Audiobook Play next and saved bookmarks identify the individual chapter", async () => {
   const name = "the-hobbit-audio";
-  const app = await serverApp("./App.tsx", { account: "admin" });
+  const app = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
   const token = tokenOf(app);
   const path = bookPath(name);
   const [first, , last] = (await chapters(path, token)).items;
@@ -260,7 +260,7 @@ serverTest("Audiobook Play next and saved bookmarks identify the individual chap
     return !!mark;
   });
   const [key, bookmark] = mark!;
-  const reopened = await serverApp("./App.tsx", { account: "admin" });
+  const reopened = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
   expect(bookmark).toMatchObject({ item: first.id, parent: seededItem(name), title: first.title });
   expect(Number.isInteger(bookmark.at)).toBe(true);
   expect(bookmark.at).toBeGreaterThanOrEqual(23);
@@ -273,7 +273,7 @@ serverTest("Audiobook Play next and saved bookmarks identify the individual chap
 serverTest(
   "Two sessions resolve audiobook chapters and resume the selected chapter at its saved position",
   async () => {
-    const first = await serverApp("./App.tsx", { account: "admin" });
+    const first = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
     const token = tokenOf(first);
     const hobbit = bookPath("the-hobbit-audio");
     const martian = bookPath("the-martian-audio");
@@ -330,7 +330,7 @@ serverTest(
     first.dispose();
     await progress(hobbit, token, picked, 37000);
 
-    const second = await serverApp("./App.tsx", { account: "admin" });
+    const second = await serverApp("./testing/MutedApp.tsx", { account: "admin" });
     const saved = await savedQueue(second);
     expect(saved.data.entries.active).toMatchObject({
       items: [picked.id, next.id, later.id],

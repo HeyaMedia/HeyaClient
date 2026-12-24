@@ -1185,7 +1185,9 @@ export function canAdvance(by: number) {
   if (playing()?.serverAudio && !localPodcastQueue()) {
     if (parked()) return !!queue()[queueIndex() + by];
     const audio = activeAudio();
-    return !!audio && (!currentAudioOrder(audio) || !!(by > 0 ? audio.next_id : audio.previous_id));
+    // The first song still opens. A press on Next reads the order from the server.
+    if (!audio) return by > 0 && !!requestedAudio();
+    return !currentAudioOrder(audio) || !!(by > 0 ? audio.next_id : audio.previous_id);
   }
   return !!queue()[queueIndex() + by] || (repeat() === "all" && queue().length > 0);
 }

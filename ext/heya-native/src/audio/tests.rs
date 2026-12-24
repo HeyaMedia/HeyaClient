@@ -954,6 +954,52 @@ fn server_gain_is_applied_once_on_each_deck() {
 }
 
 #[test]
+fn a_level_that_arrives_while_the_song_plays_fades_in() {
+    let dir = Dir::new("late-level");
+    let amplitude = 0.2;
+    let path = dir.file("late.wav");
+    write_wav(
+        &path,
+        RATE,
+        2,
+        &sine(440.0, amplitude, 0, RATE as usize * 6),
+    );
+    let rig = Rig::new();
+    rig.engine.play(
+        super::live::track(super::AudioTrack {
+            path: path.to_str().unwrap().into(),
+            stored: None,
+            stored_bytes: None,
+            id: "a".into(),
+            album: None,
+            album_playback: None,
+            server_gain: Some(true),
+            gain_db: None,
+            delay_samples: None,
+            padding_samples: None,
+            audible_start_ms: None,
+            audible_end_ms: None,
+        }),
+        0.0,
+    );
+    rig.playing();
+    let window = RATE as usize / 20;
+    let gain = || rms(&rig.render(window)) / (amplitude / 2.0_f32.sqrt());
+    rig.render(RATE as usize / 4);
+    assert!((gain() - 1.0).abs() < 0.01);
+    rig.engine.set_track_gain("a", -12.0);
+    let target = 10.0_f32.powf(-12.0 / 20.0);
+    let mut before = 1.0;
+    for _ in 0..32 {
+        let now = gain();
+        assert!(now <= before + 0.01, "the level only falls");
+        assert!(before - now < 0.05, "no step is audible: {before} to {now}");
+        before = now;
+    }
+    assert!((before - target).abs() < 0.01, "gain {before}");
+}
+
+#[test]
 fn server_gain_ignores_tags_even_when_missing_or_invalid() {
     let dir = Dir::new("server-gain-tags");
     let path = dir.file("gain.flac");

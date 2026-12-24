@@ -2,6 +2,8 @@
 //! and the volume. Ported from Hibiki's `output/playback_envelope.rs`.
 
 pub const FADE_MS: u64 = 150;
+/// For a song's own level that arrives while it plays: slow enough to miss.
+pub const LEVEL_FADE_MS: u64 = 1500;
 
 #[derive(Debug, Clone)]
 pub struct PlaybackEnvelope {
@@ -43,13 +45,17 @@ impl PlaybackEnvelope {
 
     /// Duplicate controls neither restart nor cut short a fade.
     pub fn fade_to(&mut self, target: f32, sample_rate: u32) {
+        self.fade_over(target, sample_rate, FADE_MS);
+    }
+
+    pub fn fade_over(&mut self, target: f32, sample_rate: u32, ms: u64) {
         if self.target == target {
             return;
         }
         self.start = self.gain;
         self.target = target;
         self.position = 0;
-        self.frames = ((u64::from(sample_rate) * FADE_MS / 1000) as u32).max(1);
+        self.frames = ((u64::from(sample_rate) * ms / 1000) as u32).max(1);
     }
 
     pub fn remaining_frames(&self) -> u32 {

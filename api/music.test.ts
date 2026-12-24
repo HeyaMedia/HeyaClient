@@ -52,4 +52,7 @@ test("the native clock counts only elapsed audio between consecutive samples on 
   track.sample(92.25, 1);
   expect(track.ms).toBe(3000);
   expect(preload.ms).toBe(0);
+  track.sample(170, 1); // A seek that lands late, after an old position
+  track.sample(171, 1);
+  expect(track.ms).toBe(4000);
 });

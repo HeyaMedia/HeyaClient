@@ -14,6 +14,8 @@ import {
 } from "./testing/server";
 
 type App = Awaited<ReturnType<typeof serverApp>>;
+// With HEYA_NATIVE_AUDIO_TESTS=1 the songs play for real, without sound.
+const muted = "./testing/MutedApp.tsx";
 type Queue = { revision: string; entries: { active?: QueueEntry } };
 const slow = { timeout: 15_000 };
 const queuePath = "/v1/profile/queue";
@@ -64,9 +66,11 @@ async function playSongs(app: App) {
   await app.press("id:tab-Music");
   await app.waitFor("id:side-Songs", slow);
   await app.press("id:side-Songs");
-  await app.waitFor("label:Play", slow);
-  await app.press("label:Play");
+  // The player bar has a Play button for the saved queue.
+  await app.waitFor("id:songs-play", slow);
+  await app.press("id:songs-play");
   await app.waitUntil(() => posted(app).length > 0, slow);
+  await app.waitFor("text:Nothing playing", { state: "gone", ...slow });
   await app.waitFor("id:audio-opening", { state: "gone", ...slow });
   return (await queue(app)).entries.active!;
 }
@@ -74,7 +78,7 @@ async function playSongs(app: App) {
 serverTest(
   "Two quick Next presses advance twice and an explicit queue selection lands before its audio request",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp(muted);
     const initial = await playSongs(app);
     const [, second, third, , fifth] = initial.items;
     expect(fifth).toBeTruthy();
@@ -120,17 +124,19 @@ serverTest(
   "Manual Next reuses the native preload while a failed outgoing DELETE retires in the background",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp();
+    const app = await serverApp(muted);
     const initial = await playSongs(app);
     const [, second, third] = initial.items;
     await app.waitFor("id:mute", slow);
     await app.press("id:mute");
     await app.waitUntil(() => audioRequests(app).some((r) => r.member === second), slow);
+    // The preload has its answer once the player checks both sessions.
     await app.waitUntil(
       () =>
-        app.requests().some((r) =>
-          r.method === "GET" && new URL(r.url).pathname.startsWith("/v1/playback/")
-        ),
+        new Set(
+          app.requests().map((r) => r.method + new URL(r.url).pathname)
+            .filter((request) => request.startsWith("GET/v1/playback/")),
+        ).size >= 2,
       slow,
     );
     const outgoing = new URL(
@@ -158,7 +164,7 @@ serverTest(
 serverTest(
   "Audio intent picks the album source and preloads within the visible queue",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp(muted);
     const { album, tracks: [first, second] } = await albumTracks(app);
     const ordered = await audio(app, { item: album.id, member: first.id, intent: "start" });
     expect(ordered.status).toBe(201);
@@ -168,7 +174,7 @@ serverTest(
       id: album.id,
       purpose: "album_playback",
     });
-    expect(ordered.data.loudness).toMatchObject({ mode: "track", gain_db: null });
+    expect(ordered.data.loudness).toMatchObject({ mode: "track" });
     expect(ordered.data.quality?.source.label).toBeTruthy();
     expect(ordered.data.quality?.delivered.label).toBeTruthy();
     expect(ordered.data.next_id).toBe(second.id);
@@ -239,8 +245,8 @@ serverTest(
 serverTest(
   "A direct audio chapter resumes at the file offset and loses its ticket when the grant is revoked",
   async () => {
-    const viewer = await serverApp();
-    const admin = await serverApp("./App.tsx", { account: "admin" });
+    const viewer = await serverApp(muted);
+    const admin = await serverApp(muted, { account: "admin" });
     const item = seededItem("the-hobbit-audio");
     expect((await audio(viewer, { item, intent: "start" })).status).toBe(404);
     const book = await detail(admin, item);
@@ -283,14 +289,14 @@ serverTest(
   "The native music player reports audible time and the other device reads the counted play",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp();
+    const app = await serverApp(muted);
     const { album, tracks: [first, second] } = await albumTracks(app);
     const before = await detail(app, first.id);
     const preloadedBefore = await detail(app, second.id);
     await app.waitFor("id:tab-Music", slow);
     await app.press("id:tab-Music");
-    await app.waitFor("id:album-" + album.id, slow);
-    await app.press("id:album-" + album.id);
+    await app.waitFor("id:album-" + album.id + " >> nth=0", slow);
+    await app.press("id:album-" + album.id + " >> nth=0");
     await app.waitFor("id:album-play", slow);
     await app.press("id:album-play");
     await app.waitUntil(() => posted(app).length > 0, slow);
@@ -328,19 +334,16 @@ serverTest(
     await app.press("id:repeat");
     expect(app.accessibility("id:repeat")?.selected).toBe(false);
 
-    const path = "/v1/items/" + first.id + "/progress";
     const threshold = Math.min(Math.ceil((before.duration_ms ?? 120_000) / 2), 240_000);
     const observations = () =>
       app.requests()
-        .filter((r) => r.method === "PUT" && new URL(r.url).pathname === path)
-        .map((r) =>
-          JSON.parse(r.body!) as {
-            position: number;
-            listened_ms: number;
-            playback_id: string;
-            observed_at: string;
-          }
-        );
+        .filter((r) => r.method === "PUT" && new URL(r.url).pathname === "/v1/listens")
+        .flatMap((r) =>
+          (JSON.parse(r.body!) as {
+            listens: { id: string; item_id: string; position_ms: number; listened_ms: number }[];
+          }).listens
+        )
+        .filter((listen) => listen.item_id === first.id);
     await app.waitUntil(() => observations().some((write) => write.listened_ms >= threshold), {
       timeout: threshold + 30_000,
     });
@@ -360,17 +363,15 @@ serverTest(
     await app.press("id:stop");
     await app.waitUntil(
       () =>
-        observations().some((write) =>
-          write.playback_id !== recorded.playback_id && write.position > threshold
-        ),
+        observations().some((write) => write.id !== recorded.id && write.position_ms > threshold),
       slow,
     );
     const seek = observations().find((write) =>
-      write.playback_id !== recorded.playback_id && write.position > threshold
+      write.id !== recorded.id && write.position_ms > threshold
     )!;
     expect(seek.listened_ms).toBeLessThan(5000);
 
-    const other = await serverApp();
+    const other = await serverApp(muted);
     const history = await call<ListeningHistoryPage>(other, "GET", "/v1/profile/history");
     expect(history.data.entries.find((row) => row.id === first.id)).toMatchObject({
       play_count: plays,

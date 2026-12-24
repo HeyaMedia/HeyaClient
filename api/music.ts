@@ -320,6 +320,15 @@ export function audioContext(
   };
 }
 
+/** The volume of a song that the server had not measured when it started. */
+export async function readLoudness(item: string, quality?: number) {
+  const { items } = await request("POST", "/v1/play/audio/prepare", {
+    body: { items: [{ item_id: item }], profile: songProfile(quality) },
+  });
+  const loudness = items[0]?.loudness;
+  return loudness?.gain_db == null ? undefined : loudness;
+}
+
 export function audioQuality(quality: AudioPlay["quality"]) {
   const source = quality?.source.label;
   const delivered = quality?.delivered.label;
@@ -331,6 +340,7 @@ export function audioQuality(quality: AudioPlay["quality"]) {
 /** Counts rendered time from the native deck's position samples. */
 export class ListenedTime {
   private last?: number;
+  private at = 0;
   private total = 0;
   get sampling() {
     return this.last != null;
@@ -341,10 +351,14 @@ export class ListenedTime {
 
   sample(seconds: number, speed: number) {
     if (!Number.isFinite(seconds)) return;
+    const now = Date.now();
     if (this.last != null && seconds > this.last) {
-      this.total += (seconds - this.last) * 1000 / speed;
+      const heard = (seconds - this.last) * 1000 / speed;
+      // More than the time that passed is a late seek, which nobody heard.
+      if (heard <= now - this.at + 2000) this.total += heard;
     }
     this.last = seconds;
+    this.at = now;
   }
 
   // A seek, rate change, pause or stall ends this run of consecutive samples.
@@ -386,15 +400,18 @@ export async function playAudio(
     quality?: number;
     /** Counts the play of a song on this device, instead of with its progress. */
     record?: (item: string, file: string) => ListenRecorder | undefined;
+    /** Nobody waits for it, so the server takes time for the song's volume. */
+    preload?: boolean;
   },
 ): Promise<AudioPlayback | undefined> {
-  const { version, progressId, wanted, quality } = options;
+  const { version, progressId, wanted, quality, preload } = options;
   await progressWrites.get(version + "/" + progressId);
   if (version !== untracked(sessionVersion) || !wanted()) return;
   const origin = untracked(server);
   const reply = await request("POST", "/v1/play/audio", {
     body: {
       ...input,
+      preload,
       profile: songProfile(quality),
     },
   });

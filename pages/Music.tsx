@@ -2347,6 +2347,7 @@ function ServerTracks(p: {
                   <Button
                     primary
                     small
+                    id="songs-play"
                     icon="play"
                     label="Play"
                     press={() =>

@@ -11,6 +11,7 @@ import {
   ListenedTime,
   loudnessGain,
   playAudio,
+  readLoudness,
   serverAway,
 } from "../api/music";
 import type { Playable } from "../library";
@@ -77,6 +78,8 @@ export const waitingAudio = computed(() =>
 export const playsAlone = computed(() =>
   !!playing()?.serverAudio && link() === "offline" && !waitingAudio()
 );
+/** When to ask for the volume of a song that started without one. */
+const LEVEL_PAUSES = [2500, 5000, 10_000];
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
 const LONGEST_PAUSE = 5000;
@@ -304,6 +307,7 @@ export function ServerAudio() {
     wanted: () => boolean,
     accept: (slot: Slot) => void,
     reject: (error: unknown) => void,
+    preload = false,
   ) {
     // At most one creation is in flight. A late response retires its ticket.
     opening = opening.catch(() => {}).then(async () => {
@@ -332,6 +336,7 @@ export function ServerAudio() {
           wanted,
           quality: platform.os === "web" ? 0 : untracked(musicQuality),
           record: recordListen,
+          preload: preload || undefined,
         });
         if (!session) return;
         if (!wanted()) {
@@ -373,6 +378,26 @@ export function ServerAudio() {
     Audio.play(track(slot), from);
     if (untracked(paused)) Audio.pause();
     active.set(true);
+    learnLevel(slot);
+  }
+
+  /** A song's first play starts before the server knows its volume. It follows, and fades in. */
+  function learnLevel(slot: Slot, tries = LEVEL_PAUSES) {
+    const { resolved, chapter } = slot.session;
+    const [pause, ...later] = tries;
+    if (chapter || pause == null || resolved.loudness?.gain_db != null) return;
+    setTimeout(async () => {
+      const plays = () => !disposed && !slot.retired && slot === current;
+      if (!plays()) return;
+      const level = await readLoudness(
+        slot.selection.item.serverAudio!.id,
+        untracked(musicQuality),
+      ).catch(() => undefined);
+      if (!plays()) return;
+      if (!level) return learnLevel(slot, later);
+      resolved.loudness = level;
+      Audio.setTrackGain(slot.selection.key, untracked(() => slotGain(slot)) ?? 0);
+    }, pause);
   }
 
   function open(choice: Selection) {
@@ -548,7 +573,7 @@ export function ServerAudio() {
           setTimeout(() => {
             if (wanted()) preload(Math.min(LONGEST_PAUSE, pause * 2));
           }, pause);
-        });
+        }, !holding);
       preparing = true;
       if (wait) setTimeout(preload, wait);
       else preload();
@@ -586,6 +611,7 @@ export function ServerAudio() {
         native.set({ id: slot.selection.item.id, length: duration || slot.session.duration, seek });
         publish(slot);
         seekUntil = 0;
+        learnLevel(slot);
       }
     });
   }
