@@ -17,6 +17,7 @@ import {
   popularShows,
   popularStations,
   radioCountries,
+  radioGenres,
   radioLanguages,
   stationSearch,
   stationTags,
@@ -401,9 +402,24 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
   );
 }
 
+/** The directory's largest genres, and well-known ones until it answered. */
+function topGenres() {
+  const known = [...radioGenres.items()].sort((a, b) => b.stations - a.stations);
+  return known.length ? known.slice(0, 24).map((g) => g.name) : stationTags;
+}
+
+/** The device's own country leads, then the largest. */
+const countriesBySize = () => {
+  const own = homeCountry();
+  return [...radioCountries()].sort((a, b) =>
+    Number(b.code === own) - Number(a.code === own) || b.stations - a.stations
+  );
+};
+
 /** The directory on the Radio start page: popular stations, genres and countries. */
 export function StationSuggestions() {
   void ensureCountries();
+  untracked(radioGenres.ensure);
   const find = (change: { tag?: string; country?: string }) => {
     stationSearch.set({ q: "", tag: "", country: "", language: "", ...change });
     openSection("Radio", "Discover");
@@ -439,7 +455,7 @@ export function StationSuggestions() {
       />
       <Topics
         title="Find by genre"
-        items={stationTags.map((tag) => ({ id: tag, label: tag }))}
+        items={topGenres().map((tag) => ({ id: tag, label: tag }))}
         open={(tag) => find({ tag })}
       />
       {largest().length
@@ -457,12 +473,13 @@ export function StationSuggestions() {
 
 export function DiscoverStations() {
   void ensureCountries();
-  radioLanguages.ensure();
+  untracked(radioLanguages.ensure);
+  untracked(radioGenres.ensure);
   stationSearch.ensure();
   const query = stationSearch.query;
   const countries = () => [
     { id: "all", label: "Everywhere" },
-    ...radioCountries().slice(0, 60).map((c) => ({ id: c.code, label: c.name })),
+    ...countriesBySize().map((c) => ({ id: c.code, label: c.name })),
   ];
   return (
     <Directory
@@ -491,7 +508,7 @@ export function DiscoverStations() {
             value={query().language || "all"}
             items={[
               { id: "all", label: "Any language" },
-              ...radioLanguages.items().slice(0, 40).map((l) => ({ id: l.name, label: l.name })),
+              ...radioLanguages.items().map((l) => ({ id: l.name, label: l.name })),
             ]}
             choose={(id) => stationSearch.set({ language: id === "all" ? "" : id })}
           />
@@ -499,7 +516,7 @@ export function DiscoverStations() {
       }
       chips={
         <FilterBar
-          items={["All", ...stationTags]}
+          items={["All", ...topGenres()]}
           active={query().tag || "All"}
           choose={(tag) => stationSearch.set({ tag: tag === "All" ? "" : tag })}
         />
