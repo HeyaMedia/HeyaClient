@@ -11,9 +11,7 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { MenuButton } from "nsh/base";
 import { Icon } from "./Icon";
-import type { ServerItem } from "../api/library";
 import { useArt } from "../api/artwork";
 import { useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
@@ -50,51 +48,6 @@ import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
 import { HeroPager } from "./HeroPager";
 import { ListButton } from "./ListButton";
-
-// The server supplies the available versions. Automatic leaves selection to
-// the playback planner, including its device and saved-file preferences.
-export function VersionPicker(p: {
-  versions: NonNullable<ServerItem["video_versions"]>;
-  choose: (fileId?: string) => void;
-}) {
-  const page = untracked(current);
-  const selected = signal(page.edition);
-  const choice = () => p.versions.find((v) => v.file_id === selected());
-  return (
-    <MenuButton
-      testID="video-versions"
-      accessibilityLabel={"Video version, " + (choice()?.label ?? "Automatic")}
-      items={[
-        { id: "auto", label: "Automatic", checked: !choice() },
-        ...p.versions.map((v) => ({
-          id: v.file_id,
-          label: v.label,
-          checked: v.file_id === selected(),
-        })),
-      ]}
-      onSelect={(event) => {
-        const id = event.id === "auto" ? undefined : event.id;
-        p.choose(id);
-        page.edition = id;
-        selected.set(id);
-      }}
-      style={[row, {
-        gap: 10,
-        paddingHorizontal: 16,
-        minHeight: 44,
-        maxWidth: "100%",
-        backgroundColor: ink.glass,
-        borderRadius: radius.round,
-      }]}
-      hoverStyle={{ backgroundColor: ink.hover }}
-    >
-      <Text style={[type.label, { fontSize: 13, flexShrink: 1, numberOfLines: 1 }]}>
-        {choice()?.label ?? `${p.versions.length} versions · Automatic`}
-      </Text>
-      <Icon name="sort" size={14} color={ink.accent} />
-    </MenuButton>
-  );
-}
 
 // A compact header that fades in once the hero scrolls away. It ignores
 // the pointer until it shows, so the hero's controls stay reachable.
@@ -635,17 +588,7 @@ export function Hero(p: {
               : null}
             {p.actions ?? null}
           </View>
-          {!featured && p.chooseFile && item().server?.video_versions?.length
-            ? (
-              <VersionPicker
-                versions={item().server!.video_versions!}
-                choose={(id) => {
-                  const file = item().files?.find((f) => id ? f.id === id : f.available !== false);
-                  if (file) p.chooseFile?.(file);
-                }}
-              />
-            )
-            : !featured && !item().server && p.chooseFile && (item().files?.length ?? 0) > 1
+          {!featured && !item().server && p.chooseFile && (item().files?.length ?? 0) > 1
             ? (
               <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
                 <Text style={[type.mono, { marginRight: 4 }]}>EDITION</Text>

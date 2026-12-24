@@ -1,0 +1,248 @@
+// The bar under a movie's or an episode's hero. Audio, subtitles, version and
+// episode open a menu when there is something to choose; the rest is text.
+import { Scroll, signal, Text, untracked, View } from "nsh";
+import { MenuButton, type MenuButtonItem } from "nsh/base";
+import { describe } from "../api/client";
+import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
+import { type ServerItem } from "../api/library";
+import type { MediaFile, Stream } from "../model";
+import { current, preferredEdition } from "../store";
+import { compact, ink, inset, ring, row, type } from "../theme";
+import type { Cell } from "./Details";
+import { Icon } from "./Icon";
+import { useLanguageChoices } from "./LanguagePicks";
+import { scrollGuard } from "./Layout";
+import { notify } from "./Toast";
+
+export interface PlayCell extends Cell {
+  /** The menu's ID, for the cells that open one. */
+  id?: string;
+  items?: MenuButtonItem[];
+  choose?: (id: string) => void;
+}
+
+const same = "same";
+const known = (s: Stream) => !!s.language && s.language !== "UND";
+const commentary = (s: Stream) => /commentary|コメンタリー/i.test(s.title ?? "");
+
+/**
+ * The cells for one file's picture, sound and subtitles. A choice of a language is the
+ * title's rule on the server, the same one that a switch in the player changes: Play and
+ * every later episode follow it.
+ */
+export function mediaCells(p: {
+  target: RuleTarget;
+  file?: MediaFile;
+  /** The cell that chooses a version, when the title has several. */
+  versions?: Pick<PlayCell, "id" | "items" | "choose">;
+}): PlayCell[] {
+  const file = p.file;
+  if (!file) return [];
+  const list = useLanguageChoices()();
+  const rule = languageRules()?.find((r) => r.id === p.target.id);
+  const save = (change: Parameters<typeof setLanguageRule>[1]) =>
+    void setLanguageRule(p.target, change).catch((e) =>
+      notify("The choice was not saved. " + describe(e), { tone: "poor" })
+    );
+  const code = (kind: "audio" | "subtitles", language: string) =>
+    list[kind].find((l) => l.label === language)?.code;
+  const label = (kind: "audio" | "subtitles", value: string) =>
+    list[kind].find((l) => l.code === value)?.label;
+  const languages = (kind: "audio" | "subtitles", streams: Stream[]) =>
+    [...new Set(streams.filter(known).map((s) => s.language))]
+      .flatMap((name) => {
+        const id = code(kind, name);
+        return id ? [{ id, label: name }] : [];
+      });
+  const cells: PlayCell[] = [];
+  if (file.resolution || p.versions) {
+    cells.push({
+      label: "Video",
+      value: file.resolution || "Unknown",
+      note: [file.video.split(" ")[0], file.hdr].filter(Boolean).join(" · "),
+      ...p.versions,
+    });
+  }
+
+  const sounds = file.audio.filter((a) => !commentary(a));
+  const chosen = rule?.audio
+    ? sounds.find((a) => a.language === label("audio", rule.audio!))
+    : undefined;
+  const sound = chosen ?? sounds.find((a) => a.default) ?? sounds[0] ?? file.audio[0];
+  if (sound?.codec) {
+    const items = languages("audio", sounds);
+    cells.push({
+      label: "Audio",
+      value: known(sound) ? sound.language : sound.codec,
+      note: [known(sound) ? sound.codec : "", sound.channels].filter(Boolean).join(" · "),
+      ...(items.length > 1
+        ? {
+          id: "bar-audio",
+          items: [
+            { id: same, label: "As in Settings", checked: !rule?.audio },
+            ...items.map((i) => ({ ...i, checked: i.id === rule?.audio })),
+          ],
+          choose: (id: string) => save({ audio: id === same ? null : id, commentary: null }),
+        }
+        : {}),
+    });
+  }
+
+  const texts = languages("subtitles", file.subtitles);
+  const wanted = rule?.subtitles ?? undefined;
+  const held = texts.find((t) => t.id === wanted);
+  const forced = file.subtitles.some((s) => s.forced || /signs|forced/i.test(s.title ?? ""));
+  cells.push({
+    label: "Subtitles",
+    value: !file.subtitles.length
+      ? "None"
+      : wanted === "off"
+      ? "Off"
+      : wanted === "forced"
+      ? "Signs only"
+      : held?.label ?? "Automatic",
+    note: !file.subtitles.length || held || wanted === "off"
+      ? undefined
+      : wanted && wanted !== "forced"
+      ? "No " + (label("subtitles", wanted) ?? wanted)
+      : texts.length > 1
+      ? texts.length + " languages"
+      : texts[0]?.label,
+    ...(file.subtitles.length
+      ? {
+        id: "bar-subtitles",
+        items: [
+          { id: same, label: "As in Settings", checked: !wanted },
+          { id: "off", label: "Off", checked: wanted === "off" },
+          ...(forced ? [{ id: "forced", label: "Signs only", checked: wanted === "forced" }] : []),
+          ...texts.map((t) => ({ ...t, checked: t.id === wanted })),
+        ],
+        choose: (id: string) =>
+          save(
+            id === same
+              ? { subtitles: null, subtitles_foreign_only: null }
+              // A chosen language also shows when the sound has the same one.
+              : { subtitles: id, subtitles_foreign_only: false },
+          ),
+      }
+      : {}),
+  });
+  return cells;
+}
+
+/** The version that a detail page plays, kept on the page so that Back finds it again. */
+export function useVersion(
+  files: () => MediaFile[] | undefined,
+  versions: () => ServerItem["video_versions"] | undefined,
+) {
+  const page = untracked(current);
+  const usual = untracked(preferredEdition);
+  const picked = signal(page.edition);
+  const file = () => {
+    const all = files();
+    return all?.find((f) => f.id === picked()) ??
+      (usual ? all?.find((f) => f.edition === usual) : undefined) ??
+      all?.find((f) => f.available !== false) ?? all?.[0];
+  };
+  const choose = (id?: string) => {
+    page.edition = id;
+    picked.set(id);
+  };
+  const cell = (): Pick<PlayCell, "id" | "items" | "choose"> | undefined => {
+    const all = versions();
+    if (!all || all.length < 2) return undefined;
+    const now = picked();
+    return {
+      id: "video-versions",
+      items: [
+        { id: "auto", label: "Automatic", checked: !all.some((v) => v.file_id === now) },
+        ...all.map((v) => ({ id: v.file_id, label: v.label, checked: v.file_id === now })),
+      ],
+      choose: (id) => choose(id === "auto" ? undefined : id),
+    };
+  };
+  return { file, choose, cell };
+}
+
+/** A low bar of facts. A cell with a menu shows an arrow and reacts to the pointer. */
+export function PlayBar(p: { cells: PlayCell[] }) {
+  const line = (cell: () => PlayCell) => (
+    <>
+      <Text style={[type.mono, { fontSize: 10 }]}>{cell().label.toUpperCase()}</Text>
+      <View style={[row, { gap: 7 }]}>
+        <Text
+          style={[type.label, { fontSize: 15, color: cell().color ?? ink.text, numberOfLines: 1 }]}
+        >
+          {cell().value}
+        </Text>
+        {cell().note
+          ? (
+            <Text style={[type.meta, { fontSize: 12, flexShrink: 1, numberOfLines: 1 }]}>
+              {cell().note}
+            </Text>
+          )
+          : null}
+        {cell().items ? <Icon name="sort" size={12} color={ink.accent} /> : null}
+      </View>
+    </>
+  );
+  const box = (first: boolean) =>
+    ({
+      flexGrow: 1,
+      flexDirection: "column",
+      alignItems: "flex-start",
+      justifyContent: "center",
+      minWidth: compact() ? 104 : 116,
+      maxWidth: 340,
+      minHeight: 52,
+      paddingHorizontal: 18,
+      paddingVertical: 8,
+      gap: 3,
+      borderLeftWidth: first ? 0 : 1,
+      borderColor: ink.rule,
+    }) as const;
+  return (
+    <View
+      testID="play-bar"
+      style={{
+        backgroundColor: ink.mutedGlass,
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+      }}
+    >
+      <Scroll
+        {...scrollGuard()}
+        horizontal
+        scrollbar={false}
+        contentStyle={{ flexGrow: 1, flexDirection: "row", paddingHorizontal: inset() - 18 }}
+      >
+        <Each of={p.cells} key={(c) => c.label + (c.items ? "-menu" : "")}>
+          {(cell, i) => {
+            const spoken = () =>
+              cell().label + ": " + cell().value + (cell().note ? ", " + cell().note : "");
+            return cell().items
+              ? (
+                <MenuButton
+                  testID={cell().id}
+                  accessibilityLabel={spoken()}
+                  items={cell().items!}
+                  onSelect={(e) => cell().choose?.(e.id)}
+                  style={box(!i())}
+                  hoverStyle={{ backgroundColor: ink.hover }}
+                  focusVisibleStyle={ring()}
+                >
+                  {line(cell)}
+                </MenuButton>
+              )
+              : (
+                <View accessible accessibilityLabel={spoken()} style={box(!i())}>
+                  {line(cell)}
+                </View>
+              );
+          }}
+        </Each>
+      </Scroll>
+    </View>
+  );
+}

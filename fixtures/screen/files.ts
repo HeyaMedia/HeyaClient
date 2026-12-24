@@ -82,7 +82,9 @@ export const defaultFiles = (title: ScreenTitle) => [
     resolution: "1080p",
     video: "HEVC Main 10",
     hdr: undefined,
-    audio: [title.kind === "anime" ? japanese("2.0") : english("EAC3", "5.1")],
+    audio: title.kind === "anime"
+      ? [japanese("2.0"), { language: "English", codec: "AC3", channels: "5.1" }]
+      : [english("EAC3", "5.1")],
     subtitles: [englishSubs, danishSubs],
   }),
 ];

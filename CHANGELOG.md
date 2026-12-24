@@ -14,6 +14,8 @@ The first public version of the new Heya client.
 ### Watching
 
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
+- The bar of a movie or an episode is lower, and Audio, Subtitles, Video and Season open a menu there. A chosen language stays for the movie or the whole show.
+- An episode's page shows the other episodes of its season, and its cast and guests.
 - Collections across movies and TV in watching order, such as Star Wars and the Arrowverse, with a choice of order, split seasons and gaps for titles that are not in your library.
 - The song that a radio station plays now, in the player and in the system's media controls.
 - A podcast's description and latest episodes before you subscribe.

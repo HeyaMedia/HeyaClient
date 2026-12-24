@@ -1,4 +1,4 @@
-import { computed, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
+import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
 import {
   count,
@@ -21,7 +21,6 @@ import {
 } from "../api/catalog";
 import {
   canPlay,
-  current,
   episodeLabel,
   nextItem,
   openLibrary,
@@ -29,7 +28,6 @@ import {
   openSection,
   playRandom,
   playVideo,
-  preferredEdition,
   resumeAt,
   unfolded,
 } from "../store";
@@ -46,18 +44,17 @@ import { MissingEpisodes } from "../components/MissingEpisodes";
 import { useBackdrops } from "../components/Backdrops";
 import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
+import { mediaCells, PlayBar, type PlayCell, useVersion } from "../components/PlayBar";
 import { listsContaining } from "../api/lists";
 import { EpisodeRows, SeasonGrid, titleTone, toneOf } from "./Season";
 import { detailPlayback } from "./videoDetailPlayback";
 import {
-  type Cell,
   ClipCard,
   Elsewhere,
   FaceTile,
   Facts,
   Fold,
   initials,
-  Ledger,
   LinkChip,
   LinkChips,
   Section,
@@ -225,8 +222,8 @@ const streams = (list: Stream[]) =>
     "  ·  ",
   );
 
-function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): Cell[] {
-  const cells: Cell[] = [];
+function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell[] {
+  const cells: PlayCell[] = [];
   if (t.kind === "movie") {
     const runtime = t.server?.runtime_minutes ?? file?.minutes ?? t.minutes;
     if (runtime) cells.push({ label: "Runtime", value: minutes(runtime), note: file?.edition });
@@ -263,23 +260,6 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): Cell[] {
         label: t.airing?.next ? "Next airing" : "Last aired",
         value: longDate(air.date),
         note: "S" + air.season + (air.episode ? " E" + air.episode : "") + "  ·  " + air.title,
-      });
-    }
-  }
-  if (file) {
-    if (file.resolution) {
-      cells.push({
-        label: "Video",
-        value: file.resolution,
-        note: [file.video.split(" ")[0], file.hdr].filter(Boolean).join(" · "),
-      });
-    }
-    const audio = file.audio.find((a) => a.default) ?? file.audio[0];
-    if (audio?.codec) {
-      cells.push({
-        label: "Audio",
-        value: audio.codec,
-        note: [audio.channels, audio.language].filter(Boolean).join(" · "),
       });
     }
   }
@@ -799,14 +779,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const detail = () => detailOf(p.item);
   const playback = computed(() => detail() ? detailPlayback(p.item, p.item) : undefined);
   const action = () => playback()?.action;
-  const page = untracked(current);
-  const preferred = untracked(preferredEdition);
-  const file = signal(
-    title.files?.find((f) => f.id === page.edition) ??
-      (preferred ? title.files?.find((f) => f.edition === preferred) : undefined) ??
-      title.files?.find((f) => f.available !== false) ??
-      title.files?.[0],
-  );
+  const version = useVersion(() => title.files, () => title.server?.video_versions);
+  const file = version.file;
   const all = detail() ? [] : p.context?.screens ?? untracked(videos);
   const director = title.crew?.find((c) => c.job === "Director" || c.job === "Creator");
   const byDirector = director
@@ -848,7 +822,16 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   };
   const accent = () => titleTone(title);
   const customTone = () => toneOf(title);
-  const cells = computed(() => ledger(p.item, file(), accent()));
+  const cells = computed(() => [
+    ...ledger(p.item, file(), accent()),
+    ...(title.kind === "movie"
+      ? mediaCells({
+        target: { id: title.server?.id ?? title.id, kind: "movie", title: title.title },
+        file: file(),
+        versions: version.cell(),
+      })
+      : []),
+  ]);
   const facets = () => hasFacets(title, file());
   // Missing episodes and local extras follow a series' seasons.
   const seasonSection = () =>
@@ -906,10 +889,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         item={p.item}
         playback={playback()}
         file={file()}
-        chooseFile={(f) => {
-          page.edition = f.id;
-          file.set(f);
-        }}
+        chooseFile={(f) => version.choose(f.id)}
         actions={
           <>
             <ItemMenu
@@ -981,7 +961,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
           </View>
         )
         : null}
-      {cells().length ? <Ledger cells={cells()} /> : null}
+      {cells().length ? <PlayBar cells={cells()} /> : null}
       {hasMain() || facets()
         ? (
           <View

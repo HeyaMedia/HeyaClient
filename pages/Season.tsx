@@ -8,6 +8,7 @@ import {
   itemWatched,
   markItemWatched,
   openEpisode,
+  openPerson,
   openSeason,
   openSection,
   openTitle,
@@ -21,6 +22,7 @@ import {
 import {
   center,
   compact,
+  gap,
   ink,
   inset,
   radius,
@@ -45,11 +47,13 @@ import {
 } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
-import { Cinema, CompactTitle, VersionPicker } from "../components/Hero";
+import { Cinema, CompactTitle } from "../components/Hero";
 import { Icon } from "../components/Icon";
-import { type Cell, Ledger, Section } from "../components/Details";
+import { type Cell, FaceTile, Ledger, Section } from "../components/Details";
+import { mediaCells, PlayBar, type PlayCell, useVersion } from "../components/PlayBar";
 import { Rail } from "../components/Layout";
 import { detailOf, latest as record } from "../api/catalog";
+import { loadLanguageRules } from "../api/languages";
 import { SeeAll } from "../components/BrowseControls";
 import { detailPlayback } from "./videoDetailPlayback";
 
@@ -890,44 +894,47 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
     season.episodes[index + 1],
   );
   const item = computed(() => videoItem(p.series, p.episode));
-  const selected = signal(untracked(current).edition);
-  const cells = computed(() => {
-    const file = p.episode.files?.find((f) => f.id === selected()) ??
-      p.episode.files?.find((f) => f.available !== false) ?? series.files?.[0];
-    const facts: Cell[] = [
-      ...(episode.aired ? [{ label: "Aired", value: longDate(episode.aired) }] : []),
-      ...(episode.minutes
-        ? [{
-          label: "Runtime",
-          value: episode.minutes + " min",
-          note: started(item()) ? minutesLeft(item()) : undefined,
-        }]
-        : []),
-      {
-        label: "Season",
-        value: seasonName(season.number),
-        note: "Episode " + episode.number + " of " + (season.count ?? season.episodes.length),
-      },
-    ];
-    if (file) {
-      if (file.resolution) {
-        facts.push({
-          label: "Video",
-          value: file.resolution,
-          note: [file.video.split(" ")[0], file.hdr].filter(Boolean).join(" · "),
-        });
-      }
-      const audio = file.audio.find((a) => a.default) ?? file.audio[0];
-      if (audio?.codec) {
-        facts.push({
-          label: "Audio",
-          value: audio.codec,
-          note: [audio.channels, audio.language].filter(Boolean).join(" · "),
-        });
-      }
-    }
-    return facts;
-  });
+  const version = useVersion(() => p.episode.files, () => p.episode.server?.video_versions);
+  if (series.server) void loadLanguageRules();
+  const cells = computed((): PlayCell[] => [
+    ...(episode.aired ? [{ label: "Aired", value: longDate(episode.aired) }] : []),
+    ...(episode.minutes
+      ? [{
+        label: "Runtime",
+        value: episode.minutes + " min",
+        note: started(item()) ? minutesLeft(item()) : undefined,
+      }]
+      : []),
+    {
+      label: "Season",
+      value: seasonName(season.number),
+      note: "Episode " + episode.number + " of " + (season.count ?? season.episodes.length),
+      ...(season.episodes.length > 1
+        ? {
+          id: "bar-episodes",
+          items: season.episodes.map((e) => ({
+            id: e.id,
+            label: "E" + pad(e.number) + "  " + e.title,
+            checked: e.id === episode.id,
+          })),
+          choose: (id: string) => {
+            const chosen = season.episodes.find((e) => e.id === id);
+            if (chosen && id !== episode.id) openEpisode(series, chosen);
+          },
+        }
+        : {}),
+    },
+    ...mediaCells({
+      target: { id: series.server?.id ?? series.id, kind: "series", title: series.title },
+      file: version.file() ?? series.files?.[0],
+      versions: version.cell(),
+    }),
+  ]);
+  const people = () => [...(episode.server?.details?.cast ?? [])];
+  // The row begins one before this episode, so that the next ones show.
+  const page = untracked(current);
+  const tile = () => (compact() ? 200 : 248);
+  page.offsets["season-episodes"] ??= Math.max(0, index - 1) * (untracked(tile) + untracked(gap));
   return (
     <Cinema
       item={series}
@@ -977,14 +984,6 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
         ].filter(Boolean).join("  ·  ")}
         summary={episode.summary}
       >
-        {p.episode.server?.video_versions?.length
-          ? (
-            <VersionPicker
-              versions={p.episode.server.video_versions}
-              choose={(id) => selected.set(id)}
-            />
-          )
-          : null}
         {started(item())
           ? (
             <View style={{ width: 280, gap: 6 }}>
@@ -1051,20 +1050,9 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
                   kind="episode"
                   title={episode.title}
                   matched={false}
-                  subtitles={{ file: selected() }}
+                  subtitles={{ file: version.file()?.id }}
                 />
               </>
-            )
-            : null}
-          {detail()
-            ? (
-              <Button
-                id="see-all-season"
-                quiet
-                label={"Go to " + seasonName(season.number)}
-                icon="right"
-                press={() => openSeason(series, series.seasons.indexOf(season))}
-              />
             )
             : null}
           {previous
@@ -1093,80 +1081,89 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             : null}
         </View>
       </Heading>
-      <Ledger cells={cells()} />
-      {!detail()
-        ? (
-          <View style={{ paddingTop: 12 }}>
-            <Rail
-              id="season-episodes"
-              title={"More from " + seasonName(season.number)}
-              note={season.episodes.length +
-                (season.episodes.length === 1 ? " episode" : " episodes")}
-              extra={
-                <SeeAll
-                  id="see-all-season"
-                  label={seasonName(season.number)}
-                  press={() => openSeason(series, series.seasons.indexOf(season))}
-                />
-              }
-              items={season.episodes}
-              itemWidth={compact() ? 200 : 248}
-              more={() => openSeason(series, series.seasons.indexOf(season))}
-              keyOf={(e) => e.id}
-              cell={(e) => (
-                <Tap
-                  id={"strip-" + e.id}
-                  label={"Open episode " + e.number + ", " + e.title}
-                  selected={e.id === episode.id}
-                  press={() => {
-                    if (e.id !== episode.id) openEpisode(series, e);
-                  }}
-                  hover={{ opacity: 0.84 }}
-                  style={{ gap: 9, borderRadius: radius.art }}
-                >
-                  <View
-                    style={{
-                      width: "100%",
-                      aspectRatio: 16 / 9,
-                      borderRadius: radius.art,
-                      borderWidth: 2,
-                      borderColor: e.id === episode.id ? accent() : ink.clear,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <ArtView src={e.still ?? landscape(series)} />
-                    {e.id === episode.id
-                      ? (
-                        <View
-                          style={[center, {
-                            position: "absolute",
-                            top: 8,
-                            left: 8,
-                            paddingHorizontal: 7,
-                            paddingVertical: 4,
-                            borderRadius: 5,
-                            backgroundColor: ink.artPill,
-                          }]}
-                        >
-                          <Text style={[type.mono, { color: ink.onArt, fontSize: 10 }]}>
-                            NOW VIEWING
-                          </Text>
-                        </View>
-                      )
-                      : null}
-                  </View>
-                  <View style={[row, { gap: 8 }]}>
-                    <Text style={[type.mono, { color: accent() }]}>{"E" + pad(e.number)}</Text>
-                    <Text style={[type.title, { fontSize: 14, flex: 1, numberOfLines: 1 }]}>
-                      {e.title}
-                    </Text>
-                  </View>
-                </Tap>
-              )}
+      <PlayBar cells={cells()} />
+      <View style={{ paddingTop: 12, gap: 14 }}>
+        <Rail
+          id="season-episodes"
+          title={"More from " + seasonName(season.number)}
+          note={season.episodes.length +
+            (season.episodes.length === 1 ? " episode" : " episodes")}
+          extra={
+            <SeeAll
+              id="see-all-season"
+              label={seasonName(season.number)}
+              press={() => openSeason(series, series.seasons.indexOf(season))}
             />
-          </View>
-        )
-        : null}
+          }
+          items={season.episodes}
+          itemWidth={tile()}
+          more={() => openSeason(series, series.seasons.indexOf(season))}
+          keyOf={(e) => e.id}
+          cell={(e) => (
+            <Tap
+              id={"strip-" + e.id}
+              label={"Open episode " + e.number + ", " + e.title}
+              selected={e.id === episode.id}
+              press={() => {
+                if (e.id !== episode.id) openEpisode(series, e);
+              }}
+              hover={{ opacity: 0.84 }}
+              style={{ gap: 9, borderRadius: radius.art }}
+            >
+              <View
+                style={{
+                  width: "100%",
+                  aspectRatio: 16 / 9,
+                  borderRadius: radius.art,
+                  borderWidth: 2,
+                  borderColor: e.id === episode.id ? accent() : ink.clear,
+                  overflow: "hidden",
+                }}
+              >
+                <ArtView src={e.still ?? landscape(series)} />
+                {e.id === episode.id
+                  ? (
+                    <View
+                      style={[center, {
+                        position: "absolute",
+                        top: 8,
+                        left: 8,
+                        paddingHorizontal: 7,
+                        paddingVertical: 4,
+                        borderRadius: 5,
+                        backgroundColor: ink.artPill,
+                      }]}
+                    >
+                      <Text style={[type.mono, { color: ink.onArt, fontSize: 10 }]}>
+                        NOW VIEWING
+                      </Text>
+                    </View>
+                  )
+                  : null}
+              </View>
+              <View style={[row, { gap: 8 }]}>
+                <Text style={[type.mono, { color: accent() }]}>{"E" + pad(e.number)}</Text>
+                <Text style={[type.title, { fontSize: 14, flex: 1, numberOfLines: 1 }]}>
+                  {e.title}
+                </Text>
+              </View>
+            </Tap>
+          )}
+        />
+        {people().length
+          ? (
+            <Rail
+              id="episode-cast"
+              title="Cast and guests"
+              note={String(people().length)}
+              items={people()}
+              itemWidth={compact() ? 104 : 128}
+              keyOf={(c) => c.person + (c.character ?? "")}
+              cell={(c) => <FaceTile credit={c} prefix="cast" press={() => openPerson(c.person)} />}
+            />
+          )
+          : null}
+      </View>
     </Cinema>
   );
 }
