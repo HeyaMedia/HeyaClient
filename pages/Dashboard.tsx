@@ -429,7 +429,9 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
     </>
   );
   return (
-    <>
+    // Native Shell loses the first change inside a component that is a branch at the
+    // root of a fragment, so a view holds the branches.
+    <View style={{ flex: 1 }}>
       {!loaded() ? <BrowseLoadState state={p.records} kind="rail" /> : empty()
         ? (
           <Page flush>
@@ -453,7 +455,7 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
             </View>
           </Page>
         )}
-    </>
+    </View>
   );
 }
 

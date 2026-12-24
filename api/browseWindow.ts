@@ -93,6 +93,8 @@ interface Run<T> {
   failed: Map<number, string>;
   /** Ignores an answer that arrives after its request was abandoned. */
   token: number;
+  /** Ends its requests when nothing waits for them. */
+  stop?: AbortController;
   /** The catalog revision the rows came from. */
   content: number;
   /** The rows the list showed last. */
@@ -227,7 +229,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     r.failed.delete(page);
     if (r.first && r.total == null) publish(r, false);
     const query = { ...r.query, offset: at, limit: r.size };
-    void browse(query)
+    r.stop ??= new AbortController();
+    void browse(query, r.stop.signal)
       .then((model) => {
         if (!live(r, token)) return;
         noteProgress(model);
@@ -276,6 +279,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   }
   function abandon(r: Run<T>) {
     r.token++;
+    r.stop?.abort();
+    r.stop = undefined;
     r.busy.clear();
   }
   function begin(input: BrowseQuery, version: number) {
@@ -383,6 +388,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       const r = run;
       if (!r) return;
       if (!r.first) {
+        // Also drops a request that hangs.
+        abandon(r);
         r.failed.delete(0);
         publish(r, false);
         load(r, 0);

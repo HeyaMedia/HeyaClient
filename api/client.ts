@@ -19,7 +19,7 @@ type ParametersFor<P> = {
 };
 type Options<O> = O extends { parameters: infer Params } ?
     & ParametersFor<Params>
-    & { timeout?: number }
+    & { timeout?: number; signal?: AbortSignal }
     & (O extends { requestBody: { content: { "application/json": infer Body } } } ? { body: Body }
       : { body?: never })
   : never;
@@ -33,6 +33,8 @@ interface RequestOptions {
   query?: object;
   body?: unknown;
   timeout?: number;
+  /** Ends a request that nothing waits for, which frees its connection. */
+  signal?: AbortSignal;
 }
 
 function url(route: string, { path, query }: RequestOptions) {
@@ -244,6 +246,7 @@ async function send(
   // Loading has no limit: a slow answer is better than none.
   timeout = method === "GET" ? 0 : 15000,
   plain: boolean | "bytes" = false,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const raw = body instanceof Blob;
@@ -256,7 +259,7 @@ async function send(
       method,
       headers,
       body: raw ? body : body === undefined ? undefined : JSON.stringify(body),
-      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
+      signal: timeout ? AbortSignal.timeout(timeout) : signal,
     });
   } catch (e) {
     const late = (e as { name?: string } | undefined)?.name === "TimeoutError";
@@ -359,13 +362,24 @@ export async function request(method: Method, route: string, options: RequestOpt
     const path = url(route, options);
     const edit = method !== "GET" && edits.test(route);
     if (edit) edited = Date.now();
-    const result = await send(base, method, path, options.body, secret, options.timeout);
+    const result = await send(
+      base,
+      method,
+      path,
+      options.body,
+      secret,
+      options.timeout,
+      false,
+      options.signal,
+    );
     if (edit) edited = Date.now();
     if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
     if (untracked(token) === secret && untracked(link) !== "online") link.set("online");
     return result;
   } catch (e) {
     const error = failure(e);
+    // A canceled request says nothing about the server.
+    if (options.signal?.aborted) throw error;
     if (untracked(token) === secret) {
       if (error.kind === "offline" || error.kind === "timeout") link.set("offline");
       else if (error.kind === "unauthorized") void end("expired");

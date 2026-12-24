@@ -53,6 +53,8 @@ interface Run<T> {
   busy: boolean;
   /** Ignores an answer that arrives after its request was abandoned. */
   token: number;
+  /** Ends its requests when nothing waits for them. */
+  stop?: AbortController;
   problem?: string;
   /** Reloads up to this offset before it shows, to return to a place whose rows were let go. */
   until?: number;
@@ -160,7 +162,8 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
     r.busy = true;
     r.problem = undefined;
     publish(r);
-    void browse({ ...r.query, offset: at })
+    r.stop ??= new AbortController();
+    void browse({ ...r.query, offset: at }, r.stop.signal)
       .then((model) => {
         if (live(r, token)) append(r, model, at);
       })
@@ -229,6 +232,8 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
   }
   function abandon(r: Run<T>) {
     r.token++;
+    r.stop?.abort();
+    r.stop = undefined;
     r.busy = false;
   }
   function begin(input: BrowseQuery, version: number) {
@@ -322,8 +327,11 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
     loadMore: () => {
       if (run?.first && !run.problem) load(run);
     },
+    /** Also drops a request that hangs, while nothing is shown yet. */
     retry: () => {
-      if (run) load(run);
+      if (!run) return;
+      if (run.busy && !run.first) abandon(run);
+      load(run);
     },
     /** Reads the loaded rows again and swaps them in, after an edit the server applied. */
     reload,

@@ -41,6 +41,9 @@ The first public version of the new Heya client.
 - The trailers and extras of a movie or show have arrows to move through them.
 - Home loads once when you open it, not twice, and leaving Settings for another page no longer loads it in the background.
 - The page of a library lists the files that a scan did not find, and marks them as missing after you confirm it.
+- A page that waits for a slow server says so after ten seconds and offers to ask again.
+- Movies, TV and Books show placeholders while they load. They stayed blank before, and also hid an error.
+- Leaving a page cancels what it was still loading, so the next page does not wait behind it.
 - On a server without a library, the owner sees "Add your first library" with the way to it, instead of advice to ask the server owner. Movies, TV, Books, Music and lists say the same for their kind.
 - Roulette no longer says "Every title is started" when there are no titles.
 - In a low window the big picture on Home and on a title's page takes less room, so its buttons show without scrolling.

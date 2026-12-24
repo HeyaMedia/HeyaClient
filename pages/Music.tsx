@@ -1445,10 +1445,12 @@ function DiscoverMusic() {
 // Home shows the mixes. Stations adds Find a sound below them.
 function Mixes(p: { discover?: boolean }) {
   return (
-    <>
+    // Native Shell loses the first change inside a component that is a branch at the
+    // root of a fragment, so a view holds the branches.
+    <View>
       {fixtures() ? <SampleMixes /> : <ServerMixes />}
       {p.discover ? <DiscoverMusic /> : null}
-    </>
+    </View>
   );
 }
 const mixWidth =
@@ -1736,9 +1738,11 @@ function MusicRow(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
   // A refresh of the page brings new copies of its rows. The row stays.
   const pending = computed(() => p.shelf.pending);
   return (
-    <>
+    // Native Shell loses the first change inside a component that is a branch at the
+    // root of a fragment, so a view holds the branches.
+    <View>
       {pending() ? <ShelfPart shelf={p.shelf} /> : <ServerShelf shelf={p.shelf} model={p.model} />}
-    </>
+    </View>
   );
 }
 

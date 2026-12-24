@@ -85,7 +85,9 @@ function ServerRow(p: { section: HomeSection }) {
 function HomeRow(p: { section: HomeSection }) {
   const waiting = computed(() => !!p.section.problem || p.section.pending);
   return (
-    <>
+    // Native Shell loses the first change inside a component that is a branch at the
+    // root of a fragment, so a view holds the branches.
+    <View>
       {waiting()
         ? (
           <RailPart
@@ -99,7 +101,7 @@ function HomeRow(p: { section: HomeSection }) {
           />
         )
         : <ServerRow section={p.section} />}
-    </>
+    </View>
   );
 }
 

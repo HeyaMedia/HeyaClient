@@ -409,7 +409,9 @@ export function PersonPage(p: { person: string }) {
     return one?.tracks ?? (songs.more() ? 0 : songs.rows().length);
   });
   return (
-    <>
+    // Native Shell loses the first change inside a component that is a branch at the
+    // root of a fragment, so a view holds the branches.
+    <View style={{ flex: 1 }}>
       {ready()
         ? (
           <Page flush id="music-person" restoreAfterLayout>
@@ -507,7 +509,7 @@ export function PersonPage(p: { person: string }) {
           </Page>
         )
         : <Waiting problem={songs.problem()} retry={songs.load} />}
-    </>
+    </View>
   );
 }
 
@@ -548,7 +550,9 @@ export function WorkPage(p: { work: string }) {
   const work = () => answer.value()!.work;
   const recordings = () => answer.value()!.recordings;
   return (
-    <>
+    // Native Shell loses the first change inside a component that is a branch at the
+    // root of a fragment, so a view holds the branches.
+    <View style={{ flex: 1 }}>
       {ready()
         ? (
           <Page flush id="music-work" restoreAfterLayout>
@@ -618,6 +622,6 @@ export function WorkPage(p: { work: string }) {
           </Page>
         )
         : <Waiting problem={answer.problem()} retry={answer.retry} />}
-    </>
+    </View>
   );
 }

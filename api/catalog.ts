@@ -775,13 +775,13 @@ export function browseGeneration(page?: BrowsePage, query?: BrowseQuery) {
   const read = page && pageReads.get(page);
   return read ? scopedBrowseRevision(read.clock, query, page) : undefined;
 }
-export async function browse(query: BrowseQuery): Promise<PageModel> {
+export async function browse(query: BrowseQuery, signal?: AbortSignal): Promise<PageModel> {
   const asked = answers;
   const read = ++reads;
   const clock = browseClock;
   const session = untracked(sessionVersion);
   const scope = grantGeneration;
-  const response = await request("GET", "/v1/browse", { query });
+  const response = await request("GET", "/v1/browse", { query, signal });
   if (session !== untracked(sessionVersion) || scope !== grantGeneration) {
     throw new ApiError("forbidden", 403, "forbidden");
   }

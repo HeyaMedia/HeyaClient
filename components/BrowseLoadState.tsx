@@ -13,6 +13,7 @@ import {
   type,
   width,
 } from "../theme";
+import { Button } from "./Controls";
 import { Heading } from "./Layout";
 import { Retry } from "./Retry";
 
@@ -256,10 +257,31 @@ export function BrowseLoadState(p: {
   square?: boolean;
 }) {
   const delayed = signal(false);
+  const late = signal(false);
   const timer = setTimeout(() => delayed.set(true), 150);
-  cleanup(() => clearTimeout(timer));
+  const patience = setTimeout(() => late.set(true), 10_000);
+  cleanup(() => {
+    clearTimeout(timer);
+    clearTimeout(patience);
+  });
   return (
     <>
+      {late() && !p.state.problem()
+        ? (
+          <View
+            testID="browse-late"
+            style={[row, {
+              gap: 14,
+              flexWrap: "wrap",
+              paddingHorizontal: inset(),
+              paddingTop: 22,
+            }]}
+          >
+            <Text style={type.body}>The server takes long to answer. Heya keeps waiting.</Text>
+            <Button small id="browse-late-retry" label="Ask again" press={p.state.retry} />
+          </View>
+        )
+        : null}
       {p.state.problem()
         ? (
           <View style={[center, { flex: 1, padding: 24, gap: 14 }]}>
