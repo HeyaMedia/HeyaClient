@@ -4800,6 +4800,7 @@ export interface components {
             seed?: number | null;
             /**
              * @description Song lists support title, artist, album, year, duration and added.
+             *     view=facets takes name (the default) or count, the largest first.
              * @default null
              */
             sort?: string | null;
@@ -5940,6 +5941,12 @@ export interface components {
              * @description Mood and tempo facets: the songs in scope.
              */
             songs?: number | null;
+            /**
+             * Format: int64
+             * @description How many values there are, for the fields that are counted whole. Absent
+             *     past the last page.
+             */
+            total?: number | null;
             values: components["schemas"]["FacetValue"][];
         };
         FacetValue: {
@@ -12473,7 +12480,10 @@ export interface operations {
                 /** @description A Home or dashboard section ID: one page of that section from `offset`. */
                 section?: string;
                 seed?: number;
-                /** @description Song lists support title, artist, album, year, duration and added. */
+                /**
+                 * @description Song lists support title, artist, album, year, duration and added.
+                 *     view=facets takes name (the default) or count, the largest first.
+                 */
                 sort?: string;
                 studio?: string;
                 type?: string;

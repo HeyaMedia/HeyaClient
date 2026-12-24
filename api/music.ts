@@ -124,7 +124,7 @@ export function musicHits(model: PageModel, group: MusicSearchGroup): MusicHit[]
 export interface MusicGenre extends FacetValue {
   of: "album" | "artist";
 }
-/** One step through the genres of the albums and of the artists. Many stand on only one of
+/** One step through the genres of the albums and of the artists, the largest first. Many stand on only one of
  * them. A genre can come again in a later step, so the reader drops what it already has. */
 export async function musicGenres(
   libraryId: string | undefined,
@@ -137,7 +137,7 @@ export async function musicGenres(
     : await Promise.all((["albums", "music"] as const).map(async (group) =>
       [
         group === "albums" ? "album" : "artist",
-        await loadFacets(group, libraryId, "genre", q, offset, limit),
+        await loadFacets(group, libraryId, "genre", q, offset, limit, "count"),
       ] as [MusicGenre["of"], FacetPage]
     ));
   const values = new Map<string, MusicGenre>();
@@ -147,7 +147,9 @@ export async function musicGenres(
     }
   }
   return {
-    values: [...values.values()].sort((a, b) => a.label.localeCompare(b.label)),
+    values: [...values.values()].sort((a, b) =>
+      b.count - a.count || a.label.localeCompare(b.label)
+    ),
     next: pages.some(([, page]) => page.next !== null) ? offset + limit : null,
   };
 }
