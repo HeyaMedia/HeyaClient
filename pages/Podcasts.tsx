@@ -1026,7 +1026,7 @@ export function PodcastPage(p: { podcast: Podcast }) {
             <ArtView src={show.cover} radius={radius.card} fallback={show.title} />
           </View>
           <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-            <Path parts={showPath(show.title)} accent={ink.accent} />
+            <Path parts={showPath(show.title).slice(0, 1)} accent={ink.accent} />
             <Text style={[type.mono, within]}>
               {show.genres.join("  ·  ").toUpperCase()}
             </Text>
@@ -1657,7 +1657,7 @@ function ShowLayout(p: {
           />
         </View>
         <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-          <Path parts={showPath(p.info().title)} accent={ink.accent} />
+          <Path parts={showPath(p.info().title).slice(0, 1)} accent={ink.accent} />
           <Text role="header" style={headline(p.info().title)}>
             {p.info().title}
           </Text>

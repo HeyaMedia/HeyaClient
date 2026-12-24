@@ -132,8 +132,7 @@ test("server radio: favorites first, genres, and a favorite saved to the server"
   // The favorite leads the Favorites rail; sample stations never show.
   expect(app.shows("id:favorite-tile-r-news")).toBe(true);
   expect(app.shows("id:station-somafm-groove-salad")).toBe(false);
-  // Server stations have genres only, so no country or language facets.
-  expect(app.shows("id:side-Jazz")).toBe(true);
+  // The sidebar's groups lead into the directory; saved stations filter by genre here.
   expect(app.shows("id:group-Countries")).toBe(false);
   await app.press("id:filter-Jazz");
   expect(app.shows("id:r-jazz")).toBe(true);
@@ -178,9 +177,9 @@ test("server radio: add a station checks the address and posts it", async () => 
   await app.waitFor("id:add-station");
   await app.press("id:add-station");
   await app.type("id:station-title", "Harbor FM");
-  await app.type("id:station-url", "http://harbor.example.net/live");
+  await app.type("id:station-url", "ftp://harbor.example.net/live");
   await app.press("id:add-station-save");
-  expect(app.texts()).toContain("Use an address that starts with https://.");
+  expect(app.texts()).toContain("Use an address that starts with http:// or https://.");
   expect(bodies("POST", "/v1/radio")).toEqual([]);
   await app.clear("id:station-url");
   await app.type("id:station-url", "https://harbor.example.net/live");
@@ -755,4 +754,47 @@ test("server podcasts: overview loads episodes for all subscribed shows past 12"
   await app.waitFor("text:Latest from show 15");
   // The server ranks all subscriptions in the overview without a request per show.
   expect(calls("GET", "/episodes").length).toBe(0);
+});
+
+test("server radio: the sidebar leads to a country, a genre and a language", async () => {
+  const at = (title: string, country: string, language: string, votes: number) => ({
+    title,
+    stream_url: "http://live.example.net:8000/" + title.toLowerCase().replaceAll(" ", "-"),
+    genre: "Jazz",
+    country,
+    language,
+    votes,
+  });
+  const { app } = await client({
+    stationDirectory: [
+      at("Zulu Waves", "Denmark", "Danish", 9),
+      at("Alpha Harbor", "Denmark", "Danish", 2),
+      at("Bluebird", "Norway", "Norwegian", 5),
+    ],
+  });
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:side-Denmark");
+  await app.type("id:country-search", "nor");
+  await app.waitUntil(() => !app.shows("id:side-Denmark"));
+  await app.press("id:side-Norway");
+  await app.waitFor("id:directory-0");
+  expect(app.texts()).toContain("1 station.");
+  expect(app.accessibility("id:side-Norway")?.selected).toBe(true);
+  await app.press("id:country-search-clear");
+  await app.press("id:side-Denmark");
+  await app.waitUntil(() => app.texts().includes("2 stations."));
+  expect(app.accessibility("id:open-directory-0")?.label).toBe("Open Zulu Waves");
+  await app.press("id:station-order");
+  await app.press("text:Name");
+  await app.waitUntil(() =>
+    app.accessibility("id:open-directory-0")?.label === "Open Alpha Harbor"
+  );
+  await app.press("id:group-Genres");
+  await app.press("id:side-Jazz");
+  await app.waitUntil(() => app.texts().includes("3 stations."));
+  await app.press("id:open-directory-0");
+  await app.waitFor("id:station-listen");
+  expect(app.shows("id:go-to-country")).toBe(true);
+  await app.press("id:go-to-country");
+  await app.waitFor("id:list-search");
 });

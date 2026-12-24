@@ -53,7 +53,18 @@ import {
 import { Card } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
-import { CollapsingPage, CompactTitle } from "../components/Hero";
+import { CollapsingPage } from "../components/Hero";
+import { Path, PathBar, type PathPart } from "../components/Path";
+import { radioCountries } from "../api/directory";
+import {
+  directoryGroups,
+  listArea,
+  listTitle,
+  parseArea,
+  radioPath,
+  showAll,
+  StationListPage,
+} from "./radio/Lists";
 import { Icon, type SymbolName } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
 import { songOnAir } from "../api/onAir";
@@ -119,27 +130,19 @@ function groups(): SideGroup[] {
     {
       links: [
         { name: "Browse", icon: "home" },
-        ...(fixtures() ? [] : [{ name: "Discover", icon: "globe" as const }]),
         { name: "Favorites", icon: "heart", count: favoriteIds().length },
         { name: "Recently played", icon: "restart", count: recentlyPlayed().length },
+        ...(fixtures() ? [] : [{ name: "Discover", icon: "globe" as const }]),
       ],
     },
-    ...(!fixtures() && radioBrowse()?.genres.length
-      ? [{
-        heading: "Genres",
-        icon: "music" as const,
-        links: radioBrowse()!.genres.map((g) => ({
-          name: g.title,
-          id: "side-" + g.title,
-          count: g.ids.length,
-        })),
-      }]
-      : []),
-    ...shownFacets().map((f) => ({
-      heading: f.name,
-      icon: f.icon,
-      links: values(f.of).map((v) => ({ name: v, id: "side-" + v, count: counted(f.of, v) })),
-    })),
+    // A server's sidebar leads into the public directory; samples only have their own.
+    ...(fixtures()
+      ? shownFacets().map((f) => ({
+        heading: f.name,
+        icon: f.icon,
+        links: values(f.of).map((v) => ({ name: v, id: "side-" + v, count: counted(f.of, v) })),
+      }))
+      : directoryGroups()),
   ];
 }
 
@@ -150,7 +153,9 @@ export function RadioFrame(p: { active: string; art?: Station["cover"]; children
       active={p.active}
       art={p.art}
       groups={groups()}
-      onSelect={(name) => openSection("Radio", name === "Browse" ? "" : name)}
+      onSelect={(name) => {
+        if (!showAll(name)) openSection("Radio", name === "Browse" ? "" : name);
+      }}
     >
       {p.children}
       {adding() ? <AddStation close={() => adding.set(false)} /> : null}
@@ -173,7 +178,7 @@ function AddStation(p: { close: () => void }) {
       : title().trim().length > 240
       ? "Use at most 240 characters."
       : "",
-    url: addressProblem(url()),
+    url: addressProblem(url(), true),
     genre: genre().trim().length > 120 ? "Use at most 120 characters." : "",
     description: description().trim().length > 4000 ? "Use at most 4000 characters." : "",
   });
@@ -226,7 +231,7 @@ function AddStation(p: { close: () => void }) {
           placeholder="https://"
           autoComplete="url"
           error={checked() ? problems().url : ""}
-          hint="The public https:// address of the audio stream, not the station's website."
+          hint="The public address of the audio stream, not the station's website."
           submit={() => void save()}
         />
         <Field
@@ -611,9 +616,12 @@ export function Radio() {
     "  ·  " +
     list().length +
     (list().length === 1 ? " STATION" : " STATIONS");
+  const directory = untracked(fixtures) ? undefined : parseArea(active);
   return (
     <RadioFrame active={active} art={(list()[0] ?? all()[0])?.cover || undefined}>
-      {active === "Browse"
+      {directory
+        ? <StationListPage by={directory.by} value={directory.value} />
+        : active === "Browse"
         ? <Browse />
         : active === "Discover" && !fixtures()
         ? <DiscoverStations />
@@ -834,13 +842,34 @@ export function StationPage(p: { station: Station }) {
         });
       },
     });
+  const place = () => (server ? radioCountries().find((c) => c.name === s.country) : undefined);
+  const path = (): PathPart[] =>
+    radioPath(
+      ...(place()
+        ? [{
+          id: "go-to-country",
+          label: listTitle("country", place()!.code),
+          open: () => openSection("Radio", listArea("country", place()!.code)),
+        }]
+        : []),
+      { id: "go-to-station", label: s.title },
+    );
   return (
-    <RadioFrame active={s.genre || "Browse"} art={s.cover || undefined}>
+    <RadioFrame active={saved() || !server ? "Browse" : "Discover"} art={s.cover || undefined}>
       <CollapsingPage
         at={300}
         bar={
           <>
-            <CompactTitle title={s.title} subtitle={nowLine(s)} art={s.cover} shape="square" />
+            <PathBar parts={path()} note={nowLine(s)} art={s.cover} shape="square" />
+            <Circle
+              id="bar-favorite"
+              label={liked() ? "Remove from favorites" : "Add to favorites"}
+              icon={liked() ? "heartFilled" : "heart"}
+              size={16}
+              selected={liked()}
+              color={liked() ? ink.accent : ink.secondary}
+              press={() => favorite(s)}
+            />
             <Button
               small
               primary
@@ -868,6 +897,7 @@ export function StationPage(p: { station: Station }) {
             <ArtView src={s.cover} radius={radius.card} fallbackIcon="radio" />
           </View>
           <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+            <Path parts={path().slice(0, -1)} accent={ink.accent} />
             <View style={[row, within, { gap: 10, flexWrap: "wrap" }]}>
               <Text style={[type.mono, within, { color: ink.accent, flexShrink: 1 }]}>
                 {["Live radio", s.genre, compact() ? "" : s.country].filter(Boolean).join("  ·  ")

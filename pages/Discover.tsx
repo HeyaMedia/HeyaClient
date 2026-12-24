@@ -17,6 +17,7 @@ import {
   popularShows,
   popularStations,
   radioCountries,
+  radioLanguages,
   stationSearch,
   stationTags,
 } from "../api/directory";
@@ -28,6 +29,7 @@ import { Card } from "../components/Cards";
 import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
+import { Path, type PathPart } from "../components/Path";
 import { notify } from "../components/Toast";
 import {
   openSection,
@@ -102,8 +104,10 @@ export function SearchField(p: {
 }
 
 /** The page around either directory: heading, search, filters, results and their states. */
-function Directory<T>(p: {
-  eyebrow: string;
+export function Directory<T>(p: {
+  eyebrow?: string;
+  /** Where the page is, in place of the eyebrow. */
+  path?: PathPart[];
   title: string;
   text: string;
   tools: JSX.Element;
@@ -123,7 +127,11 @@ function Directory<T>(p: {
   return (
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 8 }}>
-        <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow}</Text>
+        <View style={row}>
+          {p.path
+            ? <Path parts={p.path} accent={ink.accent} />
+            : <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow}</Text>}
+        </View>
         <Text role="header" style={compact() ? type.page : type.display}>{p.title}</Text>
         <Text style={[type.body, { maxWidth: 640, color: ink.secondary }]}>{p.text}</Text>
       </View>
@@ -204,7 +212,7 @@ function Directory<T>(p: {
   );
 }
 
-const countryName = (code: string) => radioCountries().find((c) => c.code === code)?.name;
+export const countryName = (code: string) => radioCountries().find((c) => c.code === code)?.name;
 
 /** The heading of a start page without anything saved. The suggestions follow it. */
 export function Welcome(p: { title: string; text: string }) {
@@ -329,7 +337,7 @@ async function once(key: string, title: string, run: () => Promise<unknown>) {
   }
 }
 
-function StationTile(p: { station: DirectoryStation; id: string }) {
+export function StationTile(p: { station: DirectoryStation; id: string }) {
   const s = p.station;
   const model = directoryStation(s);
   const saved = () => savedStation(model);
@@ -395,7 +403,7 @@ function StationTile(p: { station: DirectoryStation; id: string }) {
 export function StationSuggestions() {
   void ensureCountries();
   const find = (change: { tag?: string; country?: string }) => {
-    stationSearch.set({ q: "", tag: "", country: "", ...change });
+    stationSearch.set({ q: "", tag: "", country: "", language: "", ...change });
     openSection("Radio", "Discover");
   };
   const largest = computed(() =>
@@ -447,6 +455,7 @@ export function StationSuggestions() {
 
 export function DiscoverStations() {
   void ensureCountries();
+  radioLanguages.ensure();
   stationSearch.ensure();
   const query = stationSearch.query;
   const countries = () => [
@@ -474,6 +483,16 @@ export function DiscoverStations() {
             items={countries()}
             choose={(id) => stationSearch.set({ country: id === "all" ? "" : id })}
           />
+          <Pick
+            id="station-language"
+            label="Language"
+            value={query().language || "all"}
+            items={[
+              { id: "all", label: "Any language" },
+              ...radioLanguages.items().slice(0, 40).map((l) => ({ id: l.name, label: l.name })),
+            ]}
+            choose={(id) => stationSearch.set({ language: id === "all" ? "" : id })}
+          />
         </>
       }
       chips={
@@ -495,7 +514,7 @@ export function DiscoverStations() {
       loading={stationSearch.loading}
       error={stationSearch.error}
       retry={stationSearch.retry}
-      clear={() => stationSearch.set({ q: "", tag: "", country: "" })}
+      clear={() => stationSearch.set({ q: "", tag: "", country: "", language: "" })}
       more={() => (stationSearch.hasMore() ? stationSearch.more : undefined)}
     />
   );

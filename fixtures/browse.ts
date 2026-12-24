@@ -87,7 +87,10 @@ export interface Catalog {
   /** Each show's episodes, newest first, by show ID. */
   episodes?: Record<string, EpisodeRecord[]>;
   /** The public directories; `saved` comes from the account's own lists. */
-  stationDirectory?: Schema["DirectoryStation"][];
+  stationDirectory?: (Partial<Schema["DirectoryStation"]> & {
+    title: string;
+    stream_url: string;
+  })[];
   podcastDirectory?: Schema["DirectoryPodcast"][];
   /** The stations that the account played, newest first. */
   radioPlays?: Schema["RadioPlay"][];
@@ -1096,15 +1099,25 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     const ask = (name: string) => (url.searchParams.get(name) ?? "").toLowerCase();
     const list = parts[1] === "radio" ? c.stationDirectory : c.podcastDirectory;
     if (!list) return no(502, "directory_unavailable");
+    const counted = (names: string[]) =>
+      [...new Set(names)].map((name) => ({
+        name,
+        stations: names.filter((n) => n === name).length,
+      }));
+    const stations = c.stationDirectory ?? [];
     if (parts[3] === "countries") {
-      const names = (c.stationDirectory ?? []).flatMap((s) => s.country ? [s.country] : []);
       return {
-        body: [...new Set(names)].map((name) => ({
-          name,
-          code: name.slice(0, 2).toUpperCase(),
-          stations: names.filter((n) => n === name).length,
+        body: counted(stations.flatMap((s) => s.country ? [s.country] : [])).map((row) => ({
+          ...row,
+          code: row.name.slice(0, 2).toUpperCase(),
         })),
       };
+    }
+    if (parts[3] === "genres") {
+      return { body: counted(stations.flatMap((s) => s.genre ? [s.genre] : [])) };
+    }
+    if (parts[3] === "languages") {
+      return { body: counted(stations.flatMap((s) => s.language ? [s.language] : [])) };
     }
     const found = <T extends { title: string }>(rows: T[] = []) =>
       rows.filter((row) => row.title.toLowerCase().includes(ask("q")));
@@ -1118,13 +1131,24 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     }
     const rows = found(c.stationDirectory).filter((s) =>
       (!ask("tag") || s.genre?.toLowerCase().includes(ask("tag"))) &&
-      (!ask("country") || s.country?.toLowerCase().startsWith(ask("country")))
+      (!ask("country") || s.country?.toLowerCase().startsWith(ask("country"))) &&
+      (!ask("language") || s.language?.toLowerCase() === ask("language"))
     );
+    if (ask("order") === "name") rows.sort((a, b) => a.title.localeCompare(b.title));
+    if (ask("order") === "votes") rows.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
     const offset = Number(ask("offset"));
     return {
       body: {
-        items: rows.slice(offset, offset + 60),
+        items: rows.slice(offset, offset + 60).map((s) => ({
+          id: s.stationuuid ?? s.stream_url,
+          clicks: 0,
+          votes: 0,
+          genres: s.genre ? [s.genre] : [],
+          languages: s.language ? [s.language] : [],
+          ...s,
+        })),
         next_offset: rows.length > offset + 60 ? offset + 60 : null,
+        total: rows.length,
       },
     };
   }

@@ -122,37 +122,6 @@ export function CollapsingPage(p: { at: number; bar: JSX.Element; children: JSX.
   );
 }
 
-export function CompactTitle(p: {
-  title: string;
-  subtitle?: string;
-  art?: Art;
-  shape?: "poster" | "square" | "round" | "wide";
-}) {
-  const shape = p.shape ?? "poster";
-  return (
-    <View style={[row, { gap: 12, flex: 1, minWidth: 0 }]}>
-      {p.art
-        ? (
-          <View
-            style={{
-              height: 44,
-              aspectRatio: shape === "poster" ? 2 / 3 : shape === "wide" ? 16 / 9 : 1,
-            }}
-          >
-            <ArtView src={p.art} radius={shape === "round" ? 22 : 6} />
-          </View>
-        )
-        : null}
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[type.title, { fontSize: 16, numberOfLines: 1 }]}>{p.title}</Text>
-        {p.subtitle
-          ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{p.subtitle}</Text>
-          : null}
-      </View>
-    </View>
-  );
-}
-
 // Both layers use one crop. Only opacity follows the scroll on the UI thread.
 /** The scroll offset at which the artwork has faded away. */
 const GONE = 300;

@@ -21,8 +21,7 @@ export type RadioStation = Schema["RadioStation"];
 export type NewStation = Schema["StationInput"];
 
 const reasons: Record<string, string> = {
-  invalid_source_url:
-    "The server did not accept this address. Use a public https:// address on port 443 (HTTP 400).",
+  invalid_source_url: "The server did not accept this address. Use a public address (HTTP 400).",
   source_limit:
     "You reached the limit of 128 stations or 64 podcasts. Remove one first (HTTP 409).",
   invalid_feed: "This address is not an RSS or Atom podcast feed the server can read (HTTP 422).",
@@ -39,17 +38,25 @@ const reasons: Record<string, string> = {
 /** A failure of a radio or podcast request in words. */
 export const listenProblem = (e: unknown) => reasons[failure(e).code] ?? describe(e);
 
-/** Why the server would refuse `text` as a public stream or feed address, or "". */
-export function addressProblem(text: string) {
+/**
+ * Why the server would refuse `text` as a public address, or "". A feed needs
+ * https on port 443; a station's `stream` may also be http, on any port.
+ */
+export function addressProblem(text: string, stream = false) {
   const url = text.trim();
   if (!url) return "Enter the address.";
-  if (!/^https:\/\//i.test(url)) return "Use an address that starts with https://.";
-  const match = /^https:\/\/([^/?#\s]+)([^#\s]*)$/i.exec(url);
+  const start = stream ? "http:// or https://" : "https://";
+  if (!(stream ? /^https?:\/\//i : /^https:\/\//i).test(url)) {
+    return "Use an address that starts with " + start + ".";
+  }
+  const match = /^https?:\/\/([^/?#\s]+)([^#\s]*)$/i.exec(url);
   if (!match || match[1].includes("@") || url.length > 2048) {
-    return "Check the address. It must be a public https:// address.";
+    return "Check the address. It must be a public " + start + " address.";
   }
   const port = /:(\d+)$/.exec(match[1])?.[1];
-  if (port && port !== "443") return "Use the standard HTTPS port. The server opens only port 443.";
+  if (!stream && port && port !== "443") {
+    return "Use the standard HTTPS port. The server opens only port 443.";
+  }
   return "";
 }
 
@@ -60,7 +67,7 @@ const state = signal<{ session: number; loading: boolean; loaded: boolean; error
   loaded: false,
 });
 
-const host = (url: string) => /^https:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? "";
+const host = (url: string) => /^https?:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? "";
 /** The station as the shared screens show it. Server stations have no playlist. */
 export function stationModel(s: RadioStation): Station {
   return {
@@ -86,6 +93,7 @@ export const directoryStation = (s: Schema["DirectoryStation"]): Station => ({
   stream: s.stream_url,
   codec: s.codec ?? undefined,
   bitrate: s.bitrate_kbps ?? undefined,
+  website: s.homepage ?? undefined,
   directory: s.stationuuid ?? undefined,
 });
 const plays = signal<Schema["RadioPlay"][]>([]);

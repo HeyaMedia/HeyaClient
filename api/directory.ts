@@ -8,6 +8,10 @@ import { type ApiError, failure, onLibraryChange, request, type Schema } from ".
 export type DirectoryStation = Schema["DirectoryStation"];
 export type DirectoryPodcast = Schema["DirectoryPodcast"];
 export type DirectoryCountry = Schema["DirectoryCountry"];
+export type StationGroup = Schema["RadioGroup"];
+export type StationOrder = Schema["StationOrder"];
+/** What a list of stations from the sidebar holds. */
+export type StationFacet = "country" | "tag" | "language";
 export type PodcastCategory = Schema["PodcastCategory"];
 
 /** The tags of the largest groups in the radio directory. */
@@ -66,11 +70,12 @@ export const homeCountry = computed(() =>
 function search<Q extends { q: string }, T>(
   first: Q,
   keyOf: (item: T) => string,
-  load: (query: Q, offset: number) => Promise<{ items: T[]; next?: number }>,
+  load: (query: Q, offset: number) => Promise<{ items: T[]; next?: number; total?: number }>,
 ) {
   const query = signal<Q>(first);
   const items = signal<T[]>([]);
   const next = signal<number | undefined>(undefined);
+  const total = signal<number | undefined>(undefined);
   const loading = signal(false);
   const loaded = signal(false);
   const error = signal<ApiError | undefined>(undefined);
@@ -92,6 +97,7 @@ function search<Q extends { q: string }, T>(
         const seen = new Set(old.map(keyOf));
         items.set([...old, ...page.items.filter((item) => !seen.has(keyOf(item)))]);
         next.set(page.next);
+        total.set(page.total);
         loaded.set(true);
         loading.set(false);
       });
@@ -106,6 +112,7 @@ function search<Q extends { q: string }, T>(
   return {
     query,
     items,
+    total,
     loading,
     loaded,
     error,
@@ -136,6 +143,7 @@ function search<Q extends { q: string }, T>(
         query.set(first);
         items.set([]);
         next.set(undefined);
+        total.set(undefined);
         loading.set(false);
         loaded.set(false);
         error.set(undefined);
@@ -144,21 +152,41 @@ function search<Q extends { q: string }, T>(
   };
 }
 
-export const stationSearch = search(
-  { q: "", tag: "", country: "" },
-  (s: DirectoryStation) => s.stream_url,
-  async (query, offset) => {
-    const page = await request("GET", "/v1/radio/directory", {
-      query: {
-        offset,
-        ...(query.q.trim() ? { q: query.q.trim() } : {}),
-        ...(query.tag ? { tag: query.tag.toLowerCase() } : {}),
-        ...(query.country ? { country: query.country } : {}),
-      },
-    });
-    return { items: page.items, next: page.next_offset ?? undefined };
-  },
-);
+const stations = (preset: { tag?: string; country?: string; language?: string }) =>
+  search(
+    {
+      q: "",
+      tag: "",
+      country: "",
+      language: "",
+      order: "popular" as StationOrder,
+      ...preset,
+    },
+    (s: DirectoryStation) => s.id,
+    async (query, offset) => {
+      const page = await request("GET", "/v1/radio/directory", {
+        query: {
+          offset,
+          ...(query.q.trim() ? { q: query.q.trim() } : {}),
+          ...(query.tag ? { tag: query.tag } : {}),
+          ...(query.country ? { country: query.country } : {}),
+          ...(query.language ? { language: query.language } : {}),
+          ...(query.order !== "popular" ? { order: query.order } : {}),
+        },
+      });
+      return { items: page.items, next: page.next_offset ?? undefined, total: page.total };
+    },
+  );
+export const stationSearch = stations({});
+
+// Each list from the sidebar keeps its page, so going back shows it at the same place.
+const stationPages = new Map<string, ReturnType<typeof stations>>();
+export function stationList(by: StationFacet, value: string) {
+  const key = by + ":" + value;
+  let made = stationPages.get(key);
+  if (!made) stationPages.set(key, made = stations({ [by]: value }));
+  return made;
+}
 const showSearch = (category: PodcastCategory | "") =>
   search(
     { q: "", category, country: "" },
@@ -226,6 +254,10 @@ function shelf<T>(load: () => Promise<T[]>) {
     },
   };
 }
+export const radioGenres = shelf<StationGroup>(() => request("GET", "/v1/radio/directory/genres"));
+export const radioLanguages = shelf<StationGroup>(() =>
+  request("GET", "/v1/radio/directory/languages")
+);
 const shelfSize = 24;
 /** The most played stations of the device's country. Empty without a country. */
 export const nearbyStations = shelf<DirectoryStation>(async () => {
@@ -271,6 +303,9 @@ onLibraryChange(() => {
   stationSearch.reset();
   podcastSearch.reset();
   for (const page of categories.values()) page.reset();
+  for (const page of stationPages.values()) page.reset();
+  radioGenres.reset();
+  radioLanguages.reset();
   nearbyStations.reset();
   popularStations.reset();
   popularShows.reset();
