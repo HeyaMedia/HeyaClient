@@ -435,8 +435,8 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
         )
         : (
           <Page flush>
-            {books ? heading() : <View style={{ height: 18 }} />}
-            <View testID="dashboard-rows" style={{ marginTop: 6 }}>
+            {books ? heading() : null}
+            <View testID="dashboard-rows" style={{ marginTop: books ? 6 : 0 }}>
               <Each of={dash()!.sections} key={(s) => s.id}>
                 {(s, i) => (
                   <>
@@ -920,7 +920,7 @@ function SampleDashboard(p: { name: Domain }) {
                   <Text style={compact() ? type.page : type.display}>{tab}</Text>
                 </View>
               )
-              : <View style={{ height: 18 }} />}
+              : null}
             {all().length
               ? (tab === "Books" ? <Ledger cells={summary(all(), reading().length)} /> : null)
               : !spoken().length

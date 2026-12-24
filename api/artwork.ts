@@ -116,8 +116,9 @@ export function sized(path: Art | null | undefined, width: number) {
 }
 
 /** Resolve relative artwork paths with bearer authentication. Assets and public provider
- * previews stay on the native image loader. No session tokens enter image URLs. */
-export function useArt(source: () => Art | null | undefined) {
+ * previews stay on the native image loader. No session tokens enter image URLs.
+ * `missed` hears of a picture that did not load; a later try may still bring it. */
+export function useArt(source: () => Art | null | undefined, missed?: (path: string) => void) {
   const local = computed(() => {
     const value = source();
     return typeof value === "string" &&
@@ -144,6 +145,7 @@ export function useArt(source: () => Art | null | undefined) {
       },
       (e) => {
         if (files.get(key) === file) remove(key, file);
+        if (active) missed?.(path);
         if (!active || !passes(e) || failures.count >= 8) return;
         const wait = Math.min(30_000, 2000 * 2 ** failures.count++);
         timer = setTimeout(() => turn.update((n) => n + 1), wait);

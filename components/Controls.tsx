@@ -1,4 +1,5 @@
 import {
+  computed,
   Image,
   inputModality,
   type JSX,
@@ -242,8 +243,11 @@ export function ArtView(p: {
   empty?: () => JSX.Element;
   transparent?: boolean;
 }) {
-  const src = useArt(() => p.src);
+  const missed = signal<Art | undefined>();
+  const src = useArt(() => p.src, (path) => missed.set(path));
   const failed = signal<Art | undefined>();
+  // On its way: a name or icon here would flash before the picture.
+  const waiting = computed(() => !!p.src && !src() && missed() !== p.src);
   return (
     <View
       style={[
@@ -271,6 +275,8 @@ export function ArtView(p: {
         )
         : p.empty
         ? p.empty()
+        : waiting()
+        ? null
         : p.fallbackIcon
         ? (
           <View style={[fill, center, { backgroundImage: ink.artFallback }]}>

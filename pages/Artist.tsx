@@ -1,4 +1,5 @@
 import { playFrom, seedRadio, working } from "../components/PlayFrom";
+import { count as digits } from "./admin/format";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import {
@@ -560,7 +561,11 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         : songCount() + (songCount() === 1 ? " track" : " tracks"),
     });
     if (releases) {
-      cells.push({ label: "Discography", value: releases + " releases", note: "MusicBrainz" });
+      cells.push({
+        label: "Discography",
+        value: digits(releases) + " releases",
+        note: "MusicBrainz",
+      });
     }
     if (artist().area) {
       cells.push({ label: "From", value: artist().area!, note: artist().category });

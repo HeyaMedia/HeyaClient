@@ -145,6 +145,7 @@ import { DropLine, PlaylistName } from "../player/Player";
 import { DragLabel } from "../components/Tracks";
 import { busy, mixQueue, playFrom, problem, seedRadio, working } from "../components/PlayFrom";
 import { BrowseLoadState, RailPart } from "../components/BrowseLoadState";
+import { count as digits } from "./admin/format";
 import { confirmation, Notice } from "./admin/parts";
 import { Genre, Genres } from "./music/Genres";
 import { Moods } from "./music/Moods";
@@ -156,7 +157,7 @@ import { smartArea, SmartPlaylists, startSmart } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
 
-const count = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
+const count = (n: number, noun: string) => digits(n) + " " + noun + (n === 1 ? "" : "s");
 const artistTracks = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
 
 // The dashboard owns the library summary. Detail screens also have Home's sidebar.
