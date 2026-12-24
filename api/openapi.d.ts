@@ -1222,6 +1222,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/radio/now-playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the title that a radio stream names now, or null */
+        get: operations["radioNowPlaying"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/radio/directory/{stationuuid}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell the radio directory that one of its stations was played */
+        post: operations["reportRadioClick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/podcasts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a public feed without saving it */
+        get: operations["previewPodcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/radio/directory": {
         parameters: {
             query?: never;
@@ -4366,6 +4417,10 @@ export interface components {
              */
             before?: string | null;
         };
+        ClickPath: {
+            /** Format: uuid */
+            stationuuid: string;
+        };
         CollectionDestination: {
             collection: string;
             group: string;
@@ -4386,6 +4441,11 @@ export interface components {
         };
         CollectionOrder: {
             description?: string | null;
+            /**
+             * Format: uuid
+             * @description Play in this order with the context `{"kind":"collection","id":…}`.
+             */
+            id: string;
             /** @description In watching order, with the titles that no library has. */
             items: components["schemas"]["CollectionOrderItem"][];
             /** @description Unique in the collection, such as `Release order`. */
@@ -4416,6 +4476,8 @@ export interface components {
              * @description What to play next: the movie, or the first episode that is not finished.
              */
             play_id?: string | null;
+            /** @description The season's own poster, as a sized preview of this server. */
+            poster?: string | null;
             title: string;
             /**
              * Format: uuid
@@ -4853,6 +4915,11 @@ export interface components {
              * @description The account's station with the same stream.
              */
             saved?: string | null;
+            /**
+             * Format: uuid
+             * @description The directory's ID, for reporting that the station was played.
+             */
+            stationuuid?: string | null;
             stream_url: string;
             title: string;
         };
@@ -5108,6 +5175,10 @@ export interface components {
             };
             /** Format: date-time */
             server_time: string;
+        };
+        FeedQuery: {
+            /** @description The public HTTPS address of the feed. */
+            feed_url: string;
         };
         Field: {
             edited: boolean;
@@ -7970,6 +8041,35 @@ export interface components {
             /** Format: uuid */
             podcast_id: string;
         };
+        PodcastPreviewEpisode: {
+            audio_url: string;
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            /**
+             * Format: uuid
+             * @description The ID that the episode has once the show is saved.
+             */
+            id: string;
+            /** Format: date-time */
+            published_at?: string | null;
+            summary: string;
+            title: string;
+        };
+        PodcastPreviewFeed: {
+            /** @description The latest episodes, newest first. At most 20. */
+            episodes: components["schemas"]["PodcastPreviewEpisode"][];
+            feed_url: string;
+            image_url?: string | null;
+            language?: string | null;
+            publisher: string;
+            /**
+             * Format: uuid
+             * @description The account's show with the same feed.
+             */
+            saved?: string | null;
+            summary: string;
+            title: string;
+        };
         PodcastProgress: {
             finished: boolean;
             /** Format: int64 */
@@ -8287,6 +8387,10 @@ export interface components {
             genres: components["schemas"]["StationGroup"][];
             /** Format: uint */
             total: number;
+        };
+        RadioNowPlaying: {
+            artist?: string | null;
+            title?: string | null;
         };
         RadioStation: {
             country?: string | null;
@@ -8801,8 +8905,7 @@ export interface components {
             enabled?: boolean | null;
             expression?: string | null;
         };
-        /** @enum {string} */
-        Scope: "series" | "season";
+        Scope: ("series" | "season") | "collection";
         Scrobbling: {
             /** @description Null until the account allows this server at Last.fm. */
             lastfm?: components["schemas"]["LastFmScrobbling"] | null;
@@ -9414,6 +9517,10 @@ export interface components {
             id: string;
             /** Format: uuid */
             subtitle: string;
+        };
+        StreamQuery: {
+            /** @description The public HTTPS address of the stream. */
+            url: string;
         };
         Style: {
             name: string;
@@ -14958,6 +15065,145 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    radioNowPlaying: {
+        parameters: {
+            query: {
+                /** @description The public HTTPS address of the stream. */
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioNowPlaying"] | null;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportRadioClick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stationuuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewPodcast: {
+        parameters: {
+            query: {
+                /** @description The public HTTPS address of the feed. */
+                feed_url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastPreviewFeed"];
+                };
             };
             /** @description Invalid request parameters or body */
             400: {

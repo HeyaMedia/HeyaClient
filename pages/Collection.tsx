@@ -120,7 +120,14 @@ function WatchOrder(p: { id: string; name: string; state: ReturnType<typeof useO
   const play = (item: OrderItem) => {
     const title = untracked(() => titleOf(item));
     if (!title || !item.play_id) return;
-    playRoot(title, item.play_id, title.kind === "movie" ? "resume" : "episode");
+    playRoot(
+      title,
+      item.play_id,
+      title.kind === "movie" ? "resume" : "episode",
+      undefined,
+      undefined,
+      { kind: "collection", id: untracked(order).id },
+    );
   };
   const columns = () => (compact() ? 2 : Math.max(3, Math.round(mainWidth() / 205)));
   const tile = () => tileWidth(mainWidth() - inset() * 2, columns());
@@ -250,7 +257,7 @@ function Entry(
       subtitle={subtitle()}
       label={p.number + ", " + p.item.title + (episodes(p.item) && ", " + episodes(p.item)) +
         (finished(p.item) ? ", watched" : "")}
-      src={p.title?.poster}
+      src={p.item.poster ?? p.title?.poster}
       badge={String(p.number)}
       watched={finished(p.item)}
       progress={progress()}

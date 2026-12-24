@@ -60,6 +60,7 @@ const answer: CollectionOrders = {
   name: "Harbor Collection",
   orders: [
     {
+      id: "o1",
       name: "Release",
       description: "As the audience first saw them.",
       items: [
@@ -70,6 +71,7 @@ const answer: CollectionOrders = {
       ],
     },
     {
+      id: "o2",
       name: "Story",
       items: [
         season(1, 2, 1, 2),
@@ -113,7 +115,6 @@ test("a collection shows movies, seasons and gaps in watching order", async () =
   expect(app.texts()).toContain("As the audience first saw them.");
   // The first title that is not finished comes next.
   expect(app.texts()).toContain("Continue Tides: Season 1");
-  if (process.env.SHOT) await app.screenshot(process.env.SHOT);
 });
 
 test("a chosen order stays chosen, and its seasons can be split", async () => {

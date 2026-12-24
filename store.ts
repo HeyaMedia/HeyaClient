@@ -1073,6 +1073,8 @@ export function playRoot(
   intent: "resume" | "start" | "episode",
   season?: Season,
   versions?: ServerItem["video_versions"],
+  /** What to go on with afterwards, such as an order of a collection. */
+  context?: PlayContext,
 ) {
   const selected = untracked(current).edition;
   const version = versions?.find((v) => v.file_id === selected);
@@ -1080,7 +1082,8 @@ export function playRoot(
   void streamPlay({
     item: version?.item_id ?? root,
     intent,
-    context: version?.series_id ? { kind: "series", id: version.series_id } : contextOf(t, season),
+    context: context ??
+      (version?.series_id ? { kind: "series", id: version.series_id } : contextOf(t, season)),
     ...(file ? { file_id: file } : {}),
   }, videoItem(t));
 }
