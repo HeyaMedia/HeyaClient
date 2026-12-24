@@ -38,13 +38,15 @@ The first public version of the new Heya client.
 - A new server without accounts offers to create its administrator, with the one-time code from the server log.
 - Administrators can let devices find the server on the home network. The sign-in page can look for such servers.
 - The first play of a song starts sooner. A volume that arrives later fades in.
-- Administration has a new Activity page: all background work in one list, with its progress, a button to pause, resume or start it, and one window for its hours, schedule and number of jobs. Jobs and Schedules stay below as earlier pages for now.
-- Administration shows libraries as cards with their number of files, size and scan progress, below the totals and free space of all. A library's settings open in a window over the cards.
+- Administration has a new Activity page: all background work in one list, with its progress, a button to pause, resume or start it, and one window for its hours, schedule and number of jobs.
+- Administration shows libraries as cards with a picture that changes with each visit, their number of titles, size and scan progress, below the totals and free space of all. A library's settings open in a window over the cards.
 - One window edits an account: its libraries by kind, all libraries at once with later ones included, the best quality it can stream, how many devices play at once, the administrator role and sign-in. It says why the only administrator keeps the role.
 - Search all settings by name or by another word for them, above the list of settings pages.
 - Administration and the server have groups of their own in Settings.
 - An account can get or lose the rights to keep media on its devices, to correct titles and to see what others play. The app hides what the account may not do.
-- Administration has a System page: the server's computer, its load, its disks and the restart.
+- Administration has a System page: the server's computer, its load over an hour, a day, a week or a month, its jobs per hour, its disks and the restart.
+- An account can have an age limit for movies and shows. Music, books and podcasts have no age rating, so the limit does not cover them.
+- When an account already plays on as many devices as it may, the player says so. Music stays on its song.
 - Diagnostics starts with the health of each part of the server. Bars show the slowest requests and database queries, and a table shows the processor and memory use of each process again.
 - Logs show a message that repeats within a minute once, with how often it came. Open it to see each time.
 - The charts in Administration have a scale and times, show pauses of the server as gaps, and read their exact values under the pointer or with the arrow keys.
