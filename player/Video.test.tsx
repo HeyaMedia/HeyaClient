@@ -345,11 +345,13 @@ test("native track names and notes read libmpv's track list", () => {
 });
 
 test("a sound track says its codec, channels and commentary once", () => {
-  expect(serverTrackNote({ id: 1, codec: "eac3", label: "English" }, "5.1"))
+  expect(serverTrackNote({ id: 1, codec: "eac3", label: "English", channels: 6 }))
     .toBe("Dolby Digital Plus · 5.1");
-  expect(serverTrackNote({ id: 1, codec: "eac3", label: "Surround 5.1" }, "5.1"))
+  expect(serverTrackNote({ id: 1, codec: "eac3", label: "Surround 5.1", channels: 6 }))
     .toBe("Dolby Digital Plus");
-  expect(serverTrackNote({ id: 2, codec: "opus", label: "Director", commentary: true }, "Stereo"))
+  expect(
+    serverTrackNote({ id: 2, codec: "opus", label: "Director", commentary: true, channels: 2 }),
+  )
     .toBe("Commentary · Opus · Stereo");
   expect(serverTrackNote({ id: 2, codec: "opus", label: "Commentary", commentary: true }))
     .toBe("Opus");

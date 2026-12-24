@@ -30,7 +30,7 @@ import {
 } from "../store";
 import { readSeekFrame, sessionVersion } from "../api/client";
 import type { PlaySource, ServerPlayback } from "../api/library";
-import { discardNext, reachedEnd } from "../api/play";
+import { channelName, discardNext, reachedEnd } from "../api/play";
 import { fill, ink, row, type } from "../theme";
 import type { RendererStats } from "./Stats";
 
@@ -459,8 +459,6 @@ export function chapterAt(s: NativeSession) {
   return s.chapters().filter((c) => c.time <= position()).pop();
 }
 
-const channelNames: Record<number, string> = { 1: "Mono", 2: "Stereo", 6: "5.1", 8: "7.1" };
-
 // Matroska names languages with ISO 639-2 codes; the library with 639-1.
 const shortCodes: Record<string, string> = {
   eng: "en",
@@ -481,13 +479,9 @@ export function trackName(t: VideoTrack) {
   return t.title || language || (t.kind === "sub" ? "Subtitles" : "Audio") + " " + t.id;
 }
 
-/** A sound track's channels, as people say them ("5.1"). */
-export const channelName = (t?: VideoTrack) =>
-  t?.channels ? channelNames[t.channels] ?? t.channels + " channels" : "";
-
 /** A track's codec and channels, for the menu's second line. */
 export function trackNote(t: VideoTrack) {
-  return [t.codec?.toUpperCase(), t.profile, channelName(t)].filter(Boolean).join(" · ");
+  return [t.codec?.toUpperCase(), t.profile, channelName(t.channels)].filter(Boolean).join(" · ");
 }
 
 /** The video and audio formats that play, for the player's heading. */
@@ -498,7 +492,7 @@ export function nativeQuality(s: NativeSession) {
     video &&
     [video.height && video.height + "p", video.codec, video.profile].filter(Boolean).join(" "),
     audio &&
-    [audio.codec, audio.channels ? channelNames[audio.channels] : ""].filter(Boolean).join(" "),
+    [audio.codec, channelName(audio.channels)].filter(Boolean).join(" "),
   ]
     .filter(Boolean)
     .join("  ·  ");

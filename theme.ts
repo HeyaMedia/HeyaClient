@@ -306,8 +306,8 @@ export const ink = Object.assign(live(palette), {
   /** Behind a label on a card's art, such as "3 new": nearly solid, so the
    * cover's own printed title doesn't read through it. */
   badge: "#08080be0",
-  /** Over playing video: dark only behind the controls, so subtitles stay clear. */
-  videoScrim: "linear-gradient(to bottom, #08080b00 74%, #08080ba8 100%)",
+  /** Behind the controls of a playing video. Subtitles stand above it and stay white. */
+  videoScrim: "linear-gradient(to bottom, #08080b00 0%, #08080b8c 22%, #08080bd9 100%)",
   bookFoil: "#ffe8b1",
   bookCloth: [
     "linear-gradient(150deg,#284860,#12233e)",

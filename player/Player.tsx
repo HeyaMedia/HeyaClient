@@ -124,7 +124,6 @@ import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
 import { type Direction, moveFocus } from "../shell/focus";
 import { describe, fixtures } from "../api/client";
 import {
-  channelName,
   chapterAt,
   followStore,
   nativeQuality,
@@ -2633,17 +2632,15 @@ function chooseTracks(remote: ServerPlayback, audio: number | null, subtitle: nu
 
 function ServerAudioTracks(p: {
   remote: ServerPlayback;
-  /** The channels of the track at `index`, when the player reads the original file. */
-  channels: (index: number) => string;
   close: () => void;
 }) {
   return (
     <Each of={p.remote.source().audio_tracks} key={(t) => String(t.id)}>
-      {(t, i) => (
+      {(t) => (
         <Option
           id={"audio-track-" + t().id}
           label={trackLabel(t(), "audio")}
-          note={serverTrackNote(t(), p.channels(i()))}
+          note={serverTrackNote(t())}
           selected={!!t().selected}
           focus={!!t().selected}
           press={() => {
@@ -2928,11 +2925,6 @@ function VideoTitle(p: { item: Playable }) {
       : web
       ? 0
       : audioOptions().length;
-  // Both list the tracks in the file's order.
-  const audioChannels = (index: number) => {
-    const direct = remote?.source().playback.plan.action === "direct";
-    return direct && audioTracks().length === audioCount() ? channelName(audioTracks()[index]) : "";
-  };
   // Bitmap and styled subtitles bring their own look.
   const plainSubtitles = () => {
     const codec = remote
@@ -3301,10 +3293,14 @@ function VideoTitle(p: { item: Playable }) {
         {native ? <NativeVideo session={native} /> : null}
         {web ? web.render(rate, muted, p.item.title) : null}
         <View
-          style={[fill, chrome(), {
-            pointerEvents: "none",
-            backgroundImage: native || web ? ink.videoScrim : ink.bottom,
-          }]}
+          style={[
+            fill,
+            chrome(),
+            native || web
+              ? { top: "auto", height: footerHeight(), backgroundImage: ink.videoScrim }
+              : { backgroundImage: ink.bottom },
+            { pointerEvents: "none" },
+          ]}
         />
       </View>
       {web?.renderCaptions(height, () => chromeVisible() ? footerHeight() : 0)}
@@ -3688,7 +3684,7 @@ function VideoTitle(p: { item: Playable }) {
               keyboardShouldPersistTaps="handled"
             >
               {remote
-                ? <ServerAudioTracks remote={remote} channels={audioChannels} close={closeMenu} />
+                ? <ServerAudioTracks remote={remote} close={closeMenu} />
                 : native
                 ? (
                   <Each of={audioTracks()} key={(t) => String(t.id)}>

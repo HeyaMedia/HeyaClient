@@ -41,6 +41,8 @@ export interface PlayTrack {
   forced?: boolean;
   external?: boolean;
   commentary?: boolean;
+  /** Sound: how many channels, when the file names it. */
+  channels?: number | null;
   selected?: boolean;
   /** Set on a subtitle that was downloaded for this file. */
   downloaded?: Schema["DownloadedSubtitle"] | null;
@@ -392,12 +394,17 @@ const codecNames: Record<string, string> = {
   mp3: "MP3",
 };
 export const codecName = (code?: string) => code ? codecNames[code] ?? code.toUpperCase() : "";
+const channelNames: Record<number, string> = { 1: "Mono", 2: "Stereo", 6: "5.1", 8: "7.1" };
+/** Sound channels, as people say them ("5.1"). */
+export const channelName = (count?: number | null) =>
+  count ? channelNames[count] ?? count + " channels" : "";
 /**
- * A track's second line: its codec, its channels when the player knows them, and the flags that
- * set it apart, unless its label says them.
+ * A track's second line: its codec, its channels and the flags that set it apart, unless its
+ * label says them.
  */
-export function trackNote(t: PlayTrack, channels = "") {
+export function trackNote(t: PlayTrack) {
   const label = t.label ?? "";
+  const channels = channelName(t.channels);
   // The provider's release says more about a downloaded subtitle than its codec.
   if (t.downloaded) return t.downloaded.release || "Downloaded";
   return [

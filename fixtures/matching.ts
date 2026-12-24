@@ -99,6 +99,8 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
           rejected: 0,
           retryable: 0,
           blocked: 0,
+          groups: {},
+          kinds: {},
           total: ambiguous ? list.length : 0,
         },
       };

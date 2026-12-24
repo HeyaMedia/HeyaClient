@@ -2543,6 +2543,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/libraries/{id}/review/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the chosen candidates of up to 200 items */
+        post: operations["adminChooseMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/metadata/{id}/review": {
         parameters: {
             query?: never;
@@ -4479,6 +4496,18 @@ export interface components {
              */
             choice: string;
         };
+        ChoiceResult: {
+            /** Format: uuid */
+            id: string;
+            result: components["schemas"]["Outcome"];
+        };
+        ChoiceResults: {
+            results: components["schemas"]["ChoiceResult"][];
+        };
+        Choices: {
+            /** @description At most 200. */
+            choices: components["schemas"]["ItemChoice"][];
+        };
         ClearQuery: {
             /**
              * Format: date-time
@@ -5920,6 +5949,15 @@ export interface components {
             pictures: components["schemas"]["ReviewArtwork"][];
             slots: components["schemas"]["ArtworkSlot"][];
         };
+        ItemChoice: {
+            /**
+             * Format: uuid
+             * @description A candidate's `choice` from the review list.
+             */
+            choice: string;
+            /** Format: uuid */
+            id: string;
+        };
         ItemFields: {
             fields: components["schemas"]["Field"][];
             /** Format: uuid */
@@ -7329,6 +7367,7 @@ export interface components {
         };
         /** @enum {string} */
         Order: "queue";
+        Outcome: "selected" | "review_changed" | "not_found";
         Overview: {
             activity: components["schemas"]["Event"][];
             counts: components["schemas"]["Counts"];
@@ -7914,6 +7953,11 @@ export interface components {
             ticket: string;
         };
         PlaybackTrack: {
+            /**
+             * Format: uint32
+             * @description The number of channels of an audio track, when the file names it.
+             */
+            channels?: number | null;
             codec: string;
             /** @description Its title or flags say that it is a commentary. */
             commentary: boolean;
@@ -8851,6 +8895,14 @@ export interface components {
         ReviewCounts: {
             /** Format: int64 */
             blocked: number;
+            /** @description Rows of the scope and kind that wait for a selection, by why they do. */
+            groups: {
+                [key: string]: number;
+            };
+            /** @description Rows of the scope and group by kind. */
+            kinds: {
+                [key: string]: number;
+            };
             /** Format: int64 */
             matched: number;
             /** Format: int64 */
@@ -8859,7 +8911,10 @@ export interface components {
             rejected: number;
             /** Format: int64 */
             retryable: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Rows that the scope, kind and group leave.
+             */
             total: number;
         };
         ReviewDecision: {
@@ -8887,6 +8942,13 @@ export interface components {
             version: string;
         };
         ReviewFilter: {
+            /**
+             * @description Why an item waits for a selection: clear, one, same_name, several, none
+             *     or unread.
+             */
+            group?: string | null;
+            /** @description artist, album, track, movie, series, season, episode, book or audiobook. */
+            kind?: string | null;
             /** Format: int64 */
             limit?: number | null;
             /** Format: int64 */
@@ -8924,6 +8986,11 @@ export interface components {
             files: number;
             /** @description The folder that holds the files of the item. */
             folder?: string | null;
+            /**
+             * @description Why an item waits for a selection: clear, one, same_name, several, none
+             *     or unread.
+             */
+            group?: string | null;
             has_lookup: boolean;
             /** Format: uuid */
             id: string;
@@ -21693,6 +21760,13 @@ export interface operations {
     adminLibraryReview: {
         parameters: {
             query?: {
+                /**
+                 * @description Why an item waits for a selection: clear, one, same_name, several, none
+                 *     or unread.
+                 */
+                group?: string;
+                /** @description artist, album, track, movie, series, season, episode, book or audiobook. */
+                kind?: string;
                 limit?: number;
                 offset?: number;
                 /** @description Local item UUID, or text in the title of the item, its parent or its series or artist. */
@@ -21748,6 +21822,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminChooseMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choices"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChoiceResults"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include enrichment_disabled. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */
