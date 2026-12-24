@@ -830,6 +830,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
               <Button
                 small
                 label="Review"
+                about={x.title}
                 id={"review-" + x.id}
                 press={() => current.set([x])}
               />
@@ -1151,6 +1152,7 @@ export function MetadataPanel() {
                           primary
                           id={"choose-match-" + x.id}
                           label="Choose"
+                          about={x.title}
                           disabled={!x.enabled}
                           press={() => choosing.set(x)}
                         />
@@ -1163,6 +1165,7 @@ export function MetadataPanel() {
                           id={"recheck-" + x.id}
                           icon="restart"
                           label={x.refresh_pending ? "Pending" : "Recheck"}
+                          about={x.title}
                           disabled={!x.enabled || x.refresh_pending || !!working()}
                           press={() => void refresh(x)}
                         />
@@ -1175,6 +1178,7 @@ export function MetadataPanel() {
                           id={"retry-lookup-" + x.id}
                           icon="restart"
                           label={working() === x.id ? "…" : "Retry"}
+                          about={x.title}
                           disabled={!x.enabled || !!working()}
                           press={() => void retry(x)}
                         />

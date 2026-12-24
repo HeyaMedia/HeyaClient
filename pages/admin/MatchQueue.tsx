@@ -597,6 +597,7 @@ export function MatchQueue(p: {
                   small
                   id={"queue-all-" + p.library}
                   label={"Review all " + count(left())}
+                  about={p.name}
                   press={p.all}
                 />
               )

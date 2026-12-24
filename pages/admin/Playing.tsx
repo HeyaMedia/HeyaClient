@@ -58,6 +58,7 @@ const who = (s: Playback) => s.username + (s.client_name ? " on " + s.client_nam
 function Stream(p: { s: Playback; actions: Actions }) {
   const reachable = () => !!p.s.player;
   const held = () => p.s.player?.paused === true;
+  const about = () => (p.s.title || "Unknown title") + ", " + p.s.username;
   const place = () => p.s.position_ms ?? undefined;
   const length = () => p.s.plan.duration_ms;
   return (
@@ -147,6 +148,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
                   id={"pause-playback-" + p.s.id}
                   icon={held() ? "play" : "pause"}
                   label={held() ? "Resume" : "Pause"}
+                  about={about()}
                   press={() => p.actions.pause(p.s)}
                 />
                 <Button
@@ -154,6 +156,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
                   quiet
                   id={"message-playback-" + p.s.id}
                   label="Message"
+                  about={about()}
                   press={() => p.actions.message(p.s)}
                 />
               </>
@@ -165,6 +168,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
             id={"stop-playback-" + p.s.id}
             icon="close"
             label="Stop"
+            about={about()}
             press={() => p.actions.stop(p.s)}
           />
         </View>

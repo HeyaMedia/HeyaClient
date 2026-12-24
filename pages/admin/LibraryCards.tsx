@@ -175,7 +175,6 @@ export function LibraryCard(p: {
   const note = () => {
     const at = folders();
     if (at) return "Scanning, " + count(at.done) + " of " + count(at.total) + " folders";
-    if (active()) return "Scanning";
     const text = l().scanned_at ? "Scanned " + when(l().scanned_at) : "No complete scan yet";
     return text + (l().watch ? ", watches its folders" : "");
   };
@@ -301,10 +300,18 @@ export function LibraryCard(p: {
             id={"scan-" + l().id}
             icon="search"
             label="Scan"
+            about={l().name}
             disabled={p.busy || active()}
             press={p.scan}
           />
-          <Button small quiet id={"edit-library-" + l().id} label="Edit" press={p.edit} />
+          <Button
+            small
+            quiet
+            id={"edit-library-" + l().id}
+            label="Edit"
+            about={l().name}
+            press={p.edit}
+          />
           <View style={{ flex: 1 }} />
           <MenuButton
             testID={"more-library-" + l().id}

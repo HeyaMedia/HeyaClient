@@ -903,7 +903,10 @@ test("a stream can be paused and gets a message", async () => {
   const { app, state } = await admin("Streaming");
   const [viewer, owner] = state.playback;
   await press(app, "pause-playback-" + viewer.id);
-  await app.waitFor("label:Resume");
+  await app.waitFor("text:Resume");
+  // Each stream has the same buttons, so their names say which one they act on.
+  expect(app.accessibility("id:pause-playback-" + viewer.id)?.name)
+    .toBe("Resume, " + viewer.title + ", " + viewer.username);
   expect(viewer.player?.paused).toBe(true);
   // The second player is not connected: only Stop can work there.
   expect(app.shows("id:pause-playback-" + owner.id)).toBe(false);

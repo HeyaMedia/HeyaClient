@@ -167,6 +167,7 @@ export function Tokens() {
                     small
                     id={"token-revoke-" + t().id}
                     label="Revoke"
+                    about={t().name}
                     press={() => {
                       const { id, name } = untracked(t);
                       ask.ask({

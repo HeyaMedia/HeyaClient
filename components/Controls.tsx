@@ -33,6 +33,8 @@ export function Tap(
     style?: StyleProp<ViewStyle>;
     hover?: ViewStyle;
     node?: (node: ViewRef) => void;
+    /** What the control acts on, for screen readers, such as the title of its row. */
+    about?: string;
     /** Icon only: show the label as a tooltip on hover and keyboard focus. */
     tip?: boolean;
     /** A newly opened page focuses this control first, such as the selected sidebar item. */
@@ -49,7 +51,7 @@ export function Tap(
       focusable={!p.disabled}
       disabled={p.disabled}
       testID={p.id}
-      accessibilityLabel={p.label}
+      accessibilityLabel={p.about ? p.label + ", " + p.about : p.label}
       accessibilityState={{ selected: p.selected, disabled: p.disabled }}
       ref={(node) => {
         target.ref(node);
@@ -126,6 +128,8 @@ export function Button(
     small?: boolean;
     /** A short mono note after the label, such as "16 TRACKS". */
     detail?: string;
+    /** What the button acts on, for screen readers, when several rows have the same one. */
+    about?: string;
   },
 ) {
   const scope = modalScope();
@@ -133,6 +137,7 @@ export function Button(
     <Tap
       id={p.id}
       label={p.label}
+      about={p.about}
       press={p.press}
       node={p.primary ? (node) => scope.claim(node, "primary") : undefined}
       selected={p.selected}

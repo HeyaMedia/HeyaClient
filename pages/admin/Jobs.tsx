@@ -343,6 +343,7 @@ export function JobList(
                         small
                         id={"cancel-job-" + j.id}
                         label={working() === j.id ? "…" : "Cancel"}
+                        about={"job " + j.id}
                         disabled={!!working()}
                         press={() =>
                           confirm.ask({
@@ -364,6 +365,7 @@ export function JobList(
                         id={"retry-job-" + j.id}
                         icon="restart"
                         label={working() === j.id ? "…" : "Retry"}
+                        about={"job " + j.id}
                         disabled={!!working()}
                         press={() => void act(j, "retry")}
                       />

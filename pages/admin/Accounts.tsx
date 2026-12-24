@@ -380,6 +380,7 @@ export function AccountsPanel() {
                         small
                         id={"edit-user-" + u.username}
                         label="Edit"
+                        about={u.username}
                         press={() => dialog.set({ kind: "edit", user: u })}
                       />
                     )}
@@ -442,6 +443,7 @@ export function AccountsPanel() {
                         small
                         id={"revoke-" + s.id}
                         label="Revoke"
+                        about={s.username + ", signed in " + when(s.created_at)}
                         press={() =>
                           confirm.ask({
                             title: s.api_token ? "Revoke API token" : "Revoke session",

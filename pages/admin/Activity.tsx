@@ -338,11 +338,12 @@ function WorkRow(p: {
             id={action().id + work.id}
             icon={action().icon}
             label={p.busy ? "…" : action().label}
+            about={work.name}
             disabled={p.busy}
             press={() => untracked(action).id === "run-" ? p.run() : p.toggle()}
           />
         </View>
-        <Button small quiet id={"edit-" + work.id} label="Edit" press={p.edit} />
+        <Button small quiet id={"edit-" + work.id} label="Edit" about={work.name} press={p.edit} />
       </View>
     </View>
   );
