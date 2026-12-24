@@ -182,7 +182,13 @@ test("video controls hide after three seconds and return on pointer and key inpu
   await app.keyboard.press("escape");
   await app.wait(3500);
   expect(controls()).toBe(true);
+  // A click on the picture pauses, which keeps the controls. The next one plays.
   await app.press("id:video-player");
+  expect(app.accessibility("id:play-pause")?.name).toBe("Play");
+  await app.wait(3500);
+  expect(controls()).toBe(true);
+  await app.press("id:video-player");
+  expect(app.accessibility("id:play-pause")?.name).toBe("Pause");
   await app.wait(3500);
   expect(controls()).toBe(false);
   await app.keyboard.press("x");

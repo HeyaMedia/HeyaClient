@@ -342,7 +342,7 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
   await app.press("id:side-Appearance");
   expect(app.accessibility("id:tv-layout")?.checked).toBe("true");
   await app.waitUntil(() => !!app.storage()["heya.device"] && !!app.storage()["heya.settings"]);
-  expect(JSON.parse(app.storage()["heya.device"])).toEqual({ tvLayout: true });
+  expect(JSON.parse(app.storage()["heya.device"])).toEqual({ volume: 0.8, tvLayout: true });
   expect("tvLayout" in JSON.parse(app.storage()["heya.settings"])).toBe(false);
   // The chosen page's side item has the focus. Right reaches the preview's
   // button; Down passes the Surface and Corners segments to the switch rows.

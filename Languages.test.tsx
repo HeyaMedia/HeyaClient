@@ -45,5 +45,11 @@ test("a library and a series keep their own languages", async () => {
   await app.waitUntil(() => label("language-subtitles-tv") === "Subtitles: English");
   const sent = app.requests().find((r) => r.method === "PUT");
   expect(sent?.url).toBe(origin + "/v1/languages/rules/tv");
-  expect(JSON.parse(sent?.body ?? "{}")).toEqual({ audio: null, subtitles: "eng" });
+  // The server replaces the whole rule, so the parts that stay are sent as well.
+  expect(JSON.parse(sent?.body ?? "{}")).toEqual({
+    audio: null,
+    subtitles: "eng",
+    subtitles_foreign_only: null,
+    commentary: null,
+  });
 });

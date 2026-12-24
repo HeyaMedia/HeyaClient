@@ -150,7 +150,10 @@ test("an album card's menu queues the album and goes to its artist", async () =>
   await app.rightClick(album);
   await app.press("id:action-Go to artist");
   expect(app.shows("id:play-artist")).toBe(true);
-  expect(app.shows("id:next-artist")).toBe(true);
+  // The queue actions sit in the page's own menu.
+  await app.press("id:artist-more");
+  await app.waitFor("id:action-Play next");
+  expect(app.shows("id:action-Add to queue")).toBe(true);
 });
 
 test("a track row's Play next puts the song after the current one", async () => {

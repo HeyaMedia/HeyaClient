@@ -124,7 +124,7 @@ test("a delayed profile poll cannot replace the full read after a grant change",
   shared.libraries.pop();
   await app.clock!.runFor(6000);
   await app.waitUntil(() =>
-    app.requests().filter((r) => r.url === origin + "/v1/browse?view=home").length > 1
+    app.requests().filter((r) => r.url === origin + "/v1/browse?view=home&part=outline").length > 1
   );
   await app.waitUntil(() => reads.includes(1));
   expect(reads.at(-2)).toBe(2);
