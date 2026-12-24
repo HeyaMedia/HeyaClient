@@ -173,7 +173,9 @@ isolatedServerTest(
     await open(app, "Movies");
     await app.waitFor("id:recent-" + first[0]);
     expect(app.shows("id:recent-" + later[0])).toBe(false);
-    await app.scroll("id:recent", 100000);
+    // To the end of the row as it is. A longer way keeps loading pages on the go.
+    const wide = (id: string) => app.layout("id:recent-" + id)!.x;
+    await app.scroll("id:recent", wide(first.at(-1)!) - wide(first[0]));
     const asked = () => calls(app, "dashboard").filter((q) => q.get("section") === "recent");
     await app.waitUntil(() => asked().length > 0, { timeout: 10000 });
     expect([asked()[0].get("group"), asked()[0].get("offset"), asked()[0].has("library_id")])
@@ -210,7 +212,8 @@ isolatedServerTest(
     const query = calls(app, "library").at(-1)!;
     expect([query.get("collection"), query.get("sort"), query.get("group")]).toEqual([
       collection.id,
-      "title",
+      // A collection opens in the order of its releases.
+      "year",
       "movies",
     ]);
     expect(app.accessibility("id:library-count")?.label).toBe(collection.count + " results");
