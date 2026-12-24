@@ -32,7 +32,11 @@ export function Backdrop() {
       {shown()
         ? (
           <>
-            <Image src={shown()} blurRadius={48} style={[fill, { objectFit: "cover" }]} />
+            <Image
+              src={shown()}
+              blurRadius={48}
+              style={[fill, { objectFit: "cover", filter: ink.backdropTone }]}
+            />
             <View style={[fill, { backgroundColor: ink.backdrop }]} />
           </>
         )

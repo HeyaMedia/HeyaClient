@@ -16,7 +16,8 @@ import {
 import { Button } from "./Controls";
 import { Heading } from "./Layout";
 
-function Block(
+/** A quiet shape in place of content that is on the way. */
+export function Block(
   p: {
     width?: number | `${number}%`;
     height?: number;

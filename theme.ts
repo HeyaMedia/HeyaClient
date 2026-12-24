@@ -263,6 +263,8 @@ const palette = computed(() => {
     frame: solid ? nav : page + "66",
     /** Over the blurred artwork, so text on it stays easy to read. A dark cover would turn light pages gray. */
     backdrop: page + (paper ? "d6" : "b4"),
+    /** On the blurred artwork itself: a white cover must not turn a dark page gray. */
+    backdropTone: paper ? "none" : "brightness(0.55) saturate(1.5)",
     /** In place of artwork: a trace of the accent color from two corners. */
     glow:
       `linear-gradient(135deg, ${tint.primary}2b 0%, ${page}00 42%, ${page}00 64%, ${tint.primary}1c 100%)`,

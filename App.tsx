@@ -20,6 +20,7 @@ import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
+import { Opening } from "./pages/Opening";
 import { VideoDetail } from "./pages/Video";
 import { Music } from "./pages/Music";
 import { AlbumPage, ArtistPage } from "./pages/Artist";
@@ -168,6 +169,7 @@ function CatalogRoute(props: { route: Route }) {
   // their record once, so they start again when it changed.
   const found = computed(() => !!fresh());
   const answered = computed(() => !!context());
+  const failed = computed(() => !!remote.problem());
   const once = r.page === "audiobook" || (r.page === "detail" && r.title.kind === "book");
   const shown = computed<Route | undefined>((before) => {
     const next = fresh();
@@ -185,7 +187,9 @@ function CatalogRoute(props: { route: Route }) {
         )
         : answered()
         ? <Text style={type.body}>This item is no longer available.</Text>
-        : <PageStatus state={remote} />}
+        : failed()
+        ? <PageStatus state={remote} />
+        : <Opening route={r} state={remote} />}
       <PageEnd state={remote} />
     </View>
   );

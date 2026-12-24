@@ -39,6 +39,9 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- A movie, series, artist or album opens at once with its picture and title, while the rest loads.
+- A light cover no longer turns the dark window background gray.
+
 - Open pages stay still while the server adds media. New titles show on the next page you open.
 - Movies, shows, artists and albums have the same row of buttons. One list button covers My list and your other lists, and less common actions are in the … menu.
 - Season posters have buttons to play, mark as watched and add to a list, and the same menu as other posters.
