@@ -33,7 +33,7 @@ The first public version of the new Heya client.
 - When the connection is too slow for a video, the player says so and offers a lower quality.
 - Music asks for each of its rows once, and Home loads again only when it opens. Both are quicker while an import runs.
 - The search shows the title a person is known for.
-- Doubtful matches in Music start with the albums, then songs, then artists. Every row says why its suggestion fits, and the clear matches show as a list with ticks. Undo takes back a choice or a whole group while the page is open.
+- Doubtful matches in Music start with the albums, then songs, then artists. Every row says why its suggestion fits, and a likely match is marked as one. Undo takes back a choice or a whole group while the page is open.
 - Files, all matches, age ratings, the subtitle account and lookups stand folded on the Metadata page.
 - A jump on the timeline of a 4K film is quicker on computers that cannot decode it in hardware. It can land a few seconds before the place.
 - A video waits when the server or its files are away, says so, and goes on by itself. It shows when it still opens.
@@ -87,7 +87,7 @@ The first public version of the new Heya client.
 - Season posters fill the row in a narrow window, and names in the music sidebar stay on one line.
 - The next episode starts even when the server restarts at the end of one. Before, the finished episode started again.
 - Suggestion rows no longer show how many titles were ranked, and an empty search no longer shows sorting.
-- A faster review of uncertain matches: groups by kind and reason with counts for the whole library, up to thousands at once, all clear ones of a library in one step, and a key for every action.
+- A faster review of uncertain matches: groups by kind and reason with counts for the whole library, many at once, and a key for every action.
 - A video player with quality, subtitle and sound choices, skipped intros, statistics and picture previews.
 - Styled anime subtitles keep their signs, karaoke, fonts and places when the server converts the video.
 - An Audio button in the video player, with the language, codec, channels and commentary of each track. Your choice is remembered for the film or series.

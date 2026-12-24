@@ -35,7 +35,7 @@ const facts = (list: (string | number | null | undefined | false)[]) =>
 
 /** Why an item waits, as the server sorts them. It reads the newest ones in the background. */
 const groups = [
-  { id: "clear", label: "Clear match" },
+  { id: "clear", label: "Likely match" },
   { id: "one", label: "One suggestion" },
   { id: "same_name", label: "Same name" },
   { id: "several", label: "Several suggestions" },
@@ -55,6 +55,11 @@ const kinds = [
   { id: "audiobook", label: "Audiobooks" },
 ];
 const steps = ["album", "track", "artist"];
+/**
+ * Accepting every likely match in one press is locked: of 40 that were checked, 8 were
+ * wrong. It comes back for the matches that pass a stricter rule of the server.
+ */
+const acceptsAll: boolean = false;
 /** What the server says when it knows no more than the group. */
 const vague = "Several records could fit, or the only one is not certain. Pick one.";
 /** The best candidate. The server puts it first, and `reason_text` speaks about it. */
@@ -396,7 +401,7 @@ const same = (a: matching.Accepted) => {
     equal(a.year, a.candidate_year);
 };
 
-/** Every clear match with a tick. No covers: the list can hold a thousand rows. */
+/** Every likely match with a tick. No covers: the list can hold a thousand rows. */
 function ClearOnes(p: {
   rows: matching.Accepted[];
   close: () => void;
@@ -426,8 +431,8 @@ function ClearOnes(p: {
   }
   return (
     <Modal
-      label="Clear matches"
-      title={plural(p.rows.length, "clear match", "clear matches")}
+      label="Likely matches"
+      title={plural(p.rows.length, "likely match", "likely matches")}
       eyebrow="Your files → the suggestion"
       closeId="clear-close"
       close={() => {
@@ -623,7 +628,7 @@ export function MatchQueue(p: {
     if (!all) return "";
     return facts([
       all > sure && what(all - sure) + (all - sure === 1 ? " needs" : " need") + " your choice",
-      sure && count(sure) + (sure === 1 ? " has" : " have") + " a clear match",
+      sure && count(sure) + (sure === 1 ? " has" : " have") + " a likely match",
     ]);
   };
   const groupTabs = computed(() => tabs(groups, counts()?.groups, (r) => r.group, group()));
@@ -811,7 +816,7 @@ export function MatchQueue(p: {
     });
   }
 
-  /** Reads every clear match, so that a person can look at them before they count. */
+  /** Reads every likely match, so that a person can look at them before they count. */
   async function certain() {
     if (untracked(checking)) return;
     const only = untracked(kind) === "all" ? undefined : untracked(kind);
@@ -950,13 +955,13 @@ export function MatchQueue(p: {
                   press={p.all}
                 />
               )
-              : ofGroup("clear")
+              : acceptsAll && ofGroup("clear")
               ? (
                 <Button
                   small
                   id={"accept-certain-" + p.library}
                   icon="check"
-                  label={checking() || "Check the " + count(ofGroup("clear")) + " clear ones"}
+                  label={checking() || "Check the " + count(ofGroup("clear")) + " likely ones"}
                   disabled={!!checking()}
                   press={() => void certain()}
                 />

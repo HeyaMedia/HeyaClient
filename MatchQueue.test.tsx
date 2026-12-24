@@ -71,7 +71,7 @@ test("albums come first, and each step says what is left", async () => {
   await app.waitFor("id:undecided-" + album(0));
   expect(app.shows("id:queue-kind-" + library + "-all")).toBe(false);
   // The groups count the whole library, not only the loaded rows.
-  expect(app.texts()).toContain("696 albums need your choice  ·  174 have a clear match");
+  expect(app.texts()).toContain("696 albums need your choice  ·  174 have a likely match");
   await app.press("id:queue-group-" + library + "-same_name");
   await app.waitUntil(() => app.accessibility("id:open-" + album(1)) === null);
   await app.waitUntil(() => app.texts().includes("Songs 180"));
@@ -104,29 +104,18 @@ test("several suggestions are accepted at once after a confirmation", async () =
   await app.press("id:confirm-action");
   await app.waitUntil(() => review.chosen.size === 2);
   await app.waitUntil(() => !app.accessibility("id:open-" + id(0)));
-});
-
-test("the clear ones of a step are listed with ticks, accepted together and taken back", async () => {
-  const { app, review, library } = await artists();
-  await app.press("id:accept-certain-" + library);
-  await app.waitFor("id:clear-accept");
-  const clear = app.texts().find((t) => t.endsWith(" clear matches"))!;
-  const all = Number(clear.replace(/\D/g, ""));
-  expect(all).toBe(651);
-  // Only the rows in view exist.
-  expect(app.shows("id:clear-" + id(0))).toBe(true);
-  expect(app.shows("id:clear-" + id(3250))).toBe(false);
-  await app.press("id:clear-" + id(5));
-  await app.waitFor("text:Accept 650");
-  await app.press("id:clear-accept");
-  await app.waitUntil(() => review.chosen.size === 650, { timeout: 10_000 });
-  expect(review.chosen.has(id(5))).toBe(false);
-  // All calls of one press are one step back.
-  await app.waitFor("text:Undo 650 matches");
+  // One press is one step back.
+  await app.waitFor("text:Undo 2 matches");
   await app.press("id:queue-undo-" + library);
   await app.waitUntil(() => review.chosen.size === 0);
-  await app.waitFor("text:650 items wait again.");
-  expect(app.shows("id:queue-undo-" + library)).toBe(false);
+  await app.waitFor("text:2 items wait again.");
+});
+
+test("likely matches cannot be accepted all at once", async () => {
+  const { app, library } = await artists();
+  await app.waitFor("id:queue-group-" + library + "-clear");
+  expect(app.texts().some((t) => t.startsWith("Likely match "))).toBe(true);
+  expect(app.shows("id:accept-certain-" + library)).toBe(false);
 });
 
 test("the keyboard opens an item, chooses by number and goes on to the next", async () => {
