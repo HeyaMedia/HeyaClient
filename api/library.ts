@@ -1,4 +1,12 @@
-import { beforeSignOut, failure, request, type Schema, server, sessionVersion } from "./client";
+import {
+  beforeSignOut,
+  failure,
+  passes,
+  request,
+  type Schema,
+  server,
+  sessionVersion,
+} from "./client";
 import { noteItem, refresh } from "./catalog";
 import {
   checkPlayback,
@@ -493,8 +501,9 @@ export async function openPlay(
   async function check() {
     if (!active()) return;
     const s = shown();
-    // The renewal and heartbeat timers can both be overdue after sleep.
-    if (!untracked(busy)) {
+    // The renewal and heartbeat timers can both be overdue after sleep. An
+    // ended episode needs no stream: renewing it would start it again.
+    if (!untracked(busy) && untracked(endedEpisode) !== s.item.id) {
       if (Date.now() >= renewalDue || retired.has(s.playback.id)) await maintain(s);
       else {
         try {
@@ -566,8 +575,23 @@ export async function openPlay(
         if (!active() || (automatic && !autoplay())) return;
         changing = true;
         let s = shown();
+        const wanted = () => active() && sameFile(offered) && (!automatic || autoplay());
+        // A server that restarts is back within a minute or so. Giving up at
+        // once would leave the viewer at the end of a finished episode.
+        const until = Date.now() + 90_000;
         async function advance() {
-          await accept(s, await playNext(s.playback.id, automatic), true);
+          for (let wait = 1000;; wait = Math.min(wait * 2, 5000)) {
+            try {
+              const answer = await playNext(s.playback.id, automatic);
+              return await accept(s, answer, true);
+            } catch (e) {
+              if (!passes(e) || Date.now() > until || !active()) throw e;
+            }
+            await new Promise((done) => setTimeout(done, wait));
+            // The finished mark may have failed with it. Afterwards the player holds the next one.
+            await save();
+            if (!wanted()) return;
+          }
         }
         try {
           try {

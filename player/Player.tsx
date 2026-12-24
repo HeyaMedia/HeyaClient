@@ -2805,6 +2805,7 @@ function followVideo(
   effect(() => {
     const source = remote.source();
     if (!error() || remote.busy() || remote.seekTarget() != null || recovering()) return;
+    if (remote.episodeEnded?.()) return;
     const at = untracked(position);
     if (at >= failedAt + 30) failures = 0;
     if (failures >= 2) return;
@@ -3329,8 +3330,9 @@ function VideoTitle(p: { item: Playable }) {
             accessibilityLiveRegion="polite"
             style={{
               position: "absolute",
-              top: barHeight + 12,
-              right: compact() ? 12 : 22,
+              // The Up next card takes the right corner. A narrow window has room below it.
+              top: barHeight + 12 + (upNext() && compact() ? 160 : 0),
+              ...(upNext() ? { left: compact() ? 12 : 22 } : { right: compact() ? 12 : 22 }),
               maxWidth: Math.min(360, width() - 24),
               paddingHorizontal: 12,
               paddingVertical: 6,

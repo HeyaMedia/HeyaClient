@@ -179,7 +179,8 @@ export function webSession(remote: ServerPlayback) {
           }
           const seekAt = load.pendingSeek;
           load.pendingSeek = undefined;
-          if (seekAt && (source.duration <= 0 || seekAt < source.duration)) {
+          // The End key can come before the file has loaded: that seek is to the very end.
+          if (seekAt && (source.duration <= 0 || seekAt <= source.duration)) {
             seekVideo(
               load,
               seekAt,

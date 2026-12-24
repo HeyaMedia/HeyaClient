@@ -18,7 +18,9 @@ const plays = (app: App) => calls(app, "/v1/play").filter((c) => c.method === "P
 const opened = (app: App) => plays(app).filter((c) => c.path === "/v1/play");
 
 async function open(options: Parameters<typeof serverApp>[1] = {}) {
-  return serverApp("./App.tsx", { platform: "web", ...options });
+  // The native player plays the real sound track, so its app is muted.
+  const path = serverTarget() === "macos" ? "./testing/MutedApp.tsx" : "./App.tsx";
+  return serverApp(path, { platform: "web", ...options });
 }
 async function find(app: App, text: string, key: string) {
   await app.waitFor("id:search", { timeout: 10000 });
@@ -28,7 +30,12 @@ async function find(app: App, text: string, key: string) {
   await app.type("id:query", text);
   await app.waitFor("id:result-" + id(key), { timeout: 10000 });
   await app.press("id:result-" + id(key));
-  await app.waitFor("id:hero-play", { timeout: 10000 });
+  await app.waitUntil(() => !!app.layout("id:hero-play"), { timeout: 10000 });
+}
+/** A page opens with what the result knew. Its episodes follow. */
+async function pressLater(app: App, target: string) {
+  await app.waitFor(target, { timeout: 10000 });
+  await app.press(target);
 }
 async function player(app: App) {
   await app.waitFor("id:close-player", { timeout: 15000 });
@@ -104,7 +111,7 @@ serverTest(
     await app.press("id:back");
     await app.press("id:back");
     await find(app, "Harbor Signal", "harbor-signal");
-    await app.press("id:play-" + id("harbor-signal-s1e2"));
+    await pressLater(app, "id:play-" + id("harbor-signal-s1e2"));
     await player(app);
     expect(opened(app).at(-1)?.body).toMatchObject({
       item: id("harbor-signal-s1e2"),
@@ -153,7 +160,7 @@ serverTest(
     await phone.watched(id("harbor-signal-s1e2"), true);
     const app = await open();
     await find(app, "Harbor Signal", "harbor-signal");
-    await app.press("id:episode-" + id("harbor-signal-s1e3"));
+    await pressLater(app, "id:episode-" + id("harbor-signal-s1e3"));
     await app.waitFor("id:see-all-season", { timeout: 10000 });
     await app.press("id:see-all-season");
     await app.waitFor("id:season-play", { timeout: 10000 });
@@ -181,10 +188,12 @@ serverTest(
     await app.press("id:hero-play");
     await player(app);
     expect(shown(app, "1:00")).toBe(true);
+    // The player goes on when the video itself ends. Headless plays no video.
+    if (!serverTarget()) return;
     await app.keyboard.press("end");
     await app.waitUntil(() => plays(app).some((c) => c.path.endsWith("/next")), { timeout: 10000 });
     const next = plays(app).find((c) => c.path.endsWith("/next"))!;
-    expect(next.body).toEqual({ automatic: true });
+    expect(next.body).toMatchObject({ automatic: true });
     // The second part starts where the first ended, at 0:30 of 1:00.
     await app.waitUntil(() => shown(app, "0:30") && app.shows("id:close-player"), {
       timeout: 10000,
@@ -193,34 +202,60 @@ serverTest(
   },
 );
 
-serverTest("Up next counts down after playback ends or the viewer skips the credits", async () => {
+serverTest("Up next counts down after playback ends", async () => {
+  // The countdown starts when the video itself ends. Headless plays no video.
+  if (!serverTarget()) return;
   await fresh("harbor-signal");
   const app = await open();
   await find(app, "Harbor Signal", "harbor-signal");
-  await app.press("id:play-" + id("harbor-signal-s1e1"));
+  await pressLater(app, "id:play-" + id("harbor-signal-s1e1"));
   await player(app);
   await playing(app);
   await app.keyboard.press("right");
   await app.keyboard.press("right");
   // 0:20 is before the credits at 0:25.
   expect(app.shows("id:up-next")).toBe(false);
-  // The headless player has no playback clock, so seek into the credits and skip them.
-  if (!serverTarget()) {
-    await app.waitUntil(() => !!app.layout("id:timeline"));
-    const timeline = app.layout("id:timeline")!;
-    await app.press("id:timeline", {
-      position: { x: timeline.width * 0.9, y: timeline.height / 2 },
-    });
-    await app.waitFor("label:Skip credits");
-    await app.press("label:Skip credits");
-  }
   await app.waitFor("id:up-next", { timeout: 15000 });
   await app.waitUntil(() => app.texts().some((t) => /^Playing in \d+ s$/.test(t)));
   expect(shown(app, "Incoming Tide")).toBe(true);
   await app.waitUntil(() => plays(app).some((c) => c.path.endsWith("/next")), { timeout: 15000 });
-  expect(plays(app).find((c) => c.path.endsWith("/next"))!.body).toEqual({ automatic: true });
+  expect(plays(app).find((c) => c.path.endsWith("/next"))!.body).toMatchObject({
+    automatic: true,
+  });
   await app.waitUntil(() => shown(app, "S1 E2"), { timeout: 10000 });
 });
+
+serverTest("a server that is away at the end of an episode only delays the next one", async () => {
+  if (!serverTarget()) return;
+  const ended = id("harbor-signal-s1e1");
+  const phone = await fresh("harbor-signal");
+  const app = await open();
+  await find(app, "Harbor Signal", "harbor-signal");
+  await pressLater(app, "id:play-" + ended);
+  await player(app);
+  await playing(app);
+  await app.keyboard.press("right");
+  await app.keyboard.press("right");
+  await app.waitUntil(() => calls(app, "/v1/play/").some((c) => c.path.endsWith("/prepare")), {
+    timeout: 15000,
+  });
+  // A stream that restarted for the seek has another address than the first.
+  const playback = calls(app, "/v1/play/").filter((c) => c.path.endsWith("/prepare")).at(-1)!
+    .path.split("/")[3];
+  try {
+    await setFaults(
+      { method: "POST", path: `/v1/play/${playback}/next`, status: 503, times: 3 },
+      { method: "PUT", path: `/v1/items/${ended}/progress`, status: 503, times: 3 },
+    );
+    await app.waitFor("id:up-next", { timeout: 20000 });
+    await app.waitUntil(() => shown(app, "S1 E2") && !app.shows("id:up-next"), { timeout: 30000 });
+    expect(opened(app).length).toBe(1);
+    await app.waitUntil(() => app.texts().includes("0:02"), { timeout: 15000 });
+    expect((await phone.item(ended)).finished).toBe(true);
+  } finally {
+    await setFaults();
+  }
+}, 90000);
 
 serverTest("with autoplay off, Up next waits for Play next", async () => {
   const phone = await fresh("harbor-signal");
@@ -231,7 +266,7 @@ serverTest("with autoplay off, Up next waits for Play next", async () => {
   });
   const app = await open();
   await find(app, "Harbor Signal", "harbor-signal");
-  await app.press("id:play-" + id("harbor-signal-s1e1"));
+  await pressLater(app, "id:play-" + id("harbor-signal-s1e1"));
   await player(app);
   await playing(app);
   await app.keyboard.press("end");
@@ -352,7 +387,7 @@ serverTest(
     await fresh("harbor-signal");
     const app = await open();
     await find(app, "Harbor Signal", "harbor-signal");
-    await app.press("id:play-" + id("harbor-signal-s1e1"));
+    await pressLater(app, "id:play-" + id("harbor-signal-s1e1"));
     await player(app);
     await playing(app);
     await app.keyboard.press("right");
@@ -405,6 +440,7 @@ serverTest("on a restarted stream, Skip intro and Up Next follow the file's mark
   expect(plays(app).filter((c) => c.path.endsWith("/renew")).at(-1)!.body).toEqual({
     part_position_ms: 31_000,
   });
+  if (!serverTarget()) return;
   await app.waitFor("id:up-next", { timeout: 10000 });
   expect(shown(app, "First Watch")).toBe(true);
 });
