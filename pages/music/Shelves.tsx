@@ -175,7 +175,13 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View
-        style={[row, { paddingHorizontal: inset(), paddingTop: 26, gap: 16, flexWrap: "wrap" }]}
+        style={[row, {
+          paddingHorizontal: inset(),
+          paddingTop: 26,
+          paddingBottom: 10,
+          gap: 16,
+          flexWrap: "wrap",
+        }]}
       >
         <View style={{ flex: 1, minWidth: 140, gap: 6 }}>
           <Text role="header" style={type.page}>{p.genre ? p.genre + " · " + label : label}</Text>
@@ -222,7 +228,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                   style={{ flex: 1, minHeight: 0 }}
                   contentStyle={{
                     paddingHorizontal: inset(),
-                    paddingTop: 20,
+                    paddingTop: 10,
                     paddingBottom: 46,
                     columnGap: gap(),
                     rowGap: 26,
