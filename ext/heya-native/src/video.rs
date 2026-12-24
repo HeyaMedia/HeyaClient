@@ -89,7 +89,7 @@ mod session {
     pub fn create() -> Result<u64, String> {
         Err(unavailable().unwrap_or_default())
     }
-    pub fn load(_: u64, _: String, _: Option<f64>, _: Option<VideoLoad>) {}
+    pub fn load(_: u64, _: String, _: Option<f64>, _: Option<VideoLoad>, _: bool) {}
     pub fn pause(_: u64, _: bool) {}
     pub fn seek(_: u64, _: f64) {}
     pub fn seek_near(_: u64, _: f64) {}
@@ -376,9 +376,16 @@ impl Video {
     }
 
     /// Loads `path` (a file or URL) into `session`, replacing what it
-    /// played, from `start` seconds when given and inside the file.
-    pub fn load(session: f64, path: String, start: Option<f64>, options: Option<VideoLoad>) {
-        session::load(session as u64, path, start, options);
+    /// played, from `start` seconds when given and inside the file. With `near`, it
+    /// starts at the key frame before when an exact start would take long.
+    pub fn load(
+        session: f64,
+        path: String,
+        start: Option<f64>,
+        options: Option<VideoLoad>,
+        near: Option<bool>,
+    ) {
+        session::load(session as u64, path, start, options, near.unwrap_or(false));
     }
 
     /// Plays from the position; after the end, from the start.

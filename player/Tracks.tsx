@@ -39,7 +39,9 @@ function Choice(
       press={p.press}
       style={{
         minHeight: 44,
-        padding: 12,
+        // In line with the tracks above.
+        paddingVertical: 12,
+        paddingHorizontal: 14,
         gap: 4,
         borderRadius: radius.button,
         backgroundColor: p.selected ? ink.selected : ink.clear,

@@ -55,13 +55,14 @@ test("a jump on the timeline of a large film lands on a key frame and stays ther
   console.log("step", step.join(" "));
   expect(Math.abs(step.at(-1)! - (landed - 10))).toBeLessThan(0.15);
 
-  // Closing and resuming goes on at that exact place.
+  // Resuming starts at the key frame before the place, without a long wait.
   const place = step.at(-1)!;
   await app.keyboard.press("escape");
   await app.press("id:hero-play");
   await app.waitUntil(() => app.shows("id:timeline") && shownTime(app) > 1, { timeout: 15000 });
   const resumed = await steady(app);
   console.log("resumed", resumed.join(" "));
-  expect(Math.min(...resumed)).toBeGreaterThan(place - 0.5);
-  expect(resumed[0]).toBeLessThan(place + 3);
+  const key = Math.floor(place / 8) * 8;
+  expect(Math.min(...resumed)).toBeGreaterThan(key - 0.2);
+  expect(resumed[0]).toBeLessThan(key + 3);
 }, 60000);

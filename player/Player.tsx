@@ -2687,6 +2687,8 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
   };
   return (
     <View style={{ gap: 4 }}>
+      <FindSubtitles target={{ playback: source().playback.id }} select={choose} />
+      <View style={{ height: 1, marginVertical: 6, backgroundColor: ink.rule }} />
       <Option
         id="subtitle-track-off"
         label="Off"
@@ -2694,7 +2696,6 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
         focus={subtitleId() === -1}
         press={() => choose(-1)}
       />
-      <FindSubtitles target={{ playback: source().playback.id }} select={choose} />
       <Each of={subtitleTracks()} key={(t) => String(t.id)}>
         {(t) => (
           <View>

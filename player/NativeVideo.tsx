@@ -58,6 +58,8 @@ export interface NativeSession {
   /** A jump is on its way and takes long enough to say so. */
   jumping: Signal<boolean>;
   jump?: { target: number; asked: number; timer: ReturnType<typeof setTimeout> };
+  /** The saved place of a film that may resume a little before it. */
+  resumed?: number;
   /** Where the present load was asked to start, in seconds. */
   start: number;
   error: Signal<string>;
@@ -112,6 +114,7 @@ function load(
   s: NativeSession,
   start: number,
   remote: PlaySource | undefined = s.remote && untracked(s.remote.source),
+  near = false,
 ) {
   // A direct file selects the server's streams by FFprobe index.
   const direct = remote?.playback.plan.action === "direct";
@@ -137,6 +140,7 @@ function load(
       renditions: remote.renditions.map(({ url, kbps }) => ({ url, kbps })),
       rendition: untracked(s.rendition),
     },
+    near,
   );
 }
 
@@ -152,7 +156,10 @@ export function setNativeRendition(s: NativeSession, rendition: number | null) {
 
 /** Plays the current source, from its saved position, and follows the transport. */
 export function followStore(s: NativeSession) {
-  load(s, untracked(position));
+  // A few seconds seen again after a break are better than a long wait. Later loads,
+  // such as after a lost connection, go on at the exact place.
+  s.resumed = untracked(position);
+  load(s, s.resumed, undefined, true);
   // The next part, a renewed ticket or other tracks load into the same
   // session, so the picture stays up between them.
   if (s.remote) {
@@ -198,6 +205,9 @@ export function followStore(s: NativeSession) {
           s.liveStats.set(null);
         }
         s.error.set("");
+        if (next.item.id !== previous.item.id || next.part_index !== previous.part_index) {
+          s.resumed = undefined;
+        }
         load(s, start, next);
       });
     });
@@ -242,6 +252,7 @@ export function seekNative(s: NativeSession, seconds: number, near = false) {
   const limit = s.remote && duration > 0 ? duration - 0.1 : duration || seconds;
   const target = Math.max(0, Math.min(limit, seconds));
   position.set(target);
+  s.resumed = undefined;
   s.remote?.update(target);
   clearTimeout(s.jump?.timer);
   s.jump = { target, asked: Date.now(), timer: setTimeout(() => s.jumping.set(true), 250) };
@@ -315,7 +326,11 @@ export function NativeVideo(p: { session: NativeSession }) {
           }
           s.opening.set(false);
           position.set(e.seconds);
-          s.remote?.update(e.seconds);
+          // Opening and closing a film must not move its saved place back.
+          if (s.resumed === undefined || e.seconds >= s.resumed) {
+            s.resumed = undefined;
+            s.remote?.update(e.seconds);
+          }
           if (s.error()) s.error.set("");
         }}
         onDuration={(e) =>

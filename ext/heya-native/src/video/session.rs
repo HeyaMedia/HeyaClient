@@ -33,6 +33,7 @@ enum Command {
         path: String,
         start: Option<f64>,
         options: Option<VideoLoad>,
+        near: bool,
     },
     Pause(bool),
     Seek(f64),
@@ -284,12 +285,13 @@ pub fn listen(id: u64) -> Option<UnboundedReceiver<Update>> {
     Some(receiver)
 }
 
-pub fn load(id: u64, path: String, start: Option<f64>, options: Option<VideoLoad>) {
+pub fn load(id: u64, path: String, start: Option<f64>, options: Option<VideoLoad>, near: bool) {
     if let Some(s) = session(id) {
         s.send(Command::Load {
             path,
             start,
             options,
+            near,
         });
     }
 }
@@ -432,6 +434,9 @@ struct Player {
     seek_at: Option<Instant>,
     /// When the timeline last asked for a place, and where the film was before.
     drag: Option<(Instant, f64)>,
+    /// A start that moves to the key frame before, if the decoder turns out slow.
+    near_start: Option<f64>,
+    start_near: bool,
     /// The pause state TSX asked for last (libmpv starts paused).
     wanted_pause: bool,
     /// The last buffering report: whether it waited, and when.
@@ -480,6 +485,8 @@ impl Player {
             opened: false,
             seek_at: None,
             drag: None,
+            near_start: None,
+            start_near: false,
             wanted_pause: true,
             last_buffer: None,
             ended: false,
@@ -627,6 +634,7 @@ impl Player {
                 path,
                 start,
                 options,
+                near,
             } => {
                 // Network diagnostics can contain signed URLs. The player still
                 // receives structured errors via EVENT_END_FILE.
@@ -672,6 +680,7 @@ impl Player {
                     .and_then(|a| self.remote.as_ref()?.renditions.get(a.index))
                     .map_or(path, |r| r.url.clone());
                 self.open_path(&path, start);
+                self.start_near = near;
             }
             Command::Pause(paused) => {
                 self.wanted_pause = paused;
@@ -703,17 +712,8 @@ impl Player {
                 };
                 self.drag = Some((Instant::now(), began));
                 let far = (seconds - began).abs() > 30.0;
-                let slow = far
-                    && self
-                        .get(c"width")
-                        .and_then(|v| v.number())
-                        .is_some_and(|width| width > 1920.0)
-                    && self
-                        .get(c"hwdec-current")
-                        .as_ref()
-                        .and_then(Value::text)
-                        .is_none_or(|decoder| decoder == "no");
-                self.seek(seconds, if slow { "keyframes" } else { "exact" });
+                let near = far && self.decodes_slowly();
+                self.seek(seconds, if near { "keyframes" } else { "exact" });
             }
             Command::Volume(volume) => {
                 self.set_number(c"volume", (volume * 100.0).clamp(0.0, 100.0))
@@ -825,6 +825,7 @@ impl Player {
         self.last_buffer = None;
         self.ended = false;
         self.loading = true;
+        self.near_start = None;
         self.seek_at = None;
         self.start = start.filter(|s| s.is_finite() && *s >= 0.0).or(Some(0.0));
         self.time = self.start.unwrap_or(0.0);
@@ -906,8 +907,22 @@ impl Player {
             .unwrap_or_default()
     }
 
+    /// A picture larger than 1080p that the processor decodes.
+    fn decodes_slowly(&self) -> bool {
+        self.get(c"width")
+            .and_then(|v| v.number())
+            .is_some_and(|width| width > 1920.0)
+            && self
+                .get(c"hwdec-current")
+                .as_ref()
+                .and_then(Value::text)
+                .is_none_or(|decoder| decoder == "no")
+    }
+
     fn seek(&mut self, seconds: f64, precision: &str) {
         self.ended = false;
+        self.near_start = None;
+        self.start_near = false;
         self.transfer = Transfer::default();
         if let Some(a) = &mut self.adaptive {
             a.reset(Instant::now());
@@ -1068,6 +1083,7 @@ impl Player {
                 }
                 // After a seek or a load: report the new position at once.
                 self.loading = false;
+                self.near_start = None;
                 self.last_time = None;
                 if let Some(time) = self.get(c"time-pos").and_then(|v| v.number()) {
                     self.time = time;
@@ -1110,9 +1126,19 @@ impl Player {
                 {
                     let target = format!("{start:.3}");
                     self.run_command(&["seek", &target, "absolute", "exact"]);
+                    self.near_start = std::mem::take(&mut self.start_near).then_some(start);
                 }
             }
             mpv::EVENT_VIDEO_RECONFIG => {
+                // The first decoded frame tells which decoder it is. The exact start is
+                // still on its way then, and nothing of it has been shown.
+                if self.near_start.is_some() && self.get(c"video-params/w").is_some() {
+                    let start = self.near_start.take().unwrap_or_default();
+                    if self.decodes_slowly() {
+                        let target = format!("{start:.3}");
+                        self.run_command(&["seek", &target, "absolute", "keyframes"]);
+                    }
+                }
                 self.configure_software_hdr();
                 #[cfg(target_os = "macos")]
                 if matches!(self.inner.source, Source::Surfaces(_)) {
