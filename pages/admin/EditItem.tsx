@@ -1,12 +1,11 @@
 // Corrects an item from its own page: its texts, dates and genres, and the
-// pictures it shows. Only an administrator sees the button. The server checks
+// pictures it shows. Only an administrator can open it. The server checks
 // the role again.
 import { Picker, Scroll, signal, Text, untracked, View } from "nsh";
 import { describe } from "../../api/client";
 import * as editor from "../../api/editor";
-import { adminActivityStatus } from "../../api/events";
 import { live } from "../../api/live";
-import { ArtView, Button, Circle } from "../../components/Controls";
+import { ArtView, Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { center, compact, ink, radius, row, type } from "../../theme";
@@ -62,38 +61,6 @@ const slotName = (slot: string, kind: string) =>
     : slot === "poster" && kind === "artist"
     ? "Photo"
     : slotNames[slot] ?? slot;
-
-export function EditItemButton(p: { id: string; title: string; kind: string; round?: boolean }) {
-  const open = signal(false);
-  return (
-    <>
-      {adminActivityStatus() !== "idle"
-        ? p.round
-          ? (
-            <Circle
-              filled
-              id="edit-item"
-              icon="edit"
-              label="Edit details and artwork"
-              press={() => open.set(true)}
-            />
-          )
-          : (
-            <Button
-              small
-              id="edit-item"
-              icon="edit"
-              label="Edit"
-              press={() => open.set(true)}
-            />
-          )
-        : null}
-      {open()
-        ? <EditItem id={p.id} title={p.title} kind={p.kind} close={() => open.set(false)} />
-        : null}
-    </>
-  );
-}
 
 export function EditItem(p: { id: string; title: string; kind: string; close: () => void }) {
   const tab = signal("details");

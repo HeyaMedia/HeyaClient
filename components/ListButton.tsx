@@ -1,0 +1,82 @@
+// The one list button of a page: My list and every named list in one menu.
+import { computed, signal, Text } from "nsh";
+import { MenuButton, type MenuButtonItem } from "nsh/base";
+import { ensureLists, namedLists, toggleListItem } from "../api/lists";
+import { saved } from "../store";
+import { center, ink, radius, ring, row, type } from "../theme";
+import { NewListDialog, toggleList } from "./Cards";
+import { Icon } from "./Icon";
+
+export function ListButton(p: { titleId: string; titleName: string }) {
+  void ensureLists();
+  const creating = signal(false);
+  const holding = computed(() => [
+    ...(saved().includes(p.titleId) ? ["My list"] : []),
+    ...namedLists().filter((l) => l.items.includes(p.titleId)).map((l) => l.name),
+  ]);
+  const listed = () => holding().length > 0;
+  const items = computed<MenuButtonItem[]>(() => [
+    { id: "saved", label: "My list", checked: saved().includes(p.titleId) },
+    // The rules of a smart list decide what it holds.
+    ...namedLists().filter((l) => !l.rules).map((l) => ({
+      id: "list:" + l.id,
+      label: l.name,
+      checked: l.items.includes(p.titleId),
+    })),
+    { id: "new-list", label: "New list…" },
+  ]);
+  return (
+    <>
+      <MenuButton
+        testID="add-to-list"
+        accessibilityLabel={listed()
+          ? p.titleName + " is in " + holding().join(", ")
+          : "Add " + p.titleName + " to a list"}
+        items={items()}
+        onSelect={(e) => {
+          if (e.id === "saved") toggleList(p.titleId);
+          else if (e.id === "new-list") creating.set(true);
+          else void toggleListItem(e.id.slice(5), p.titleId, p.titleName);
+        }}
+        focusVisibleStyle={ring()}
+        hoverStyle={{ backgroundColor: ink.raised }}
+        style={[row, center, {
+          gap: 9,
+          minHeight: 46,
+          paddingHorizontal: 18,
+          borderRadius: radius.button,
+          backgroundColor: listed() ? ink.selected : ink.glass,
+        }]}
+      >
+        <Icon
+          name={listed() ? "queue" : "plus"}
+          size={19}
+          color={listed() ? ink.accent : ink.text}
+        />
+        <Text
+          style={[type.label, {
+            fontSize: 15,
+            maxWidth: 200,
+            numberOfLines: 1,
+            color: listed() ? ink.accent : ink.text,
+          }]}
+        >
+          {holding().length > 1
+            ? "In " + holding().length + " lists"
+            : listed()
+            ? "In " + holding()[0]
+            : "Add to list"}
+        </Text>
+      </MenuButton>
+      {creating()
+        ? (
+          <NewListDialog
+            titleId={p.titleId}
+            titleName={p.titleName}
+            close={() => creating.set(false)}
+          />
+        )
+        : null}
+    </>
+  );
+}

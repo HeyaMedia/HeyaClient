@@ -1,8 +1,8 @@
 // Named lists ("My lists"): overview, list detail page with virtualized grid
-// and load-more, create/rename form modal, add-to-list menu button, and the
+// and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
-import { MenuButton, type MenuButtonItem } from "nsh/base";
+import { MenuButton } from "nsh/base";
 import { caption, cover } from "../library";
 import { ApiError, fixtures } from "../api/client";
 import type { BrowseQuery } from "../api/catalog";
@@ -26,7 +26,6 @@ import {
   savedChoices,
   savedName,
   type SavedRow,
-  toggleListItem,
   useListDirectory,
 } from "../api/lists";
 import type { Title } from "../model";
@@ -196,78 +195,6 @@ export function ListFormModal(p: {
         </View>
       </View>
     </Modal>
-  );
-}
-
-/** MenuButton beside Save on a title page to toggle membership in named lists. */
-export function AddToListButton(p: { titleId: string; titleName: string }) {
-  void ensureLists();
-  const creating = signal(false);
-  const count = computed(() => namedLists().filter((l) => l.items.includes(p.titleId)).length);
-  const items = computed<MenuButtonItem[]>(() => [
-    ...namedLists().filter((l) => !l.rules).map((l) => ({
-      id: "list:" + l.id,
-      label: l.name,
-      checked: l.items.includes(p.titleId),
-    })),
-    { id: "new-list", label: "New list…" },
-  ]);
-  const label = () =>
-    count() === 0 ? "Add to list" : count() === 1 ? "In 1 list" : "In " + count() + " lists";
-
-  return (
-    <>
-      <MenuButton
-        testID="add-to-list"
-        accessibilityLabel={count() === 0
-          ? "Add " + p.titleName + " to a list"
-          : p.titleName + " is in " + plural(count(), "list")}
-        items={items()}
-        onSelect={(e) => {
-          if (e.id === "new-list") creating.set(true);
-          else if (e.id.startsWith("list:")) {
-            void toggleListItem(
-              e.id.slice(5),
-              p.titleId,
-              p.titleName,
-            );
-          }
-        }}
-        focusVisibleStyle={ring()}
-        hoverStyle={{ backgroundColor: ink.raised }}
-        style={[
-          row,
-          center,
-          {
-            gap: 8,
-            minHeight: 40,
-            paddingHorizontal: 14,
-            borderRadius: radius.button,
-            backgroundColor: count() > 0 ? ink.selected : ink.glass,
-          },
-        ]}
-      >
-        <Icon
-          name={count() > 0 ? "bookmark" : "plus"}
-          size={16}
-          color={count() > 0 ? ink.accent : ink.text}
-        />
-        <Text style={[type.label, { fontSize: 13.5, color: count() > 0 ? ink.accent : ink.text }]}>
-          {label()}
-        </Text>
-        <Icon name="sort" size={13} color={count() > 0 ? ink.accent : ink.muted} />
-      </MenuButton>
-      {creating()
-        ? (
-          <ListFormModal
-            title="New list"
-            submitLabel="Create list"
-            close={() => creating.set(false)}
-            onSubmit={(name) => createList(name, [p.titleId], p.titleName)}
-          />
-        )
-        : null}
-    </>
   );
 }
 

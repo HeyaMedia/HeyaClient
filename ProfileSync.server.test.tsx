@@ -56,8 +56,9 @@ serverTest(
   "saved titles and preferences follow the account, and running sessions take changes from the feed",
   async () => {
     const one = await serverApp();
-    await one.waitFor("id:save", slow);
-    await one.press("id:save");
+    await one.waitFor("id:add-to-list", slow);
+    await one.press("id:add-to-list");
+    await one.chooseMenuItem("My list");
     await eventually(async () =>
       Object.keys((await api<Page>(one, "GET", "/v1/profile/saved")).data.entries).length === 1
     );
@@ -69,8 +70,11 @@ serverTest(
     );
 
     const two = await serverApp();
-    await two.waitFor("id:save", slow);
-    await two.waitUntil(() => selected(two, "save") === true, slow);
+    await two.waitFor("id:add-to-list", slow);
+    await two.waitUntil(
+      () => !!two.accessibility("id:add-to-list")?.name.endsWith("is in My list"),
+      slow,
+    );
     await appearance(two);
     expect(selected(two, "Ambient artwork")).toBe(false);
 

@@ -13,7 +13,7 @@ import {
 import { Tooltip } from "nsh/base";
 import { useArt } from "../api/artwork";
 import { center, fill, ink, radius, reduceMotion, ring, row, tv, type } from "../theme";
-import { current, rememberFocus, restoreFocus, saved, toggleSaved } from "../store";
+import { current, rememberFocus, restoreFocus } from "../store";
 import type { Art } from "../model";
 import { Icon, type SymbolName } from "./Icon";
 import { modalScope } from "./Modal";
@@ -231,23 +231,6 @@ export function Circle(
     </Tap>
   );
 }
-export function Save(p: { id: string }) {
-  const has = () => saved().includes(p.id);
-  return (
-    // The bookmark, as cards mark saved titles, so it never reads as the
-    // plus of "Add to list" beside it; saved, it lights up.
-    <Circle
-      id="save"
-      label={has() ? "Remove from my list" : "Add to my list"}
-      icon="bookmark"
-      color={has() ? ink.accent : undefined}
-      selected={has()}
-      filled
-      press={() => toggleSaved(p.id)}
-    />
-  );
-}
-
 export function ArtView(p: {
   src?: Art;
   radius?: number;

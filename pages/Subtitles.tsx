@@ -3,7 +3,7 @@ import { Scroll, signal, Text, untracked, View } from "nsh";
 import { describe } from "../api/client";
 import { codecName, trackLabel } from "../api/play";
 import { deleteSubtitle, itemSubtitles } from "../api/subtitles";
-import { Button, Circle } from "../components/Controls";
+import { Button } from "../components/Controls";
 import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
 import { FindSubtitles } from "../player/Tracks";
@@ -11,43 +11,11 @@ import { ink, row, type } from "../theme";
 import { live } from "../api/live";
 import { Pending } from "./admin/parts";
 
-export function SubtitlesButton(
-  p: { id: string; file?: string; title: string; round?: boolean },
-) {
-  const open = signal(false);
-  return (
-    <>
-      {p.round
-        ? (
-          <Circle
-            filled
-            id="item-subtitles"
-            icon="captions"
-            label="Subtitles"
-            press={() => open.set(true)}
-          />
-        )
-        : (
-          <Button
-            small
-            id="item-subtitles"
-            icon="captions"
-            label="Subtitles"
-            press={() => open.set(true)}
-          />
-        )}
-      {open()
-        ? <Subtitles id={p.id} file={p.file} title={p.title} close={() => open.set(false)} />
-        : null}
-    </>
-  );
-}
-
 type Listed = Awaited<ReturnType<typeof itemSubtitles>>["subtitles"][number];
 const origin = (t: Listed) =>
   t.downloaded ? "Downloaded" : t.external ? "Beside the video" : "In the video";
 
-function Subtitles(p: { id: string; file?: string; title: string; close: () => void }) {
+export function Subtitles(p: { id: string; file?: string; title: string; close: () => void }) {
   const state = live(() => itemSubtitles(untracked(() => p.id), untracked(() => p.file)));
   // The first press asks, the second deletes.
   const asking = signal("");

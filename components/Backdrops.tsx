@@ -14,8 +14,8 @@ import { live } from "../api/live";
 // kept here, for one visit to one title.
 const viewer = signal<{ visit: object; id: string; at: number } | undefined>();
 
-/** Shows nothing until the server lists more than the one the page has already. */
-export function BackdropsButton(p: { id: string; title: string }) {
+/** The pictures of a title: how many there are, how to open them, and the open viewer. */
+export function useBackdrops(p: { id: string; title: string }) {
   const data = live(
     () => request("GET", "/v1/items/{id}/backdrops", { path: { id: p.id } }),
     () => 0,
@@ -23,24 +23,17 @@ export function BackdropsButton(p: { id: string; title: string }) {
   const pictures = () => data.data()?.pictures ?? [];
   const visit = untracked(current);
   const open = computed(() => viewer()?.visit === visit && viewer()?.id === p.id);
-  return (
-    <>
-      {pictures().length > 1
-        ? (
-          <Circle
-            filled
-            id="backdrops"
-            icon="image"
-            label={"Pictures of " + p.title}
-            press={() => viewer.set({ visit, id: p.id, at: 0 })}
-          />
-        )
-        : null}
-      {open() && pictures().length
-        ? <Gallery title={p.title} pictures={pictures()} close={() => viewer.set(undefined)} />
-        : null}
-    </>
-  );
+  return {
+    count: () => pictures().length,
+    open: () => viewer.set({ visit, id: p.id, at: 0 }),
+    view: (
+      <>
+        {open() && pictures().length
+          ? <Gallery title={p.title} pictures={pictures()} close={() => viewer.set(undefined)} />
+          : null}
+      </>
+    ),
+  };
 }
 
 function Gallery(p: { title: string; pictures: string[]; close: () => void }) {

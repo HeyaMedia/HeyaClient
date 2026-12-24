@@ -63,31 +63,29 @@ test("fixture mode: validates, creates, populates, renames, removes with Undo, a
   await app.press("text:Browse movies");
   expect(app.accessibility("id:tab-Movies")?.selected).toBe(true);
 
-  // Add a title from its page via the Add to list MenuButton, and create another via "New list…".
+  // Add a title from its page via the Add to list button, and create another via "New list…".
   await app.press("id:side-Library");
   await app.press("id:result-inception");
   await app.waitFor("id:add-to-list");
-  // Add to list sits beside Save in the hero action row.
-  const saveBox = app.layout("id:save")!;
-  const addBox = app.layout("id:add-to-list")!;
-  expect(Math.abs(addBox.y - saveBox.y)).toBeLessThan(12);
-  expect(addBox.x).toBeGreaterThan(saveBox.x);
   await app.press("id:add-to-list");
   expect(app.menu()?.map((m) => [m.label, m.checked ?? null])).toEqual([
+    ["My list", false],
     ["Weekend", false],
     ["New list…", null],
   ]);
   await app.chooseMenuItem("Weekend");
-  await app.waitUntil(() => app.accessibility("id:add-to-list")?.name.includes("1 list") ?? false);
+  await app.waitUntil(() =>
+    app.accessibility("id:add-to-list")?.name.endsWith("is in Weekend") ?? false
+  );
   expect(shown(app, "Added Inception to Weekend")).toBe(true);
 
   await app.press("id:add-to-list");
   expect(app.menu()?.find((m) => m.label === "Weekend")?.checked).toBe(true);
   await app.chooseMenuItem("New list…");
-  await app.waitFor("id:list-name-input");
-  await app.waitFor("id:list-name-input");
-  await app.type("id:list-name-input", "Sci-Fi");
-  await app.press("id:list-form-save");
+  await app.waitFor("id:card-list-name");
+  await app.waitFor("id:card-list-name");
+  await app.type("id:card-list-name", "Sci-Fi");
+  await app.press("id:card-list-save");
   await app.waitFor("id:title-list-list-sci-fi");
 
   // Open Weekend from the title page chip, rename, remove with Undo, delete with Undo.

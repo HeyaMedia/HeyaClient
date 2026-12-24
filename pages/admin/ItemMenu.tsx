@@ -1,9 +1,10 @@
-// The "…" menu of a page, with what an administrator can do to its item. The
-// dialogs sit beside the menu, because a menu drops its content when it closes.
-import { type JSX, signal, View } from "nsh";
+// The "…" menu of a page: its less common actions, and what an administrator can
+// do to its item. The dialogs sit beside the menu, because a menu drops its content when it closes.
+import { computed, type JSX, signal, View } from "nsh";
 import { adminActivityStatus } from "../../api/events";
 import type * as review from "../../api/libraryReview";
 import { Action, Divider, MoreActions } from "../../components/Cards";
+import { Subtitles } from "../Subtitles";
 import { EditItem } from "./EditItem";
 import { findMatch, MatchDialogs, refreshMetadata } from "./FixMatch";
 
@@ -13,34 +14,48 @@ export function ItemMenu(p: {
   library?: string;
   kind: string;
   title: string;
+  /** A season or an episode follows its series, so it has no match of its own. */
+  matched?: boolean;
+  /** Offer the subtitles of a movie or an episode, for this file. */
+  subtitles?: { file?: string };
   /** The actions for everyone. */
   children?: JSX.Element;
 }) {
   const editing = signal(false);
+  const captions = signal(false);
+  // Stable values, so that an entry that arrives later does not rebuild the open menu.
+  const everyone = computed(() => !!p.children || !!p.subtitles);
+  const captioned = computed(() => !!p.subtitles);
   const match = signal<review.ReviewRow[]>([]);
-  const admin = () => !!p.library && adminActivityStatus() !== "idle";
+  const admin = computed(() => !!p.library && adminActivityStatus() !== "idle");
+  const shown = computed(() => admin() || everyone());
   return (
     <View>
-      {admin() || p.children
+      {shown()
         ? (
-          <MoreActions id={p.kind + "-more"} label={"More actions for " + p.title}>
+          <MoreActions filled id={p.kind + "-more"} label={"More actions for " + p.title}>
             {p.children}
+            {captioned()
+              ? <Action icon="captions" label="Subtitles" run={() => captions.set(true)} />
+              : null}
             {admin()
               ? (
                 <>
-                  {p.children ? <Divider /> : null}
+                  {everyone() ? <Divider /> : null}
                   <Action
                     icon="edit"
                     label="Edit details and artwork"
                     run={() => editing.set(true)}
                   />
-                  <Action
-                    icon="settings"
-                    label="Fix match"
-                    run={() =>
-                      void findMatch({ id: p.id, library: p.library!, title: p.title })
-                        .then((item) => item && match.set([item]))}
-                  />
+                  {p.matched === false ? null : (
+                    <Action
+                      icon="settings"
+                      label="Fix match"
+                      run={() =>
+                        void findMatch({ id: p.id, library: p.library!, title: p.title })
+                          .then((item) => item && match.set([item]))}
+                    />
+                  )}
                   <Action
                     icon="restart"
                     label="Refresh metadata"
@@ -54,6 +69,16 @@ export function ItemMenu(p: {
         : null}
       {editing()
         ? <EditItem id={p.id} title={p.title} kind={p.kind} close={() => editing.set(false)} />
+        : null}
+      {captions()
+        ? (
+          <Subtitles
+            id={p.id}
+            file={p.subtitles?.file}
+            title={p.title}
+            close={() => captions.set(false)}
+          />
+        )
         : null}
       {p.library ? <MatchDialogs library={p.library} open={match} /> : null}
     </View>

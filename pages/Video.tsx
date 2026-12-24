@@ -27,6 +27,7 @@ import {
   openLibrary,
   openPerson,
   openSection,
+  playRandom,
   playVideo,
   preferredEdition,
   resumeAt,
@@ -34,18 +35,15 @@ import {
 } from "../store";
 import { center, compact, fill, ink, inset, radius, row, tileWidth, type, width } from "../theme";
 import { ArtView, Button, Empty, Tap } from "../components/Controls";
-import { TitleCard } from "../components/Cards";
+import { Action, TitleCard } from "../components/Cards";
 import { Cinema, CompactTitle, Hero } from "../components/Hero";
 import { Icon } from "../components/Icon";
 import { Heading, Rail, scrollGuard } from "../components/Layout";
 import { SeeAll } from "../components/BrowseControls";
-import { EditItemButton } from "./admin/EditItem";
-import { SubtitlesButton } from "./Subtitles";
-import { FixMatchButton, RefreshButton } from "./admin/FixMatch";
-import { AddToListButton } from "./Lists";
+import { ItemMenu } from "./admin/ItemMenu";
 import { loadLanguageRules } from "../api/languages";
 import { MissingEpisodes } from "../components/MissingEpisodes";
-import { BackdropsButton } from "../components/Backdrops";
+import { useBackdrops } from "../components/Backdrops";
 import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
 import { listsContaining } from "../api/lists";
@@ -838,6 +836,17 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         (!!file() && file()?.available !== false && title.server.playable !== false)
       : canPlay(title, next());
   const resumed = () => resumeAt(next()) > 0;
+  const pictures = title.server && useBackdrops({ id: title.server.id, title: title.title });
+  const album = computed(() => (pictures ? pictures.count() > 1 : false));
+  const drawable = computed(() => title.kind !== "movie" && !!next().episode);
+  // The server draws a random episode of a server series; the samples draw from their own.
+  const random = () => {
+    if (title.kind === "movie") return;
+    if (title.server) return playRandom(title);
+    const episodes = seriesEpisodes(title);
+    const pick = episodes[Math.floor(Math.random() * episodes.length)];
+    playVideo(title, movieItem(title, pick.episode), true);
+  };
   const accent = () => titleTone(title);
   const customTone = () => toneOf(title);
   const cells = computed(() => ledger(p.item, file(), accent()));
@@ -904,30 +913,33 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         }}
         actions={
           <>
-            <AddToListButton titleId={title.id} titleName={title.title} />
-            {title.server
-              ? (
-                <>
-                  <BackdropsButton id={title.server.id} title={title.title} />
-                  <EditItemButton id={title.server.id} kind={title.kind} title={title.title} />
-                  <FixMatchButton
-                    id={title.server.id}
-                    library={title.server.library_id}
-                    title={title.title}
-                  />
-                  <RefreshButton id={title.server.id} title={title.title} />
-                  {title.kind === "movie"
-                    ? (
-                      <SubtitlesButton
-                        id={title.server.id}
-                        file={file()?.id}
-                        title={title.title}
-                      />
-                    )
-                    : null}
-                </>
-              )
-              : null}
+            <ItemMenu
+              id={title.id}
+              library={title.server?.library_id}
+              kind={title.kind}
+              title={title.title}
+              subtitles={title.server && title.kind === "movie" ? { file: file()?.id } : undefined}
+            >
+              {drawable() || album()
+                ? (
+                  <>
+                    {drawable()
+                      ? <Action icon="shuffle" label="Play a random episode" run={random} />
+                      : null}
+                    {album()
+                      ? (
+                        <Action
+                          icon="image"
+                          label="Pictures"
+                          run={() => pictures && pictures.open()}
+                        />
+                      )
+                      : null}
+                  </>
+                )
+                : null}
+            </ItemMenu>
+            {pictures ? pictures.view : null}
           </>
         }
       />

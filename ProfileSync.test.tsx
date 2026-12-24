@@ -152,23 +152,26 @@ const device = (c: Catalog, clock?: ClockOptions) =>
 test("saved titles and preferences follow an account to a fresh client", async () => {
   const shared = catalog();
   const first = await device(shared);
-  await first.waitFor("id:save");
-  await first.press("id:save");
+  await first.waitFor("id:add-to-list");
+  await first.press("id:add-to-list");
+  await first.chooseMenuItem("My list");
   await first.waitUntil(() => shared.saved?.includes("movie1") ?? false);
   await first.press("id:settings");
   await first.press("id:side-Appearance");
   await first.press("id:Ambient artwork");
   await first.waitUntil(() => shared.profile?.preferences?.ambient === false);
   const second = await device(shared);
-  await second.waitFor("id:save");
-  await second.waitUntil(() => second.accessibility("id:save")?.selected === true);
+  await second.waitFor("id:add-to-list");
+  await second.waitUntil(() =>
+    !!second.accessibility("id:add-to-list")?.name.endsWith("is in My list")
+  );
   await second.press("id:settings");
   await second.press("id:side-Appearance");
   expect(second.accessibility("id:Ambient artwork")?.selected).toBe(false);
   expect(second.requests().some((r) => r.method === "PATCH")).toBe(false);
   const other = await device(catalog());
-  await other.waitFor("id:save");
-  expect(other.accessibility("id:save")?.selected).toBe(false);
+  await other.waitFor("id:add-to-list");
+  expect(other.accessibility("id:add-to-list")?.name).toMatch(/^Add /);
   await other.press("id:settings");
   await other.press("id:side-Appearance");
   expect(other.accessibility("id:Ambient artwork")?.selected).toBe(true);
@@ -206,15 +209,16 @@ test("a stale edit retries only the local keys and preserves the other device's 
 test("a title saved after an unrelated account change is sent again", async () => {
   const shared = catalog();
   const app = await device(shared);
-  await app.waitFor("id:save");
+  await app.waitFor("id:add-to-list");
   shared.profileRevisions = { saved: 1 };
-  await app.press("id:save");
+  await app.press("id:add-to-list");
+  await app.chooseMenuItem("My list");
   await app.waitUntil(() => shared.saved?.includes("movie1") ?? false);
   const edits = app.requests()
     .filter((r) => r.method === "PATCH" && r.url.endsWith("/profile/saved"))
     .map((r) => JSON.parse(r.body ?? "{}").revision);
   expect(edits).toEqual(["0", "1"]);
-  expect(app.accessibility("id:save")?.selected).toBe(true);
+  expect(app.accessibility("id:add-to-list")?.name).toMatch(/is in My list$/);
   app.dispose();
 });
 

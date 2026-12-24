@@ -17,8 +17,8 @@ import type { ServerItem } from "../api/library";
 import { useArt } from "../api/artwork";
 import { useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
-import type { Art, MediaFile, ScreenTitle, Series } from "../model";
-import { landscape, minutes, movieItem, seriesEpisodes, time } from "../library";
+import type { Art, MediaFile, ScreenTitle } from "../model";
+import { landscape, minutes, movieItem, time } from "../library";
 import { watchUrl } from "./Details";
 import {
   canPlay,
@@ -28,14 +28,14 @@ import {
   nextItem,
   openLibrary,
   openTitle,
-  playRandom,
   playVideo,
   resumeAt,
 } from "../store";
 import { barHeight, compact, fill, ink, inset, radius, row, splitBar, type, width } from "../theme";
 import { toggleWatched } from "./Cards";
-import { ArtView, Button, Circle, Save, Tap } from "./Controls";
+import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
+import { ListButton } from "./ListButton";
 
 // The server supplies the available versions. Automatic leaves selection to
 // the playback planner, including its device and saved-file preferences.
@@ -506,23 +506,6 @@ export function Hero(p: {
                 />
               )
               : null}
-            {/* The server draws a random episode of a server series; the samples draw from their own. */}
-            {!featured && item().kind !== "movie" && next().episode
-              ? (
-                <Circle
-                  id="shuffle-episodes"
-                  label="Play a random episode"
-                  icon="shuffle"
-                  filled
-                  press={() => {
-                    if (item().server) return playRandom(item() as Series);
-                    const all = seriesEpisodes(item() as Series);
-                    const pick = all[Math.floor(Math.random() * all.length)];
-                    playVideo(item(), movieItem(item(), pick.episode), true);
-                  }}
-                />
-              )
-              : null}
             {featured
               ? (
                 <Button
@@ -549,16 +532,6 @@ export function Hero(p: {
                 />
               )
               : null}
-            {!featured && item().clips?.length
-              ? (
-                <Button
-                  id="trailer"
-                  label="Trailer"
-                  icon="movie"
-                  press={() => void openUrl(watchUrl(item().clips![0]))}
-                />
-              )
-              : null}
             {!featured
               ? (
                 <Circle
@@ -571,7 +544,17 @@ export function Hero(p: {
                 />
               )
               : null}
-            <Save id={item().id} />
+            <ListButton titleId={item().id} titleName={item().title} />
+            {!featured && item().clips?.length
+              ? (
+                <Button
+                  id="trailer"
+                  label="Trailer"
+                  icon="movie"
+                  press={() => void openUrl(watchUrl(item().clips![0]))}
+                />
+              )
+              : null}
             {p.actions ?? null}
           </View>
           {!featured && p.chooseFile && item().server?.video_versions?.length

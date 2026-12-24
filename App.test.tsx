@@ -78,7 +78,8 @@ test("featured actions, saved list, captions, resume and restart", async () => {
   await app.press("id:previous-feature");
   await app.press("id:hero-info");
   expect(app.texts()).toContain("Denis Villeneuve");
-  await app.press("id:save");
+  await app.press("id:add-to-list");
+  await app.chooseMenuItem("My list");
   await app.press("id:hero-play");
   const sample = await playsSampleVideo(app);
   if (sample) expect(app.texts()).toContain("1080P HEVC MAIN 10  ·  AAC STEREO");
@@ -118,7 +119,7 @@ test("end of a short preview queue, restart and close", async () => {
   await app.press("id:side-Artists");
   await app.press("id:artist-ado");
   await app.press("id:album-ado-show");
-  await app.press("Play single");
+  await app.press("id:album-play");
   const drawn = await app.screenshot().then(() => true, () => false);
   if (drawn) {
     // Drag close to the end because the native engine runs on its own clock.

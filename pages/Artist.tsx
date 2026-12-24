@@ -28,6 +28,7 @@ import {
   openAlbum,
   openTitle,
   queueSourceForPage,
+  saved,
   selectFilter,
   start,
   toggleLovedAlbum,
@@ -47,7 +48,7 @@ import {
   row,
   type,
 } from "../theme";
-import { ArtView, Button, Circle, Save, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
 import { type AlbumEdition, editionKey, Editions, editionTracks } from "../components/Editions";
@@ -66,6 +67,7 @@ import {
   motion,
   PlaylistActions,
   tell,
+  toggleList,
 } from "../components/Cards";
 import {
   artistSongs,
@@ -676,7 +678,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       ? (
                         <Button
                           icon="radio"
-                          label="Artist radio"
+                          label="Radio"
                           press={() =>
                             seedRadio(artist().id, queueSourceForPage(artist().title + " radio"))}
                         />
@@ -690,11 +692,12 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 id="love-artist"
                 icon={isLovedArtist(artist().id) ? "heartFilled" : "heart"}
                 color={isLovedArtist(artist().id) ? ink.accent : undefined}
-                label={isLovedArtist(artist().id) ? "Remove from loved artists" : "Love artist"}
+                label={isLovedArtist(artist().id)
+                  ? "Remove from loved artists"
+                  : "Add to loved artists"}
                 press={() => void toggleLovedArtist(artist().id).then((failed) => tell(failed))}
               />
               <Rate id={artist().id} what="artist" />
-              <Save id={artist().id} />
               <ItemMenu
                 id={artist().id}
                 library={artist().server?.library_id}
@@ -709,6 +712,11 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                     </>
                   )
                   : null}
+                <Action
+                  icon={saved().includes(artist().id) ? "bookmark" : "plus"}
+                  label={saved().includes(artist().id) ? "Remove from my list" : "Add to my list"}
+                  run={() => toggleList(artist().id)}
+                />
               </ItemMenu>
             </View>
           </View>
@@ -895,7 +903,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               small
               primary
               icon="play"
-              label={"Play " + album().type.toLowerCase()}
+              label="Play"
               press={() =>
                 start(tracks(), 0, true, {
                   album: album().id,
@@ -978,7 +986,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 <Button
                   id="album-play"
-                  label={"Play " + album().type.toLowerCase()}
+                  label="Play"
                   detail={tracks().length + (tracks().length === 1 ? " TRACK" : " TRACKS")}
                   primary
                   small={compact()}
@@ -1004,7 +1012,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                     <Button
                       small={compact()}
                       icon="radio"
-                      label="Album radio"
+                      label="Radio"
                       press={() =>
                         seedRadio(album().id, queueSourceForPage(album().title + " radio"))}
                     />
@@ -1015,7 +1023,9 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   id="love-album"
                   icon={isLovedAlbum(album().id) ? "heartFilled" : "heart"}
                   color={isLovedAlbum(album().id) ? ink.accent : undefined}
-                  label={isLovedAlbum(album().id) ? "Remove from loved albums" : "Love album"}
+                  label={isLovedAlbum(album().id)
+                    ? "Remove from loved albums"
+                    : "Add to loved albums"}
                   press={() => void toggleLovedAlbum(album().id).then((failed) => tell(failed))}
                 />
                 <Rate id={album().id} what="album" />

@@ -5,11 +5,11 @@ import { useBrowseRecords } from "../api/browseList";
 import { current, openLibrary, readBook, readingPlace } from "../store";
 import { cardWidth, compact, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { BookCover } from "../components/BookCover";
-import { Button, Save } from "../components/Controls";
+import { Button } from "../components/Controls";
 import { type Cell, Ledger } from "../components/Details";
 import { Page, Rail } from "../components/Layout";
 import { TitleCard } from "../components/Cards";
-import { AddToListButton } from "./Lists";
+import { ListButton } from "../components/ListButton";
 import { Notice } from "./admin/parts";
 
 export function BookPage(p: { book: Book }) {
@@ -89,8 +89,7 @@ export function BookPage(p: { book: Book }) {
                   />
                 )
                 : null}
-              <Save id={book.id} />
-              <AddToListButton titleId={book.id} titleName={book.title} />
+              <ListButton titleId={book.id} titleName={book.title} />
             </View>
           </View>
         </View>

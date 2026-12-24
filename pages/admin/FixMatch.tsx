@@ -1,12 +1,8 @@
-// Opens the metadata review for one item from its own page. Only an
-// administrator sees the button. The server checks the role again.
-import { type Signal, signal, Text, untracked } from "nsh";
-import { ink, radius, row, type } from "../../theme";
-import { Circle, Tap } from "../../components/Controls";
-import { Icon } from "../../components/Icon";
+// Opens the metadata review for one item from the "…" menu of its page. Only an
+// administrator sees the entry. The server checks the role again.
+import { type Signal, untracked } from "nsh";
 import { notify } from "../../components/Toast";
 import { describe } from "../../api/client";
-import { adminActivityStatus } from "../../api/events";
 import { refreshItem } from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { ReviewEditor } from "./Metadata";
@@ -48,86 +44,5 @@ export function MatchDialogs(p: { library: string; open: Signal<review.ReviewRow
         />
       )}
     </Each>
-  );
-}
-
-/** Reads the metadata of an item again, now. */
-export function RefreshButton(p: { id: string; title: string }) {
-  const busy = signal(false);
-  async function run() {
-    if (untracked(busy)) return;
-    busy.set(true);
-    await refreshMetadata(p);
-    busy.set(false);
-  }
-  return (
-    <>
-      {adminActivityStatus() === "idle" ? null : (
-        <Circle
-          filled
-          id="refresh-metadata"
-          icon="restart"
-          label="Refresh metadata"
-          disabled={busy()}
-          press={() => void run()}
-        />
-      )}
-    </>
-  );
-}
-
-export function FixMatchButton(p: {
-  id: string;
-  library: string;
-  title: string;
-  /** A round icon, for a row of icons. */
-  round?: boolean;
-}) {
-  const open = signal<review.ReviewRow[]>([]);
-  const busy = signal(false);
-  async function load() {
-    if (untracked(busy)) return;
-    busy.set(true);
-    const item = await findMatch(p);
-    if (item) open.set([item]);
-    busy.set(false);
-  }
-  return (
-    <>
-      {adminActivityStatus() === "idle" ? null : p.round
-        ? (
-          <Circle
-            filled
-            id="fix-match"
-            icon="settings"
-            label={"Fix the match of " + p.title}
-            press={() => void load()}
-          />
-        )
-        : (
-          <Tap
-            id="fix-match"
-            label={"Fix the match or metadata of " + p.title}
-            disabled={busy()}
-            press={() => void load()}
-            style={[
-              row,
-              { justifyContent: "center" },
-              {
-                gap: 8,
-                minHeight: 40,
-                paddingHorizontal: 14,
-                borderRadius: radius.button,
-                backgroundColor: ink.glass,
-                opacity: busy() ? 0.6 : 1,
-              },
-            ]}
-          >
-            <Icon name="settings" size={16} color={ink.text} />
-            <Text style={[type.label, { fontSize: 13.5, color: ink.text }]}>Fix match</Text>
-          </Tap>
-        )}
-      <MatchDialogs library={p.library} open={open} />
-    </>
   );
 }

@@ -249,7 +249,7 @@ export function toggleSeasonWatched(series: Series, season: Season) {
     markSeasonWatched(series, seasonIndex(series, season), on),
   );
 }
-const toggleList = (id: string) => {
+export const toggleList = (id: string) => {
   const had = saved().includes(id);
   toggleSaved(id);
   notify(had ? "Removed from my list" : "Added to my list", {
@@ -461,7 +461,7 @@ export function NameField(p: {
     </View>
   );
 }
-function NewListDialog(p: { titleId: string; titleName: string; close: () => void }) {
+export function NewListDialog(p: { titleId: string; titleName: string; close: () => void }) {
   const name = signal("");
   const checked = signal(false);
   const busy = signal(false);
@@ -580,7 +580,15 @@ export function Actions(p: {
   );
 }
 /** The same actions behind a visible button, for the keyboard and for touch. */
-export function MoreActions(p: { id: string; label: string; children: JSX.Element }) {
+export function MoreActions(
+  p: {
+    id: string;
+    label: string;
+    children: JSX.Element;
+    /** A round surface, for a row of round buttons. */
+    filled?: boolean;
+  },
+) {
   const tip = iconTip(() => p.label);
   return (
     <Menu
@@ -594,10 +602,15 @@ export function MoreActions(p: { id: string; label: string; children: JSX.Elemen
       trigger={
         <View
           testID={p.id}
-          style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
+          style={[center, {
+            width: 44,
+            height: 44,
+            borderRadius: radius.round,
+            backgroundColor: p.filled ? ink.glass : ink.clear,
+          }]}
           hoverStyle={{ backgroundColor: ink.hover }}
         >
-          <Icon name="more" size={17} color={ink.muted} />
+          <Icon name="more" size={p.filled ? 21 : 17} color={p.filled ? ink.text : ink.muted} />
         </View>
       }
     >

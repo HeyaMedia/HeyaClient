@@ -30,10 +30,9 @@ import {
   type,
   width,
 } from "../theme";
-import { EditItem, EditItemButton } from "./admin/EditItem";
-import { AddToListButton } from "./Lists";
-import { SubtitlesButton } from "./Subtitles";
-import { RefreshButton } from "./admin/FixMatch";
+import { EditItem } from "./admin/EditItem";
+import { ListButton } from "../components/ListButton";
+import { ItemMenu } from "./admin/ItemMenu";
 import { adminActivityStatus } from "../api/events";
 import {
   Action,
@@ -44,7 +43,7 @@ import {
   toggleSeasonWatched,
   watchedNotice,
 } from "../components/Cards";
-import { ArtView, Button, Circle, Empty, Save, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { Cinema, CompactTitle, VersionPicker } from "../components/Hero";
 import { Icon } from "../components/Icon";
@@ -731,30 +730,21 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                   />
                 )
                 : null}
-              <Save id={season().server ? season().id : series().id} />
+              <ListButton
+                titleId={season().server ? season().id : series().id}
+                titleName={season().server
+                  ? series().title + " · " + (season().title ?? seasonName(season().number))
+                  : series().title}
+              />
               {season().server
                 ? (
-                  <AddToListButton
-                    titleId={season().id}
-                    titleName={series().title + " · " +
-                      (season().title ?? seasonName(season().number))}
+                  <ItemMenu
+                    id={season().id}
+                    library={series().server?.library_id}
+                    kind="season"
+                    title={season().title ?? seasonName(season().number)}
+                    matched={false}
                   />
-                )
-                : null}
-              {season().server
-                ? (
-                  <>
-                    <EditItemButton
-                      round
-                      id={season().id}
-                      kind="season"
-                      title={season().title ?? seasonName(season().number)}
-                    />
-                    <RefreshButton
-                      id={season().id}
-                      title={season().title ?? seasonName(season().number)}
-                    />
-                  </>
                 )
                 : null}
             </View>
@@ -1052,15 +1042,14 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
           {episode.server
             ? (
               <>
-                <Save id={episode.id} />
-                <AddToListButton titleId={episode.id} titleName={episode.title} />
-                <EditItemButton round id={episode.id} kind="episode" title={episode.title} />
-                <RefreshButton id={episode.id} title={episode.title} />
-                <SubtitlesButton
-                  round
+                <ListButton titleId={episode.id} titleName={episode.title} />
+                <ItemMenu
                   id={episode.id}
-                  file={selected()}
+                  library={series.server?.library_id}
+                  kind="episode"
                   title={episode.title}
+                  matched={false}
+                  subtitles={{ file: selected() }}
                 />
               </>
             )

@@ -52,7 +52,7 @@ test("a Continue watching card's menu goes to the series and marks the episode w
   }
   expect(app.texts().some((t) => /^Resume at \d+:\d\d$/.test(t))).toBe(true);
   await app.press("id:action-Go to series");
-  expect(app.accessibility("id:save")?.name).toBe("Add to my list");
+  expect(app.accessibility("id:add-to-list")?.name).toMatch(/^Add .+ to a list$/);
   await app.press("id:back");
 
   await app.rightClick("id:resume-breaking-bad");

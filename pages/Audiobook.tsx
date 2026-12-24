@@ -44,14 +44,14 @@ import {
 } from "../store";
 import { cardWidth, compact, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { BookCover } from "../components/BookCover";
-import { Button, Circle, Empty, Save, Tap } from "../components/Controls";
+import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
 import { FilterBar, Rail } from "../components/Layout";
 import { speedLabel } from "../components/ListeningControls";
 import { notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
-import { AddToListButton } from "./Lists";
+import { ListButton } from "../components/ListButton";
 import { AudiobookCard, EpisodeRow, ListenFrame, started } from "./Podcasts";
 import { Notice } from "./admin/parts";
 
@@ -454,8 +454,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                 detail={action().detail}
                 press={primary}
               />
-              <Save id={book.id} />
-              <AddToListButton titleId={book.id} titleName={book.title} />
+              <ListButton titleId={book.id} titleName={book.title} />
               {canRestart()
                 ? (
                   <Button
