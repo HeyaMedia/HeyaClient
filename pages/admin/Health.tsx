@@ -8,7 +8,7 @@ import type { SupportReport } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { ink, radius, row, type } from "../../theme";
 import { Ranking } from "./charts";
-import { count, elapsed, plural } from "./format";
+import { count, elapsed, engine, plural } from "./format";
 import { Freshness, Part, Pending } from "./parts";
 
 interface Check {
@@ -22,6 +22,7 @@ interface Check {
 function checks(r: SupportReport): Check[] {
   const db = r.database;
   const s = r.services;
+  const encoders = r.video_candidates.filter((e) => e !== "software");
   const errors = s.playback_errors + s.scan_errors_24h + s.sonic_errors;
   return [
     db
@@ -52,7 +53,7 @@ function checks(r: SupportReport): Check[] {
       id: "scheduler",
       name: "Schedules",
       text: s.schedulers
-        ? "Tasks start at their times."
+        ? plural(s.schedulers, "scheduler") + " running. Tasks start at their times."
         : "No scheduler is running, so nothing starts by itself.",
       tone: s.schedulers ? undefined : "poor",
     },
@@ -60,10 +61,20 @@ function checks(r: SupportReport): Check[] {
       id: "ffmpeg",
       name: "Video conversion",
       text: r.ffmpeg && r.ffprobe
-        ? "FFmpeg and FFprobe are installed."
+        ? "FFmpeg and FFprobe are installed. " +
+          (encoders.length
+            ? encoders.map(engine).join(", ") + " can convert in hardware."
+            : "The processor converts video.")
         : (r.ffmpeg ? "FFprobe is" : r.ffprobe ? "FFmpeg is" : "FFmpeg and FFprobe are") +
           " missing. The server cannot read or convert video.",
       tone: r.ffmpeg && r.ffprobe ? undefined : "poor",
+    },
+    {
+      id: "metadata",
+      name: "Metadata",
+      text: count(s.pending_snapshots) + " lookups waiting, " + count(s.failed_snapshots) +
+        " failed.",
+      tone: s.failed_snapshots ? "fair" : undefined,
     },
     {
       id: "errors",

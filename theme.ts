@@ -380,6 +380,11 @@ const tints = {
   previews: ["#7aa0ff", "#3257b8"],
   markers: ["#d48bff", "#8a3ab5"],
   upkeep: ["#a3adc2", "#596579"],
+  // What the server's computer does.
+  processor: ["#62a8ff", "#1f62b5"],
+  memory: ["#c58bff", "#7c3bb0"],
+  reading: ["#35d0c0", "#0b7568"],
+  streams: ["#ff8ab8", "#a83268"],
 } satisfies Record<string, [dark: string, paper: string]>;
 export type TintName = keyof typeof tints;
 export const tint = (name: TintName) => tints[name][light() ? 1 : 0];

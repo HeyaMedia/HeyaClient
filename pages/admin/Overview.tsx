@@ -2,7 +2,7 @@
 // host's load, and the server's work. It refreshes every five seconds while it
 // shows; a failed refresh keeps the last data with its time.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { ink, radius, row, type } from "../../theme";
+import { ink, radius, row, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
@@ -208,6 +208,7 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
       <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
         <Trend
           id="load-cpu"
+          color={tint("processor")}
           title="Processor"
           icon="gauge"
           points={cpu()}
@@ -217,6 +218,7 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
         />
         <Trend
           id="load-memory"
+          color={tint("memory")}
           title="Memory"
           icon="server"
           points={memory()}
@@ -226,6 +228,7 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
         />
         <Trend
           id="load-sent"
+          color={tint("reading")}
           title="Media read"
           icon="activity"
           points={sent()}
@@ -233,6 +236,7 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
         />
         <Trend
           id="load-streams"
+          color={tint("streams")}
           title="Streams"
           icon="play"
           points={streams()}

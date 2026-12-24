@@ -577,6 +577,7 @@ isolatedServerTest(
     const instance = data[0].instance_id;
     await press(app, "side-Diagnostics");
     await waitFor(app, "resource-table-" + instance);
+    await press(app, "diagnostics-tab-report");
     await waitFor(app, "report-ffmpeg");
     const report = await api<SupportReport>(app, admin + "diagnostics");
     await press(app, "report-copy");

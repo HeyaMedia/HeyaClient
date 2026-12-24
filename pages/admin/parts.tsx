@@ -314,7 +314,7 @@ export function Choices(
 ) {
   const scope = modalScope();
   return (
-    <View style={{ gap: 7 }}>
+    <View style={{ gap: 7, maxWidth: "100%" }}>
       {p.label
         ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
         : null}
@@ -323,6 +323,7 @@ export function Choices(
         accessibilityLabel={p.label ?? p.id}
         style={[row, {
           alignSelf: "flex-start",
+          maxWidth: "100%",
           gap: 3,
           padding: 3,
           flexWrap: "wrap",

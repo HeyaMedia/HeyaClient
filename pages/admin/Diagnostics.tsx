@@ -459,8 +459,16 @@ function Report(p: { report: Live<SupportReport> }) {
   );
 }
 
+const tabs = [
+  { id: "processes", label: "Processes" },
+  { id: "database", label: "Database upkeep" },
+  { id: "indexes", label: "Indexes" },
+  { id: "report", label: "Support report" },
+];
+
 export function DiagnosticsPanel() {
   const report = live(admin.diagnostics);
+  const tab = signal("processes");
   const measured = computed(() => !!report.data()?.database);
   return (
     <Panel wide>
@@ -471,10 +479,14 @@ export function DiagnosticsPanel() {
         : report.data()
         ? <Notice text="The server could not read its database statistics." />
         : null}
-      <Resources />
-      <DatabaseUpkeep />
-      <Indexes />
-      <Report report={report} />
+      <Choices id="diagnostics-tab" items={tabs} value={tab()} choose={(id) => tab.set(id)} />
+      {tab() === "processes"
+        ? <Resources />
+        : tab() === "database"
+        ? <DatabaseUpkeep />
+        : tab() === "indexes"
+        ? <Indexes />
+        : <Report report={report} />}
     </Panel>
   );
 }

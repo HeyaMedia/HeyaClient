@@ -304,7 +304,7 @@ export function Trend(p: {
       }}
     >
       <View style={[row, { gap: 8 }]}>
-        <Icon name={p.icon} size={15} color={ink.muted} />
+        <Icon name={p.icon} size={15} color={p.color ?? ink.muted} />
         <Text style={[type.mono, { fontSize: 10.5, color: ink.secondary, flex: 1 }]}>
           {p.title.toUpperCase()}
         </Text>

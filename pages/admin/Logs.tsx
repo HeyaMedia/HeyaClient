@@ -28,28 +28,38 @@ const page = 100;
 const tone = (level: LogLine["level"]) =>
   level === "error" ? ink.poor : level === "warn" ? ink.fair : ink.muted;
 
-/** The same message several times in a row, newest first. */
+/** The same message several times within a minute, newest first. */
 interface Group {
   /** The oldest line's number: it stays while newer lines join. */
   key: number;
   lines: LogLine[];
 }
 
-/** Puts repeats of one message together. Their details may differ. */
+/** How a request ended, so that refused ones do not hide among the others. */
+const request = /\bstatus=\d+/;
+
+/**
+ * Puts repeats of one message together, also with other lines between them.
+ * Their details may differ. A clock minute starts new groups, so they stay the
+ * same while lines arrive and still show when something happened.
+ */
 export function fold(lines: LogLine[]): Group[] {
-  const groups: Group[] = [];
+  const groups = new Map<string, Group>();
   for (const line of lines) {
-    const group = groups[groups.length - 1];
-    const last = group?.lines[0];
-    if (
-      last && last.level === line.level && last.message === line.message &&
-      last.source === line.source
-    ) {
+    const same = [
+      Math.floor((stamp(line.at) ?? 0) / 60_000),
+      line.level,
+      line.source,
+      line.message,
+      request.exec(line.details ?? "")?.[0],
+    ].join("\n");
+    const group = groups.get(same);
+    if (group) {
       group.lines.push(line);
       group.key = line.sequence;
-    } else groups.push({ key: line.sequence, lines: [line] });
+    } else groups.set(same, { key: line.sequence, lines: [line] });
   }
-  return groups;
+  return [...groups.values()];
 }
 
 /** An open group lists this many of its lines. */

@@ -47,6 +47,7 @@ export function slices(all: { name: string; value: number }[]): Slice[] {
 
 export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
   const used = () => p.disk.total_bytes - p.disk.available_bytes;
+  const tight = () => p.disk.total_bytes > 0 && p.disk.available_bytes < p.disk.total_bytes / 10;
   return (
     <View
       style={{
@@ -65,7 +66,11 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
       <View style={[row, { gap: 9 }]}>
         <Icon name="server" size={16} color={ink.muted} />
         <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>{p.disk.mount}</Text>
-        {lowDisk(p.disk) ? <Badge label="Almost full" tone="poor" /> : null}
+        {lowDisk(p.disk)
+          ? <Badge label="Almost full" tone="poor" />
+          : tight()
+          ? <Badge label="Getting full" tone="fair" />
+          : null}
       </View>
       <View style={[row, { gap: 8, alignItems: "flex-end" }]}>
         <Text style={[type.figure, { fontSize: 26 }]}>{bytes(p.disk.available_bytes)}</Text>
@@ -88,7 +93,7 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
             height: 10,
             borderRadius: 5,
             width: `${used() / Math.max(1, p.disk.total_bytes) * 100}%` as const,
-            backgroundColor: lowDisk(p.disk) ? ink.poor : ink.primary,
+            backgroundColor: lowDisk(p.disk) ? ink.poor : tight() ? ink.fair : ink.primary,
           }}
         />
       </View>
