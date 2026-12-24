@@ -75,6 +75,8 @@ interface Need {
 }
 /** What an administrator should look at, the most urgent first. */
 function needs(o: Overview, disks?: StorageReport): Need[] {
+  const paused = o.queues.filter((q) => q.paused);
+  const held = paused.reduce((n, q) => n + q.waiting, 0);
   const list: (Need | false | undefined)[] = [
     !o.processes.some((x) => x.online && x.worker) && {
       id: "worker",
@@ -100,13 +102,15 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
       tone: "fair",
       page: "Metadata",
     },
-    ...o.queues.filter((q) => q.paused).map((q): Need => ({
-      id: "paused-" + q.name,
-      text: named(q.name) + " is paused" +
-        (q.waiting ? " with " + plural(q.waiting, "job") + " waiting." : "."),
+    paused.length > 0 && {
+      id: "paused",
+      text: (paused.length === 1
+        ? named(paused[0].name) + " is paused"
+        : paused.length + " job queues are paused") +
+        (held ? " with " + plural(held, "job") + " waiting." : "."),
       tone: "fair",
       page: "Jobs",
-    })),
+    },
     o.queues.some((q) => q.discarded > 0) && {
       id: "jobs",
       text: plural(o.queues.reduce((n, q) => n + q.discarded, 0), "job") +

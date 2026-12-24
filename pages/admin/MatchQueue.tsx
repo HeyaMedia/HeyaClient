@@ -20,7 +20,6 @@ const square = (kind: string) =>
   ["album", "release", "release_group", "artist", "recording", "track"].includes(kind);
 const facts = (list: (string | number | null | undefined | false)[]) =>
   list.filter(Boolean).join("  ·  ");
-const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Why an item waits, as the server sorts them. It reads the newest ones in the background. */
 const groups = [
@@ -42,11 +41,9 @@ const kinds = [
   { id: "book", label: "Books" },
   { id: "audiobook", label: "Audiobooks" },
 ];
-/** The candidate to show first: the sure one, else the one with the same title, else the first. */
+/** The best candidate. The server puts it first, and `reason_text` speaks about it. */
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
-  const title = plain(item.title);
-  return item.candidates.find((c) => c.sure) ??
-    item.candidates.find((c) => plain(c.title) === title) ?? item.candidates[0];
+  return item.candidates[0];
 }
 const about = (c: matching.Candidate) =>
   facts([c.artist, c.year, c.runtime_minutes && c.runtime_minutes + " min", c.note]);
@@ -163,6 +160,13 @@ function Waiting(p: {
                   plural(p.item.files, "file"),
                 ])}
               </Text>
+              {p.item.reason_text
+                ? (
+                  <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
+                    {p.item.reason_text}
+                  </Text>
+                )
+                : null}
             </View>
             <Icon name="right" size={13} color={ink.muted} />
             <View style={[row, { flex: 1, minWidth: 0, gap: 10 }]}>
@@ -182,14 +186,16 @@ function Waiting(p: {
                   {best()?.title ??
                     (p.item.candidates_pending ? "Reading the suggestions…" : "No suggestion")}
                 </Text>
-                <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-                  {best()
-                    ? facts([
-                      about(best()!) || (best()!.details_pending && "Reading…"),
-                      p.item.candidates.length > 1 && "1 of " + p.item.candidates.length,
-                    ]) || best()!.why.join(" ")
-                    : p.item.reason_text}
-                </Text>
+                {best()
+                  ? (
+                    <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+                      {facts([
+                        about(best()!) || (best()!.details_pending && "Reading…"),
+                        p.item.candidates.length > 1 && "1 of " + p.item.candidates.length,
+                      ]) || best()!.why.join(" ")}
+                    </Text>
+                  )
+                  : null}
               </View>
             </View>
           </Tap>

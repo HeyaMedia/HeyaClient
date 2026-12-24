@@ -168,7 +168,9 @@ function Routes(p: { r: () => Report }) {
             flex: 3,
             cell: (r) => (
               <View style={[row, { gap: 10 }]}>
-                <Text style={[type.mono, { fontSize: 10.5, width: 46 }]}>{r.method || "—"}</Text>
+                <Text style={[type.mono, { fontSize: 10.5, width: 60, numberOfLines: 1 }]}>
+                  {r.method || "—"}
+                </Text>
                 <Text style={[type.time, { fontSize: 12.5, flex: 1, numberOfLines: 1 }]}>
                   {r.route || "Unknown addresses"}
                 </Text>
