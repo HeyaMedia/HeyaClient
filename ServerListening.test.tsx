@@ -279,11 +279,58 @@ test("server podcasts: discover shows the chart, and subscribing reads the feed"
   await app.press("id:filter-Science");
   await app.waitUntil(() => !app.texts().includes("Goals"));
   await app.press("id:directory-0");
-  await app.waitFor("text:Coast Audio  ·  12 episodes");
-  await app.press("id:show-preview-subscribe");
+  await app.waitFor("text:No episodes yet");
+  await app.press("id:subscribe");
   await app.waitUntil(() => app.texts().includes("Subscribed to Tides."));
   expect(bodies("POST", "/podcasts")).toEqual([{ feed_url: feed, subscribed: true }]);
-  expect(app.shows("id:show-preview-subscribe")).toBe(false);
+  // The same page now shows the saved show.
+  await app.waitFor("id:show-refresh");
+  expect(app.accessibility("id:subscribe")?.selected).toBe(true);
+});
+
+test("server podcasts: a show that is not followed has a page with search, play and play next", async () => {
+  const feed = "https://feeds.example.net/tides.xml";
+  const { app, bodies } = await client({
+    podcastDirectory: [{ title: "Tides", feed_url: feed, genre: "Science" }],
+    feeds: {
+      [feed]: {
+        title: "Tides",
+        publisher: "Coast Audio",
+        summary: "The sea, weekly.",
+        episodes: episodes("p-tides").slice(0, 3),
+      },
+    },
+  });
+  await app.press("id:tab-Podcasts");
+  await app.press("id:side-Science");
+  await app.press("id:directory-0");
+  await app.waitFor("id:episode-p-tides-0");
+  expect(app.texts()).toContain("Coast Audio");
+  await app.type("id:episode-search", "note 43");
+  await app.waitUntil(() => !app.shows("id:episode-p-tides-0"));
+  expect(app.shows("id:episode-p-tides-2")).toBe(true);
+  await app.press("id:episode-search-clear");
+  await app.press("id:show-play-next");
+  await app.press("id:episode-p-tides-1");
+  // The playbar takes the episode.
+  await app.waitFor("text:30 MIN LEFT");
+  // Nothing is saved for a show that is not followed.
+  expect(bodies("PUT", "/progress")).toEqual([]);
+  // Back returns to the category.
+  await app.press("id:back");
+  await app.waitFor("id:directory-0");
+});
+
+test("server podcasts: the sidebar opens new episodes and the ones in progress", async () => {
+  const { app } = await client();
+  await app.press("id:tab-Podcasts");
+  await app.press("id:side-In progress");
+  await app.waitFor("id:episode-p-field-1");
+  expect(app.shows("id:episode-p-field-0")).toBe(false);
+  await app.press("id:side-New episodes");
+  await app.waitFor("id:episode-p-field-0");
+  await app.press("id:side-My podcasts");
+  await app.waitFor("id:show-p-quiet");
 });
 
 test("server podcasts: subscribe saves the subscription", async () => {
@@ -292,7 +339,7 @@ test("server podcasts: subscribe saves the subscription", async () => {
   await app.waitFor("id:show-p-field");
   expect(app.texts()).toContain("YOUR SHOWS");
   expect(app.shows("id:show-podcast-quiet-circuit")).toBe(false);
-  await app.press("id:side-Shows");
+  await app.press("id:side-My podcasts");
   await app.press("id:show-p-quiet");
   await app.waitFor("id:episode-p-quiet-0");
   expect(app.texts()).toContain("Quiet Hours");
@@ -409,7 +456,7 @@ test("server podcasts: playing an episode saves its place while it plays, at its
 test("server podcasts: removing a show confirms first", async () => {
   const { app, catalog, calls } = await client();
   await app.press("id:tab-Podcasts");
-  await app.press("id:side-Shows");
+  await app.press("id:side-My podcasts");
   await app.waitFor("id:show-p-quiet");
   await app.press("id:show-p-quiet");
   await app.press("id:show-remove");

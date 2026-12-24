@@ -1,4 +1,4 @@
-import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
+import { computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
 import { chapterQueue, episodeQueue, longDate, minutes, type Playable, time } from "../library";
 import { failure, fixtures, sessionVersion } from "../api/client";
 import { audiobooks, latest, podcasts } from "../api/catalog";
@@ -12,6 +12,7 @@ import {
   episodesOf,
   isServerEpisode,
   isSubscribed,
+  keepPreview,
   loadEpisodes,
   loadShowDetail,
   loadShows,
@@ -20,9 +21,11 @@ import {
   podcastBrowse,
   podcastShelf,
   podcastStatus,
+  previewFeed,
   refreshShow,
   removeShow,
   resumeAt,
+  savedShowId,
   serverShows,
   setSubscribed,
   showDetail,
@@ -32,6 +35,8 @@ import {
   undoShowPlayed,
 } from "../api/podcasts";
 import { addressProblem, listenProblem } from "../api/radio";
+import { podcastCategories, type PodcastCategory, readFeed } from "../api/directory";
+import { live } from "../api/live";
 import type { Art, Audiobook, Podcast, PodcastEpisode } from "../model";
 import {
   back,
@@ -73,10 +78,12 @@ import {
   within,
 } from "../theme";
 import { addNext, Card } from "../components/Cards";
-import { DiscoverShows, ShowSuggestions, Welcome } from "./Discover";
+import { CategoryShows, DiscoverShows, SearchField, ShowSuggestions, Welcome } from "./Discover";
+import { EpisodeShelf } from "./podcasts/Shelf";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, Section } from "../components/Details";
-import { CollapsingPage, CompactTitle } from "../components/Hero";
+import { CollapsingPage } from "../components/Hero";
+import { Path, PathBar, type PathPart } from "../components/Path";
 import { Icon } from "../components/Icon";
 import { speedLabel } from "../components/ListeningControls";
 import { FilterBar, Page, Rail } from "../components/Layout";
@@ -158,30 +165,33 @@ export function resume(item: Playable, fromStart = false, savedPosition?: number
   start(items, index, fromStart);
 }
 
-/** The server's Podcasts tab: its shows, and the subscribed ones by name. */
+const categoryArea = "category:";
+/** The server's Podcasts tab: its pages, the followed shows, and the categories. */
 function serverGroups(): SideGroup[] {
-  const mine = subscribedShows();
   return [
+    { links: [{ name: "Overview", icon: "home" }] },
+    {
+      heading: "My podcasts",
+      icon: "podcast",
+      page: true,
+      links: subscribedShows().map((p) => ({
+        name: p.title,
+        id: "side-" + p.id,
+        cover: p.cover || undefined,
+        note: p.publisher,
+      })),
+    },
     {
       links: [
-        { name: "Overview", icon: "home" },
+        { name: "New episodes", icon: "calendar", count: podcastBrowse()?.unplayed },
+        { name: "In progress", icon: "restart", count: podcastBrowse()?.in_progress },
         { name: "Discover", icon: "globe" },
-        { name: "Shows", icon: "podcast", count: podcastBrowse()?.total },
       ],
     },
-    ...(mine.length
-      ? [
-        {
-          heading: "Subscriptions",
-          links: mine.map((p) => ({
-            name: p.title,
-            id: "side-" + p.id,
-            cover: p.cover || undefined,
-            note: p.publisher,
-          })),
-        },
-      ]
-      : []),
+    {
+      heading: "Categories",
+      links: podcastCategories.map((c) => ({ name: c.label, key: categoryArea + c.id })),
+    },
   ];
 }
 function groups(audiobookCount?: number): SideGroup[] {
@@ -312,6 +322,8 @@ export function EpisodeRow(p: {
   showArt?: boolean;
   description?: string;
   date?: string;
+  /** Offer Play next also in a narrow window. */
+  keepNext?: boolean;
 }) {
   const open = signal(false);
   const active = () => playing()?.id === p.item.id;
@@ -413,7 +425,7 @@ export function EpisodeRow(p: {
           </View>
         </Tap>
         <View style={[row, { gap: 4, alignSelf: "center" }]}>
-          {!compact()
+          {!compact() || p.keepNext
             ? (
               <Circle
                 id={"next-" + p.item.id}
@@ -901,6 +913,12 @@ export function Podcasts() {
 
 const filters = ["All", "Unplayed", "In progress", "Played"];
 
+/** Where a show's page is: Podcasts > the show. */
+const showPath = (title: string): PathPart[] => [
+  { id: "go-to-podcasts", label: "Podcasts", open: () => openSection("Podcasts") },
+  { id: "go-to-show", label: title },
+];
+
 export function PodcastPage(p: { podcast: Podcast }) {
   if (!untracked(fixtures)) return <ServerShowPage podcast={p.podcast} />;
   const show = p.podcast;
@@ -975,9 +993,9 @@ export function PodcastPage(p: { podcast: Podcast }) {
         at={300}
         bar={
           <>
-            <CompactTitle
-              title={show.title}
-              subtitle={show.publisher}
+            <PathBar
+              parts={showPath(show.title)}
+              note={show.publisher}
               art={show.cover}
               shape="square"
             />
@@ -1008,8 +1026,9 @@ export function PodcastPage(p: { podcast: Podcast }) {
             <ArtView src={show.cover} radius={radius.card} fallback={show.title} />
           </View>
           <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-            <Text style={[type.mono, within, { color: ink.accent }]}>
-              PODCAST · {show.genres.join("  ·  ").toUpperCase()}
+            <Path parts={showPath(show.title)} accent={ink.accent} />
+            <Text style={[type.mono, within]}>
+              {show.genres.join("  ·  ").toUpperCase()}
             </Text>
             <Text role="header" style={headline(show.title)}>
               {show.title}
@@ -1360,12 +1379,12 @@ function ServerOverview() {
                   title="Your shows"
                   id="your-shows"
                   note={mine().length + " subscribed"}
-                  more={() => openSection("Podcasts", "Shows")}
+                  more={() => openSection("Podcasts", "My podcasts")}
                   extra={
                     <SeeAll
                       id="see-all-shows"
                       label="shows"
-                      press={() => openSection("Podcasts", "Shows")}
+                      press={() => openSection("Podcasts", "My podcasts")}
                     />
                   }
                   items={mine()}
@@ -1381,7 +1400,7 @@ function ServerOverview() {
                       title="No subscriptions"
                       text="Subscribe to a show to follow its new episodes here."
                       action="Browse shows"
-                      press={() => openSection("Podcasts", "Shows")}
+                      press={() => openSection("Podcasts", "My podcasts")}
                     />
                   </Section>
                 </View>
@@ -1418,7 +1437,7 @@ function ServerOverview() {
                           <Button
                             small
                             label="Browse shows"
-                            press={() => openSection("Podcasts", "Shows")}
+                            press={() => openSection("Podcasts", "My podcasts")}
                           />
                         </View>
                       )}
@@ -1434,13 +1453,61 @@ function ServerOverview() {
   );
 }
 
+/** New episodes and In progress: the server's short lists over all followed shows. */
+function ShelfPage(p: { shelf: "latest" | "continuing" }) {
+  const latest = p.shelf === "latest";
+  const items = computed(() => podcastShelf(p.shelf));
+  const total = () => (latest ? podcastBrowse()?.unplayed : podcastBrowse()?.in_progress) ?? 0;
+  return (
+    <EpisodeShelf
+      title={latest ? "New episodes" : "In progress"}
+      note={!podcastBrowse()
+        ? ""
+        : items().length < total()
+        ? "THE " + (latest ? "NEWEST " : "LATEST ") + items().length + " OF " + total()
+        : total() + (total() === 1 ? " EPISODE" : " EPISODES")}
+      items={items}
+      loaded={podcastStatus().loaded}
+      status={<ShowStatus />}
+      emptyTitle={latest ? "No new episodes" : "Nothing in progress"}
+      emptyText={latest
+        ? "New episodes of the shows you follow appear here."
+        : "Episodes that you started appear here."}
+      emptyAction={latest ? "Discover podcasts" : "See new episodes"}
+      emptyPress={() => openSection("Podcasts", latest ? "Discover" : "New episodes")}
+      row={(i) => (
+        <EpisodeRow
+          item={i()}
+          number={0}
+          showArt
+          keepNext
+          date={i().episode?.aired}
+          description={i().episode?.summary}
+          play={() => resume(i())}
+        />
+      )}
+    />
+  );
+}
+
 function ServerPodcasts() {
   const page = untracked(current);
   const active = page.area || "Overview";
   void loadShows();
+  const category = active.startsWith(categoryArea)
+    ? active.slice(categoryArea.length) as PodcastCategory
+    : undefined;
   return (
     <ListenFrame active={active} art={serverShows()[0]?.cover || undefined}>
-      {active === "Discover" ? <DiscoverShows /> : active === "Shows"
+      {category
+        ? <CategoryShows category={category} />
+        : active === "New episodes"
+        ? <ShelfPage shelf="latest" />
+        : active === "In progress"
+        ? <ShelfPage shelf="continuing" />
+        : active === "Discover"
+        ? <DiscoverShows />
+        : active === "My podcasts"
         ? (
           <Page flush>
             <View
@@ -1452,7 +1519,7 @@ function ServerPodcasts() {
               }]}
             >
               <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                <Text style={type.page}>Shows</Text>
+                <Text style={type.page}>My podcasts</Text>
                 <Text style={type.mono}>
                   {podcastBrowse()?.total} SHOWS · {podcastBrowse()?.subscriptions.length}
                   {" SUBSCRIBED"}
@@ -1480,14 +1547,183 @@ function ServerPodcasts() {
   );
 }
 
+/** A server show, followed or not: one page for both, chosen by what the account has saved. */
+function ServerShowPage(p: { podcast: Podcast }) {
+  ensureShows();
+  const feed = previewFeed(p.podcast.id);
+  const saved = computed(() => (feed ? savedShowId(feed) ?? "" : p.podcast.id));
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <Each of={[saved()]} key={(id) => id}>
+        {(id) => (id()
+          ? <SavedShowPage id={id()} podcast={p.podcast} />
+          : <PreviewShowPage podcast={p.podcast} />)}
+      </Each>
+    </View>
+  );
+}
+
+const matchesEpisode = (text: string) => {
+  const q = text.trim().toLowerCase();
+  return (e: Playable) =>
+    !q || (e.title + " " + (e.episode?.summary ?? "")).toLowerCase().includes(q);
+};
+
+/** The search box of a show's episodes. The page keeps its text for the way back. */
+function episodeSearch() {
+  const page = untracked(current);
+  const query = signal(page.query);
+  const change = (text: string) => {
+    page.query = text;
+    query.set(text);
+  };
+  const field = () => (
+    <View style={[row, { paddingBottom: 6 }]}>
+      <SearchField
+        id="episode-search"
+        label="Search episodes"
+        value={query()}
+        change={change}
+        submit={() => {}}
+      />
+    </View>
+  );
+  return { query, change, field };
+}
+
 /**
- * A server show: its newest episodes a page at a time, loading the next
+ * The layout of a show's page: the cover and actions on top, the episodes in
+ * the main column and the facts of the show at the right, or above the
+ * episodes in a narrow window.
+ */
+function ShowLayout(p: {
+  info: () => Podcast;
+  next: () => string | undefined;
+  action: () => { label: string; detail: string; icon: "play" | "pause" };
+  canPlay: () => boolean;
+  primary: () => void;
+  buttons: JSX.Element;
+  badge?: JSX.Element;
+  cells: () => Cell[] | undefined;
+  facts: () => [string, string][];
+  episodes: JSX.Element;
+}) {
+  const wide = computed(() => mainWidth() >= 860);
+  const counted = computed(() => !!p.cells());
+  const about = () => (
+    <Section title="About">
+      <Facts rows={p.facts()} />
+    </Section>
+  );
+  return (
+    <CollapsingPage
+      at={300}
+      bar={
+        <>
+          <PathBar
+            parts={showPath(p.info().title)}
+            note={p.info().publisher}
+            art={p.info().cover || undefined}
+            shape="square"
+          />
+          <Button
+            small
+            primary
+            disabled={!p.canPlay()}
+            icon={p.action().icon}
+            label={p.action().label}
+            press={p.primary}
+          />
+        </>
+      }
+    >
+      <View
+        style={[
+          row,
+          {
+            gap: compact() ? 17 : 33,
+            paddingHorizontal: inset(),
+            paddingTop: compact() ? 22 : 34,
+            paddingBottom: 26,
+            alignItems: "flex-start",
+          },
+        ]}
+      >
+        <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
+          <ArtView
+            src={p.info().cover || undefined}
+            radius={radius.card}
+            fallbackIcon="podcast"
+          />
+        </View>
+        <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+          <Path parts={showPath(p.info().title)} accent={ink.accent} />
+          <Text role="header" style={headline(p.info().title)}>
+            {p.info().title}
+          </Text>
+          <Text style={[type.title, within, { color: ink.accent }]}>{p.info().publisher}</Text>
+          {!compact() && p.info().summary
+            ? (
+              <Text style={[type.body, { maxWidth: 640, numberOfLines: 6 }]}>
+                {p.info().summary}
+              </Text>
+            )
+            : null}
+          {p.next() ? <Text style={[type.meta, { numberOfLines: 1 }]}>{p.next()}</Text> : null}
+          {p.badge ?? null}
+          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+            <Button
+              id="show-play"
+              primary
+              disabled={!p.canPlay()}
+              small={compact()}
+              icon={p.action().icon}
+              label={p.action().label}
+              detail={p.action().detail}
+              press={p.primary}
+            />
+            {p.buttons}
+          </View>
+        </View>
+      </View>
+      {compact() && p.info().summary
+        ? (
+          <Text style={[type.body, { paddingHorizontal: inset(), paddingBottom: 20 }]}>
+            {p.info().summary}
+          </Text>
+        )
+        : null}
+      <View>{counted() ? <Ledger cells={p.cells()!} /> : null}</View>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: 26 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View>
+            {wide() ? null : <View style={{ paddingBottom: 30 }}>{about()}</View>}
+          </View>
+          {p.episodes}
+        </View>
+        <View>{wide() ? <View style={{ width: 340 }}>{about()}</View> : null}</View>
+      </View>
+    </CollapsingPage>
+  );
+}
+
+/** The facts that a show has, in the words of the page. */
+const showFacts = (info: Podcast, feed: string, extra: [string, string][] = []) =>
+  [
+    ["Author", info.publisher],
+    ["Language", info.language ?? ""],
+    ["Category", info.genres.join(", ")],
+    ...extra,
+    ["Feed", feed],
+  ] as [string, string][];
+
+/**
+ * A saved show: its newest episodes a page at a time, loading the next
  * page as the list nears its end, with progress the server saved.
  */
-function ServerShowPage(p: { podcast: Podcast }) {
-  const id = p.podcast.id;
+function SavedShowPage(p: { id: string; podcast: Podcast }) {
+  const id = p.id;
   const page = untracked(current);
-  ensureShows();
   void loadShowDetail(id);
   const filter = () => page.filter || "All";
   const previous = untracked(() => episodesOf(id));
@@ -1504,13 +1740,23 @@ function ServerShowPage(p: { podcast: Podcast }) {
   const gone = () => showError()?.kind === "missing" || showError()?.kind === "forbidden";
   const shelf = () => episodesOf(id);
   const all = computed(() => shelf().items.map((e) => episodePlayable(info(), e)));
-  const shown = all;
+  const search = episodeSearch();
+  const shown = computed(() => all().filter(matchesEpisode(search.query())));
+  const searching = () => !!search.query().trim();
+  // A search looks at every episode of the show, so it reads the pages that are left.
+  effect(() => {
+    const s = shelf();
+    if (searching() && s.loaded && !s.loading && !s.error && s.next !== null && s.next <= 500) {
+      untracked(() => void loadEpisodes(id, "more"));
+    }
+  });
   const subscribed = () => isSubscribed(id);
   const total = () => summary()?.total_count;
   const watched = () => summary()?.watched_count ?? 0;
   const unplayedCount = () => summary()?.unplayed_count ?? (total() ?? 0) - watched();
   const startedCount = () => summary()?.started_count ?? 0;
   const count = () => {
+    if (searching()) return shown().length || undefined;
     if (!summary()) return undefined;
     if (filter() === "Unplayed") return unplayedCount();
     if (filter() === "In progress") return startedCount();
@@ -1657,308 +1903,418 @@ function ServerShowPage(p: { podcast: Podcast }) {
     { label: "Episodes", value: String(total()) },
     { label: "Unplayed", value: String(unplayedCount()), color: ink.accent },
     { label: "In progress", value: String(startedCount()) },
-    ...(info().language ? [{ label: "Language", value: info().language! }] : []),
   ];
+  const episodes = (
+    <Section title="Episodes" count={count()}>
+      <View style={{ gap: 6 }}>
+        {showError()
+          ? (
+            <Notice
+              id="show-progress-error"
+              tone="fair"
+              text={"Could not update show progress. " + listenProblem(showError())}
+              action={<Retry small label="Retry" press={() => void loadShowDetail(id)} />}
+            />
+          )
+          : null}
+        {total() || all().length
+          ? (
+            <View style={{ gap: 8 }}>
+              {search.field()}
+              <View style={{ marginLeft: -5 }}>
+                <FilterBar items={filters} active={filter()} choose={select} />
+              </View>
+            </View>
+          )
+          : null}
+        {shelf().error && !shelf().loaded
+          ? (
+            <Notice
+              id="episodes-error"
+              tone="poor"
+              text={"Could not load the episodes. " + listenProblem(shelf().error)}
+              action={
+                <Retry
+                  small
+                  id="episodes-retry"
+                  icon="restart"
+                  label="Retry"
+                  press={retryEpisodes}
+                />
+              }
+            />
+          )
+          : !shelf().loaded
+          ? (
+            <Text
+              accessibilityState={{ busy: true }}
+              style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
+            >
+              LOADING EPISODES…
+            </Text>
+          )
+          : !all().length && filter() === "All"
+          ? (
+            <Empty
+              title="No episodes yet"
+              text="The feed lists no playable episodes. Check it again later."
+              action="Check for new episodes"
+              press={() => void refresh()}
+            />
+          )
+          : (
+            <>
+              {shown().length || (searching() && shelf().loading)
+                ? null
+                : (
+                  <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
+                    <Text style={type.body}>
+                      {searching()
+                        ? "No episodes match your search."
+                        : "No " + filter().toLowerCase() + " episodes."}
+                    </Text>
+                    {searching()
+                      ? <Button small label="Clear search" press={() => search.change("")} />
+                      : <Button small label="Show all episodes" press={() => select("All")} />}
+                  </View>
+                )}
+              <List
+                testID="episodes"
+                viewport="parent"
+                each={shown()}
+                keyExtractor={(e) => e.id}
+                estimatedItemSize={compact() ? 76 : 96}
+                onLoadMore={more}
+              >
+                {(e) => (
+                  <EpisodeRow
+                    item={e()}
+                    number={0}
+                    keepNext
+                    date={e().episode?.aired}
+                    description={e().episode?.summary}
+                    play={() => resume(e())}
+                  />
+                )}
+              </List>
+              {shelf().error
+                ? (
+                  <Notice
+                    id="episodes-more-error"
+                    tone="fair"
+                    text={(shelf().reloading
+                      ? "Could not refresh the episodes. "
+                      : "Could not load more episodes. ") + listenProblem(shelf().error)}
+                    action={
+                      <Retry
+                        small
+                        id="episodes-more-retry"
+                        icon="restart"
+                        label="Retry"
+                        press={retryEpisodes}
+                      />
+                    }
+                  />
+                )
+                : shelf().loading
+                ? (
+                  <Text
+                    accessibilityState={{ busy: true }}
+                    style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
+                  >
+                    {shelf().reloading
+                      ? "REFRESHING EPISODES…"
+                      : searching()
+                      ? "SEARCHING OLDER EPISODES…"
+                      : "LOADING MORE EPISODES…"}
+                  </Text>
+                )
+                : shelf().next === null && total() !== undefined && !searching()
+                ? (
+                  <Text style={[type.mono, { paddingVertical: 12 }]}>
+                    {total() + (total() === 1 ? " EPISODE" : " EPISODES")}
+                  </Text>
+                )
+                : null}
+            </>
+          )}
+      </View>
+    </Section>
+  );
   return (
-    <ListenFrame active={subscribed() ? info().title : "Shows"} art={info().cover || undefined}>
+    <ListenFrame
+      active={subscribed() ? info().title : "My podcasts"}
+      art={info().cover || undefined}
+    >
       {gone()
         ? (
           <Page>
             <Empty
               title="This show is gone"
               text="It is no longer in your podcasts. Add its feed again to follow it."
-              action="Back to shows"
-              press={() => openSection("Podcasts", "Shows")}
+              action="Back to my podcasts"
+              press={() => openSection("Podcasts", "My podcasts")}
             />
           </Page>
         )
         : (
-          <CollapsingPage
-            at={300}
-            bar={
+          <ShowLayout
+            info={info}
+            next={() => (next() && !playingHere() ? next()!.item.title : undefined)}
+            action={action}
+            canPlay={() => !!next() || playingHere()}
+            primary={primary}
+            badge={
+              <View>
+                {summary()?.watch_state === "watched" ? <Tag text="ALL EPISODES PLAYED" /> : null}
+              </View>
+            }
+            buttons={
               <>
-                <CompactTitle
-                  title={info().title}
-                  subtitle={info().publisher}
-                  art={info().cover || undefined}
-                  shape="square"
+                <Button
+                  id="show-play-next"
+                  small={compact()}
+                  icon="playNext"
+                  label="Play next"
+                  disabled={!next()}
+                  press={() => next() && addNext([next()!.item])}
                 />
                 <Button
-                  small
-                  primary
-                  disabled={!next() && !playingHere()}
-                  icon={action().icon}
-                  label={action().label}
-                  press={primary}
+                  id="subscribe"
+                  small={compact()}
+                  icon={subscribed() ? "check" : "plus"}
+                  label={subscribed() ? "Subscribed" : "Subscribe"}
+                  selected={subscribed()}
+                  press={subscribe}
+                />
+                {unplayedCount() > 0
+                  ? (
+                    <Button
+                      id="mark-all"
+                      small={compact()}
+                      quiet
+                      icon="check"
+                      label={marking() === "played" ? "Marking…" : "Mark all played"}
+                      disabled={!!marking() || refreshing()}
+                      press={() => void markAll(true)}
+                    />
+                  )
+                  : null}
+                {watched() > 0 || startedCount() > 0
+                  ? (
+                    <Button
+                      id="mark-all-unplayed"
+                      small={compact()}
+                      quiet
+                      icon="restart"
+                      label={marking() === "unplayed" ? "Marking…" : "Mark all unplayed"}
+                      disabled={!!marking() || refreshing()}
+                      press={() => void markAll(false)}
+                    />
+                  )
+                  : null}
+                <Button
+                  id="show-refresh"
+                  small={compact()}
+                  quiet
+                  icon="restart"
+                  label={refreshing() ? "Checking…" : "Check for new episodes"}
+                  disabled={refreshing() || !!marking()}
+                  press={() => void refresh()}
+                />
+                <Button
+                  id="show-remove"
+                  small={compact()}
+                  quiet
+                  disabled={!!marking()}
+                  icon="close"
+                  label="Remove podcast"
+                  press={remove}
                 />
               </>
             }
-          >
-            <View
-              style={[
-                row,
-                {
-                  gap: compact() ? 17 : 33,
-                  paddingHorizontal: inset(),
-                  paddingTop: compact() ? 22 : 34,
-                  paddingBottom: 26,
-                  alignItems: "flex-start",
-                },
-              ]}
-            >
-              <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
-                <ArtView
-                  src={info().cover || undefined}
-                  radius={radius.card}
-                  fallback={info().title}
-                />
-              </View>
-              <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-                <Text style={[type.mono, { color: ink.accent }]}>PODCAST</Text>
-                <Text role="header" style={headline(info().title)}>
-                  {info().title}
-                </Text>
-                <Text style={[type.title, within, { color: ink.accent }]}>{info().publisher}</Text>
-                {!compact() && info().summary
-                  ? (
-                    <Text style={[type.body, { maxWidth: 640, numberOfLines: 6 }]}>
-                      {info().summary}
-                    </Text>
-                  )
-                  : null}
-                {next() && !playingHere()
-                  ? <Text style={[type.meta, { numberOfLines: 1 }]}>{next()!.item.title}</Text>
-                  : null}
-                {summary()?.watch_state === "watched" ? <Tag text="ALL EPISODES PLAYED" /> : null}
-                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-                  <Button
-                    id="show-play"
-                    primary
-                    disabled={!next() && !playingHere()}
-                    small={compact()}
-                    icon={action().icon}
-                    label={action().label}
-                    detail={action().detail}
-                    press={primary}
-                  />
-                  <Button
-                    id="subscribe"
-                    small={compact()}
-                    icon={subscribed() ? "check" : "plus"}
-                    label={subscribed() ? "Subscribed" : "Subscribe"}
-                    selected={subscribed()}
-                    press={subscribe}
-                  />
-                  {unplayedCount() > 0
-                    ? (
-                      <Button
-                        id="mark-all"
-                        small={compact()}
-                        quiet
-                        icon="check"
-                        label={marking() === "played" ? "Marking…" : "Mark all played"}
-                        disabled={!!marking() || refreshing()}
-                        press={() => void markAll(true)}
-                      />
-                    )
-                    : null}
-                  {watched() > 0 || startedCount() > 0
-                    ? (
-                      <Button
-                        id="mark-all-unplayed"
-                        small={compact()}
-                        quiet
-                        icon="restart"
-                        label={marking() === "unplayed" ? "Marking…" : "Mark all unplayed"}
-                        disabled={!!marking() || refreshing()}
-                        press={() => void markAll(false)}
-                      />
-                    )
-                    : null}
-                  <Button
-                    id="show-refresh"
-                    small={compact()}
-                    quiet
-                    icon="restart"
-                    label={refreshing() ? "Checking…" : "Check for new episodes"}
-                    disabled={refreshing() || !!marking()}
-                    press={() =>
-                      void refresh()}
-                  />
-                  <Button
-                    id="show-remove"
-                    small={compact()}
-                    quiet
-                    disabled={!!marking()}
-                    icon="close"
-                    label="Remove podcast"
-                    press={remove}
-                  />
-                </View>
-              </View>
-            </View>
-            {compact() && info().summary
-              ? (
-                <Text style={[type.body, { paddingHorizontal: inset(), paddingBottom: 20 }]}>
-                  {info().summary}
-                </Text>
-              )
-              : null}
-            {summary() ? <Ledger cells={cells()} /> : null}
-            <View style={{ gap: 30, paddingTop: 26 }}>
-              <Section title="Episodes" count={count()}>
-                <View style={{ gap: 6 }}>
-                  {showError()
-                    ? (
-                      <Notice
-                        id="show-progress-error"
-                        tone="fair"
-                        text={"Could not update show progress. " + listenProblem(showError())}
-                        action={
-                          <Retry
-                            small
-                            label="Retry"
-                            press={() => void loadShowDetail(id)}
-                          />
-                        }
-                      />
-                    )
-                    : null}
-                  {total() || all().length
-                    ? (
-                      <View style={{ marginLeft: -5 }}>
-                        <FilterBar
-                          items={filters}
-                          active={filter()}
-                          choose={select}
-                        />
-                      </View>
-                    )
-                    : null}
-                  {shelf().error && !shelf().loaded
-                    ? (
-                      <Notice
-                        id="episodes-error"
-                        tone="poor"
-                        text={"Could not load the episodes. " + listenProblem(shelf().error)}
-                        action={
-                          <Retry
-                            small
-                            id="episodes-retry"
-                            icon="restart"
-                            label="Retry"
-                            press={retryEpisodes}
-                          />
-                        }
-                      />
-                    )
-                    : !shelf().loaded
-                    ? (
-                      <Text
-                        accessibilityState={{ busy: true }}
-                        style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
-                      >
-                        LOADING EPISODES…
-                      </Text>
-                    )
-                    : !all().length && filter() === "All"
-                    ? (
-                      <Empty
-                        title="No episodes yet"
-                        text="The feed lists no playable episodes. Check it again later."
-                        action="Check for new episodes"
-                        press={() => void refresh()}
-                      />
-                    )
-                    : (
-                      <>
-                        {shown().length ? null : (
-                          <View
-                            style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}
-                          >
-                            <Text style={type.body}>
-                              {"No " + filter().toLowerCase() + " episodes."}
-                            </Text>
-                            <Button
-                              small
-                              label="Show all episodes"
-                              press={() => select("All")}
-                            />
-                          </View>
-                        )}
-                        <List
-                          testID="episodes"
-                          viewport="parent"
-                          each={shown()}
-                          keyExtractor={(e) =>
-                            e.id}
-                          estimatedItemSize={compact() ? 76 : 96}
-                          onLoadMore={more}
-                        >
-                          {(e) => (
-                            <EpisodeRow
-                              item={e()}
-                              number={0}
-                              date={e().episode?.aired}
-                              description={e().episode?.summary}
-                              play={() => resume(e())}
-                            />
-                          )}
-                        </List>
-                        {shelf().error
-                          ? (
-                            <Notice
-                              id="episodes-more-error"
-                              tone="fair"
-                              text={(shelf().reloading
-                                ? "Could not refresh the episodes. "
-                                : "Could not load more episodes. ") + listenProblem(shelf().error)}
-                              action={
-                                <Retry
-                                  small
-                                  id="episodes-more-retry"
-                                  icon="restart"
-                                  label="Retry"
-                                  press={retryEpisodes}
-                                />
-                              }
-                            />
-                          )
-                          : shelf().loading
-                          ? (
-                            <Text
-                              accessibilityState={{ busy: true }}
-                              style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
-                            >
-                              {shelf().reloading
-                                ? "REFRESHING EPISODES…"
-                                : "LOADING MORE EPISODES…"}
-                            </Text>
-                          )
-                          : shelf().next === null && total() !== undefined
-                          ? (
-                            <Text style={[type.mono, { paddingVertical: 12 }]}>
-                              {total() + (total() === 1 ? " EPISODE" : " EPISODES")}
-                            </Text>
-                          )
-                          : null}
-                      </>
-                    )}
-                </View>
-              </Section>
-              <Section title="About">
-                <Facts
-                  rows={[
-                    ["Publisher", info().publisher],
-                    ["Language", info().language ?? ""],
-                    ["Feed", (summary() ?? showRecord(id))?.feed_url ?? ""],
-                  ]}
-                />
-              </Section>
-            </View>
-          </CollapsingPage>
+            cells={() => (summary() ? cells() : undefined)}
+            facts={() => showFacts(info(), (summary() ?? showRecord(id))?.feed_url ?? "")}
+            episodes={episodes}
+          />
         )}
       {ask.view()}
+    </ListenFrame>
+  );
+}
+
+/**
+ * A show the account does not follow: its feed's latest episodes, read
+ * without saving it. Subscribe saves it, and the page becomes the saved one.
+ */
+function PreviewShowPage(p: { podcast: Podcast }) {
+  const url = previewFeed(p.podcast.id)!;
+  const feed = live(() => readFeed(url));
+  const info = computed((): Podcast => {
+    const data = feed.data();
+    return {
+      ...p.podcast,
+      title: data?.title || p.podcast.title,
+      publisher: data?.publisher || p.podcast.publisher,
+      summary: data?.summary.trim() ?? "",
+      cover: data?.image_url || p.podcast.cover,
+      language: data?.language ?? undefined,
+    };
+  });
+  const models = computed(() =>
+    (feed.data()?.episodes ?? []).map((e) => episodeModel(p.podcast.id, e))
+  );
+  const all = computed(() => models().map((e) => episodePlayable(info(), e)));
+  effect(() => {
+    const list = models();
+    if (list.length) untracked(() => keepPreview(p.podcast.id, list));
+  });
+  const search = episodeSearch();
+  const shown = computed(() => all().filter(matchesEpisode(search.query())));
+  const playingHere = () => playing()?.podcast?.id === p.podcast.id && !paused();
+  const next = computed(() => all().find((e) => started(e)) ?? all()[0]);
+  const action = () => {
+    if (playingHere()) return { label: "Pause", detail: "", icon: "pause" as const };
+    const n = next();
+    const going = !!n && started(n);
+    return {
+      label: going ? "Resume" : "Play",
+      detail: !n
+        ? ""
+        : going
+        ? "AT " + time(heard(n))
+        : n.duration
+        ? runtime([n]).toUpperCase()
+        : "",
+      icon: "play" as const,
+    };
+  };
+  const primary = () => {
+    if (playingHere()) return togglePause();
+    const n = next();
+    if (!n) return;
+    if (playing()?.id === n.id) togglePause();
+    else resume(n);
+  };
+  const busy = signal(false);
+  const subscribe = async () => {
+    if (untracked(busy)) return;
+    busy.set(true);
+    try {
+      const made = await addShow(url);
+      notify("Subscribed to " + made.title + ".", { tone: "good" });
+    } catch (e) {
+      notify("Could not subscribe. " + listenProblem(e), {
+        tone: "poor",
+        action: { label: "Retry", run: () => void subscribe() },
+      });
+    } finally {
+      busy.set(false);
+    }
+  };
+  return (
+    <ListenFrame active="Discover" art={info().cover || undefined}>
+      <ShowLayout
+        info={info}
+        next={() => (playingHere() ? undefined : next()?.title)}
+        action={action}
+        canPlay={() => !!next() || playingHere()}
+        primary={primary}
+        buttons={
+          <>
+            <Button
+              id="show-play-next"
+              small={compact()}
+              icon="playNext"
+              label="Play next"
+              disabled={!next()}
+              press={() => next() && addNext([next()!])}
+            />
+            <Button
+              id="subscribe"
+              small={compact()}
+              icon="plus"
+              label={busy() ? "Reading the feed…" : "Subscribe"}
+              disabled={busy()}
+              press={() => void subscribe()}
+            />
+          </>
+        }
+        cells={() => undefined}
+        facts={() =>
+          showFacts(info(), url, [["Episodes", all().length ? "Latest " + all().length : ""]])}
+        episodes={
+          <Section title="Episodes" count={shown().length || undefined}>
+            <View testID="preview-episodes" style={{ gap: 6 }}>
+              {feed.error() && !feed.data()
+                ? (
+                  <Notice
+                    id="preview-error"
+                    tone="poor"
+                    text={"Could not read the feed. " + listenProblem(feed.error())}
+                    action={
+                      <Retry
+                        small
+                        id="preview-retry"
+                        icon="restart"
+                        label="Retry"
+                        press={() => void feed.refresh()}
+                      />
+                    }
+                  />
+                )
+                : !feed.data()
+                ? (
+                  <Text
+                    accessibilityState={{ busy: true }}
+                    style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
+                  >
+                    READING THE FEED…
+                  </Text>
+                )
+                : !all().length
+                ? (
+                  <Empty
+                    title="No episodes yet"
+                    text="The feed lists no playable episodes."
+                    action="Back to Discover"
+                    press={() => openSection("Podcasts", "Discover")}
+                  />
+                )
+                : (
+                  <>
+                    {search.field()}
+                    {shown().length
+                      ? null
+                      : (
+                        <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
+                          <Text style={type.body}>No episodes match your search.</Text>
+                          <Button small label="Clear search" press={() => search.change("")} />
+                        </View>
+                      )}
+                    <View>
+                      <Each of={shown()} key={(e) => e.id}>
+                        {(e) => (
+                          <EpisodeRow
+                            item={e()}
+                            number={0}
+                            keepNext
+                            date={e().episode?.aired}
+                            description={e().episode?.summary}
+                            play={() => resume(e())}
+                          />
+                        )}
+                      </Each>
+                    </View>
+                    <Text style={[type.meta, { paddingVertical: 12 }]}>
+                      Subscribe to see older episodes and to keep your place in them.
+                    </Text>
+                  </>
+                )}
+            </View>
+          </Section>
+        }
+      />
     </ListenFrame>
   );
 }

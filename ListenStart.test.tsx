@@ -104,7 +104,7 @@ test("a show lists its latest episodes before you subscribe", async () => {
   await app.press("id:popular-0");
   await app.waitUntil(() => app.texts().includes("Spring tide"));
   expect(app.texts()).toContain("How the sea moves.");
-  expect(app.shows("id:show-preview-subscribe")).toBe(true);
+  expect(app.shows("id:subscribe")).toBe(true);
 });
 
 test("Podcasts start with the chart, and a failed chart can be read again", async () => {
@@ -118,8 +118,8 @@ test("Podcasts start with the chart, and a failed chart can be read again", asyn
   await app.press("id:popular-shows-retry");
   await app.waitFor("id:popular-1");
   await app.press("id:popular-0");
-  await app.waitFor("id:show-preview-subscribe");
-  await app.press("id:close-show-preview");
+  await app.waitFor("id:subscribe");
+  await app.press("id:back");
   await app.press("id:find-science");
   await app.waitFor("id:directory-0");
   expect(app.accessibility("id:filter-Science")?.selected).toBe(true);

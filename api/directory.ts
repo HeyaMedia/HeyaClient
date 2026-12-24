@@ -159,26 +159,36 @@ export const stationSearch = search(
     return { items: page.items, next: page.next_offset ?? undefined };
   },
 );
+const showSearch = (category: PodcastCategory | "") =>
+  search(
+    { q: "", category, country: "" },
+    (s: DirectoryPodcast) => s.feed_url,
+    async (query) => {
+      const country = query.country || untracked(homeCountry);
+      return {
+        items: await request("GET", "/v1/podcasts/directory", {
+          query: {
+            ...(country ? { country } : {}),
+            ...(query.q.trim()
+              ? { q: query.q.trim() }
+              : query.category
+              ? { category: query.category }
+              : {}),
+          },
+        }),
+      };
+    },
+  );
 /** `country` is "" for the device's own country. */
-export const podcastSearch = search(
-  { q: "", category: "" as PodcastCategory | "", country: "" },
-  (s: DirectoryPodcast) => s.feed_url,
-  async (query) => {
-    const country = query.country || untracked(homeCountry);
-    return {
-      items: await request("GET", "/v1/podcasts/directory", {
-        query: {
-          ...(country ? { country } : {}),
-          ...(query.q.trim()
-            ? { q: query.q.trim() }
-            : query.category
-            ? { category: query.category }
-            : {}),
-        },
-      }),
-    };
-  },
-);
+export const podcastSearch = showSearch("");
+
+// Each category's page keeps its chart, so going back shows it at the same place.
+const categories = new Map<PodcastCategory, ReturnType<typeof showSearch>>();
+export function categoryShows(category: PodcastCategory) {
+  let made = categories.get(category);
+  if (!made) categories.set(category, made = showSearch(category));
+  return made;
+}
 
 /** A fixed list of a directory for a start page, read once per session. */
 function shelf<T>(load: () => Promise<T[]>) {
@@ -260,6 +270,7 @@ onLibraryChange(() => {
   radioCountries.set([]);
   stationSearch.reset();
   podcastSearch.reset();
+  for (const page of categories.values()) page.reset();
   nearbyStations.reset();
   popularStations.reset();
   popularShows.reset();

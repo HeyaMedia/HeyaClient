@@ -5,6 +5,7 @@ import { computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import type { ApiError } from "../api/client";
 import {
+  categoryShows,
   type DirectoryPodcast,
   type DirectoryStation,
   ensureCountries,
@@ -16,20 +17,17 @@ import {
   popularShows,
   popularStations,
   radioCountries,
-  readFeed,
   stationSearch,
   stationTags,
 } from "../api/directory";
-import { live } from "../api/live";
-import { addShow, serverShows, showModel, showRecord } from "../api/podcasts";
+import { isSubscribed, previewId, savedShowId, showModel, showRecord } from "../api/podcasts";
 import { addDirectoryStation, directoryStation, listenProblem, savedStation } from "../api/radio";
-import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
+import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { SeeAll } from "../components/BrowseControls";
 import { Card } from "../components/Cards";
 import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
-import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
 import {
   openSection,
@@ -41,8 +39,6 @@ import {
   tuneIn,
 } from "../store";
 import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
-import { longDate, minutes } from "../library";
-import { plural } from "./admin/format";
 import { Notice, Pick } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
@@ -507,87 +503,31 @@ export function DiscoverStations() {
 
 // Shows -----------------------------------------------------------------------
 
-const savedShow = (feed: string, id?: string | null) =>
-  serverShows().find((show) => {
-    const record = showRecord(show.id);
-    return record?.subscribed && (record.feed_url === feed || record.id === id);
-  });
+const followed = (feed: string, id?: string | null) => {
+  const saved = savedShowId(feed, id);
+  return !!saved && isSubscribed(saved);
+};
 
-function subscribe(show: DirectoryPodcast, done?: () => void) {
-  return once(show.feed_url, show.title, async () => {
-    const made = await addShow(show.feed_url);
-    done?.();
-    notify("Subscribed to " + made.title + ".", {
-      tone: "good",
-      action: { label: "Open", run: () => openTitle(showModel(made)) },
-    });
-  });
-}
-
-function ShowPreview(p: { show: DirectoryPodcast; close: () => void }) {
-  const s = p.show;
-  const busy = () => adding().includes(s.feed_url);
-  const feed = live(() => readFeed(s.feed_url));
-  const summary = () => feed.data()?.summary.trim() ?? "";
-  const about = () =>
-    [s.publisher || feed.data()?.publisher, s.episodes && plural(s.episodes, "episode")]
-      .filter(Boolean).join("  ·  ");
-  return (
-    <Modal
-      label={s.title}
-      title={s.title}
-      eyebrow={(s.genre ?? "Podcast").toUpperCase()}
-      closeId="close-show-preview"
-      close={p.close}
-      width={560}
-    >
-      <View style={[row, { gap: 20, alignItems: "flex-start" }]}>
-        <View style={{ width: compact() ? 110 : 168, aspectRatio: 1 }}>
-          <ArtView src={s.image_url ?? undefined} radius={radius.art} fallbackIcon="podcast" />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "flex-start" }}>
-          <Text style={type.body}>{about()}</Text>
-          {summary()
-            ? <Text style={[type.meta, { numberOfLines: compact() ? 5 : 6 }]}>{summary()}</Text>
-            : null}
-          <Button
-            id="show-preview-subscribe"
-            primary
-            icon="plus"
-            label={busy() ? "Reading the feed…" : "Subscribe"}
-            disabled={busy()}
-            press={() => void subscribe(s, p.close)}
-          />
-        </View>
-      </View>
-      <View testID="show-preview-episodes" style={{ gap: 2, paddingTop: 22 }}>
-        <Text style={[type.mono, { color: ink.accent, paddingBottom: 6 }]}>LATEST EPISODES</Text>
-        {feed.data() ? null : (
-          <Text style={type.meta}>
-            {feed.error() ? listenProblem(feed.error()) : "Reading the latest episodes…"}
-          </Text>
-        )}
-        <Each of={(feed.data()?.episodes ?? []).slice(0, 8)} key={(e) => e.id}>
-          {(e) => (
-            <View style={{ gap: 3, paddingVertical: 8, borderTopWidth: 1, borderColor: ink.rule }}>
-              <Text style={[type.label, { numberOfLines: 2 }]}>{e().title}</Text>
-              <Text style={[type.meta, { fontSize: 12 }]}>
-                {[
-                  e().published_at && longDate(e().published_at!.slice(0, 10)),
-                  e().duration_seconds && minutes(Math.round(e().duration_seconds! / 60)),
-                ].filter(Boolean).join("  ·  ")}
-              </Text>
-            </View>
-          )}
-        </Each>
-      </View>
-    </Modal>
+/** Opens a show's page, also of one that the account does not follow. */
+function openShow(s: DirectoryPodcast) {
+  const saved = untracked(() => savedShowId(s.feed_url, s.saved));
+  const record = saved ? showRecord(saved) : undefined;
+  openTitle(
+    record ? showModel(record) : {
+      id: previewId(s.feed_url),
+      kind: "podcast",
+      title: s.title,
+      publisher: s.publisher ?? "",
+      genres: s.genre ? [s.genre] : [],
+      summary: "",
+      cover: s.image_url ?? "",
+      episodes: [],
+    },
   );
 }
 
-function ShowTile(p: { show: DirectoryPodcast; id: string; preview: () => void }) {
+function ShowTile(p: { show: DirectoryPodcast; id: string }) {
   const s = p.show;
-  const mine = () => savedShow(s.feed_url, s.saved);
   return (
     <Card
       id={p.id}
@@ -596,12 +536,8 @@ function ShowTile(p: { show: DirectoryPodcast; id: string; preview: () => void }
       shape="square"
       icon="podcast"
       src={s.image_url ?? undefined}
-      badge={mine() ? "Subscribed" : undefined}
-      press={() => {
-        const show = untracked(mine);
-        if (show) openTitle(show);
-        else p.preview();
-      }}
+      badge={followed(s.feed_url, s.saved) ? "Subscribed" : undefined}
+      press={() => openShow(s)}
     />
   );
 }
@@ -609,7 +545,6 @@ function ShowTile(p: { show: DirectoryPodcast; id: string; preview: () => void }
 /** The directory on the Podcasts start page: the chart and the categories. */
 export function ShowSuggestions() {
   void ensureCountries();
-  const preview = signal<DirectoryPodcast | undefined>(undefined);
   const find = (category: PodcastCategory | "") => {
     podcastSearch.set({ q: "", category, country: "" });
     openSection("Podcasts", "Discover");
@@ -628,7 +563,6 @@ export function ShowSuggestions() {
             show={s}
             id={"popular-" +
               untracked(popularShows.items).findIndex((i) => i.feed_url === s.feed_url)}
-            preview={() => preview.set(s)}
           />
         )}
       />
@@ -637,8 +571,55 @@ export function ShowSuggestions() {
         items={podcastCategories}
         open={(id) => find(id as PodcastCategory)}
       />
-      {preview() ? <ShowPreview show={preview()!} close={() => preview.set(undefined)} /> : null}
     </View>
+  );
+}
+
+/** The device's own country leads, also when it is not among the largest. */
+function showCountries() {
+  const own = homeCountry() || "US";
+  return [
+    { id: own, label: countryName(own) ?? own },
+    ...radioCountries().filter((c) => c.code !== own).slice(0, 60)
+      .map((c) => ({ id: c.code, label: c.name })),
+  ];
+}
+
+/** A category's chart, as its own page from the sidebar. */
+export function CategoryShows(p: { category: PodcastCategory }) {
+  void ensureCountries();
+  const chart = categoryShows(p.category);
+  chart.ensure();
+  const label = podcastCategories.find((c) => c.id === p.category)?.label ?? p.category;
+  const country = () => chart.query().country || homeCountry() || "US";
+  return (
+    <Directory
+      eyebrow="APPLE PODCASTS  ·  CATEGORY"
+      title={label}
+      text="The most popular shows of this category."
+      tools={
+        <Pick
+          id="podcast-country"
+          label="Country"
+          value={country()}
+          items={showCountries()}
+          choose={(id) => chart.set({ country: id })}
+        />
+      }
+      chips={null}
+      items={chart.items}
+      keyOf={(s) => s.feed_url}
+      cell={(s) => (
+        <ShowTile
+          show={s}
+          id={"directory-" + untracked(chart.items).findIndex((i) => i.feed_url === s.feed_url)}
+        />
+      )}
+      loading={chart.loading}
+      error={chart.error}
+      retry={chart.retry}
+      clear={() => chart.set({ country: "" })}
+    />
   );
 }
 
@@ -646,22 +627,12 @@ export function DiscoverShows() {
   void ensureCountries();
   podcastSearch.ensure();
   const query = podcastSearch.query;
-  const preview = signal<DirectoryPodcast | undefined>(undefined);
   const country = () => query().country || homeCountry() || "US";
-  // The device's own country leads, also when it is not among the largest.
-  const countries = () => {
-    const own = homeCountry() || "US";
-    return [
-      { id: own, label: countryName(own) ?? own },
-      ...radioCountries().filter((c) => c.code !== own).slice(0, 60)
-        .map((c) => ({ id: c.code, label: c.name })),
-    ];
-  };
   const labels = ["Popular", ...podcastCategories.map((c) => c.label)];
   const chosen = () => podcastCategories.find((c) => c.id === query().category)?.label ?? labels[0];
   const searching = () => !!query().q.trim();
   return (
-    <>
+    <View style={{ flex: 1, minHeight: 0 }}>
       <Directory
         eyebrow="APPLE PODCASTS  ·  PUBLIC DIRECTORY"
         title="Discover podcasts"
@@ -679,7 +650,7 @@ export function DiscoverShows() {
               id="podcast-country"
               label="Country"
               value={country()}
-              items={countries()}
+              items={showCountries()}
               choose={(id) => podcastSearch.set({ country: id })}
             />
           </>
@@ -701,7 +672,6 @@ export function DiscoverShows() {
             show={s}
             id={"directory-" +
               untracked(podcastSearch.items).findIndex((i) => i.feed_url === s.feed_url)}
-            preview={() => preview.set(s)}
           />
         )}
         loading={podcastSearch.loading}
@@ -709,7 +679,6 @@ export function DiscoverShows() {
         retry={podcastSearch.retry}
         clear={() => podcastSearch.set({ q: "", category: "", country: "" })}
       />
-      {preview() ? <ShowPreview show={preview()!} close={() => preview.set(undefined)} /> : null}
-    </>
+    </View>
   );
 }

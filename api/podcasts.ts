@@ -98,6 +98,24 @@ export function podcastShelf(shelf: "continuing" | "latest") {
   });
 }
 export const showRecord = (id: string) => records().find((s) => s.id === id);
+
+// A show that the account does not follow has no ID yet. Its page and player
+// use its feed address in its place; the episodes keep the IDs the server gives
+// them once the show is saved.
+export const previewId = (feed: string) => "feed:" + feed;
+export const previewFeed = (id: string) => (id.startsWith("feed:") ? id.slice(5) : undefined);
+/** The account's show with this feed, also one it does not follow (reactive). */
+export const savedShowId = (feed: string, hint?: string | null) =>
+  records().find((s) => s.feed_url === feed || s.id === hint)?.id;
+
+/** Holds the episodes of an unsaved show, so that playing one goes on to the newer ones. */
+export function keepPreview(id: string, episodes: ServerEpisode[]) {
+  const session = untracked(sessionVersion);
+  shelves.update((all) => ({
+    ...all,
+    [id]: { session, items: episodes, next: null, loading: false, loaded: true },
+  }));
+}
 export const isSubscribed = (id: string) => !!showRecord(id)?.subscribed;
 export const showDetail = (id: string) => details()[id];
 
@@ -405,6 +423,10 @@ function write(item: Playable & { episode: ServerEpisode }, place: Place): Promi
   const membershipChanged = !!before?.finished !== place.finished ||
     !!before?.seconds !== !!place.seconds;
   places.update((all) => ({ ...all, [id]: place }));
+  // A preview's place stays on this device until the show is saved.
+  const feed = previewFeed(item.episode.show);
+  const showId = feed ? untracked(() => savedShowId(feed)) : item.episode.show;
+  if (!showId) return Promise.resolve();
   const body = {
     position_ms: Math.min(604800000, Math.round(Math.max(0, place.seconds) * 1000)),
     finished: place.finished,
@@ -415,16 +437,16 @@ function write(item: Playable & { episode: ServerEpisode }, place: Place): Promi
     .then(async () => {
       if (session !== untracked(sessionVersion)) return;
       await request("PUT", "/v1/podcasts/{id}/episodes/{episode_id}/progress", {
-        path: { id: item.episode.show, episode_id: id },
+        path: { id: showId, episode_id: id },
         body,
       });
       if (session !== untracked(sessionVersion)) return;
-      if (detailReads.has(item.episode.show)) void loadShowDetail(item.episode.show);
+      if (detailReads.has(showId)) void loadShowDetail(showId);
       if (membershipChanged) {
         void loadShows(true);
-        const shelf = untracked(() => episodesOf(item.episode.show));
+        const shelf = untracked(() => episodesOf(showId));
         if (shelf.loaded && shelf.filter && shelf.filter !== "All") {
-          void loadEpisodes(item.episode.show, "reload");
+          void loadEpisodes(showId, "reload");
         }
       }
     })
