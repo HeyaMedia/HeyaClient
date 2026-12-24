@@ -303,6 +303,7 @@ const settling: Record<string, string> = {
   album: "Follows its album.",
   open_work: "Follows its songs and albums, which are still open.",
   guest: "A guest in the credits of other artists.",
+  album_not_found: "No provider knows its album.",
 };
 /** Items beside the queue, a page at a time. */
 function Aside(p: {
@@ -600,19 +601,19 @@ export function MatchQueue(p: {
         id: "settles",
         title: "Settles itself",
         about: "These follow when their album, songs or credits have a match.",
-        sizes: counts()?.settles,
+        // The list holds the guests too.
+        sizes: [counts()?.settles, counts()?.guests],
       },
       {
         id: "not_found",
         title: "Not found anywhere",
         about: "No provider knows these. They play as they are.",
-        sizes: counts()?.not_found,
+        sizes: [counts()?.not_found],
       },
     ].map(({ sizes, ...a }) => ({
       ...a,
-      size: kind() === "all"
-        ? Object.values(sizes ?? {}).reduce((sum, n) => sum + n, 0)
-        : sizes?.[kind()] ?? 0,
+      size: sizes.flatMap((s) => Object.entries(s ?? {}))
+        .reduce((sum, [of, n]) => kind() === "all" || kind() === of ? sum + n : sum, 0),
     })).filter((a) => a.size)
   );
   /** What is left for a person, in one line. */

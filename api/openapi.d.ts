@@ -9882,13 +9882,23 @@ export interface components {
             groups: {
                 [key: string]: number;
             };
+            /**
+             * @description Artists with a choice to make and no album here, by kind. The `settles`
+             *     group holds them too. They are in no other count.
+             */
+            guests: {
+                [key: string]: number;
+            };
             /** @description Rows of the scope and group by kind. */
             kinds: {
                 [key: string]: number;
             };
             /** Format: int64 */
             matched: number;
-            /** @description Items that no provider knows, by kind. They are in no other count. */
+            /**
+             * @description Items that no provider knows, and songs of such an album, by kind.
+             *     They are in no other count.
+             */
             not_found: {
                 [key: string]: number;
             };
@@ -10006,8 +10016,8 @@ export interface components {
             /** @description Why the item waits, in plain words to show to a person. */
             reason_text: string;
             /**
-             * @description Why the item needs no choice of its own: `album`, `open_work` or
-             *     `guest`.
+             * @description Why the item is not asked about: `album`, `open_work` or `guest`, or
+             *     `album_not_found` for a song of an album that no provider knows.
              */
             settles?: string | null;
             sidecars: string[];

@@ -142,6 +142,7 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
           groups: sizes(ofKind, (r) => r.group!),
           kinds: sizes(ofGroup, (r) => r.kind),
           settles: sizes(beside.filter((r) => r.group === "settles"), (r) => r.kind),
+          guests: {},
           not_found: sizes(beside.filter((r) => r.group === "not_found"), (r) => r.kind),
           total: ambiguous ? list.length : 0,
         },
