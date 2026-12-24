@@ -18,7 +18,12 @@ The first public version of the new Heya client.
 - The song that a radio station plays now, in the player and in the system's media controls.
 - A podcast's description and latest episodes before you subscribe.
 - Pictures that could not load come by themselves when the server is back.
+- Settings show Administration only to administrators, and an artist's text stays readable on a bright picture.
+- Coming up lists later dates of a month after its near ones.
 - Heya opens your library by itself when a server that did not answer is back.
+- A click on the player's timeline or between its buttons no longer pauses the video, and a quick click on Back always goes back.
+- A jump to the end of a video also works while the video still opens.
+- The match review says beside each suggestion why the item waits.
 - The next episode starts even when the server restarts at the end of one. Before, the finished episode started again.
 - Suggestion rows no longer show how many titles were ranked, and an empty search no longer shows sorting.
 - A faster review of uncertain matches: groups by kind and reason with counts for the whole library, up to thousands at once, all clear ones of a library in one step, and a key for every action.

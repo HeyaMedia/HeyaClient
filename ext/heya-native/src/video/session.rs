@@ -1055,14 +1055,16 @@ impl Player {
                 self.select_remote_tracks();
                 self.add_captions();
                 // A resume position inside the file; past its end it starts over.
+                // A seek while the file loaded is taken as asked, also to the end.
                 let duration = self
                     .get(c"duration")
                     .and_then(|v| v.number())
                     .unwrap_or(0.0);
+                let asked = self.seek_at.is_some();
                 if let Some(start) = self
                     .start
                     .take()
-                    .filter(|s| *s > 0.0 && *s < duration - 0.2)
+                    .filter(|s| *s > 0.0 && (asked || *s < duration - 0.2))
                 {
                     let target = format!("{start:.3}");
                     self.run_command(&["seek", &target, "absolute", "exact"]);

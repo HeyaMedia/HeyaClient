@@ -208,6 +208,26 @@ test("video controls hide after three seconds and return on pointer and key inpu
   }
 }, 60000);
 
+test("a click that reaches the picture instead of the top bar goes back or does nothing", async () => {
+  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos" });
+  await app.press("id:tab-Movies");
+  await app.press("id:side-Library");
+  await app.press("id:result-blade-runner-2049");
+  await app.press("id:hero-play");
+  const playing = () => app.accessibility("id:play-pause")?.name === "Pause";
+  await app.hover("id:video-player");
+  await app.waitUntil(() => !!app.layout("id:close-player"));
+  expect(playing()).toBe(true);
+  // The title bar beside the buttons.
+  await app.press("id:video-player", { position: { x: 600, y: 20 } });
+  expect(playing()).toBe(true);
+  const back = app.layout("id:close-player")!;
+  await app.press("id:video-player", {
+    position: { x: back.x + back.width / 2, y: back.y + back.height / 2 },
+  });
+  await app.waitFor("id:video-player", { state: "gone" });
+});
+
 test("speed menu offers all rates and resets on the next title", async () => {
   const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos" });
   await app.press("id:tab-TV");

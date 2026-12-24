@@ -12,6 +12,7 @@ import {
   List,
   Overlay,
   platform,
+  type PressEvent,
   Scroll,
   type Signal,
   signal,
@@ -3046,6 +3047,8 @@ function VideoTitle(p: { item: Playable }) {
   let audioButton: ViewRef | undefined;
   let captionButton: ViewRef | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let backButton: ViewRef | undefined;
+  let hiddenAtPress = false;
   const hasKeyboardFocus = () =>
     inputModality() === "keyboard" &&
     (topFocus() || bottomFocus() || statsFocus() || nextFocus() || markerFocus());
@@ -3159,9 +3162,24 @@ function VideoTitle(p: { item: Playable }) {
   };
   // A click on the picture closes an open menu, and pauses or plays otherwise.
   // The second click of a double click takes the first one's pause back.
-  const pressPicture = (event?: { clickCount: number }) => {
+  const pressPicture = (event?: PressEvent) => {
     stage?.focus();
     if (untracked(menu)) return closeMenu();
+    // The controls take clicks a moment after they appear. A quick click on one
+    // lands here: it never pauses, and on Back it goes back.
+    if (
+      event?.clickCount && !hiddenAtPress &&
+      (event.position.y < barHeight || event.position.y > height() - footerHeight())
+    ) {
+      const { x, y } = event.pagePosition;
+      void backButton?.measure().then((m) => {
+        if (!m) return;
+        const { x: left, y: top } = m.pagePosition;
+        const { width: w, height: h } = m.bounds.size;
+        if (x >= left && x <= left + w && y >= top && y <= top + h) stop();
+      });
+      return;
+    }
     // Space on the focused picture arrives here as a press without a click.
     if (!event?.clickCount && platform.os !== "ios" && platform.os !== "android") {
       activity();
@@ -3212,7 +3230,15 @@ function VideoTitle(p: { item: Playable }) {
   );
   const heading = (
     <View style={[row, { flex: 1, gap: 12, paddingHorizontal: compact() ? 6 : 22 }]}>
-      <Circle id="close-player" label="Close player" icon="back" press={stop} />
+      <Circle
+        id="close-player"
+        label="Close player"
+        icon="back"
+        node={(node) => {
+          backButton = node;
+        }}
+        press={stop}
+      />
       <View style={{ flex: 1, gap: 5 }}>
         <Text style={[type.title, { numberOfLines: 1 }]}>{playing().title}</Text>
         <Text style={[type.meta, { numberOfLines: 1 }]}>
@@ -3281,7 +3307,10 @@ function VideoTitle(p: { item: Playable }) {
         queueMicrotask(() => node.focus());
       }}
       onPress={pressPicture}
-      onPressDown={activity}
+      onPressDown={() => {
+        hiddenAtPress = !untracked(controls);
+        activity();
+      }}
       onMouseMove={activity}
       onKeyDown={activity}
       onLayout={(e) => {
@@ -3498,6 +3527,10 @@ function VideoTitle(p: { item: Playable }) {
         : null}
       <View
         style={[chrome(), { paddingHorizontal: inset(), paddingBottom: 18 }]}
+        // Clicks on the timeline and between the buttons must not reach the
+        // picture, where a click pauses.
+        focusable={false}
+        onPress={() => {}}
         onLayout={(e) => footerHeight.set(e.bounds.size.height)}
         onFocusIn={() => bottomFocus.set(true)}
         onFocusOut={() => bottomFocus.set(false)}

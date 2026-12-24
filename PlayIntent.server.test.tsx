@@ -34,8 +34,15 @@ async function find(app: App, text: string, key: string) {
 }
 /** A page opens with what the result knew. Its episodes follow. */
 async function pressLater(app: App, target: string) {
-  await app.waitFor(target, { timeout: 10000 });
-  await app.press(target);
+  await app.waitUntil(() => app.shows(target) && !!app.layout(target), { timeout: 10000 });
+  try {
+    await app.press(target);
+  } catch (e) {
+    // The list drew the row again in between: nothing was clicked yet.
+    if (!String(e).includes("has no native view")) throw e;
+    await app.wait(300);
+    await app.press(target);
+  }
 }
 async function player(app: App) {
   await app.waitFor("id:close-player", { timeout: 15000 });
@@ -47,8 +54,15 @@ async function playing(app: App) {
   if (serverTarget()) await app.waitUntil(() => clock() !== first, { timeout: 15000 });
 }
 /** The controls fade after three idle seconds; the pointer brings them back. */
-async function controls(app: App, target: string) {
+/** Moves the mouse to a control, which shows it, and stays there for a moment as a person does. */
+async function reach(app: App, target: string) {
   await app.hover("id:video-player");
+  await app.hover(target);
+  await app.waitUntil(() => (app.viewStyle(target)?.effectiveOpacity ?? 0) > 0);
+  await app.wait(150);
+}
+async function controls(app: App, target: string) {
+  await reach(app, target);
   await app.press(target);
 }
 /** Each case starts its titles from nothing, whatever ran before it. */
@@ -342,19 +356,25 @@ serverTest(
 serverTest(
   "on a restarted stream, a seek far ahead renews at the file time and saves it",
   async () => {
-    // libmpv opens the Matroska file directly; only the browser's stream restarts.
-    if (serverTarget() === "macos") return;
     await fresh("two-voices");
     const app = await open();
     await find(app, "Two Voices", "two-voices");
     await app.press("id:hero-play");
     await player(app);
-    if (serverTarget() === "web") {
+    if (serverTarget()) {
+      await playing(app);
       await app.waitUntil(() => !!app.layout("id:timeline"));
       const bar = app.layout("id:timeline")!;
+      await reach(app, "id:timeline");
       await app.press("id:timeline", { position: { x: bar.width / 3, y: bar.height / 2 } });
     } else {
       await app.keyboard.press("right");
+    }
+    // libmpv opens the Matroska file directly; only the browser's stream restarts.
+    if (serverTarget() === "macos") {
+      // The click on the timeline seeks and does not pause.
+      await app.waitUntil(() => shown(app, "0:12"), { timeout: 15000 });
+      return;
     }
     await app.waitUntil(() => plays(app).some((c) => c.path.endsWith("/renew")), {
       timeout: 10000,
