@@ -1,7 +1,7 @@
 // Passwords for music apps in Settings › Server. The server makes them and
 // shows each one once. In the list of sign-ins an app is one more entry.
 import { Clipboard, signal, Text, untracked, View } from "nsh";
-import { failure, server } from "../../api/client";
+import { failure, localOnly, server } from "../../api/client";
 import { createAppPassword, type DeviceSession } from "../../api/sessions";
 import type { Schema } from "../../api/client";
 import { Button } from "../../components/Controls";
@@ -96,12 +96,21 @@ function Create(p: { close: (made: boolean) => void }) {
                 Type this into {made()!.name}. The password shows only now.
               </Text>
               <View style={{ gap: 8 }}>
-                <Detail
-                  id="app-server"
-                  label="Server address"
-                  value={server()}
-                  error={(text) => error.set(text)}
-                />
+                {localOnly(server())
+                  ? (
+                    <Notice
+                      id="app-server-local"
+                      text="Your server address works only on this computer. On another device, use the address that opens Heya there."
+                    />
+                  )
+                  : (
+                    <Detail
+                      id="app-server"
+                      label="Server address"
+                      value={server()}
+                      error={(text) => error.set(text)}
+                    />
+                  )}
                 <Detail
                   id="app-username"
                   label="Username"

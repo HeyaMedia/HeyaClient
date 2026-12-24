@@ -178,11 +178,17 @@ export function normalize(address: string) {
 }
 /** A plain HTTP address outside this computer sends the password unencrypted. */
 export function exposed(address: string) {
-  const match = /^(?:http:\/\/)?(\[[^\]]+\]|[^:/]+)/i.exec(address);
-  return (
-    !/^https:/i.test(address) && !!match &&
-    !["localhost", "127.0.0.1", "[::1]"].includes(match[1].toLowerCase())
-  );
+  return !/^https:/i.test(address) && !!hostOf(address) && !localOnly(address);
+}
+/** An address that only this computer can use, so another device needs a different one. */
+export function localOnly(address: string) {
+  const host = hostOf(address);
+  return /^(localhost|.+\.localhost|127(\.\d{1,3}){3}|\[?::1\]?)$/.test(host);
+}
+function hostOf(address: string) {
+  const rest = address.trim().replace(/^[a-z]+:\/\//i, "");
+  if (rest === "::1") return rest;
+  return (/^(\[[^\]]+\]|[^:/]+)/.exec(rest)?.[1] ?? "").toLowerCase();
 }
 
 /** The last server address. */
