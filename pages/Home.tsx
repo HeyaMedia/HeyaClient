@@ -340,6 +340,7 @@ export function Home() {
     const { title, episode } = hero() as Slide & { episode?: Episode };
     return episode?.server ?? title?.server;
   };
+  const away = signal((untracked(current).offsets.page ?? 0) >= 300);
   const empty = computed(() => (fixtures() ? null : home().home?.empty) ?? null);
   const failed = computed(() => !fixtures() && !!status().error && !home().home);
   const body = () =>
@@ -375,7 +376,8 @@ export function Home() {
             item={hero().title}
             art={hero().title ? undefined : (hero() as { artist: Artist }).artist.backdrop}
             glow={hero().title ? undefined : (hero() as { album: Album }).album.cover}
-            picture={<BannerTrailer trailer={record()?.trailer} />}
+            picture={<BannerTrailer trailer={record()?.trailer} hidden={away()} />}
+            onHidden={(hidden) => away.set(hidden)}
           >
             <View testID="home-hero">
               <Each of={[hero()]} key={(h) => h.title ? "title" : "album"}>

@@ -187,6 +187,9 @@ export function CompactTitle(p: {
 }
 
 // Both layers use one crop. Only opacity follows the scroll on the UI thread.
+/** The scroll offset at which the artwork has faded away. */
+const GONE = 300;
+
 export function Cinema(
   p: {
     item?: ScreenTitle;
@@ -196,12 +199,15 @@ export function Cinema(
     bar?: JSX.Element;
     /** Moves over the artwork, under the shades that keep the text readable. */
     picture?: JSX.Element;
+    /** Tells whether scrolling has hidden the artwork. */
+    onHidden?: (hidden: boolean) => void;
     children: JSX.Element;
   },
 ) {
-  const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
-  const sharp = y.interpolate({ inputRange: [0, 300], outputRange: [1, 0] });
-  const dim = y.interpolate({ inputRange: [0, 300], outputRange: [0, 0.64] });
+  const start = untracked(current).offsets.page ?? 0;
+  const y = createAnimatedValue(start);
+  const sharp = y.interpolate({ inputRange: [0, GONE], outputRange: [1, 0] });
+  const dim = y.interpolate({ inputRange: [0, GONE], outputRange: [0, 0.64] });
   const backdrop = useArt(() => p.art ?? p.item?.backdrop);
   useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow));
   const bar = p.bar ? CollapseBar({ y, at: 380, children: p.bar }) : undefined;
@@ -226,7 +232,14 @@ export function Cinema(
         <View style={[fill, { backgroundImage: ink.ambientDim }]} />
         <View style={[fill, { backgroundColor: ink.page, opacity: dim }]} />
       </View>
-      <Page flush scrollValue={y} onOffset={bar?.onOffset}>
+      <Page
+        flush
+        scrollValue={y}
+        onOffset={(offset) => {
+          bar?.onOffset(offset);
+          p.onHidden?.(offset >= GONE);
+        }}
+      >
         {p.children}
       </Page>
       {bar?.view}

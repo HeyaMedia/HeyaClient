@@ -44,7 +44,9 @@ function release(id: string, address: string) {
   }
 }
 
-export function BannerTrailer(p: { trailer?: Schema["Trailer"] | null }) {
+export function BannerTrailer(
+  p: { trailer?: Schema["Trailer"] | null; /** Scrolled out of sight. */ hidden?: boolean },
+) {
   const url = signal("");
   const visible = signal(false);
   const wanted = computed(() =>
@@ -75,7 +77,7 @@ export function BannerTrailer(p: { trailer?: Schema["Trailer"] | null }) {
       if (held) release(id, held);
     };
   });
-  const still = () => lifecycle() === "background";
+  const still = () => lifecycle() === "background" || !!p.hidden;
   const started = () => {
     visible.set(true);
     running.set(true);
