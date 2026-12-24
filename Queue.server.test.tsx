@@ -60,7 +60,7 @@ async function playAll(app: App, list: Song[]) {
   await app.waitFor("id:side-Songs", slow);
   await app.press("id:side-Songs");
   await app.waitFor("id:track-" + list[0].row, slow);
-  await app.press("label:Play");
+  await app.press("id:songs-play");
   await app.waitUntil(() => ops(app, "replace").length === 1, slow);
   await eventually(async () => (await queue(app)).count === list.length);
 }
