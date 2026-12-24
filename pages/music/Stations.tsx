@@ -34,6 +34,7 @@ import {
 } from "../../theme";
 
 import { searchHits } from "../SearchResults";
+import { Retry } from "../../components/Retry";
 
 async function playable(ids: string[]) {
   return ids.length ? (await hydrate(ids)).tracksOn("results") : [];
@@ -466,7 +467,7 @@ export function BuildMix() {
               {working(startKey) ? "Starting…" : status()}
             </Text>
             {result().phase === "error"
-              ? <Button small quiet label="Retry" press={() => retry.update((n) => n + 1)} />
+              ? <Retry small quiet label="Retry" press={() => retry.update((n) => n + 1)} />
               : null}
           </View>
         )

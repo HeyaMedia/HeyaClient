@@ -29,6 +29,7 @@ import { landscape } from "../library";
 import { openSection, openTitle } from "../store";
 import { compact, fill, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { Choices, Notice } from "./admin/parts";
+import { Retry } from "../components/Retry";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const months = [
@@ -322,7 +323,7 @@ function Month(p: { mine: boolean }) {
           {failed() || (byMonth()[key()] ? "" : "Loading…")}
         </Text>
         {failed()
-          ? <Button small id="month-retry" label="Retry" press={() => load(untracked(key))} />
+          ? <Retry small id="month-retry" label="Retry" press={() => load(untracked(key))} />
           : null}
         {offset() !== 0
           ? <Button small id="month-today" label="Today" press={() => offset.set(0)} />
@@ -593,7 +594,7 @@ export function Upcoming() {
               tone="poor"
               text={"Could not load the air dates. " + describe(upcoming.error())}
               action={
-                <Button
+                <Retry
                   small
                   id="upcoming-retry"
                   icon="restart"

@@ -22,6 +22,7 @@ import { Page, Rail } from "../components/Layout";
 import { TitleCard } from "../components/Cards";
 import { ListButton } from "../components/ListButton";
 import { Notice } from "./admin/parts";
+import { Retry } from "../components/Retry";
 
 export function BookPage(p: { book: Book }) {
   const book = p.book.server ? p.book : resolve(p.book);
@@ -88,7 +89,7 @@ export function BookPage(p: { book: Book }) {
               ? (
                 <Notice
                   text={detail.problem()}
-                  action={<Button small label="Retry" press={detail.retry} />}
+                  action={<Retry small label="Retry" press={detail.retry} />}
                 />
               )
               : detail.loading()

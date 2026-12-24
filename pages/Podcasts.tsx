@@ -85,6 +85,7 @@ import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
 import { confirmation, Field, Notice } from "./admin/parts";
+import { Retry } from "../components/Retry";
 
 // Shared by the podcast and audiobook pages ---------------------------------
 
@@ -1213,7 +1214,7 @@ function ShowStatus() {
                 : "Could not load your podcasts. ") +
                 listenProblem(podcastStatus().error)}
               action={
-                <Button
+                <Retry
                   small
                   id="podcasts-retry"
                   icon="restart"
@@ -1814,7 +1815,7 @@ function ServerShowPage(p: { podcast: Podcast }) {
                         tone="fair"
                         text={"Could not update show progress. " + listenProblem(showError())}
                         action={
-                          <Button
+                          <Retry
                             small
                             label="Retry"
                             press={() => void loadShowDetail(id)}
@@ -1841,7 +1842,7 @@ function ServerShowPage(p: { podcast: Podcast }) {
                         tone="poor"
                         text={"Could not load the episodes. " + listenProblem(shelf().error)}
                         action={
-                          <Button
+                          <Retry
                             small
                             id="episodes-retry"
                             icon="restart"
@@ -1913,7 +1914,7 @@ function ServerShowPage(p: { podcast: Podcast }) {
                                 ? "Could not refresh the episodes. "
                                 : "Could not load more episodes. ") + listenProblem(shelf().error)}
                               action={
-                                <Button
+                                <Retry
                                   small
                                   id="episodes-more-retry"
                                   icon="restart"

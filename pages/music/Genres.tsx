@@ -14,6 +14,7 @@ import { Notice } from "../admin/parts";
 import { SearchField } from "../Discover";
 import { AlbumCard, ArtistTile } from "../Music";
 import { musicShelf, type MusicShelfGroup } from "./Shelves";
+import { Retry } from "../../components/Retry";
 
 const preview = 12;
 const genreArea = (genre: string) => "genre/" + encodeURIComponent(genre);
@@ -139,7 +140,7 @@ function GenreState(p: { list: ReturnType<typeof useGenres>; asked?: string; who
         ? (
           <Notice
             text={p.list.problem()}
-            action={<Button small label="Try again" press={p.list.load} />}
+            action={<Retry small label="Try again" press={p.list.load} />}
           />
         )
         : p.list.loading() || !p.list.first()
@@ -255,7 +256,7 @@ export function Genre(p: { genre: string }) {
             </Text>
             {problem()
               ? (
-                <Button
+                <Retry
                   small
                   label="Try again"
                   press={() => {

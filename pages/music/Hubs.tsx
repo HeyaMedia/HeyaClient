@@ -68,6 +68,7 @@ import {
 import { FactStrip } from "./PlaylistHero";
 import { GenreLinks } from "./Genres";
 import { musicShelf } from "./Shelves";
+import { Retry } from "../../components/Retry";
 
 /** Items a rail reads at a time. */
 const railPage = 24;
@@ -243,7 +244,7 @@ function HubRail<T>(p: {
                   }}
                 >
                   <Text style={type.meta}>{p.list.problem()}</Text>
-                  <Button small icon="restart" label="Try again" press={p.list.retry} />
+                  <Retry small icon="restart" label="Try again" press={p.list.retry} />
                 </View>
               )
               : (

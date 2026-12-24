@@ -44,6 +44,7 @@ import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type
 import { longDate, minutes } from "../library";
 import { plural } from "./admin/format";
 import { Notice, Pick } from "./admin/parts";
+import { Retry } from "../components/Retry";
 
 export function SearchField(p: {
   id: string;
@@ -144,7 +145,7 @@ function Directory<T>(p: {
               tone="poor"
               text={"Could not read the directory. " + listenProblem(p.error())}
               action={
-                <Button
+                <Retry
                   small
                   id="directory-retry"
                   icon="restart"
@@ -263,7 +264,7 @@ function Suggestions<T>(p: {
                 tone="fair"
                 text="The public directory did not answer."
                 action={
-                  <Button
+                  <Retry
                     small
                     id={p.id + "-retry"}
                     icon="restart"

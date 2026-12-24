@@ -157,6 +157,7 @@ import { MixBuilder } from "./music/MixBuilder";
 import { smartArea, SmartPlaylists, startSmart } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
+import { Retry } from "../components/Retry";
 
 const count = (n: number, noun: string) => digits(n) + " " + noun + (n === 1 ? "" : "s");
 const artistTracks = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
@@ -668,9 +669,7 @@ function ProfileProblem(p: { problem: string; retry: () => void }) {
       id="music-profile-error"
       tone="poor"
       text={"Could not load your playlists. " + p.problem}
-      action={
-        <Button small id="music-profile-retry" icon="restart" label="Retry" press={p.retry} />
-      }
+      action={<Retry small id="music-profile-retry" icon="restart" label="Retry" press={p.retry} />}
     />
   );
 }
@@ -922,7 +921,7 @@ function LovedGrid<T>(p: {
             style={[row, { gap: 12, flexWrap: "wrap", paddingHorizontal: inset(), paddingTop: 18 }]}
           >
             <Text style={type.body}>{problem()}</Text>
-            <Button small label="Try again" press={p.list.retry} />
+            <Retry small label="Try again" press={p.list.retry} />
           </View>
         )
         : null}

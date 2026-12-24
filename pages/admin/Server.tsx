@@ -40,6 +40,7 @@ import { ScrobblingGroup } from "./Scrobbling";
 import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
 import { rights } from "../../api/rights";
+import { Retry } from "../../components/Retry";
 
 function signInMessage(e: ApiError, address: string) {
   if (e.kind === "address") return e.message;
@@ -381,7 +382,7 @@ function Access() {
             tone={libraries.error()!.kind === "offline" ? "fair" : "poor"}
             text={libraries.error()!.message}
             action={
-              <Button
+              <Retry
                 small
                 id="library-access-retry"
                 icon="restart"

@@ -31,6 +31,7 @@ import {
   Switch,
   Table,
 } from "./parts";
+import { Retry } from "../../components/Retry";
 
 /** Languages with good coverage. The command line accepts more. */
 const metadataLanguages = [
@@ -457,7 +458,7 @@ function HistoryTab(p: { library: () => AdminLibrary }) {
             id="history-error"
             tone="poor"
             text={pageError()}
-            action={<Button small label="Retry" press={() => void loadOlder()} />}
+            action={<Retry small label="Retry" press={() => void loadOlder()} />}
           />
         )
         : null}
@@ -1036,7 +1037,7 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
               tone="poor"
               text={error()}
               action={
-                <Button
+                <Retry
                   small
                   id="issues-retry"
                   label="Retry"

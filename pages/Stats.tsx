@@ -4,7 +4,7 @@ import { computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { hydrate, type PageModel } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import { type PlayStats, playStats, type StatsGroup } from "../api/stats";
-import { ArtView, Button, Empty, Tap } from "../components/Controls";
+import { ArtView, Empty, Tap } from "../components/Controls";
 import { Ledger, Section } from "../components/Details";
 import type { SymbolName } from "../components/Icon";
 import { FilterBar, Page } from "../components/Layout";
@@ -14,6 +14,7 @@ import { compact, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { Split } from "./admin/charts";
 import { count } from "./admin/format";
 import { spoken } from "./music/PlaylistHero";
+import { Retry } from "../components/Retry";
 
 type Top = PlayStats["top"][number];
 type Label = PlayStats["labels"][number];
@@ -676,7 +677,7 @@ export function StatsPanel(p: { only?: StatsGroup }) {
         ? (
           <View style={{ gap: 12, paddingHorizontal: inset(), alignItems: "flex-start" }}>
             <Text style={type.body}>{problem()}</Text>
-            <Button small label="Try again" press={() => again.update((n) => n + 1)} />
+            <Retry small label="Try again" press={() => again.update((n) => n + 1)} />
           </View>
         )
         : !shown()

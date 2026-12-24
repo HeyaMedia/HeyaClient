@@ -78,6 +78,7 @@ import { confirmation, Notice } from "./admin/parts";
 import { Group, Value } from "./settings/controls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { AudiobookCard } from "./Podcasts";
+import { Retry } from "../components/Retry";
 
 const plural = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
 
@@ -304,7 +305,7 @@ export function ListsOverview() {
               tone="poor"
               text={"Could not load your lists. " + listsStatus().error}
               action={
-                <Button
+                <Retry
                   small
                   id="lists-retry"
                   icon="restart"
@@ -327,7 +328,7 @@ export function ListsOverview() {
             <Notice
               tone="poor"
               text={cards.directory.problem()}
-              action={<Button small label="Retry" press={cards.directory.retry} />}
+              action={<Retry small label="Retry" press={cards.directory.retry} />}
             />
           )
           : null}
@@ -773,7 +774,7 @@ export function SavedPage(p: { listKey?: string }) {
               tone="poor"
               text={"Could not load this list. " + listsStatus().error}
               action={
-                <Button
+                <Retry
                   small
                   id="lists-retry"
                   icon="restart"
@@ -1183,7 +1184,7 @@ export function ProfileLists() {
           <Notice
             tone="fair"
             text={cards.directory.problem()}
-            action={<Button small label="Retry" press={cards.directory.retry} />}
+            action={<Retry small label="Retry" press={cards.directory.retry} />}
           />
         )
         : null}
@@ -1194,7 +1195,7 @@ export function ProfileLists() {
             tone="fair"
             text={"Could not load your named lists. " + listsStatus().error}
             action={
-              <Button
+              <Retry
                 small
                 id="profile-lists-retry"
                 icon="restart"

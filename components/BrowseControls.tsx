@@ -1,7 +1,8 @@
 import { Text, View } from "nsh";
-import { Button, Tap } from "./Controls";
+import { Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { center, ink, inset, radius, row, type } from "../theme";
+import { Retry } from "./Retry";
 
 export function SeeAll(p: { id: string; label: string; press: () => void }) {
   return (
@@ -39,7 +40,7 @@ export function ListEnd(p: { state: Growing }) {
             style={[row, center, { gap: 14, paddingVertical: 18, flexWrap: "wrap" }]}
           >
             <Text style={[type.body, { textAlign: "center" }]}>{p.state.failed()}</Text>
-            <Button id="list-retry" small icon="restart" label="Try again" press={p.state.retry} />
+            <Retry id="list-retry" small icon="restart" label="Try again" press={p.state.retry} />
           </View>
         )
         : p.state.more()
@@ -87,7 +88,7 @@ export function PageStatus(p: { state: { problem: () => string; retry: () => voi
   return (
     <View style={[center, { flex: 1, padding: 24, gap: 12 }]}>
       <Text style={type.body}>{p.state.problem() || "Loading…"}</Text>
-      {p.state.problem() ? <Button label="Try again" press={p.state.retry} /> : null}
+      {p.state.problem() ? <Retry label="Try again" press={p.state.retry} /> : null}
     </View>
   );
 }

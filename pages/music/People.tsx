@@ -40,6 +40,7 @@ import { cardWidth, center, compact, ink, inset, mainWidth, radius, row, type } 
 import { Notice, Pick } from "../admin/parts";
 import { SearchField } from "../Discover";
 import { AlbumCard, shuffle } from "../Music";
+import { Retry } from "../../components/Retry";
 
 export const workArea = (key: string) => "work/" + encodeURIComponent(key);
 
@@ -298,7 +299,7 @@ export function People() {
             <Notice
               text={problem()}
               action={
-                <Button
+                <Retry
                   small
                   label="Try again"
                   press={() => known.problem() ? known.retry() : list.load()}
@@ -363,7 +364,7 @@ function Waiting(p: { problem: string; retry: () => void }) {
   return (
     <Page>
       {p.problem
-        ? <Notice text={p.problem} action={<Button small label="Try again" press={p.retry} />} />
+        ? <Notice text={p.problem} action={<Retry small label="Try again" press={p.retry} />} />
         : <Text style={type.body}>Loading…</Text>}
     </Page>
   );
@@ -493,7 +494,7 @@ export function PersonPage(p: { person: string }) {
                   ? (
                     <Notice
                       text={songs.problem()}
-                      action={<Button small label="Try again" press={songs.load} />}
+                      action={<Retry small label="Try again" press={songs.load} />}
                     />
                   )
                   : songs.loading()

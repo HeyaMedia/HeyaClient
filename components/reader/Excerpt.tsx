@@ -3,6 +3,7 @@ import type { Book } from "../../model";
 import { gap, ink, row, type } from "../../theme";
 import { Button } from "../Controls";
 import { Page } from "../Layout";
+import { Retry } from "../Retry";
 
 /**
  * A book's excerpt as plain text with a text size: the reader for books
@@ -45,7 +46,7 @@ export function Excerpt(p: { book: Book; notice?: string; retry?: () => void }) 
               <Text style={[type.body, { flex: 1, minWidth: 220, color: ink.text }]}>
                 {p.notice}
               </Text>
-              {p.retry ? <Button small label="Try again" press={() => p.retry?.()} /> : null}
+              {p.retry ? <Retry small label="Try again" press={() => p.retry?.()} /> : null}
             </View>
           )
           : null}

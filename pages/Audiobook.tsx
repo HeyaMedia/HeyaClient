@@ -65,6 +65,7 @@ import { SeeAll } from "../components/BrowseControls";
 import { ListButton } from "../components/ListButton";
 import { AudiobookCard, EpisodeRow, ListenFrame, started } from "./Podcasts";
 import { Notice } from "./admin/parts";
+import { Retry } from "../components/Retry";
 
 const sleepChoices = ["Off", "15 min", "30 min", "45 min", "60 min", "End of chapter"];
 function sleepChoice() {
@@ -447,7 +448,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
               ? (
                 <Notice
                   text={detail.problem()}
-                  action={<Button small label="Retry" press={detail.retry} />}
+                  action={<Retry small label="Retry" press={detail.retry} />}
                 />
               )
               : null}
@@ -564,7 +565,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                   tone="fair"
                   text={"Could not reload progress. " + summaryError()}
                   action={
-                    <Button
+                    <Retry
                       small
                       label="Retry"
                       press={() => void refreshSummary()}
@@ -630,7 +631,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                   tone="fair"
                   text={"Could not load chapters. " + shelf().error}
                   action={
-                    <Button
+                    <Retry
                       small
                       label="Retry"
                       press={() => void load(shelf().reload)}

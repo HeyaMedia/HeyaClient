@@ -12,11 +12,12 @@ import {
   soundList,
 } from "../../api/smart";
 import { lift, motion } from "../../components/Cards";
-import { Button, Tap } from "../../components/Controls";
+import { Tap } from "../../components/Controls";
 import { Heading, Page } from "../../components/Layout";
 import { LiquidArt } from "../../components/PlaylistArt";
 import { openSection } from "../../store";
 import { compact, fill, gap, ink, inset, mainWidth, radius, row, type } from "../../theme";
+import { Retry } from "../../components/Retry";
 
 type Facets = Schema["FacetPage"];
 const songs = (n: number) => n.toLocaleString() + (n === 1 ? " song" : " songs");
@@ -114,7 +115,7 @@ function SoundSection(p: { field: SoundField; title: string; basis: string; empt
         ? (
           <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
             <Text style={type.body}>{describe(data.error())}</Text>
-            <Button small label="Try again" press={() => void data.refresh()} />
+            <Retry small label="Try again" press={() => void data.refresh()} />
           </View>
         )
         : <Text style={type.body}>Loading…</Text>}

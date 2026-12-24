@@ -11,6 +11,7 @@ import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
 import { current, rememberFocus, restoreFocus } from "../../store";
 import { Segment } from "../settings/controls";
+import { Retry } from "../../components/Retry";
 
 /** The panel's content is narrower than a dense table needs. */
 export const narrow = () => mainWidth() - inset() * 2 < 680;
@@ -120,7 +121,7 @@ export function Freshness<T>(
             tone="fair"
             text={reason(p.live.error()) + " Showing data from " + clock(time()) + "."}
             action={
-              <Button
+              <Retry
                 small
                 id={p.id + "-retry"}
                 label="Retry"
@@ -146,7 +147,7 @@ export function Pending<T>(p: { live: Live<T>; id: string; what: string }) {
             tone="poor"
             text={"Could not load " + p.what + ". " + reason(p.live.error())}
             action={
-              <Button
+              <Retry
                 small
                 id={p.id + "-retry"}
                 label="Retry"

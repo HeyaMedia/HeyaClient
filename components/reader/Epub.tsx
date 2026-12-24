@@ -19,6 +19,7 @@ import {
   TurnZones,
 } from "./Frame";
 import { flow, leading, leadings, paperName, textSize, textSizes, typeface } from "./settings";
+import { Retry } from "../Retry";
 
 /**
  * An EPUB book, a chapter at a time: the native module gives each chapter as
@@ -356,7 +357,7 @@ export function EpubReader(
                       <Text style={[type.body, { color: colors().muted }]}>
                         {String(html.error())}
                       </Text>
-                      <Button label="Try again" press={() => html.refetch()} />
+                      <Retry label="Try again" press={() => html.refetch()} />
                     </View>
                   )
                   : text()

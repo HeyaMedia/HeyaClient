@@ -99,6 +99,10 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
               {total()!.toLocaleString("en-US")} {total() === 1 ? "TRACK" : "TRACKS"}
             </Text>
           )
+          : state.problem()
+          ? null
+          : state.problem()
+          ? null
           : (
             <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
               LOADING…

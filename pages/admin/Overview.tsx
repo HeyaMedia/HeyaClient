@@ -50,6 +50,7 @@ import {
   stamp,
   when,
 } from "./format";
+import { Retry } from "../../components/Retry";
 
 type SoundStatus = Overview["metadata"]["fingerprints"]["status"];
 /** Whether songs without a match can be recognized by their sound (AcoustID). */
@@ -479,7 +480,7 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
         ? (
           <View style={{ gap: 10, alignItems: "flex-start" }}>
             <Text style={type.meta}>{p.sonic.error()!.message}</Text>
-            <Button small icon="restart" label="Retry" press={() => void p.sonic.refresh()} />
+            <Retry small icon="restart" label="Retry" press={() => void p.sonic.refresh()} />
           </View>
         )
         : <Text style={type.meta}>Loading…</Text>}
@@ -637,7 +638,7 @@ function Activity(p: { recent: () => Event[] | undefined }) {
           <Notice
             tone="poor"
             text={error()}
-            action={<Button small icon="restart" label="Retry" press={() => void earlier()} />}
+            action={<Retry small icon="restart" label="Retry" press={() => void earlier()} />}
           />
         )
         : null}

@@ -13,8 +13,8 @@ import {
   type,
   width,
 } from "../theme";
-import { Button } from "./Controls";
 import { Heading } from "./Layout";
+import { Retry } from "./Retry";
 
 /** A quiet shape in place of content that is on the way. */
 export function Block(
@@ -140,7 +140,7 @@ export function RailPart(p: {
             </View>
             <View style={[row, { gap: 16, flexWrap: "wrap" }]}>
               <Text style={type.meta}>{p.problem}</Text>
-              <Button small id={"retry-" + p.id} label="Try again" press={p.retry} />
+              <Retry small id={"retry-" + p.id} label="Try again" press={p.retry} />
             </View>
           </View>
         )
@@ -264,7 +264,7 @@ export function BrowseLoadState(p: {
         ? (
           <View style={[center, { flex: 1, padding: 24, gap: 14 }]}>
             <Text style={[type.body, { textAlign: "center" }]}>{p.state.problem()}</Text>
-            <Button id="browse-retry" label="Try again" press={p.state.retry} />
+            <Retry id="browse-retry" label="Try again" press={p.state.retry} />
           </View>
         )
         : !delayed()

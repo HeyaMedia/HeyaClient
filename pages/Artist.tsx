@@ -81,6 +81,7 @@ import {
   tracksIn,
 } from "./Music";
 import { Band, MusicVideos, Rate } from "./ArtistExtras";
+import { Retry } from "../components/Retry";
 
 const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
 const tracksOf = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
@@ -394,7 +395,7 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
             <Text style={[type.meta, { flex: 1 }]}>
               {loading() ? "Finding related music…" : problem()}
             </Text>
-            {!loading() ? <Button small label="Retry" press={() => void load()} /> : null}
+            {!loading() ? <Retry small label="Retry" press={() => void load()} /> : null}
           </View>
         )
         : null}

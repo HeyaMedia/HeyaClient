@@ -64,6 +64,7 @@ import { notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
 import { confirmation, Field, Notice } from "./admin/parts";
 import { DiscoverStations, StationSuggestions, Welcome } from "./Discover";
+import { Retry } from "../components/Retry";
 
 // Stations browse by three facets. Each value is a sidebar link and an
 // area of the Radio tab.
@@ -280,7 +281,7 @@ function ServerStatus() {
                 : "Could not load your stations. ") +
                 listenProblem(radioStatus().error)}
               action={
-                <Button
+                <Retry
                   small
                   id="radio-retry"
                   icon="restart"

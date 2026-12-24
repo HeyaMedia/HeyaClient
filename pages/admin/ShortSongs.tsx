@@ -8,6 +8,7 @@ import type { ShortSong, ShortSongGroup } from "../../api/admin";
 import { describe } from "../../api/client";
 import { plural } from "./format";
 import { Badge, Choices, More, Notice, Part, Table } from "./parts";
+import { Retry } from "../../components/Retry";
 
 const pageSize = 50;
 const clock = (ms: number) => {
@@ -119,7 +120,7 @@ export function ShortSongs(p: { library: string }) {
                   tone="poor"
                   text={error()}
                   action={
-                    <Button
+                    <Retry
                       small
                       id="short-songs-retry"
                       label="Retry"
