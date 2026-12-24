@@ -1,9 +1,8 @@
 // The "…" menu of a page: its less common actions, and what an administrator can
 // do to its item. The dialogs sit beside the menu, because a menu drops its content when it closes.
 import { computed, type JSX, signal, View } from "nsh";
-import { adminActivityStatus } from "../../api/events";
 import type * as review from "../../api/libraryReview";
-import { mayEdit } from "../../api/rights";
+import { mayEdit, rights } from "../../api/rights";
 import { Action, Divider, MoreActions } from "../../components/Cards";
 import { Subtitles } from "../Subtitles";
 import { EditItem } from "./EditItem";
@@ -28,7 +27,7 @@ export function ItemMenu(p: {
   const everyone = computed(() => !!p.children || !!p.subtitles);
   const captioned = computed(() => !!p.subtitles);
   const match = signal<review.ReviewRow[]>([]);
-  const admin = computed(() => !!p.library && adminActivityStatus() !== "idle");
+  const admin = computed(() => !!p.library && !!rights()?.admin);
   const edits = computed(() => admin() || (!!p.library && mayEdit()));
   const shown = computed(() => edits() || everyone());
   return (
