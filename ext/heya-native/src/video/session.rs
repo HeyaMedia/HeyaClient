@@ -430,8 +430,8 @@ struct Player {
     /// The current file is open, so tracks can be added.
     opened: bool,
     seek_at: Option<Instant>,
-    /// The last jump was one to a key frame.
-    near: bool,
+    /// When the timeline last asked for a place, and where the film was before.
+    drag: Option<(Instant, f64)>,
     /// The pause state TSX asked for last (libmpv starts paused).
     wanted_pause: bool,
     /// The last buffering report: whether it waited, and when.
@@ -479,7 +479,7 @@ impl Player {
             captions_pending: false,
             opened: false,
             seek_at: None,
-            near: false,
+            drag: None,
             wanted_pause: true,
             last_buffer: None,
             ended: false,
@@ -689,15 +689,20 @@ impl Player {
                 self.set_flag(c"pause", paused);
             }
             Command::Seek(seconds) => {
-                self.near = false;
+                self.drag = None;
                 self.seek(seconds, "exact");
             }
             Command::SeekNear(seconds) => {
                 // An exact jump decodes everything since the last key frame. In 4K that
                 // takes seconds without a hardware decoder. Short steps stay exact, or
                 // they could land where they started.
-                // While someone drags, each new place follows the last one closely.
-                let far = (seconds - self.time).abs() > 30.0 || (self.loading && self.near);
+                // A drag sends many places. What counts is the way from where it began.
+                let began = match self.drag {
+                    Some((last, began)) if last.elapsed() < Duration::from_secs(1) => began,
+                    _ => self.time,
+                };
+                self.drag = Some((Instant::now(), began));
+                let far = (seconds - began).abs() > 30.0;
                 let slow = far
                     && self
                         .get(c"width")
@@ -708,7 +713,6 @@ impl Player {
                         .as_ref()
                         .and_then(Value::text)
                         .is_none_or(|decoder| decoder == "no");
-                self.near = slow;
                 self.seek(seconds, if slow { "keyframes" } else { "exact" });
             }
             Command::Volume(volume) => {

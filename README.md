@@ -265,6 +265,7 @@ Press I or choose the information button for playback statistics. Press F for fu
 Without libmpv or the example video, sample titles use a still image and the local clock.
 Server playback requires libmpv. It does not use the example file.
 Tests use the still image on every target. Set `HEYA_NATIVE_VIDEO_TESTS=1` to play the video in a `--target macos`, `windows`, or `linux` test.
+`LargeVideo.test.tsx` needs a second film. Run `scripts/sample-large-video.sh`, then set `HEYA_SAMPLE_VIDEO` to the full path of `fixtures/media/heya-large.mkv`.
 Keep the [web video element](https://nsh.dev/docs/web-view-and-video/) independent of native code.
 
 ## Check the client
