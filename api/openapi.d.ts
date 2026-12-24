@@ -3906,6 +3906,8 @@ export interface components {
             vacuum?: components["schemas"]["DatabaseVacuum"] | null;
         };
         AdminLibrary: {
+            /** @description Build collections from provider data. On unless turned off. */
+            auto_collections: boolean;
             /** @description New and changed episodes are queued for intro and credit detection. */
             detect_markers: boolean;
             enrich: boolean;
@@ -3926,6 +3928,8 @@ export interface components {
             /** Format: date-time */
             scanned_at?: string | null;
             scheduled: boolean;
+            /** @description Read NFO files and pictures beside the media. On unless turned off. */
+            use_local_data: boolean;
             /** @description Scan soon after files change in a local folder. */
             watch: boolean;
             watch_status: components["schemas"]["WatchStatus"];
@@ -6442,6 +6446,8 @@ export interface components {
             ready: number;
         };
         LibrarySettings: {
+            /** @description Add newly matched titles to provider collections. */
+            auto_collections?: boolean | null;
             /**
              * @description Queue new and changed episodes for intro and credit detection. TV and
              *     anime libraries only.
@@ -6461,6 +6467,11 @@ export interface components {
             metadata_refresh_days?: 0 | 30 | 60 | 90 | null;
             name?: string | null;
             scheduled?: boolean | null;
+            /**
+             * @description Read NFO files and pictures beside the media. Takes effect for NFO
+             *     files at the next scan of a changed file.
+             */
+            use_local_data?: boolean | null;
             /** @description Watch local folders for changes. A library with only SMB paths refuses `true`. */
             watch?: boolean | null;
         };

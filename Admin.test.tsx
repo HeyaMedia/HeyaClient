@@ -521,6 +521,20 @@ test("Metadata chooses the country of the age ratings", async () => {
   expect(sent(app, "PUT", "/v1/admin/age-ratings")).toEqual([{ country: "DK" }]);
 });
 
+test("a library stops reading local files and making collections", async () => {
+  const { app, state } = await admin("Libraries");
+  const films = state.libraries.find((library) => library.kind === "movies" && library.enrich)!;
+  await press(app, "open-library-" + films.id);
+  await press(app, "library-tab-settings");
+  await press(app, "library-local-data");
+  await press(app, "library-collections");
+  await press(app, "library-save");
+  await app.waitUntil(() => sent(app, "PATCH", adminLibraries + "/" + films.id).length > 0);
+  expect(sent(app, "PATCH", adminLibraries + "/" + films.id)).toEqual([
+    { use_local_data: false, auto_collections: false },
+  ]);
+});
+
 test("a movie library offers to find credits", async () => {
   const { app, state } = await admin("Libraries");
   const films = state.libraries.find((library) => library.kind === "movies")!;

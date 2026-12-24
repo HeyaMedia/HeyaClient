@@ -519,6 +519,8 @@ function SettingsTab(p: {
   const enrich = signal(initial.enrich);
   const watch = signal(initial.watch);
   const markers = signal(initial.detect_markers);
+  const local = signal(initial.use_local_data);
+  const collections = signal(initial.auto_collections);
   const episodes = initial.kind === "tv" || initial.kind === "anime";
   const interval = signal<AdminLibrary["metadata_refresh_days"]>(
     initial.metadata_refresh_days ?? 0,
@@ -532,6 +534,7 @@ function SettingsTab(p: {
     name().trim() !== l().name || scheduled() !== l().scheduled ||
     enrich() !== l().enrich || watch() !== l().watch ||
     markers() !== l().detect_markers ||
+    local() !== l().use_local_data || collections() !== l().auto_collections ||
     interval() !== (l().metadata_refresh_days ?? 0) ||
     language() !== l().metadata_language;
 
@@ -542,6 +545,8 @@ function SettingsTab(p: {
     enrich.set(saved.enrich);
     watch.set(saved.watch);
     markers.set(saved.detect_markers);
+    local.set(saved.use_local_data);
+    collections.set(saved.auto_collections);
     interval.set(saved.metadata_refresh_days ?? 0);
     language.set(saved.metadata_language);
     error.set("");
@@ -563,6 +568,10 @@ function SettingsTab(p: {
         detect_markers: untracked(markers) === saved.detect_markers
           ? undefined
           : untracked(markers),
+        use_local_data: untracked(local) === saved.use_local_data ? undefined : untracked(local),
+        auto_collections: untracked(collections) === saved.auto_collections
+          ? undefined
+          : untracked(collections),
         metadata_refresh_days: untracked(interval) === (saved.metadata_refresh_days ?? 0)
           ? undefined
           : untracked(interval),
@@ -646,12 +655,30 @@ function SettingsTab(p: {
           )
           : null}
         <Switch
+          id="library-local-data"
+          name="Use NFO files and local pictures"
+          description="Reads the details and pictures stored beside your media. NFO files follow at the next scan of a changed file."
+          on={local()}
+          change={(value) => local.set(value)}
+        />
+        <Switch
           id="library-enrich"
           name="Metadata lookups"
           description="Use Heya Metadata to match artwork, credits and descriptions."
           on={enrich()}
           change={(value) => enrich.set(value)}
         />
+        {enrich() && (episodes || initial.kind === "movies")
+          ? (
+            <Switch
+              id="library-collections"
+              name="Create collections automatically"
+              description="Adds newly matched titles to the collections they belong to. Collections you already have stay."
+              on={collections()}
+              change={(value) => collections.set(value)}
+            />
+          )
+          : null}
         {enrich()
           ? (
             <View style={{ gap: 8 }}>
