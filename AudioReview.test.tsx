@@ -129,10 +129,15 @@ test(
           : { status: 422, body: { code: "encrypted" } };
       });
       await app.waitFor("text:" + message, slow);
-      await app.press("id:retry-audio");
-      await app.waitFor("text:This audio file is encrypted.", slow);
-      expect(inputs).toEqual([inputs[0], inputs[0]]);
-      expect(app.shows("id:retry-audio")).toBe(false);
+      expect(inputs.length).toBe(1);
+      await app.press("id:toast >> label:Try again");
+      // An encrypted file cannot be tried again, so the player goes on to the next song.
+      await app.waitUntil(
+        () => app.texts().some((text) => text.endsWith("This audio file is encrypted.")),
+        slow,
+      );
+      expect(inputs[1]).toEqual(inputs[0]);
+      expect(app.shows("label:Try again")).toBe(false);
       app.dispose();
     }
   },

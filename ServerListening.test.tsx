@@ -168,7 +168,7 @@ test("server radio: a failed favorite returns and offers a retry", async () => {
   await app.waitUntil(() => app.texts().some((t) => t.startsWith("Could not save the favorite.")));
   expect(app.accessibility("id:favorite-r-ambient")?.selected).toBe(false);
   expect(calls("PUT", "/v1/radio/r-ambient/favorite").length).toBe(1);
-  await app.press("label:Retry");
+  await app.press("id:toast >> label:Retry");
   await app.waitUntil(() => calls("PUT", "/v1/radio/r-ambient/favorite").length === 2);
 });
 
@@ -574,6 +574,7 @@ test("server audio: an embedded chapter resumes at its file offset and both spee
               chapter: { ...secondChapter, resume_position: 44_000 },
               position_ms: 44_000,
               file_position_ms: 164_000,
+              audible: {},
               context: { kind: "audiobook", id: audiobook.id, purpose: null, revision: null },
               index: 1,
               total: 2,

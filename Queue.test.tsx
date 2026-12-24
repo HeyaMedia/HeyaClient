@@ -400,6 +400,7 @@ test("on a server, songs use the music speed and retry the original progress obs
               next_id: null,
               quality: { source: format, delivered: format, original_audio: true },
               loudness: { mode: "track", gain_db: -3 },
+              audible: {},
             },
           };
         }
@@ -447,8 +448,10 @@ test("on a server, songs use the music speed and retry the original progress obs
 
   await app.clock!.runFor(16_000);
   await app.fake("heya-native/media-session", "seek", [42]);
-  await app.waitFor("text:Could not save your place. Check the server connection.");
+  // A failed save says nothing. Closing the song sends the same place again.
+  await app.waitUntil(() => attempts === 1);
   await app.clock!.runFor(5_000);
+  expect(app.texts().some((text) => text.includes("save your place"))).toBe(false);
   await app.press("id:stop");
   const writes = () =>
     app.requests().filter((r) =>
