@@ -39,6 +39,7 @@ The first public version of the new Heya client.
 - A song you choose also plays when another device changed the queue a moment before.
 - Roulette spins again as soon as you change a filter, and the picture of the pick is there when the reel stops.
 - The trailers and extras of a movie or show have arrows to move through them.
+- Home loads once when you open it, not twice, and leaving Settings for another page no longer loads it in the background.
 - Home and End lead to the first and the last artist, album or song of a list.
 - A search in Credits shows the people with the most tracks first.
 - An album's year stays readable beside a long artist name.

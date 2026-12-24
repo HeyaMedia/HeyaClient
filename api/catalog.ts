@@ -582,6 +582,14 @@ export function refreshPlayed(item: ServerItem) {
   return refresh();
 }
 
+// Home is out of date and waits until it opens. No other page shows its rows.
+let homeLater = false;
+/** Reads the menus again now, and Home when it opens. */
+export async function refreshMenus() {
+  homeLater = true;
+  await refreshShell().catch(() => {});
+}
+
 /** Counts for the menus from the server, while Home itself is not on screen. */
 async function refreshShell() {
   // A Home still loading would put its older clock back.
@@ -700,6 +708,7 @@ async function loadHome() {
   const mine = ++serial;
   const current = () => mine === serial && version === untracked(sessionVersion);
   clearTimeout(again);
+  homeLater = false;
   try {
     let next = await homePart("outline");
     if (!current()) return;
@@ -745,6 +754,7 @@ async function loadHome() {
     });
   } catch (e) {
     if (!current()) return;
+    homeLater = true;
     const wait = !untracked(loaded) && passes(e);
     batch(() => {
       error.set(describe(e));
@@ -896,8 +906,6 @@ export function watchCatalog(
     let resync = false;
     let checkScope = false;
     let changes: BrowseEvent[] = [];
-    // Home waits with held changes until it opens. No other page shows its rows.
-    let homeLater = false;
     let turned = false;
     const tick = async () => {
       if (!valid() || checking) return;
@@ -914,6 +922,8 @@ export function watchCatalog(
         turned =
           false;
       try {
+        // A Home on its way may already hold what this tick would read.
+        if (homeRead) await homeRead;
         const previous = untracked(data).page?.revision;
         const latest = verify ? await request("GET", "/v1/browse/revision") : undefined;
         if (!valid()) return;
@@ -934,7 +944,6 @@ export function watchCatalog(
           homeLater = true;
           if (browseClock !== untracked(visibleClock)) await refreshShell();
         } else if (discard || homeLater || browseClock !== untracked(visibleClock)) {
-          homeLater = false;
           await refresh(discard);
         }
       } catch {

@@ -289,13 +289,14 @@ function Shell() {
     const page = current();
     return { key: page.key, id: recordId(page.route), home: activeSection() === "Home" };
   });
+  // Settings can change what Home shows. The menus follow at once, Home when it opens.
   let lastSection = "";
   effect(() => {
     const section = activeSection();
-    if (lastSection === "Settings" && section !== "Settings" && signedIn()) {
-      queueMicrotask(() => void catalog.refresh());
-    }
+    const left = lastSection === "Settings" && section !== "Settings";
     lastSection = section;
+    if (!left || !signedIn()) return;
+    queueMicrotask(() => void (section === "Home" ? catalog.refresh() : catalog.refreshMenus()));
   });
   let initial = true;
   effect(() => {
