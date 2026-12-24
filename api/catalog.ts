@@ -138,6 +138,7 @@ function movieData(r: ServerItem) {
     released: r.release_date ?? undefined,
     tagline: r.tagline ?? undefined,
     rating: r.content_rating ?? undefined,
+    ratingCountry: r.content_rating_country ?? undefined,
     ratings: r.ratings ?? (r.rating ? [{ source: "TMDB", value: r.rating, scale: 10 }] : []),
     files: videoFiles(r),
   };

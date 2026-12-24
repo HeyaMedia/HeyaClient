@@ -512,6 +512,15 @@ test("a schedule takes a local time and models and the database have their upkee
   await app.waitFor("text:Tidying…");
 });
 
+test("Metadata chooses the country of the age ratings", async () => {
+  const { app } = await admin("Metadata");
+  await app.waitFor("id:age-rating-country");
+  await press(app, "age-rating-country");
+  await app.chooseMenuItem("Denmark");
+  await app.waitFor("text:Titles now show the age ratings of Denmark.");
+  expect(sent(app, "PUT", "/v1/admin/age-ratings")).toEqual([{ country: "DK" }]);
+});
+
 test("a movie library offers to find credits", async () => {
   const { app, state } = await admin("Libraries");
   const films = state.libraries.find((library) => library.kind === "movies")!;

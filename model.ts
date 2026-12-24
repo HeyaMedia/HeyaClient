@@ -146,6 +146,8 @@ interface Video {
   backdrop?: Art;
   logo?: Art;
   rating?: string;
+  /** The country that the age rating is from, such as "DK". */
+  ratingCountry?: string;
   tagline?: string;
   released?: string;
   ratings?: Rating[];

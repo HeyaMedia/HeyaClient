@@ -294,6 +294,7 @@ function engineState() {
       ],
       reindex: null,
     } as Schema["DatabaseIndexes"],
+    ageRatings: { country: "US" } as Schema["AgeRatings"],
     workers: [
       { queue: "library", workers: 1, default: 1, max: 4 },
       { queue: "artwork", workers: 2, default: 4, max: 16 },
@@ -1403,6 +1404,11 @@ function upkeep(
       };
       return { status: 202, body: { job_id: 1203 } };
     case "POST admin/database/statements/reset":
+      return { status: 204 };
+    case "GET admin/age-ratings":
+      return { body: e.ageRatings };
+    case "PUT admin/age-ratings":
+      e.ageRatings.country = String(body.country);
       return { status: 204 };
     case "GET admin/workers":
       return { body: e.workers };

@@ -192,6 +192,9 @@ export const retryFailedJobs = (queue?: string) =>
   request("POST", "/v1/admin/jobs/retries", { body: { queue }, timeout: 60_000 });
 export const removeFinishedJobs = (queue?: string) =>
   request("DELETE", "/v1/admin/jobs", { query: { queue }, timeout: 60_000 });
+export const ageRatings = () => request("GET", "/v1/admin/age-ratings");
+export const setAgeRatings = (country: string) =>
+  request("PUT", "/v1/admin/age-ratings", { body: { country } });
 export const database = () => request("GET", "/v1/admin/database");
 export const vacuumDatabase = () => request("POST", "/v1/admin/database/vacuum");
 export const indexes = () => request("GET", "/v1/admin/database/indexes");

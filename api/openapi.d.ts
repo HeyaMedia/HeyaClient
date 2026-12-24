@@ -1703,6 +1703,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/age-ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the country of the shown age ratings */
+        get: operations["adminAgeRatings"];
+        /** Choose the country of the shown age ratings */
+        put: operations["adminSetAgeRatings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/video-cache": {
         parameters: {
             query?: never;
@@ -2048,7 +2066,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Compare episode audio to find repeated openings and closing credits */
+        /** Find openings and closing credits of a TV, anime or movie library */
         post: operations["adminDetectMarkers"];
         delete?: never;
         options?: never;
@@ -3911,6 +3929,13 @@ export interface components {
             /** @description Scan soon after files change in a local folder. */
             watch: boolean;
             watch_status: components["schemas"]["WatchStatus"];
+        };
+        AgeRatings: {
+            /**
+             * @description ISO 3166-1 alpha-2 code. A title without a rating of this country
+             *     shows its US rating.
+             */
+            country: string;
         };
         Airing: {
             /**
@@ -5972,6 +5997,8 @@ export interface components {
             /** Format: int64 */
             children: number;
             content_rating?: string | null;
+            /** @description The country that the rating is from. Absent for one set by hand. */
+            content_rating_country?: string | null;
             continue_hidden: boolean;
             creator?: string | null;
             details: unknown;
@@ -10468,6 +10495,8 @@ export interface components {
             /** Format: int64 */
             children: number;
             content_rating?: string | null;
+            /** @description The country that the rating is from. Absent for one set by hand. */
+            content_rating_country?: string | null;
             continue_hidden: boolean;
             creator?: string | null;
             details: unknown;
@@ -17253,6 +17282,128 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OnlineMarkers"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAgeRatings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeRatings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetAgeRatings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgeRatings"];
             };
         };
         responses: {

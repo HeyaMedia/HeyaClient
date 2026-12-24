@@ -233,7 +233,7 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): Cell[] {
     if (t.rating) {
       cells.push({
         label: "Rated",
-        value: t.rating,
+        value: [t.rating, t.ratingCountry].filter(Boolean).join(" · "),
         note: t.countries?.includes("US") ? "US" : undefined,
       });
     }
