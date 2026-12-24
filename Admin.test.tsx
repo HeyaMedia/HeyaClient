@@ -444,6 +444,26 @@ test("logs filter by level and text, open a line and page back", async () => {
   expect(shown(app, "attempt=2 error=timed out\n")).toBe(true);
 });
 
+test("logs show their counts, one part, and the most repeated messages", async () => {
+  const { app } = await admin("Logs");
+  await app.waitFor("id:log-repeats");
+  await press(app, "log-repeats");
+  await press(app, "log-repeat-library-scan failed");
+  await app.wait(400);
+  expect(app.shows("id:log-136")).toBe(true);
+  expect(app.shows("id:log-138")).toBe(false);
+});
+
+test("a library names the files that its last scan could not open", async () => {
+  const { app } = await admin("Libraries");
+  await app.waitFor("text:15 files are missing or cannot be read");
+  await app.press("text:15 files are missing or cannot be read");
+  await press(app, "library-tab-overview");
+  await app.waitFor("id:unread-show");
+  await press(app, "unread-show");
+  expect(shown(app, "/media/films/Broken Arrow (1996)/film.mkv")).toBe(true);
+});
+
 async function admin(page: string) {
   const state = serverState();
   const app = await open("./App.tsx", {

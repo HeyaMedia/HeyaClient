@@ -3053,6 +3053,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read what the server runs on and for how long */
+        get: operations["adminSystem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/traffic": {
         parameters: {
             query?: never;
@@ -3096,6 +3113,23 @@ export interface paths {
         };
         /** Read recent log lines of the serving process, newest first */
         get: operations["adminLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/logs/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the kept log lines by time and level, part and message */
+        get: operations["adminLogSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4162,6 +4196,11 @@ export interface components {
              *     Null before the first read.
              */
             cache_hit_rate?: number | null;
+            /**
+             * @description The whole size by what it is for: catalog, metadata, music, activity,
+             *     jobs and other, largest first.
+             */
+            groups: components["schemas"]["DatabaseGroup"][];
             /** Format: int64 */
             size_bytes: number;
             /** @description The largest tables by total size. */
@@ -4767,6 +4806,21 @@ export interface components {
             /** Format: uuid */
             series_id?: string | null;
         };
+        Bucket: {
+            /**
+             * Format: date-time
+             * @description The start of the bucket.
+             */
+            at: string;
+            /** Format: uint32 */
+            debug: number;
+            /** Format: uint32 */
+            error: number;
+            /** Format: uint32 */
+            info: number;
+            /** Format: uint32 */
+            warn: number;
+        };
         CalendarEpisode: {
             /** Format: date-time */
             airs_at?: string | null;
@@ -5260,6 +5314,11 @@ export interface components {
             postgres_version: string;
             /** Format: int64 */
             size_bytes: number;
+        };
+        DatabaseGroup: {
+            /** Format: int64 */
+            bytes: number;
+            name: string;
         };
         DatabaseIndex: {
             /** Format: int64 */
@@ -6947,6 +7006,8 @@ export interface components {
             details: string;
             level: components["schemas"]["Severity"];
             message: string;
+            /** @description The part of the server, such as `library` or `metadata`. */
+            part: string;
             /**
              * Format: uint64
              * @description Rises by one for each line since this process started.
@@ -7150,6 +7211,11 @@ export interface components {
             /** Format: double */
             progression: number;
         };
+        LogFilter: {
+            level?: components["schemas"]["Severity"] | null;
+            part?: string | null;
+            q?: string | null;
+        };
         LogLevel: {
             /** @description The level of Heya's own modules now. Null when logging is off. */
             level?: components["schemas"]["LogVerbosity"] | null;
@@ -7171,8 +7237,15 @@ export interface components {
             level?: components["schemas"]["Severity"] | null;
             /** Format: int64 */
             limit?: number | null;
+            /** @description One part of the server, as the lines and the summary name it. */
+            part?: string | null;
             /** @description Text to find in the message, its details or its source. */
             q?: string | null;
+            /**
+             * Format: date-time
+             * @description Return lines written at this time or earlier.
+             */
+            until?: string | null;
         };
         /**
          * @description How much Heya's own modules log.
@@ -8058,6 +8131,11 @@ export interface components {
             year?: number | null;
         };
         Part: {
+            /** Format: uint32 */
+            lines: number;
+            name: string;
+        };
+        Part2: {
             /** Format: uuid */
             id: string;
             /**
@@ -9534,6 +9612,18 @@ export interface components {
         };
         /** @enum {string} */
         Repeat: "off" | "one" | "all";
+        /** @description One message however often it was written. */
+        Repeated: {
+            /** Format: uint32 */
+            count: number;
+            /** @description The details of the last one. */
+            details: string;
+            /** Format: date-time */
+            last_at: string;
+            level: components["schemas"]["Severity"];
+            message: string;
+            part: string;
+        };
         RequestTraffic: {
             /**
              * Format: double
@@ -10703,6 +10793,19 @@ export interface components {
             release: string;
             trusted: boolean;
         };
+        Summary: {
+            /** @description At most 60, oldest first. A time without lines has no bucket. */
+            buckets: components["schemas"]["Bucket"][];
+            /** @description Every part that wrote a line, whatever is filtered. */
+            parts: components["schemas"]["Part"][];
+            /** @description The 100 written most often among the matching lines. */
+            repeated: components["schemas"]["Repeated"][];
+            /**
+             * Format: int64
+             * @description The time that each bucket covers.
+             */
+            step_seconds: number;
+        };
         SupportReport: {
             architecture: string;
             database?: components["schemas"]["DatabaseReport"] | null;
@@ -10748,6 +10851,28 @@ export interface components {
             next_poll?: string | null;
             /** Format: int64 */
             pending_snapshots: number;
+        };
+        SystemReport: {
+            architecture: string;
+            /** Format: uint64 */
+            computer_uptime_seconds?: number | null;
+            /**
+             * Format: uint
+             * @description Physical cores. Null where the host does not tell.
+             */
+            cores?: number | null;
+            /** @description Graphics devices that FFmpeg can use. */
+            graphics: string[];
+            /** Format: uint64 */
+            memory_total_bytes: number;
+            /** @description Name and version of the operating system. */
+            os?: string | null;
+            processor?: string | null;
+            /** Format: uint64 */
+            server_uptime_seconds: number;
+            /** Format: uint */
+            threads: number;
+            version: string;
         };
         Target: {
             /** @description The album artist of a record that the library does not have. */
@@ -25431,6 +25556,61 @@ export interface operations {
             };
         };
     };
+    adminSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemReport"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminTraffic: {
         parameters: {
             query?: never;
@@ -25542,8 +25722,12 @@ export interface operations {
                 /** @description The least severe level to return. The default is `info`. */
                 level?: components["schemas"]["Severity"];
                 limit?: number;
+                /** @description One part of the server, as the lines and the summary name it. */
+                part?: string;
                 /** @description Text to find in the message, its details or its source. */
                 q?: string;
+                /** @description Return lines written at this time or earlier. */
+                until?: string;
             };
             header?: never;
             path?: never;
@@ -25557,6 +25741,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Line"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminLogSummary: {
+        parameters: {
+            query?: {
+                level?: components["schemas"]["Severity"];
+                part?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
                 };
             };
             /** @description Problem codes include invalid_input. */

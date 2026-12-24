@@ -8,7 +8,8 @@ import * as admin from "../../api/admin";
 import type { LogLine } from "../../api/admin";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
-import { Choices, Field, Freshness, More, narrow, Notice, Panel, Pending } from "./parts";
+import { type Column, Columns } from "./charts";
+import { Choices, Field, Freshness, More, narrow, Notice, Panel, Pending, Pick } from "./parts";
 import { stamp } from "./format";
 
 const levels = [
@@ -158,8 +159,33 @@ function Entry(p: { lines: LogLine[]; line: LogLine; open: boolean; toggle: () =
   );
 }
 
+/** One value per bucket, also for the quiet ones that the server leaves out. */
+export function logColumns(summary: admin.LogSummary, debug: boolean): Column[] {
+  const step = summary.step_seconds * 1000;
+  const found = new Map(summary.buckets.map((b) => [stamp(b.at) ?? 0, b]));
+  const first = Math.min(...found.keys());
+  const last = Math.max(...found.keys());
+  if (!found.size || !step) return [];
+  const now = Math.max(last, Date.now());
+  // An old summary ends with its last line, so that its bars keep their width.
+  const end = now - first < 61 * step ? now : last;
+  const columns: Column[] = [];
+  for (let at = first; at <= end; at += step) {
+    const b = found.get(at);
+    const values = [b?.info ?? 0, b?.warn ?? 0, b?.error ?? 0];
+    columns.push({ at, values: debug ? [b?.debug ?? 0, ...values] : values });
+  }
+  return columns;
+}
+
+const often = 6;
+
 export function LogsPanel() {
   const level = signal<admin.LogLevel>("info");
+  const part = signal("");
+  /** Shows the lines up to this time instead of the newest. */
+  const until = signal("");
+  const repeats = signal(false);
   const text = signal("");
   const following = signal(true);
   const older = signal<LogLine[]>([]);
@@ -167,8 +193,36 @@ export function LogsPanel() {
   const busy = signal(false);
   const error = signal("");
   const open = signal(0);
-  const query = () => ({ level: untracked(level), q: untracked(text).trim() || undefined });
-  const lines = live(() => admin.logs({ ...query(), limit: page }), () => following() ? 3000 : 0);
+  const query = () => ({
+    level: untracked(level),
+    part: untracked(part) || undefined,
+    q: untracked(text).trim() || undefined,
+  });
+  const lines = live(
+    () => admin.logs({ ...query(), until: untracked(until) || undefined, limit: page }),
+    () => following() ? 3000 : 0,
+  );
+  const counts = live(() => admin.logSummary(query()), () => following() ? 15_000 : 0);
+  const debug = () => level() === "debug";
+  const columns = computed(() => counts.data() ? logColumns(counts.data()!, debug()) : []);
+  const series = () => [
+    ...(debug() ? [{ name: "Debug", color: ink.track }] : []),
+    { name: "Normal", color: ink.muted },
+    { name: "Warnings", color: ink.fair },
+    { name: "Errors", color: ink.poor },
+  ];
+  const repeated = () => (counts.data()?.repeated ?? []).filter((r) => r.count > 1).slice(0, often);
+  function jump(column: Column) {
+    const step = (untracked(counts.data)?.step_seconds ?? 0) * 1000;
+    until.set(new Date(column.at + step - 1).toISOString());
+    following.set(false);
+    restart(false);
+  }
+  function newest() {
+    until.set("");
+    following.set(true);
+    restart(false);
+  }
   const all = computed(() => {
     const seen = new Map<number, LogLine>();
     for (const l of [...(lines.data() ?? []), ...older()]) seen.set(l.sequence, l);
@@ -190,10 +244,11 @@ export function LogsPanel() {
     }
   }
   let typing: ReturnType<typeof setTimeout> | undefined;
-  function restart() {
+  function restart(recount = true) {
     older.set([]);
     more.set(true);
     void lines.refresh();
+    if (recount) void counts.refresh();
   }
   async function earlier() {
     const list = untracked(all);
@@ -208,7 +263,7 @@ export function LogsPanel() {
         limit: page,
       });
       const now = query();
-      if (now.level !== asked.level || now.q !== asked.q) return;
+      if (now.level !== asked.level || now.q !== asked.q || now.part !== asked.part) return;
       older.update((kept) => [...kept, ...found]);
       more.set(found.length === page);
     } catch (e) {
@@ -230,6 +285,26 @@ export function LogsPanel() {
             restart();
           }}
         />
+        {counts.data()?.parts.length
+          ? (
+            <Pick
+              id="log-part"
+              label="Part of the server"
+              value={part()}
+              items={[
+                { id: "", label: "All parts" },
+                ...counts.data()!.parts.map((x) => ({
+                  id: x.name,
+                  label: x.name + " (" + x.lines.toLocaleString() + ")",
+                })),
+              ]}
+              choose={(id) => {
+                part.set(id);
+                restart();
+              }}
+            />
+          )
+          : null}
         <Field
           id="log-search"
           label="Find"
@@ -239,7 +314,7 @@ export function LogsPanel() {
           change={(value) => {
             text.set(value);
             clearTimeout(typing);
-            typing = setTimeout(restart, 250);
+            typing = setTimeout(() => restart(), 250);
           }}
         />
         <Button
@@ -247,10 +322,7 @@ export function LogsPanel() {
           id="log-follow"
           icon={following() ? "pause" : "play"}
           label={following() ? "Pause" : "Follow"}
-          press={() => {
-            following.update((on) => !on);
-            if (untracked(following)) void lines.refresh();
-          }}
+          press={() => untracked(following) ? following.set(false) : newest()}
         />
         <Button
           small
@@ -278,6 +350,69 @@ export function LogsPanel() {
             />
             {written.data()!.overridden
               ? <Button small id="log-written-reset" label="Reset" press={() => void write(null)} />
+              : null}
+          </View>
+        )
+        : null}
+      {columns().length
+        ? (
+          <Columns
+            id="log-counts"
+            title="Log lines over time"
+            series={series()}
+            columns={columns()}
+            step={counts.data()!.step_seconds * 1000}
+            press={jump}
+          />
+        )
+        : null}
+      {until()
+        ? (
+          <Notice
+            id="log-until"
+            tone="quiet"
+            text={"Shows the lines up to " + new Date(until()).toLocaleTimeString() + "."}
+            action={<Button small id="log-newest" label="Show the newest" press={newest} />}
+          />
+        )
+        : null}
+      {repeated().length
+        ? (
+          <View style={{ gap: 6 }}>
+            <View style={row}>
+              <Button
+                small
+                quiet
+                id="log-repeats"
+                label={repeats() ? "Hide the most repeated" : "Most repeated messages"}
+                press={() => repeats.update((on) => !on)}
+              />
+            </View>
+            {repeats()
+              ? (
+                <Each of={repeated()} key={(r) => r.level + r.part + r.message}>
+                  {(r) => (
+                    <Tap
+                      id={"log-repeat-" + r().part + "-" + r().message}
+                      label={r().message + ", " + r().part + ", " + r().count.toLocaleString() +
+                        " times. Show them"}
+                      press={() => {
+                        text.set(r().message);
+                        restart();
+                      }}
+                      style={[row, { gap: 12, paddingVertical: 6, paddingHorizontal: 12 }]}
+                    >
+                      <Text style={[type.time, { width: 62, color: tone(r().level) }]}>
+                        {r().count.toLocaleString() + "×"}
+                      </Text>
+                      <Text style={[type.meta, { flex: 1, color: ink.text, numberOfLines: 1 }]}>
+                        {r().message}
+                      </Text>
+                      <Text style={type.meta}>{r().part}</Text>
+                    </Tap>
+                  )}
+                </Each>
+              )
               : null}
           </View>
         )
@@ -312,7 +447,7 @@ export function LogsPanel() {
               )
               : (
                 <Text style={[type.meta, { padding: 14 }]}>
-                  {text().trim() || level() !== "info"
+                  {text().trim() || part() || level() !== "info"
                     ? "No log line matches."
                     : "The server has not logged anything since it started."}
                 </Text>
@@ -333,7 +468,7 @@ export function LogsPanel() {
         )
         : null}
       <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-        The server keeps its latest 2,000 lines in memory and clears them on a restart. A worker
+        The server keeps its latest 10,000 lines in memory and clears them on a restart. A worker
         that runs as its own process writes its own log. What the server writes also returns to its
         configured level on a restart.
       </Text>

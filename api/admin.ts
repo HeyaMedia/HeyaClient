@@ -167,6 +167,14 @@ export type LibraryNumbers = Schema["Card"];
 export const libraryCards = () => request("GET", "/v1/admin/library-cards");
 export const logs = (query: NonNullable<operations["adminLogs"]["parameters"]["query"]>) =>
   request("GET", "/v1/admin/logs", { query });
+export type LogSummary = Schema["Summary"];
+/** The kept lines counted by time, by part of the server and by message. */
+export const logSummary = (
+  query: NonNullable<operations["adminLogSummary"]["parameters"]["query"]>,
+) => request("GET", "/v1/admin/logs/summary", { query });
+/** Folders and files that the last scan could not open. */
+export const unreadPaths = (id: string) =>
+  request("GET", "/v1/admin/libraries/{id}/unread", { path: { id } });
 export const logVerbosity = () => request("GET", "/v1/admin/log-level");
 /** Null returns to the configured level. */
 export const setLogVerbosity = (level: Schema["LogVerbosity"] | null) =>

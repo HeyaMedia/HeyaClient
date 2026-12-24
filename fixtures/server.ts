@@ -237,11 +237,51 @@ function logLines(): Schema["Line"][] {
       sequence: 140 - i,
       at: new Date(Date.parse("2026-12-19T21:52:00Z") - i * 7_300).toISOString(),
       level,
+      part: source.split("::")[1],
       source,
       message,
       details,
     };
   });
+}
+
+/** Lines from a level up that hold the asked text and part. */
+function matchingLines(lines: Schema["Line"][], q: URLSearchParams) {
+  const order = ["debug", "info", "warn", "error"];
+  const least = order.indexOf(q.get("level") ?? "info");
+  const text = (q.get("q") ?? "").toLowerCase();
+  const part = q.get("part");
+  return lines.filter((line) =>
+    order.indexOf(line.level) >= least && (!part || line.part === part) &&
+    (line.message + line.details + line.source).toLowerCase().includes(text)
+  );
+}
+
+function logSummary(all: Schema["Line"][], q: URLSearchParams): Schema["Summary"] {
+  const step = 60_000;
+  const lines = matchingLines(all, q);
+  const buckets = new Map<number, Schema["Bucket"]>();
+  const parts = new Map<string, number>();
+  const repeated = new Map<string, Schema["Repeated"]>();
+  for (const line of all) parts.set(line.part, (parts.get(line.part) ?? 0) + 1);
+  for (const line of lines) {
+    const at = Math.floor(Date.parse(line.at) / step) * step;
+    const bucket = buckets.get(at) ??
+      { at: new Date(at).toISOString(), debug: 0, info: 0, warn: 0, error: 0 };
+    if (line.level in bucket) bucket[line.level as "info"]++;
+    buckets.set(at, bucket);
+    const key = line.level + line.message;
+    const { level, part, message, details } = line;
+    const same = repeated.get(key) ?? { level, part, message, details, last_at: line.at, count: 0 };
+    same.count++;
+    repeated.set(key, same);
+  }
+  return {
+    step_seconds: step / 1000,
+    buckets: [...buckets.values()].reverse(),
+    parts: [...parts].map(([name, lines]) => ({ name, lines })),
+    repeated: [...repeated.values()].sort((a, b) => b.count - a.count),
+  };
 }
 
 /** Conversions, converted video, previews, analysis models and the database. */
@@ -1662,9 +1702,13 @@ function upkeep(
     s.tokens = s.tokens.filter((t) => t.id !== token[1]);
     return { status: 204 };
   }
-  const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|previews)$/.exec(route);
+  const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|unread|previews)$/.exec(route);
   if (!library) return;
   if (library[3] === "previews") return { status: 202, body: { queued: 574, already_queued: 0 } };
+  if (library[3] === "unread") {
+    const paths = library[2] === films ? ["/media/films/Broken Arrow (1996)/film.mkv"] : [];
+    return { body: { paths, total: paths.length } satisfies Schema["UnreadPaths"] };
+  }
   if (library[1] === "GET") {
     return { body: library[2] === films ? e.missing : { files: 0, titles: 0, kept_titles: 0 } };
   }
@@ -1812,24 +1856,23 @@ function answer(s: ServerState, r: Request): Response {
               ? { artist: 9000, album: 80000, track: 360000 }
               : { series: 312, season: 900, episode: 14870 },
             pictures: [],
-            problems: 0,
+            problems: l.id === films ? 15 : 0,
           })),
         } satisfies Schema["Cards"],
       };
     case "traffic":
       return { body: s.traffic };
     case "logs": {
-      const least = ["debug", "info", "warn", "error"].indexOf(q.get("level") ?? "info");
-      const text = (q.get("q") ?? "").toLowerCase();
       const before = Number(q.get("before") ?? Infinity);
+      const until = Date.parse(q.get("until") ?? "") || Infinity;
       return {
-        body: s.logs.filter((line) =>
-          ["debug", "info", "warn", "error"].indexOf(line.level) >= least &&
-          line.sequence < before &&
-          (line.message + line.details + line.source).toLowerCase().includes(text)
+        body: matchingLines(s.logs, q).filter((line) =>
+          line.sequence < before && Date.parse(line.at) <= until
         ).slice(0, Number(q.get("limit") ?? 50)),
       };
     }
+    case "logs/summary":
+      return { body: logSummary(s.logs, q) };
     case "resources":
       return { body: s.resources };
     case "diagnostics":

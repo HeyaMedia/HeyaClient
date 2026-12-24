@@ -49,15 +49,17 @@ const scanning = (l: AdminLibrary) => !!l.last_scan && !l.last_scan.finished_at;
 export const offline = (l: AdminLibrary) =>
   l.last_scan?.outcome === "failed" && l.last_scan.summary === "root_offline";
 
+const unusable = (files: number) =>
+  plural(files, "file is", "files are") + " missing or cannot be read";
+
 /** "Music and Films are being scanned. 3 libraries need a look." */
-export function summary(libraries: AdminLibrary[]): string {
+export function summary(libraries: AdminLibrary[], problems = 0): string {
   const active = libraries.filter((l) => scanning(l) && !l.last_scan!.waiting);
   const look = libraries.filter((l) => {
     const scan = l.last_scan;
     return !scan || scan.outcome === "failed";
   });
-  const unread = libraries.reduce((n, l) => n + (l.last_scan?.failed_count ?? 0), 0);
-  const files = unread ? plural(unread, "file") + " could not be read." : "";
+  const files = problems ? unusable(problems) + "." : "";
   const [first, second] = active;
   const scans = !first
     ? ""
@@ -144,6 +146,8 @@ export function LibraryCard(p: {
   size?: Size;
   /** How many titles of each kind it has. */
   items?: Record<string, number>;
+  /** Files that are missing or cannot be read. */
+  problems?: number;
   /** All media together, for the bar. */
   total: number;
   picture?: Art;
@@ -178,7 +182,7 @@ export function LibraryCard(p: {
     const text = l().scanned_at ? "Scanned " + when(l().scanned_at) : "No complete scan yet";
     return text + (l().watch ? ", watches its folders" : "");
   };
-  const failed = () => l().last_scan?.failed_count ?? 0;
+  const problems = () => p.problems ?? 0;
   return (
     <View
       testID={"library-" + l().id}
@@ -276,16 +280,16 @@ export function LibraryCard(p: {
             </View>
           )
           : null}
-        {failed()
+        {problems()
           ? (
             <Tap
               id={"library-failed-" + l().id}
-              label={plural(failed(), "file") + " could not be read. Show problems"}
+              label={unusable(problems()) + ". Show problems"}
               press={() => p.open("issues")}
               style={{ alignSelf: "flex-start", minHeight: 24, justifyContent: "center" }}
             >
               <Text style={[type.meta, { color: ink.accent }]}>
-                {plural(failed(), "file") + " could not be read"}
+                {unusable(problems())}
               </Text>
             </Tap>
           )

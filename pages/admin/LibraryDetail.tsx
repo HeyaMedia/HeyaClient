@@ -166,6 +166,53 @@ function MissingMedia(
   );
 }
 
+/** What the last scan could not open. The rest of the library was read. */
+function UnreadMedia(p: { id: string }) {
+  const id = untracked(() => p.id);
+  const unread = live(() => admin.unreadPaths(id), () => 60_000);
+  const open = signal(false);
+  const total = () => unread.data()?.total ?? 0;
+  const paths = () => unread.data()?.paths ?? [];
+  return (
+    <>
+      {total()
+        ? (
+          <View style={{ gap: 10 }}>
+            <Notice
+              id="unread-paths"
+              tone="fair"
+              text={"The last scan could not open " +
+                plural(total(), "file or folder", "files or folders") +
+                ". What Heya knew about them stays. Check their permissions, then scan again."}
+              action={
+                <Button
+                  small
+                  id="unread-show"
+                  label={open() ? "Hide them" : "Show them"}
+                  press={() => open.update((on) => !on)}
+                />
+              }
+            />
+            {open()
+              ? (
+                <Text
+                  testID="unread-list"
+                  style={[type.meta, { lineHeight: 20, userSelect: "text" }]}
+                >
+                  {paths().join("\n") +
+                    (total() > paths().length
+                      ? "\nand " + count(total() - paths().length) + " more"
+                      : "")}
+                </Text>
+              )
+              : null}
+          </View>
+        )
+        : null}
+    </>
+  );
+}
+
 const tabs = [
   { id: "overview", label: "Overview" },
   { id: "history", label: "Scan history" },
@@ -259,6 +306,7 @@ function OverviewTab(p: {
   return (
     <View style={{ gap: 24 }}>
       <MissingMedia library={l} say={p.say} refresh={p.refresh} />
+      <UnreadMedia id={l().id} />
       <Part id="detail-actions" title="Actions">
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
           <Button

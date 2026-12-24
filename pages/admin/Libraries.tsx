@@ -369,7 +369,10 @@ export function LibrariesPanel() {
         {list().length
           ? (
             <Text testID="libraries-summary" style={[type.body, { color: ink.secondary }]}>
-              {summary(list())}
+              {summary(
+                list(),
+                (cards.data()?.libraries ?? []).reduce((n, c) => n + c.problems, 0),
+              )}
             </Text>
           )
           : null}
@@ -395,6 +398,7 @@ export function LibrariesPanel() {
                 width={cardWidth(list().length)}
                 size={sizes().get(l().id)}
                 items={numbers().get(l().id)?.items}
+                problems={numbers().get(l().id)?.problems}
                 picture={picture(l().id)}
                 total={media()}
                 busy={starting() === l().id}
