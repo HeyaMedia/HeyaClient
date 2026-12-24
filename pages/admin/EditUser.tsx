@@ -32,6 +32,58 @@ export function lockedText(user: User, users: User[], self: boolean) {
     : "";
 }
 
+export const unlimited = {
+  max_video_height: null,
+  max_video_kbps: null,
+  max_music_kbps: null,
+  max_streams: null,
+  may_convert_video: true,
+};
+type Limits = User["streaming"];
+const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
+const same = (a: Limits, b: Limits) =>
+  limitNames.every((key) => (a[key] ?? unlimited[key]) === (b[key] ?? unlimited[key]));
+const mbps = (kbps: number) => (kbps / 1000).toLocaleString() + " Mbps";
+
+/** "No limits", or the limits in short, such as "1080p, 8 Mbps, 2 streams". */
+export function limitsText(limits: Limits) {
+  return [
+    limits.max_video_height ? limits.max_video_height + "p" : "",
+    limits.max_video_kbps ? mbps(limits.max_video_kbps) : "",
+    limits.max_music_kbps ? "music " + limits.max_music_kbps + " kbps" : "",
+    limits.max_streams ? plural(limits.max_streams, "stream") : "",
+    limits.may_convert_video === false ? "no conversion" : "",
+  ].filter(Boolean).join(", ") || "No limits";
+}
+
+/** One limit: none, a usual value, or the unusual one that is set already. */
+function Limit(p: {
+  id: string;
+  label: string;
+  none: string;
+  values: number[];
+  value: number | null | undefined;
+  say: (value: number) => string;
+  change: (value: number | null) => void;
+}) {
+  const values = () =>
+    p.value && !p.values.includes(p.value)
+      ? [...p.values, p.value].sort((a, b) => b - a)
+      : p.values;
+  return (
+    <Choices
+      id={p.id}
+      label={p.label}
+      items={[
+        { id: "0", label: p.none },
+        ...values().map((n) => ({ id: String(n), label: p.say(n) })),
+      ]}
+      value={String(p.value ?? 0)}
+      choose={(id) => p.change(Number(id) || null)}
+    />
+  );
+}
+
 function LibraryChip(p: { library: AdminLibrary; on: boolean; change: () => void }) {
   const scope = modalScope();
   const kind = () => p.library.kind;
@@ -81,6 +133,8 @@ export function EditUser(p: {
   const chosen = signal<string[]>(user.library_ids);
   const administrator = signal(user.admin);
   const enabled = signal(user.enabled);
+  const limits = signal<Limits>(user.streaming);
+  const limit = (part: Partial<Limits>) => limits.update((now) => ({ ...now, ...part }));
   const busy = signal(false);
   const error = signal("");
   const confirm = confirmation();
@@ -91,12 +145,16 @@ export function EditUser(p: {
   );
   const access = computed<Changes>(() => {
     if (all()) return user.all_libraries ? {} : { all_libraries: true };
-    const same = chosen().length === user.library_ids.length &&
+    const unchanged = chosen().length === user.library_ids.length &&
       chosen().every((id) => user.library_ids.includes(id));
-    return same && !user.all_libraries ? {} : { library_ids: chosen() };
+    return unchanged && !user.all_libraries ? {} : { library_ids: chosen() };
   });
+  // An administrator has no limits, so the role lifts them.
+  const lifts = computed(() => administrator() && !same(user.streaming, unlimited));
   const changes = computed<Changes>(() => ({
     ...access(),
+    ...(administrator() || same(limits(), user.streaming) ? {} : { streaming: limits() }),
+    ...(lifts() ? { clears_limits: true } : {}),
     ...(administrator() === user.admin ? {} : { admin: administrator() }),
     ...(enabled() === user.enabled ? {} : { enabled: enabled() }),
   }));
@@ -123,7 +181,8 @@ export function EditUser(p: {
       next.admin === undefined
         ? ""
         : next.admin
-        ? "Give " + user.username + " full control of this server?"
+        ? "Give " + user.username + " full control of this server?" +
+          (untracked(lifts) ? " The streaming limits end." : "")
         : "Take the administrator role from " + user.username + "?",
       next.enabled === false ? user.username + " can no longer sign in." : "",
       "The account signs out on every device.",
@@ -167,7 +226,11 @@ export function EditUser(p: {
       <View style={{ gap: 14 }}>
         <Choices
           id="user-tab"
-          items={[{ id: "access", label: "Access" }, { id: "account", label: "Account" }]}
+          items={[
+            { id: "access", label: "Access" },
+            { id: "streaming", label: "Streaming" },
+            { id: "account", label: "Account" },
+          ]}
           value={tab()}
           choose={(id) => tab.set(id)}
         />
@@ -232,6 +295,64 @@ export function EditUser(p: {
                 : null}
             </View>
           )
+          : tab() === "streaming"
+          ? administrator()
+            ? (
+              <Text style={type.body}>
+                An administrator has no streaming limits. Limits are for other accounts.
+              </Text>
+            )
+            : (
+              <View style={{ gap: 16 }}>
+                <Limit
+                  id="limit-height"
+                  label="Best video picture"
+                  none="Original"
+                  values={[2160, 1080, 720, 480]}
+                  value={limits().max_video_height}
+                  say={(n) => n === 2160 ? "4K" : n + "p"}
+                  change={(max_video_height) => limit({ max_video_height })}
+                />
+                <Limit
+                  id="limit-video"
+                  label="Most data for video"
+                  none="No limit"
+                  values={[20000, 8000, 4000, 2000]}
+                  value={limits().max_video_kbps}
+                  say={mbps}
+                  change={(max_video_kbps) => limit({ max_video_kbps })}
+                />
+                <Limit
+                  id="limit-music"
+                  label="Best music quality"
+                  none="Original"
+                  values={[320, 256, 192, 128]}
+                  value={limits().max_music_kbps}
+                  say={(n) => n + " kbps"}
+                  change={(max_music_kbps) => limit({ max_music_kbps })}
+                />
+                <Limit
+                  id="limit-streams"
+                  label="Devices that play at once"
+                  none="No limit"
+                  values={[1, 2, 3, 5]}
+                  value={limits().max_streams}
+                  say={count}
+                  change={(max_streams) => limit({ max_streams })}
+                />
+                <Switch
+                  id="limit-convert"
+                  name="May convert video"
+                  description="Off: only video that the device plays as it is. This spares the server's processor."
+                  on={limits().may_convert_video ?? true}
+                  change={(may_convert_video) => limit({ may_convert_video })}
+                />
+                <Text style={type.meta}>
+                  A stricter limit ends what this account plays now. It can start again within the
+                  new limit.
+                </Text>
+              </View>
+            )
           : (
             <View style={{ gap: 12 }}>
               <Switch

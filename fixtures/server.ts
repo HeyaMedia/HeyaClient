@@ -716,6 +716,7 @@ export function serverState() {
       all_libraries: false,
       sessions: 2,
       played_ms_30d: 97_320_000,
+      streaming: { may_convert_video: true },
       last_played_at: "2026-12-19T21:52:01Z",
     },
     {
@@ -727,6 +728,7 @@ export function serverState() {
       all_libraries: false,
       sessions: 1,
       played_ms_30d: 0,
+      streaming: { may_convert_video: true },
       last_played_at: null,
     },
   ];

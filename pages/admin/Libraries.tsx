@@ -10,7 +10,7 @@ import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import { type Kind, kinds } from "../../api/types";
 import { Choices, Field, Freshness, narrow, Notice, outcome, Panel, Part, Pending } from "./parts";
-import { byKind, EditLibrary, LibraryCard, LibraryTotals } from "./LibraryCards";
+import { byKind, EditLibrary, LibraryCard, LibraryTotals, summary } from "./LibraryCards";
 import { LibraryDetail } from "./LibraryDetail";
 import { pathDraft, PathFields, pathProblem, readPath } from "./Smb";
 import { AnalyzeMusic } from "./Sonic";
@@ -348,6 +348,13 @@ export function LibrariesPanel() {
           ? (
             <Text style={type.body}>
               Add a library with a local folder or SMB share to start indexing media.
+            </Text>
+          )
+          : null}
+        {list().length
+          ? (
+            <Text testID="libraries-summary" style={[type.body, { color: ink.secondary }]}>
+              {summary(list())}
             </Text>
           )
           : null}

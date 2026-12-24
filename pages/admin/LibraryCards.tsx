@@ -34,6 +34,31 @@ const scanning = (l: AdminLibrary) => !!l.last_scan && !l.last_scan.finished_at;
 export const offline = (l: AdminLibrary) =>
   l.last_scan?.outcome === "failed" && l.last_scan.summary === "root_offline";
 
+/** "Music and Films are being scanned. 3 libraries need a look." */
+export function summary(libraries: AdminLibrary[]): string {
+  const active = libraries.filter((l) => scanning(l) && !l.last_scan!.waiting);
+  const look = libraries.filter((l) => {
+    const scan = l.last_scan;
+    return !scan || scan.outcome === "failed";
+  });
+  const unread = libraries.reduce((n, l) => n + (l.last_scan?.failed_count ?? 0), 0);
+  const files = unread ? plural(unread, "file") + " could not be read." : "";
+  const [first, second] = active;
+  const scans = !first
+    ? ""
+    : active.length === 1
+    ? first.name + " is being scanned."
+    : active.length === 2
+    ? first.name + " and " + second.name + " are being scanned."
+    : count(active.length) + " libraries are being scanned.";
+  const looks = !look.length
+    ? ""
+    : look.length === 1
+    ? look[0].name + " needs a look."
+    : count(look.length) + " libraries need a look.";
+  return [scans, looks, files].filter(Boolean).join(" ") || "Every library is up to date.";
+}
+
 /** Everything together: how much of each kind, and the space that is left. */
 export function LibraryTotals(p: { libraries: AdminLibrary[]; storage?: StorageReport }) {
   const sizes = () => p.storage?.libraries ?? [];

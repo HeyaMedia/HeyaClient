@@ -38,7 +38,11 @@ The first public version of the new Heya client.
 - The first play of a song starts sooner. A volume that arrives later fades in.
 - Administration has a new Activity page: all background work in one list, with its progress, a button to pause, resume or start it, and one window for its hours, schedule and number of jobs. Jobs and Schedules stay below as earlier pages for now.
 - Administration shows libraries as cards with their number of files, size and scan progress, below the totals and free space of all. A library's settings open in a window over the cards.
-- One window edits an account: its libraries by kind, all libraries at once with later ones included, the administrator role and sign-in. It says why the only administrator keeps the role.
+- One window edits an account: its libraries by kind, all libraries at once with later ones included, the best quality it can stream, how many devices play at once, the administrator role and sign-in. It says why the only administrator keeps the role.
+- Administration has a System page: the server's computer, its load, its disks and the restart.
+- Diagnostics starts with the health of each part of the server. Bars show the slowest requests and database queries, and a table shows the processor and memory use of each process again.
+- Logs show a repeated message once, with how often it came. Open it to see each time.
+- The charts in Administration have a scale and times, show pauses of the server as gaps, and read their exact values under the pointer or with the arrow keys.
 - Resuming heavy background work asks first. The Dashboard no longer lists paused work as a problem.
 - Next works while the first song still opens.
 - A seek that lands late no longer counts the skipped part of a song as listened.

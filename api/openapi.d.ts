@@ -1812,6 +1812,24 @@ export interface paths {
         patch: operations["adminSetWorkers"];
         trace?: never;
     };
+    "/v1/admin/runtime-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read how long one run of each background task may take */
+        get: operations["adminRuntimeLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change how long background tasks may take */
+        patch: operations["adminSetRuntimeLimits"];
+        trace?: never;
+    };
     "/v1/admin/previews": {
         parameters: {
             query?: never;
@@ -3968,6 +3986,12 @@ export interface components {
              *     libraries the account has now. Do not send `true` with a list.
              */
             all_libraries?: boolean | null;
+            /**
+             * @description Making an account with limits an administrator lifts them. Without
+             *     this the request is refused with `clears_limits`.
+             * @default false
+             */
+            clears_limits?: boolean;
             enabled?: boolean | null;
             /**
              * @description Replace the complete set of library grants. Omit to keep existing grants.
@@ -3976,6 +4000,11 @@ export interface components {
             library_ids?: string[] | null;
             /** @description Resetting the password revokes all current sessions. */
             password?: string | null;
+            /**
+             * @description Replace all streaming limits. Omit to keep them. A stricter limit ends
+             *     the account's running streams. An administrator cannot have any.
+             */
+            streaming?: components["schemas"]["Streaming"] | null;
         };
         ActivityPage: {
             /**
@@ -5438,7 +5467,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -9480,6 +9509,17 @@ export interface components {
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
         };
+        RuntimeLimit: {
+            /** Format: uint64 */
+            default_seconds?: number | null;
+            /** @description A job kind, or `cleanup` or `vacuum`. */
+            kind: string;
+            /**
+             * Format: uint64
+             * @description The longest one run may take. Null has no limit.
+             */
+            seconds?: number | null;
+        };
         Saved: {
             empty?: string | null;
             filters: components["schemas"]["SavedGroup"][];
@@ -9740,6 +9780,15 @@ export interface components {
         };
         SetPreviews: {
             generation: components["schemas"]["Generation"];
+        };
+        SetRuntimeLimits: {
+            /**
+             * @description Kinds with their new limit in seconds, from 10 to 604800. Null returns
+             *     to the default, and kinds that are not named keep their limit.
+             */
+            limits: {
+                [key: string]: number | null;
+            };
         };
         SetVideoCache: {
             /**
@@ -10228,6 +10277,38 @@ export interface components {
             /** @description The public HTTPS address of the stream. */
             url: string;
         };
+        /**
+         * @description The streaming limits of an account, as an administrator sets them. A field
+         *     that is null or left out is no limit.
+         */
+        Streaming: {
+            /**
+             * Format: int32
+             * @default null
+             */
+            max_music_kbps?: number | null;
+            /**
+             * Format: int32
+             * @description Sign-ins that can play at the same time.
+             * @default null
+             */
+            max_streams?: number | null;
+            /**
+             * Format: int32
+             * @default null
+             */
+            max_video_height?: number | null;
+            /**
+             * Format: int32
+             * @default null
+             */
+            max_video_kbps?: number | null;
+            /**
+             * @description False lets the account only play video that needs no conversion.
+             * @default true
+             */
+            may_convert_video?: boolean;
+        };
         Style: {
             name: string;
             /** Format: float */
@@ -10589,6 +10670,7 @@ export interface components {
             played_ms_30d: number;
             /** Format: int64 */
             sessions: number;
+            streaming: components["schemas"]["Streaming"];
             username: string;
         };
         VacuumQueued: {
@@ -18411,6 +18493,129 @@ export interface operations {
             };
         };
     };
+    adminRuntimeLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeLimit"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetRuntimeLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetRuntimeLimits"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeLimit"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminPreviews: {
         parameters: {
             query?: never;
@@ -19082,7 +19287,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Problem codes include invalid_input. */
+            /** @description Problem codes include invalid_input, admin_limit. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19118,7 +19323,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include cannot_remove_own_admin_access. */
+            /** @description Problem codes include cannot_remove_own_admin_access, clears_limits. */
             409: {
                 headers: {
                     [name: string]: unknown;

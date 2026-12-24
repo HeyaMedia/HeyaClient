@@ -350,6 +350,7 @@ test("scan history renders the outcomes and counts for each attempt UUID", async
 test("a library card scans at once and its settings open over the cards", async () => {
   const { app, state, shows } = await libraries();
   expect(app.shows("id:library-totals")).toBe(true);
+  expect(app.shows("id:libraries-summary")).toBe(true);
   const ready = state.libraries.find((l) => app.enabled("id:scan-" + l.id));
   if (!ready) throw new Error("Every library is being scanned");
   await press(app, "scan-" + ready.id);
@@ -402,6 +403,12 @@ test("the dashboard names what needs attention and stops a stream after a confir
   expect(shown(app, "4 jobs failed")).toBe(true);
   expect(shown(app, "/srv/media has only")).toBe(true);
   expect(app.accessibility("id:load-cpu")?.name).toContain("Processor");
+  // The pointer reads the values of a chart, and the arrow keys go on from there.
+  const plot = () => app.accessibility("id:load-cpu-plot")?.name ?? "";
+  expect(plot()).toBe("Processor");
+  await app.scroll("id:page", 500);
+  await app.hover("id:load-cpu-plot");
+  await app.waitUntil(() => plot().includes("%"));
   await press(app, "stop-playback-" + state.playback[0].id);
   expect(shown(app, "Stop “The Arrival” for viewer on Living room")).toBe(true);
   await app.press("label:Keep");
@@ -429,6 +436,11 @@ test("logs filter by level and text, open a line and page back", async () => {
   await app.wait(400);
   expect(app.shows("id:log-138")).toBe(true);
   expect(app.shows("id:log-136")).toBe(false);
+  // The same message in a row is one entry that lists its times.
+  expect(shown(app, "20×")).toBe(true);
+  expect(app.shows("id:log-131")).toBe(false);
+  await press(app, "log-138");
+  expect(shown(app, "attempt=2 error=timed out\n")).toBe(true);
 });
 
 async function admin(page: string) {
@@ -620,6 +632,13 @@ test("an account gets all libraries at once, and the only administrator keeps th
   await press(app, "user-save");
   await app.waitFor("id:user-save", { state: "gone" });
   await press(app, "edit-user-viewer");
+  await press(app, "user-tab-streaming");
+  await press(app, "limit-height-1080");
+  await press(app, "limit-streams-2");
+  await press(app, "user-save");
+  await app.waitFor("id:user-save", { state: "gone" });
+  await app.waitUntil(() => shown(app, "1080p, 2 streams"));
+  await press(app, "edit-user-viewer");
   await press(app, "grant-all");
   await app.waitFor("id:grant-" + books.id, { state: "gone" });
   await press(app, "user-tab-account");
@@ -629,7 +648,8 @@ test("an account gets all libraries at once, and the only administrator keeps th
   await app.waitFor("id:user-save", { state: "gone" });
   expect(sent(app, "PATCH", route)).toEqual([
     { library_ids: [state.libraries.find((l) => l.name === "Films")!.id, books.id] },
-    { all_libraries: true, admin: true },
+    { streaming: { may_convert_video: true, max_video_height: 1080, max_streams: 2 } },
+    { all_libraries: true, admin: true, clears_limits: true },
   ]);
   await press(app, "edit-user-owner");
   await press(app, "user-tab-account");
@@ -668,6 +688,29 @@ test("a movie library offers to find credits", async () => {
   await press(app, "open-library-" + films.id);
   await app.waitFor("id:markers-" + films.id);
   expect(shown(app, "Find credits")).toBe(true);
+});
+
+test("Diagnostics says what works, ranks slow requests and queries, and lists each process", async () => {
+  const { app } = await admin("Diagnostics");
+  await app.waitFor("id:health-database");
+  expect(app.accessibility("id:health-database")?.name).toContain("Database: Good");
+  expect(app.accessibility("id:health-errors")?.name).toContain("Look at this");
+  await app.waitFor("id:slow-request-bars");
+  await app.waitFor("id:query-bars");
+  await press(app, "query-details");
+  expect(app.shows("id:query-table")).toBe(true);
+  expect(app.shows("id:query-bars")).toBe(false);
+  await app.waitUntil(() => shown(app, "171%"));
+});
+
+test("System shows the computer, its load and its disks, and restarts the server", async () => {
+  const { app } = await admin("System");
+  await app.waitFor("id:system-computer");
+  await app.waitUntil(() => shown(app, "64 GB"));
+  await app.waitFor("id:load-cpu");
+  await app.waitUntil(() => shown(app, "/srv/media"));
+  await press(app, "restart-server");
+  expect(shown(app, "Restart the server?")).toBe(true);
 });
 
 test("an index is rebuilt and the query statistics are reset from Diagnostics", async () => {

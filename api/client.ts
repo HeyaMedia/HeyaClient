@@ -93,6 +93,10 @@ const messages: Record<string, string> = {
   root_not_allowed: "That folder is outside the approved library folders (HTTP 403).",
   conflict: "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",
   already_exists: "That name is already in use (HTTP 409).",
+  stream_limit:
+    "This account already plays on as many devices as it may. Stop one of them first (HTTP 409).",
+  clears_limits:
+    "This account has streaming limits, and an administrator cannot have any (HTTP 409).",
   cannot_remove_own_admin_access:
     "One administrator who can sign in has to stay, and nobody can take their own role away (HTTP 409).",
   not_retryable: "This item cannot be retried in its current state (HTTP 409).",

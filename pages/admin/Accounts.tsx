@@ -24,7 +24,7 @@ import {
   Table,
 } from "./parts";
 import { Discovery } from "./Discovery";
-import { accessText, EditUser } from "./EditUser";
+import { accessText, EditUser, limitsText, unlimited } from "./EditUser";
 import { ListeningServices } from "./Scrobbling";
 import { count, span, when } from "./format";
 
@@ -92,6 +92,7 @@ function CreateUser(
         all_libraries: false,
         sessions: 0,
         played_ms_30d: 0,
+        streaming: unlimited,
       }, n);
       p.close();
     } catch (e) {
@@ -336,6 +337,7 @@ export function AccountsPanel() {
                     flex: 1.2,
                     text: (u) => accessText(u, libraries.data()?.length ?? u.library_ids.length),
                   },
+                  { label: "Streaming", flex: 1.1, text: (u) => limitsText(u.streaming) },
                   {
                     label: "Last played",
                     flex: 1,
