@@ -360,6 +360,30 @@ export const bookFonts = {
   sans: "-apple-system, 'SF Pro Text', system-ui, sans-serif",
 };
 
+// One color per kind of library and of background work, the same in the
+// sidebar, lists, cards and charts. Green, amber and red stay free for states.
+const tints = {
+  movies: ["#9a96ff", "#5a50c8"],
+  tv: ["#5cabff", "#1f68b5"],
+  anime: ["#ff85c4", "#b52f78"],
+  music: ["#3fd0bf", "#0b7568"],
+  books: ["#dda06c", "#8d5524"],
+  audiobooks: ["#cf97f0", "#8443ad"],
+  scans: ["#62c2ee", "#17708f"],
+  files: ["#93a7d6", "#4c6196"],
+  matching: ["#a98dff", "#6841c4"],
+  artwork: ["#ff93a8", "#b03a58"],
+  loudness: ["#3fd0bf", "#0b7568"],
+  analysis: ["#57d3e6", "#0d7285"],
+  previews: ["#7aa0ff", "#3257b8"],
+  markers: ["#d48bff", "#8a3ab5"],
+  upkeep: ["#a3adc2", "#596579"],
+} satisfies Record<string, [dark: string, paper: string]>;
+export type TintName = keyof typeof tints;
+export const tint = (name: TintName) => tints[name][light() ? 1 : 0];
+/** The soft background behind an icon in its color. */
+export const tintWash = (name: TintName) => tint(name) + (light() ? "1c" : "26");
+
 export const type = live(computed(() => ({
   display: { fontSize: 46, fontWeight: 790, letterSpacing: -1.6, color: ink.text },
   page: { fontSize: 32, fontWeight: 740, letterSpacing: -0.8, color: ink.text },

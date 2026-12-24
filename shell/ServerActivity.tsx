@@ -511,7 +511,7 @@ function ActivityControl(p: { above: boolean }) {
       onClose={() => {
         if (!showJobs) return;
         showJobs = false;
-        if (adminActivityStatus() !== "idle") enterPage(() => openSection("Settings", "Jobs"));
+        if (adminActivityStatus() !== "idle") enterPage(() => openSection("Settings", "Activity"));
       }}
       placement={p.above ? "top" : "bottom"}
       align="end"

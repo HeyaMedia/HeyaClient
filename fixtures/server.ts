@@ -422,6 +422,7 @@ export function serverState() {
     {
       name: "default",
       paused: false,
+      paused_with_all: false,
       registered: true,
       waiting: 0,
       running: 0,
@@ -433,6 +434,7 @@ export function serverState() {
     {
       name: "library",
       paused: false,
+      paused_with_all: false,
       registered: true,
       waiting: 1,
       running: 1,
@@ -444,6 +446,7 @@ export function serverState() {
     {
       name: "maintenance",
       paused: false,
+      paused_with_all: false,
       registered: true,
       waiting: 0,
       running: 0,
@@ -455,6 +458,7 @@ export function serverState() {
     {
       name: "markers",
       paused: false,
+      paused_with_all: false,
       registered: true,
       waiting: 0,
       running: 0,
@@ -466,6 +470,7 @@ export function serverState() {
     {
       name: "sonic",
       paused: false,
+      paused_with_all: false,
       registered: true,
       waiting: 1180,
       running: 2,
@@ -542,6 +547,7 @@ export function serverState() {
       id: fixtureId(78),
       library_id: films,
       library: "Films",
+      waiting: false,
       started_at: "2026-12-19T21:50:03Z",
       finished_at: null,
       outcome: null,
@@ -554,6 +560,7 @@ export function serverState() {
       id: fixtureId(77),
       library_id: films,
       library: "Films",
+      waiting: false,
       started_at: "2026-12-19T20:35:00Z",
       finished_at: "2026-12-19T20:37:02.41Z",
       outcome: "completed",
@@ -567,6 +574,7 @@ export function serverState() {
       id: fixtureId(76),
       library_id: films,
       library: "Films",
+      waiting: false,
       started_at: "2026-12-19T18:20:11.2Z",
       finished_at: "2026-12-19T18:20:11.9Z",
       outcome: "failed",
@@ -580,6 +588,7 @@ export function serverState() {
       id: fixtureId(75),
       library_id: shows,
       library: "Shows",
+      waiting: false,
       started_at: "2026-12-19T18:00:00Z",
       finished_at: "2026-12-19T18:02:10.12Z",
       outcome: "completed",
@@ -593,6 +602,7 @@ export function serverState() {
       id: fixtureId(74),
       library_id: music,
       library: "Music",
+      waiting: false,
       started_at: "2026-12-18T09:10:00Z",
       finished_at: "2026-12-18T09:12:44Z",
       outcome: "completed",
@@ -703,6 +713,7 @@ export function serverState() {
       admin: true,
       enabled: true,
       library_ids: [films, music],
+      all_libraries: false,
       sessions: 2,
       played_ms_30d: 97_320_000,
       last_played_at: "2026-12-19T21:52:01Z",
@@ -713,6 +724,7 @@ export function serverState() {
       admin: false,
       enabled: true,
       library_ids: [films],
+      all_libraries: false,
       sessions: 1,
       played_ms_30d: 0,
       last_played_at: null,
@@ -1137,6 +1149,37 @@ function overview(s: ServerState): Overview {
   };
 }
 
+function work(s: ServerState): Schema["Work"] {
+  return {
+    now: new Date().toISOString(),
+    utc_offset_minutes: s.workWindows.utc_offset_minutes,
+    matching: { pending: 3, failed: 1 },
+    scans: s.scans.filter((scan) => !scan.finished_at),
+    jobs: s.jobs.filter((job) => job.state === "running"),
+    schedules: s.schedules,
+    queues: s.queues.map((x) => {
+      const held = s.engine.workers.find((w) => w.queue === x.name);
+      const kind = s.workWindows.kinds.find((k) => k.queue === x.name);
+      return {
+        queue: x.name,
+        paused: x.paused,
+        paused_with_all: x.paused_with_all,
+        paused_by: x.paused_by,
+        paused_since: x.paused_since,
+        waiting: x.waiting,
+        running: x.running,
+        failed: x.discarded,
+        open: kind?.open ?? true,
+        window: kind?.window,
+        window_kind: kind?.kind,
+        workers: held?.workers ?? 1,
+        default_workers: held?.default ?? 1,
+        max_workers: held?.max ?? 1,
+      };
+    }),
+  };
+}
+
 function page<T>(list: T[], q: URLSearchParams, idOf?: (row: T) => string | number) {
   const before = q.get("before");
   const offset = Number(q.get("offset") ?? 0);
@@ -1371,6 +1414,14 @@ function upkeep(
     queue.paused = body.paused === true;
     return { status: 204 };
   }
+  const planned = /^PUT admin\/schedules\/([^/]+)$/.exec(route);
+  if (planned) {
+    const schedule = s.schedules.find((item) => item.name === planned[1]);
+    if (!schedule) return problem(404, "not_found");
+    if (typeof body.enabled === "boolean") schedule.enabled = body.enabled;
+    if (typeof body.expression === "string") schedule.expression = body.expression;
+    return { body: schedule };
+  }
   switch (route) {
     case "GET admin/conversions":
       return { body: e.conversions };
@@ -1475,6 +1526,20 @@ function upkeep(
     case "PUT admin/lastfm":
       s.scrobbling.lastfm_available = true;
       return { body: { configured: true } };
+    case "PUT admin/queues": {
+      const { queues, paused, all, confirm_resume } = body as unknown as Schema["QueueChanges"];
+      if (!paused && !confirm_resume) return problem(400, "invalid_input");
+      const changed = s.queues.filter((x) => queues.includes(x.name) && x.paused !== paused);
+      for (const queue of changed) {
+        queue.paused = paused;
+        queue.paused_with_all = paused && !!all;
+        queue.paused_by = paused ? "owner" : null;
+        queue.paused_since = paused ? new Date().toISOString() : null;
+      }
+      return { body: { queues: changed.map((x) => x.name) } };
+    }
+    case "GET admin/work":
+      return { body: work(s) };
     case "GET admin/work-windows":
       return { body: s.workWindows };
     case "GET account/scrobbling":

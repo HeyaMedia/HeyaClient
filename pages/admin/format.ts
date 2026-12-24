@@ -281,6 +281,20 @@ const kindNames: Record<string, string> = {
 export const named = (k?: string | null) =>
   k ? (kindNames[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")) : "";
 
+/** What each queue does, in the words of the Activity page. */
+const queueNames: Record<string, string> = {
+  library: "Library scans",
+  library_processing: "File details",
+  artwork: "Artwork",
+  audio_preparation: "Loudness",
+  sonic: "Music analysis",
+  video_preparation: "Video previews",
+  markers: "Intros and credits",
+  maintenance: "Cleanup and schedules",
+  default: "Other work",
+};
+export const queueName = (queue: string) => queueNames[queue] ?? named(queue);
+
 const playbackActions: Record<string, [string, Tone]> = {
   direct: ["Direct play", "good"],
   remux: ["Remux", "accent"],

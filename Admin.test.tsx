@@ -530,6 +530,53 @@ test("resuming heavy work asks first and a pause is no problem on the Dashboard"
   await app.waitUntil(() => !paused());
 });
 
+test("Activity pauses everything and gives back only what it paused", async () => {
+  const { app, state } = await admin("Activity");
+  const paused = () => state.queues.filter((queue) => queue.paused).map((queue) => queue.name);
+  const all = state.queues.map((queue) => queue.name).filter((name) => name !== "default");
+  await app.waitFor("id:pause-markers");
+  await press(app, "pause-markers");
+  await app.waitFor("id:resume-markers");
+  await press(app, "pause-all");
+  await app.waitUntil(() => paused().length === all.length);
+  await app.waitFor("id:pause-all", { state: "gone" });
+  await press(app, "resume-all");
+  expect(shown(app, "PAUSED ON ITS OWN")).toBe(true);
+  await press(app, "resume-chosen");
+  await app.waitUntil(() => paused().join() === "markers");
+  // Heavy work asks on its own row too.
+  await press(app, "resume-markers");
+  await press(app, "confirm-cancel");
+  expect(paused()).toEqual(["markers"]);
+});
+
+test("Activity edits hours, schedule and jobs at once in one window", async () => {
+  const { app, state } = await admin("Activity");
+  await press(app, "edit-library");
+  await press(app, "work-automatic");
+  await press(app, "schedule-every-day");
+  await press(app, "work-hours-limited");
+  await app.clear("id:work-from");
+  await app.type("id:work-from", "late");
+  await press(app, "work-more");
+  await press(app, "work-save");
+  await app.waitFor("id:work-error");
+  expect(sent(app, "PATCH", "/v1/admin/workers")).toEqual([]);
+  await app.clear("id:work-from");
+  await app.type("id:work-from", "23:30");
+  await press(app, "work-save");
+  await app.waitFor("text:Saved. Library scans uses the new settings.");
+  const hours = state.workWindows.kinds.find((kind) => kind.kind === "library_scans")!;
+  expect(hours.window).toEqual({ start: "23:30", end: "07:00" });
+  expect(sent(app, "PATCH", "/v1/admin/workers")).toEqual([{ queues: { library: 2 } }]);
+  expect(state.schedules.find((s) => s.name === "library_scan")!.enabled).toBe(true);
+  await press(app, "edit-library");
+  await press(app, "work-failed");
+  await app.waitUntil(() =>
+    app.requests().some((r) => r.url.includes("/v1/admin/jobs?queue=library&state=discarded"))
+  );
+});
+
 test("Metadata chooses the country of the age ratings", async () => {
   const { app } = await admin("Metadata");
   await app.waitFor("id:age-rating-country");

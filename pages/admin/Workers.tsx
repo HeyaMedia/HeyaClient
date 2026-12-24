@@ -18,7 +18,7 @@ const divided = () => ({
   borderColor: ink.rule,
 });
 
-function Step(
+export function Step(
   p: { id: string; label: string; sign: string; disabled: boolean; press: () => void },
 ) {
   return (

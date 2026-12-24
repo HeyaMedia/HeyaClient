@@ -15,7 +15,7 @@ import image from "../assets/icons/image.svg";
 import libraryList from "../assets/icons/library-list.svg";
 import libraryDetails from "../assets/icons/library-details.svg";
 import headphones from "../assets/icons/headphones.svg";
-import { Image } from "nsh";
+import { Image, View } from "nsh";
 import play from "../assets/icons/play.svg";
 import pause from "../assets/icons/pause.svg";
 import search from "../assets/icons/search.svg";
@@ -62,7 +62,7 @@ import users from "../assets/icons/users.svg";
 import devices from "../assets/icons/devices.svg";
 import pin from "../assets/icons/pin.svg";
 import activity from "../assets/icons/activity.svg";
-import { ink } from "../theme";
+import { center, ink, tint, type TintName, tintWash } from "../theme";
 
 const icons = {
   shuffle,
@@ -130,6 +130,23 @@ const icons = {
   gauge,
 };
 export type SymbolName = keyof typeof icons;
+
+/** An icon in the fixed color of its kind, on a soft tile of that color. */
+export function KindIcon(p: { name: SymbolName; tint: TintName; size?: number }) {
+  const size = () => p.size ?? 34;
+  return (
+    <View
+      style={[center, {
+        width: size(),
+        height: size(),
+        borderRadius: Math.round(size() * 0.28),
+        backgroundColor: tintWash(p.tint),
+      }]}
+    >
+      <Icon name={p.name} size={Math.round(size() * 0.55)} color={tint(p.tint)} />
+    </View>
+  );
+}
 
 export function Icon(props: { name: SymbolName; size?: number; color?: string }) {
   return (

@@ -2,7 +2,19 @@ import { cleanup, computed, type JSX, signal, Text, View } from "nsh";
 import type { Art } from "../model";
 import { useBackdrop } from "./Backdrop";
 import { openSection, type Tab } from "../store";
-import { center, compact, ink, radius, row, sidebarHidden, sideWidth, tv, type } from "../theme";
+import {
+  center,
+  compact,
+  ink,
+  radius,
+  row,
+  sidebarHidden,
+  sideWidth,
+  tint,
+  type TintName,
+  tv,
+  type,
+} from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { LiquidArt, type LiquidMark } from "./PlaylistArt";
 import { Icon, type SymbolName } from "./Icon";
@@ -14,6 +26,8 @@ export interface SideLink {
   /** What `active` matches and `onSelect` receives, such as a library's UUID; the name when absent. */
   key?: string;
   icon?: SymbolName;
+  /** The icon's own color, for a kind that has one. */
+  tint?: TintName;
   cover?: Art;
   /** Drawn art in place of a cover, for a built-in playlist. */
   liquid?: { id: string; covers: readonly Art[]; mark: LiquidMark };
@@ -319,6 +333,8 @@ export function Sidebar(p: {
                                         ? ink.accent
                                         : link().disabled
                                         ? ink.muted
+                                        : link().tint
+                                        ? tint(link().tint!)
                                         : ink.secondary}
                                     />
                                   )

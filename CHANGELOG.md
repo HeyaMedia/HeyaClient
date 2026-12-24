@@ -36,6 +36,7 @@ The first public version of the new Heya client.
 - A new server without accounts offers to create its administrator, with the one-time code from the server log.
 - Administrators can let devices find the server on the home network. The sign-in page can look for such servers.
 - The first play of a song starts sooner. A volume that arrives later fades in.
+- Administration has a new Activity page: all background work in one list, with its progress, a button to pause, resume or start it, and one window for its hours, schedule and number of jobs. Jobs and Schedules stay below as earlier pages for now.
 - Resuming heavy background work asks first. The Dashboard no longer lists paused work as a problem.
 - Next works while the first song still opens.
 - A seek that lands late no longer counts the skipped part of a song as listened.

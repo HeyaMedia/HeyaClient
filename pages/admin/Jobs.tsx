@@ -12,7 +12,6 @@ import { type Live, live } from "../../api/live";
 import type { Job, QueueStatus } from "../../api/types";
 import {
   Badge,
-  Choices,
   confirmation,
   Freshness,
   More,
@@ -32,6 +31,7 @@ import {
   named,
   plural,
   problem,
+  queueName,
   span,
   stamp,
   when,
@@ -42,7 +42,7 @@ import { Workers } from "./Workers";
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Queues that keep the server's processor or graphics busy for hours. */
-const heavy = ["artwork", "audio_preparation", "video_preparation", "markers", "sonic"];
+export const heavy = ["artwork", "audio_preparation", "video_preparation", "markers", "sonic"];
 
 function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]> }) {
   const queues = p.queues;
@@ -136,10 +136,42 @@ function Queues(p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]
 
 export function JobsPanel() {
   const say = outcome();
+  const queues = live(admin.queues, () => 5000);
+  const totals = () => {
+    const q = queues.data() ?? [];
+    const failed = q.reduce((n, x) => n + x.discarded, 0);
+    const paused = q.filter((x) => x.paused).length;
+    return [
+      { label: "Waiting", value: count(q.reduce((n, x) => n + x.waiting, 0)) },
+      { label: "Running", value: count(q.reduce((n, x) => n + x.running, 0)) },
+      { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
+      { label: "Paused queues", value: count(paused) },
+    ];
+  };
+  return (
+    <View style={{ gap: 26 }}>
+      <View style={{ marginTop: -8 }}>
+        <Ledger cells={totals()} />
+      </View>
+      <Panel wide>
+        {say.view("jobs-outcome")}
+        <Queues say={say} queues={queues} />
+        <Workers say={say} />
+        <JobList say={say} queues={queues} />
+      </Panel>
+    </View>
+  );
+}
+
+/** Single jobs, by queue, state and kind. With `failed`, only jobs that gave up. */
+export function JobList(
+  p: { say: ReturnType<typeof outcome>; queues: Live<QueueStatus[]>; failed?: boolean },
+) {
+  const { say, queues, failed } = untracked(() => ({ ...p }));
   const confirm = confirmation();
   const page = untracked(current);
   const queue = () => page.views?.["job-queue"] ?? "";
-  const state = () => page.views?.["job-state"] ?? "";
+  const state = () => failed ? "discarded" : page.views?.["job-state"] ?? "";
   const kind = () => page.views?.["job-kind"] ?? "";
   const older = signal<Job[]>([]);
   const read = signal<Record<number, Job>>({});
@@ -152,7 +184,6 @@ export function JobsPanel() {
     kind: untracked(kind) || undefined,
   });
   const first = live(() => admin.jobs({ ...filter(), limit: 50 }), () => 5000);
-  const queues = live(admin.queues, () => 5000);
   const libraries = live(admin.libraries);
   const kinds = computed(
     () => [
@@ -230,7 +261,7 @@ export function JobsPanel() {
       void first.refresh();
     }
   }
-  const inQueue = () => queue() ? " in the " + named(queue()) + " queue" : "";
+  const inQueue = () => queue() ? " of " + queueName(queue()).toLowerCase() : "";
   const held = (states: ("discarded" | "completed" | "cancelled")[]) =>
     (queues.data() ?? []).filter((q) => !queue() || q.name === queue())
       .reduce((n, q) => n + states.reduce((sum, s) => sum + q[s], 0), 0);
@@ -271,75 +302,59 @@ export function JobsPanel() {
     });
   const canRetry = (j: Job) =>
     j.kind !== "maintenance" && ["discarded", "cancelled", "retryable"].includes(j.state);
-  const filtered = () => !!(queue() || state() || kind());
-  const totals = () => {
-    const q = queues.data() ?? [];
-    const failed = q.reduce((n, x) => n + x.discarded, 0);
-    const paused = q.filter((x) => x.paused).length;
-    return [
-      { label: "Waiting", value: count(q.reduce((n, x) => n + x.waiting, 0)) },
-      { label: "Running", value: count(q.reduce((n, x) => n + x.running, 0)) },
-      { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
-      { label: "Paused queues", value: count(paused) },
-    ];
-  };
+  const filtered = () => !!(queue() || (state() && !failed) || kind());
   return (
-    <View style={{ gap: 26 }}>
-      <View style={{ marginTop: -8 }}>
-        <Ledger cells={totals()} />
-      </View>
-      <Panel wide>
-        {say.view("jobs-outcome")}
-        <Queues say={say} queues={queues} />
-        <Workers say={say} />
-        <Part
-          id="jobs"
-          title="Jobs"
-          note={rows().length ? count(rows().length) + (more() ? "+" : "") : undefined}
-          extra={
-            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-              {held(["discarded"])
-                ? (
-                  <Button
-                    small
-                    id="jobs-retry-failed"
-                    icon="restart"
-                    label={"Retry " + count(held(["discarded"])) + " failed"}
-                    disabled={!!working()}
-                    press={() => void retryFailed()}
-                  />
-                )
-                : null}
-              {held(["completed", "cancelled", "discarded"])
-                ? (
-                  <Button
-                    small
-                    id="jobs-clear-finished"
-                    label="Clear finished…"
-                    disabled={!!working()}
-                    press={clearFinished}
-                  />
-                )
-                : null}
-              <Button
-                small
-                id="jobs-refresh"
-                label="Refresh"
-                press={() => void first.refresh()}
-              />
-            </View>
-          }
-        >
-          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-            <Choices
-              id="job-queue"
-              items={[
-                { id: "", label: "All queues" },
-                ...(queues.data() ?? []).map((q) => ({ id: q.name, label: named(q.name) })),
-              ]}
-              value={queue()}
-              choose={(v) => selectView("job-queue", v, "", "job-queue-" + v)}
+    <>
+      <Part
+        id="jobs"
+        title={failed ? "Failed jobs" : "Jobs"}
+        note={rows().length ? count(rows().length) + (more() ? "+" : "") : undefined}
+        extra={
+          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+            {held(["discarded"])
+              ? (
+                <Button
+                  small
+                  id="jobs-retry-failed"
+                  icon="restart"
+                  label={"Retry " + count(held(["discarded"])) + " failed"}
+                  disabled={!!working()}
+                  press={() => void retryFailed()}
+                />
+              )
+              : null}
+            {held(["completed", "cancelled", "discarded"])
+              ? (
+                <Button
+                  small
+                  id="jobs-clear-finished"
+                  label="Clear finished…"
+                  disabled={!!working()}
+                  press={clearFinished}
+                />
+              )
+              : null}
+            <Button
+              small
+              id="jobs-refresh"
+              label="Refresh"
+              press={() => void first.refresh()}
             />
+          </View>
+        }
+      >
+        <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+          <Pick
+            id="job-queue"
+            label="Work"
+            value={queue()}
+            items={[
+              { id: "", label: "All" },
+              ...(queues.data() ?? []).map((q) => ({ id: q.name, label: queueName(q.name) })),
+            ]}
+            choose={(v) => selectView("job-queue", v, "", "job-queue")}
+          />
+          {failed ? null : (
             <Pick
               id="job-state"
               label="State"
@@ -350,163 +365,163 @@ export function JobsPanel() {
               ]}
               choose={(v) => selectView("job-state", v, "", "job-state")}
             />
-            <Pick
-              id="job-kind"
-              label="Kind"
-              value={kind()}
-              items={[
-                { id: "", label: "Any" },
-                ...kinds().map((k) => ({ id: k, label: named(k) })),
-              ]}
-              choose={(v) => selectView("job-kind", v, "", "job-kind")}
-            />
-          </View>
-          <Pending live={first} id="jobs" what="jobs" />
-          <Freshness live={first} id="jobs" />
-          {first.data()
-            ? (
-              <Table
-                id="job-table"
-                long
-                rows={rows()}
-                keyOf={(j) => String(j.id)}
-                empty="No jobs match these filters."
-                emptyAction={filtered()
-                  ? (
-                    <Button
-                      small
-                      id="jobs-clear-filters"
-                      label="Clear filters"
-                      press={() =>
-                        pushView(page, {
-                          views: {
-                            ...page.views,
-                            "job-queue": "",
-                            "job-state": "",
-                            "job-kind": "",
-                          },
-                        }, "job-queue-")}
+          )}
+          <Pick
+            id="job-kind"
+            label="Kind"
+            value={kind()}
+            items={[
+              { id: "", label: "Any" },
+              ...kinds().map((k) => ({ id: k, label: named(k) })),
+            ]}
+            choose={(v) => selectView("job-kind", v, "", "job-kind")}
+          />
+        </View>
+        <Pending live={first} id="jobs" what="jobs" />
+        <Freshness live={first} id="jobs" />
+        {first.data()
+          ? (
+            <Table
+              id="job-table"
+              long
+              rows={rows()}
+              keyOf={(j) => String(j.id)}
+              empty={failed && !filtered() ? "No job failed." : "No jobs match these filters."}
+              emptyAction={filtered()
+                ? (
+                  <Button
+                    small
+                    id="jobs-clear-filters"
+                    label="Clear filters"
+                    press={() =>
+                      pushView(page, {
+                        views: {
+                          ...page.views,
+                          "job-queue": "",
+                          "job-state": "",
+                          "job-kind": "",
+                        },
+                      }, "job-queue")}
+                  />
+                )
+                : undefined}
+              actionsWidth={140}
+              columns={[
+                {
+                  label: "Job",
+                  flex: 1.6,
+                  cell: (j) => (
+                    <View style={{ gap: 4 }}>
+                      <Text style={[type.title, { fontSize: 14 }]}>{title(j)}</Text>
+                      {j.about
+                        ? <Text style={[type.meta, { numberOfLines: 2 }]}>{j.about}</Text>
+                        : null}
+                      {j.reason
+                        ? (
+                          <Text style={[type.meta, { color: ink.poor, numberOfLines: 3 }]}>
+                            {j.reason.replace(/^\w+ failed: /, "")}
+                          </Text>
+                        )
+                        : null}
+                      {j.marker_processed != null
+                        ? (
+                          <Text style={type.meta}>
+                            {count(j.marker_processed) + " checked · " + count(j.marker_reused) +
+                              " reused · " +
+                              count(j.marker_detected) + " markers · " + count(j.marker_failed) +
+                              " failed"}
+                          </Text>
+                        )
+                        : null}
+                    </View>
+                  ),
+                },
+                { label: "ID", flex: 0.5, figure: true, text: (j) => "#" + j.id },
+                { label: "Work", flex: 0.9, text: (j) => queueName(j.queue) },
+                {
+                  label: "State",
+                  flex: 1,
+                  cell: (j) => (
+                    <Badge
+                      id={"job-state-" + j.id}
+                      label={jobState(j.state)[0]}
+                      tone={jobState(j.state)[1]}
                     />
-                  )
-                  : undefined}
-                actionsWidth={140}
-                columns={[
-                  {
-                    label: "Job",
-                    flex: 1.6,
-                    cell: (j) => (
-                      <View style={{ gap: 4 }}>
-                        <Text style={[type.title, { fontSize: 14 }]}>{title(j)}</Text>
-                        {j.about
-                          ? <Text style={[type.meta, { numberOfLines: 2 }]}>{j.about}</Text>
-                          : null}
-                        {j.reason
-                          ? (
-                            <Text style={[type.meta, { color: ink.poor, numberOfLines: 3 }]}>
-                              {j.reason.replace(/^\w+ failed: /, "")}
-                            </Text>
-                          )
-                          : null}
-                        {j.marker_processed != null
-                          ? (
-                            <Text style={type.meta}>
-                              {count(j.marker_processed) + " checked · " + count(j.marker_reused) +
-                                " reused · " +
-                                count(j.marker_detected) + " markers · " + count(j.marker_failed) +
-                                " failed"}
-                            </Text>
-                          )
-                          : null}
-                      </View>
-                    ),
-                  },
-                  { label: "ID", flex: 0.5, figure: true, text: (j) => "#" + j.id },
-                  { label: "Queue", flex: 0.8, text: (j) => named(j.queue) },
-                  {
-                    label: "State",
-                    flex: 1,
-                    cell: (j) => (
-                      <Badge
-                        id={"job-state-" + j.id}
-                        label={jobState(j.state)[0]}
-                        tone={jobState(j.state)[1]}
+                  ),
+                },
+                {
+                  label: "Attempt",
+                  flex: 0.6,
+                  figure: true,
+                  text: (j) => j.attempt + "/" + j.max_attempts,
+                },
+                { label: "Created", flex: 0.9, text: (j) => when(j.created_at) },
+                {
+                  label: "Ended",
+                  flex: 1,
+                  text: (j) =>
+                    j.finalized_at
+                      ? when(j.finalized_at) + (j.error_code ? " · " + problem(j.error_code) : "")
+                      : j.attempted_at
+                      ? "Started " + ago(stamp(j.attempted_at))
+                      : "Due " + when(j.scheduled_at),
+                },
+              ]}
+              actions={(j) => (
+                <View style={[row, { gap: 8 }]}>
+                  {!jobFinal(j.state)
+                    ? (
+                      <Button
+                        small
+                        id={"cancel-job-" + j.id}
+                        label={working() === j.id ? "…" : "Cancel"}
+                        disabled={!!working()}
+                        press={() =>
+                          confirm.ask({
+                            title: "Cancel job " + j.id,
+                            text: "Cancel job " + j.id + " (" + title(j) + ")? " +
+                              (j.state === "running"
+                                ? "It is running, so it stops at its next check."
+                                : "It will not start."),
+                            action: "Cancel job",
+                            run: () => act(j, "cancel"),
+                          })}
                       />
-                    ),
-                  },
-                  {
-                    label: "Attempt",
-                    flex: 0.6,
-                    figure: true,
-                    text: (j) => j.attempt + "/" + j.max_attempts,
-                  },
-                  { label: "Created", flex: 0.9, text: (j) => when(j.created_at) },
-                  {
-                    label: "Ended",
-                    flex: 1,
-                    text: (j) =>
-                      j.finalized_at
-                        ? when(j.finalized_at) + (j.error_code ? " · " + problem(j.error_code) : "")
-                        : j.attempted_at
-                        ? "Started " + ago(stamp(j.attempted_at))
-                        : "Due " + when(j.scheduled_at),
-                  },
-                ]}
-                actions={(j) => (
-                  <View style={[row, { gap: 8 }]}>
-                    {!jobFinal(j.state)
-                      ? (
-                        <Button
-                          small
-                          id={"cancel-job-" + j.id}
-                          label={working() === j.id ? "…" : "Cancel"}
-                          disabled={!!working()}
-                          press={() =>
-                            confirm.ask({
-                              title: "Cancel job " + j.id,
-                              text: "Cancel job " + j.id + " (" + title(j) + ")? " +
-                                (j.state === "running"
-                                  ? "It is running, so it stops at its next check."
-                                  : "It will not start."),
-                              action: "Cancel job",
-                              run: () => act(j, "cancel"),
-                            })}
-                        />
-                      )
-                      : null}
-                    {canRetry(j)
-                      ? (
-                        <Button
-                          small
-                          id={"retry-job-" + j.id}
-                          icon="restart"
-                          label={working() === j.id ? "…" : "Retry"}
-                          disabled={!!working()}
-                          press={() => void act(j, "retry")}
-                        />
-                      )
-                      : null}
-                  </View>
-                )}
-              />
-            )
-            : null}
-          {rows().length
-            ? (
-              <More
-                id="jobs-more"
-                more={more()}
-                busy={paging()}
-                label="Show older"
-                press={() => void earlier()}
-              />
-            )
-            : null}
-          <Text style={[type.meta, { fontSize: 12, color: ink.muted }]}>
-            Maintenance jobs do not retry. Use Run now in Schedules to repeat one.
-          </Text>
-        </Part>
-        {confirm.view()}
-      </Panel>
-    </View>
+                    )
+                    : null}
+                  {canRetry(j)
+                    ? (
+                      <Button
+                        small
+                        id={"retry-job-" + j.id}
+                        icon="restart"
+                        label={working() === j.id ? "…" : "Retry"}
+                        disabled={!!working()}
+                        press={() => void act(j, "retry")}
+                      />
+                    )
+                    : null}
+                </View>
+              )}
+            />
+          )
+          : null}
+        {rows().length
+          ? (
+            <More
+              id="jobs-more"
+              more={more()}
+              busy={paging()}
+              label="Show older"
+              press={() => void earlier()}
+            />
+          )
+          : null}
+        <Text style={[type.meta, { fontSize: 12, color: ink.muted }]}>
+          Maintenance jobs do not retry. Use Run now in Schedules to repeat one.
+        </Text>
+      </Part>
+      {confirm.view()}
+    </>
   );
 }

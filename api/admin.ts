@@ -85,6 +85,14 @@ export const scans = (query: NonNullable<operations["adminScans"]["parameters"][
   request("GET", "/v1/admin/scans", { query });
 
 export const queues = () => request("GET", "/v1/admin/queues");
+/** All queues, schedules, hours and running jobs in one answer. */
+export const work = () => request("GET", "/v1/admin/work");
+export type WorkQueue = Schema["WorkQueue"];
+/** With `all`, the pause carries the mark of "pause all". Answers the queues that changed. */
+export const pauseQueues = (queues: string[], paused: boolean, all = false) =>
+  request("PUT", "/v1/admin/queues", {
+    body: { queues, paused, all, confirm_resume: !paused },
+  });
 export const pauseQueue = (name: string, paused: boolean) =>
   request("PUT", "/v1/admin/queues/{name}", { path: { name }, body: { paused } });
 export type JobFilter = NonNullable<operations["adminJobs"]["parameters"]["query"]>;

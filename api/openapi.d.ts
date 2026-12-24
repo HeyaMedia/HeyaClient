@@ -2146,6 +2146,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/libraries/{id}/missing/held": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the files that a scan did not find and did not mark */
+        get: operations["adminHeldFiles"];
+        put?: never;
+        /** Mark the held files that are still not on disk as missing */
+        post: operations["adminConfirmHeldFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/libraries/{id}/missing": {
         parameters: {
             query?: never;
@@ -2167,6 +2185,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read all queues, schedules, windows and running jobs at once */
+        get: operations["adminWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/queues": {
         parameters: {
             query?: never;
@@ -2176,7 +2211,8 @@ export interface paths {
         };
         /** Inspect River queue state and retained counts */
         get: operations["adminQueues"];
-        put?: never;
+        /** Pause or resume the named queues, all of them or none */
+        put: operations["adminPauseQueues"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3927,8 +3963,16 @@ export interface components {
         };
         AccountChanges: {
             admin?: boolean | null;
+            /**
+             * @description Grant every library, also the ones added later. `false` keeps the
+             *     libraries the account has now. Do not send `true` with a list.
+             */
+            all_libraries?: boolean | null;
             enabled?: boolean | null;
-            /** @description Replace the complete set of library grants. Omit to keep existing grants. */
+            /**
+             * @description Replace the complete set of library grants. Omit to keep existing grants.
+             *     A list ends `all_libraries`.
+             */
             library_ids?: string[] | null;
             /** @description Resetting the password revokes all current sessions. */
             password?: string | null;
@@ -4164,8 +4208,17 @@ export interface components {
             failed_count: number;
             /** Format: date-time */
             finished_at?: string | null;
+            /**
+             * Format: int64
+             * @description Top folders saved by this scan, of those listed so far. Network paths only.
+             */
+            folders_done?: number | null;
+            /** Format: int64 */
+            folders_total?: number | null;
             /** Format: uuid */
             id: string;
+            /** Format: date-time */
+            last_folder_at?: string | null;
             library: string;
             /** Format: uuid */
             library_id: string;
@@ -4176,6 +4229,11 @@ export interface components {
             /** Format: date-time */
             started_at: string;
             summary?: string | null;
+            /**
+             * @description The scan has not finished and no live process holds it: it goes on by
+             *     itself.
+             */
+            waiting: boolean;
         };
         /**
          * @description Where a song is audible, for a player that overlaps songs. A missing value
@@ -5797,6 +5855,51 @@ export interface components {
         Health: {
             status: string;
         };
+        /** @description One file that was not found and waits for an administrator. */
+        HeldFile: {
+            /** Format: date-time */
+            found_at: string;
+            path: string;
+            /** @description `held` (marking is switched off), `over_limit` or `folder_empty`. */
+            reason: string;
+        };
+        HeldFiles: {
+            /**
+             * Format: date-time
+             * @description When the newest of them was found. Send it back with `total` to confirm.
+             */
+            as_of?: string | null;
+            /** @description One page of the files. */
+            files: components["schemas"]["HeldFile"][];
+            /** @description Every top folder, most files first. */
+            folders: components["schemas"]["HeldFolder"][];
+            /** Format: int64 */
+            total: number;
+        };
+        HeldFilesConfirmation: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: int64 */
+            total: number;
+        };
+        HeldFilesConfirmed: {
+            /**
+             * Format: uint
+             * @description Found again, so no longer held.
+             */
+            found: number;
+            /**
+             * Format: uint
+             * @description Marked missing now.
+             */
+            marked: number;
+        };
+        HeldFolder: {
+            /** Format: int64 */
+            files: number;
+            /** @description The top folder, or the file name of a file in the root. */
+            folder: string;
+        };
         History: {
             entries: components["schemas"]["ListeningProgress"][];
             next?: string | null;
@@ -6958,6 +7061,20 @@ export interface components {
             ids: string[];
             reason: string;
         };
+        /** @description Matching titles with the metadata service. It has no queue of its own. */
+        Matching: {
+            /** Format: int64 */
+            failed: number;
+            /** Format: date-time */
+            last_sync_at?: string | null;
+            /** Format: date-time */
+            next_poll?: string | null;
+            /**
+             * Format: int64
+             * @description Titles that wait for an answer.
+             */
+            pending: number;
+        };
         Measurement: {
             decoder: string;
             /** Format: uint64 */
@@ -7619,6 +7736,12 @@ export interface components {
             traffic: components["schemas"]["Traffic"];
         };
         Page: {
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+        };
+        Page2: {
             /**
              * Format: int64
              * @description Return records older than this numeric ID.
@@ -7634,7 +7757,7 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
-        Page2: {
+        Page3: {
             /** Format: uint32 */
             limit?: number | null;
             /**
@@ -8744,6 +8867,21 @@ export interface components {
             /** Format: int64 */
             waiting: number;
         };
+        QueueChanges: {
+            /**
+             * @description This pause is "pause all": each queue it stops carries the mark.
+             * @default false
+             */
+            all?: boolean;
+            /**
+             * @description Must be true to resume.
+             * @default false
+             */
+            confirm_resume?: boolean;
+            paused: boolean;
+            /** @description The queues by name. There is no value for "all of them". */
+            queues: string[];
+        };
         QueueFilter: {
             /**
              * @description Limit the action to one queue. Omit for every queue.
@@ -8764,6 +8902,7 @@ export interface components {
             /** @description Up to eight songs, albums or artists that share one radio, separated by commas. */
             seed_ids?: string | null;
         };
+        /** @description Why a queue stands still. All empty for a queue that is not paused. */
         QueueStatus: {
             /** Format: int64 */
             cancelled: number;
@@ -8775,6 +8914,12 @@ export interface components {
             /** Format: int64 */
             oldest_wait_seconds?: number | null;
             paused: boolean;
+            /** @description The account that paused it. Null when the server's log no longer says. */
+            paused_by?: string | null;
+            /** Format: date-time */
+            paused_since?: string | null;
+            /** @description It was paused together with the others, by "pause all". */
+            paused_with_all: boolean;
             registered: boolean;
             /** Format: int64 */
             running: number;
@@ -8826,6 +8971,10 @@ export interface components {
              * @description Jobs added by this request.
              */
             queued: number;
+        };
+        QueuesChanged: {
+            /** @description The queues that changed. One that already was so is left alone. */
+            queues: string[];
         };
         RadioBrowse: {
             actions: components["schemas"]["StationAction"][];
@@ -10425,6 +10574,8 @@ export interface components {
         };
         User: {
             admin: boolean;
+            /** @description The account gets every library, also the ones added later. */
+            all_libraries: boolean;
             enabled: boolean;
             /** Format: uuid */
             id: string;
@@ -10712,6 +10863,26 @@ export interface components {
              */
             to: string;
         };
+        Work: {
+            /** @description The running jobs, newest first, at most 50. Each queue counts them all. */
+            jobs: components["schemas"]["Job"][];
+            matching: components["schemas"]["Matching"];
+            /**
+             * Format: date-time
+             * @description The time of the answer.
+             */
+            now: string;
+            queues: components["schemas"]["WorkQueue"][];
+            /** @description The unfinished library scans, as `/v1/admin/scans` reports them. */
+            scans: components["schemas"]["Attempt"][];
+            schedules: components["schemas"]["Schedule"][];
+            /**
+             * Format: int32
+             * @description The server's local time minus UTC, in minutes, at `now`.
+             */
+            utc_offset_minutes: number;
+        };
+        /** @description Why a queue stands still. All empty for a queue that is not paused. */
         WorkKind: {
             /**
              * Format: date-time
@@ -10729,6 +10900,12 @@ export interface components {
             opens_at?: string | null;
             /** @description True when an administrator paused the queue. */
             paused: boolean;
+            /** @description The account that paused it. Null when the server's log no longer says. */
+            paused_by?: string | null;
+            /** Format: date-time */
+            paused_since?: string | null;
+            /** @description It was paused together with the others, by "pause all". */
+            paused_with_all: boolean;
             /** @description The River queue of this kind. */
             queue: string;
             /** Format: int64 */
@@ -10740,6 +10917,50 @@ export interface components {
         };
         WorkQuery: {
             key: string;
+        };
+        /** @description Why a queue stands still. All empty for a queue that is not paused. */
+        WorkQueue: {
+            /** Format: date-time */
+            closes_at?: string | null;
+            /** Format: uint */
+            default_workers: number;
+            /**
+             * Format: int64
+             * @description Failed jobs that are still kept.
+             */
+            failed: number;
+            /** Format: uint */
+            max_workers: number;
+            /** Format: int64 */
+            oldest_wait_seconds?: number | null;
+            /** @description True inside the window, and always without one. */
+            open: boolean;
+            /** Format: date-time */
+            opens_at?: string | null;
+            paused: boolean;
+            /** @description The account that paused it. Null when the server's log no longer says. */
+            paused_by?: string | null;
+            /** Format: date-time */
+            paused_since?: string | null;
+            /** @description It was paused together with the others, by "pause all". */
+            paused_with_all: boolean;
+            queue: string;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            waiting: number;
+            /** @description Null when the work runs at any time. */
+            window?: components["schemas"]["DailyWindow"] | null;
+            /**
+             * @description The kind that `/v1/admin/work-windows/{kind}` takes. Null for a queue
+             *     without a window.
+             */
+            window_kind?: string | null;
+            /**
+             * Format: uint
+             * @description Jobs that each worker process runs at once.
+             */
+            workers: number;
         };
         WorkWindows: {
             kinds: components["schemas"]["WorkKind"][];
@@ -10837,6 +11058,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stats"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             503: {
@@ -20219,6 +20456,163 @@ export interface operations {
             };
         };
     };
+    adminHeldFiles: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldFiles"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminConfirmHeldFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeldFilesConfirmation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldFilesConfirmed"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include list_changed, scan_active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminMissingFiles: {
         parameters: {
             query?: never;
@@ -20360,6 +20754,52 @@ export interface operations {
             };
         };
     };
+    adminWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Work"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminQueues: {
         parameters: {
             query?: never;
@@ -20393,6 +20833,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminPauseQueues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueChanges"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuesChanged"];
+                };
+            };
+            /** @description Problem codes include invalid_input, confirmation_required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */

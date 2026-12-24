@@ -309,10 +309,6 @@ isolatedServerTest(
       {},
       202,
     );
-    await press(app, "job-queue-library");
-    await app.waitUntil(() =>
-      params(app, admin + "jobs").some((query) => query.get("queue") === "library")
-    );
     await press(app, "cancel-job-" + job);
     await press(app, "confirm-action");
     await waitFor(app, "jobs-outcome");

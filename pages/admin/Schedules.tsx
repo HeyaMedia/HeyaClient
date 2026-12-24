@@ -7,7 +7,7 @@ import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
-import { live } from "../../api/live";
+import { type Live, live } from "../../api/live";
 import type { Run, Schedule } from "../../api/types";
 import {
   Badge,
@@ -49,16 +49,15 @@ function readClock(text: string) {
 }
 const usual: Timing = { every: "day", step: 1, minute: 0, hour: 4, weekday: 1, day: 1 };
 
-function EditSchedule(p: { schedule: Schedule; close: () => void; saved: (text: string) => void }) {
-  const known = timing(p.schedule.expression);
+/** The form for a schedule's times. `result` reads it as a cron expression, or says what is wrong. */
+export function scheduleForm(schedule: Schedule) {
+  const known = timing(schedule.expression);
   const choice = signal<Timing["every"] | "cron">(known?.every ?? "cron");
   const plan = signal<Timing>(known ?? usual);
   const time = signal(clockText(known ?? usual));
   const minute = signal(String(known?.every === "hours" ? known.minute : 0));
   const day = signal(String((known ?? usual).day));
-  const expression = signal(p.schedule.expression);
-  const busy = signal(false);
-  const error = signal("");
+  const expression = signal(schedule.expression);
   const change = (part: Partial<Timing>) => plan.update((t) => ({ ...t, ...part }));
 
   /** The expression that the form describes, or what is wrong with it. */
@@ -93,8 +92,114 @@ function EditSchedule(p: { schedule: Schedule; close: () => void; saved: (text: 
     const r = result();
     return "cron" in r ? cadence(r.cron) : "";
   };
+  const note = () =>
+    (summary() ? summary() + ". " : "") +
+    (choice() === "cron" || choice() === "hours"
+      ? ""
+      : "When the clocks change, it runs an hour earlier or later until you save it again. ");
+  const view = (submit: () => void) => (
+    <>
+      <Choices
+        id="schedule-every"
+        label="Run"
+        items={[
+          { id: "hours", label: "Hourly" },
+          { id: "day", label: "Daily" },
+          { id: "week", label: "Weekly" },
+          { id: "month", label: "Monthly" },
+          { id: "cron", label: "Custom" },
+        ]}
+        value={choice()}
+        choose={(id) => {
+          const r = untracked(result);
+          if (id === "cron" && "cron" in r) expression.set(r.cron);
+
+          choice.set(id as Timing["every"] | "cron");
+        }}
+      />
+      {choice() === "hours"
+        ? (
+          <>
+            <Choices
+              id="schedule-step"
+              label="Once in"
+              items={steps([1, 2, 3, 4, 6, 12], plan().step).map((n) => ({
+                id: String(n),
+                label: n === 1 ? "1 hour" : n + " hours",
+              }))}
+              value={String(plan().step)}
+              choose={(n) => change({ step: Number(n) })}
+            />
+            <Field
+              id="schedule-minute"
+              label="At minute"
+              value={minute()}
+              change={(v) => minute.set(v)}
+              submit={submit}
+            />
+          </>
+        )
+        : null}
+      {choice() === "week"
+        ? (
+          <Choices
+            id="schedule-weekday"
+            label="On"
+            items={[1, 2, 3, 4, 5, 6, 0].map((n) => ({
+              id: String(n),
+              label: weekdays[n].slice(0, 3),
+            }))}
+            value={String(plan().weekday)}
+            choose={(n) => change({ weekday: Number(n) })}
+          />
+        )
+        : null}
+      {choice() === "month"
+        ? (
+          <Field
+            id="schedule-day"
+            label="On day"
+            value={day()}
+            change={(v) => day.set(v)}
+            submit={submit}
+          />
+        )
+        : null}
+      {["day", "week", "month"].includes(choice())
+        ? (
+          <Field
+            id="schedule-time"
+            label="At, your time"
+            value={time()}
+            change={(v) => time.set(v)}
+            placeholder="04:30"
+            submit={submit}
+          />
+        )
+        : null}
+      {choice() === "cron"
+        ? (
+          <Field
+            id="schedule-expression"
+            label="Cron expression, UTC"
+            value={expression()}
+            change={(v) => expression.set(v)}
+            submit={submit}
+            hint="Five fields: minute, hour, day of month, month, day of week. “37 * * * *” runs at minute 37 of every hour."
+          />
+        )
+        : null}
+    </>
+  );
+  return { result, note, view };
+}
+
+function EditSchedule(p: { schedule: Schedule; close: () => void; saved: (text: string) => void }) {
+  const form = scheduleForm(untracked(() => p.schedule));
+  const busy = signal(false);
+  const error = signal("");
   async function save() {
-    const r = untracked(result);
+    const r = untracked(form.result);
     if ("problem" in r) return error.set(r.problem);
     busy.set(true);
     error.set("");
@@ -123,101 +228,9 @@ function EditSchedule(p: { schedule: Schedule; close: () => void; saved: (text: 
       close={p.close}
     >
       <View style={{ gap: 16 }}>
-        <Choices
-          id="schedule-every"
-          label="Run"
-          items={[
-            { id: "hours", label: "Hourly" },
-            { id: "day", label: "Daily" },
-            { id: "week", label: "Weekly" },
-            { id: "month", label: "Monthly" },
-            { id: "cron", label: "Custom" },
-          ]}
-          value={choice()}
-          choose={(id) => {
-            const r = untracked(result);
-            if (id === "cron" && "cron" in r) expression.set(r.cron);
-            error.set("");
-            choice.set(id as Timing["every"] | "cron");
-          }}
-        />
-        {choice() === "hours"
-          ? (
-            <>
-              <Choices
-                id="schedule-step"
-                label="Once in"
-                items={steps([1, 2, 3, 4, 6, 12], plan().step).map((n) => ({
-                  id: String(n),
-                  label: n === 1 ? "1 hour" : n + " hours",
-                }))}
-                value={String(plan().step)}
-                choose={(n) => change({ step: Number(n) })}
-              />
-              <Field
-                id="schedule-minute"
-                label="At minute"
-                value={minute()}
-                change={(v) => minute.set(v)}
-                submit={() => void save()}
-              />
-            </>
-          )
-          : null}
-        {choice() === "week"
-          ? (
-            <Choices
-              id="schedule-weekday"
-              label="On"
-              items={[1, 2, 3, 4, 5, 6, 0].map((n) => ({
-                id: String(n),
-                label: weekdays[n].slice(0, 3),
-              }))}
-              value={String(plan().weekday)}
-              choose={(n) => change({ weekday: Number(n) })}
-            />
-          )
-          : null}
-        {choice() === "month"
-          ? (
-            <Field
-              id="schedule-day"
-              label="On day"
-              value={day()}
-              change={(v) => day.set(v)}
-              submit={() => void save()}
-            />
-          )
-          : null}
-        {["day", "week", "month"].includes(choice())
-          ? (
-            <Field
-              id="schedule-time"
-              label="At, your time"
-              value={time()}
-              change={(v) => time.set(v)}
-              placeholder="04:30"
-              submit={() => void save()}
-            />
-          )
-          : null}
-        {choice() === "cron"
-          ? (
-            <Field
-              id="schedule-expression"
-              label="Cron expression, UTC"
-              value={expression()}
-              change={(v) => expression.set(v)}
-              submit={() => void save()}
-              hint="Five fields: minute, hour, day of month, month, day of week. “37 * * * *” runs at minute 37 of every hour."
-            />
-          )
-          : null}
+        {form.view(() => void save())}
         <Text style={[type.meta, { lineHeight: 19 }]}>
-          {(summary() ? summary() + ". " : "") +
-            (choice() === "cron" || choice() === "hours"
-              ? ""
-              : "When the clocks change, it runs an hour earlier or later until you save it again. ") +
+          {form.note() +
             (enabled(p.schedule) ? "" : "This schedule is paused. Resume it to run.")}
         </Text>
         {error() ? <Notice id="schedule-error" tone="poor" text={error()} /> : null}
@@ -241,17 +254,8 @@ export function SchedulesPanel() {
   const confirm = confirmation();
   const schedules = live(admin.schedules, () => 10000);
   const first = live(() => admin.runs(undefined, 50), () => 10000);
-  const older = signal<Run[]>([]);
-  const more = signal(true);
-  const paging = signal(false);
   const busy = signal("");
   const editing = signal<Schedule | null>(null);
-  const runs = computed(() => {
-    const all = new Map<number, Run>();
-    for (const r of older()) all.set(r.job_id, r);
-    for (const r of first.data() ?? []) all.set(r.job_id, r);
-    return [...all.values()].sort((a, b) => b.job_id - a.job_id);
-  });
   async function change(s: Schedule, on: boolean) {
     busy.set(s.name);
     try {
@@ -284,23 +288,9 @@ export function SchedulesPanel() {
       void first.refresh();
     }
   }
-  async function earlier() {
-    const list = untracked(runs);
-    if (!list.length) return;
-    paging.set(true);
-    try {
-      const page = await admin.runs(list[list.length - 1].job_id, 50);
-      older.update((all) => [...all, ...page]);
-      more.set(page.length === 50);
-    } catch (e) {
-      say.say(describe(e), "poor");
-    } finally {
-      paging.set(false);
-    }
-  }
   const totals = () => {
     const list = schedules.data() ?? [];
-    const runList = runs();
+    const runList = first.data() ?? [];
     return [
       { label: "Active schedules", value: count(list.filter((s) => s.enabled).length) },
       { label: "Paused", value: count(list.filter((s) => !s.enabled).length) },
@@ -425,61 +415,7 @@ export function SchedulesPanel() {
             scheduled library scan queues one scan job per library.
           </Text>
         </Part>
-        <Part
-          id="runs"
-          title="Run history"
-          extra={
-            <Button
-              small
-              id="runs-refresh"
-              icon="restart"
-              label="Refresh"
-              press={() => void first.refresh()}
-            />
-          }
-        >
-          <Pending live={first} id="runs" what="run history" />
-          <Freshness live={first} id="runs" />
-          {first.data()
-            ? (
-              <Table
-                id="run-table"
-                long
-                rows={runs()}
-                keyOf={(r) => String(r.job_id)}
-                empty="No task has run yet. Use Run now on a schedule above to start one."
-                columns={[
-                  { label: "Task", flex: 1.1, text: (r) => named(r.name) },
-                  {
-                    label: "Result",
-                    flex: 1,
-                    cell: (r) => <Badge label={jobState(r.state)[0]} tone={jobState(r.state)[1]} />,
-                  },
-                  { label: "Queued", flex: 1, text: (r) => when(r.queued_at) },
-                  { label: "Finished", flex: 1, text: (r) => when(r.finished_at) },
-                  {
-                    label: "Changed",
-                    flex: 0.7,
-                    figure: true,
-                    text: (r) => (r.affected != null ? count(r.affected) : "—"),
-                  },
-                  { label: "Job", flex: 0.6, figure: true, text: (r) => "#" + r.job_id },
-                ]}
-              />
-            )
-            : null}
-          {runs().length
-            ? (
-              <More
-                id="runs-more"
-                more={more()}
-                busy={paging()}
-                label="Show older"
-                press={() => void earlier()}
-              />
-            )
-            : null}
-        </Part>
+        <RunHistory say={say} first={first} />
         {editing()
           ? (
             <EditSchedule
@@ -495,5 +431,90 @@ export function SchedulesPanel() {
         {confirm.view()}
       </Panel>
     </View>
+  );
+}
+
+/** What scheduled tasks did, newest first. */
+export function RunHistory(p: { say: ReturnType<typeof outcome>; first: Live<Run[]> }) {
+  const { say, first } = untracked(() => ({ ...p }));
+  const older = signal<Run[]>([]);
+  const more = signal(true);
+  const paging = signal(false);
+  const runs = computed(() => {
+    const all = new Map<number, Run>();
+    for (const r of older()) all.set(r.job_id, r);
+    for (const r of first.data() ?? []) all.set(r.job_id, r);
+    return [...all.values()].sort((a, b) => b.job_id - a.job_id);
+  });
+  async function earlier() {
+    const list = untracked(runs);
+    if (!list.length) return;
+    paging.set(true);
+    try {
+      const page = await admin.runs(list[list.length - 1].job_id, 50);
+      older.update((all) => [...all, ...page]);
+      more.set(page.length === 50);
+    } catch (e) {
+      say.say(describe(e), "poor");
+    } finally {
+      paging.set(false);
+    }
+  }
+  return (
+    <Part
+      id="runs"
+      title="Run history"
+      extra={
+        <Button
+          small
+          id="runs-refresh"
+          icon="restart"
+          label="Refresh"
+          press={() => void first.refresh()}
+        />
+      }
+    >
+      <Pending live={first} id="runs" what="run history" />
+      <Freshness live={first} id="runs" />
+      {first.data()
+        ? (
+          <Table
+            id="run-table"
+            long
+            rows={runs()}
+            keyOf={(r) => String(r.job_id)}
+            empty="No task has run yet. Use Run now on a schedule above to start one."
+            columns={[
+              { label: "Task", flex: 1.1, text: (r) => named(r.name) },
+              {
+                label: "Result",
+                flex: 1,
+                cell: (r) => <Badge label={jobState(r.state)[0]} tone={jobState(r.state)[1]} />,
+              },
+              { label: "Queued", flex: 1, text: (r) => when(r.queued_at) },
+              { label: "Finished", flex: 1, text: (r) => when(r.finished_at) },
+              {
+                label: "Changed",
+                flex: 0.7,
+                figure: true,
+                text: (r) => (r.affected != null ? count(r.affected) : "—"),
+              },
+              { label: "Job", flex: 0.6, figure: true, text: (r) => "#" + r.job_id },
+            ]}
+          />
+        )
+        : null}
+      {runs().length
+        ? (
+          <More
+            id="runs-more"
+            more={more()}
+            busy={paging()}
+            label="Show older"
+            press={() => void earlier()}
+          />
+        )
+        : null}
+    </Part>
   );
 }

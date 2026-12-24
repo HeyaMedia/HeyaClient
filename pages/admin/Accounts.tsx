@@ -91,6 +91,7 @@ function CreateUser(
         admin: false,
         enabled: true,
         library_ids: [],
+        all_libraries: false,
         sessions: 0,
         played_ms_30d: 0,
       }, n);

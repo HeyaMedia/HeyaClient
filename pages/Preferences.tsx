@@ -14,6 +14,7 @@ import { fixtures, link, request, server, sessionVersion, signedIn } from "../ap
 import { ServerPanel } from "./admin/Server";
 import { OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
+import { ActivityPanel } from "./admin/Activity";
 import { JobsPanel } from "./admin/Jobs";
 import { SchedulesPanel } from "./admin/Schedules";
 import { MetadataPanel } from "./admin/Metadata";
@@ -43,6 +44,7 @@ export { Setting } from "./settings/controls";
 
 const administration = [
   "Dashboard",
+  "Activity",
   "Libraries",
   "Jobs",
   "Schedules",
@@ -80,10 +82,9 @@ const groups: SideGroup[] = [
   {
     heading: "Administration",
     links: [
-      { name: "Dashboard", icon: "gauge" },
-      { name: "Libraries", icon: "folder" },
-      { name: "Jobs", icon: "queue" },
-      { name: "Schedules", icon: "restart" },
+      { name: "Dashboard", icon: "gauge", tint: "matching" },
+      { name: "Activity", icon: "queue", tint: "scans" },
+      { name: "Libraries", icon: "folder", tint: "books" },
       { name: "Metadata", icon: "globe" },
       { name: "Music analysis", icon: "equalizer" },
       { name: "Streaming", icon: "broadcast" },
@@ -94,7 +95,16 @@ const groups: SideGroup[] = [
       { name: "Diagnostics", icon: "activity" },
     ],
   },
+  // Pages that a newer one replaces. They go away once the new structure is settled.
+  {
+    heading: "Earlier pages",
+    links: [
+      { name: "Jobs", icon: "queue" },
+      { name: "Schedules", icon: "restart" },
+    ],
+  },
 ];
+const forAdministrators = ["Administration", "Earlier pages"];
 const descriptions: Record<string, string> = {
   Server: "The Heya server this app connects to.",
   History: "Everything you watched and listened to, newest first.",
@@ -107,6 +117,7 @@ const descriptions: Record<string, string> = {
   Reading: "How books open in the reader.",
   Keyboard: "Keyboard shortcuts. They work while no text field has the focus.",
   Dashboard: "Who is playing, what the server is doing and what needs you.",
+  Activity: "Everything the server does in the background, when it runs and what failed.",
   Libraries: "Registered folders, scans and file issues.",
   Jobs: "Background work queues and the jobs in them.",
   Schedules: "Recurring server tasks and their history.",
@@ -185,6 +196,8 @@ function Administration(p: { area: string }) {
       ? <OverviewPanel />
       : p.area === "Libraries"
       ? <LibrariesPanel />
+      : p.area === "Activity"
+      ? <ActivityPanel />
       : p.area === "Jobs"
       ? <JobsPanel />
       : p.area === "Schedules"
@@ -318,7 +331,7 @@ export function Preferences(p: { profile: boolean }) {
         links: group.links.filter((link) => link.name !== "Statistics" && link.name !== "History"),
       }))
       : plain()
-      ? groups.filter((group) => group.heading !== "Administration")
+      ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
       : groups;
   const body = () =>
     page.adminLibrary && signedIn()
