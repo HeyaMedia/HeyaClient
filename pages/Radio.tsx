@@ -65,6 +65,7 @@ import {
   showAll,
   StationListPage,
 } from "./radio/Lists";
+import { NameDialog, StationMenu } from "./radio/Names";
 import { Icon, type SymbolName } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
 import { songOnAir } from "../api/onAir";
@@ -159,6 +160,7 @@ export function RadioFrame(p: { active: string; art?: Station["cover"]; children
     >
       {p.children}
       {adding() ? <AddStation close={() => adding.set(false)} /> : null}
+      <NameDialog />
     </Sidebar>
   );
 }
@@ -954,6 +956,7 @@ export function StationPage(p: { station: Station }) {
                   />
                 )
                 : null}
+              <StationMenu directory={s.directory} title={s.title} />
             </View>
           </View>
         </View>

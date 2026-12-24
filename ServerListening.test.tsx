@@ -800,28 +800,8 @@ test("server radio: the sidebar leads to a country, a genre and a language", asy
   await app.waitFor("id:list-search");
 });
 
-test("server radio: an administrator gives a station another name", async () => {
-  const { app, bodies } = await client({
-    stationDirectory: [{
-      title: "ANR",
-      stream_url: "http://stream.example.net/anr",
-      stationuuid: "961b92e3-0601-11e8-ae97-52543be04c81",
-    }],
-  });
-  await app.press("id:tab-Radio");
-  await app.press("id:popular-0");
-  await app.press("id:open-popular-0");
-  await app.press("id:station-menu");
-  await choose(app, "Also find it as…");
-  await app.press("id:station-name-save");
-  expect(app.texts()).toContain("Enter a name.");
-  await app.type("id:station-name", " Aalborg Nærradio ");
-  await app.press("id:station-name-save");
-  await app.waitUntil(() => !app.shows("id:station-name"));
-  expect(bodies("POST", "/names")).toEqual([{ name: "Aalborg Nærradio" }]);
-});
-
-test("server radio: an ordinary account has no menu to name a station", async () => {
+/** The station page of one directory station, for an account with or without admin rights. */
+async function namedStation(admin: boolean) {
   const app = await open("./App.tsx", {
     width: 1440,
     height: 900,
@@ -838,7 +818,7 @@ test("server radio: an ordinary account has no menu to name a station", async ()
       }],
     }, (r) => {
       if (new URL(r.url).pathname === "/v1/sessions/current") {
-        return { body: { username: "viewer", admin: false } };
+        return { body: { username: "listener", admin } };
       }
     }),
   });
@@ -846,5 +826,23 @@ test("server radio: an ordinary account has no menu to name a station", async ()
   await app.press("id:popular-0");
   await app.press("id:open-popular-0");
   await app.waitFor("id:station-listen");
+  return app;
+}
+
+test("server radio: an administrator gives a station another name", async () => {
+  const app = await namedStation(true);
+  await app.press("id:station-menu");
+  await choose(app, "Also find it as…");
+  await app.press("id:station-name-save");
+  expect(app.texts()).toContain("Enter a name.");
+  await app.type("id:station-name", " Aalborg Nærradio ");
+  await app.press("id:station-name-save");
+  await app.waitUntil(() => !app.shows("id:station-name"));
+  const sent = app.requests().filter((r) => r.method === "POST" && r.url.endsWith("/names"));
+  expect(sent.map((r) => JSON.parse(r.body ?? "null"))).toEqual([{ name: "Aalborg Nærradio" }]);
+});
+
+test("server radio: an ordinary account has no menu to name a station", async () => {
+  const app = await namedStation(false);
   expect(app.shows("id:station-menu")).toBe(false);
 });

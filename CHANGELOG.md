@@ -27,6 +27,7 @@ The first public version of the new Heya client.
 - The Podcasts sidebar has My podcasts, New episodes, In progress, Discover and the categories.
 - The Radio sidebar leads to stations by country, genre and language, with your country first and a search among countries. A list can be sorted by plays, votes or name.
 - A station that only has an http:// address can be added.
+- An administrator can give a station in the directory another name that a search finds, from the station's menu.
 - Pictures that could not load come by themselves when the server is back.
 - Settings show Administration only to administrators, and an artist's text stays readable on a bright picture.
 - Coming up lists later dates of a month after its near ones.
