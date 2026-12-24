@@ -27,6 +27,34 @@ const verbosity = [
 const page = 100;
 const tone = (level: LogLine["level"]) =>
   level === "error" ? ink.poor : level === "warn" ? ink.fair : ink.muted;
+
+/** The same message several times in a row, newest first. */
+interface Group {
+  /** The oldest line's number: it stays while newer lines join. */
+  key: number;
+  lines: LogLine[];
+}
+
+/** Puts repeats of one message together. Their details may differ. */
+export function fold(lines: LogLine[]): Group[] {
+  const groups: Group[] = [];
+  for (const line of lines) {
+    const group = groups[groups.length - 1];
+    const last = group?.lines[0];
+    if (
+      last && last.level === line.level && last.message === line.message &&
+      last.source === line.source
+    ) {
+      group.lines.push(line);
+      group.key = line.sequence;
+    } else groups.push({ key: line.sequence, lines: [line] });
+  }
+  return groups;
+}
+
+/** An open group lists this many of its lines. */
+const listed = 20;
+
 const at = (line: LogLine) => {
   const date = new Date(stamp(line.at) ?? 0);
   return date.toLocaleTimeString(undefined, {
@@ -42,12 +70,20 @@ const plain = (l: LogLine) =>
 /** One line has room for the start only, so a request's ID goes behind what it did. */
 const brief = (details: string) => details.replace(/^(id=\S+) (.+)$/s, "$2 $1");
 
-function Entry(p: { line: LogLine; open: boolean; toggle: () => void }) {
+function Entry(p: { lines: LogLine[]; line: LogLine; open: boolean; toggle: () => void }) {
   const mono = { fontFamily: type.mono.fontFamily, letterSpacing: 0, fontSize: 12.5 };
+  const times = () => p.lines.length;
+  const details = () =>
+    times() === 1 ? [p.line.details, p.line.source] : [
+      ...p.lines.slice(0, listed).map((l) => at(l) + "  " + l.details),
+      times() > listed ? "and " + (times() - listed).toLocaleString() + " more" : "",
+      p.line.source,
+    ];
   return (
     <Tap
       id={"log-" + p.line.sequence}
-      label={at(p.line) + ", " + p.line.level + ": " + p.line.message}
+      label={at(p.line) + ", " + p.line.level + ": " + p.line.message +
+        (times() > 1 ? ", " + times() + " times" : "") + (p.open ? ", open" : "")}
       press={p.toggle}
       style={[row, {
         gap: 12,
@@ -81,11 +117,26 @@ function Entry(p: { line: LogLine; open: boolean; toggle: () => void }) {
         {p.open
           ? (
             <Text style={[type.meta, mono, { lineHeight: 18 }]}>
-              {[p.line.details, p.line.source].filter(Boolean).join("\n")}
+              {details().filter(Boolean).join("\n")}
             </Text>
           )
           : null}
       </View>
+      {times() > 1
+        ? (
+          <Text
+            style={[type.time, mono, {
+              paddingHorizontal: 7,
+              borderRadius: 9,
+              overflow: "hidden",
+              color: ink.text,
+              backgroundColor: ink.raised,
+            }]}
+          >
+            {times().toLocaleString() + "×"}
+          </Text>
+        )
+        : null}
       {narrow() || p.open
         ? null
         : (
@@ -113,6 +164,7 @@ export function LogsPanel() {
     for (const l of [...(lines.data() ?? []), ...older()]) seen.set(l.sequence, l);
     return [...seen.values()].sort((a, b) => b.sequence - a.sequence);
   });
+  const groups = computed(() => fold(all()));
   const written = live(admin.logVerbosity);
   async function write(next: NonNullable<ReturnType<typeof written.data>>["level"]) {
     try {
@@ -237,12 +289,13 @@ export function LogsPanel() {
           >
             {all().length
               ? (
-                <Each of={all()} key={(l) => String(l.sequence)}>
-                  {(l) => (
+                <Each of={groups()} key={(g) => String(g.key)}>
+                  {(g) => (
                     <Entry
-                      line={l()}
-                      open={open() === l().sequence}
-                      toggle={() => open.update((id) => id === l().sequence ? 0 : l().sequence)}
+                      lines={g().lines}
+                      line={g().lines[0]}
+                      open={open() === g().key}
+                      toggle={() => open.update((id) => id === g().key ? 0 : g().key)}
                     />
                   )}
                 </Each>
