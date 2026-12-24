@@ -1755,6 +1755,7 @@ function upkeep(
   if (library[3] === "unread") {
     const paths = library[2] === films
       ? [
+        { path: "/media/films/Alien (1979)", reason: "not_in_library" },
         { path: "/media/films/Broken Arrow (1996)/film.mkv", reason: "unopenable" },
         { path: "/media/films/heat (1995)", reason: "case_collision" },
       ]

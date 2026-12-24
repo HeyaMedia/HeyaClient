@@ -335,7 +335,7 @@ export function EditUser(p: {
                       <Switch
                         id="age-unrated"
                         name="Also show titles without a rating"
-                        description="Off: movies and shows without an age rating stay hidden."
+                        description="Keep this off for a child. A title without a rating can hold anything."
                         on={!!age().show_unrated}
                         change={(show_unrated) => age.update((now) => ({ ...now, show_unrated }))}
                       />

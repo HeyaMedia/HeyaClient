@@ -168,10 +168,12 @@ function MissingMedia(
 
 /** Why a scan left something out, where the path alone does not tell. */
 const unreadWhy: Record<string, string> = {
+  unopenable: "could not be opened",
   case_collision: "another name here differs only in upper and lower case",
+  not_in_library: "has media, and none of it is in the library",
 };
 
-/** What the last scan could not read. The rest of the library was read. */
+/** What the last scan left out. The rest of the library was read. */
 function UnreadMedia(p: { id: string }) {
   const id = untracked(() => p.id);
   const unread = live(() => admin.unreadPaths(id), () => 60_000);
@@ -186,9 +188,9 @@ function UnreadMedia(p: { id: string }) {
             <Notice
               id="unread-paths"
               tone="fair"
-              text={"The last scan could not read " +
+              text={"The last scan left out " +
                 plural(total(), "file or folder", "files or folders") +
-                ". What Heya knew about them stays. Check their names and permissions, then scan again."}
+                ". What Heya knew about them stays. Open the list for the reasons, then scan again."}
               action={
                 <Button
                   small

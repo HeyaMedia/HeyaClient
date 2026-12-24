@@ -462,6 +462,7 @@ test("a library names the files that its last scan could not open", async () => 
   await app.waitFor("id:unread-show");
   await press(app, "unread-show");
   expect(shown(app, "/media/films/Broken Arrow (1996)/film.mkv")).toBe(true);
+  expect(shown(app, "Alien (1979)  ·  has media, and none of it is in the library")).toBe(true);
   expect(shown(app, "heat (1995)  ·  another name here differs only")).toBe(true);
 });
 

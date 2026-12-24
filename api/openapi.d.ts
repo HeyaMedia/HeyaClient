@@ -11159,7 +11159,10 @@ export interface components {
         };
         UnreadPath: {
             path: string;
-            /** @description `unopenable` or `case_collision`. */
+            /**
+             * @description `unopenable`, `case_collision`, or `not_in_library` for a folder with
+             *     media on the storage and none of it in the library.
+             */
             reason: string;
         };
         /**
