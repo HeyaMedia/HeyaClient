@@ -48,6 +48,9 @@ test("video: play, seek, the subtitle menu, Escape order and full screen", async
   await app.keyboard.press("escape");
   expect(app.shows("id:subtitle-Off")).toBe(false);
   expect(app.shows("id:close-player")).toBe(true);
+  // The button does not announce itself again: its hint would cover the time.
+  await app.wait(100);
+  expect(app.texts().filter((line) => line === "Subtitles").length).toBe(0);
   await app.keyboard.press("enter");
   expect(app.shows("id:subtitle-Off")).toBe(true);
   await app.press("id:subtitle-Off");

@@ -80,6 +80,15 @@ export function Tap(
     </View>
   );
 }
+
+let returning = false;
+/** Gives a control its focus back, as after its menu closed, without announcing it again. */
+export function returnFocus(node: ViewRef) {
+  returning = true;
+  node.focus();
+  setTimeout(() => returning = false, 50);
+}
+
 /**
  * An icon-only control's name as a tooltip. NSH shows it after 500 ms of
  * hover, and on keyboard focus except on macOS, where tooltips follow only
@@ -91,7 +100,7 @@ export function iconTip(label: () => string) {
   return {
     tooltip: () => <Tip label={label()} open={open()} />,
     focus: () => {
-      if (untracked(inputModality) === "keyboard") open.set(true);
+      if (!returning && untracked(inputModality) === "keyboard") open.set(true);
     },
     blur: () => open.set(false),
   };

@@ -106,7 +106,7 @@ import {
   type,
   width,
 } from "../theme";
-import { ArtView, Button, Circle, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, returnFocus, Tap } from "../components/Controls";
 import { Facts, Section } from "../components/Details";
 import { onEscape } from "../components/Escape";
 import { Page } from "../components/Layout";
@@ -3161,7 +3161,7 @@ function VideoTitle(p: { item: Playable }) {
     const open = menu();
     menu.set(null);
     const button = open === "captions" ? captionButton : open === "audio" ? audioButton : undefined;
-    if (button) queueMicrotask(() => button.focus());
+    if (button) queueMicrotask(() => returnFocus(button));
   };
   // A click on the picture closes an open menu, and pauses or plays otherwise.
   // The second click of a double click takes the first one's pause back.
