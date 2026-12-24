@@ -252,7 +252,7 @@ function ServerDashboard(p: { name: Domain }) {
           ...(spoken().length
             ? [{ name: "Audiobooks", icon: "headphones", count: count(spoken()) } as const]
             : []),
-          ...(tab === "Books"
+          ...(tab === "Books" || side().collections === 0
             ? []
             : [{ name: "Collections", icon: "folder", count: side().collections } as const]),
         ],

@@ -148,6 +148,8 @@ export function Rail<T>(p: {
   onEnd?: () => void;
   /** A cell after the items, such as a tile for those on their way. */
   end?: JSX.Element;
+  /** The items are on their way: empty tiles hold their place until the first one is here. */
+  waiting?: boolean;
   /** Offer a button that folds the rail down to its heading. */
   foldable?: boolean;
 }) {
@@ -180,6 +182,7 @@ export function Rail<T>(p: {
     return items;
   });
   const last = computed(() => !!p.end && to() === p.items.length);
+  const waiting = computed(() => !!p.waiting && !p.items.length);
   effect(() => {
     if (p.onEnd && !closed() && (x() > 0 || !max()) && max() - x() < viewport()) untracked(p.onEnd);
   });
@@ -266,38 +269,67 @@ export function Rail<T>(p: {
           />
         )
         : null}
-      {closed() ? null : (
-        <Scroll
-          {...guard}
-          testID={p.id}
-          ref={(v) => {
-            scroll = v;
-          }}
-          horizontal
-          scrollbar={false}
-          snapToInterval={step()}
-          contentOffset={{ x: page.offsets[p.id] ?? 0 }}
-          onLayout={(e) => viewport.set(e.bounds.size.width)}
-          onScroll={(e) => {
-            x.set(e.offset.x);
-            page.offsets[p.id] = e.offset.x;
-          }}
-          scrollEventThrottle={48}
-          contentStyle={{
-            flexDirection: "row",
-            gap: gap(),
-            paddingLeft: pad() + from() * step(),
-            paddingRight: pad() + (count() - to() - (last() ? 1 : 0)) * step(),
-            paddingVertical: 6,
-            alignItems: "flex-start",
-          }}
-        >
-          <Each of={drawn()} key={p.keyOf}>
-            {(t) => <View style={{ width: p.itemWidth }}>{p.cell(t())}</View>}
-          </Each>
-          {last() ? <View style={{ width: p.itemWidth }}>{p.end}</View> : null}
-        </Scroll>
-      )}
+      {closed() ? null : waiting()
+        ? (
+          <View
+            accessible
+            accessibilityLabel={"Loading " + p.title}
+            accessibilityState={{ busy: true }}
+            style={{
+              flexDirection: "row",
+              gap: gap(),
+              paddingLeft: pad(),
+              paddingVertical: 6,
+              overflow: "hidden",
+            }}
+          >
+            <Each of={Array.from({ length: per() + 1 }, (_, i) => i)}>
+              {() => (
+                <View
+                  style={{
+                    width: p.itemWidth,
+                    aspectRatio: 1,
+                    flexShrink: 0,
+                    borderRadius: radius.card,
+                    backgroundColor: ink.surface,
+                  }}
+                />
+              )}
+            </Each>
+          </View>
+        )
+        : (
+          <Scroll
+            {...guard}
+            testID={p.id}
+            ref={(v) => {
+              scroll = v;
+            }}
+            horizontal
+            scrollbar={false}
+            snapToInterval={step()}
+            contentOffset={{ x: page.offsets[p.id] ?? 0 }}
+            onLayout={(e) => viewport.set(e.bounds.size.width)}
+            onScroll={(e) => {
+              x.set(e.offset.x);
+              page.offsets[p.id] = e.offset.x;
+            }}
+            scrollEventThrottle={48}
+            contentStyle={{
+              flexDirection: "row",
+              gap: gap(),
+              paddingLeft: pad() + from() * step(),
+              paddingRight: pad() + (count() - to() - (last() ? 1 : 0)) * step(),
+              paddingVertical: 6,
+              alignItems: "flex-start",
+            }}
+          >
+            <Each of={drawn()} key={p.keyOf}>
+              {(t) => <View style={{ width: p.itemWidth }}>{p.cell(t())}</View>}
+            </Each>
+            {last() ? <View style={{ width: p.itemWidth }}>{p.end}</View> : null}
+          </Scroll>
+        )}
     </View>
   );
 }

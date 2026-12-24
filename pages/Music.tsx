@@ -204,6 +204,7 @@ function withSongs(
 
 /** A mix the server keeps for this account (GET /v1/music/mixes). */
 const serverMixes = signal<Schema["MixOption"][]>([]);
+const mixesLoading = signal(false);
 let mixesFor = -1;
 function loadMixes() {
   const version = untracked(sessionVersion);
@@ -214,6 +215,7 @@ function loadMixes() {
   if (mixesFor === version && !over) return;
   if (mixesFor !== version) serverMixes.set([]);
   mixesFor = version;
+  mixesLoading.set(true);
   void request("GET", "/v1/music/mixes")
     .then((list) => {
       if (untracked(sessionVersion) !== version) return;
@@ -223,6 +225,9 @@ function loadMixes() {
     })
     .catch(() => {
       if (untracked(sessionVersion) === version) mixesFor = -1;
+    })
+    .finally(() => {
+      if (untracked(sessionVersion) === version) mixesLoading.set(false);
     });
 }
 const drawing = signal(false);
@@ -1428,6 +1433,11 @@ const mixWidth =
   () => (compact() ? 172 : Math.min(217, Math.max(172, (mainWidth() - inset() * 2) / 4.8)));
 // Each mix shows the covers of the albums it draws on, as Hibiki shows them.
 function ServerMixes() {
+  // Without mixes there is no row, only while they load.
+  const shown = computed(() => mixesLoading() || serverMixes().length > 0);
+  return <>{shown() ? <MixRail /> : null}</>;
+}
+function MixRail() {
   return (
     <Rail
       foldable
@@ -1435,6 +1445,7 @@ function ServerMixes() {
       title="Mixes for you"
       id="mixes"
       items={serverMixes()}
+      waiting={mixesLoading()}
       keyOf={(m) => m.id}
       extra={
         <Button

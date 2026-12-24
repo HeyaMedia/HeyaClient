@@ -228,9 +228,9 @@ function Suggestions<T>(p: {
   cell: (item: T) => JSX.Element;
 }) {
   p.shelf.ensure();
-  const some = computed(() => p.shelf.items().length > 0);
   const failed = computed(() => p.shelf.state() === "failed");
   const waiting = computed(() => p.shelf.state() === "loading");
+  const some = computed(() => waiting() || p.shelf.items().length > 0);
   return (
     <View>
       {some()
@@ -242,54 +242,30 @@ function Suggestions<T>(p: {
             more={p.all}
             extra={<SeeAll id={"see-all-" + p.id} label={p.title.toLowerCase()} press={p.all} />}
             items={p.shelf.items()}
+            waiting={waiting()}
             itemWidth={cardWidth(mainWidth(), true)}
             keyOf={p.keyOf}
             cell={p.cell}
           />
         )
-        : failed() || waiting()
+        : failed()
         ? (
           <View style={{ marginTop: 20 }}>
             <Section title={p.title}>
-              {failed()
-                ? (
-                  <Notice
-                    id={p.id + "-error"}
-                    tone="fair"
-                    text="The public directory did not answer."
-                    action={
-                      <Button
-                        small
-                        id={p.id + "-retry"}
-                        icon="restart"
-                        label="Retry"
-                        press={p.shelf.ensure}
-                      />
-                    }
+              <Notice
+                id={p.id + "-error"}
+                tone="fair"
+                text="The public directory did not answer."
+                action={
+                  <Button
+                    small
+                    id={p.id + "-retry"}
+                    icon="restart"
+                    label="Retry"
+                    press={p.shelf.ensure}
                   />
-                )
-                : (
-                  <View
-                    accessible
-                    accessibilityLabel={"Loading " + p.title}
-                    accessibilityState={{ busy: true }}
-                    style={{ flexDirection: "row", gap: gap(), overflow: "hidden" }}
-                  >
-                    <Each of={[0, 1, 2, 3, 4, 5, 6, 7]}>
-                      {() => (
-                        <View
-                          style={{
-                            width: cardWidth(mainWidth(), true),
-                            aspectRatio: 1,
-                            flexShrink: 0,
-                            borderRadius: radius.card,
-                            backgroundColor: ink.surface,
-                          }}
-                        />
-                      )}
-                    </Each>
-                  </View>
-                )}
+                }
+              />
             </Section>
           </View>
         )

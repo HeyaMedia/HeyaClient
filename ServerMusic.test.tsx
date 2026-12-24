@@ -255,9 +255,9 @@ test("Music, an artist and an album come from the server, and a track plays", as
   await app.waitFor("id:artist-a1");
   expect(app.shows("id:album-al1")).toBe(true);
   expect(shown("2 artists")).toBe(true);
-  // The mixes rail is also home to the playing song. No sample mixes leak into it.
+  // This server has no mixes, so their row goes away. No sample mixes take its place.
   await app.waitUntil(() => asked("/v1/music/mixes") === 1);
-  expect(app.shows("id:mixes")).toBe(true);
+  await app.waitUntil(() => !app.shows("id:mixes-heading"));
   for (const id of ["my-radio", "mix-daily", "similar-home", "rotation"]) {
     expect(app.shows("id:" + id)).toBe(false);
   }

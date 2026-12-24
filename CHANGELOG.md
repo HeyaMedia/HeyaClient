@@ -20,6 +20,7 @@ The first public version of the new Heya client.
 ### Listening
 
 - Music pages, a shared queue, playlists, smart lists, mixes, stations and journeys.
+- Mixes, popular shows and popular stations show empty tiles while they load. Without mixes, their row is hidden.
 - Lyrics, an equalizer, crossfade, loudness settings and visualizers, including MilkDrop presets.
 - Radio stations and podcasts.
 - Podcasts and Radio start with what is popular in your country, and with genres, categories and countries to choose from. Discover podcasts has a country choice.
