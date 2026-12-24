@@ -1,15 +1,20 @@
 // Discover: the public radio and podcast directories, on the Radio and
 // Podcasts tabs of a server. A station plays before it is saved. A show is
 // subscribed to first, because the server reads its feed.
-import { type JSX, signal, Text, untracked, View } from "nsh";
+import { computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import type { ApiError } from "../api/client";
 import {
   type DirectoryPodcast,
   type DirectoryStation,
   ensureCountries,
+  homeCountry,
+  nearbyStations,
   podcastCategories,
+  type PodcastCategory,
   podcastSearch,
+  popularShows,
+  popularStations,
   radioCountries,
   stationSearch,
   stationTags,
@@ -23,12 +28,14 @@ import {
   tryStation,
 } from "../api/radio";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
+import { SeeAll } from "../components/BrowseControls";
 import { Card } from "../components/Cards";
+import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
-import { FilterBar, Page } from "../components/Layout";
+import { FilterBar, Page, Rail } from "../components/Layout";
 import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
-import { openStation, openTitle, paused, playing, togglePause } from "../store";
+import { openSection, openStation, openTitle, paused, playing, togglePause } from "../store";
 import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
 import { Notice, Pick } from "./admin/parts";
 
@@ -194,6 +201,136 @@ function Directory<T>(p: {
   );
 }
 
+const countryName = (code: string) => radioCountries().find((c) => c.code === code)?.name;
+
+/** The heading of a start page without anything saved. The suggestions follow it. */
+export function Welcome(p: { title: string; text: string }) {
+  return (
+    <View style={{ paddingHorizontal: inset(), paddingBottom: 6, gap: 6 }}>
+      <Text style={type.section}>{p.title}</Text>
+      <Text style={[type.body, { maxWidth: 640, color: ink.secondary }]}>{p.text}</Text>
+    </View>
+  );
+}
+
+/** A row of directory entries on a start page, with its loading and failed states. */
+function Suggestions<T>(p: {
+  id: string;
+  title: string;
+  note?: string;
+  shelf: {
+    items: () => T[];
+    state: () => "new" | "loading" | "loaded" | "failed";
+    ensure: () => void;
+  };
+  all: () => void;
+  keyOf: (item: T) => string;
+  cell: (item: T) => JSX.Element;
+}) {
+  p.shelf.ensure();
+  const some = computed(() => p.shelf.items().length > 0);
+  const failed = computed(() => p.shelf.state() === "failed");
+  const waiting = computed(() => p.shelf.state() === "loading");
+  return (
+    <View>
+      {some()
+        ? (
+          <Rail
+            title={p.title}
+            id={p.id}
+            note={p.note}
+            more={p.all}
+            extra={<SeeAll id={"see-all-" + p.id} label={p.title.toLowerCase()} press={p.all} />}
+            items={p.shelf.items()}
+            itemWidth={cardWidth(mainWidth(), true)}
+            keyOf={p.keyOf}
+            cell={p.cell}
+          />
+        )
+        : failed() || waiting()
+        ? (
+          <View style={{ marginTop: 20 }}>
+            <Section title={p.title}>
+              {failed()
+                ? (
+                  <Notice
+                    id={p.id + "-error"}
+                    tone="fair"
+                    text="The public directory did not answer."
+                    action={
+                      <Button
+                        small
+                        id={p.id + "-retry"}
+                        icon="restart"
+                        label="Retry"
+                        press={p.shelf.ensure}
+                      />
+                    }
+                  />
+                )
+                : (
+                  <View
+                    accessible
+                    accessibilityLabel={"Loading " + p.title}
+                    accessibilityState={{ busy: true }}
+                    style={{ flexDirection: "row", gap: gap(), overflow: "hidden" }}
+                  >
+                    <Each of={[0, 1, 2, 3, 4, 5, 6, 7]}>
+                      {() => (
+                        <View
+                          style={{
+                            width: cardWidth(mainWidth(), true),
+                            aspectRatio: 1,
+                            flexShrink: 0,
+                            borderRadius: radius.card,
+                            backgroundColor: ink.surface,
+                          }}
+                        />
+                      )}
+                    </Each>
+                  </View>
+                )}
+            </Section>
+          </View>
+        )
+        : null}
+    </View>
+  );
+}
+
+/** Links into a directory: its genres, categories or countries. */
+function Topics(p: {
+  title: string;
+  items: { id: string; label: string }[];
+  open: (id: string) => void;
+}) {
+  return (
+    <View style={{ marginTop: 28 }}>
+      <Section title={p.title}>
+        <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+          <Each of={p.items} key={(item) => item.id}>
+            {(item) => (
+              <Tap
+                id={"find-" + item().id}
+                label={item().label}
+                press={() => p.open(item().id)}
+                style={[row, {
+                  minHeight: 44,
+                  paddingHorizontal: 16,
+                  borderRadius: radius.round,
+                  backgroundColor: ink.surface,
+                }]}
+              >
+                <Text style={[type.label, { color: ink.secondary }]}>{item().label}</Text>
+              </Tap>
+            )}
+          </Each>
+        </View>
+      </Section>
+    </View>
+  );
+}
+
 // Stations --------------------------------------------------------------------
 
 const adding = signal<readonly string[]>([]);
@@ -213,7 +350,7 @@ async function once(key: string, title: string, run: () => Promise<unknown>) {
   }
 }
 
-function StationTile(p: { station: DirectoryStation; index: number }) {
+function StationTile(p: { station: DirectoryStation; id: string }) {
   const s = p.station;
   const model = directoryStation(s);
   const saved = () => savedStation(model);
@@ -228,9 +365,9 @@ function StationTile(p: { station: DirectoryStation; index: number }) {
   return (
     <View style={{ gap: 4 }}>
       <Card
-        id={"directory-" + p.index}
+        id={p.id}
         title={s.title}
-        subtitle={[s.genre, s.country].filter(Boolean).join("  ·  ")}
+        subtitle={[s.genre === s.country ? "" : s.genre, s.country].filter(Boolean).join("  ·  ")}
         label={(on() && !paused() ? "Pause " : "Play ") + s.title}
         shape="square"
         icon="radio"
@@ -240,7 +377,7 @@ function StationTile(p: { station: DirectoryStation; index: number }) {
       />
       <View style={[row, { gap: 4 }]}>
         <Tap
-          id={"open-directory-" + p.index}
+          id={"open-" + p.id}
           label={"Open " + s.title}
           press={() => openStation(model)}
           style={[row, {
@@ -259,7 +396,7 @@ function StationTile(p: { station: DirectoryStation; index: number }) {
           <Icon name="right" size={12} color={ink.muted} />
         </Tap>
         <Circle
-          id={"add-directory-" + p.index}
+          id={"add-" + p.id}
           label={saved()
             ? "Open " + s.title + " in your stations"
             : "Add " + s.title + " to your stations"}
@@ -271,6 +408,60 @@ function StationTile(p: { station: DirectoryStation; index: number }) {
           press={() => (saved() ? openStation(model) : void add())}
         />
       </View>
+    </View>
+  );
+}
+
+/** The directory on the Radio start page: popular stations, genres and countries. */
+export function StationSuggestions() {
+  void ensureCountries();
+  const find = (change: { tag?: string; country?: string }) => {
+    stationSearch.set({ q: "", tag: "", country: "", ...change });
+    openSection("Radio", "Discover");
+  };
+  const largest = computed(() =>
+    [...radioCountries()].sort((a, b) => b.stations - a.stations).slice(0, 16)
+      .map((c) => ({ id: c.code, label: c.name }))
+  );
+  const tile = (prefix: string, shelf: typeof popularStations) => (s: DirectoryStation) => (
+    <StationTile
+      station={s}
+      id={prefix + untracked(shelf.items).findIndex((i) => i.stream_url === s.stream_url)}
+    />
+  );
+  return (
+    <View>
+      <Suggestions
+        id="nearby-stations"
+        title="Popular in your country"
+        note={countryName(homeCountry())}
+        shelf={nearbyStations}
+        all={() => find({ country: untracked(homeCountry) })}
+        keyOf={(s) => s.stream_url}
+        cell={tile("nearby-", nearbyStations)}
+      />
+      <Suggestions
+        id="popular-stations"
+        title="Popular worldwide"
+        shelf={popularStations}
+        all={() => find({})}
+        keyOf={(s) => s.stream_url}
+        cell={tile("popular-", popularStations)}
+      />
+      <Topics
+        title="Find by genre"
+        items={stationTags.map((tag) => ({ id: tag, label: tag }))}
+        open={(tag) => find({ tag })}
+      />
+      {largest().length
+        ? (
+          <Topics
+            title="Find by country"
+            items={largest()}
+            open={(country) => find({ country })}
+          />
+        )
+        : null}
     </View>
   );
 }
@@ -318,7 +509,8 @@ export function DiscoverStations() {
       cell={(s) => (
         <StationTile
           station={s}
-          index={untracked(stationSearch.items).findIndex((i) => i.stream_url === s.stream_url)}
+          id={"directory-" +
+            untracked(stationSearch.items).findIndex((i) => i.stream_url === s.stream_url)}
         />
       )}
       loading={stationSearch.loading}
@@ -391,10 +583,78 @@ function ShowPreview(p: { show: DirectoryPodcast; close: () => void }) {
   );
 }
 
+function ShowTile(p: { show: DirectoryPodcast; id: string; preview: () => void }) {
+  const s = p.show;
+  const mine = () => savedShow(s.feed_url, s.saved);
+  return (
+    <Card
+      id={p.id}
+      title={s.title}
+      subtitle={s.publisher ?? s.genre ?? ""}
+      shape="square"
+      icon="podcast"
+      src={s.image_url ?? undefined}
+      badge={mine() ? "Subscribed" : undefined}
+      press={() => {
+        const show = untracked(mine);
+        if (show) openTitle(show);
+        else p.preview();
+      }}
+    />
+  );
+}
+
+/** The directory on the Podcasts start page: the chart and the categories. */
+export function ShowSuggestions() {
+  void ensureCountries();
+  const preview = signal<DirectoryPodcast | undefined>(undefined);
+  const find = (category: PodcastCategory | "") => {
+    podcastSearch.set({ q: "", category, country: "" });
+    openSection("Podcasts", "Discover");
+  };
+  return (
+    <View>
+      <Suggestions
+        id="popular-shows"
+        title="Popular shows"
+        note={countryName(homeCountry())}
+        shelf={popularShows}
+        all={() => find("")}
+        keyOf={(s) => s.feed_url}
+        cell={(s) => (
+          <ShowTile
+            show={s}
+            id={"popular-" +
+              untracked(popularShows.items).findIndex((i) => i.feed_url === s.feed_url)}
+            preview={() => preview.set(s)}
+          />
+        )}
+      />
+      <Topics
+        title="Find by category"
+        items={podcastCategories}
+        open={(id) => find(id as PodcastCategory)}
+      />
+      {preview() ? <ShowPreview show={preview()!} close={() => preview.set(undefined)} /> : null}
+    </View>
+  );
+}
+
 export function DiscoverShows() {
+  void ensureCountries();
   podcastSearch.ensure();
   const query = podcastSearch.query;
   const preview = signal<DirectoryPodcast | undefined>(undefined);
+  const country = () => query().country || homeCountry() || "US";
+  // The device's own country leads, also when it is not among the largest.
+  const countries = () => {
+    const own = homeCountry() || "US";
+    return [
+      { id: own, label: countryName(own) ?? own },
+      ...radioCountries().filter((c) => c.code !== own).slice(0, 60)
+        .map((c) => ({ id: c.code, label: c.name })),
+    ];
+  };
   const labels = ["Popular", ...podcastCategories.map((c) => c.label)];
   const chosen = () => podcastCategories.find((c) => c.id === query().category)?.label ?? labels[0];
   const searching = () => !!query().q.trim();
@@ -405,13 +665,22 @@ export function DiscoverShows() {
         title="Discover podcasts"
         text="Search for a show, or see what is popular in a category."
         tools={
-          <SearchField
-            id="podcast-search"
-            label="Search podcasts"
-            value={query().q}
-            change={(q) => podcastSearch.set({ q }, true)}
-            submit={podcastSearch.submit}
-          />
+          <>
+            <SearchField
+              id="podcast-search"
+              label="Search podcasts"
+              value={query().q}
+              change={(q) => podcastSearch.set({ q }, true)}
+              submit={podcastSearch.submit}
+            />
+            <Pick
+              id="podcast-country"
+              label="Country"
+              value={country()}
+              items={countries()}
+              choose={(id) => podcastSearch.set({ country: id })}
+            />
+          </>
         }
         chips={searching() ? null : (
           <FilterBar
@@ -425,30 +694,18 @@ export function DiscoverShows() {
         )}
         items={podcastSearch.items}
         keyOf={(s) => s.feed_url}
-        cell={(s) => {
-          const mine = () => savedShow(s.feed_url, s.saved);
-          return (
-            <Card
-              id={"directory-" +
-                untracked(podcastSearch.items).findIndex((i) => i.feed_url === s.feed_url)}
-              title={s.title}
-              subtitle={s.publisher ?? s.genre ?? ""}
-              shape="square"
-              icon="podcast"
-              src={s.image_url ?? undefined}
-              badge={mine() ? "Subscribed" : undefined}
-              press={() => {
-                const show = untracked(mine);
-                if (show) openTitle(show);
-                else preview.set(s);
-              }}
-            />
-          );
-        }}
+        cell={(s) => (
+          <ShowTile
+            show={s}
+            id={"directory-" +
+              untracked(podcastSearch.items).findIndex((i) => i.feed_url === s.feed_url)}
+            preview={() => preview.set(s)}
+          />
+        )}
         loading={podcastSearch.loading}
         error={podcastSearch.error}
         retry={podcastSearch.retry}
-        clear={() => podcastSearch.set({ q: "", category: "" })}
+        clear={() => podcastSearch.set({ q: "", category: "", country: "" })}
       />
       {preview() ? <ShowPreview show={preview()!} close={() => preview.set(undefined)} /> : null}
     </>

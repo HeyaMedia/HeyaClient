@@ -22,6 +22,7 @@ The first public version of the new Heya client.
 - Music pages, a shared queue, playlists, smart lists, mixes, stations and journeys.
 - Lyrics, an equalizer, crossfade, loudness settings and visualizers, including MilkDrop presets.
 - Radio stations and podcasts.
+- Podcasts and Radio start with what is popular in your country, and with genres, categories and countries to choose from. Discover podcasts has a country choice.
 - The player bar keeps Play in the middle of the window. On narrow windows its other buttons move into More.
 - Messages no longer push the player bar up. A ring on Play shows that a song is opening, and a song that cannot play gives way to the next one.
 

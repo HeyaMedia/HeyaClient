@@ -71,7 +71,7 @@ import {
   type,
 } from "../theme";
 import { addNext, Card } from "../components/Cards";
-import { DiscoverShows } from "./Discover";
+import { DiscoverShows, ShowSuggestions, Welcome } from "./Discover";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, Section } from "../components/Details";
 import { CollapsingPage, CompactTitle } from "../components/Hero";
@@ -1270,6 +1270,8 @@ function ServerOverview() {
   const mine = subscribedShows;
   const going = computed(() => podcastShelf("continuing"));
   const latest = computed(() => podcastShelf("latest"));
+  // The directory follows the account's own shows, so nothing above it moves later.
+  const suggest = computed(() => podcastStatus().loaded);
   const upNext = computed(() =>
     playing() && isServerEpisode(playing()) ? queue().slice(queueIndex() + 1, queueIndex() + 6) : []
   );
@@ -1301,7 +1303,14 @@ function ServerOverview() {
         {addPodcast()}
       </View>
       <ShowStatus />
-      {podcastStatus().loaded && !serverShows().length ? <NoShows /> : serverShows().length
+      {podcastStatus().loaded && !serverShows().length
+        ? (
+          <Welcome
+            title="No podcasts yet"
+            text="Choose a show to follow it here, or add one by its feed address."
+          />
+        )
+        : serverShows().length
         ? (
           <>
             <Ledger cells={cells()} />
@@ -1323,7 +1332,10 @@ function ServerOverview() {
                 <View style={{ marginTop: 28 }}>
                   <Section title="Up next" count={upNext().length}>
                     <View>
-                      <Each of={upNext()} key={(i) => i.id}>
+                      <Each
+                        of={upNext()}
+                        key={(i) => i.id}
+                      >
                         {(i, n) => (
                           <EpisodeRow
                             item={i()}
@@ -1378,7 +1390,10 @@ function ServerOverview() {
                     {latest().length
                       ? (
                         <View>
-                          <Each of={latest()} key={(i) => i.id}>
+                          <Each
+                            of={latest()}
+                            key={(i) => i.id}
+                          >
                             {(i) => (
                               <EpisodeRow
                                 item={i()}
@@ -1411,6 +1426,7 @@ function ServerOverview() {
           </>
         )
         : null}
+      {suggest() ? <ShowSuggestions /> : null}
     </Page>
   );
 }

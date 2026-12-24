@@ -2,7 +2,7 @@
 // countries and GET /v1/podcasts/directory. The server asks the directory, so
 // this client sends its search to no one else. The last search stays for the
 // session, and going back to the page shows it again.
-import { batch, signal, untracked } from "nsh";
+import { batch, computed, locale, signal, untracked } from "nsh";
 import { type ApiError, failure, onLibraryChange, request, type Schema } from "./client";
 
 export type DirectoryStation = Schema["DirectoryStation"];
@@ -56,6 +56,11 @@ export const podcastCategories: { id: PodcastCategory; label: string }[] = [
   { id: "leisure", label: "Leisure" },
   { id: "religion", label: "Religion" },
 ];
+
+/** The country of this device's region, such as "DK", or "" when it names none. */
+export const homeCountry = computed(() =>
+  /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?![a-z0-9])/i.exec(locale())?.[1].toUpperCase() ?? ""
+);
 
 /** One directory's search: its results, the next page, and typing that waits before it asks. */
 function search<Q extends { q: string }, T>(
@@ -154,19 +159,84 @@ export const stationSearch = search(
     return { items: page.items, next: page.next_offset ?? undefined };
   },
 );
+/** `country` is "" for the device's own country. */
 export const podcastSearch = search(
-  { q: "", category: "" as PodcastCategory | "" },
+  { q: "", category: "" as PodcastCategory | "", country: "" },
   (s: DirectoryPodcast) => s.feed_url,
-  async (query) => ({
-    items: await request("GET", "/v1/podcasts/directory", {
-      query: query.q.trim()
-        ? { q: query.q.trim() }
-        : query.category
-        ? { category: query.category }
-        : {},
-    }),
-  }),
+  async (query) => {
+    const country = query.country || untracked(homeCountry);
+    return {
+      items: await request("GET", "/v1/podcasts/directory", {
+        query: {
+          ...(country ? { country } : {}),
+          ...(query.q.trim()
+            ? { q: query.q.trim() }
+            : query.category
+            ? { category: query.category }
+            : {}),
+        },
+      }),
+    };
+  },
 );
+
+/** A fixed list of a directory for a start page, read once per session. */
+function shelf<T>(load: () => Promise<T[]>) {
+  const items = signal<T[]>([]);
+  const state = signal<"new" | "loading" | "loaded" | "failed">("new");
+  let turn = 0;
+  async function run() {
+    const mine = ++turn;
+    state.set("loading");
+    try {
+      const rows = await load();
+      if (mine !== turn) return;
+      batch(() => {
+        items.set(rows);
+        state.set("loaded");
+      });
+    } catch {
+      if (mine === turn) state.set("failed");
+    }
+  }
+  return {
+    items,
+    state,
+    /** Reads the list unless it is here or on its way. A failed list is read again. */
+    ensure: () => {
+      const now = untracked(state);
+      if (now === "new" || now === "failed") void run();
+    },
+    reset: () => {
+      turn++;
+      batch(() => {
+        items.set([]);
+        state.set("new");
+      });
+    },
+  };
+}
+const shelfSize = 24;
+/** The most played stations of the device's country. Empty without a country. */
+export const nearbyStations = shelf<DirectoryStation>(async () => {
+  const country = untracked(homeCountry);
+  if (!country) return [];
+  const page = await request("GET", "/v1/radio/directory", { query: { offset: 0, country } });
+  return page.items.slice(0, shelfSize);
+});
+/** The most played stations of the world. */
+export const popularStations = shelf<DirectoryStation>(async () => {
+  const page = await request("GET", "/v1/radio/directory", { query: { offset: 0 } });
+  return page.items.slice(0, shelfSize);
+});
+/** The podcast chart of the device's country. */
+export const popularShows = shelf<DirectoryPodcast>(async () => {
+  const country = untracked(homeCountry);
+  const rows = await request("GET", "/v1/podcasts/directory", {
+    query: country ? { country } : {},
+  });
+  return rows.slice(0, shelfSize);
+});
 
 export const radioCountries = signal<DirectoryCountry[]>([]);
 let countriesAsked = false;
@@ -186,4 +256,7 @@ onLibraryChange(() => {
   radioCountries.set([]);
   stationSearch.reset();
   podcastSearch.reset();
+  nearbyStations.reset();
+  popularStations.reset();
+  popularShows.reset();
 });

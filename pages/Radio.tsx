@@ -61,7 +61,7 @@ import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
 import { confirmation, Field, Notice } from "./admin/parts";
-import { DiscoverStations } from "./Discover";
+import { DiscoverStations, StationSuggestions, Welcome } from "./Discover";
 
 // Stations browse by three facets. Each value is a sidebar link and an
 // area of the Radio tab.
@@ -460,6 +460,8 @@ function Browse() {
       ];
   const tile = () => cardWidth(mainWidth(), true);
   const none = () => !fixtures() && radioStatus().loaded && !stationCount();
+  // The directory follows the account's own stations, so nothing above it moves later.
+  const suggest = computed(() => !fixtures() && radioStatus().loaded);
   return (
     <Page flush>
       <Heading
@@ -471,11 +473,9 @@ function Browse() {
       <ServerStatus />
       {none()
         ? (
-          <Empty
+          <Welcome
             title="No stations yet"
-            text="Find stations from around the world, or add the stream address of one you know."
-            action="Discover stations"
-            press={() => openSection("Radio", "Discover")}
+            text="Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know."
           />
         )
         : null}
@@ -547,7 +547,9 @@ function Browse() {
           </View>
         )
         : null}
-      <View style={{ marginTop: 28, gap: 28 }}>
+      <View
+        style={{ marginTop: shownFacets().some((f) => f !== facets[0]) ? 28 : 0, gap: 28 }}
+      >
         <Each of={shownFacets().filter((f) => f !== facets[0])}>
           {(f) => (
             <Section title={"By " + f().one.toLowerCase()} count={values(f().of).length}>
@@ -580,6 +582,7 @@ function Browse() {
           )}
         </Each>
       </View>
+      {suggest() ? <StationSuggestions /> : null}
     </Page>
   );
 }
