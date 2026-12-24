@@ -195,6 +195,11 @@ function setToken(value: string) {
 }
 /** The username used to sign in, shown beside the server. */
 export const username = signal("");
+/** Hands the session to native code that asks the server itself. It must not keep or log it. */
+export function withSession(use: (server: string, username: string, token: string) => boolean) {
+  const [base, name, secret] = [untracked(server), untracked(username), untracked(token)];
+  return !!base && !!secret && use(base, name, secret);
+}
 /**
  * `none`: no saved server address. `signedOut`: a server without a session.
  * `online` / `offline`: a session, and whether the server answered last.

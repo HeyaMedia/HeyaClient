@@ -72,6 +72,8 @@ mod source;
 #[cfg(not(target_arch = "wasm32"))]
 mod spectrum;
 #[cfg(not(target_arch = "wasm32"))]
+mod stored;
+#[cfg(not(target_arch = "wasm32"))]
 mod stretch;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
@@ -127,6 +129,10 @@ fn under_test() -> bool {
 pub struct AudioTrack {
     /// The file path or a temporary URL. Never log this value.
     pub path: String,
+    /// Where `SongStore` keeps the file behind a URL, also while it downloads.
+    pub stored: Option<String>,
+    /// The file's size when `stored` is set.
+    pub stored_bytes: Option<f64>,
     /// The app's ID of the item; events name it.
     pub id: String,
     /// Its album's ID, for album-aware gaps.
@@ -266,6 +272,13 @@ mod live {
     pub fn track(t: AudioTrack) -> engine::Track {
         engine::Track {
             path: PathBuf::from(t.path),
+            stored: t
+                .stored
+                .zip(t.stored_bytes)
+                .map(|(path, bytes)| stored::Stored {
+                    path: path.into(),
+                    len: bytes.max(0.0) as u64,
+                }),
             id: t.id,
             album: t.album.unwrap_or_default(),
             album_playback: t.album_playback.unwrap_or(false),

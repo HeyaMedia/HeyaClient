@@ -3,6 +3,7 @@ import {
   describe,
   failure,
   fixtures,
+  link,
   onLibraryChange,
   request,
   sessionVersion,
@@ -35,6 +36,7 @@ import {
 import { nativePlaybackProfile, webPlaybackProfile } from "./api/files";
 import { type PlayContext, playProblem, type PlayRequest, preferenceCode } from "./api/play";
 import { type ActiveAudio, activeAudio, type AudioIntent, readAudioOrder } from "./api/music";
+import { isStored, storedNeighbor } from "./api/songStore";
 import { defaultQuery, type SortField, sortLabels, startsDescending } from "./api/libraryQuery";
 import * as catalog from "./api/catalog";
 import { type AudioOutputDevice, Video } from "heya-native";
@@ -1133,7 +1135,7 @@ export function advance(by: number) {
       : { turn: audioTurn, done: Promise.resolve() };
     audioMoves = moves;
     moves.done = moves.done.then(async () => {
-      if (moves.turn !== audioTurn) return;
+      if (moves.turn !== audioTurn || playStored(by)) return;
       const waiting = untracked(parked);
       const command = waiting
         ? { intent: queueIntent(waiting, "resume") }
@@ -1152,7 +1154,7 @@ export function advance(by: number) {
         await playAudioNeighbor(by, audio.context, member, moves.turn);
       }
     }).catch((e) => {
-      if (moves.turn === audioTurn) {
+      if (moves.turn === audioTurn && !playStored(by)) {
         announce("Could not read the playback order. " + describe(e), "poor");
       }
     });
@@ -2188,6 +2190,7 @@ async function startServerAudio(
       : await sendQueue(replace(revision), undefined, undefined, false);
     if (!owns()) return;
     if (!failed) await accept();
+    else if (sameQueue && playStored(0, index)) return;
     else if (direct) {
       shared.items = undefined;
       beginPlayback(items, index, fromStart, { intent: request, seek }, source);
@@ -2227,9 +2230,47 @@ export function promoteAudio(items: Playable[], index: number, intent: AudioInte
   const revision = mirrors() ? queueSection.revision() : undefined;
   if (revision !== undefined && shared.current !== trackId(item)) {
     shared.current = trackId(item);
-    void sendQueue({ op: "select", item: shared.current, expected_revision: revision });
+    selectShared();
   }
   beginPlayback(items, index, true, { intent, queueRevision: revision });
+}
+
+// The server does not know yet which song of its queue plays.
+let unselected = false;
+function selectShared() {
+  unselected = false;
+  const op = { op: "select", item: shared.current, expected_revision: queueSection.revision() };
+  void sendQueue(op as ProfileOperation, undefined, undefined, false).then((failed) => {
+    if (!failed) return;
+    if (untracked(link) === "offline") unselected = true;
+    else tellQueue(failed);
+  });
+}
+/** Tells a server that is back which song plays now. */
+export function selectAgain() {
+  if (unselected && mirrors()) selectShared();
+}
+
+/** Without the server, plays the nearest song on disk in a direction, or the
+ * one at `index`. False when the server answers or no song is there. */
+function playStored(by: number, index = -1) {
+  if (untracked(link) !== "offline" || untracked(parked)) return false;
+  const items = untracked(queue);
+  const at = index < 0 ? storedNeighbor(by) : isStored(items[index]) ? index : -1;
+  if (at < 0) return false;
+  audioTurn++;
+  openingQueue = 0;
+  selectingAudio.set(null);
+  const revision = mirrors() ? queueSection.revision() : undefined;
+  if (revision !== undefined) {
+    shared.current = trackId(items[at]);
+    unselected = true;
+  }
+  beginPlayback(items, at, true, {
+    intent: queueIntent(items[at], "start"),
+    queueRevision: revision,
+  });
+  return true;
 }
 /** The queue asks for all pages of its list now, without waiting for its end. */
 export const fillingQueue = signal(false);
@@ -2764,6 +2805,10 @@ export function setCrossfeed(on: boolean) {
 }
 /** The desktop app's streaming quality on this device, in kbps; 0 is the original file. */
 export const musicQuality = signal(0);
+/** Songs after the playing one that this device keeps ready to play without the server. */
+export const songsAhead = signal(5);
+/** The most space for songs on this device, in GB. 0 keeps none. */
+export const songSpace = signal(5);
 /** The bass enhancer, from 0 (off) to 1. */
 export const bass = signal(0);
 /** Subtitle text size in the player. */

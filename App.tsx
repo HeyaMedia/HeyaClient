@@ -47,6 +47,7 @@ import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
 import { ServerAudio } from "./player/ServerAudio";
 import { StationSongs } from "./api/onAir";
+import { KeepSongs } from "./api/songStore";
 import { streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { MusicEngine } from "./player/audio";
@@ -414,6 +415,7 @@ function Shell() {
       {fixtures() ? <MusicEngine /> : signedIn()
         ? (
           <>
+            <KeepSongs />
             <ServerAudio />
             <RemoteControl />
             <ServerListening />

@@ -32,7 +32,9 @@ The first public version of the new Heya client.
 - Podcasts and Radio start with what is popular in your country, and with genres, categories and countries to choose from. Discover podcasts has a country choice.
 - The player bar keeps Play in the middle of the window. On narrow windows its other buttons move into More.
 - Messages no longer push the player bar up. A ring on Play shows that a song is opening, and a song that cannot play gives way to the next one.
-- Music waits when the server is away and goes on by itself, at the same place, when it is back. The player shows "Waiting for the server" meanwhile.
+- Music plays on when the server is away: the app keeps the playing song and the next five on this device. The player then shows "Offline", and your plays reach the server when it is back.
+- Settings has the space for stored music, the number of songs to keep ready and the video and music quality under This device.
+- Without a stored song, music waits when the server is away and goes on by itself, at the same place, when it is back. The player shows "Waiting for the server" meanwhile.
 
 ### Reading
 

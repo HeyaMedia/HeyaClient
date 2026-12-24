@@ -30,6 +30,8 @@ import {
   radioStreams,
   skipIntros,
   skipPreviews,
+  songsAhead,
+  songSpace,
   subtitleFormat,
   subtitles,
   subtitlesForeignOnly,
@@ -67,6 +69,10 @@ const key = "heya.settings";
 // The TV layout belongs to this device in both modes: it never syncs, so a
 // phone does not switch to it because the living-room box did.
 const deviceKey = "heya.device";
+/** Songs after the playing one to keep on this device. */
+export const songsAheadChoices = [3, 5, 10, 20];
+/** Space for songs on this device, in GB; 0 is off. */
+export const songSpaceChoices = [0, 1, 2, 5, 10, 25, 50];
 const outputKey = "heya.output-equalizers.v1";
 
 function readOutputProfiles(text: string | null) {
@@ -190,6 +196,8 @@ export function resetSettings() {
     resetKept();
     tvLayout.set(false);
     pictureLimit.set(0);
+    songsAhead.set(5);
+    songSpace.set(5);
     outputProfiles.set({});
     forgetChosenRates();
   });
@@ -255,6 +263,8 @@ export function SettingsKeeper() {
         if ([320, 256, 192, 128].includes(saved?.musicQuality)) {
           musicQuality.set(saved.musicQuality);
         }
+        if (songsAheadChoices.includes(saved?.songsAhead)) songsAhead.set(saved.songsAhead);
+        if (songSpaceChoices.includes(saved?.songSpace)) songSpace.set(saved.songSpace);
       } catch {}
       deviceLoaded.set(true);
     });
@@ -266,6 +276,8 @@ export function SettingsKeeper() {
       tvLayout: tvLayout(),
       ...(pictureLimit() ? { pictureLimit: pictureLimit() } : {}),
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
+      songsAhead: songsAhead(),
+      songSpace: songSpace(),
     });
     // Turning the volume changes it many times a second.
     clearTimeout(deviceTimer);

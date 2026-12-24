@@ -1,9 +1,9 @@
 // The settings pages for this app: appearance, Home rows, playback and
 // music, reading defaults, keyboard shortcuts, and this device. Each one
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
-import { appInfo, computed, platform, signal, Text, untracked, View } from "nsh";
+import { appInfo, cleanup, computed, platform, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
-import { Audio, BookFile, Video } from "heya-native";
+import { Audio, BookFile, SongStore, Video } from "heya-native";
 import { videos } from "../../library";
 import { type HomeBanner, homeBanners, isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
@@ -34,6 +34,8 @@ import {
   setOutputToneBand,
   skipIntros,
   skipPreviews,
+  songsAhead,
+  songSpace,
   subtitleFormat,
   subtitles,
   subtitlesForeignOnly,
@@ -86,7 +88,9 @@ import { languageRules, loadLanguageRules, videoLibraries } from "../../api/lang
 import { Pick } from "../admin/parts";
 import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePicks";
 import { Choice, Group, Keys, Knob, Row, Setting, Swatches, SwitchChoice, Value } from "./controls";
-import { resetSettings } from "./prefs";
+import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
+import { bytes, plural } from "../admin/format";
+import { notify } from "../../components/Toast";
 
 function Column(p: { children: import("nsh").JSX.Element }) {
   return (
@@ -608,14 +612,6 @@ export function PlaybackSettings() {
           description="Jump over them after the credits, where the file marks them."
           state={skipPreviews}
         />
-        <Choice
-          id="picture-limit"
-          name="Automatic quality on this device"
-          description="The largest picture Automatic picks. You can still choose a higher quality in the player."
-          options={["No limit", "1080p", "720p", "480p"]}
-          value={pictureLimit() ? pictureLimit() + "p" : "No limit"}
-          choose={(v) => pictureLimit.set(v === "No limit" ? 0 : parseInt(v))}
-        />
         {fixtures() && editions.length
           ? (
             <Choice
@@ -637,16 +633,6 @@ export function PlaybackSettings() {
           ? sentence(engine) + ". These settings apply where the app plays music natively."
           : undefined}
       >
-        {platform.os === "web" ? null : (
-          <Choice
-            id="music-quality"
-            name="Streaming quality"
-            description="Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file. Applies to this device."
-            options={musicQualities.map((q) => q[0])}
-            value={musicQualities.find((q) => q[1] === musicQuality())![0]}
-            choose={(v) => musicQuality.set(musicQualities.find((q) => q[0] === v)?.[1] ?? 0)}
-          />
-        )}
         <Choice
           name="Crossfade"
           description="Overlap the end of a song with the start of the next, without the silence or faint fade between them. Off plays songs without gaps."
@@ -960,6 +946,84 @@ const platforms: Record<string, string> = {
   android: "Android",
 };
 
+/** Quality and stored songs. These belong to this device, not to the account. */
+function DevicePlayback() {
+  return (
+    <>
+      <Group title="Quality">
+        <Choice
+          id="picture-limit"
+          name="Automatic video quality"
+          description="The largest picture Automatic picks. You can still choose a higher quality in the player."
+          options={["No limit", "1080p", "720p", "480p"]}
+          value={pictureLimit() ? pictureLimit() + "p" : "No limit"}
+          choose={(v) => pictureLimit.set(v === "No limit" ? 0 : parseInt(v))}
+        />
+        {platform.os === "web" ? null : (
+          <Choice
+            id="music-quality"
+            name="Music quality"
+            description="Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file."
+            options={musicQualities.map((q) => q[0])}
+            value={musicQualities.find((q) => q[1] === musicQuality())![0]}
+            choose={(v) => musicQuality.set(musicQualities.find((q) => q[0] === v)?.[1] ?? 0)}
+          />
+        )}
+      </Group>
+      {platform.os === "web" ? null : <StoredMusic />}
+    </>
+  );
+}
+
+function StoredMusic() {
+  const space = signal(SongStore.space());
+  const timer = setInterval(() => space.set(SongStore.space()), 2000);
+  cleanup(() => clearInterval(timer));
+  const gigabytes = (value: number) => value ? value + " GB" : "Off";
+  const used = () =>
+    space().bytes ? plural(space().songs, "song") + "  ·  " + bytes(space().bytes) : "No songs";
+  return (
+    <Group
+      title="Music on this device"
+      footer="Heya keeps the playing song and the next ones on this device, so music plays on when the server is away. Signing out deletes them."
+    >
+      <Choice
+        id="song-space"
+        name="Space for music"
+        description="When it is full, the songs you played longest ago make room."
+        options={songSpaceChoices.map(gigabytes)}
+        value={gigabytes(songSpace())}
+        choose={(v) => songSpace.set(parseInt(v) || 0)}
+      />
+      {songSpace()
+        ? (
+          <Choice
+            id="songs-ahead"
+            name="Songs to keep ready"
+            description="The songs after the playing one in the queue."
+            options={songsAheadChoices.map(String)}
+            value={String(songsAhead())}
+            choose={(v) => songsAhead.set(parseInt(v))}
+          />
+        )
+        : null}
+      <Row name="Stored now" description={used()}>
+        <Button
+          small
+          id="clear-songs"
+          label="Clear stored music"
+          disabled={!space().bytes}
+          press={() => {
+            SongStore.clear();
+            space.set(SongStore.space());
+            notify("Deleted the stored music.", { tone: "good" });
+          }}
+        />
+      </Row>
+    </Group>
+  );
+}
+
 export function DeviceSettings() {
   const info = appInfo();
   const resetting = signal(false);
@@ -967,6 +1031,7 @@ export function DeviceSettings() {
   const video = Video.unavailableReason();
   return (
     <Column>
+      <DevicePlayback />
       <Group title="App">
         <Row name="Version">
           <Value text={(info.name ?? "Heya") + " " + (info.version ?? "")} />

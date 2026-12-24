@@ -660,6 +660,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Report plays of songs, such as ones made without the server */
+        put: operations["reportListens"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/progress": {
         parameters: {
             query?: never;
@@ -3188,6 +3205,23 @@ export interface paths {
         put?: never;
         /** Start or preload a track or audiobook chapter */
         post: operations["playAudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/play/audio/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Describe up to 20 songs to keep on the client's disk */
+        post: operations["prepareSongs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6317,6 +6351,39 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        Listen: {
+            /**
+             * Format: uuid
+             * @description The file that was played.
+             */
+            file_id: string;
+            /** @default false */
+            finished?: boolean;
+            /**
+             * Format: uuid
+             * @description The play's ID, a UUIDv7 that the client made.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The song.
+             */
+            item_id: string;
+            /**
+             * Format: int64
+             * @description Time really played, without pauses and seeks.
+             */
+            listened_ms: number;
+            /**
+             * Format: date-time
+             * @description When the values below were true.
+             */
+            observed_at: string;
+            /** Format: int64 */
+            position_ms: number;
+            /** Format: date-time */
+            started_at: string;
+        };
         /** @description Counts of the last import since the server started. */
         ListenBrainzImport: {
             /**
@@ -6387,6 +6454,20 @@ export interface components {
             /** @description Send loved and unloved songs. */
             loves: boolean;
         };
+        ListenResult: {
+            /** @description The server has the play. Forget it. */
+            accepted: boolean;
+            /**
+             * @description Why it was refused: `invalid`, `in_future`, `too_old`, `not_found` or
+             *     `conflict`.
+             */
+            code?: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        ListenResults: {
+            results: components["schemas"]["ListenResult"][];
+        };
         Listener: {
             /** Format: uuid */
             account_id: string;
@@ -6410,6 +6491,10 @@ export interface components {
             position: number;
             /** Format: date-time */
             updated_at: string;
+        };
+        Listens: {
+            /** @description At most 100 plays. */
+            listens: components["schemas"]["Listen"][];
         };
         LoadSample: {
             /** Format: date-time */
@@ -8177,6 +8262,37 @@ export interface components {
             /** Format: uint32 */
             preparation: number;
         };
+        PrepareSongs: {
+            /** @description At most 20 songs. */
+            items: components["schemas"]["SongToPrepare"][];
+            /** @description As for `POST /v1/play/audio`. */
+            profile: components["schemas"]["PlaybackProfile"];
+        };
+        PreparedSong: {
+            audible?: components["schemas"]["Audible"] | null;
+            /** @description Why the song is unavailable. */
+            code?: string | null;
+            /** Format: uint64 */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            file_id?: string | null;
+            gapless?: components["schemas"]["Gapless"] | null;
+            /** Format: uuid */
+            item_id: string;
+            /** Format: uint32 */
+            kbps?: number | null;
+            loudness?: components["schemas"]["Loudness"] | null;
+            /** Format: uint64 */
+            size_bytes?: number | null;
+            status: components["schemas"]["SongStatus"];
+            /** @description Resolve against the server origin. Send the account token. */
+            url?: string | null;
+            /** @description Changes when the bytes of the download change. */
+            version?: string | null;
+        };
+        PreparedSongs: {
+            items: components["schemas"]["PreparedSong"][];
+        };
         /** @enum {string} */
         Preset: "portable" | "native";
         Preview: {
@@ -9370,6 +9486,24 @@ export interface components {
             order?: string | null;
             sort?: string | null;
             view: string;
+        };
+        SongStatus: ("ready" | "unavailable") | "preparing";
+        SongToPrepare: {
+            /**
+             * @description The song is kept to be played as part of its album.
+             * @default false
+             */
+            album?: boolean;
+            /**
+             * Format: uuid
+             * @description The file the listener chose for this song.
+             */
+            file_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The song.
+             */
+            item_id: string;
         };
         SonicBatch: {
             /**
@@ -12428,6 +12562,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportListens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Listens"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListenResults"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -23971,6 +24162,71 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    prepareSongs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareSongs"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreparedSongs"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

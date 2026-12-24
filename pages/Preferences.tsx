@@ -100,7 +100,7 @@ const descriptions: Record<string, string> = {
   History: "Everything you watched and listened to, newest first.",
   Statistics: "What you played, when, and what you come back to.",
   Appearance: "How the app looks on this device.",
-  "This device": "This app, what it can play here, and where it keeps settings.",
+  "This device": "Quality and stored music on this device, and what the app can play here.",
   About: "Heya and where its data comes from.",
   Home: "The rows of Home and their order.",
   Playback: "Video, music and radio playback.",

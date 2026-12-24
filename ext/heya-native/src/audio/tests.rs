@@ -899,6 +899,8 @@ fn server_gain_is_applied_once_on_each_deck() {
     let on_album = |id: &str, gain_db| {
         super::live::track(super::AudioTrack {
             path: path.to_str().unwrap().into(),
+            stored: None,
+            stored_bytes: None,
             id: id.into(),
             album: Some("album".into()),
             album_playback: Some(true),

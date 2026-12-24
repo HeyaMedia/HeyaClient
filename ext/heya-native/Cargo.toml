@@ -56,6 +56,8 @@ nsh-gpu = "=0.10.1"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "~3.5.2", default-features = false, features = ["rustls"] }
 crossbeam-channel = "0.5"
+# The songs on disk (src/songs*): SQLite, compiled in.
+rusqlite = { version = "0.41.1", default-features = false, features = ["bundled", "cache"] }
 ebur128 = "0.1.10"
 fdk-aac = { version = "0.8.0", optional = true }
 futures-channel = "0.3"
@@ -68,6 +70,9 @@ symphonia-common = "0.6.1"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
 cpal = "0.18.2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 # Windows System Media Transport Controls.
 [target.'cfg(target_os = "windows")'.dependencies]

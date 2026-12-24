@@ -16,6 +16,13 @@ import {
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
 import { engineFormat, engineState } from "./audio";
+import {
+  forgetSong,
+  recordListen,
+  storedFile,
+  storedNeighbor,
+  storedPlayback,
+} from "../api/songStore";
 import { notify } from "../components/Toast";
 import {
   advance,
@@ -60,9 +67,15 @@ export const openingAudio = computed(() =>
 );
 /** The last request for a song or its ticket found the server away. */
 const unanswered = signal(false);
+/** The song that plays needs nothing from the server. */
+const fromDisk = signal(false);
 /** Nothing sounds until the server is back. */
 export const waitingAudio = computed(() =>
-  openingAudio() && (unanswered() || link() === "offline")
+  openingAudio() && !fromDisk() && (unanswered() || link() === "offline")
+);
+/** Music sounds from this device while the server is away. */
+export const playsAlone = computed(() =>
+  !!playing()?.serverAudio && link() === "offline" && !waitingAudio()
 );
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
@@ -86,6 +99,8 @@ interface Slot {
   retired: boolean;
   listened: ListenedTime;
   speed: number;
+  /** The copy on disk that the engine reads. */
+  disk: ReturnType<typeof storedFile>;
 }
 
 let sequence = 0;
@@ -94,6 +109,7 @@ const slotGain = ({ session }: Slot) =>
 const track = (slot: Slot): AudioTrack => ({
   id: slot.selection.key,
   path: slot.session.url,
+  ...slot.disk,
   ...slot.session.trim,
   audibleStartMs: slot.session.resolved.audible.start_ms ?? undefined,
   audibleEndMs: slot.session.resolved.audible.end_ms ?? undefined,
@@ -221,6 +237,7 @@ export function ServerAudio() {
     activeAudio.set(null);
     pendingAudio.set(false);
     unanswered.set(false);
+    fromDisk.set(false);
     engineState.set("stopped");
     retry.set(null);
     native.set(null);
@@ -288,6 +305,22 @@ export function ServerAudio() {
     // At most one creation is in flight. A late response retires its ticket.
     opening = opening.catch(() => {}).then(async () => {
       if (!wanted()) return;
+      const take = (session: AudioPlayback) =>
+        accept({
+          selection: choice,
+          session,
+          retired: false,
+          listened: new ListenedTime(),
+          speed: untracked(audioRate),
+          disk: storedFile(session),
+        });
+      // Without the server, a song on disk plays alone.
+      const alone = () => {
+        const session = storedPlayback(choice.item, choice.queueRevision);
+        if (session) take(session);
+        return !!session;
+      };
+      if (untracked(link) === "offline" && alone()) return;
       try {
         const progressId = choice.item.serverAudio!.id;
         const session = await playAudio(choice.intent, {
@@ -295,21 +328,17 @@ export function ServerAudio() {
           version: choice.version,
           wanted,
           quality: platform.os === "web" ? 0 : untracked(musicQuality),
+          record: recordListen,
         });
         if (!session) return;
         if (!wanted()) {
           retire(session);
           return;
         }
-        accept({
-          selection: choice,
-          session,
-          retired: false,
-          listened: new ListenedTime(),
-          speed: untracked(audioRate),
-        });
+        take(session);
       } catch (e) {
-        if (wanted()) reject(e);
+        if (!wanted() || (serverAway(e) && alone())) return;
+        reject(e);
       }
     });
   }
@@ -319,6 +348,7 @@ export function ServerAudio() {
     sounding = false;
     holding = false;
     unanswered.set(false);
+    fromDisk.set(slot.session.url.startsWith("/"));
     pendingAudio.set(true);
     engineState.set("buffering");
     const { chapter, resolved } = slot.session;
@@ -507,7 +537,11 @@ export function ServerAudio() {
             if (holding) advance(1);
             return;
           }
-          if (holding) unanswered.set(true);
+          if (holding) {
+            unanswered.set(true);
+            // A later song of the queue is on disk.
+            if (link() === "offline" && storedNeighbor(1) >= 0) return advance(1);
+          }
           setTimeout(() => {
             if (wanted()) preload(Math.min(LONGEST_PAUSE, pause * 2));
           }, pause);
@@ -542,6 +576,7 @@ export function ServerAudio() {
     ended = false;
     holding = preparing = false;
     batch(() => {
+      fromDisk.set(slot.session.url.startsWith("/"));
       promoteAudio(queue(), index, slot.selection.intent);
       if (duration == null) playSlot(slot);
       else {
@@ -825,6 +860,12 @@ export function ServerAudio() {
           if (allowed === false) revoke(slot);
           else if (allowed == null || slot.session.forgotten()) {
             // The server restarted, or left again: open the song at the same place.
+            discardNext();
+            retire(slot.session);
+            reopen(slot.selection, at);
+          } else if ("stored" in slot.disk || slot.session.url.startsWith("/")) {
+            // The file on disk can be damaged. The server's own copy decides.
+            forgetSong(slot.session);
             discardNext();
             retire(slot.session);
             reopen(slot.selection, at);

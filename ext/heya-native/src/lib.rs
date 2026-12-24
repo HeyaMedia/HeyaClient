@@ -13,6 +13,8 @@ fn video_components(components: &nsh_platform_macos::Components) {
 }
 mod audio;
 pub use audio::{Audio, AudioEvents};
+mod songs;
+pub use songs::SongStore;
 mod media_session;
 pub use media_session::{MediaSession, MediaSessionEvents};
 
@@ -20,6 +22,7 @@ pub use media_session::{MediaSession, MediaSessionEvents};
 fn native(registry: &mut Registry) {
     registry.register::<HistorySwipes>().module::<Trackpad>();
     registry.module::<BookFile>();
+    registry.module::<SongStore>();
     video::register(registry);
     audio::register(registry);
     media_session::register(registry);

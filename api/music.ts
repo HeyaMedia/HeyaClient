@@ -7,6 +7,7 @@ import type { Album, Art, Artist } from "../model";
 import { checkPlayback, endPlayback, playbackUrls } from "./files";
 import { type ChapterRecord, chapterRecord, type ServerItem, serverItem } from "./itemRecords";
 import { saveChapterProgress, saveProgress } from "./library";
+import type { ListenRecorder } from "./songStore";
 import type { PlaybackProfile, PlaybackSession } from "./types";
 import { signal, untracked } from "nsh";
 
@@ -172,6 +173,13 @@ const profile = {
   ten_bit: false,
   hls: false,
 } satisfies PlaybackProfile;
+
+/** What this device plays, and the largest bitrate for a song; 0 plays the original. */
+export const songProfile = (kbps = 0) => ({
+  ...profile,
+  max_opus_channels: 2,
+  ...(kbps ? { max_kbps: kbps } : {}),
+});
 
 export interface AudioIntent {
   item: string;
@@ -376,6 +384,8 @@ export async function playAudio(
     wanted: () => boolean;
     /** A smaller copy at this bitrate, in kbps; 0 plays the original. */
     quality?: number;
+    /** Counts the play of a song on this device, instead of with its progress. */
+    record?: (item: string, file: string) => ListenRecorder | undefined;
   },
 ): Promise<AudioPlayback | undefined> {
   const { version, progressId, wanted, quality } = options;
@@ -385,7 +395,7 @@ export async function playAudio(
   const reply = await request("POST", "/v1/play/audio", {
     body: {
       ...input,
-      profile: { ...profile, max_opus_channels: 2, ...(quality ? { max_kbps: quality } : {}) },
+      profile: songProfile(quality),
     },
   });
   const { file_id: fileId, playback: session } = reply;
@@ -407,6 +417,7 @@ export async function playAudio(
   const progressKey = version + "/" + id;
   const urls = playbackUrls(origin, fileId, session, false);
   const duration = session.plan.duration_ms / 1000;
+  const listen = resolved.item.kind === "track" ? options.record?.(id, fileId) : undefined;
   let closed = false;
   let revoked = false;
   let forgotten = false;
@@ -451,6 +462,7 @@ export async function playAudio(
     });
   }
   function close() {
+    if (!closed) listen?.close();
     closed = true;
     return closing ??= (async () => {
       await progressWrites.get(progressKey);
@@ -512,6 +524,7 @@ export async function playAudio(
       if (finishedLast && seconds >= chapterEnd - 1) return;
       trackedProgress = true;
       finishedLast = finished;
+      listen?.update(seconds, finished, listenedMs);
       place = {
         unit: "ms",
         position: Math.max(
@@ -520,7 +533,7 @@ export async function playAudio(
         ),
         finished,
         observed_at: new Date().toISOString(),
-        ...(!chapter
+        ...(!chapter && !listen
           ? {
             file_id: fileId,
             playback_id: session.id,

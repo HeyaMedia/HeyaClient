@@ -129,16 +129,21 @@ fn invalid() -> io::Error {
 
 impl Remote {
     pub fn open(url: &str, wait: Arc<Wait>) -> Result<Self, String> {
-        let mut source = Self {
+        let mut source = Self::known(url, 0, wait);
+        source.fill().map_err(|e| e.to_string())?;
+        Ok(source)
+    }
+
+    /// A source of known length that asks for nothing before its first read.
+    pub fn known(url: &str, len: u64, wait: Arc<Wait>) -> Self {
+        Self {
             url: url.into(),
-            len: 0,
+            len,
             pos: 0,
             start: 0,
             data: Vec::new(),
             wait,
-        };
-        source.fill().map_err(|e| e.to_string())?;
-        Ok(source)
+        }
     }
 
     /// Loads the piece at the position, waiting for a server that is away.

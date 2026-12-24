@@ -27,6 +27,7 @@ use symphonia::core::packet::Packet;
 use symphonia::core::units::{Duration, Time, TimeBase, Timestamp};
 
 use super::remote::Wait;
+use super::stored::{Song, Stored};
 use super::types::SourceFormat;
 use symphonia::core::io::BufReader;
 use symphonia_common::{
@@ -138,6 +139,7 @@ fn positional_layout(channels: &ChannelDescriptor) -> Result<Channels, String> {
 pub struct DecoderSetup {
     pub format: Box<dyn FormatReader + 'static>,
     path: PathBuf,
+    stored: Option<Stored>,
     /// How long reads from the server wait for it.
     pub wait: Arc<Wait>,
     decoder: Decoder,
@@ -271,15 +273,22 @@ fn output_gain(params: &AudioCodecParameters) -> f32 {
 
 /// Opens a file. A stream from the server fails at its first missing answer.
 pub fn probe_file(path: &Path) -> Result<DecoderSetup, String> {
-    probe(path, Arc::default())
+    probe(path, None, Arc::default())
 }
 
 /// Probe on the decoder thread. Keep network I/O off the audio callback.
-pub fn probe(path: &Path, wait: Arc<Wait>) -> Result<DecoderSetup, String> {
+pub fn probe(
+    path: &Path,
+    stored: Option<&Stored>,
+    wait: Arc<Wait>,
+) -> Result<DecoderSetup, String> {
     wait.restart();
     let mut hint = Hint::new();
     let mss = if let Some(url) = super::remote::url(path) {
-        super::source::stream(super::remote::Remote::open(url, wait.clone())?)?
+        match stored {
+            Some(stored) => super::source::stream(Song::new(stored.clone(), url, wait.clone()))?,
+            None => super::source::stream(super::remote::Remote::open(url, wait.clone())?)?,
+        }
     } else {
         let file = File::open(path).map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
         if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -340,6 +349,7 @@ pub fn probe(path: &Path, wait: Arc<Wait>) -> Result<DecoderSetup, String> {
     Ok(DecoderSetup {
         format,
         path: path.to_path_buf(),
+        stored: stored.cloned(),
         wait,
         decoder,
         output_gain: output_gain(&params),
@@ -440,7 +450,7 @@ pub fn seek_to_ms(setup: &mut DecoderSetup, position_ms: u64) -> Result<(), Stri
         // iterator can no longer read it. Reopen before seeking back. A read
         // that gave up can leave any reader in the middle of a packet.
         let (trim, num_frames) = (setup.trim, setup.num_frames);
-        *setup = probe(&setup.path, setup.wait.clone())?;
+        *setup = probe(&setup.path, setup.stored.as_ref(), setup.wait.clone())?;
         (setup.trim, setup.num_frames) = (trim, num_frames);
     }
     // Let the overlap filters and Opus predictor warm up before the target.

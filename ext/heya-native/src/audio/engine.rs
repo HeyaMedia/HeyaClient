@@ -46,6 +46,8 @@ const TIME_INTERVAL: Duration = Duration::from_millis(250);
 #[derive(Debug, Clone, Default)]
 pub struct Track {
     pub path: PathBuf,
+    /// The copy on disk of a file behind a URL.
+    pub stored: Option<super::stored::Stored>,
     /// The app's ID of the item; events name it.
     pub id: String,
     /// Its album, for album-aware gaps; empty when unknown.
@@ -771,7 +773,7 @@ impl Worker {
     ) -> Result<(Prepared, u64, u64), String> {
         let load_id = self.atomics.load_id(deck).fetch_add(1, Ordering::SeqCst) + 1;
         let generation = self.atomics.generation(deck).fetch_add(1, Ordering::SeqCst) + 1;
-        let mut decoder = decode::probe(&track.path, wait)?;
+        let mut decoder = decode::probe(&track.path, track.stored.as_ref(), wait)?;
         if let Some((delay, padding)) = track.trim {
             decoder.trim(delay, padding);
         }

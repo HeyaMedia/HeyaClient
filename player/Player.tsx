@@ -138,7 +138,7 @@ import {
 import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
 import { ListeningControls } from "../components/ListeningControls";
-import { openingAudio, waitingAudio } from "./ServerAudio";
+import { openingAudio, playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { engineFormat, nativeActive } from "./audio";
 import { SignalPath } from "./SignalPath";
@@ -754,6 +754,17 @@ function NowPlaying() {
                   <Text style={[type.meta, { numberOfLines: 1 }]}>{p().album!.title}</Text>
                 </Tap>
               </>
+            )
+            : null}
+          {playsAlone()
+            ? (
+              <Text
+                testID="audio-offline"
+                accessibilityLabel="The server does not answer. Music plays from this device."
+                style={[type.meta, { flexShrink: 0 }]}
+              >
+                · Offline
+              </Text>
             )
             : null}
         </View>
