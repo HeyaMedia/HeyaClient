@@ -11,6 +11,7 @@ Use these rules to build the media client in Native Shell (NSH) and TSX.
 
 Use the [NSH coding guide](https://nsh.dev/docs/coding-guides/) and [performance guide](https://nsh.dev/docs/performance/).
 Check features against NSH 0.10.1 and the declarations in `.nsh/types`.
+Save a new file before you import it. NSH 0.10.1 remembers a missing import: a running `nsh dev` then fails every build until a restart.
 Use `make frontend` to run the project toolchain. Leave the system installation unchanged.
 Use the old Nuxt client as a reference for behavior. Keep the new client independent of its runtime.
 For a requested cleanup, follow `REFACTOR-CLEANUP.md` when available.
