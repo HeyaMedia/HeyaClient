@@ -1,7 +1,7 @@
 import { Image, Text, View } from "nsh";
 import mark from "../assets/mark.svg";
 import { Page } from "../components/Layout";
-import { SignInForm } from "./admin/Server";
+import { firstAccount, SignInForm } from "./admin/Server";
 import { ink, inset, radius, type, width } from "../theme";
 
 export function Connect() {
@@ -38,7 +38,9 @@ export function Connect() {
             borderRadius: radius.card,
           }}
         >
-          <Text style={type.section}>Sign in</Text>
+          <Text style={type.section}>
+            {firstAccount() ? "Create the administrator" : "Sign in"}
+          </Text>
           <SignInForm />
         </View>
       </View>

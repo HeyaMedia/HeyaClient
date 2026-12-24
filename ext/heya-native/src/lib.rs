@@ -15,6 +15,8 @@ mod audio;
 pub use audio::{Audio, AudioEvents};
 mod songs;
 pub use songs::SongStore;
+mod nearby;
+pub use nearby::Nearby;
 mod media_session;
 pub use media_session::{MediaSession, MediaSessionEvents};
 
@@ -23,6 +25,7 @@ fn native(registry: &mut Registry) {
     registry.register::<HistorySwipes>().module::<Trackpad>();
     registry.module::<BookFile>();
     registry.module::<SongStore>();
+    registry.module::<Nearby>();
     video::register(registry);
     audio::register(registry);
     media_session::register(registry);

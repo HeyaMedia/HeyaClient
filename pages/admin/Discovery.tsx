@@ -1,0 +1,58 @@
+// Administration › Accounts: whether new devices find this server on the home network.
+import { signal, View } from "nsh";
+import * as admin from "../../api/admin";
+import { live } from "../../api/live";
+import { Group, SwitchChoice } from "../settings/controls";
+import { changes } from "./Engine";
+import { Notice, outcome, Pending } from "./parts";
+
+export function Discovery() {
+  const say = outcome();
+  const state = live(admin.discovery, () => 5000);
+  const change = changes(say, () => state.refresh());
+  // The server needs a few seconds before a new choice takes effect.
+  const settled = signal(true);
+  const hidden = () => {
+    const now = state.data();
+    return !!now && now.enabled && !now.announcing && settled();
+  };
+  function choose(enabled: boolean) {
+    settled.set(false);
+    setTimeout(() => settled.set(true), 11_000);
+    void change.run("discovery", async () => {
+      await admin.setDiscovery(enabled);
+      return enabled
+        ? "New devices on your home network can now find this server."
+        : "New devices need the address of this server.";
+    });
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      {say.view("discovery-outcome")}
+      <Pending live={state} id="discovery" what="the home network setting" />
+      {state.data()
+        ? (
+          <Group title="Home network">
+            <SwitchChoice
+              id="discovery"
+              name="Let devices find this server"
+              description={"Announces the server as " + state.data()!.name +
+                " on your home network. People still sign in with their account."}
+              checked={state.data()!.enabled}
+              change={choose}
+            />
+          </Group>
+        )
+        : null}
+      {hidden()
+        ? (
+          <Notice
+            id="discovery-local"
+            tone="fair"
+            text="Other devices cannot reach this server, so it is not announced. Set it to listen on its network address instead of 127.0.0.1."
+          />
+        )
+        : null}
+    </View>
+  );
+}

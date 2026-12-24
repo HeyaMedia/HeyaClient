@@ -512,6 +512,24 @@ test("a schedule takes a local time and models and the database have their upkee
   await app.waitFor("text:Tidying…");
 });
 
+test("resuming heavy work asks first and a pause is no problem on the Dashboard", async () => {
+  const { app, state } = await admin("Jobs");
+  await press(app, "pause-sonic");
+  await app.waitFor("id:resume-sonic");
+  const paused = () => state.queues.find((queue) => queue.name === "sonic")!.paused;
+  await press(app, "resume-sonic");
+  expect(shown(app, "a lot of processor and graphics power")).toBe(true);
+  await press(app, "confirm-cancel");
+  expect(paused()).toBe(true);
+  await app.press("id:side-Dashboard");
+  await app.waitFor("id:need-jobs");
+  expect(app.shows("id:need-paused")).toBe(false);
+  await app.press("id:side-Jobs");
+  await press(app, "resume-sonic");
+  await press(app, "confirm-action");
+  await app.waitUntil(() => !paused());
+});
+
 test("Metadata chooses the country of the age ratings", async () => {
   const { app } = await admin("Metadata");
   await app.waitFor("id:age-rating-country");
@@ -519,6 +537,15 @@ test("Metadata chooses the country of the age ratings", async () => {
   await app.chooseMenuItem("Denmark");
   await app.waitFor("text:Titles now show the age ratings of Denmark.");
   expect(sent(app, "PUT", "/v1/admin/age-ratings")).toEqual([{ country: "DK" }]);
+});
+
+test("Accounts lets new devices find the server on the home network", async () => {
+  const { app } = await admin("Accounts");
+  await app.waitFor("id:discovery");
+  await press(app, "discovery");
+  await app.waitFor("text:New devices on your home network can now find this server.");
+  expect(sent(app, "PUT", "/v1/admin/discovery")).toEqual([{ enabled: true }]);
+  expect(app.shows("id:discovery-local")).toBe(false);
 });
 
 test("a library stops reading local files and making collections", async () => {

@@ -295,6 +295,7 @@ function engineState() {
       reindex: null,
     } as Schema["DatabaseIndexes"],
     ageRatings: { country: "US" } as Schema["AgeRatings"],
+    discovery: { enabled: false, announcing: false, name: "Living room" },
     workers: [
       { queue: "library", workers: 1, default: 1, max: 4 },
       { queue: "artwork", workers: 2, default: 4, max: 16 },
@@ -1363,6 +1364,13 @@ function upkeep(
     if (body.command !== "message") player.paused = body.command === "pause";
     return { status: 202 };
   }
+  const paused = /^PUT admin\/queues\/([^/]+)$/.exec(route);
+  if (paused) {
+    const queue = s.queues.find((item) => item.name === paused[1]);
+    if (!queue) return problem(404, "not_found");
+    queue.paused = body.paused === true;
+    return { status: 204 };
+  }
   switch (route) {
     case "GET admin/conversions":
       return { body: e.conversions };
@@ -1414,6 +1422,11 @@ function upkeep(
       };
       return { status: 202, body: { job_id: 1203 } };
     case "POST admin/database/statements/reset":
+      return { status: 204 };
+    case "GET admin/discovery":
+      return { body: e.discovery };
+    case "PUT admin/discovery":
+      e.discovery.enabled = e.discovery.announcing = body.enabled === true;
       return { status: 204 };
     case "GET admin/age-ratings":
       return { body: e.ageRatings };

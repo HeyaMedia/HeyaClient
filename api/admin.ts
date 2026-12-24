@@ -195,6 +195,9 @@ export const removeFinishedJobs = (queue?: string) =>
 export const ageRatings = () => request("GET", "/v1/admin/age-ratings");
 export const setAgeRatings = (country: string) =>
   request("PUT", "/v1/admin/age-ratings", { body: { country } });
+export const discovery = () => request("GET", "/v1/admin/discovery");
+export const setDiscovery = (enabled: boolean) =>
+  request("PUT", "/v1/admin/discovery", { body: { enabled } });
 export const database = () => request("GET", "/v1/admin/database");
 export const vacuumDatabase = () => request("POST", "/v1/admin/database/vacuum");
 export const indexes = () => request("GET", "/v1/admin/database/indexes");

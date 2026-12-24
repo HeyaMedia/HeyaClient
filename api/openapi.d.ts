@@ -749,6 +749,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the first administrator has to be created */
+        get: operations["setupState"];
+        put?: never;
+        /** Create the first administrator with the code from the server log */
+        post: operations["createFirstAdministrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/queue/dj": {
         parameters: {
             query?: never;
@@ -1721,6 +1739,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read whether the server is announced on the local network */
+        get: operations["adminDiscovery"];
+        /** Turn the local network announcement on or off */
+        put: operations["adminSetDiscovery"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/video-cache": {
         parameters: {
             query?: never;
@@ -2218,6 +2254,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/jobs/waiting/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the waiting jobs of one kind and say what clearing them loses */
+        get: operations["adminWaitingJobs"];
+        put?: never;
+        post?: never;
+        /** Remove the waiting jobs of one kind, never running ones */
+        delete: operations["adminClearWaitingJobs"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/jobs/retries": {
         parameters: {
             query?: never;
@@ -2245,7 +2299,7 @@ export interface paths {
         /** Read one retained job by ID */
         get: operations["adminJob"];
         put?: never;
-        /** Cancel work or retry a failed or cancelled job */
+        /** Cancel, retry, or free a job whose process is gone */
         post: operations["adminJobAction"];
         delete?: never;
         options?: never;
@@ -4231,6 +4285,12 @@ export interface components {
              * @description Optional track in an album or chapter in a book.
              */
             member?: string | null;
+            /**
+             * @description The song is prepared before the one that plays has ended. Its answer
+             *     may take a few seconds longer, for the volume of a song played first.
+             * @default false
+             */
+            preload?: boolean;
             profile: components["schemas"]["PlaybackProfile"];
             repeat?: components["schemas"]["Repeat"];
         };
@@ -4711,6 +4771,7 @@ export interface components {
              */
             orders: components["schemas"]["CollectionOrder"][];
         };
+        Comeback: "lost" | "by_itself" | "next_run" | "partly" | "refused";
         Command: {
             /** @constant */
             command: "play";
@@ -5642,6 +5703,12 @@ export interface components {
              */
             waiting: number;
         };
+        FirstAdministrator: {
+            /** @description The one-time code from the server log. Dashes and case do not count. */
+            code: string;
+            password: string;
+            username: string;
+        };
         Folder: {
             name: string;
             /** @description The value for the next request. Empty for a share. */
@@ -6172,7 +6239,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble" | "lastfm_scrobble";
+            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble" | "lastfm_scrobble" | "library_purge" | "reindex";
             /** Format: uuid */
             library_id?: string | null;
             /** Format: int32 */
@@ -6214,8 +6281,10 @@ export interface components {
             /** Format: int64 */
             id: number;
         };
-        /** @enum {string} */
-        JobOperation: "cancel" | "retry";
+        JobKind: {
+            kind: string;
+        };
+        JobOperation: ("cancel" | "retry") | "rescue";
         Kept: {
             /**
              * Format: uint64
@@ -7375,6 +7444,17 @@ export interface components {
         };
         Named: {
             name: string;
+        };
+        NetworkAnnouncement: {
+            /** @description False while off, and on a server that only its own computer reaches. */
+            announcing: boolean;
+            /** @description Off by default. */
+            enabled: boolean;
+            /** @description The name that clients see. */
+            name: string;
+        };
+        NetworkAnnouncementChange: {
+            enabled: boolean;
         };
         NewApiToken: {
             /**
@@ -9528,6 +9608,10 @@ export interface components {
                 [key: string]: number | null;
             };
         };
+        SetupState: {
+            /** @description Always true. The address answers 404 once an account exists. */
+            needed: boolean;
+        };
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
         SharedPath: {
@@ -10475,6 +10559,14 @@ export interface components {
             width?: number | null;
         };
         View: ("home" | "dashboard" | "library" | "search" | "detail" | "saved" | "lists" | "music" | "shuffle" | "playlist" | "person" | "facets") | "smart";
+        WaitingJobs: {
+            comeback: components["schemas"]["Comeback"];
+            /**
+             * Format: int64
+             * @description Jobs that have not started, or wait for another attempt.
+             */
+            waiting: number;
+        };
         WatchStatus: {
             /**
              * @description Set when the state is failed.
@@ -13229,6 +13321,96 @@ export interface operations {
                 content?: never;
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setupState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupState"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createFirstAdministrator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirstAdministrator"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17472,6 +17654,128 @@ export interface operations {
             };
         };
     };
+    adminDiscovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkAnnouncement"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetDiscovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkAnnouncementChange"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminVideoCache: {
         parameters: {
             query?: never;
@@ -20495,6 +20799,147 @@ export interface operations {
             };
         };
     };
+    adminWaitingJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingJobs"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminClearWaitingJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedJobs"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_clearable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminRetryFailedJobs: {
         parameters: {
             query?: never;
@@ -20688,7 +21133,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include run_schedule_again, not_retryable, job_finalized. */
+            /** @description Problem codes include job_finalized, job_held, not_retryable, not_running, run_schedule_again. */
             409: {
                 headers: {
                     [name: string]: unknown;

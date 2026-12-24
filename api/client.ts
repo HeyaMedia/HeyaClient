@@ -85,6 +85,7 @@ const messages: Record<string, string> = {
     "Check your username and password or ask the administrator to check your access.",
   too_many_attempts:
     "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).",
+  wrong_code: "The code is not right. Copy the newest one from the server log.",
   scan_active: "A scan is running. Wait for it to finish or cancel it first.",
   episode_library_required: "Choose a TV or anime library to compare episodes.",
   video_library_required: "Choose a movie, TV or anime library to find intros and credits.",
@@ -250,7 +251,7 @@ async function send(
   const text = await res.text().catch(() => "");
   if (res.ok) {
     if (plain) return text;
-    if (!text && (res.status === 204 || res.status === 202)) return;
+    if (!text && [201, 202, 204].includes(res.status)) return;
     try {
       return JSON.parse(text);
     } catch {
@@ -419,6 +420,23 @@ export function restore() {
     });
   })();
   return restoring;
+}
+
+/** Whether the server at this address has no account yet. */
+export async function needsAdministrator(address: string) {
+  const route = "/v1/setup" satisfies Route<"GET">;
+  try {
+    const state = await send(normalize(address), "GET", route, undefined, "", 5000);
+    return (state as Partial<Schema["SetupState"]> | null)?.needed === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Creates the server's first account, with the code from its log. */
+export async function createAdministrator(address: string, account: Schema["FirstAdministrator"]) {
+  const route = "/v1/setup" satisfies Route<"POST">;
+  await send(normalize(address), "POST", route, account, "");
 }
 
 /** Signs in (POST /v1/sessions) and keeps the server and token for the next launch. Nothing changes when it fails. */

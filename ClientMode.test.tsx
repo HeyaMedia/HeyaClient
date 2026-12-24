@@ -30,6 +30,44 @@ test("first launch offers server sign-in and a persistent offline library", asyn
   expect(again.requests()).toEqual([]);
 });
 
+test("a server without accounts offers to create its administrator with the code", async () => {
+  const signed = browseNetwork({ libraries: [], items: [] });
+  const accounts: unknown[] = [];
+  const app = await open("./App.tsx", {
+    ...desktop,
+    storage: { "heya.server": origin },
+    network: {
+      ["GET " + origin + "/v1/setup"]: () =>
+        accounts.length ? { status: 404, body: { code: "not_found" } } : { body: { needed: true } },
+      ["POST " + origin + "/v1/setup"]: ({ body }: { body?: unknown }) => {
+        const account = JSON.parse(String(body)) as { code: string };
+        if (account.code !== "ABCD-EFGH") return { status: 403, body: { code: "wrong_code" } };
+        accounts.push(account);
+        return { status: 201 };
+      },
+      ["POST " + origin + "/v1/sessions"]: { status: 201, body: { token: testToken } },
+      ...signed,
+    },
+  });
+  await app.waitFor("id:setup-code");
+  expect(app.texts()).toContain("Create the administrator");
+  await app.type("id:setup-code", "nope");
+  await app.type("id:server-username", "owner");
+  await app.type("id:server-password", "a good password");
+  await app.press("id:sign-in");
+  expect(app.texts()).toContain("The two passwords differ.");
+  await app.type("id:setup-password-again", "a good password");
+  await app.press("id:sign-in");
+  await app.waitFor("text:The code is not right. Copy the newest one from the server log.");
+  await app.clear("id:setup-code");
+  await app.type("id:setup-code", "ABCD-EFGH");
+  await app.press("id:sign-in");
+  await app.waitUntil(() => app.storage()["heya.token"] === testToken);
+  expect(accounts).toEqual([
+    { code: "ABCD-EFGH", username: "owner", password: "a good password" },
+  ]);
+});
+
 test("a server outage never reveals offline titles or plays a sample", async () => {
   const app = await open("./App.tsx", {
     ...desktop,

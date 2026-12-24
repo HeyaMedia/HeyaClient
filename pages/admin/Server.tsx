@@ -2,16 +2,19 @@
 // see whether it answers, which libraries the session can read and which
 // devices are signed in, and sign out. Sample media stays in the offline
 // fixtures mode.
-import { computed, signal, Text, untracked, View } from "nsh";
+import { Nearby, type NearbyServer } from "heya-native";
+import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
 import { center, ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import {
   type ApiError,
+  createAdministrator,
   exposed,
   failure,
   fixtures,
   forget,
   link,
+  needsAdministrator,
   request,
   selectMode,
   server,
@@ -59,26 +62,129 @@ function signInMessage(e: ApiError, address: string) {
 /** Why a sign-out did not reach the server; shown until the next sign-in. */
 const farewell = signal("");
 
+/** Looks for servers on the home network on request. Choosing one only fills in its address. */
+function NearbyServers(p: { choose: (address: string) => void; disabled: boolean }) {
+  const found = signal<NearbyServer[]>([]);
+  const state = signal<"idle" | "busy" | "done" | "failed">("idle");
+  async function find() {
+    if (untracked(state) === "busy") return;
+    state.set("busy");
+    try {
+      found.set(await Nearby.servers());
+      state.set("done");
+    } catch {
+      found.set([]);
+      state.set("failed");
+    }
+  }
+  const note = () =>
+    state() === "failed"
+      ? "This device could not look for servers. Enter the address instead."
+      : state() === "done" && !found().length
+      ? "No server announces itself here. Enter the address, or turn on Home network in Administration › Accounts."
+      : "";
+  return (
+    <View style={{ gap: 10, alignItems: "flex-start" }}>
+      <Button
+        id="find-servers"
+        small
+        icon="search"
+        label={state() === "busy" ? "Looking…" : "Find servers on this network"}
+        disabled={p.disabled || state() === "busy"}
+        press={() => void find()}
+      />
+      {note() ? <Text testID="no-servers" style={type.meta}>{note()}</Text> : null}
+      {found().length
+        ? (
+          <View style={{ alignSelf: "stretch" }}>
+            <Group title="Servers on this network">
+              <Each of={found()} key={(s) => s.address}>
+                {(s) => (
+                  <Row name={s().name} description={s().address}>
+                    <Button
+                      small
+                      id={"found-" + s().address}
+                      label="Use this server"
+                      disabled={p.disabled}
+                      press={() => p.choose(s().address)}
+                    />
+                  </Row>
+                )}
+              </Each>
+            </Group>
+          </View>
+        )
+        : null}
+    </View>
+  );
+}
+
+/** The server at the typed address has no account yet, so the form creates the first one. */
+export const firstAccount = signal(false);
+
 export function SignInForm() {
   const address = signal(untracked(server));
   const name = signal(untracked(username));
   const password = signal("");
+  const again = signal("");
+  const code = signal("");
+  let asked = 0;
+  async function ask() {
+    const turn = ++asked;
+    const typed = untracked(address).trim();
+    const needed = !!typed && await needsAdministrator(typed);
+    if (turn === asked) firstAccount.set(needed);
+  }
+  effect(() => {
+    address();
+    // Typing an address asks once, when it is complete.
+    const timer = setTimeout(() => void ask(), 600);
+    return () => clearTimeout(timer);
+  });
+  cleanup(() => {
+    asked++;
+    queueMicrotask(() => firstAccount.set(false));
+  });
   const busy = signal(false);
   const error = signal("");
   async function submit() {
     if (untracked(busy)) return;
-    if (!untracked(name).trim() || !untracked(password)) {
-      error.set("Enter a username and a password.");
-      return;
-    }
+    const first = untracked(firstAccount);
+    const account = { username: untracked(name).trim(), password: untracked(password) };
+    const problem = first && !untracked(code).trim()
+      ? "Enter the code from the server log."
+      : !account.username || !account.password
+      ? "Enter a username and a password."
+      : !first
+      ? ""
+      : [...account.username].length > 100
+      ? "Use at most 100 characters for the username."
+      : passwordError(account.password) ||
+        (account.password !== untracked(again) ? "The two passwords differ." : "");
+    if (problem) return error.set(problem);
     busy.set(true);
     error.set("");
     try {
-      await signIn(untracked(address), untracked(name).trim(), untracked(password));
+      if (first) {
+        await createAdministrator(untracked(address), { ...account, code: untracked(code).trim() });
+        // The account exists now, also when the sign-in after it fails.
+        firstAccount.set(false);
+      }
+      await signIn(untracked(address), account.username, account.password);
       password.set("");
       farewell.set("");
     } catch (e) {
-      error.set(signInMessage(failure(e), untracked(address).trim() || "this address"));
+      const f = failure(e);
+      if (first && f.kind === "missing") {
+        firstAccount.set(false);
+        error.set("This server has an account already. Sign in with it.");
+      } else if (first && f.code === "too_many_attempts") {
+        error.set("There were too many wrong codes. Wait a minute, then try again (HTTP 429).");
+      } else {
+        error.set(signInMessage(f, untracked(address).trim() || "this address"));
+        // The server may have started, or lost its accounts, since the address was typed.
+        void ask();
+      }
     } finally {
       busy.set(false);
     }
@@ -106,6 +212,27 @@ export function SignInForm() {
           : "The address and port of the Heya server, such as http://127.0.0.1:3070."}
         submit={() => void submit()}
       />
+      {Nearby.available()
+        ? <NearbyServers choose={(found) => address.set(found)} disabled={busy()} />
+        : null}
+      {firstAccount()
+        ? (
+          <>
+            <Text testID="first-account" style={[type.body, { color: ink.secondary }]}>
+              This server has no account yet. Create the administrator with the code from the server
+              log. The server prints the code each time it starts.
+            </Text>
+            <Field
+              id="setup-code"
+              label="Code from the server log"
+              value={code()}
+              change={(v) => code.set(v)}
+              autoComplete="off"
+              submit={() => void submit()}
+            />
+          </>
+        )
+        : null}
       <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-start" }]}>
         <Field
           id="server-username"
@@ -121,9 +248,22 @@ export function SignInForm() {
           value={password()}
           change={(v) => password.set(v)}
           masked
-          autoComplete="current-password"
+          autoComplete={firstAccount() ? "new-password" : "current-password"}
           submit={() => void submit()}
         />
+        {firstAccount()
+          ? (
+            <Field
+              id="setup-password-again"
+              label="Repeat the password"
+              value={again()}
+              change={(v) => again.set(v)}
+              masked
+              autoComplete="new-password"
+              submit={() => void submit()}
+            />
+          )
+          : null}
       </View>
       {error() ? <Notice id="sign-in-error" tone="poor" text={error()} /> : null}
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
@@ -131,7 +271,11 @@ export function SignInForm() {
           id="sign-in"
           primary
           icon="server"
-          label={busy() ? "Signing in…" : "Sign in"}
+          label={firstAccount()
+            ? busy() ? "Creating…" : "Create administrator"
+            : busy()
+            ? "Signing in…"
+            : "Sign in"}
           disabled={busy()}
           press={() => void submit()}
         />

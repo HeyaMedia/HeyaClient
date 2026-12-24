@@ -26,6 +26,7 @@ import {
   Switch,
   Table,
 } from "./parts";
+import { Discovery } from "./Discovery";
 import { ListeningServices } from "./Scrobbling";
 import { count, named, plural, span, when } from "./format";
 
@@ -618,6 +619,7 @@ export function AccountsPanel() {
           )
           : null}
         {confirm.view()}
+        <Discovery />
         <ListeningServices />
       </Panel>
     </View>
