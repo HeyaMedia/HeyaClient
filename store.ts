@@ -2211,7 +2211,13 @@ async function startServerAudio(
         undefined,
         false,
       )
-      : await sendQueue(replace(revision), undefined, undefined, false);
+      // A new queue replaces whatever another device made of the old one.
+      : await sendQueue(
+        replace(revision),
+        undefined,
+        (state) => owns() ? replace(state.revision) : undefined,
+        false,
+      );
     if (!owns()) return;
     if (!failed) await accept();
     else if (sameQueue && playStored(0, index)) return;
