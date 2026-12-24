@@ -1,10 +1,10 @@
-import { computed, Text, View } from "nsh";
+import { computed, signal, Text, View } from "nsh";
 import type { Schema } from "../api/client";
 import { resolveTracks } from "../api/people";
 import type { Playable } from "../library";
 import { trackId } from "../store";
 import { ink, radius, row, type } from "../theme";
-import { Tap } from "./Controls";
+import { Button, Tap } from "./Controls";
 import { Section } from "./Details";
 
 export type AlbumEdition = Schema["AlbumEdition"];
@@ -36,6 +36,9 @@ export async function editionTracks(edition: AlbumEdition, known: Playable[]) {
   });
 }
 
+/** More editions than this fold, so that they do not push the songs away. */
+const folded = 3;
+
 /** The releases of this album on the server, best first. Choosing one shows and plays it. */
 export function Editions(p: {
   editions: AlbumEdition[];
@@ -47,6 +50,11 @@ export function Editions(p: {
   choose: (edition?: AlbumEdition) => void;
 }) {
   const several = computed(() => p.editions.length > 1);
+  const all = signal(false);
+  const listed = computed(() =>
+    all() ? p.editions : p.editions.filter((e, i) => i < folded || editionKey(e) === p.shown)
+  );
+  const more = computed(() => p.editions.length - listed().length);
   return (
     <>
       {several()
@@ -60,11 +68,12 @@ export function Editions(p: {
                     on={!p.shown}
                     press={() => p.choose()}
                     title="Everything"
-                    note={"The songs of every edition  ·  " + p.whole + " tracks"}
+                    note={"The songs of every edition  ·  " + p.whole +
+                      " tracks  ·  Plays by default"}
                   />
                 )
                 : null}
-              <Each of={p.editions} key={editionKey}>
+              <Each of={listed()} key={editionKey}>
                 {(e) => (
                   <Choice
                     id={"edition-" + editionKey(e())}
@@ -75,13 +84,25 @@ export function Editions(p: {
                       e().media,
                       e().label,
                       songs(e()),
-                      e().preferred ? "Plays by default" : "",
+                      e().preferred && !p.whole ? "Plays by default" : "",
                     ].filter(Boolean).join("  ·  ")}
                     quality={editionQuality(e().quality)}
                     lossless={e().quality.lossless}
                   />
                 )}
               </Each>
+              {more()
+                ? (
+                  <View style={{ alignSelf: "flex-start" }}>
+                    <Button
+                      small
+                      id="editions-more"
+                      label={"Show " + more() + " more"}
+                      press={() => all.set(true)}
+                    />
+                  </View>
+                )
+                : null}
             </View>
           </Section>
         )

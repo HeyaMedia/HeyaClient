@@ -25,6 +25,7 @@ The first public version of the new Heya client.
 - A jump to the end of a video also works while the video still opens.
 - The match review says beside each suggestion why the item waits.
 - In Settings and Administration, Tab stops once per group of choices, and the arrow keys choose inside it.
+- An album with several editions shows them above its songs.
 - Settings, Server makes a password for each music app, once an administrator lets Subsonic apps in.
 - Settings has fewer entries: pages that belong together are tabs, and Activity holds all background jobs and schedules.
 - Diagnostics names a metadata provider that is paused, says why, and when Heya asks it again.

@@ -1070,6 +1070,17 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
         </View>
         <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
+          {/* The edition decides which songs show, so it stands before them. */}
+          {credited()
+            ? (
+              <Editions
+                whole={plain() ? 0 : own().length}
+                editions={editions()}
+                shown={shownEdition()}
+                choose={(e) => void choose(e)}
+              />
+            )
+            : null}
           <Section mono title="Tracks" count={tracks().length}>
             <View>
               {
@@ -1086,16 +1097,6 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               />
             </View>
           </Section>
-          {credited()
-            ? (
-              <Editions
-                whole={plain() ? 0 : own().length}
-                editions={editions()}
-                shown={shownEdition()}
-                choose={(e) => void choose(e)}
-              />
-            )
-            : null}
           {credited()
             ? <AlbumCredits music={music!()!} tracks={tracks()} artist={artist().title} />
             : null}
