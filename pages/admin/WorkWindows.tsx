@@ -116,30 +116,43 @@ function Line(p: {
   return (
     <View
       testID={"window-" + kind}
-      style={{ paddingHorizontal: 18, paddingVertical: 13, gap: 14 }}
+      style={{
+        paddingHorizontal: 18,
+        paddingVertical: 13,
+        gap: 14,
+        borderTopWidth: 1,
+        borderColor: ink.rule,
+      }}
     >
-      <View style={[row, { gap: 14 }]}>
-        <Icon name={icon} size={18} color={p.item.window ? ink.accent : ink.muted} />
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={type.label}>{name}</Text>
-          <Text style={type.meta}>{about}</Text>
+      {/* In a narrow window the state and hours go below the name. */}
+      <View style={[row, { gap: 14, flexWrap: "wrap" }]}>
+        <View style={[row, { flex: 1, minWidth: 240, gap: 14 }]}>
+          <Icon name={icon} size={18} color={p.item.window ? ink.accent : ink.muted} />
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <Text style={type.label}>{name}</Text>
+            <Text style={type.meta}>{about}</Text>
+          </View>
         </View>
-        <Badge label={state()[0]} tone={state()[1]} />
-        <Text
-          style={[type.mono, {
-            minWidth: 96,
-            textAlign: "right",
-            color: p.item.window ? ink.accent : ink.muted,
-          }]}
-        >
-          {hours()}
-        </Text>
-        <Button
-          id={"window-" + kind + "-edit"}
-          small
-          label={editing() ? "Cancel" : p.item.window ? "Change" : "Set hours"}
-          press={() => editing() ? editing.set(false) : edit()}
-        />
+        <View style={[row, { gap: 14 }]}>
+          <View>
+            <Badge label={state()[0]} tone={state()[1]} />
+          </View>
+          <Text
+            style={[type.mono, {
+              minWidth: 96,
+              textAlign: "right",
+              color: p.item.window ? ink.accent : ink.muted,
+            }]}
+          >
+            {hours()}
+          </Text>
+          <Button
+            id={"window-" + kind + "-edit"}
+            small
+            label={editing() ? "Cancel" : p.item.window ? "Change" : "Set hours"}
+            press={() => editing() ? editing.set(false) : edit()}
+          />
+        </View>
       </View>
       {editing()
         ? (

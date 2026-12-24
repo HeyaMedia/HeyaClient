@@ -970,7 +970,7 @@ export function MetadataPanel() {
             choose={(v) => selectView("lookup-library", v, "", "lookup-library")}
           />
           {library() ? null : (
-            <Text style={type.meta}>
+            <Text style={[type.meta, { flexShrink: 1 }]}>
               Choose one library to place files by hand and to see every match.
             </Text>
           )}

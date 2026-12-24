@@ -52,6 +52,7 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
       style={{
         flexGrow: 1,
         flexBasis: 360,
+        maxWidth: "100%",
         minWidth: 0,
         gap: 14,
         padding: 18,
