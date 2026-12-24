@@ -3,7 +3,18 @@ import type { Book } from "../model";
 import { resolve } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
 import { current, openLibrary, readBook, readingPlace } from "../store";
-import { cardWidth, compact, headline, ink, inset, mainWidth, radius, row, type } from "../theme";
+import {
+  cardWidth,
+  compact,
+  headline,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  row,
+  type,
+  within,
+} from "../theme";
 import { BookCover } from "../components/BookCover";
 import { Button } from "../components/Controls";
 import { type Cell, Ledger } from "../components/Details";
@@ -57,12 +68,21 @@ export function BookPage(p: { book: Book }) {
               radius={radius.card}
             />
           </View>
-          <View style={{ flexShrink: 1, gap: 14, maxWidth: 650, alignItems: "flex-start" }}>
+          <View
+            style={{
+              flexShrink: 1,
+              minWidth: 0,
+              width: compact() ? "100%" : undefined,
+              gap: 14,
+              maxWidth: 650,
+              alignItems: "flex-start",
+            }}
+          >
             <Text style={type.eyebrow}>
               {["BOOK", book.genres[0]?.toUpperCase()].filter(Boolean).join("  ·  ")}
             </Text>
             <Text style={headline(book.title, type.page)}>{book.title}</Text>
-            {facts ? <Text style={type.title}>{facts}</Text> : null}
+            {facts ? <Text style={[type.title, within]}>{facts}</Text> : null}
             {book.summary ? <Text style={type.body}>{book.summary}</Text> : null}
             {detail.problem()
               ? (

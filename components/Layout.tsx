@@ -445,7 +445,11 @@ export function FilterBar(
               ]}
             >
               <Text
-                style={[type.label, { color: opt().key === p.active ? ink.accent : ink.secondary }]}
+                style={[type.label, {
+                  color: opt().key === p.active ? ink.accent : ink.secondary,
+                  maxWidth: 220,
+                  numberOfLines: 1,
+                }]}
               >
                 {opt().label}
               </Text>

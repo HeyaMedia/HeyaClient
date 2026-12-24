@@ -48,6 +48,7 @@ import {
   radius,
   row,
   type,
+  within,
 } from "../theme";
 import { Card } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
@@ -865,9 +866,9 @@ export function StationPage(p: { station: Station }) {
           <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
             <ArtView src={s.cover} radius={radius.card} fallbackIcon="radio" />
           </View>
-          <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              <Text style={[type.mono, { color: ink.accent, flexShrink: 1 }]}>
+          <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+            <View style={[row, within, { gap: 10, flexWrap: "wrap" }]}>
+              <Text style={[type.mono, within, { color: ink.accent, flexShrink: 1 }]}>
                 {["Live radio", s.genre, compact() ? "" : s.country].filter(Boolean).join("  ·  ")
                   .toUpperCase()}
               </Text>

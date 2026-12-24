@@ -969,7 +969,7 @@ function SampleDashboard(p: { name: Domain }) {
                             />
                           </View>
                           <View style={{ flex: 1, gap: 11 }}>
-                            <Text style={type.title}>{book.title}</Text>
+                            <Text style={[type.title, { numberOfLines: 3 }]}>{book.title}</Text>
                             <Text style={[type.meta, { numberOfLines: 1 }]}>{place.label}</Text>
                             <Progress fraction={place.fraction} />
                           </View>

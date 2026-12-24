@@ -39,6 +39,7 @@ export function Ledger(p: { cells: Cell[] }) {
               style={{
                 flexGrow: 1,
                 minWidth: compact() ? 118 : 132,
+                maxWidth: compact() ? 260 : undefined,
                 paddingHorizontal: 18,
                 paddingVertical: 14,
                 gap: 5,

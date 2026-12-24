@@ -70,6 +70,7 @@ import {
   radius,
   row,
   type,
+  within,
 } from "../theme";
 import { addNext, Card } from "../components/Cards";
 import { DiscoverShows, ShowSuggestions, Welcome } from "./Discover";
@@ -1005,14 +1006,14 @@ export function PodcastPage(p: { podcast: Podcast }) {
           <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
             <ArtView src={show.cover} radius={radius.card} fallback={show.title} />
           </View>
-          <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
-            <Text style={[type.mono, { color: ink.accent }]}>
+          <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+            <Text style={[type.mono, within, { color: ink.accent }]}>
               PODCAST · {show.genres.join("  ·  ").toUpperCase()}
             </Text>
             <Text role="header" style={headline(show.title)}>
               {show.title}
             </Text>
-            <Text style={[type.title, { color: ink.accent }]}>{show.publisher}</Text>
+            <Text style={[type.title, within, { color: ink.accent }]}>{show.publisher}</Text>
             {!compact() ? <Text style={[type.body, { maxWidth: 640 }]}>{show.summary}</Text> : null}
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
               <Button
@@ -1711,12 +1712,12 @@ function ServerShowPage(p: { podcast: Podcast }) {
                   fallback={info().title}
                 />
               </View>
-              <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
+              <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
                 <Text style={[type.mono, { color: ink.accent }]}>PODCAST</Text>
                 <Text role="header" style={headline(info().title)}>
                   {info().title}
                 </Text>
-                <Text style={[type.title, { color: ink.accent }]}>{info().publisher}</Text>
+                <Text style={[type.title, within, { color: ink.accent }]}>{info().publisher}</Text>
                 {!compact() && info().summary
                   ? (
                     <Text style={[type.body, { maxWidth: 640, numberOfLines: 6 }]}>

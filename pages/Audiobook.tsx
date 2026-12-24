@@ -42,7 +42,18 @@ import {
   stop,
   togglePause,
 } from "../store";
-import { cardWidth, compact, headline, ink, inset, mainWidth, radius, row, type } from "../theme";
+import {
+  cardWidth,
+  compact,
+  headline,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  row,
+  type,
+  within,
+} from "../theme";
 import { BookCover } from "../components/BookCover";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
@@ -409,17 +420,17 @@ export function AudiobookPage(p: { book: Audiobook }) {
               radius={radius.card}
             />
           </View>
-          <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
-            <Text style={[type.mono, { color: ink.accent }]}>
+          <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+            <Text style={[type.mono, within, { color: ink.accent }]}>
               {["AUDIOBOOK", ...book.genres].join("  ·  ").toUpperCase()}
             </Text>
             <Text role="header" style={headline(book.title)}>
               {book.title}
             </Text>
             {book.author
-              ? <Text style={[type.title, { color: ink.accent }]}>{book.author}</Text>
+              ? <Text style={[type.title, within, { color: ink.accent }]}>{book.author}</Text>
               : null}
-            <Text style={type.meta}>
+            <Text style={[type.meta, within]}>
               {[
                 book.reader ? "Read by " + book.reader : "",
                 count() == null ? "" : count() + " chapters",

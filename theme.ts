@@ -460,11 +460,13 @@ export const sideWidth =
   () => (compact() || sidebarHidden() ? 0 : tv() ? 290 : width() > 1100 ? 224 : 185);
 export const mainWidth = () => width() - sideWidth();
 /** The heading of a page named by its content. A long name steps down in size, so it stays on a few lines. */
+/** Keeps a text inside its column, also when one word is longer than the line. */
+export const within = { maxWidth: "100%" } as const;
 export const headline = (name: string, narrow: TextStyle = type.section): TextStyle[] => {
   const wide = !compact();
   const base = wide ? type.display : narrow;
-  if (name.length <= 50) return [base];
-  return [base, {
+  if (name.length <= 50) return [base, within];
+  return [base, within, {
     fontSize: name.length <= 90 ? (wide ? 34 : 20) : wide ? 26 : 18,
     letterSpacing: -0.6,
   }];
