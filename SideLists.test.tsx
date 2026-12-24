@@ -23,6 +23,13 @@ test("Movies and TV show every list at once and lead to all lists and collection
   await app.press("id:side-list-list-friday-picks");
   expect(app.texts()).toContain("Friday picks");
   expect(app.shows("id:all-lists")).toBe(true);
+  // The list stays in the section it was opened from, beside the sidebar.
+  expect(app.accessibility("id:tab-TV")?.selected).toBe(true);
+  expect(app.accessibility("id:side-list-list-friday-picks")?.selected).toBe(true);
+  await app.press("id:side-all-lists");
+  expect(app.accessibility("id:side-all-lists")?.selected).toBe(true);
+  await app.press("id:side-Browse");
+  expect(app.accessibility("id:side-Browse")?.selected).toBe(true);
 
   await app.press("id:tab-Movies");
   await app.press("id:side-Collections");

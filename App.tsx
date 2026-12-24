@@ -58,6 +58,7 @@ import {
   current,
   expanded,
   forward,
+  listSection,
   nowOpen,
   openingVideo,
   parked,
@@ -242,8 +243,10 @@ function LibraryContent(
     case "Profile":
     case "Settings":
       return <Preferences profile={r.name === "Profile"} />;
-    default:
-      return <Library name={r.name} />;
+    default: {
+      const section = listSection(untracked(current));
+      return section ? <Dashboard name={section} /> : <Library name={r.name} />;
+    }
   }
 }
 // A saved queue that only waits to be continued shows in Music alone.

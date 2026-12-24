@@ -33,6 +33,8 @@ import { useBrowseList, useBrowseRecords } from "../api/browseList";
 import {
   continueReading,
   current,
+  type Entry,
+  listSection,
   openLibrary,
   openSection,
   readBook,
@@ -52,6 +54,7 @@ import {
   type,
 } from "../theme";
 import { Library } from "./Library";
+import { smartListArea } from "./SmartList";
 import { Roulette, type RouletteFilters, sampleMatches } from "./Roulette";
 import { ListFormModal, openList } from "./Lists";
 import { AudiobookCard } from "./Podcasts";
@@ -132,9 +135,10 @@ function useListLinks(tab: Domain) {
     groups,
     /** Follows a link of the group. False for a key of another group. */
     select: (key: string) => {
-      if (key === "Lists") openList(":overview");
+      // A list shows all its titles, also when one library is open.
+      if (key === "Lists") openSection("My list", ":overview");
       else if (key === "New list") creating.set(true);
-      else if (key.startsWith("list:")) openList(key.slice(5));
+      else if (key.startsWith("list:")) openSection("My list", key.slice(5));
       else return false;
       return true;
     },
@@ -153,6 +157,14 @@ function useListLinks(tab: Domain) {
       </>
     ),
   };
+}
+
+/** The sidebar link of an open page of lists, or none for another page. */
+function listLink(page: Entry) {
+  if (!listSection(page)) return undefined;
+  return page.area === ":overview" || page.area === smartListArea
+    ? "Lists"
+    : "list:" + page.area.replace(smartListArea, "");
 }
 
 /** Opens where a section's See all or a collection leads. The server sends a null library. */
@@ -177,9 +189,10 @@ function ServerDashboard(p: { name: Domain }) {
   const page = untracked(current);
   const tab = p.name;
   const group = groups[tab];
+  const link = listLink(page);
   const area = page.area;
   const chosen = area.startsWith("dashboard:") ? area.slice(10) : undefined;
-  const board = !area || chosen != null;
+  const board = !link && (!area || chosen != null);
   const audio = !board && (area === "Audiobooks" || page.browse?.group === "audiobooks");
   const listed = page.browse?.library_id ??
     (area.startsWith("library:") ? area.slice(8) : undefined);
@@ -219,7 +232,7 @@ function ServerDashboard(p: { name: Domain }) {
   const titled = () => libs().filter((l) => l.kind !== "audiobooks");
   const spoken = () => libs().filter((l) => l.kind === "audiobooks");
   const count = (list: ServerLibrary[]) => list.reduce((n, l) => n + l.roots, 0);
-  const active = !area ? "Browse" : (chosen ?? listed ?? area);
+  const active = link ?? (!area ? "Browse" : (chosen ?? listed ?? area));
   const lists = useListLinks(tab);
   const links = computed(() => {
     const list: SideGroup[] = [
@@ -320,7 +333,9 @@ function ServerDashboard(p: { name: Domain }) {
         }
       }}
     >
-      {area === "Roulette"
+      {link != null
+        ? <Library name="My list" />
+        : area === "Roulette"
         ? (rouletteReady() ? <Roulette tab={tab} draw={draw} genres={genres} shared /> : null)
         : area === "Coming up"
         ? <Upcoming />
@@ -777,7 +792,8 @@ function SampleDashboard(p: { name: Domain }) {
   const page = untracked(current);
   const tab = p.name;
   const data = computed(() => libraries()[tab]);
-  const active = page.area || "Browse";
+  const list = listLink(page);
+  const active = list ?? (page.area || "Browse");
   const all = computed((): Title[] => data().titles);
   const sets = computed((): Record<string, string[]> => ({
     ...data().libraries,
@@ -887,7 +903,9 @@ function SampleDashboard(p: { name: Domain }) {
         if (!lists.select(name)) openSection(tab, name === "Browse" ? "" : name);
       }}
     >
-      {active === "Roulette"
+      {list != null
+        ? <Library name="My list" />
+        : active === "Roulette"
         ? <Roulette tab={tab} draw={sampleDraw} genres={sampleGenres} />
         : active === "Browse"
         ? (

@@ -31,9 +31,9 @@ import {
 } from "../components/RuleEditor";
 import { notify } from "../components/Toast";
 import { fixtures } from "../api/client";
-import { openSection } from "../store";
-import { columns, compact, gap, inset, row, tileWidth, type, width } from "../theme";
-import { ListFormModal } from "./Lists";
+import { current, openSection } from "../store";
+import { columns, compact, gap, inset, row, tileWidth, type } from "../theme";
+import { ListFormModal, listRoom } from "./Lists";
 
 /** The area of My list that edits a smart list. Without an ID it makes one. */
 export const smartListArea = "smart:";
@@ -418,8 +418,9 @@ function Editor(p: { list?: NamedList }) {
   const rows = computed(() => (query() ? state.rows().slice() : []));
   const naming = signal(false);
   const saving = signal(false);
-  const count = computed(() => columns(width() - inset() * 2, compact() ? 136 : 164));
-  const size = computed(() => tileWidth(width() - inset() * 2, count()));
+  const room = listRoom(untracked(current));
+  const count = computed(() => columns(room() - inset() * 2, compact() ? 136 : 164));
+  const size = computed(() => tileWidth(room() - inset() * 2, count()));
   /** The rules on the page, once each has its value. */
   const complete = () => {
     const rules = rulesOf(kit, draft());

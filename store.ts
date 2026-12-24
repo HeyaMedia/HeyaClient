@@ -142,9 +142,15 @@ function entry(route: Route, tab: Tab): Entry {
 }
 export const nav = history(entry({ page: "section", name: "Home" }, "Home"));
 export const current = nav.current;
+/** The section whose sidebar a page of lists keeps: the one it was opened from. */
+export const listSection = ({ route, tab }: Entry): "Movies" | "TV" | undefined =>
+  route.page === "section" && route.name === "My list" && (tab === "Movies" || tab === "TV")
+    ? tab
+    : undefined;
 export const activeSection = computed(() => {
-  const { route, tab } = current();
-  return route.page === "section" ? route.name : tab;
+  const page = current();
+  const { route, tab } = page;
+  return listSection(page) ?? (route.page === "section" ? route.name : tab);
 });
 export const compactGrid = signal(false);
 export const ambient = signal(true);

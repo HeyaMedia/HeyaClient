@@ -33,7 +33,9 @@ import { SeasonTile } from "./Sections";
 import {
   compactGrid,
   current,
+  type Entry,
   isWatched,
+  listSection,
   markWatched,
   nextItem,
   openSection,
@@ -50,6 +52,7 @@ import {
   gap,
   ink,
   inset,
+  mainWidth,
   radius,
   ring,
   row,
@@ -222,6 +225,9 @@ function ListActions(p: { list: NamedList }) {
   );
 }
 
+/** The width of a page of lists, beside the sidebar when a section shows one. */
+export const listRoom = (page: Entry) => () => (listSection(page) ? mainWidth() : width());
+
 /** Overview grid of the default "My list" and every named list. */
 export function ListsOverview() {
   void ensureLists();
@@ -230,10 +236,11 @@ export function ListsOverview() {
   const ask = confirmation();
 
   const page = untracked(current);
+  const room = listRoom(page);
   const cards = useListDirectory(saved, page.libraryScope, page);
   const savedLabel = () => cards.savedCount() == null ? "" : plural(cards.savedCount()!, "title");
-  const count = computed(() => columns(width() - inset() * 2, compact() ? 156 : 196));
-  const size = computed(() => tileWidth(width() - inset() * 2, count()));
+  const count = computed(() => columns(room() - inset() * 2, compact() ? 156 : 196));
+  const size = computed(() => tileWidth(room() - inset() * 2, count()));
   const totalLists = cards.count;
 
   const confirmDelete = (list: NamedList): void =>
@@ -260,7 +267,9 @@ export function ListsOverview() {
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 46, gap: 22 }}>
         <View style={[row, { gap: 16, alignItems: "flex-end", flexWrap: "wrap" }]}>
           <View style={{ gap: 6, flex: 1, minWidth: 200 }}>
-            <Text style={[type.mono, { color: ink.accent }]}>{"PROFILE  ·  MY LISTS"}</Text>
+            <Text style={[type.mono, { color: ink.accent }]}>
+              {(listSection(page) ?? "Profile").toUpperCase() + "  ·  MY LISTS"}
+            </Text>
             <Text
               role="header"
               style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
@@ -574,6 +583,7 @@ function SavedTile(p: { row: SavedRow; list?: NamedList; posters?: boolean }) {
 export function SavedPage(p: { listKey?: string }) {
   void ensureLists();
   const page = untracked(current);
+  const room = listRoom(page);
   const key = p.listKey;
   const local = untracked(fixtures);
   const all = local ? "All" : "all";
@@ -684,9 +694,9 @@ export function SavedPage(p: { listKey?: string }) {
   });
 
   const count = computed(() =>
-    columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
+    columns(room() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
   );
-  const size = computed(() => tileWidth(width() - inset() * 2, count()));
+  const size = computed(() => tileWidth(room() - inset() * 2, count()));
   const tally = () => local ? result().length : server.first()?.page?.total;
   const empty = computed(() => local ? (ids()?.length ? "no_matches" : "empty") : layout()?.empty);
   // The rows stay mounted, at their place, while a refresh brings new copies.
@@ -799,9 +809,11 @@ export function SavedPage(p: { listKey?: string }) {
           <>
             <View style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}>
               <View style={{ gap: 6 }}>
-                {key
-                  ? backLink
-                  : <Text style={[type.mono, { color: ink.accent }]}>{"PROFILE  ·  MY LIST"}</Text>}
+                {key ? backLink : (
+                  <Text style={[type.mono, { color: ink.accent }]}>
+                    {(listSection(page) ?? "Profile").toUpperCase() + "  ·  MY LIST"}
+                  </Text>
+                )}
                 <Text
                   role="header"
                   style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
