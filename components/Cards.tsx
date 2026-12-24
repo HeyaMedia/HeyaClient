@@ -1046,13 +1046,15 @@ export function TitleActions(p: {
 }) {
   const screen = () =>
     p.item.kind === "movie" || p.item.kind === "tv" || p.item.kind === "anime" ? p.item : undefined;
+  // A new copy of the title keeps an open menu as it is.
+  const video = computed(() => !!screen());
   const next = () => nextItem(screen()!);
-  const started = () => resumeAt(next()) > 0;
+  const started = computed(() => video() && resumeAt(next()) > 0);
   const creating = signal<{ id: string; title: string } | undefined>();
   return (
     <>
       <Actions trigger={p.trigger} refocus={p.refocus}>
-        {screen()
+        {video()
           ? (
             <>
               <Action
@@ -1079,7 +1081,7 @@ export function TitleActions(p: {
           run={() => (p.open ? p.open(p.item) : openTitle(p.item))}
         />
         <Divider />
-        {screen()
+        {video()
           ? (
             <Action
               icon="check"

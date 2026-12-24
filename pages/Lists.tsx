@@ -589,20 +589,34 @@ function SavedTile(p: { row: SavedRow; list?: NamedList; posters?: boolean }) {
   const remove = () => {
     if (p.list) void removeFromList(p.list.id, p.row.id, savedName(p.row));
   };
+  // A new copy of the row keeps its tile.
+  const kind = computed(() => p.row.kind);
+  const listed = computed(() => !!p.list);
+  const title = () => (p.row as Extract<SavedRow, { kind: "title" }>).title;
   return (
     <>
-      {p.row.kind === "title"
+      {kind() === "title"
         ? (
-          p.list
-            ? <ListTitleTile listId={p.list.id} listName={p.list.name} item={p.row.title} badge />
-            : <TitleCard item={p.row.title} prefix="result" uniform={!p.posters} badge />
+          listed()
+            ? <ListTitleTile listId={p.list!.id} listName={p.list!.name} item={title()} badge />
+            : <TitleCard item={title()} prefix="result" uniform={!p.posters} badge />
         )
         : (
           <View style={{ gap: 4 }}>
-            {p.row.kind === "audiobook"
-              ? <AudiobookCard book={p.row.book} prefix="result" />
-              : <SeasonTile id={"result-" + p.row.id} item={p.row} />}
-            {p.list
+            {kind() === "audiobook"
+              ? (
+                <AudiobookCard
+                  book={(p.row as Extract<SavedRow, { kind: "audiobook" }>).book}
+                  prefix="result"
+                />
+              )
+              : (
+                <SeasonTile
+                  id={"result-" + p.row.id}
+                  item={p.row as Extract<SavedRow, { kind: "season" | "episode" }>}
+                />
+              )}
+            {listed()
               ? (
                 <Button
                   small
@@ -738,7 +752,11 @@ export function SavedPage(p: { listKey?: string }) {
   );
   const size = computed(() => tileWidth(width() - inset() * 2, count()));
   const tally = () => local ? result().length : server.first()?.page?.total;
-  const empty = () => local ? (ids()?.length ? "no_matches" : "empty") : layout()?.empty;
+  const empty = computed(() => local ? (ids()?.length ? "no_matches" : "empty") : layout()?.empty);
+  // The rows stay mounted, at their place, while a refresh brings new copies.
+  const waiting = computed(() => !fixtures() && !server.ready());
+  const filled = computed(() => result().length > 0);
+  const missing = computed(() => !!key && !list());
   const savedTotal = () =>
     local ? saved().length : layout()?.filters.find((g) => g.id === "all")?.total;
 
@@ -800,7 +818,7 @@ export function SavedPage(p: { listKey?: string }) {
 
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      {key && listsStatus().error && !list()
+      {missing() && listsStatus().error
         ? (
           <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
             {backLink}
@@ -820,7 +838,7 @@ export function SavedPage(p: { listKey?: string }) {
             />
           </View>
         )
-        : key && !listsStatus().loaded && !list()
+        : missing() && !known()
         ? (
           <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
             {backLink}
@@ -829,7 +847,7 @@ export function SavedPage(p: { listKey?: string }) {
             </Text>
           </View>
         )
-        : key && !list()
+        : missing()
         ? (
           <View style={{ flex: 1, paddingHorizontal: inset(), paddingTop: 26 }}>
             {backLink}
@@ -953,7 +971,7 @@ export function SavedPage(p: { listKey?: string }) {
               </View>
             </View>
 
-            {!fixtures() && !server.first()
+            {waiting()
               ? (
                 <BrowseLoadState
                   state={server}
@@ -963,7 +981,7 @@ export function SavedPage(p: { listKey?: string }) {
                   square
                 />
               )
-              : result().length
+              : filled()
               ? (
                 <List
                   testID="results"

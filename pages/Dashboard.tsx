@@ -470,7 +470,7 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
           {bookCount() + (bookCount() === 1 ? " AUDIOBOOK" : " AUDIOBOOKS")}
         </Text>
       </View>
-      {!booksPage.first()
+      {!booksPage.ready()
         ? (
           <BrowseLoadState
             state={booksPage}
@@ -480,7 +480,7 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
             square
           />
         )
-        : booksPage.rows().length
+        : booksPage.filled()
         ? (
           <List
             testID="audiobooks"

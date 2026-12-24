@@ -96,6 +96,7 @@ import {
   rowHeight,
   TileSkeleton,
   TitleRow,
+  useSlot,
 } from "../components/LibraryViews";
 import { notify } from "../components/Toast";
 import { ListsOverview, SavedPage } from "./Lists";
@@ -373,8 +374,12 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
       ? lettersOf(local())
       : (server.first()?.letters ?? [])
   );
-  const rail = () => letters().length >= 2;
-  const mode = () => (p.ordered ? "posters" : settings.look().mode);
+  // The list below stays mounted, at its place, while a refresh brings new
+  // counts, letters and rows. Its branches read only these.
+  const waiting = computed(() => !fixtures() && !server.ready());
+  const filled = computed(() => total() > 0);
+  const rail = computed(() => letters().length >= 2);
+  const mode = computed(() => (p.ordered ? "posters" : settings.look().mode));
   const space = () => (p.available ?? width()) - inset() - (rail() ? railWidth + 8 : inset());
   // The list shares the width out exactly, and the card's height follows
   // its cell's width. Rows are whole points tall, as layout rounds them, so
@@ -455,7 +460,10 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   const listProps = {
     ref: (r: ListRef) => (list = r),
     testID: "results",
-    contentOffset: { y: page.offsets.results ?? 0 },
+    // Read again by a list that mounts later, such as after a filter found nothing.
+    get contentOffset() {
+      return { y: page.offsets.results ?? 0 };
+    },
     onScroll: (e: { offset: { y: number } }) => {
       page.offsets.results = e.offset.y;
     },
@@ -509,7 +517,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
             />
           )}
       </View>
-      {!fixtures() && !server.first()
+      {waiting()
         ? (
           <BrowseLoadState
             state={server}
@@ -518,7 +526,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
             tileWidth={grid().tileWidth}
           />
         )
-        : total()
+        : filled()
         ? (
           <View
             style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
@@ -606,17 +614,22 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                     rowGap: 26,
                   }}
                 >
-                  {(item, index) => (
-                    <View style={{ height: grid().rowHeight }}>
-                      {item() ? <TitleCard item={item()!} prefix="result" badge /> : (
-                        <TileSkeleton
-                          width={grid().tileWidth}
-                          height={grid().rowHeight}
-                          testID={"slot-" + index()}
-                        />
-                      )}
-                    </View>
-                  )}
+                  {(item, index) => {
+                    const slot = useSlot(item);
+                    return (
+                      <View style={{ height: grid().rowHeight }}>
+                        {slot.loaded()
+                          ? <TitleCard item={slot.item()} prefix="result" badge />
+                          : (
+                            <TileSkeleton
+                              width={grid().tileWidth}
+                              height={grid().rowHeight}
+                              testID={"slot-" + index()}
+                            />
+                          )}
+                      </View>
+                    );
+                  }}
                 </List>
               )}
             {rail() ? <LetterRail letters={letters()} active={active()} jump={jump} /> : null}
@@ -797,6 +810,9 @@ function SearchPage() {
     return matches + (matches === 1 ? " match" : " matches");
   });
   const section = computed(() => searchView()?.sections[0]);
+  // The results stay mounted while a refresh brings new copies of them.
+  const answered = computed(() => !!section());
+  const everyGroup = computed(() => searchView()?.group === "all");
   const searchGrid = () => !!section() && searchCards(section()!.layout);
   const searchRowHeight = computed(() => {
     switch (section()?.layout) {
@@ -1075,9 +1091,9 @@ function SearchPage() {
         ? (
           !term()
             ? null
-            : !hits.first()
+            : !hits.ready()
             ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
-            : !section()
+            : !answered()
             ? (
               <Empty
                 title="No results"
@@ -1086,7 +1102,7 @@ function SearchPage() {
                 press={filter() === all ? clear : () => choose(all)}
               />
             )
-            : searchView()?.group === "all"
+            : everyGroup()
             ? (
               <Scroll
                 testID="results"

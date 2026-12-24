@@ -122,6 +122,10 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   const problem = signal("");
   const failed = signal("");
   const more = signal(false);
+  // A refresh publishes new objects for the same rows. A view that chooses
+  // between branches reads these instead, so its list stays mounted.
+  const ready = computed(() => !!first());
+  const filled = computed(() => rows().length > 0);
   const criteria = computed(() => (fixtures() ? undefined : p.query()));
   let run: Run<T> | undefined;
   const content = () => browseRevision(run?.query, run?.first?.page);
@@ -212,8 +216,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
           r.total = model.page?.total ?? undefined;
           r.content = browseGeneration(model.page, r.query) ?? r.content;
           if (refreshing) {
-            const near = new Set(wanted(r));
-            for (const p of r.pages.keys()) if (p && !near.has(p)) r.pages.delete(p);
+            // Every page keeps its rows until the list shows it again.
             r.stale = new Set([...r.pages.keys()].filter((p) => p > 0));
             r.failed.clear();
           }
@@ -311,6 +314,10 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     /** One row per match; undefined for a row whose page has not loaded. */
     rows,
     first,
+    /** The first page has arrived. Views branch on this, never on `first`. */
+    ready,
+    /** There are rows. Views branch on this, never on their number. */
+    filled,
     /** The first page is on its way. */
     loading,
     /** The first page failed. */

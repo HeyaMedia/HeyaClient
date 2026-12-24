@@ -6,7 +6,7 @@ import { applyQuery, defaultQuery, type Letter, lettersOf } from "../../api/libr
 import { BrowseLoadState } from "../../components/BrowseLoadState";
 import { PageEnd } from "../../components/BrowseControls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
-import { TileSkeleton } from "../../components/LibraryViews";
+import { TileSkeleton, useSlot } from "../../components/LibraryViews";
 import type { Album, Artist } from "../../model";
 import { current, type Entry } from "../../store";
 import { compact, gap, inset, mainWidth, row, tileWidth, type } from "../../theme";
@@ -152,6 +152,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const tile = () => Math.floor(tileWidth(available(), columns()));
   const height = () => tile() + (isAlbums ? 22 : 0);
   const total = () => fixtures() ? local().length : state.first()?.total;
+  const none = computed(() => total() === 0);
   const label = isAlbums ? "Albums" : "Artists";
   let list: ListRef | undefined;
 
@@ -192,7 +193,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
       {ready()
         ? (
           <View style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}>
-            {total() === 0
+            {none()
               ? (
                 <Text style={[type.body, { padding: inset() }]}>
                   No {label.toLowerCase()} to show.
@@ -229,21 +230,30 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                   }}
                   onLoadMore={state.loadMore}
                 >
-                  {(item, index) => (
-                    <View style={{ height: height() }}>
-                      {item()?.album
-                        ? <AlbumCard artist={item()!.artist} album={item()!.album!} credits />
-                        : item()
-                        ? <ArtistTile artist={item()!.artist} />
-                        : (
-                          <TileSkeleton
-                            width={tile()}
-                            height={tile()}
-                            testID={"music-slot-" + index()}
-                          />
-                        )}
-                    </View>
-                  )}
+                  {(item, index) => {
+                    const slot = useSlot(item);
+                    return (
+                      <View style={{ height: height() }}>
+                        {!slot.loaded()
+                          ? (
+                            <TileSkeleton
+                              width={tile()}
+                              height={tile()}
+                              testID={"music-slot-" + index()}
+                            />
+                          )
+                          : isAlbums
+                          ? (
+                            <AlbumCard
+                              artist={slot.item().artist}
+                              album={slot.item().album!}
+                              credits
+                            />
+                          )
+                          : <ArtistTile artist={slot.item().artist} />}
+                      </View>
+                    );
+                  }}
                 </List>
               )}
             {rail() ? <LetterRail letters={letters()} active={active()} jump={jump} /> : null}

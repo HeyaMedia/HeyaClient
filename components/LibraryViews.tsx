@@ -53,6 +53,19 @@ export const rowKey = (
   index: number,
 ) => (item ? item.id : "slot-" + index);
 
+/**
+ * The title in a list slot. `loaded` changes only when the slot fills or empties, so a new
+ * copy of a title updates its row in place. `item` keeps the last title while an emptied
+ * row is removed. Read it only where `loaded` is true.
+ */
+export function useSlot<T>(source: () => T | undefined) {
+  let last: T | undefined;
+  return {
+    loaded: computed(() => !!source()),
+    item: computed(() => (last = source() ?? last)!),
+  };
+}
+
 export interface PosterGeometry {
   columns: number;
   tileWidth: number;
@@ -501,9 +514,14 @@ function TitleRowSkeleton(p: { index: number }) {
 export function TitleRow(
   p: { item: Title | undefined; index: number; press: (item: Title) => void; prefix?: string },
 ) {
-  return p.item
-    ? <LoadedTitleRow item={p.item} press={p.press} prefix={p.prefix} />
-    : <TitleRowSkeleton index={p.index} />;
+  const slot = useSlot(() => p.item);
+  return (
+    <View>
+      {slot.loaded()
+        ? <LoadedTitleRow item={slot.item()} press={p.press} prefix={p.prefix} />
+        : <TitleRowSkeleton index={p.index} />}
+    </View>
+  );
 }
 
 interface ColumnDef {
@@ -917,10 +935,23 @@ export function DetailsTable(p: DetailsTableProps) {
         onViewableItemsChange={p.onViewableItemsChange}
         footer={p.footer}
       >
-        {(item, index) =>
-          item()
-            ? <LoadedDetailsRow item={item()!} narrow={narrow()} press={p.press} added={p.added} />
-            : <DetailsRowSkeleton index={index()} narrow={narrow()} showAdded={!!p.added} />}
+        {(item, index) => {
+          const slot = useSlot(item);
+          return (
+            <View>
+              {slot.loaded()
+                ? (
+                  <LoadedDetailsRow
+                    item={slot.item()}
+                    narrow={narrow()}
+                    press={p.press}
+                    added={p.added}
+                  />
+                )
+                : <DetailsRowSkeleton index={index()} narrow={narrow()} showAdded={!!p.added} />}
+            </View>
+          );
+        }}
       </List>
     </View>
   );

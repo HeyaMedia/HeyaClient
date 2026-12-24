@@ -108,6 +108,10 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
   const more = signal(false);
   const failed = signal("");
   const done = signal(false);
+  // A refresh publishes new objects for the same rows. A view that chooses
+  // between branches reads these instead, so its list stays mounted.
+  const ready = computed(() => !!first());
+  const filled = computed(() => rows().length > 0);
   const criteria = computed(() => (fixtures() ? undefined : p.query()));
   let run: Run<T> | undefined;
   const content = () => browseRevision(run?.query, run?.first?.page);
@@ -300,6 +304,10 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
   return {
     rows,
     first,
+    /** The first page has arrived. Views branch on this, never on `first`. */
+    ready,
+    /** There are rows. Views branch on this, never on their number. */
+    filled,
     /** The first page is on its way. */
     loading,
     /** The first page failed. */

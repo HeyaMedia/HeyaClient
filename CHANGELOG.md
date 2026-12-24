@@ -31,6 +31,7 @@ The first public version of the new Heya client.
 ### Browsing
 
 - Open pages stay still while the server adds media. New titles show on the next page you open.
+- Libraries, lists and search results keep their place when you mark a title as watched.
 
 ### Settings and administration
 
