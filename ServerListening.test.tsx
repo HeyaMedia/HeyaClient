@@ -278,7 +278,7 @@ test("server podcasts: discover shows the chart, and subscribing reads the feed"
   await app.press("id:filter-Science");
   await app.waitUntil(() => !app.texts().includes("Goals"));
   await app.press("id:directory-0");
-  await app.waitFor("text:12 EPISODES");
+  await app.waitFor("text:Coast Audio  ·  12 episodes");
   await app.press("id:show-preview-subscribe");
   await app.waitUntil(() => app.texts().includes("Subscribed to Tides."));
   expect(bodies("POST", "/podcasts")).toEqual([{ feed_url: feed, subscribed: true }]);

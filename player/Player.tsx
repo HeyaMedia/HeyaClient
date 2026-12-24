@@ -3463,7 +3463,9 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <Circle
                   id="next-episode"
-                  label="Next episode"
+                  label={remote.source().up_next.item?.kind === "movie"
+                    ? "Next title"
+                    : "Next episode"}
                   icon="next"
                   disabled={remote.busy()}
                   press={() => void remote.next(false)}

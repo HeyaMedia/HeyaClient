@@ -86,6 +86,7 @@ export const directoryStation = (s: Schema["DirectoryStation"]): Station => ({
   stream: s.stream_url,
   codec: s.codec ?? undefined,
   bitrate: s.bitrate_kbps ?? undefined,
+  directory: s.stationuuid ?? undefined,
 });
 // Directory stations played this session. "Recently played" lists only IDs.
 const tried = new Map<string, Station>();

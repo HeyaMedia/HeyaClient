@@ -51,6 +51,48 @@ test("Radio starts with popular stations, and a genre opens the directory", asyn
   expect(app.shows("id:directory-1")).toBe(false);
 });
 
+test("a playing station shows its song, and the directory counts it once", async () => {
+  const stationuuid = "7b1d1c1e-0000-4000-8000-00000000d001";
+  const station = { ...stationAt("Bluebird", "Jazz", "USA"), stationuuid };
+  const { app } = await start({
+    stationDirectory: [station],
+    onAir: { [station.stream_url]: { title: "Low Tide", artist: "The Harbor Trio" } },
+  });
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:popular-0");
+  await app.press("id:popular-0");
+  await app.waitUntil(() => app.texts().includes("Low Tide  ·  The Harbor Trio"));
+  expect(app.requests().filter((r) => r.url.endsWith("/" + stationuuid + "/click")).length).toBe(1);
+});
+
+test("a show lists its latest episodes before you subscribe", async () => {
+  const feed_url = "https://feeds.example.net/tides.xml";
+  const { app } = await start({
+    podcastDirectory: [{ title: "Tides", feed_url, genre: "Science" }],
+    feeds: {
+      [feed_url]: {
+        title: "Tides",
+        publisher: "Harbor Radio",
+        summary: "How the sea moves.",
+        episodes: [{
+          id: "7b1d1c1e-0000-4000-8000-00000000e001",
+          title: "Spring tide",
+          summary: "",
+          audio_url: "https://media.example.net/1.mp3",
+          duration_seconds: 1860,
+          published_at: "2026-12-20T06:00:00Z",
+        }],
+      },
+    },
+  });
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:popular-0");
+  await app.press("id:popular-0");
+  await app.waitUntil(() => app.texts().includes("Spring tide"));
+  expect(app.texts()).toContain("How the sea moves.");
+  expect(app.shows("id:show-preview-subscribe")).toBe(true);
+});
+
 test("Podcasts start with the chart, and a failed chart can be read again", async () => {
   const { app, catalog } = await start({});
   await app.press("id:tab-Podcasts");

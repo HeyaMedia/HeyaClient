@@ -5,6 +5,7 @@ import {
 } from "heya-native";
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sized, useArt } from "../api/artwork";
+import { songOnAir } from "../api/onAir";
 import { onAir } from "../components/ListeningControls";
 import {
   advance,
@@ -211,6 +212,7 @@ export function MediaSession() {
     if (station?.playlist?.length && !(station.stream && radioStreams())) {
       return onAir(station, position())?.track;
     }
+    return songOnAir(station);
   });
   const snapshot = computed<Snapshot | null>(() => {
     const item = playing();
@@ -236,7 +238,7 @@ export function MediaSession() {
       title: item.episode?.title || airing?.title || item.title,
       artist: series?.title ?? item.artist?.title ?? item.podcast?.publisher ??
         item.audiobook?.author ??
-        airing?.artist ?? (item.station ? item.subtitle : ""),
+        (airing?.artist || (item.station ? item.subtitle : "")),
       album: item.album?.title ??
         (season ? season.title || `Season ${season.number}` : undefined) ??
         item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??

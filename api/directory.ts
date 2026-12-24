@@ -238,6 +238,10 @@ export const popularShows = shelf<DirectoryPodcast>(async () => {
   return rows.slice(0, shelfSize);
 });
 
+/** A show and its latest episodes, read from its feed without saving it. */
+export const readFeed = (feed_url: string) =>
+  request("GET", "/v1/podcasts/preview", { query: { feed_url }, timeout: 20_000 });
+
 export const radioCountries = signal<DirectoryCountry[]>([]);
 let countriesAsked = false;
 export async function ensureCountries() {

@@ -55,6 +55,7 @@ import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Detai
 import { CollapsingPage, CompactTitle } from "../components/Hero";
 import { Icon, type SymbolName } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
+import { songOnAir } from "../api/onAir";
 import { onAir, retryStream, streamState } from "../components/ListeningControls";
 import { Modal } from "../components/Modal";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
@@ -312,6 +313,8 @@ function nowLine(s: Station) {
   if (playing()?.id === s.id) {
     const now = onAir(s, position());
     if (now) return now.track.title + "  ·  " + now.track.artist;
+    const song = songOnAir(s);
+    if (song) return [song.title, song.artist].filter(Boolean).join("  ·  ");
   }
   return s.now;
 }
@@ -667,6 +670,7 @@ function NowPlayingCard(p: { station: Station }) {
   const s = p.station;
   const on = () => playing()?.id === s.id;
   const now = () => (on() ? onAir(s, position()) : undefined);
+  const song = () => (on() ? songOnAir(s) : undefined);
   const status = () => {
     if (!on()) return "Tune in to hear what is on air.";
     if (paused()) return "Paused.";
@@ -709,10 +713,11 @@ function NowPlayingCard(p: { station: Station }) {
           {on() ? <Text style={[type.time, { color: ink.muted }]}>{time(position())}</Text> : null}
         </View>
         <Text style={[type.section, { numberOfLines: 2 }]}>
-          {now()?.track.title ?? s.now.split(" · ")[0]}
+          {now()?.track.title ?? song()?.title ?? s.now.split(" · ")[0]}
         </Text>
         <Text style={[type.title, { color: ink.secondary, numberOfLines: 1 }]}>
-          {now()?.track.artist ?? (s.playlist ? s.now.split(" · ")[1] ?? "" : s.title)}
+          {now()?.track.artist ??
+            (s.playlist ? s.now.split(" · ")[1] ?? "" : song()?.artist || s.title)}
         </Text>
         {now()
           ? (
@@ -742,8 +747,8 @@ function NowPlayingCard(p: { station: Station }) {
             </View>
           )
           : null}
-        {!s.playlist && on()
-          ? <Text style={type.meta}>This stream does not report track details.</Text>
+        {!s.playlist && on() && !song()
+          ? <Text style={type.meta}>This station does not say which song is on.</Text>
           : null}
       </View>
     </View>

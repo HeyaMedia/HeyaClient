@@ -326,6 +326,8 @@ export interface Station {
   stream?: string;
   codec?: string;
   bitrate?: number;
+  /** Its ID in the public radio directory. */
+  directory?: string;
   website?: string;
   /** The rotation the simulated transport reports as now playing. */
   playlist?: Broadcast[];

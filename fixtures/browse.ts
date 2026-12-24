@@ -89,7 +89,9 @@ export interface Catalog {
   /** The public directories; `saved` comes from the account's own lists. */
   stationDirectory?: Schema["DirectoryStation"][];
   podcastDirectory?: Schema["DirectoryPodcast"][];
-  /** What POST /v1/podcasts reads at a feed address; other addresses fail as unavailable. */
+  /** The song that each stream names now, by its address. */
+  onAir?: Record<string, Schema["RadioNowPlaying"]>;
+  /** What the server reads at a feed address, for a preview or a new show; other addresses fail as unavailable. */
   feeds?: Record<
     string,
     {
@@ -1068,6 +1070,15 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
   }
   if (url.pathname === "/v1/sessions" && c.sessions && r.method === "GET") {
     return { body: c.sessions };
+  }
+  if (parts[1] === "radio" && parts[2] === "now-playing") {
+    return { body: c.onAir?.[url.searchParams.get("url") ?? ""] ?? null };
+  }
+  if (parts[1] === "radio" && parts[4] === "click") return { status: 204 };
+  if (parts[1] === "podcasts" && parts[2] === "preview") {
+    const feed_url = url.searchParams.get("feed_url") ?? "";
+    const feed = c.feeds?.[feed_url];
+    return feed ? { body: { ...feed, feed_url } } : no(502, "feed_unavailable");
   }
   if (parts[2] === "directory" && r.method === "GET") {
     const ask = (name: string) => (url.searchParams.get(name) ?? "").toLowerCase();

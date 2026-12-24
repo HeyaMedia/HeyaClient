@@ -45,6 +45,7 @@ import { RemoteBar, RemoteControl } from "./player/Remote";
 import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
 import { ServerAudio } from "./player/ServerAudio";
+import { StationSongs } from "./api/onAir";
 import { ServerListening } from "./api/podcasts";
 import { MusicEngine } from "./player/audio";
 import { MediaSession } from "./player/MediaSession";
@@ -411,6 +412,7 @@ function Shell() {
             <ServerAudio />
             <RemoteControl />
             <ServerListening />
+            <StationSongs />
           </>
         )
         : null}

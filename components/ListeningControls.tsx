@@ -2,6 +2,7 @@ import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "ns
 import { Menu, MenuItem } from "nsh/base";
 import { minutes, type Playable, time } from "../library";
 import { fixtures } from "../api/client";
+import { songOnAir } from "../api/onAir";
 import { isFavoriteStation, listenProblem, setFavoriteStation } from "../api/radio";
 import { latest } from "../api/catalog";
 import type { Chapter, Station } from "../model";
@@ -391,7 +392,7 @@ function SpokenControls(p: { item: Playable }) {
 
 function LiveControls(p: { item: Playable }) {
   const station = p.item.station;
-  const now = () => (station ? onAir(station, position()) : undefined);
+  const now = () => station ? onAir(station, position())?.track ?? songOnAir(station) : undefined;
   const liked = () => !!station && isFavoriteStation(station);
   const failed = () => streamState() === "failed";
   const serverFailed = () => failed() && !fixtures();
@@ -454,7 +455,7 @@ function LiveControls(p: { item: Playable }) {
           >
             <Text style={[type.mono, { color: ink.accent }]}>NOW</Text>
             <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>
-              {now() ? now()!.track.title + "  ·  " + now()!.track.artist : station.now}
+              {now() ? [now()!.title, now()!.artist].filter(Boolean).join("  ·  ") : station.now}
             </Text>
           </Tap>
         )

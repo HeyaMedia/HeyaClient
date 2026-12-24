@@ -16,9 +16,11 @@ import {
   popularShows,
   popularStations,
   radioCountries,
+  readFeed,
   stationSearch,
   stationTags,
 } from "../api/directory";
+import { live } from "../api/live";
 import { addShow, serverShows, showModel, showRecord } from "../api/podcasts";
 import {
   addDirectoryStation,
@@ -37,6 +39,8 @@ import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
 import { openSection, openStation, openTitle, paused, playing, togglePause } from "../store";
 import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
+import { longDate, minutes } from "../library";
+import { plural } from "./admin/format";
 import { Notice, Pick } from "./admin/parts";
 
 export function SearchField(p: {
@@ -520,6 +524,11 @@ function subscribe(show: DirectoryPodcast, done?: () => void) {
 function ShowPreview(p: { show: DirectoryPodcast; close: () => void }) {
   const s = p.show;
   const busy = () => adding().includes(s.feed_url);
+  const feed = live(() => readFeed(s.feed_url));
+  const summary = () => feed.data()?.summary.trim() ?? "";
+  const about = () =>
+    [s.publisher || feed.data()?.publisher, s.episodes && plural(s.episodes, "episode")]
+      .filter(Boolean).join("  ·  ");
   return (
     <Modal
       label={s.title}
@@ -534,17 +543,10 @@ function ShowPreview(p: { show: DirectoryPodcast; close: () => void }) {
           <ArtView src={s.image_url ?? undefined} radius={radius.art} fallbackIcon="podcast" />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "flex-start" }}>
-          {s.publisher ? <Text style={type.body}>{s.publisher}</Text> : null}
-          {s.episodes
-            ? (
-              <Text style={type.mono}>
-                {s.episodes === 1 ? "1 EPISODE" : s.episodes + " EPISODES"}
-              </Text>
-            )
+          <Text style={type.body}>{about()}</Text>
+          {summary()
+            ? <Text style={[type.meta, { numberOfLines: compact() ? 5 : 6 }]}>{summary()}</Text>
             : null}
-          <Text style={type.meta}>
-            Your server reads the show's feed when you subscribe, and then lists its episodes.
-          </Text>
           <Button
             id="show-preview-subscribe"
             primary
@@ -554,6 +556,27 @@ function ShowPreview(p: { show: DirectoryPodcast; close: () => void }) {
             press={() => void subscribe(s, p.close)}
           />
         </View>
+      </View>
+      <View testID="show-preview-episodes" style={{ gap: 2, paddingTop: 22 }}>
+        <Text style={[type.mono, { color: ink.accent, paddingBottom: 6 }]}>LATEST EPISODES</Text>
+        {feed.data() ? null : (
+          <Text style={type.meta}>
+            {feed.error() ? listenProblem(feed.error()) : "Reading the latest episodes…"}
+          </Text>
+        )}
+        <Each of={(feed.data()?.episodes ?? []).slice(0, 8)} key={(e) => e.id}>
+          {(e) => (
+            <View style={{ gap: 3, paddingVertical: 8, borderTopWidth: 1, borderColor: ink.rule }}>
+              <Text style={[type.label, { numberOfLines: 2 }]}>{e().title}</Text>
+              <Text style={[type.meta, { fontSize: 12 }]}>
+                {[
+                  e().published_at && longDate(e().published_at!.slice(0, 10)),
+                  e().duration_seconds && minutes(Math.round(e().duration_seconds! / 60)),
+                ].filter(Boolean).join("  ·  ")}
+              </Text>
+            </View>
+          )}
+        </Each>
       </View>
     </Modal>
   );
