@@ -1,6 +1,6 @@
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
-import { failure, link, sessionVersion } from "../api/client";
+import { failure, link, sessionVersion, sourceState } from "../api/client";
 import {
   activeAudio,
   audioContext,
@@ -68,11 +68,13 @@ export const openingAudio = computed(() =>
 );
 /** The last request for a song or its ticket found the server away. */
 const unanswered = signal(false);
+/** The server answers and cannot reach the files of its library. */
+const unreadable = signal(false);
 /** The song that plays needs nothing from the server. */
 const fromDisk = signal(false);
 /** Nothing sounds until the server is back. */
 export const waitingAudio = computed(() =>
-  openingAudio() && !fromDisk() && (unanswered() || link() === "offline")
+  openingAudio() && !fromDisk() && (unanswered() || unreadable() || link() === "offline")
 );
 /** Music sounds from this device while the server is away. */
 export const playsAlone = computed(() =>
@@ -439,6 +441,27 @@ export function ServerAudio() {
     });
   }
 
+  // The engine asks again by itself for a song that does not arrive. Learn why,
+  // so that the silence has a reason on the screen.
+  const silent = computed(() => openingAudio() && !fromDisk());
+  effect(() => {
+    if (!silent()) return;
+    let stopped = false;
+    const look = async () => {
+      const file = current?.session.resolved.file_id;
+      const state = file ? await sourceState(file) : "ready";
+      if (stopped) return;
+      unreadable.set(state === "files");
+      timer = setTimeout(look, 5000);
+    };
+    let timer = setTimeout(look, 3000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      unreadable.set(false);
+    };
+  });
+
   // One toast for each outage that stops the music.
   let told = false;
   effect(() => {
@@ -446,7 +469,11 @@ export function ServerAudio() {
     const timer = setTimeout(() => {
       if (told) return;
       told = true;
-      notify("The server does not answer. Music continues when it is back.");
+      notify(
+        untracked(unreadable)
+          ? "The server cannot reach its files. Music continues when it can."
+          : "The server does not answer. Music continues when it is back.",
+      );
     }, 1000);
     return () => clearTimeout(timer);
   });

@@ -1,7 +1,10 @@
 // A film over a bad line, as with a server at home and a viewer elsewhere: a
 // slow start, and files that go away in the middle and come back.
-// HEYA_NATIVE_VIDEO_TESTS=1 plays it for real, without a window.
+// HEYA_NATIVE_VIDEO_TESTS=1 and HEYA_NATIVE_AUDIO_TESTS=1 play for real, without
+// a window and without sound.
 import { expect } from "nsh/test";
+import type { BrowsePage } from "./api/catalog";
+import type { Offline } from "./testing/OfflineApp";
 import { type App, openSeries, shown } from "./testing/progress";
 import {
   seededItem,
@@ -57,6 +60,46 @@ serverTest(
       await setMedia({ rate: 60_000 });
       await until(app, "the film goes on", () => played(app) > cut + 2 && played(app) < cut + 15);
       expect(shown(app, "Waiting for the connection")).toBe(false);
+    } finally {
+      await setMedia();
+    }
+  },
+  90_000,
+);
+
+serverTest(
+  "a song waits for files that are away and is not skipped",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await serverApp("./testing/OfflineApp.tsx");
+    const now = () => JSON.parse(app.storage()["test.offline"] ?? "{}") as Offline;
+    const { data: shelf } = await serverRequest<BrowsePage>(
+      "GET",
+      "/v1/browse?view=library&group=albums&q=Donuts",
+      app.storage()["heya.token"],
+    );
+    const album = shelf.items.find((row) => row.kind === "album" && row.title === "Donuts")!;
+    for (const step of ["tab-Music", "side-Albums", "album-" + album.id]) {
+      await app.waitFor("id:" + step, { timeout: 20_000 });
+      await app.press("id:" + step);
+    }
+    await app.waitFor("id:album-play", { timeout: 20_000 });
+    try {
+      await setMedia({ gone: true });
+      await app.press("id:album-play");
+      await app.waitUntil(() => now().queue?.length > 0 && now().waiting, { timeout: 15_000 });
+      const first = now().queue[0];
+      for (let i = 0; i < 12; i++) {
+        await app.wait(1000);
+        expect(now().title).toBe(first);
+        expect(now().paused).toBe(false);
+        expect(shown(app, "Could not play")).toBe(false);
+      }
+      expect(app.shows("id:audio-waiting")).toBe(true);
+      await setMedia();
+      await app.waitUntil(() => now().title === first && now().position > 1 && !now().waiting, {
+        timeout: 20_000,
+      });
     } finally {
       await setMedia();
     }
