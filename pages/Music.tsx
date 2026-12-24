@@ -639,7 +639,7 @@ function PlaylistMenu(p: { list: () => Playlist }) {
             run={() => void exportPlaylist(untracked(p.list))}
           />
         )}
-        <Action icon="close" label="Delete playlist" run={remove} />
+        <Action danger icon="close" label="Delete playlist" run={remove} />
       </MoreActions>
       {renaming()
         ? (

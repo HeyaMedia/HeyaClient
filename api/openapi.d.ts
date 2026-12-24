@@ -1250,7 +1250,7 @@ export interface paths {
         /** List the account's radio stations */
         get: operations["listRadioStations"];
         put?: never;
-        /** Save a public HTTPS radio station */
+        /** Save a radio station by its address */
         post: operations["saveRadioStation"];
         delete?: never;
         options?: never;
@@ -1368,7 +1368,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search the public radio directory, most played first */
+        /** Search the stations of the public radio directory */
         get: operations["searchRadioDirectory"];
         put?: never;
         post?: never;
@@ -1385,10 +1385,61 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the countries of the public radio directory */
+        /** List the countries that have radio stations */
         get: operations["listRadioCountries"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/radio/directory/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the languages of the radio stations */
+        get: operations["listRadioLanguages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/radio/directory/genres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the genres of the radio stations */
+        get: operations["listRadioGenres"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/radio/directory/{id}/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a station another name that a search finds */
+        post: operations["addRadioStationName"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3773,7 +3824,11 @@ export interface paths {
          * @description Read from what is stored: no file is opened.
          */
         get: operations["itemTracks"];
-        put?: never;
+        /**
+         * Choose the version and tracks of a film or an episode
+         * @description Languages are kept for the film, or for the series of an episode; a version for this item. A commentary is not kept.
+         */
+        put: operations["chooseItemTracks"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5779,8 +5834,13 @@ export interface components {
         DirectoryCountry: {
             code: string;
             name: string;
-            /** Format: uint64 */
+            /** Format: int64 */
             stations: number;
+        };
+        /** @description Which stations a list of countries, languages or genres counts. */
+        DirectoryGroupQuery: {
+            /** @description A two-letter country code. */
+            country?: string | null;
         };
         DirectoryPodcast: {
             /** Format: uint32 */
@@ -5797,13 +5857,26 @@ export interface components {
             title: string;
         };
         DirectoryStation: {
-            /** Format: uint32 */
+            /** Format: int32 */
             bitrate_kbps?: number | null;
+            /**
+             * Format: int32
+             * @description Plays that the directory counted within a day.
+             */
+            clicks: number;
             codec?: string | null;
             country?: string | null;
+            country_code?: string | null;
             genre?: string | null;
+            genres: string[];
+            homepage?: string | null;
+            /** Format: uuid */
+            id: string;
             image_url?: string | null;
             language?: string | null;
+            languages: string[];
+            /** @description The region or city. */
+            place?: string | null;
             /**
              * Format: uuid
              * @description The account's station with the same stream.
@@ -5811,20 +5884,26 @@ export interface components {
             saved?: string | null;
             /**
              * Format: uuid
-             * @description The directory's ID, for reporting that the station was played.
+             * @description The same ID, under its older name.
              */
             stationuuid?: string | null;
+            /** @description An `https` address, or `http` when the station has no other. */
             stream_url: string;
             title: string;
+            /** Format: int32 */
+            votes: number;
         };
         DirectoryStationQuery: {
             /** @description A two-letter country code. */
             country?: string | null;
-            /** Format: uint */
+            /** @description A language of the list, such as "Danish". */
+            language?: string | null;
+            /** Format: int64 */
             offset?: number | null;
-            /** @description Part of a station's name. */
+            order?: components["schemas"]["StationOrder"];
+            /** @description Words from a station's names, home page, place or tags. */
             q?: string | null;
-            /** @description A genre or another tag, such as "jazz". */
+            /** @description A genre of the list, such as "Jazz". */
             tag?: string | null;
         };
         Discovery: {
@@ -6097,6 +6176,12 @@ export interface components {
             fields: {
                 [key: string]: unknown;
             };
+            /**
+             * Format: date-time
+             * @description The `revision` that was read. The edit is refused when the item has
+             *     changed since, so that a refresh is not written over.
+             */
+            revision?: string | null;
         };
         FileAudio: {
             atmos: boolean;
@@ -6982,17 +7067,15 @@ export interface components {
             title: string;
             video?: components["schemas"]["FileVideo"] | null;
         };
+        ItemFilesPage: {
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+        };
         ItemPath: {
             /** Format: uuid */
             id: string;
-        };
-        ItemPath2: {
-            /** Format: uuid */
-            library_id: string;
-            /** @description The top first and the item itself last. */
-            path: components["schemas"]["PathStep"][];
-            /** @description The item as the tree shows it, to redraw its row after a change. */
-            row: components["schemas"]["TreeRow"];
         };
         ItemQuery: {
             /**
@@ -7032,9 +7115,43 @@ export interface components {
              * @description The file that the tracks belong to. `selected` marks what would play.
              */
             file_id: string;
-            remembered: components["schemas"]["Remembered"];
+            remembered: components["schemas"]["ItemTracksRemembered"];
             subtitle_tracks: components["schemas"]["PlaybackTrack"][];
             versions: components["schemas"]["VideoVersion"][];
+        };
+        /** @description A choice on the page. A missing field leaves what is kept, null drops it. */
+        ItemTracksChoice: {
+            /**
+             * Format: int32
+             * @default null
+             */
+            audio_track?: number | null;
+            /**
+             * Format: uuid
+             * @description The version of this film or episode. The tracks are of this file.
+             * @default null
+             */
+            file_id?: string | null;
+            /**
+             * Format: int32
+             * @description -1 turns subtitles off.
+             * @default null
+             */
+            subtitle_track?: number | null;
+        };
+        ItemTracksQuery: {
+            /**
+             * Format: uuid
+             * @description One of the item's files. Without it: the one that playback would take.
+             */
+            file_id?: string | null;
+        };
+        /** @description What the account has chosen for this film, or for the show of this episode. */
+        ItemTracksRemembered: {
+            audio: boolean;
+            subtitles: boolean;
+            /** @description A version of this very film or episode. */
+            version: boolean;
         };
         Job: {
             /** @description The title, song or season that the job works on. */
@@ -7861,6 +7978,14 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        MetadataPath: {
+            /** Format: uuid */
+            library_id: string;
+            /** @description The top first and the item itself last. */
+            path: components["schemas"]["PathStep"][];
+            /** @description The item as the tree shows it, to redraw its row after a change. */
+            row: components["schemas"]["TreeRow"];
+        };
         /** @enum {string} */
         Milestone: "series_premiere" | "season_premiere" | "season_finale" | "series_finale";
         MinuteTraffic: {
@@ -8534,12 +8659,6 @@ export interface components {
             stats: components["schemas"]["Stats"];
             /** @description Counters for the HTTP process serving this request. */
             traffic: components["schemas"]["Traffic"];
-        };
-        Page: {
-            /** Format: int64 */
-            limit?: number | null;
-            /** Format: int64 */
-            offset?: number | null;
         };
         PageQuery: {
             /** Format: uuid */
@@ -9833,6 +9952,14 @@ export interface components {
             /** Format: uint */
             total: number;
         };
+        RadioGroup: {
+            name: string;
+            /** Format: int64 */
+            stations: number;
+        };
+        RadioNameInput: {
+            name: string;
+        };
         RadioNowPlaying: {
             artist?: string | null;
             title?: string | null;
@@ -10033,13 +10160,6 @@ export interface components {
         ReleaseNext: {
             /** Format: uint32 */
             preparation: number;
-        };
-        /** @description What the account has chosen for this film, or for the show of this episode. */
-        Remembered: {
-            audio: boolean;
-            subtitles: boolean;
-            /** @description A version of this very film or episode. */
-            version: boolean;
         };
         /** @description What a removal took from the video cache. */
         Removed: {
@@ -11126,8 +11246,10 @@ export interface components {
         };
         StationDirectory: {
             items: components["schemas"]["DirectoryStation"][];
-            /** Format: uint */
+            /** Format: int64 */
             next_offset?: number | null;
+            /** Format: int64 */
+            total: number;
         };
         StationGroup: {
             ids: string[];
@@ -11142,6 +11264,11 @@ export interface components {
             image_url?: string | null;
             stream_url: string;
             title: string;
+        };
+        StationOrder: ("votes" | "name") | "popular";
+        StationPath: {
+            /** Format: uuid */
+            id: string;
         };
         StationQuery: {
             /**
@@ -11289,7 +11416,7 @@ export interface components {
             subtitle: string;
         };
         StreamQuery: {
-            /** @description The public HTTPS address of the stream. */
+            /** @description The public address of the stream. */
             url: string;
         };
         /**
@@ -11830,13 +11957,6 @@ export interface components {
             job_id: number;
         };
         Version: {
-            /**
-             * Format: uuid
-             * @description One of the item's files. Without it: the one that playback would take.
-             */
-            file_id?: string | null;
-        };
-        Version2: {
             /**
              * Format: uuid
              * @description One of the item's files. Without it: the saved version, else the first
@@ -17628,7 +17748,7 @@ export interface operations {
     radioNowPlaying: {
         parameters: {
             query: {
-                /** @description The public HTTPS address of the stream. */
+                /** @description The public address of the stream. */
                 url: string;
             };
             header?: never;
@@ -17769,10 +17889,13 @@ export interface operations {
             query?: {
                 /** @description A two-letter country code. */
                 country?: string;
+                /** @description A language of the list, such as "Danish". */
+                language?: string;
                 offset?: number;
-                /** @description Part of a station's name. */
+                order?: components["schemas"]["StationOrder"];
+                /** @description Words from a station's names, home page, place or tags. */
                 q?: string;
-                /** @description A genre or another tag, such as "jazz". */
+                /** @description A genre of the list, such as "Jazz". */
                 tag?: string;
             };
             header?: never;
@@ -17847,6 +17970,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRadioLanguages: {
+        parameters: {
+            query?: {
+                /** @description A two-letter country code. */
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioGroup"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRadioGenres: {
+        parameters: {
+            query?: {
+                /** @description A two-letter country code. */
+                country?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioGroup"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addRadioStationName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadioNameInput"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -24266,6 +24541,14 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Request body too large */
             413: {
                 headers: {
@@ -25635,7 +25918,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemPath2"];
+                    "application/json": components["schemas"]["MetadataPath"];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -28843,6 +29126,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chooseItemTracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A choice on the page. A missing field leaves what is kept, null drops it. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemTracksChoice"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemTracks"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             422: {

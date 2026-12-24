@@ -1,7 +1,7 @@
 // The rule editor of smart playlists and smart lists. A kit names the fields,
 // orders and examples; the rows, inputs and menus are the same for both.
 import { computed, effect, type Signal, signal, Text, untracked, View } from "nsh";
-import { Input, MenuButton } from "nsh/base";
+import { Input } from "nsh/base";
 import { describe } from "../api/client";
 import { loadFacets } from "../api/facets";
 import type { FacetValue, FilterField } from "../api/libraryQuery";
@@ -10,6 +10,7 @@ import { findSeeds } from "../pages/music/Stations";
 import { playing, trackId } from "../store";
 import { center, ink, radius, ring, row, type } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
+import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
 
 /** What a rule takes: numbers, words, one or several of a few choices, or values that the library has. */

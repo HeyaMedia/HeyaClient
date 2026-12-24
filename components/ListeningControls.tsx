@@ -1,5 +1,5 @@
 import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
+import { Menu } from "nsh/base";
 import { minutes, type Playable, time } from "../library";
 import { fixtures } from "../api/client";
 import { songOnAir } from "../api/onAir";
@@ -28,6 +28,7 @@ import {
 import { center, compact, ink, radius, ring, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
+import { MenuRow, menuSurface } from "./Menu";
 import { notify } from "./Toast";
 
 export const speedLabel = (r: number) => (Number.isInteger(r) ? r.toFixed(1) : String(r)) + "×";
@@ -182,14 +183,7 @@ function SpeedMenu() {
     <Menu
       accessibilityLabel={"Playback speed, " + speedLabel(rate())}
       placement="top"
-      popupStyle={{
-        backgroundColor: ink.raised,
-        borderRadius: radius.card,
-        padding: 6,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        minWidth: 150,
-      }}
+      popupStyle={menuSurface}
       focusVisibleStyle={ring()}
       trigger={
         <View
@@ -210,25 +204,13 @@ function SpeedMenu() {
     >
       <Each of={spokenRates()}>
         {(r) => (
-          <MenuItem
-            testID={"speed-" + r()}
-            role="menuitemradio"
+          <MenuRow
+            id={"speed-" + r()}
+            single
+            label={speedLabel(r())}
             checked={rate() === r()}
-            onSelect={() => chooseRate(r())}
-            style={[row, {
-              gap: 10,
-              paddingVertical: 9,
-              paddingHorizontal: 12,
-              borderRadius: radius.button,
-            }]}
-            hoverStyle={{ backgroundColor: ink.hover }}
-            focusStyle={{ backgroundColor: ink.hover }}
-          >
-            <Text style={[type.label, { flex: 1, color: rate() === r() ? ink.accent : ink.text }]}>
-              {speedLabel(r())}
-            </Text>
-            {rate() === r() ? <Icon name="check" size={14} color={ink.accent} /> : null}
-          </MenuItem>
+            run={() => chooseRate(r())}
+          />
         )}
       </Each>
     </Menu>
@@ -243,14 +225,7 @@ function Chapters(p: { item: Playable }) {
       accessibilityLabel={"Chapter " + ((at()?.index ?? 0) + 1) + ", " +
         (at()?.chapter.title ?? "")}
       placement="top"
-      popupStyle={{
-        backgroundColor: ink.raised,
-        borderRadius: radius.card,
-        padding: 6,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        minWidth: 260,
-      }}
+      popupStyle={menuSurface}
       focusVisibleStyle={ring()}
       style={{ flexShrink: 1, minWidth: 0 }}
       trigger={
@@ -275,27 +250,14 @@ function Chapters(p: { item: Playable }) {
     >
       <Each of={p.item.chapters!}>
         {(c, i) => (
-          <MenuItem
-            testID={"chapter-menu-" + i()}
-            role="menuitemradio"
+          <MenuRow
+            id={"chapter-menu-" + i()}
+            single
+            lead={time(c().start)}
+            label={c().title}
             checked={at()?.index === i()}
-            onSelect={() => seek(c().start)}
-            style={[row, {
-              gap: 12,
-              paddingVertical: 9,
-              paddingHorizontal: 12,
-              borderRadius: radius.button,
-            }]}
-            hoverStyle={{ backgroundColor: ink.hover }}
-            focusStyle={{ backgroundColor: ink.hover }}
-          >
-            <Text style={[type.time, { width: 42, color: ink.muted }]}>{time(c().start)}</Text>
-            <Text
-              style={[type.label, { flex: 1, color: at()?.index === i() ? ink.accent : ink.text }]}
-            >
-              {c().title}
-            </Text>
-          </MenuItem>
+            run={() => seek(c().start)}
+          />
         )}
       </Each>
     </Menu>

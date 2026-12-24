@@ -2,6 +2,7 @@ import { expect, open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
 import { cadence, cron, serverClock, timeOfDay, timing } from "./pages/admin/format";
 import { openArea } from "./testing/settings";
+import { choose } from "./testing/menu";
 
 type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
@@ -720,7 +721,7 @@ test("Metadata chooses the country of the age ratings", async () => {
   await press(app, "fold-age-ratings-fold");
   await app.waitFor("id:age-rating-country");
   await press(app, "age-rating-country");
-  await app.chooseMenuItem("Denmark");
+  await choose(app, "Denmark");
   await app.waitFor("text:Titles now show the age ratings of Denmark.");
   expect(sent(app, "PUT", "/v1/admin/age-ratings")).toEqual([{ country: "DK" }]);
 });

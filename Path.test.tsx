@@ -1,5 +1,6 @@
 import { expect, test } from "nsh/test";
 import { open } from "./fixtures/launch";
+import { choose } from "./testing/menu";
 
 const start = async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
@@ -14,7 +15,7 @@ const start = async () => {
 test("a season is chosen beside its name, from the path of an episode and by resting on it", async () => {
   const app = await start();
   await app.press("id:season-list");
-  await app.chooseMenuItem("Season 2");
+  await choose(app, "Season 2");
   await app.waitFor("id:episode-breaking-bad-s2-e1");
   await app.press("id:episode-breaking-bad-s2-e1");
   await app.waitFor("id:hero-play");

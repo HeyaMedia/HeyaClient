@@ -1080,6 +1080,7 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     return { body: c.onAir?.[url.searchParams.get("url") ?? ""] ?? null };
   }
   if (parts[1] === "radio" && parts[4] === "click") return { status: 204 };
+  if (parts[1] === "radio" && parts[4] === "names" && r.method === "POST") return { status: 204 };
   if (parts[1] === "radio" && parts[2] === "plays") {
     c.radioPlays ??= [];
     if (r.method === "GET") return { body: c.radioPlays };

@@ -1,10 +1,11 @@
 // The one list button of a page: My list and every named list in one menu.
 import { computed, signal, Text } from "nsh";
-import { MenuButton, type MenuButtonItem } from "nsh/base";
+
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
 import { saved } from "../store";
-import { center, ink, radius, ring, row, type } from "../theme";
+import { center, ink, radius, row, type } from "../theme";
 import { NewListDialog, toggleList } from "./Cards";
+import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
 
 export function ListButton(p: {
@@ -20,7 +21,7 @@ export function ListButton(p: {
     ...namedLists().filter((l) => l.items.includes(p.titleId)).map((l) => l.name),
   ]);
   const listed = () => holding().length > 0;
-  const items = computed<MenuButtonItem[]>(() => [
+  const items = computed<MenuChoice[]>(() => [
     { id: "saved", label: "My list", checked: saved().includes(p.titleId) },
     // The rules of a smart list decide what it holds.
     ...namedLists().filter((l) => !l.rules).map((l) => ({
@@ -28,7 +29,7 @@ export function ListButton(p: {
       label: l.name,
       checked: l.items.includes(p.titleId),
     })),
-    { id: "new-list", label: "New list…" },
+    { id: "new-list", label: "New list…", icon: "plus", divided: true },
   ]);
   return (
     <>
@@ -38,12 +39,12 @@ export function ListButton(p: {
           ? p.titleName + " is in " + holding().join(", ")
           : "Add " + p.titleName + " to a list"}
         items={items()}
+        several
         onSelect={(e) => {
           if (e.id === "saved") toggleList(p.titleId);
           else if (e.id === "new-list") creating.set(true);
           else void toggleListItem(e.id.slice(5), p.titleId, p.titleName);
         }}
-        focusVisibleStyle={ring()}
         hoverStyle={{ backgroundColor: ink.raised }}
         style={[row, center, {
           gap: 9,

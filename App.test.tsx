@@ -1,4 +1,5 @@
 import { expect, open, test } from "./fixtures/launch";
+import { choose } from "./testing/menu";
 
 type App = Awaited<ReturnType<typeof open>>;
 
@@ -79,7 +80,7 @@ test("featured actions, saved list, captions, resume and restart", async () => {
   await app.press("id:hero-info");
   expect(app.texts()).toContain("Denis Villeneuve");
   await app.press("id:add-to-list");
-  await app.chooseMenuItem("My list");
+  await choose(app, "My list");
   await app.press("id:hero-play");
   const sample = await playsSampleVideo(app);
   if (sample) expect(app.texts()).toContain("1080P HEVC MAIN 10  ·  AAC STEREO");

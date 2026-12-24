@@ -1,11 +1,12 @@
 // The mix builder: up to ten songs, artists, albums or genres on top, the
 // songs that the server picks from them below.
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
-import { Input, MenuButton } from "nsh/base";
+import { Input } from "nsh/base";
 import { resolveQueueEntries } from "../../api/catalog";
 import { describe, sessionVersion } from "../../api/client";
 import { type MixPreview, type MixSeed, previewMix } from "../../api/music";
 import { Button, Circle, Tap } from "../../components/Controls";
+import { MenuButton } from "../../components/Menu";
 import { Icon } from "../../components/Icon";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { notify } from "../../components/Toast";

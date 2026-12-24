@@ -29,6 +29,7 @@ import {
   setFaults,
   waitForJob,
 } from "./testing/server";
+import { choose } from "./testing/menu";
 
 const wide = { width: 1360, height: 890, platform: "macos" } as const;
 const admin = "/v1/admin/";
@@ -100,7 +101,7 @@ async function user(app: App, username: string) {
 
 async function menu(app: App, trigger: string, label: string) {
   await press(app, trigger);
-  await app.chooseMenuItem(label);
+  await choose(app, label);
 }
 
 async function reloadAccounts(app: App) {

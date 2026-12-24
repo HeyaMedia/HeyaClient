@@ -1,4 +1,5 @@
 import { expect, open, test } from "./fixtures/launch";
+import { choose, isOn } from "./testing/menu";
 
 test("queue edits, reactions, and the sleep timer", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
@@ -100,13 +101,12 @@ test("narrower windows fold the bar's extras into the More menu", async () => {
   await app.press("id:album-play");
   expect(app.shows("id:thumb-up")).toBe(false);
   await app.press("id:more");
-  await app.waitUntil(() => app.menu() != null);
-  expect(app.menu()?.map((e) => e.label)).toContain("Sleep timer > End of track");
-  await app.chooseMenuItem("More like this");
-  // AppKit can dismiss the menu before it delivers the selection.
-  await app.wait(1000);
+  await app.press("id:choice-Sleep timer");
+  await app.waitFor("id:choice-End of track");
+  await choose(app, "More like this");
   await app.press("id:more");
-  expect(app.menu()?.find((e) => e.label === "More like this")?.checked).toBe(true);
-  await app.chooseMenuItem("Equalizer…");
+  await app.waitFor("id:choice-More like this");
+  expect(isOn(app, "More like this")).toBe(true);
+  await choose(app, "Equalizer…");
   await app.waitFor("id:close-equalizer");
 });

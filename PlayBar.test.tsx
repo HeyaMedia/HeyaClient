@@ -1,5 +1,6 @@
 import { expect, test } from "nsh/test";
 import { open } from "./fixtures/launch";
+import { choose } from "./testing/menu";
 
 test("an episode's bar chooses sound and subtitles for the whole show", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
@@ -10,20 +11,19 @@ test("an episode's bar chooses sound and subtitles for the whole show", async ()
   await app.press("id:episode-frieren-s1-e1");
   await app.waitUntil(() => name("bar-audio") === "Audio: Japanese, FLAC · 2.0");
   await app.press("id:bar-audio");
-  await app.chooseMenuItem("English");
+  await choose(app, "English");
   await app.waitUntil(() => name("bar-audio") === "Audio: English, AC3 · 5.1");
   await app.press("id:bar-subtitles");
-  await app.chooseMenuItem("Off");
+  await choose(app, "Off");
   await app.waitUntil(() => name("bar-subtitles") === "Subtitles: Off");
   // Season opens another episode, and the choices stay with the show.
   await app.press("id:bar-episodes");
-  const second = app.menu()!.find((i) => i.label.startsWith("E02"))!.label;
-  await app.chooseMenuItem(second);
+  await choose(app, "It Didn't Have to Be Magic...");
   await app.waitUntil(() => !!name("bar-episodes")?.includes("Episode 2 of"));
   await app.waitUntil(() => name("bar-audio") === "Audio: English, AC3 · 5.1");
   await app.waitUntil(() => name("bar-subtitles") === "Subtitles: Off");
   await app.press("id:bar-audio");
-  await app.chooseMenuItem("As in Settings");
+  await choose(app, "As in Settings");
   await app.waitUntil(() => name("bar-audio") === "Audio: Japanese, FLAC · 2.0");
 });
 

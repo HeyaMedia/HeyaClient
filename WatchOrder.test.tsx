@@ -4,6 +4,7 @@ import { expect, open, test } from "nsh/test";
 import type { CollectionOrders } from "./api/collections";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
+import { choose } from "./testing/menu";
 
 const catalog: Catalog = {
   libraries: [
@@ -120,7 +121,7 @@ test("a collection shows movies, seasons and gaps in watching order", async () =
 test("a chosen order stays chosen, and its seasons can be split", async () => {
   const app = await collection();
   await app.press("id:order-pick");
-  await app.chooseMenuItem("Story");
+  await choose(app, "Story");
   await app.waitUntil(() => label(app, 1) === "1, Tides: Season 1, Episodes 1–2");
   expect(label(app, 3)).toBe("3, Tides: Season 1, Episodes 3 onward");
   expect(app.shows("text:As the audience first saw them.")).toBe(false);

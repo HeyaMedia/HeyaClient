@@ -2,6 +2,7 @@ import { expect } from "nsh/test";
 import type { Schema } from "./api/client";
 import { serverAction, serverApp, serverRequest, serverTest } from "./testing/server";
 import { openArea } from "./testing/settings";
+import { choose } from "./testing/menu";
 
 const slow = { timeout: 15000 };
 
@@ -27,7 +28,7 @@ serverTest(
     await openArea(app, "Metadata");
     await app.waitFor("id:lookup-library", slow);
     await app.press("id:lookup-library");
-    await app.chooseMenuItem(music.name);
+    await choose(app, music.name);
     await app.waitFor("text:Accepted automatically  2", slow);
     await app.press("id:accepted-" + music.id + "-fold");
     await app.waitFor("id:accepted-undo-" + first.id, slow);

@@ -832,6 +832,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
     ...(title.kind === "movie"
       ? mediaCells({
         target: { id: title.server?.id ?? title.id, kind: "movie", title: title.title },
+        item: title.server?.id,
         file: file(),
         tracks: tracks?.(),
         versions: version.cell(),

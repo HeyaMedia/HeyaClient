@@ -1,10 +1,11 @@
 import { type JSX, Text, View } from "nsh";
-import { Menu, MenuItem } from "nsh/base";
+import { Menu } from "nsh/base";
 import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
 import { ArtView, Tap } from "../components/Controls";
 import { PersonChip } from "../components/Details";
 import { Icon } from "../components/Icon";
+import { MenuRow, menuSurface } from "../components/Menu";
 import { cover, landscape } from "../library";
 import type { Art } from "../model";
 import {
@@ -109,14 +110,7 @@ export function SearchSort(
       align="end"
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.button }}
-      popupStyle={{
-        padding: 5,
-        minWidth: 182,
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        backgroundColor: ink.raised,
-      }}
+      popupStyle={menuSurface}
       trigger={
         <View
           testID="sort"
@@ -136,24 +130,13 @@ export function SearchSort(
     >
       <Each of={p.options} key={(option) => option.id}>
         {(option) => (
-          <MenuItem
-            testID={"sort-" + option().id}
-            role="menuitemradio"
-            accessibilityLabel={option().label}
+          <MenuRow
+            id={"sort-" + option().id}
+            single
+            label={option().label}
             checked={p.selected === option().id}
-            onSelect={() => p.choose(option().id)}
-            style={[row, {
-              gap: 8,
-              minHeight: 44,
-              paddingHorizontal: 10,
-              borderRadius: radius.button,
-            }]}
-            hoverStyle={{ backgroundColor: ink.hover }}
-            focusStyle={{ backgroundColor: ink.hover }}
-          >
-            <Text style={[type.label, { flex: 1 }]}>{option().label}</Text>
-            {p.selected === option().id ? <Icon name="check" size={13} color={ink.accent} /> : null}
-          </MenuItem>
+            run={() => p.choose(option().id)}
+          />
         )}
       </Each>
     </Menu>

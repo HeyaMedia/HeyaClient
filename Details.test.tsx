@@ -5,6 +5,7 @@ import { signedInStorage } from "./fixtures/server";
 import type { ServerItem } from "./api/library";
 import { ink } from "./theme";
 import { titleTone } from "./pages/Season";
+import { choose } from "./testing/menu";
 
 const wide = { width: 1440, height: 900, platform: "macos" } as const;
 
@@ -99,7 +100,7 @@ test("a season page names its show and season once at wide and narrow widths", a
   expect(wideApp.shows("id:go-to-series")).toBe(true);
 
   await wideApp.press("id:season-list");
-  await wideApp.chooseMenuItem("Season 2");
+  await choose(wideApp, "Season 2");
   await wideApp.waitFor("id:season-play");
   expect(wideApp.texts().filter((t) => t === "Breaking Bad").length).toBe(1);
 

@@ -11,7 +11,7 @@ import {
   type ViewRef,
   windowSize,
 } from "nsh";
-import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Slider, Submenu } from "nsh/base";
+import { Input, Menu, type MenuProps, MenuSeparator, Slider, Submenu } from "nsh/base";
 import type { FacetPage } from "../api/facets";
 import {
   countFilters,
@@ -32,6 +32,7 @@ import { center, ink, radius, ring, row, type, width } from "../theme";
 import { Circle, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { FilterChips, LibraryFilters, type LoadValues } from "./LibraryFilters";
+import { MenuRow, menuSurface } from "./Menu";
 import { Modal, modalScope } from "./Modal";
 
 type LoadFacets = (field: FacetField, q: string, offset: number) => Promise<FacetPage>;
@@ -87,14 +88,7 @@ function ToolbarMenu(p: {
       }}
       focusVisibleStyle={ring()}
       hoverStyle={{ backgroundColor: ink.hover }}
-      popupStyle={{
-        padding: 5,
-        minWidth: 182,
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        backgroundColor: ink.raised,
-      }}
+      popupStyle={menuSurface}
       tooltip={!p.label ? <Tip label={p.name} /> : undefined}
       trigger={
         <View
@@ -154,29 +148,17 @@ function Choice(p: {
   keepOpen?: boolean;
 }) {
   return (
-    <MenuItem
-      testID={p.id}
-      accessibilityLabel={p.note ? p.label + ", " + p.note : p.label}
+    <MenuRow
+      id={p.id}
+      icon={p.icon}
+      label={p.label}
+      note={p.note}
       checked={p.checked}
       disabled={p.disabled}
-      closeOnSelect={!p.keepOpen}
-      onSelect={p.run}
-      style={[row, { minHeight: 44, gap: 10, paddingHorizontal: 10, borderRadius: radius.button }]}
-      hoverStyle={{ backgroundColor: ink.hover }}
-      focusStyle={{ backgroundColor: ink.hover }}
-    >
-      {p.icon
-        ? <Icon name={p.icon} size={16} color={p.checked ? ink.accent : ink.secondary} />
-        : null}
-      <Text style={[type.label, { flex: 1, color: p.checked ? ink.accent : ink.text }]}>
-        {p.label}
-      </Text>
-      {p.note ? <Text style={type.mono}>{p.note}</Text> : null}
-      {p.nested ? <Icon name="right" size={13} color={ink.muted} /> : null}
-      {p.checked && p.note !== "↑" && p.note !== "↓"
-        ? <Icon name="check" size={13} color={ink.accent} />
-        : null}
-    </MenuItem>
+      items={p.nested ? [] : undefined}
+      stay={p.keepOpen}
+      run={p.run}
+    />
   );
 }
 

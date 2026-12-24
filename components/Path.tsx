@@ -2,15 +2,19 @@
 // bar that shows once the title has scrolled away. A part with neighbors lists them when
 // the pointer rests on it, and behind its arrow for the keyboard and touch.
 import { computed, type JSX, Scroll, Text, View } from "nsh";
-import { HoverCard, MenuButton } from "nsh/base";
+import { HoverCard } from "nsh/base";
 import type { Art } from "../model";
-import { center, compact, ink, radius, ring, row, type } from "../theme";
+import { center, compact, ink, radius, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
+import { lineStyle, MenuButton, MenuLine, menuSurface } from "./Menu";
 
 export interface PathPlace {
   id: string;
   label: string;
+  /** Before the name, such as an episode's number. */
+  lead?: string;
+  note?: string;
   current?: boolean;
 }
 export interface PathPart {
@@ -33,11 +37,10 @@ export function Neighbors(p: { part: PathPart; id: string; size?: number; color?
     <MenuButton
       testID={p.id}
       accessibilityLabel={"Choose another " + (p.part.what ?? "page")}
-      items={p.part.places!.map((i) => ({ id: i.id, label: i.label, checked: !!i.current }))}
+      items={p.part.places!.map(({ current, ...place }) => ({ ...place, checked: !!current }))}
       onSelect={(e) => p.part.choose?.(e.id)}
       style={[center, { width: 28, height: 28, borderRadius: radius.button }]}
       hoverStyle={{ backgroundColor: ink.hover }}
-      focusVisibleStyle={ring()}
     >
       <View style={{ transform: [{ rotate: "90deg" }] }}>
         <Icon name="right" size={p.size ?? 13} color={p.color ?? ink.muted} />
@@ -49,7 +52,7 @@ export function Neighbors(p: { part: PathPart; id: string; size?: number; color?
 function PlaceList(p: { part: PathPart; prefix: string }) {
   return (
     <Scroll style={{ maxHeight: 340 }}>
-      <View style={{ padding: 6, minWidth: 190, maxWidth: 380 }}>
+      <View>
         <Each of={p.part.places!} key={(i) => i.id}>
           {(place) => (
             <Tap
@@ -58,23 +61,14 @@ function PlaceList(p: { part: PathPart; prefix: string }) {
               selected={!!place().current}
               press={() => p.part.choose?.(place().id)}
               hover={{ backgroundColor: ink.hover }}
-              style={{
-                minHeight: 36,
-                justifyContent: "center",
-                paddingHorizontal: 12,
-                borderRadius: radius.button,
-                backgroundColor: place().current ? ink.selected : ink.clear,
-              }}
+              style={lineStyle({ checked: !!place().current, single: true })}
             >
-              <Text
-                style={[type.label, {
-                  fontSize: 13,
-                  numberOfLines: 1,
-                  color: place().current ? ink.accent : ink.text,
-                }]}
-              >
-                {place().label}
-              </Text>
+              <MenuLine
+                lead={place().lead}
+                label={place().label}
+                note={place().note}
+                checked={place().current}
+              />
             </Tap>
           )}
         </Each>
@@ -137,13 +131,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
               align="start"
               offset={4}
               trigger={link()}
-              popupStyle={{
-                backgroundColor: ink.surface,
-                borderWidth: 1,
-                borderColor: ink.rule,
-                borderRadius: radius.card,
-                overflow: "hidden",
-              }}
+              popupStyle={menuSurface}
             >
               <PlaceList part={p.part} prefix={p.prefix} />
             </HoverCard>

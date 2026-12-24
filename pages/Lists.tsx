@@ -2,7 +2,7 @@
 // and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
-import { MenuButton } from "nsh/base";
+
 import { caption, cover } from "../library";
 import { ApiError, fixtures } from "../api/client";
 import type { BrowseQuery } from "../api/catalog";
@@ -54,7 +54,6 @@ import {
   inset,
   mainWidth,
   radius,
-  ring,
   row,
   tileWidth,
   type,
@@ -71,6 +70,7 @@ import {
 } from "../components/Cards";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { noLibrary } from "../components/noLibrary";
+import { MenuButton } from "../components/Menu";
 import { Icon } from "../components/Icon";
 import { FilterBar, Page, scrollGuard } from "../components/Layout";
 import { ListEnd } from "../components/BrowseControls";
@@ -392,7 +392,7 @@ export function ListsOverview() {
                   <ListActions list={l()} />
                   <Divider />
                   <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
-                  <Action icon="close" label="Delete…" run={() => confirmDelete(l())} />
+                  <Action danger icon="close" label="Delete…" run={() => confirmDelete(l())} />
                 </Actions>
                 <View style={[row, { justifyContent: "flex-end", minHeight: 44 }]}>
                   <MoreActions id={"list-more-" + l().id} label={"Actions for " + l().name}>
@@ -404,7 +404,7 @@ export function ListsOverview() {
                     <ListActions list={l()} />
                     <Divider />
                     <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
-                    <Action icon="close" label="Delete…" run={() => confirmDelete(l())} />
+                    <Action danger icon="close" label="Delete…" run={() => confirmDelete(l())} />
                   </MoreActions>
                 </View>
               </View>
@@ -843,7 +843,6 @@ export function SavedPage(p: { listKey?: string }) {
                         preference.save(filter(), e.id);
                         sort.set(e.id);
                       }}
-                      focusVisibleStyle={ring()}
                       style={[
                         row,
                         {

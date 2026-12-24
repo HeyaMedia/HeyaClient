@@ -24,7 +24,7 @@ import {
   type ViewStyle,
   windowSize,
 } from "nsh";
-import { Dialog, Menu, MenuButton, MenuItem, Popover, Slider, TitleBar } from "nsh/base";
+import { Dialog, Menu, Popover, Slider, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Video } from "heya-native";
 import { longDate, type Playable, time, trackQuality } from "../library";
@@ -116,6 +116,7 @@ import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../
 import { Modal } from "../components/Modal";
 import { BarPopover } from "./BarPopover";
 import { HeadphonePicker, OutputEqualizer } from "../components/OutputEqualizer";
+import { MenuButton, MenuRow, menuSurface } from "../components/Menu";
 import { Icon, type SymbolName } from "../components/Icon";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
@@ -838,15 +839,17 @@ const playlistChoices = (ids: string[]) => [
     label: list.name,
     checked: ids.every((id) => list.tracks.includes(id)),
   })),
-  { id: "new", label: "New playlist" },
+  { id: "new", label: "New playlist", icon: "plus" as const, divided: true },
 ];
-// Adds songs to a playlist, or to a new one, from a native menu.
+// Adds songs to a playlist, or to a new one.
 export function AddToPlaylist(p: { ids: string[] }) {
   return (
     <MenuButton
       accessibilityLabel="Add to playlist"
       testID="add-to-playlist"
       items={playlistChoices(p.ids)}
+      several
+      boxStyle={{ borderRadius: radius.round }}
       onSelect={(e) => void addSongs(e.id === "new" ? undefined : e.id, p.ids)}
       style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
     >
@@ -1195,6 +1198,8 @@ function SleepTimer() {
       accessibilityLabel={sleep() ? "Sleep timer, " + label() : "Sleep timer"}
       testID="sleep-timer"
       items={sleepItems()}
+      placement="top"
+      boxStyle={{ borderRadius: radius.round }}
       onSelect={(e) => chooseSleep(e.id)}
       style={[row, center, {
         gap: 5,
@@ -1234,6 +1239,10 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
     <MenuButton
       accessibilityLabel={fast() ? "More, speed " + speedLabel(audioRate()) : "More"}
       testID="more"
+      several
+      placement="top"
+      align="end"
+      boxStyle={{ borderRadius: radius.round }}
       items={[
         ...(tight()
           ? [
@@ -1241,7 +1250,6 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
             {
               id: "repeat",
               label: "Repeat",
-              singleSelection: true,
               items: repeats.map((r) => ({
                 id: r.id,
                 label: r.label,
@@ -1277,7 +1285,6 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
             {
               id: "speed",
               label: "Speed",
-              singleSelection: true,
               items: musicRates.map((r) => ({
                 id: "speed-" + r,
                 label: speedLabel(r),
@@ -1298,7 +1305,6 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
             {
               id: "sleep",
               label: "Sleep timer",
-              singleSelection: true,
               items: sleepItems().map((i) => ({ ...i, id: "sleep-" + i.id })),
             },
           ]
@@ -2516,34 +2522,19 @@ function VideoMenu(p: {
       placement={p.placement}
       align="end"
       focusVisibleStyle={ring()}
-      popupStyle={{
-        minWidth: p.badge ? 224 : 140,
-        padding: 6,
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        backgroundColor: ink.raised,
-      }}
+      popupStyle={[menuSurface, { minWidth: p.badge ? 224 : 140 }]}
       trigger={<View testID={p.id} style={[center, trigger]}>{label}</View>}
     >
       <Each of={p.items} key={(item) => item.id}>
         {(item) => (
-          <MenuItem
-            testID={p.id + "-" + item().id}
-            role="menuitemradio"
+          <MenuRow
+            id={p.id + "-" + item().id}
+            single
+            label={item().label}
+            note={item().detail}
             checked={item().checked}
-            onSelect={() => p.select(item().id)}
-            style={[row, {
-              gap: 12,
-              paddingVertical: 9,
-              paddingHorizontal: 12,
-              borderRadius: radius.button,
-            }]}
-            hoverStyle={{ backgroundColor: ink.hover }}
-            focusStyle={{ backgroundColor: ink.hover }}
-          >
-            <ChoiceLabel item={item()} />
-          </MenuItem>
+            run={() => p.select(item().id)}
+          />
         )}
       </Each>
     </Menu>

@@ -828,7 +828,9 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
           id: "bar-episodes",
           items: season.episodes.map((e) => ({
             id: e.id,
-            label: "E" + pad(e.number) + "  " + e.title,
+            lead: "E" + pad(e.number),
+            label: e.title,
+            note: watched(videoItem(series, e)) ? "Watched" : undefined,
             checked: e.id === episode.id,
           })),
           choose: (id: string) => {
@@ -840,6 +842,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
     },
     ...mediaCells({
       target: { id: series.server?.id ?? series.id, kind: "series", title: series.title },
+      item: episode.server?.id,
       file: version.file() ?? series.files?.[0],
       tracks: tracks(),
       versions: version.cell(),

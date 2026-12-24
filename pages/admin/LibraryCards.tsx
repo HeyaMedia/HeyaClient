@@ -1,15 +1,16 @@
 // The parts of Administration › Libraries: totals over all libraries, one
 // card per library, and the window that edits one.
 import { computed, Scroll, signal, Text, View } from "nsh";
-import { MenuButton } from "nsh/base";
+
 import type { AdminLibrary, LibraryNumbers, StorageReport } from "../../api/admin";
 import { type Kind, kinds } from "../../api/types";
 import { ArtView, Button, Tap } from "../../components/Controls";
+import { MenuButton } from "../../components/Menu";
 import { Icon, KindIcon, type SymbolName } from "../../components/Icon";
 import { KindArt } from "../../components/KindArt";
 import { Modal } from "../../components/Modal";
 import type { Art } from "../../model";
-import { center, fill, ink, radius, ring, row, tint, type } from "../../theme";
+import { center, fill, ink, radius, row, tint, type } from "../../theme";
 import { Split } from "./charts";
 import { bytes, count, named, plural, scanState, stage, type Tone, when } from "./format";
 import { SettingsTab } from "./LibraryDetail";
@@ -329,7 +330,6 @@ export function LibraryCard(p: {
             onSelect={(e) => p.open(e.id)}
             style={[center, { width: 36, height: 36, borderRadius: radius.button }]}
             hoverStyle={{ backgroundColor: ink.raised }}
-            focusVisibleStyle={ring()}
           >
             <Icon name="more" size={18} color={ink.secondary} />
           </MenuButton>

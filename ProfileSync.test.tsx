@@ -10,6 +10,7 @@ import {
   toggleLovedAlbum,
   toggleLovedArtist,
 } from "./store";
+import { choose } from "./testing/menu";
 
 test("loved albums and artists keep separate local state and roll back failed writes", async () => {
   const previous = { mode: mode(), albums: lovedAlbums(), artists: lovedArtists() };
@@ -154,7 +155,7 @@ test("saved titles and preferences follow an account to a fresh client", async (
   const first = await device(shared);
   await first.waitFor("id:add-to-list");
   await first.press("id:add-to-list");
-  await first.chooseMenuItem("My list");
+  await choose(first, "My list");
   await first.waitUntil(() => shared.saved?.includes("movie1") ?? false);
   await first.press("id:settings");
   await first.press("id:side-Appearance");
@@ -212,7 +213,7 @@ test("a title saved after an unrelated account change is sent again", async () =
   await app.waitFor("id:add-to-list");
   shared.profileRevisions = { saved: 1 };
   await app.press("id:add-to-list");
-  await app.chooseMenuItem("My list");
+  await choose(app, "My list");
   await app.waitUntil(() => shared.saved?.includes("movie1") ?? false);
   const edits = app.requests()
     .filter((r) => r.method === "PATCH" && r.url.endsWith("/profile/saved"))

@@ -1,16 +1,17 @@
 // The bar under a movie's or an episode's hero. Audio, subtitles, version and
 // episode open a menu when there is something to choose; the rest is text.
 import { Scroll, signal, Text, untracked, View } from "nsh";
-import { MenuButton, type MenuButtonItem } from "nsh/base";
+
 import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
 import { type ServerItem } from "../api/library";
 import { channelName, codecName, trackLabel, trackNote } from "../api/play";
-import type { ItemTracks } from "../api/tracks";
+import { type ItemTracks, saveTrack } from "../api/tracks";
 import type { MediaFile, Stream } from "../model";
 import { current, preferredEdition } from "../store";
-import { compact, ink, inset, ring, row, type } from "../theme";
+import { compact, ink, inset, row, type } from "../theme";
 import type { Cell } from "./Details";
+import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
 import { useLanguageChoices } from "./LanguagePicks";
 import { scrollGuard } from "./Layout";
@@ -19,13 +20,15 @@ import { notify } from "./Toast";
 export interface PlayCell extends Cell {
   /** The menu's ID, for the cells that open one. */
   id?: string;
-  items?: MenuButtonItem[];
+  items?: MenuChoice[];
   choose?: (id: string) => void;
 }
 
 const same = "same";
 const known = (s: Stream) => !!s.language && s.language !== "UND";
 const commentary = (s: Stream) => /commentary|コメンタリー/i.test(s.title ?? "");
+
+const trackFacts = (s?: Stream) => [s?.codec, s?.channels].filter(Boolean).join(" · ");
 
 /**
  * The cells for one file's picture, sound and subtitles. A choice of a language is the
@@ -34,6 +37,8 @@ const commentary = (s: Stream) => /commentary|コメンタリー/i.test(s.title 
  */
 export function mediaCells(p: {
   target: RuleTarget;
+  /** The movie or the episode on the server, which keeps an exact track. */
+  item?: string;
   file?: MediaFile;
   /** What the server would play, once it says so. */
   tracks?: ItemTracks;
@@ -48,6 +53,19 @@ export function mediaCells(p: {
     void setLanguageRule(p.target, change).catch((e) =>
       notify("The choice was not saved. " + describe(e), { tone: "poor" })
     );
+  const exact = p.item && p.tracks;
+  const keep = (change: Parameters<typeof saveTrack>[2]) =>
+    void saveTrack(p.item!, p.tracks!.file_id, change).catch((e) =>
+      notify("The choice was not saved. " + describe(e), { tone: "poor" })
+    );
+  /** The file's own tracks: two of one language stay apart. */
+  const rows = (kind: "audio" | "subtitles", list: ItemTracks["audio_tracks"], on: boolean) =>
+    list.filter((t) => !t.commentary).map((t) => ({
+      id: String(t.id),
+      label: trackLabel(t, kind),
+      note: trackNote(t),
+      checked: on && !!t.selected,
+    }));
   const code = (kind: "audio" | "subtitles", language: string) =>
     list[kind].find((l) => l.label === language)?.code;
   const label = (kind: "audio" | "subtitles", value: string) =>
@@ -81,12 +99,23 @@ export function mediaCells(p: {
     }
     : chosen ?? sounds.find((a) => a.default) ?? sounds[0] ?? file.audio[0];
   if (sound?.codec) {
-    const items = languages("audio", sounds);
+    const items = languages("audio", sounds).map((i) => ({
+      ...i,
+      note: trackFacts(sounds.find((a) => a.language === i.label)),
+    }));
+    const own = p.tracks?.remembered.audio ?? false;
+    const all = exact ? rows("audio", exact.audio_tracks, own) : [];
     cells.push({
       label: "Audio",
       value: known(sound) ? sound.language : sound.codec,
       note: [known(sound) ? sound.codec : "", sound.channels].filter(Boolean).join(" · "),
-      ...(items.length > 1
+      ...(all.length > 1
+        ? {
+          id: "bar-audio",
+          items: [{ id: same, label: "As in Settings", checked: !own }, ...all],
+          choose: (id: string) => keep({ audio_track: id === same ? null : Number(id) }),
+        }
+        : items.length > 1 && !exact
         ? {
           id: "bar-audio",
           items: [
@@ -107,6 +136,7 @@ export function mediaCells(p: {
     : texts.find((t) => t.id === wanted);
   const none = p.tracks ? !p.tracks.subtitle_tracks.length : !file.subtitles.length;
   const forced = file.subtitles.some((s) => s.forced || /signs|forced/i.test(s.title ?? ""));
+  const own = p.tracks?.remembered.subtitles ?? false;
   cells.push({
     label: "Subtitles",
     value: none
@@ -129,7 +159,17 @@ export function mediaCells(p: {
       : texts.length > 1
       ? texts.length + " languages"
       : texts[0]?.label,
-    ...(file.subtitles.length
+    ...(exact && exact.subtitle_tracks.length
+      ? {
+        id: "bar-subtitles",
+        items: [
+          { id: same, label: "As in Settings", checked: !own },
+          { id: "-1", label: "Off", checked: own && !text },
+          ...rows("subtitles", exact.subtitle_tracks, own),
+        ],
+        choose: (id: string) => keep({ subtitle_track: id === same ? null : Number(id) }),
+      }
+      : file.subtitles.length
       ? {
         id: "bar-subtitles",
         items: [
@@ -209,6 +249,7 @@ export function PlayBar(p: { cells: PlayCell[] }) {
       </View>
     </>
   );
+  const grow = { flexGrow: 1, maxWidth: 340 };
   const box = (first: boolean) =>
     ({
       flexGrow: 1,
@@ -251,9 +292,9 @@ export function PlayBar(p: { cells: PlayCell[] }) {
                   accessibilityLabel={spoken()}
                   items={cell().items!}
                   onSelect={(e) => cell().choose?.(e.id)}
+                  boxStyle={grow}
                   style={box(!i())}
                   hoverStyle={{ backgroundColor: ink.hover }}
-                  focusVisibleStyle={ring()}
                 >
                   {line(cell)}
                 </MenuButton>

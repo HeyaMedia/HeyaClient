@@ -2,6 +2,7 @@
 // create/rename/delete, add/remove from a title page and Undo toasts.
 // Lists.server.test.tsx covers a real server.
 import { expect, open, test } from "./fixtures/launch";
+import { choose, isOn } from "./testing/menu";
 
 const wide = { width: 1380, height: 900, platform: "macos" as const };
 const shown = (app: Awaited<ReturnType<typeof open>>, part: string) =>
@@ -68,20 +69,20 @@ test("fixture mode: validates, creates, populates, renames, removes with Undo, a
   await app.press("id:result-inception");
   await app.waitFor("id:add-to-list");
   await app.press("id:add-to-list");
-  expect(app.menu()?.map((m) => [m.label, m.checked ?? null])).toEqual([
-    ["My list", false],
-    ["Weekend", false],
-    ["New list…", null],
-  ]);
-  await app.chooseMenuItem("Weekend");
+  await app.waitFor("id:choice-My list");
+  expect(isOn(app, "My list")).toBe(false);
+  expect(isOn(app, "Weekend")).toBe(false);
+  expect(app.shows("id:choice-New list…")).toBe(true);
+  await choose(app, "Weekend");
   await app.waitUntil(() =>
     app.accessibility("id:add-to-list")?.name.endsWith("is in Weekend") ?? false
   );
   expect(shown(app, "Added Inception to Weekend")).toBe(true);
 
   await app.press("id:add-to-list");
-  expect(app.menu()?.find((m) => m.label === "Weekend")?.checked).toBe(true);
-  await app.chooseMenuItem("New list…");
+  await app.waitFor("id:choice-Weekend");
+  expect(isOn(app, "Weekend")).toBe(true);
+  await choose(app, "New list…");
   await app.waitFor("id:card-list-name");
   await app.waitFor("id:card-list-name");
   await app.type("id:card-list-name", "Sci-Fi");

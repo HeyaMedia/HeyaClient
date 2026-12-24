@@ -12,7 +12,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
-import { ContextMenu, Input, Menu, MenuItem, MenuSeparator, Submenu } from "nsh/base";
+import { ContextMenu, Input, Menu, Submenu } from "nsh/base";
 import {
   createList,
   ensureLists,
@@ -82,6 +82,7 @@ import { center, compact, fill, ink, radius, reduceMotion, ring, row, type } fro
 import { BookCover } from "./BookCover";
 import { ArtView, Button, iconTip, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
+import { MenuDivider, MenuRow, menuSurface } from "./Menu";
 import { Modal, modalScope } from "./Modal";
 import { notify } from "./Toast";
 import { collectTracks } from "./MusicTracks";
@@ -95,53 +96,19 @@ export const motion: ViewStyle = {
   transitionDuration: 140,
 };
 
-// Card and row menus share the surface and rows of the app's other menus.
-// Getters read the theme when a menu opens, so it follows a live theme change.
-const surface: ViewStyle = {
-  get backgroundColor() {
-    return ink.raised;
-  },
-  get borderRadius() {
-    return radius.card;
-  },
-  padding: 6,
-  borderWidth: 1,
-  get borderColor() {
-    return ink.rule;
-  },
-  minWidth: 220,
-};
-const entry: ViewStyle = {
-  gap: 11,
-  paddingVertical: 9,
-  paddingHorizontal: 12,
-  get borderRadius() {
-    return radius.button;
-  },
-};
-
 /** One action in a card's or row's menu. */
-export function Action(p: { label: string; icon: SymbolName; run: () => void }) {
+export function Action(p: { label: string; icon: SymbolName; run: () => void; danger?: boolean }) {
   return (
-    <MenuItem
-      testID={"action-" + p.label}
-      onSelect={p.run}
-      style={[row, entry]}
-      hoverStyle={{ backgroundColor: ink.hover }}
-      focusStyle={{ backgroundColor: ink.hover }}
-    >
-      <Icon name={p.icon} size={15} color={ink.secondary} />
-      <Text style={[type.label, { flex: 1 }]}>{p.label}</Text>
-    </MenuItem>
-  );
-}
-export function Divider() {
-  return (
-    <MenuSeparator
-      style={{ height: 1, marginVertical: 5, marginHorizontal: 8, backgroundColor: ink.rule }}
+    <MenuRow
+      id={"action-" + p.label}
+      icon={p.icon}
+      label={p.label}
+      danger={p.danger}
+      run={p.run}
     />
   );
 }
+export const Divider = MenuDivider;
 /** Says why a music edit failed. For one the server did not confirm, Try
  * again sends the same edit; `ok` then says what it did. */
 export function tell(failed: EditFailure | null, lead = "", ok?: () => void) {
@@ -294,16 +261,7 @@ export function PlaylistActions(p: { add: (list?: string) => void }) {
   return (
     <Submenu
       trigger={
-        <MenuItem
-          testID="action-Add to playlist"
-          style={[row, entry]}
-          hoverStyle={{ backgroundColor: ink.hover }}
-          focusStyle={{ backgroundColor: ink.hover }}
-        >
-          <Icon name="plus" size={15} color={ink.secondary} />
-          <Text style={[type.label, { flex: 1 }]}>Add to playlist</Text>
-          <Icon name="right" size={13} color={ink.muted} />
-        </MenuItem>
+        <MenuRow id="action-Add to playlist" icon="plus" label="Add to playlist" items={[]} />
       }
     >
       <PlaylistEntries add={p.add} />
@@ -324,7 +282,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
   return (
     <Menu
       accessibilityLabel="Add to playlist"
-      popupStyle={surface}
+      popupStyle={menuSurface}
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.button }}
       trigger={
@@ -351,18 +309,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
 export function ListActions(p: { titleId: string; titleName: string; onNew: () => void }) {
   return (
     <Submenu
-      trigger={
-        <MenuItem
-          testID="action-Add to list…"
-          style={[row, entry]}
-          hoverStyle={{ backgroundColor: ink.hover }}
-          focusStyle={{ backgroundColor: ink.hover }}
-        >
-          <Icon name="queue" size={15} color={ink.secondary} />
-          <Text style={[type.label, { flex: 1 }]}>Add to list…</Text>
-          <Icon name="right" size={13} color={ink.muted} />
-        </MenuItem>
-      }
+      trigger={<MenuRow id="action-Add to list…" icon="queue" label="Add to list…" items={[]} />}
     >
       <NamedListEntries titleId={p.titleId} titleName={p.titleName} onNew={p.onNew} />
     </Submenu>
@@ -572,7 +519,7 @@ export function Actions(p: {
           if (byKey) queueMicrotask(() => p.refocus?.());
           byKey = false;
         }}
-        popupStyle={surface}
+        popupStyle={menuSurface}
         trigger={p.trigger}
       >
         {p.children}
@@ -597,7 +544,7 @@ export function MoreActions(
       tooltip={tip.tooltip()}
       onFocusIn={tip.focus}
       onFocusOut={tip.blur}
-      popupStyle={surface}
+      popupStyle={menuSurface}
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.round }}
       trigger={
@@ -661,25 +608,14 @@ function DestinationMenu(p: {
       onOpenChange={({ open }) => {
         if (open) p.load?.();
       }}
-      trigger={
-        <MenuItem
-          testID={"action-" + p.label}
-          style={[row, entry]}
-          hoverStyle={{ backgroundColor: ink.hover }}
-          focusStyle={{ backgroundColor: ink.hover }}
-        >
-          <Icon name={p.icon} size={15} color={ink.secondary} />
-          <Text style={[type.label, { flex: 1 }]}>{p.label}</Text>
-          <Icon name="right" size={13} color={ink.muted} />
-        </MenuItem>
-      }
+      trigger={<MenuRow id={"action-" + p.label} icon={p.icon} label={p.label} items={[]} />}
     >
       <Each of={p.entries() ?? []} key={(item) => item.id}>
         {(item) => <Action icon={p.icon} label={item().label} run={item().open} />}
       </Each>
       {!p.entries()?.length
         ? (
-          <Text style={[type.meta, entry]}>
+          <Text style={[type.meta, { paddingVertical: 9, paddingHorizontal: 12 }]}>
             {p.error?.() || (!p.entries() ? "Loading…" : "No matches")}
           </Text>
         )
@@ -1264,7 +1200,7 @@ function PosterActions(p: {
             tooltip={tip.tooltip()}
             onFocusIn={tip.focus}
             onFocusOut={tip.blur}
-            popupStyle={surface}
+            popupStyle={menuSurface}
             focusVisibleStyle={ring()}
             style={{ borderRadius: radius.round }}
             trigger={

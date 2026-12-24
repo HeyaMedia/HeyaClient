@@ -2,6 +2,7 @@
 import { expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
+import { choose } from "./testing/menu";
 
 test("a library and a series keep their own languages", async () => {
   const catalog: Catalog = {
@@ -41,7 +42,7 @@ test("a library and a series keep their own languages", async () => {
   const label = (id: string) => app.accessibility("id:" + id)?.name;
   expect(label("language-audio-a")).toBe("Audio: Japanese");
   await app.press("id:language-subtitles-tv");
-  await app.chooseMenuItem("English");
+  await choose(app, "English");
   await app.waitUntil(() => label("language-subtitles-tv") === "Subtitles: English");
   const sent = app.requests().find((r) => r.method === "PUT");
   expect(sent?.url).toBe(origin + "/v1/languages/rules/tv");

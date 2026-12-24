@@ -6,6 +6,7 @@ import type { MediaSource, ServerItem } from "./api/library";
 import { browseNetwork } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
 import { albumQueue, albums } from "./library";
+import { choose, isOn } from "./testing/menu";
 
 const wide = {
   width: 1360,
@@ -109,7 +110,7 @@ test("a narrow desktop uses the existing queue dialog and shares track info", as
   await app.press("id:close-queue-dialog");
   // The bar has no room for Lyrics here, so More holds it.
   await app.press("id:more");
-  await app.chooseMenuItem("Lyrics");
+  await choose(app, "Lyrics");
   expect(app.shows("id:close-lyrics-dialog")).toBe(true);
   await app.press("id:close-lyrics-dialog");
   // Track information pops up over the format chip, as in Hibiki.
@@ -239,23 +240,19 @@ test("the More menu sets the music speed, the bar shows it, and the clock follow
   await playAlbum(app);
   // A wide bar has its own buttons for the rest, so More holds the speed.
   await app.press("id:more");
-  expect(app.menu()?.map((e) => e.label)).toEqual([
-    "Speed > 0.5×",
-    "Speed > 0.75×",
-    "Speed > 1×",
-    "Speed > 1.25×",
-    "Speed > 1.5×",
-    "Speed > 2×",
-  ]);
-  expect(app.menu()?.find((e) => e.label === "Speed > 1×")?.checked).toBe(true);
-  await app.chooseMenuItem("Speed > 1.5×");
+  await app.waitFor("id:choice-1×");
+  for (const speed of ["0.5×", "0.75×", "1.25×", "1.5×", "2×"]) {
+    expect(app.shows("id:choice-" + speed)).toBe(true);
+  }
+  expect(isOn(app, "1×")).toBe(true);
+  await choose(app, "Speed > 1.5×");
   await app.waitFor("id:music-speed");
   expect(app.texts()).toContain("1.5×");
   expect(app.accessibility("id:more")?.name).toBe("More, speed 1.5×");
   await app.wait(2000);
   expect(app.texts()).toContain("0:03");
   await app.press("id:more");
-  await app.chooseMenuItem("Speed > 1×");
+  await choose(app, "Speed > 1×");
   await app.waitUntil(() => !app.shows("id:music-speed"));
   expect(app.shows("id:music-speed")).toBe(false);
   expect(app.accessibility("id:more")?.name).toBe("More");
@@ -279,7 +276,7 @@ test("native music takes a new speed at once", async () => {
   await playAlbum(app);
   expect(rates).toEqual([1]);
   await app.press("id:more");
-  await app.chooseMenuItem("Speed > 0.75×");
+  await choose(app, "Speed > 0.75×");
   expect(rates).toEqual([1, 0.75]);
 });
 
@@ -442,7 +439,7 @@ test("on a server, songs use the music speed and retry the original progress obs
   ).toBe(true);
   expect(JSON.parse(play.body!).profile.bit_perfect).toBeUndefined();
   await app.press("id:more");
-  await app.chooseMenuItem("Speed > 1.25×");
+  await choose(app, "Speed > 1.25×");
   expect(rates.at(-1)).toBe(1.25);
   expect(app.texts()).toContain("1.25×");
 

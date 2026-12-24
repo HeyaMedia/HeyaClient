@@ -1,7 +1,8 @@
 // The optional columns of song lists, chosen once for every list on this device.
 import { signal, Storage, Text, untracked, View } from "nsh";
-import { MenuButton } from "nsh/base";
+
 import { compact, ink, mainWidth, radius, row, type } from "../theme";
+import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
 
 /** In the order they stand in a row. `width` is a flexible column's least. */
@@ -48,6 +49,8 @@ export function ColumnsButton() {
         <MenuButton
           testID="columns"
           accessibilityLabel="Columns"
+          several
+          stay
           items={choices.map(({ id, label }) => ({ id, label, checked: picked().includes(id) }))}
           onSelect={(e) => {
             const now = untracked(picked);

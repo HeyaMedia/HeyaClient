@@ -13,6 +13,7 @@ import {
   serverUrl,
   setFaults,
 } from "./testing/server";
+import { choose } from "./testing/menu";
 
 type App = Awaited<ReturnType<typeof serverApp>>;
 type Page = { revision: string; entries: { [key: string]: unknown } };
@@ -58,7 +59,7 @@ serverTest(
     const one = await serverApp();
     await one.waitFor("id:add-to-list", slow);
     await one.press("id:add-to-list");
-    await one.chooseMenuItem("My list");
+    await choose(one, "My list");
     await eventually(async () =>
       Object.keys((await api<Page>(one, "GET", "/v1/profile/saved")).data.entries).length === 1
     );

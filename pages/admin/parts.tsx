@@ -1,10 +1,11 @@
 // Shared pieces of the server settings panels: status badges, notices, form
 // fields, switches, confirmation, and dense tables that stack in narrow windows.
 import { type JSX, List, signal, Text, untracked, View, type ViewRef } from "nsh";
-import { Input, MenuButton, RadioGroup } from "nsh/base";
+import { Input, RadioGroup } from "nsh/base";
 import { center, ink, inset, mainWidth, radius, ring, row, type } from "../../theme";
 import { Button, Circle, Tap } from "../../components/Controls";
 import { Modal, modalScope } from "../../components/Modal";
+import { MenuButton } from "../../components/Menu";
 import { Icon, type SymbolName } from "../../components/Icon";
 import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
@@ -941,7 +942,6 @@ export function Pick(
         backgroundColor: ink.glass,
       }]}
       hoverStyle={{ backgroundColor: ink.raised }}
-      focusVisibleStyle={ring()}
     >
       <Text style={[type.mono, { fontSize: 10 }]}>{p.label.toUpperCase()}</Text>
       <Text style={[type.label, { fontSize: 13 }]}>{chosen()}</Text>
