@@ -433,6 +433,8 @@ export const width = () => windowSize().width;
 /** A width in points that grows with enlarged text. */
 const scaled = (points: number) => points * Math.max(1, fontScale());
 export const compact = computed(() => width() < scaled(710));
+/** A window so low that a banner has to give up room for its buttons to show. */
+export const low = computed(() => windowSize().height < scaled(560));
 /** A phone-width window: the main sections move to a tab bar at the bottom. */
 export const phone = computed(() => width() < scaled(600));
 /** Between a phone and a desktop window. The sidebar is narrower here. */

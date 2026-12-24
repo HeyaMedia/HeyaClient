@@ -1825,6 +1825,8 @@ function MusicHome(p: { model?: PageModel }) {
           // The first rail brings the space below.
           paddingTop: 26,
           flexDirection: compact() ? "column" : "row",
+          // The buttons go below the greeting where both do not fit.
+          flexWrap: compact() ? "nowrap" : "wrap",
           gap: 15,
           justifyContent: "space-between",
           alignItems: compact() ? "flex-start" : "flex-end",

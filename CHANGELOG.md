@@ -41,6 +41,8 @@ The first public version of the new Heya client.
 - The trailers and extras of a movie or show have arrows to move through them.
 - Home loads once when you open it, not twice, and leaving Settings for another page no longer loads it in the background.
 - The page of a library lists the files that a scan did not find, and marks them as missing after you confirm it.
+- In a low window the big picture on Home and on a title's page takes less room, so its buttons show without scrolling.
+- The buttons at the top of Music are no longer cut off in a window of medium width.
 - Shift-click in All songs selects up to 1,000 songs in a row, also when you scrolled past some of them quickly.
 - Select all stops at 10,000 songs. In All songs it tried to read the whole library.
 - A page that failed because the server was away loads by itself a few seconds after the server is back.

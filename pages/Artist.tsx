@@ -45,6 +45,7 @@ import {
   headline,
   ink,
   inset,
+  low,
   mainWidth,
   radius,
   row,
@@ -615,20 +616,27 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
           </>
         }
       >
-        <View style={{ minHeight: 360, justifyContent: "flex-end" }}>
+        <View style={{ minHeight: low() ? 0 : 360, justifyContent: "flex-end" }}>
           <View style={[fill, { left: compact() ? 0 : "14%" }]}>
             <ArtView src={backdrop()} position="50% 30%" />
           </View>
           <View style={[fill, { backgroundImage: ink.shade }]} />
           <View style={[fill, { backgroundImage: ink.fade }]} />
-          <View style={{ paddingHorizontal: inset(), gap: 13, paddingBottom: 22, paddingTop: 60 }}>
+          <View
+            style={{
+              paddingHorizontal: inset(),
+              gap: 13,
+              paddingBottom: low() ? 12 : 22,
+              paddingTop: low() ? 14 : 60,
+            }}
+          >
             {/* The portrait sits beside the name, as Hibiki shows it. */}
             <View style={[row, { gap: 26, alignItems: "flex-end" }]}>
               {framed()
                 ? (
                   <View
                     style={{
-                      width: 168,
+                      width: low() ? 104 : 168,
                       aspectRatio: 1,
                       flexShrink: 0,
                       borderRadius: radius.card,
@@ -639,7 +647,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   </View>
                 )
                 : null}
-              <View style={{ flex: 1, minWidth: 0, gap: 13 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: low() ? 6 : 13 }}>
                 <Text style={[type.mono, { color: ink.accent }]}>
                   {["Artist", artist().category, artist().area].filter(Boolean).join("  ·  ")
                     .toUpperCase()}
@@ -656,7 +664,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   : null}
                 {summary()
                   ? (
-                    <Text style={[type.body, { maxWidth: 540, numberOfLines: 3 }]}>
+                    <Text style={[type.body, { maxWidth: 540, numberOfLines: low() ? 1 : 3 }]}>
                       {summary()}
                     </Text>
                   )
@@ -913,6 +921,8 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     }
     return list;
   };
+  /** Beside the cover, smaller buttons keep the row in one line. */
+  const tight = () => compact() || low() || mainWidth() < 760;
   return (
     <Frame active="Albums" art={album().cover}>
       <CollapsingPage
@@ -970,12 +980,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               {
                 gap: compact() ? 17 : 33,
                 paddingHorizontal: inset(),
-                paddingTop: compact() ? 22 : 34,
-                paddingBottom: 26,
+                paddingTop: low() ? 14 : compact() ? 22 : 34,
+                paddingBottom: low() ? 12 : 26,
               },
             ]}
           >
-            <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
+            <View style={{ width: low() || compact() ? 118 : 224, aspectRatio: 1 }}>
               <Enlarge
                 src={album().cover}
                 name={album().title}
@@ -983,13 +993,13 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 fallback={album().title}
               />
             </View>
-            <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
+            <View style={{ gap: low() ? 5 : 12, flex: 1, alignItems: "flex-start" }}>
               <Text style={[type.mono, { color: ink.accent }]}>
                 {album().type.toUpperCase()}
                 {"  ·  "}
                 {artist().title.toUpperCase()}
               </Text>
-              <Text role="header" style={headline(album().title)}>
+              <Text role="header" style={headline(album().title, low() ? type.page : undefined)}>
                 {album().title}
               </Text>
               <Tap
@@ -1015,7 +1025,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   label="Play"
                   detail={tracks().length + (tracks().length === 1 ? " TRACK" : " TRACKS")}
                   primary
-                  small={compact()}
+                  small={tight()}
                   icon="play"
                   press={() =>
                     start(tracks(), 0, true, {
@@ -1027,7 +1037,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   ? (
                     <Button
                       label="Shuffle"
-                      small={compact()}
+                      small={tight()}
                       icon="shuffle"
                       press={() => shuffle(tracks(), queueSourceForPage(album().title))}
                     />

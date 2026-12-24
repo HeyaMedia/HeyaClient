@@ -32,7 +32,19 @@ import {
   playVideo,
   resumeAt,
 } from "../store";
-import { barHeight, compact, fill, ink, inset, radius, row, splitBar, type, width } from "../theme";
+import {
+  barHeight,
+  compact,
+  fill,
+  ink,
+  inset,
+  low,
+  radius,
+  row,
+  splitBar,
+  type,
+  width,
+} from "../theme";
 import { toggleWatched } from "./Cards";
 import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
@@ -319,7 +331,11 @@ const roomy = () => windowSize().width >= 1240;
 /** The least height of the top of a title's page, or of the banner on Home. */
 export const heroHeight = (featured = false) =>
   Math.round(
-    (compact() ? 450 : Math.min(510, Math.max(382, windowSize().height * 0.49))) *
+    (low()
+      ? windowSize().height * 0.49
+      : compact()
+      ? 450
+      : Math.min(510, Math.max(382, windowSize().height * 0.49))) *
       (featured ? { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()] : 1),
   );
 
@@ -369,8 +385,8 @@ export function Hero(p: {
       style={{
         minHeight: heroH(),
         justifyContent: "flex-end",
-        paddingTop: compact() && !poster() ? 150 : 52,
-        paddingBottom: compact() ? 12 : 29,
+        paddingTop: low() ? 14 : compact() && !poster() ? 150 : 52,
+        paddingBottom: compact() || low() ? 12 : 29,
       }}
     >
       {poster()
@@ -402,7 +418,9 @@ export function Hero(p: {
             </View>
           )
           : null}
-        <View style={{ flex: 1, minWidth: 0, gap: 16, alignItems: "flex-start" }}>
+        <View
+          style={{ flex: 1, minWidth: 0, gap: low() ? 10 : 16, alignItems: "flex-start" }}
+        >
           <Eyebrow item={item()} featured={featured} label={p.label} />
           {item().logo
             ? (
@@ -412,7 +430,7 @@ export function Hero(p: {
                 role="header"
                 style={{
                   width: Math.min(width() * 0.74, 365),
-                  height: compact() ? 88 : 132,
+                  height: low() ? 64 : compact() ? 88 : 132,
                   marginBottom: -4,
                   filter: ink.logoContrast,
                 }}
