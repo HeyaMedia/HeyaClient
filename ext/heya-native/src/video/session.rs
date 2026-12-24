@@ -47,6 +47,7 @@ enum Command {
         border: &'static str,
         color: &'static str,
         size: f64,
+        shadow: f64,
     },
     AudioTrack(Option<i64>),
     SubtitleTrack(Option<i64>),
@@ -348,10 +349,11 @@ pub fn audio_delay(id: u64, seconds: f64) {
 }
 
 pub fn subtitle_style(id: u64, style: &str) {
-    let (border, color, size) = match style {
-        "None" => ("outline-and-shadow", "#000000", 0.0),
-        "Outline" => ("outline-and-shadow", "#000000", 1.65),
-        "Box" => ("opaque-box", "#99000000", 4.0),
+    let (border, color, size, shadow) = match style {
+        "None" => ("outline-and-shadow", "#000000", 0.0, 1.0),
+        "Outline" => ("outline-and-shadow", "#000000", 2.0, 1.0),
+        // The box is the outline here, so a shadow would be a second box.
+        "Box" => ("opaque-box", "#99000000", 4.0, 0.0),
         _ => return,
     };
     if let Some(s) = session(id) {
@@ -359,6 +361,7 @@ pub fn subtitle_style(id: u64, style: &str) {
             border,
             color,
             size,
+            shadow,
         });
     }
 }
@@ -711,10 +714,12 @@ impl Player {
                 border,
                 color,
                 size,
+                shadow,
             } => {
                 self.set_text(c"sub-border-style", border);
                 self.set_text(c"sub-border-color", color);
                 self.set_number(c"sub-border-size", size);
+                self.set_number(c"sub-shadow-offset", shadow);
             }
             Command::AudioTrack(track) => {
                 if let Some(remote) = &mut self.remote {
@@ -1583,6 +1588,15 @@ fn ca_bundle() -> Option<&'static CStr> {
     })
 }
 
+/// The font of plain text subtitles. libass takes other fonts for letters it lacks.
+const PLAIN_FONT: &CStr = if cfg!(target_os = "macos") {
+    c"Helvetica Neue"
+} else if cfg!(target_os = "windows") {
+    c"Segoe UI"
+} else {
+    c"sans-serif"
+};
+
 /// A new player with the app's options, initialized.
 fn open(api: &'static Api, software: bool) -> Result<*mut Handle, String> {
     numeric_locale();
@@ -1606,6 +1620,19 @@ fn open(api: &'static Api, software: bool) -> Result<*mut Handle, String> {
         (c"keep-open", c"yes"),
         (c"pause", c"yes"),
         (c"sub-auto", c"no"),
+        // Styled subtitles look as their makers meant them: their own fonts, and
+        // the size setting changes the dialogue but leaves signs on the picture.
+        (c"embeddedfonts", c"yes"),
+        (c"sub-ass-override", c"scale"),
+        (c"sub-scale-signs", c"no"),
+        (c"sub-ass-use-video-data", c"all"),
+        // Plain text: bold enough to read over a bright picture, with wide
+        // side margins, so a long line breaks before the edge of the window.
+        (c"sub-font", PLAIN_FONT),
+        (c"sub-bold", c"yes"),
+        (c"sub-back-color", c"#99000000"),
+        (c"sub-margin-x", c"90"),
+        (c"sub-margin-y", c"40"),
         (c"audio-display", c"no"),
         (c"ytdl", c"no"),
         (c"network-timeout", c"8"),

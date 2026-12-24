@@ -40,6 +40,7 @@ export interface PlayTrack {
   default?: boolean;
   forced?: boolean;
   external?: boolean;
+  commentary?: boolean;
   selected?: boolean;
   /** Set on a subtitle that was downloaded for this file. */
   downloaded?: Schema["DownloadedSubtitle"] | null;
@@ -391,13 +392,18 @@ const codecNames: Record<string, string> = {
   mp3: "MP3",
 };
 export const codecName = (code?: string) => code ? codecNames[code] ?? code.toUpperCase() : "";
-/** A track's second line: its codec and the flags that set it apart, unless its label says them. */
-export function trackNote(t: PlayTrack) {
+/**
+ * A track's second line: its codec, its channels when the player knows them, and the flags that
+ * set it apart, unless its label says them.
+ */
+export function trackNote(t: PlayTrack, channels = "") {
   const label = t.label ?? "";
   // The provider's release says more about a downloaded subtitle than its codec.
   if (t.downloaded) return t.downloaded.release || "Downloaded";
   return [
+    t.commentary && !/comment/i.test(label) ? "Commentary" : "",
     codecName(t.codec ?? undefined),
+    label.includes(channels) ? "" : channels,
     t.forced && !label.includes("Forced") ? "Forced" : "",
     t.external && !label.includes("External") ? "External" : "",
   ]

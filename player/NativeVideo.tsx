@@ -481,10 +481,13 @@ export function trackName(t: VideoTrack) {
   return t.title || language || (t.kind === "sub" ? "Subtitles" : "Audio") + " " + t.id;
 }
 
+/** A sound track's channels, as people say them ("5.1"). */
+export const channelName = (t?: VideoTrack) =>
+  t?.channels ? channelNames[t.channels] ?? t.channels + " channels" : "";
+
 /** A track's codec and channels, for the menu's second line. */
 export function trackNote(t: VideoTrack) {
-  const channels = t.channels ? (channelNames[t.channels] ?? t.channels + " channels") : "";
-  return [t.codec?.toUpperCase(), t.profile, channels].filter(Boolean).join(" · ");
+  return [t.codec?.toUpperCase(), t.profile, channelName(t)].filter(Boolean).join(" · ");
 }
 
 /** The video and audio formats that play, for the player's heading. */

@@ -4,6 +4,7 @@ import { browseNetwork } from "../fixtures/browse";
 import { signedInStorage } from "../fixtures/server";
 import type { VideoTrack } from "heya-native";
 import { fixtureRows, nativeRows } from "./Stats";
+import { trackNote as serverTrackNote } from "../api/play";
 import { trackName, trackNote } from "./NativeVideo";
 import { nativePlaybackProfile, playbackUrls, webPlaybackProfile } from "../api/files";
 import type { PlayResponse } from "../api/play";
@@ -341,6 +342,17 @@ test("native track names and notes read libmpv's track list", () => {
   expect(trackName(track({ kind: "sub", id: 3 }))).toBe("Subtitles 3");
   expect(trackNote(track({ codec: "ac3", channels: 6 }))).toBe("AC3 · 5.1");
   expect(trackNote(track({ codec: "aac", profile: "LC", channels: 2 }))).toBe("AAC · LC · Stereo");
+});
+
+test("a sound track says its codec, channels and commentary once", () => {
+  expect(serverTrackNote({ id: 1, codec: "eac3", label: "English" }, "5.1"))
+    .toBe("Dolby Digital Plus · 5.1");
+  expect(serverTrackNote({ id: 1, codec: "eac3", label: "Surround 5.1" }, "5.1"))
+    .toBe("Dolby Digital Plus");
+  expect(serverTrackNote({ id: 2, codec: "opus", label: "Director", commentary: true }, "Stereo"))
+    .toBe("Commentary · Opus · Stereo");
+  expect(serverTrackNote({ id: 2, codec: "opus", label: "Commentary", commentary: true }))
+    .toBe("Opus");
 });
 
 test("statistics rows format libmpv's figures and the fixture's details", () => {

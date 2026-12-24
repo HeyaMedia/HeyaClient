@@ -36,6 +36,7 @@ import anime from "../assets/icons/anime.svg";
 import music from "../assets/icons/music.svg";
 import next from "../assets/icons/next.svg";
 import prev from "../assets/icons/prev.svg";
+import audio from "../assets/icons/audio.svg";
 import captions from "../assets/icons/captions.svg";
 import restart from "../assets/icons/restart.svg";
 import sort from "../assets/icons/sort.svg";
@@ -96,6 +97,7 @@ const icons = {
   music,
   next,
   prev,
+  audio,
   captions,
   restart,
   sort,

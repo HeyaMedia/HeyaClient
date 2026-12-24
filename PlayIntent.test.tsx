@@ -258,7 +258,7 @@ test("a track change that needs a new stream plays the replacement, and closing 
   const { app } = await launch();
   await app.press("id:hero-play");
   await app.waitFor("id:close-player");
-  await app.press("id:captions");
+  await app.press("id:audio");
   await app.press("id:audio-track-2");
   await app.waitUntil(() => posted(app, "/tracks").length === 1);
   expect(posted(app, "/tracks")[0]).toEqual({
@@ -407,7 +407,7 @@ for (const badTrack of [false, true]) {
       const { app } = await launch({ trackDelay: 1000, badTrack }, true);
       await app.press("id:hero-play");
       await app.waitFor("id:web-video");
-      await app.press("id:captions");
+      await app.press("id:audio");
       await app.press("id:audio-track-2");
       await app.waitUntil(() => posted(app, "/tracks").length === 1);
       if (!badTrack) await app.press("id:close-player");
@@ -435,9 +435,9 @@ test("a reused track change preserves the current video and position", async () 
   await app.press("id:hero-play");
   await app.waitFor("id:web-video");
   await app.keyboard.press("right");
-  await app.press("id:captions");
+  await app.press("id:audio");
   await app.press("id:audio-track-2");
-  await app.press("id:captions");
+  await app.press("id:audio");
   await app.waitUntil(() => app.accessibility("id:audio-track-2")?.selected === true);
   await app.keyboard.press("escape");
   expect(app.texts()).toContain("0:10");
@@ -454,7 +454,7 @@ test("a track selection made during Next never targets the replacement episode",
   await skipCredits(app);
   await app.press("id:play-next");
   await app.waitUntil(() => posted(app, "/next").length === 1);
-  await app.press("id:captions");
+  await app.press("id:audio");
   await app.press("id:audio-track-2");
   await app.wait(1700);
   expect(posted(app, "/tracks")).toEqual([]);

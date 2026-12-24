@@ -344,8 +344,8 @@ test("player audio and subtitle choices come from the playing file", async () =>
   expect(app.texts()).toContain(
     sample ? "1080P HEVC MAIN 10  ·  AAC STEREO" : "4K  ·  HDR10  ·  TRUEHD ATMOS",
   );
-  await app.press("id:captions");
-  expect(app.texts()).toContain("Audio and subtitles");
+  await app.press("id:audio");
+  expect(app.texts()).toContain("Audio");
   if (sample) expect(app.accessibility("id:audio-1")?.name).toContain("Danish");
   await app.press("id:audio-1");
   if (sample) {

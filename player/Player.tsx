@@ -6,6 +6,7 @@ import {
   effect,
   fontScale,
   inputModality,
+  type JSX,
   keymap,
   linkedSignal,
   List,
@@ -123,6 +124,7 @@ import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
 import { type Direction, moveFocus } from "../shell/focus";
 import { describe, fixtures } from "../api/client";
 import {
+  channelName,
   chapterAt,
   followStore,
   nativeQuality,
@@ -2577,17 +2579,90 @@ function ServerUpNext(
   );
 }
 
+/** A menu above its button, so the picture stays in view while choosing. */
+function TrackPanel(p: {
+  title: string;
+  anchor?: ViewRef;
+  close: () => void;
+  children?: JSX.Element;
+}) {
+  return (
+    <Overlay
+      anchor={p.anchor}
+      placement="top"
+      align="end"
+      offset={10}
+      margin={12}
+      accessibilityLabel={p.title}
+      onPressOutside={p.close}
+      onCancel={p.close}
+    >
+      <View
+        style={{
+          minWidth: Math.min(380, windowSize().width - 24),
+          maxWidth: windowSize().width - 24,
+          maxHeight: windowSize().height * 0.7,
+          backgroundColor: ink.surface,
+          padding: 18,
+          gap: 12,
+          borderRadius: radius.card,
+          borderWidth: 1,
+          borderColor: ink.rule,
+        }}
+      >
+        <View style={[row, { justifyContent: "space-between" }]}>
+          <Text style={type.section}>{p.title}</Text>
+          <Circle label={"Close " + p.title.toLowerCase()} icon="close" press={p.close} />
+        </View>
+        {p.children}
+      </View>
+    </Overlay>
+  );
+}
+
 // The server lists a playback's tracks. A change asks it again, and the
 // player either keeps its stream or opens the one it sends back.
-function ServerTracks(p: { remote: ServerPlayback; close: () => void }) {
+const playingAudio = (remote: ServerPlayback) =>
+  remote.source().audio_tracks.find((t) => t.selected)?.id ?? null;
+const shownSubtitle = (remote: ServerPlayback) =>
+  remote.source().subtitle_tracks.find((t) => t.selected)?.id ?? -1;
+function chooseTracks(remote: ServerPlayback, audio: number | null, subtitle: number) {
+  discardNext(remote.source().playback.id);
+  void remote.setTracks(audio, subtitle);
+}
+
+function ServerAudioTracks(p: {
+  remote: ServerPlayback;
+  /** The channels of the track at `index`, when the player reads the original file. */
+  channels: (index: number) => string;
+  close: () => void;
+}) {
+  return (
+    <Each of={p.remote.source().audio_tracks} key={(t) => String(t.id)}>
+      {(t, i) => (
+        <Option
+          id={"audio-track-" + t().id}
+          label={trackLabel(t(), "audio")}
+          note={serverTrackNote(t(), p.channels(i()))}
+          selected={!!t().selected}
+          focus={!!t().selected}
+          press={() => {
+            p.close();
+            chooseTracks(p.remote, t().id, shownSubtitle(p.remote));
+          }}
+        />
+      )}
+    </Each>
+  );
+}
+
+function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) {
   const source = () => p.remote.source();
-  const audio = () => source().audio_tracks;
-  const audioId = () => audio().find((t) => t.selected)?.id ?? null;
-  const subtitleId = () => source().subtitle_tracks.find((t) => t.selected)?.id ?? -1;
-  const choose = (audioTrack: number | null, subtitle: number) => {
-    discardNext(source().playback.id);
+  const audioId = () => playingAudio(p.remote);
+  const subtitleId = () => shownSubtitle(p.remote);
+  const choose = (subtitle: number) => {
     p.close();
-    void p.remote.setTracks(audioTrack, subtitle);
+    chooseTracks(p.remote, audioId(), subtitle);
   };
   const file = () => source().versions.find((v) => v.selected)?.file_id;
   // The first press asks, the second deletes. A new download can use up the quota.
@@ -2610,76 +2685,50 @@ function ServerTracks(p: { remote: ServerPlayback; close: () => void }) {
     }
   };
   return (
-    <View style={{ flexDirection: compact() ? "column" : "row", gap: 18 }}>
-      {audio().length > 1
-        ? (
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[type.mono, { paddingHorizontal: 14 }]}>AUDIO</Text>
-            <Each of={audio()} key={(t) => String(t.id)}>
-              {(t) => (
-                <Option
-                  id={"audio-track-" + t().id}
-                  label={trackLabel(t(), "audio")}
-                  note={serverTrackNote(t())}
-                  selected={!!t().selected}
-                  press={() => choose(t().id, subtitleId())}
-                />
-              )}
-            </Each>
-          </View>
-        )
-        : null}
-      <View style={{ flex: 1, gap: 4 }}>
-        {audio().length > 1
-          ? <Text style={[type.mono, { paddingHorizontal: 14 }]}>SUBTITLES</Text>
-          : null}
-        <Option
-          id="subtitle-track-off"
-          label="Off"
-          selected={subtitleId() === -1}
-          focus={subtitleId() === -1}
-          press={() => choose(audioId(), -1)}
-        />
-        <FindSubtitles
-          target={{ playback: source().playback.id }}
-          select={(track) => choose(audioId(), track)}
-        />
-        <Each of={subtitleTracks()} key={(t) => String(t.id)}>
-          {(t) => (
-            <View>
-              <Option
-                id={"subtitle-track-" + t().id}
-                label={trackLabel(t(), "subtitles")}
-                note={serverTrackNote(t())}
-                selected={!!t().selected}
-                focus={!!t().selected}
-                press={() => choose(audioId(), t().id)}
-              />
-              {t().downloaded?.removable && file()
-                ? (
-                  <Tap
-                    id={"subtitle-delete-" + t().id}
-                    label={(asking() === t().downloaded!.id ? "Confirm: delete " : "Delete ") +
-                      trackLabel(t(), "subtitles")}
-                    press={() => void discard(t().downloaded!.id, t().id)}
-                    style={{ minHeight: 32, paddingHorizontal: 14, justifyContent: "center" }}
-                    hover={{ opacity: 0.7 }}
+    <View style={{ gap: 4 }}>
+      <Option
+        id="subtitle-track-off"
+        label="Off"
+        selected={subtitleId() === -1}
+        focus={subtitleId() === -1}
+        press={() => choose(-1)}
+      />
+      <FindSubtitles target={{ playback: source().playback.id }} select={choose} />
+      <Each of={subtitleTracks()} key={(t) => String(t.id)}>
+        {(t) => (
+          <View>
+            <Option
+              id={"subtitle-track-" + t().id}
+              label={trackLabel(t(), "subtitles")}
+              note={serverTrackNote(t())}
+              selected={!!t().selected}
+              focus={!!t().selected}
+              press={() => choose(t().id)}
+            />
+            {t().downloaded?.removable && file()
+              ? (
+                <Tap
+                  id={"subtitle-delete-" + t().id}
+                  label={(asking() === t().downloaded!.id ? "Confirm: delete " : "Delete ") +
+                    trackLabel(t(), "subtitles")}
+                  press={() => void discard(t().downloaded!.id, t().id)}
+                  style={{ minHeight: 32, paddingHorizontal: 14, justifyContent: "center" }}
+                  hover={{ opacity: 0.7 }}
+                >
+                  <Text
+                    style={[type.meta, {
+                      fontSize: 12,
+                      color: asking() === t().downloaded!.id ? ink.accent : ink.muted,
+                    }]}
                   >
-                    <Text
-                      style={[type.meta, {
-                        fontSize: 12,
-                        color: asking() === t().downloaded!.id ? ink.accent : ink.muted,
-                      }]}
-                    >
-                      {asking() === t().downloaded!.id ? "Delete for everyone?" : "Delete"}
-                    </Text>
-                  </Tap>
-                )
-                : null}
-            </View>
-          )}
-        </Each>
-      </View>
+                    {asking() === t().downloaded!.id ? "Delete for everyone?" : "Delete"}
+                  </Text>
+                </Tap>
+              )
+              : null}
+          </View>
+        )}
+      </Each>
     </View>
   );
 }
@@ -2816,7 +2865,7 @@ function VideoTitle(p: { item: Playable }) {
     const at = position() * 1000;
     return remote?.source().playback.markers.find((m) => at >= m.start_ms && at < m.end_ms);
   });
-  const menu = signal<"captions" | "speed" | "quality" | "version" | null>(null);
+  const menu = signal<"audio" | "captions" | "speed" | "quality" | "version" | null>(null);
   const stats = signal(false);
   const muted = native?.muted ?? signal(false);
   const toggleMute = () => muted.update((m) => !m);
@@ -2879,6 +2928,18 @@ function VideoTitle(p: { item: Playable }) {
       : web
       ? 0
       : audioOptions().length;
+  // Both list the tracks in the file's order.
+  const audioChannels = (index: number) => {
+    const direct = remote?.source().playback.plan.action === "direct";
+    return direct && audioTracks().length === audioCount() ? channelName(audioTracks()[index]) : "";
+  };
+  // Bitmap and styled subtitles bring their own look.
+  const plainSubtitles = () => {
+    const codec = remote
+      ? remote.source().subtitle_tracks.find((t) => t.selected)?.codec
+      : subtitleTracks().find((t) => t.selected)?.codec;
+    return !/pgs|dvd_sub|dvb|xsub|ass|ssa/.test(codec ?? "");
+  };
   // Other versions of the playing part; a multipart work lists each part's own.
   const versions = () => {
     const source = remote?.source();
@@ -2989,6 +3050,7 @@ function VideoTitle(p: { item: Playable }) {
   const width = signal(0);
   const footerHeight = signal(106);
   let stage: ViewRef | undefined;
+  let audioButton: ViewRef | undefined;
   let captionButton: ViewRef | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const hasKeyboardFocus = () =>
@@ -3078,10 +3140,10 @@ function VideoTitle(p: { item: Playable }) {
     effect(() => Video.setSubtitleDelay(native.id, subtitleDelay()));
     effect(() => Video.setAudioDelay(native.id, audioDelay()));
   }
-  // In the subtitle menu the arrow keys walk its tracks and settings, as the
-  // ten-foot layout does elsewhere, instead of seeking: a remote has no Tab.
+  // In the audio and subtitle menus the arrow keys walk the tracks and settings, as
+  // the ten-foot layout does elsewhere, instead of seeking: a remote has no Tab.
   effect(() => {
-    if (menu() !== "captions") return;
+    if (menu() !== "captions" && menu() !== "audio") return;
     const move = (direction: Direction) => () => {
       void moveFocus(direction, { x: 0, y: 0, w: windowSize().width, h: windowSize().height });
     };
@@ -3097,9 +3159,10 @@ function VideoTitle(p: { item: Playable }) {
   let closedAt = 0;
   const closeMenu = () => {
     closedAt = Date.now();
-    const focused = menu() === "captions";
+    const open = menu();
     menu.set(null);
-    if (focused) queueMicrotask(() => captionButton?.focus());
+    const button = open === "captions" ? captionButton : open === "audio" ? audioButton : undefined;
+    if (button) queueMicrotask(() => button.focus());
   };
   // A click on the picture closes an open menu, and pauses or plays otherwise.
   // The second click of a double click takes the first one's pause back.
@@ -3558,6 +3621,19 @@ function VideoTitle(p: { item: Playable }) {
                 />
               )
               : null}
+            {audioCount()
+              ? (
+                <Circle
+                  id="audio"
+                  label="Audio"
+                  icon="audio"
+                  node={(v) => {
+                    audioButton = v;
+                  }}
+                  press={() => menu.set("audio")}
+                />
+              )
+              : null}
             <Circle
               id="captions"
               label="Subtitles"
@@ -3603,200 +3679,165 @@ function VideoTitle(p: { item: Playable }) {
           />
         )
         : null}
-      {menu() === "captions"
+      {menu() === "audio"
         ? (
-          // Above the captions button, as the quality and speed menus open,
-          // so the picture stays in view while choosing.
-          <Overlay
-            anchor={captionButton}
-            placement="top"
-            align="end"
-            offset={10}
-            margin={12}
-            accessibilityLabel="Subtitles"
-            onPressOutside={closeMenu}
-            onCancel={closeMenu}
-          >
-            <View
-              style={{
-                minWidth: audioCount() > 1 ? 620 : 360,
-                maxWidth: windowSize().width - 24,
-                maxHeight: windowSize().height * 0.7,
-                backgroundColor: ink.surface,
-                padding: 18,
-                gap: 12,
-                borderRadius: radius.card,
-                borderWidth: 1,
-                borderColor: ink.rule,
-              }}
+          <TrackPanel title="Audio" anchor={audioButton} close={closeMenu}>
+            <Scroll
+              style={{ flexShrink: 1 }}
+              contentStyle={{ gap: 4 }}
+              keyboardShouldPersistTaps="handled"
             >
-              <View style={[row, { justifyContent: "space-between" }]}>
-                <Text style={type.section}>
-                  {audioCount() > 1 ? "Audio and subtitles" : "Subtitles"}
-                </Text>
-                <Circle label="Close subtitles" icon="close" press={closeMenu} />
-              </View>
               {remote
-                ? (
-                  <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-                    <ServerTracks remote={remote} close={closeMenu} />
-                  </Scroll>
-                )
+                ? <ServerAudioTracks remote={remote} channels={audioChannels} close={closeMenu} />
                 : native
                 ? (
-                  <Scroll
-                    style={{ flexShrink: 1 }}
-                    contentStyle={{ flexDirection: compact() ? "column" : "row", gap: 18 }}
-                    keyboardShouldPersistTaps="handled"
-                  >
-                    {audioCount() > 1
-                      ? (
-                        <View style={{ flex: 1, gap: 4 }}>
-                          <Text style={[type.mono, { paddingHorizontal: 14 }]}>AUDIO</Text>
-                          <Each
-                            of={audioTracks()}
-                            key={(t) => String(t.id)}
-                          >
-                            {(t, i) => (
-                              <Option
-                                id={"audio-" + i()}
-                                label={trackName(t())}
-                                note={trackNote(t())}
-                                selected={t().selected}
-                                press={() => {
-                                  Video.setAudioTrack(native.id, t().id);
-                                  closeMenu();
-                                }}
-                              />
-                            )}
-                          </Each>
-                        </View>
-                      )
-                      : null}
-                    <View style={{ flex: 1, gap: 4 }}>
-                      {audioCount() > 1
-                        ? <Text style={[type.mono, { paddingHorizontal: 14 }]}>SUBTITLES</Text>
-                        : null}
+                  <Each of={audioTracks()} key={(t) => String(t.id)}>
+                    {(t, i) => (
                       <Option
-                        id="subtitle-Off"
-                        label="Off"
-                        selected={!captioned()}
-                        focus={!captioned()}
+                        id={"audio-" + i()}
+                        label={trackName(t())}
+                        note={trackNote(t())}
+                        selected={t().selected}
+                        focus={t().selected}
                         press={() => {
-                          Video.setSubtitleTrack(native.id, null);
+                          Video.setAudioTrack(native.id, t().id);
                           closeMenu();
                         }}
                       />
-                      <Each
-                        of={subtitleTracks()}
-                        key={(t) => String(t.id)}
-                      >
-                        {(t) => (
-                          <Option
-                            id={"subtitle-" + trackName(t())}
-                            label={trackName(t())}
-                            note={trackNote(t())}
-                            selected={t().selected}
-                            focus={t().selected}
-                            press={() => {
-                              Video.setSubtitleTrack(native.id, t().id);
-                              closeMenu();
-                            }}
-                          />
-                        )}
-                      </Each>
-                    </View>
-                  </Scroll>
-                )
-                : web
-                ? (
-                  <Text style={type.body}>
-                    These subtitles are part of the current video stream.
-                  </Text>
+                    )}
+                  </Each>
                 )
                 : (
-                  <Scroll
-                    style={{ flexShrink: 1 }}
-                    contentStyle={{ flexDirection: compact() ? "column" : "row", gap: 18 }}
-                    keyboardShouldPersistTaps="handled"
-                  >
-                    {audioOptions().length > 1
-                      ? (
-                        <View style={{ flex: 1, gap: 4 }}>
-                          <Text style={[type.mono, { paddingHorizontal: 14 }]}>AUDIO</Text>
-                          <Each of={audioOptions()} key={(a) => streamName(a) + a.codec}>
-                            {(a, i) => (
-                              <Option
-                                id={"audio-" + i()}
-                                label={streamName(a())}
-                                note={[a().codec, a().channels].filter(Boolean).join(" ")}
-                                selected={i() === audioTrack()}
-                                press={() => {
-                                  audioTrack.set(i());
-                                  closeMenu();
-                                }}
-                              />
-                            )}
-                          </Each>
-                        </View>
-                      )
-                      : null}
-                    <View style={{ flex: 1, gap: 4 }}>
-                      {audioOptions().length > 1
-                        ? <Text style={[type.mono, { paddingHorizontal: 14 }]}>SUBTITLES</Text>
-                        : null}
-                      <Each of={subtitleOptions()}>
-                        {(lang) => (
-                          <Option
-                            id={"subtitle-" + lang()}
-                            label={lang()}
-                            selected={lang() === sampleSubtitle()}
-                            focus={lang() === sampleSubtitle()}
-                            press={() => {
-                              sampleSubtitle.set(lang());
-                              closeMenu();
-                            }}
-                          />
-                        )}
-                      </Each>
-                    </View>
-                  </Scroll>
+                  <Each of={audioOptions()} key={(a) => streamName(a) + a.codec}>
+                    {(a, i) => (
+                      <Option
+                        id={"audio-" + i()}
+                        label={streamName(a())}
+                        note={[a().codec, a().channels].filter(Boolean).join(" ")}
+                        selected={i() === audioTrack()}
+                        focus={i() === audioTrack()}
+                        press={() => {
+                          audioTrack.set(i());
+                          closeMenu();
+                        }}
+                      />
+                    )}
+                  </Each>
                 )}
-              {/* Keep the menu open so the viewer can compare the choices. */}
-              <SubtitleChoice
-                name="size"
-                choices={subtitleSizes}
-                value={subtitleSize()}
-                choose={subtitleSize.set}
-              />
-              <SubtitleChoice
-                name="style"
-                choices={subtitleStyles}
-                value={subtitleStyle() ?? (native ? "Outline" : "Box")}
-                choose={subtitleStyle.set}
-              />
-              {native
-                ? (
-                  <>
-                    <Timing
-                      name="subtitle"
-                      label="Subtitle timing"
-                      steps={[0.1, 1]}
-                      value={subtitleDelay()}
-                      choose={(subtitle) => setTiming({ subtitle })}
+            </Scroll>
+            {native
+              ? (
+                <Timing
+                  name="audio"
+                  label="Audio timing"
+                  steps={[0.05]}
+                  value={audioDelay()}
+                  choose={(audio) => setTiming({ audio })}
+                />
+              )
+              : null}
+          </TrackPanel>
+        )
+        : null}
+      {menu() === "captions"
+        ? (
+          <TrackPanel title="Subtitles" anchor={captionButton} close={closeMenu}>
+            {remote
+              ? (
+                <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+                  <ServerSubtitleTracks remote={remote} close={closeMenu} />
+                </Scroll>
+              )
+              : native
+              ? (
+                <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+                  <View style={{ gap: 4 }}>
+                    <Option
+                      id="subtitle-Off"
+                      label="Off"
+                      selected={!captioned()}
+                      focus={!captioned()}
+                      press={() => {
+                        Video.setSubtitleTrack(native.id, null);
+                        closeMenu();
+                      }}
                     />
-                    <Timing
-                      name="audio"
-                      label="Audio timing"
-                      steps={[0.05]}
-                      value={audioDelay()}
-                      choose={(audio) => setTiming({ audio })}
-                    />
-                  </>
-                )
-                : null}
-            </View>
-          </Overlay>
+                    <Each
+                      of={subtitleTracks()}
+                      key={(t) => String(t.id)}
+                    >
+                      {(t) => (
+                        <Option
+                          id={"subtitle-" + trackName(t())}
+                          label={trackName(t())}
+                          note={trackNote(t())}
+                          selected={t().selected}
+                          focus={t().selected}
+                          press={() => {
+                            Video.setSubtitleTrack(native.id, t().id);
+                            closeMenu();
+                          }}
+                        />
+                      )}
+                    </Each>
+                  </View>
+                </Scroll>
+              )
+              : web
+              ? (
+                <Text style={type.body}>
+                  These subtitles are part of the current video stream.
+                </Text>
+              )
+              : (
+                <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+                  <View style={{ gap: 4 }}>
+                    <Each of={subtitleOptions()}>
+                      {(lang) => (
+                        <Option
+                          id={"subtitle-" + lang()}
+                          label={lang()}
+                          selected={lang() === sampleSubtitle()}
+                          focus={lang() === sampleSubtitle()}
+                          press={() => {
+                            sampleSubtitle.set(lang());
+                            closeMenu();
+                          }}
+                        />
+                      )}
+                    </Each>
+                  </View>
+                </Scroll>
+              )}
+            {/* Keep the menu open so the viewer can compare the choices. */}
+            <SubtitleChoice
+              name="size"
+              choices={subtitleSizes}
+              value={subtitleSize()}
+              choose={subtitleSize.set}
+            />
+            {plainSubtitles()
+              ? (
+                <SubtitleChoice
+                  name="style"
+                  choices={subtitleStyles}
+                  value={subtitleStyle() ?? (native ? "Outline" : "Box")}
+                  choose={subtitleStyle.set}
+                />
+              )
+              : null}
+            {native
+              ? (
+                <Timing
+                  name="subtitle"
+                  label="Subtitle timing"
+                  steps={[0.1, 1]}
+                  value={subtitleDelay()}
+                  choose={(subtitle) => setTiming({ subtitle })}
+                />
+              )
+              : null}
+          </TrackPanel>
         )
         : null}
     </View>

@@ -262,7 +262,7 @@ serverTest(
     await find(app, "Two Voices", "two-voices");
     await app.press("id:hero-play");
     await player(app);
-    await controls(app, "id:captions");
+    await controls(app, "id:audio");
     await app.waitFor("id:audio-track-2", { timeout: 10000 });
     expect(app.accessibility("id:audio-track-2")?.name).toContain("Danish");
     await app.press("id:audio-track-2");
@@ -273,10 +273,12 @@ serverTest(
       audio_track: 2,
       subtitle_track: -1,
     });
-    await controls(app, "id:captions");
+    await controls(app, "id:audio");
     await app.waitUntil(() => app.accessibility("id:audio-track-2")?.selected === true, {
       timeout: 10000,
     });
+    await app.keyboard.press("escape");
+    await controls(app, "id:captions");
     await app.press("id:subtitle-track-4");
     await app.waitUntil(() => plays(app).filter((c) => c.path.endsWith("/tracks")).length === 2, {
       timeout: 10000,
