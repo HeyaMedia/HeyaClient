@@ -84,13 +84,35 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
     ...Array.from({ length: songs }, (_, n) => waiting(artists + albums + n, "track")),
   ];
   const chosen = new Map<string, string>();
+  const batches = new Map<string, string[]>();
+  const take = (id: string, choice: string, batch?: string | null) => {
+    const name = batch ?? uuid(9, chosen.size);
+    chosen.set(id, choice);
+    batches.set(name, [...(batches.get(name) ?? []), id]);
+    return name;
+  };
+  const beside: Row[] = [
+    ...Array.from({ length: 60 }, (_, n) => ({
+      ...waiting(9000 + n, "album"),
+      candidates: [],
+      group: "not_found",
+      reason: "no_match",
+      reason_text: "The metadata service found nothing for this.",
+    })),
+    ...Array.from({ length: 3 }, (_, n) => ({
+      ...waiting(9100 + n, "track"),
+      candidates: [],
+      group: "settles",
+      settles: "album",
+    })),
+  ];
   const left = () => rows.filter((r) => !chosen.has(r.id));
   return {
     chosen,
     page(url: URL): Schema["ReviewPage"] {
-      const all = left();
       const kind = url.searchParams.get("kind");
       const group = url.searchParams.get("group");
+      const all = group === "settles" || group === "not_found" ? beside : left();
       const ofKind = all.filter((r) => !kind || r.kind === kind);
       const ofGroup = all.filter((r) => !group || r.group === group);
       const list = ofKind.filter((r) => ofGroup.includes(r));
@@ -112,17 +134,25 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
           blocked: 0,
           groups: sizes(ofKind, (r) => r.group!),
           kinds: sizes(ofGroup, (r) => r.kind),
+          settles: sizes(beside.filter((r) => r.group === "settles"), (r) => r.kind),
+          not_found: sizes(beside.filter((r) => r.group === "not_found"), (r) => r.kind),
           total: ambiguous ? list.length : 0,
         },
       };
     },
-    select(id: string, choice: string) {
-      chosen.set(id, choice);
-      return {};
+    select(id: string, choice: string, batch?: string): Schema["Selected"] {
+      return { undo: take(id, choice, batch) };
     },
-    choose({ choices }: Schema["Choices"]): Schema["ChoiceResults"] {
-      for (const c of choices) chosen.set(c.id, c.choice);
-      return { results: choices.map((c) => ({ id: c.id, result: "selected" })) };
+    undo(body: Schema["Undo2"]): Schema["Undone"] {
+      const restored = batches.get(body.undo) ?? [];
+      batches.delete(body.undo);
+      for (const id of restored) chosen.delete(id);
+      return { restored, kept: [], remaining: 0 };
+    },
+    choose({ choices, batch }: Schema["Choices"]): Schema["ChoiceResults"] {
+      let undo = "";
+      for (const c of choices) undo = take(c.id, c.choice, batch);
+      return { undo, results: choices.map((c) => ({ id: c.id, result: "selected" })) };
     },
     approve(body: Schema["Approve"]): Schema["Approval"] {
       const list = left().filter((r) =>
@@ -131,7 +161,7 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
       const start = body.after ? list.findIndex((r) => r.id === body.after) + 1 : 0;
       const page = list.slice(start, start + (body.limit ?? 100));
       const clear = page.filter((r) => r.candidates.length === 1 && r.candidates[0].sure);
-      if (!body.dry_run) { for (const r of clear) chosen.set(r.id, r.candidates[0].choice); }
+      if (!body.dry_run) { for (const r of clear) take(r.id, r.candidates[0].choice, body.batch); }
       const remaining = list.length - start - page.length;
       return {
         accepted: clear.map((r) => ({

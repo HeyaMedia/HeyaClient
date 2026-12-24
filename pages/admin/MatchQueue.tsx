@@ -16,6 +16,7 @@ import { count, named, plural } from "./format";
 import {
   Choices,
   confirmation,
+  Fold,
   More,
   narrow,
   Notice,
@@ -285,6 +286,94 @@ function Waiting(p: {
   );
 }
 
+const settling: Record<string, string> = {
+  album: "Follows its album.",
+  open_work: "Follows its songs and albums, which are still open.",
+  guest: "A guest in the credits of other artists.",
+};
+/** Items beside the queue, a page at a time. */
+function Aside(p: {
+  library: string;
+  group: string;
+  kind?: string;
+  size: number;
+  open: (item: ReviewRow) => void;
+}) {
+  const extra = signal<ReviewRow[]>([]);
+  const busy = signal(false);
+  const error = signal("");
+  const read = async (offset: number) =>
+    (await matching.undecided(p.library, {
+      offset,
+      limit: pageSize,
+      kind: p.kind,
+      group: p.group,
+    })).rows;
+  const state = live(() => read(0));
+  const rows = () => [...(state.data() ?? []), ...extra()];
+  async function next() {
+    if (untracked(busy)) return;
+    busy.set(true);
+    error.set("");
+    try {
+      const page = await read(untracked(rows).length);
+      extra.update((all) => [...all, ...page]);
+    } catch (e) {
+      error.set(describe(e));
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <View style={{ gap: 6 }}>
+      <Pending live={state} id={"queue-" + p.group} what="these items" />
+      <List
+        each={rows()}
+        viewport="parent"
+        keyExtractor={(r) => r.id}
+        estimatedItemSize={48}
+      >
+        {(r) => (
+          <View style={[row, { gap: 12, minHeight: 48, paddingHorizontal: 8 }]}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={[type.label, { numberOfLines: 1 }]}>{r().title}</Text>
+              <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
+                {facts([
+                  named(r().kind),
+                  r().context,
+                  r().year,
+                  r().settles ? settling[r().settles!] : r().reason_text,
+                ])}
+              </Text>
+            </View>
+            <Button
+              small
+              quiet
+              id={"aside-" + r().id}
+              icon="search"
+              label="Search"
+              about={r().title}
+              press={() => p.open(r())}
+            />
+          </View>
+        )}
+      </List>
+      {error() ? <Notice tone="poor" text={error()} /> : null}
+      {rows().length && rows().length < p.size
+        ? (
+          <More
+            id={"queue-" + p.group + "-more"}
+            more
+            busy={busy()}
+            label={"Show more of " + count(p.size)}
+            press={() => void next()}
+          />
+        )
+        : null}
+    </View>
+  );
+}
+
 /** Title, artist and year are the same on both sides, as far as both are known. */
 const same = (a: matching.Accepted) => {
   const equal = (x?: string | number | null, y?: string | number | null) =>
@@ -369,12 +458,10 @@ function ClearOnes(p: {
       </Scroll>
       <View style={{ gap: 12, padding: 20, borderTopWidth: 1, borderColor: ink.rule }}>
         {error() ? <Notice id="clear-error" tone="poor" text={error()} /> : null}
-        {matching.canUndo ? null : (
-          <Text testID="clear-locked" style={type.meta}>
-            You can look through the list now. Accepting it opens when the server can take a whole
-            group back.
-          </Text>
-        )}
+        <Text style={type.meta}>
+          Take the tick from a row that is wrong. Undo takes everything back while this page is
+          open.
+        </Text>
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
           <Button id="clear-cancel" quiet label="Close" disabled={busy()} press={p.close} />
           <Button
@@ -382,7 +469,7 @@ function ClearOnes(p: {
             primary
             icon="check"
             label={busy() ? "Accepting…" : "Accept " + count(chosen().length)}
-            disabled={!matching.canUndo || busy() || !chosen().length}
+            disabled={busy() || !chosen().length}
             press={() => void accept()}
           />
         </View>
@@ -432,6 +519,11 @@ export function MatchQueue(p: {
   const checking = signal("");
   const result = outcome();
   const confirm = confirmation();
+  /** What was accepted here, the last press at the end. */
+  const done = signal<{ batch: string; what: string }[]>([]);
+  const undoing = signal(false);
+  const remember = (batch: string, what: string) =>
+    done.update((all) => [...all.filter((d) => d.batch !== batch), { batch, what }]);
   const nodes = new Map<string, ViewRef>();
   let cursor = "";
   /** A row that gets the focus as soon as it exists. */
@@ -488,6 +580,28 @@ export function MatchQueue(p: {
     };
     return plural(n, ...(names[kind()] ?? ["item", "items"]));
   };
+  /** Items that nobody has to choose for, folded below the list. */
+  const asides = computed(() =>
+    [
+      {
+        id: "settles",
+        title: "Settles itself",
+        about: "These follow when their album, songs or credits have a match.",
+        sizes: counts()?.settles,
+      },
+      {
+        id: "not_found",
+        title: "Not found anywhere",
+        about: "No provider knows these. They play as they are.",
+        sizes: counts()?.not_found,
+      },
+    ].map(({ sizes, ...a }) => ({
+      ...a,
+      size: kind() === "all"
+        ? Object.values(sizes ?? {}).reduce((sum, n) => sum + n, 0)
+        : sizes?.[kind()] ?? 0,
+    })).filter((a) => a.size)
+  );
   /** What is left for a person, in one line. */
   const summary = () => {
     const sure = ofGroup("clear");
@@ -620,8 +734,10 @@ export function MatchQueue(p: {
   async function choose(item: ReviewRow, candidate: matching.Candidate) {
     if (!item.enabled || untracked(gone).has(item.id)) return;
     leave([item.id]);
+    const press = matching.newBatch();
     try {
-      await admin.selectLookup(item.id, candidate.choice);
+      await admin.selectLookup(item.id, candidate.choice, press);
+      remember(press, item.title);
       result.say(item.title + " is now " + candidate.title + ". Heya reads its details next.");
       p.changed?.();
     } catch (e) {
@@ -646,6 +762,7 @@ export function MatchQueue(p: {
       action: "Accept",
       run: async () => {
         const failed: string[] = [];
+        const press = matching.newBatch();
         const choices = list.map((x) => ({ id: x.item.id, choice: x.candidate.choice }));
         sending.set(true);
         leave(choices.map((c) =>
@@ -654,9 +771,9 @@ export function MatchQueue(p: {
         for (let i = 0; i < choices.length; i += 200) {
           const part = choices.slice(i, i + 200);
           try {
-            const { results } = await matching.choose(p.library, part);
-            const done = new Set(results.filter((r) => r.result === "selected").map((r) => r.id));
-            failed.push(...part.map((c) => c.id).filter((id) => !done.has(id)));
+            const { results } = await matching.choose(p.library, part, press);
+            const taken = new Set(results.filter((r) => r.result === "selected").map((r) => r.id));
+            failed.push(...part.map((c) => c.id).filter((id) => !taken.has(id)));
           } catch {
             failed.push(...part.map((c) => c.id));
           }
@@ -666,9 +783,10 @@ export function MatchQueue(p: {
           gone.set(without(untracked(gone), failed));
           picked.set(new Set([...untracked(picked), ...failed]));
         });
-        const done = list.length - failed.length;
+        const accepted = list.length - failed.length;
+        if (accepted) remember(press, plural(accepted, "match", "matches"));
         result.say(
-          "Accepted " + plural(done, "match", "matches") + "." +
+          "Accepted " + plural(accepted, "match", "matches") + "." +
             (failed.length
               ? " " + plural(failed.length, "item") + " did not change. Try again."
               : ""),
@@ -710,14 +828,49 @@ export function MatchQueue(p: {
 
   async function acceptClear(chosen: string[]) {
     let accepted = 0;
-    for (let i = 0; i < chosen.length; i += 200) {
-      const ids = chosen.slice(i, i + 200);
-      accepted += (await matching.approveCertain(p.library, { ids })).accepted.length;
+    const press = matching.newBatch();
+    try {
+      for (let i = 0; i < chosen.length; i += 200) {
+        const ids = chosen.slice(i, i + 200);
+        accepted +=
+          (await matching.approveCertain(p.library, { ids, batch: press })).accepted.length;
+      }
+    } finally {
+      // A press that broke off half way can be taken back too.
+      if (accepted) remember(press, plural(accepted, "match", "matches"));
     }
     clear.set(null);
     result.say("Accepted " + plural(accepted, "match", "matches") + ".");
     await state.refresh();
     p.changed?.();
+  }
+
+  async function undo() {
+    const last = untracked(done).at(-1);
+    if (!last || untracked(undoing)) return;
+    undoing.set(true);
+    try {
+      const { restored, kept } = await matching.undo(p.library, last.batch);
+      done.update((all) => all.filter((d) => d.batch !== last.batch));
+      const known = new Set(untracked(rows).map((r) => r.id));
+      if (restored.length && restored.every((id) => known.has(id) && untracked(gone).has(id))) {
+        gone.set(without(untracked(gone), restored));
+        to(restored[0]);
+      } else await state.refresh();
+      result.say(
+        facts([
+          restored.length && plural(restored.length, "item waits", "items wait") + " again.",
+          kept.length &&
+          plural(kept.length, "item", "items") + " changed since then and stayed as they are.",
+        ]) || "Nothing was left to take back.",
+        kept.length ? "fair" : "good",
+      );
+      p.changed?.();
+    } catch (e) {
+      result.say(describe(e), "poor");
+    } finally {
+      undoing.set(false);
+    }
   }
 
   const toggle = (id: string) => opened.set(untracked(opened) === id ? "" : id);
@@ -749,6 +902,7 @@ export function MatchQueue(p: {
       if (best) void choose(r, best);
     }),
     s: here((r) => p.open(r)),
+    u: () => void undo(),
   };
   // A number chooses only what is on the screen.
   for (let n = 1; n <= 9; n++) {
@@ -797,6 +951,20 @@ export function MatchQueue(p: {
           >
             <Pending live={state} id={"queue-" + p.library} what={"the choices in " + p.name} />
             {result.view("queue-result-" + p.library)}
+            {done().length
+              ? (
+                <View style={row}>
+                  <Button
+                    small
+                    id={"queue-undo-" + p.library}
+                    icon="restart"
+                    label={undoing() ? "Taking back…" : "Undo " + done().at(-1)!.what}
+                    disabled={undoing()}
+                    press={() => void undo()}
+                  />
+                </View>
+              )
+              : null}
             {!p.all && (waiting().length || sifted())
               ? (
                 <View style={{ gap: 10 }}>
@@ -853,7 +1021,7 @@ export function MatchQueue(p: {
                     <Text style={[type.meta, { fontSize: 12, flexShrink: 1 }]}>
                       {narrow()
                         ? ""
-                        : "In the list: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches."}
+                        : "In the list: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches, U undoes."}
                     </Text>
                   </View>
                 </View>
@@ -930,6 +1098,23 @@ export function MatchQueue(p: {
                 />
               )
               : null}
+            <Each of={p.all ? [] : asides()} key={(a) => a.id + kind()}>
+              {(a) => (
+                <Fold
+                  id={"queue-" + a().id + "-" + p.library}
+                  title={a().title + "  " + count(a().size)}
+                  about={a().about}
+                >
+                  <Aside
+                    library={p.library}
+                    group={untracked(a).id}
+                    kind={untracked(kind) === "all" ? undefined : untracked(kind)}
+                    size={a().size}
+                    open={p.open}
+                  />
+                </Fold>
+              )}
+            </Each>
           </Part>
         )
         : null}

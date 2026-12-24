@@ -24,6 +24,9 @@ async function queue() {
         if (path === "/v1/admin/libraries/" + library.id + "/review/approve") {
           return { body: review.approve(body()) };
         }
+        if (path === "/v1/admin/libraries/" + library.id + "/review/undo") {
+          return { body: review.undo(body()) };
+        }
         if (path === "/v1/admin/libraries/" + library.id + "/review/select") {
           return { body: review.choose(body()) };
         }
@@ -36,7 +39,7 @@ async function queue() {
           };
         }
         const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
-        if (select) return { body: review.select(select[1], body().choice) };
+        if (select) return { body: review.select(select[1], body().choice, body().batch) };
         return answer(r);
       }]),
     ),
@@ -100,7 +103,7 @@ test("several suggestions are accepted at once after a confirmation", async () =
   await app.waitUntil(() => !app.accessibility("id:open-" + id(0)));
 });
 
-test("the clear ones of a step are listed with ticks and wait for an undo", async () => {
+test("the clear ones of a step are listed with ticks, accepted together and taken back", async () => {
   const { app, review, library } = await artists();
   await app.press("id:accept-certain-" + library);
   await app.waitFor("id:clear-accept");
@@ -112,12 +115,15 @@ test("the clear ones of a step are listed with ticks and wait for an undo", asyn
   expect(app.shows("id:clear-" + id(3250))).toBe(false);
   await app.press("id:clear-" + id(5));
   await app.waitFor("text:Accept 650");
-  expect(app.enabled("id:clear-accept")).toBe(false);
-  await app.waitFor("id:clear-locked");
-  await app.press("id:clear-" + id(5));
-  await app.waitFor("text:Accept 651");
-  await app.press("id:clear-cancel");
-  expect(review.chosen.size).toBe(0);
+  await app.press("id:clear-accept");
+  await app.waitUntil(() => review.chosen.size === 650, { timeout: 10_000 });
+  expect(review.chosen.has(id(5))).toBe(false);
+  // All calls of one press are one step back.
+  await app.waitFor("text:Undo 650 matches");
+  await app.press("id:queue-undo-" + library);
+  await app.waitUntil(() => review.chosen.size === 0);
+  await app.waitFor("text:650 items wait again.");
+  expect(app.shows("id:queue-undo-" + library)).toBe(false);
 });
 
 test("the keyboard opens an item, chooses by number and goes on to the next", async () => {
@@ -139,6 +145,11 @@ test("the keyboard opens an item, chooses by number and goes on to the next", as
   await app.waitUntil(() => review.chosen.size === 1);
   expect(review.chosen.get(album(0))).toBe("00000005-0000-4000-8000-000000000cb4");
   await app.waitFor("id:candidate-" + album(1) + "-0");
+  // U takes the last choice back, and its row stands in the list again.
+  await settled();
+  await app.keyboard.press("u");
+  await app.waitUntil(() => review.chosen.size === 0);
+  await app.waitFor("id:undecided-" + album(0));
 });
 
 test("another record is found and used, and asks again when it is taken", async () => {
@@ -157,4 +168,21 @@ test("another record is found and used, and asks again when it is taken", async 
   await app.press("id:review-use-" + id(901));
   await app.waitUntil(() => sent().length === 1);
   expect(sent()[0].body).toContain(id(901));
+});
+
+test("what needs no choice stands folded, and only the open list is read", async () => {
+  const { app, library } = await queue();
+  const fold = "id:queue-not_found-" + library + "-fold";
+  await app.waitFor(fold);
+  expect(app.texts()).toContain("Not found anywhere  60");
+  const read = () => app.requests().filter((r) => r.url.includes("group=not_found")).length;
+  expect(read()).toBe(0);
+  await app.press(fold);
+  await app.waitUntil(() => read() === 1);
+  await app.waitFor("id:queue-not_found-more");
+  await app.press("id:queue-not_found-more");
+  await app.waitFor("id:queue-not_found-more", { state: "gone" });
+  // The songs have another list: they follow their album.
+  await app.press("id:queue-kind-" + library + "-track");
+  await app.waitFor("text:Settles itself  3");
 });

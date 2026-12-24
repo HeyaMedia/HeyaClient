@@ -121,8 +121,9 @@ export const refreshLibrary = (id: string) =>
   request("POST", "/v1/admin/libraries/{id}/metadata/refresh", { path: { id } });
 export const retryLookup = (id: string) =>
   request("POST", "/v1/admin/metadata/{id}/retry", { path: { id } });
-export const selectLookup = (id: string, choice: string) =>
-  request("POST", "/v1/admin/metadata/{id}/select", { path: { id }, body: { choice } });
+/** `batch` names the choice for `matching.undo`. */
+export const selectLookup = (id: string, choice: string, batch?: string) =>
+  request("POST", "/v1/admin/metadata/{id}/select", { path: { id }, body: { choice, batch } });
 
 export const users = () => request("GET", "/v1/admin/users");
 export const createUser = (username: string, password: string) =>

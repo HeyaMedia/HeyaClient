@@ -2849,6 +2849,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/libraries/{id}/review/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back accepted matches */
+        post: operations["adminUndoReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/subtitles/account": {
         parameters: {
             query?: never;
@@ -4382,6 +4399,12 @@ export interface components {
              */
             remaining: number;
             skipped: components["schemas"]["Skipped"][];
+            /**
+             * Format: uuid
+             * @description Send this to the library's undo to take back what was accepted. Null
+             *     with `dry_run`.
+             */
+            undo?: string | null;
         };
         Approve: {
             /**
@@ -4390,6 +4413,13 @@ export interface components {
              * @default null
              */
             after?: string | null;
+            /**
+             * Format: uuid
+             * @description Names what is accepted for an undo. Calls of one action share it. The
+             *     server makes one when it is left out.
+             * @default null
+             */
+            batch?: string | null;
             /**
              * @description Report what would be accepted and change nothing.
              * @default false
@@ -4904,6 +4934,16 @@ export interface components {
             /** Format: int32 */
             runtime_minutes?: number | null;
             /**
+             * Format: int64
+             * @description Songs of the album here, for an album.
+             */
+            songs_here?: number | null;
+            /**
+             * Format: int32
+             * @description Songs of the candidate, where a stored record says.
+             */
+            songs_there?: number | null;
+            /**
              * @description Title, and year, runtime or artist agree and no other candidate has
              *     this title.
              */
@@ -4916,6 +4956,16 @@ export interface components {
              * @description Release year. Artists have none.
              */
             year?: number | null;
+            /**
+             * Format: int32
+             * @description Year of the files or folder, for an album.
+             */
+            year_here?: number | null;
+            /**
+             * Format: int32
+             * @description Year of the candidate, for an album.
+             */
+            year_there?: number | null;
         };
         Card: {
             /** Format: int64 */
@@ -5040,6 +5090,12 @@ export interface components {
         Choice2: {
             /**
              * Format: uuid
+             * @description Names this choice for an undo. Calls of one action share it. The
+             *     server makes one when it is left out.
+             */
+            batch?: string | null;
+            /**
+             * Format: uuid
              * @description Use the provider candidate token when present, otherwise the catalog ID.
              */
             choice: string;
@@ -5051,8 +5107,19 @@ export interface components {
         };
         ChoiceResults: {
             results: components["schemas"]["ChoiceResult"][];
+            /**
+             * Format: uuid
+             * @description Send this to the library's undo to take the choices back.
+             */
+            undo: string;
         };
         Choices: {
+            /**
+             * Format: uuid
+             * @description Names these choices for an undo. Calls of one action share it. The
+             *     server makes one when it is left out.
+             */
+            batch?: string | null;
             /** @description At most 200. */
             choices: components["schemas"]["ItemChoice"][];
         };
@@ -5788,7 +5855,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -6767,6 +6834,12 @@ export interface components {
              * @description Files whose numbers were recorded as right.
              */
             files: number;
+        };
+        Kept2: {
+            /** Format: uuid */
+            id: string;
+            /** @description changed_since, edited_since, unavailable or already_undone. */
+            reason: string;
         };
         Key: {
             /** @description The collection ID that browsing returns. */
@@ -8273,6 +8346,11 @@ export interface components {
         };
         PersonHit: {
             id: string;
+            /**
+             * @description The film or show of the libraries that the person is best known for, of
+             *     those that the account may see.
+             */
+            known?: string | null;
             name: string;
             photo?: string | null;
             /** Format: int64 */
@@ -9810,12 +9888,23 @@ export interface components {
             };
             /** Format: int64 */
             matched: number;
+            /** @description Items that no provider knows, by kind. They are in no other count. */
+            not_found: {
+                [key: string]: number;
+            };
             /** Format: int64 */
             pending: number;
             /** Format: int64 */
             rejected: number;
             /** Format: int64 */
             retryable: number;
+            /**
+             * @description Items that need no choice of their own, by kind. They are in no other
+             *     count.
+             */
+            settles: {
+                [key: string]: number;
+            };
             /**
              * Format: int64
              * @description Rows that the scope, kind and group leave.
@@ -9849,7 +9938,9 @@ export interface components {
         ReviewFilter: {
             /**
              * @description Why an item waits for a selection: clear, one, same_name, several, none
-             *     or unread.
+             *     or unread. Or `settles` for items that need no choice of their own and
+             *     `not_found` for items that no provider knows. Without a group, the
+             *     `attention` and `ambiguous` scopes hold neither.
              */
             group?: string | null;
             /** @description artist, album, track, movie, series, season, episode, book or audiobook. */
@@ -9914,6 +10005,11 @@ export interface components {
             reason: string;
             /** @description Why the item waits, in plain words to show to a person. */
             reason_text: string;
+            /**
+             * @description Why the item needs no choice of its own: `album`, `open_work` or
+             *     `guest`.
+             */
+            settles?: string | null;
             sidecars: string[];
             state?: string | null;
             status: string;
@@ -10201,6 +10297,13 @@ export interface components {
             songs: number;
             /** @description The seed has sonic analysis. Without it, its songs come from metadata. */
             sound: boolean;
+        };
+        Selected: {
+            /**
+             * Format: uuid
+             * @description Send this to the library's undo to take the choice back.
+             */
+            undo: string;
         };
         SeriesMissingEpisodes: {
             /** @description Aired seasons without an episode on the server and without a saved list. */
@@ -11143,6 +11246,26 @@ export interface components {
         Undo: {
             /** Format: uuid */
             undo: string;
+        };
+        Undo2: {
+            /** @description Take back only these items. */
+            items?: string[] | null;
+            /**
+             * Format: uuid
+             * @description The `undo` that the accepting calls answered with.
+             */
+            undo: string;
+        };
+        Undone: {
+            /** @description Items that stay as they are. */
+            kept: components["schemas"]["Kept2"][];
+            /**
+             * Format: int64
+             * @description Items that a further call takes back.
+             */
+            remaining: number;
+            /** @description Items that wait for a choice again, as they did before. */
+            restored: string[];
         };
         /** @description An entry in the uploader's own words. */
         Unmatched: {
@@ -24758,7 +24881,95 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include enrichment_disabled. */
+            /** @description Problem codes include enrichment_disabled, undo_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminUndoReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Undo2"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Undone"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include undo_taken. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24906,7 +25117,9 @@ export interface operations {
             query?: {
                 /**
                  * @description Why an item waits for a selection: clear, one, same_name, several, none
-                 *     or unread.
+                 *     or unread. Or `settles` for items that need no choice of their own and
+                 *     `not_found` for items that no provider knows. Without a group, the
+                 *     `attention` and `ambiguous` scopes hold neither.
                  */
                 group?: string;
                 /** @description artist, album, track, movie, series, season, episode, book or audiobook. */
@@ -25037,7 +25250,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include enrichment_disabled. */
+            /** @description Problem codes include enrichment_disabled, undo_taken. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25722,12 +25935,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description no content */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Selected"];
+                };
             };
             /** @description Problem codes include invalid_input. */
             400: {
@@ -25765,7 +25979,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include invalid_candidate, enrichment_disabled. */
+            /** @description Problem codes include invalid_candidate, enrichment_disabled, undo_taken. */
             409: {
                 headers: {
                     [name: string]: unknown;

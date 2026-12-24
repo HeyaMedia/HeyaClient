@@ -17,20 +17,39 @@ export const undecided = (
     path: { id: library },
     query: { scope: "ambiguous", ...page },
   });
-/** Gives up to 200 items the candidate that was chosen for each. */
-export const choose = (library: string, choices: Schema["ItemChoice"][]) =>
+/** A name for everything that one press accepts, for `undo`. */
+export const newBatch = () =>
+  "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(
+    /x/g,
+    () => Math.floor(Math.random() * 16).toString(16),
+  );
+/** Gives up to 200 items the candidate that was chosen for each. Calls of one press share `batch`. */
+export const choose = (library: string, choices: Schema["ItemChoice"][], batch: string) =>
   request("POST", "/v1/admin/libraries/{id}/review/select", {
     path: { id: library },
-    body: { choices },
+    body: { choices, batch },
     ...slow,
   });
+/** Takes back what the calls with this `batch` accepted. Items changed since then stay. */
+export async function undo(library: string, batch: string) {
+  const restored: string[] = [];
+  const kept: Schema["Undone"]["kept"] = [];
+  for (;;) {
+    const part = await request("POST", "/v1/admin/libraries/{id}/review/undo", {
+      path: { id: library },
+      body: { undo: batch },
+      ...slow,
+    });
+    restored.push(...part.restored);
+    kept.push(...part.kept);
+    if (!part.remaining || !part.restored.length) return { restored, kept };
+  }
+}
 export type Accepted = Schema["Accepted"];
-/** Whether the server can take back what one press accepted. */
-export const canUndo: boolean = false;
 /** Accepts the items whose only candidate fits, 200 at a time. A dry run says which they are. */
 export const approveCertain = (
   library: string,
-  options: { dry_run?: boolean; ids?: string[]; after?: string; kind?: string },
+  options: { dry_run?: boolean; ids?: string[]; after?: string; kind?: string; batch?: string },
 ) =>
   request("POST", "/v1/admin/libraries/{id}/review/approve", {
     path: { id: library },
