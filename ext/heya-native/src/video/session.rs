@@ -21,6 +21,7 @@ use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use super::{
     Update, VideoBuffer, VideoChapter, VideoLoad, VideoStats, VideoTrack,
     adaptive::{Adaptive, Transfer},
+    captions,
     mpv::{self, Api, Handle, Value},
     software::{self, Pixels},
     view::Source,
@@ -50,6 +51,8 @@ enum Command {
     AudioTrack(Option<i64>),
     SubtitleTrack(Option<i64>),
     Rendition(Option<usize>),
+    /// The subtitles of the load with this number arrived, or did not.
+    Captions(u64, Option<captions::Files>),
     Stats,
     Stop,
 }
@@ -407,6 +410,14 @@ struct Player {
     transfer: Transfer,
     transfer_at: Option<Instant>,
     show_sidecar: bool,
+    /// The downloaded subtitles of a converted stream. They stay on disk while
+    /// the video plays: libass reads the fonts again when the track is chosen again.
+    sidecar: Option<captions::Files>,
+    /// Counts loads, so that a late download of an earlier one is dropped.
+    captions_load: Arc<AtomicU64>,
+    captions_pending: bool,
+    /// The current file is open, so tracks can be added.
+    opened: bool,
     seek_at: Option<Instant>,
     /// The pause state TSX asked for last (libmpv starts paused).
     wanted_pause: bool,
@@ -450,6 +461,10 @@ impl Player {
             transfer: Transfer::default(),
             transfer_at: None,
             show_sidecar: false,
+            sidecar: None,
+            captions_load: Arc::default(),
+            captions_pending: false,
+            opened: false,
             seek_at: None,
             wanted_pause: true,
             last_buffer: None,
@@ -508,6 +523,13 @@ impl Player {
             #[cfg(target_os = "macos")]
             let timeout = if player.hdr_peak.is_some() {
                 0.5
+            } else {
+                timeout
+            };
+            // The download reports on the channel without waking libmpv, whose
+            // handle may be gone by then.
+            let timeout = if player.captions_pending {
+                0.1
             } else {
                 timeout
             };
@@ -625,8 +647,11 @@ impl Player {
                         }
                         adaptive
                     });
-                self.show_sidecar = options.as_ref().is_some_and(|o| o.subtitle_url.is_some());
+                self.show_sidecar = options
+                    .as_ref()
+                    .is_some_and(|o| o.subtitle_url.is_some() || o.styled_subtitle_url.is_some());
                 self.remote = options;
+                self.fetch_captions();
                 let path = self
                     .adaptive
                     .as_ref()
@@ -716,6 +741,21 @@ impl Player {
                     self.switch_rendition(index);
                 }
             }
+            Command::Captions(load, files) => {
+                if load != self.captions_load.load(Ordering::Relaxed) {
+                    return;
+                }
+                self.captions_pending = false;
+                self.sidecar = files;
+                if self.sidecar.is_none() {
+                    self.inner.emit(Update::Error(
+                        "The selected subtitles could not load.".into(),
+                        self.generation(),
+                    ));
+                } else if self.opened {
+                    self.add_captions();
+                }
+            }
             Command::Stats => {
                 let first = self.stats_until.is_none();
                 self.stats_until = Some(Instant::now() + STATS_WINDOW);
@@ -727,7 +767,32 @@ impl Player {
         }
     }
 
+    /// Downloads the subtitles of a converted stream beside the video.
+    fn fetch_captions(&mut self) {
+        let load = self.captions_load.fetch_add(1, Ordering::Relaxed) + 1;
+        self.sidecar = None;
+        self.captions_pending = false;
+        let Some(remote) = self.remote.as_ref().filter(|_| self.show_sidecar) else {
+            return;
+        };
+        let from = captions::Addresses {
+            plain: remote.subtitle_url.clone(),
+            styled: remote.styled_subtitle_url.clone(),
+            fonts: remote.subtitle_fonts_url.clone(),
+        };
+        let newest = self.captions_load.clone();
+        let commands = lock(&self.inner.commands).clone();
+        self.captions_pending = std::thread::Builder::new()
+            .name("heya-video-subtitles".into())
+            .spawn(move || {
+                let files = captions::fetch(&from, || newest.load(Ordering::Relaxed) == load);
+                let _ = commands.send(Command::Captions(load, files));
+            })
+            .is_ok();
+    }
+
     fn open_path(&mut self, path: &str, start: Option<f64>) {
+        self.opened = false;
         self.ready_pending = false;
         self.transfer = Transfer::default();
         self.transfer_at = None;
@@ -912,24 +977,32 @@ impl Player {
                 self.set_text(c"sid", &id.to_string());
             }
         }
-        if let Some(url) = &remote.subtitle_url {
-            let mode = if self.show_sidecar { "select" } else { "auto" };
-            // Without a nonempty title libmpv uses the signed URL's filename.
-            let title = remote
-                .subtitle_title
-                .as_deref()
-                .filter(|s| !s.trim().is_empty() && !s.contains("ticket="))
-                .unwrap_or("Subtitles");
-            let language = remote.subtitle_language.as_deref().unwrap_or("");
-            if self.run_command(&["sub-add", url, mode, title, language]) < 0 {
-                self.inner.emit(Update::Error(
-                    "The selected subtitles could not load.".into(),
-                    self.generation(),
-                ));
-            }
-            if !self.show_sidecar {
-                self.set_text(c"sid", "no");
-            }
+    }
+
+    /// Adds the downloaded subtitles to the open file.
+    fn add_captions(&self) {
+        let (Some(remote), Some(files)) = (&self.remote, &self.sidecar) else {
+            return;
+        };
+        // libass reads this folder when the track starts.
+        let fonts = files.fonts.as_deref().map(|path| path.to_string_lossy());
+        self.set_text(c"sub-fonts-dir", fonts.as_deref().unwrap_or(""));
+        let mode = if self.show_sidecar { "select" } else { "auto" };
+        let title = remote
+            .subtitle_title
+            .as_deref()
+            .filter(|s| !s.trim().is_empty() && !s.contains("ticket="))
+            .unwrap_or("Subtitles");
+        let language = remote.subtitle_language.as_deref().unwrap_or("");
+        let path = files.subtitles.to_string_lossy();
+        if self.run_command(&["sub-add", &path, mode, title, language]) < 0 {
+            self.inner.emit(Update::Error(
+                "The selected subtitles could not load.".into(),
+                self.generation(),
+            ));
+        }
+        if !self.show_sidecar {
+            self.set_text(c"sid", "no");
         }
     }
 
@@ -973,7 +1046,9 @@ impl Player {
                 if self.expected_entry.is_none() || self.started_entry == self.expected_entry =>
             {
                 self.ready_pending = true;
+                self.opened = true;
                 self.select_remote_tracks();
+                self.add_captions();
                 // A resume position inside the file; past its end it starts over.
                 let duration = self
                     .get(c"duration")

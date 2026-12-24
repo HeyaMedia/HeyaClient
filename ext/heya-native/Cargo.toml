@@ -56,6 +56,8 @@ nsh-gpu = "=0.10.1"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "~3.5.2", default-features = false, features = ["rustls"] }
 crossbeam-channel = "0.5"
+# The font list beside a converted video (src/video/captions.rs).
+serde_json = "1"
 # The songs on disk (src/songs*): SQLite, compiled in.
 rusqlite = { version = "0.41.1", default-features = false, features = ["bundled", "cache"] }
 ebur128 = "0.1.10"

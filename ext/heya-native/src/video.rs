@@ -29,6 +29,8 @@ use nsh_core::{JsonValue, fake::Fake, prelude::*};
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod adaptive;
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+mod captions;
 #[cfg(target_os = "macos")]
 pub(crate) mod edr;
 #[cfg(target_os = "macos")]
@@ -167,6 +169,9 @@ pub struct VideoLoad {
     pub audio_stream: Option<f64>,
     pub subtitle_stream: Option<f64>,
     pub subtitle_url: Option<String>,
+    /// The same subtitles with their own styles (ASS), and the list of their fonts.
+    pub styled_subtitle_url: Option<String>,
+    pub subtitle_fonts_url: Option<String>,
     pub subtitle_title: Option<String>,
     pub subtitle_language: Option<String>,
     pub renditions: Vec<VideoRendition>,

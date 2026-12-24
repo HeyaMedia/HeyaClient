@@ -1230,6 +1230,7 @@ dependencies = [
  "roxmltree",
  "rubato",
  "rusqlite",
+ "serde_json",
  "symphonia",
  "symphonia-adapter-libopus",
  "symphonia-common",

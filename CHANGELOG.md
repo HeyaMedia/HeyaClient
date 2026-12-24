@@ -20,6 +20,7 @@ The first public version of the new Heya client.
 - Pictures that could not load come by themselves when the server is back.
 - A faster review of uncertain matches: groups by reason, several at once, all clear ones of a library in one step, and a key for every action.
 - A video player with quality, subtitle and sound choices, skipped intros, statistics and picture previews.
+- Styled anime subtitles keep their signs, karaoke, fonts and places when the server converts the video.
 - Space pauses and plays the video, also right after a click on the picture.
 
 ### Listening

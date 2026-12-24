@@ -115,6 +115,8 @@ function load(
       audioStream: direct ? remote.playback.plan.audio : undefined,
       subtitleStream: direct ? remote.playback.plan.subtitle : undefined,
       subtitleUrl: remote.subtitleUrl,
+      styledSubtitleUrl: remote.styled?.url,
+      subtitleFontsUrl: remote.styled?.fontsUrl,
       subtitleTitle: remote.subtitleTitle || trackLanguage(remote.subtitleLanguage) || "Subtitles",
       subtitleLanguage: remote.subtitleLanguage,
       renditions: remote.renditions.map(({ url, kbps }) => ({ url, kbps })),
