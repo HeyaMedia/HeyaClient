@@ -343,6 +343,14 @@ export const zone = () => -new Date().getTimezoneOffset();
 const minutesOfDay = 1440;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
+/** A time in milliseconds, in the unit that reads best. */
+export function elapsed(ms: number) {
+  if (ms >= 60000) return (ms / 60000).toFixed(1) + " min";
+  if (ms >= 1000) return (ms / 1000).toFixed(2) + " s";
+  if (ms > 0 && ms < 0.01) return "<0.01 ms";
+  return ms.toFixed(ms < 10 ? 2 : 1) + " ms";
+}
+
 /** Reads a UTC cron expression as local time. Undefined for one only cron can describe. */
 export function timing(expression: string, ahead = zone()): Timing | undefined {
   const parts = expression.trim().split(/\s+/);

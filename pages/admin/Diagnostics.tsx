@@ -1,8 +1,9 @@
-// Administration › Diagnostics: the support report, which leaves out account
-// names, paths, tokens, titles and raw errors. Resources shows the latest
-// sample from each online process.
+// Administration › Diagnostics: the server's health, its slowest requests and
+// queries, each process, database upkeep and the support report. The report
+// leaves out account names, paths, tokens, titles and raw errors.
 import {
   Clipboard,
+  computed,
   network,
   perfStats,
   platform,
@@ -18,7 +19,7 @@ import { Facts } from "../../components/Details";
 import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { type Live, live } from "../../api/live";
 import { describe, fixtures } from "../../api/client";
 import type { Process, SupportReport } from "../../api/types";
 import {
@@ -36,12 +37,15 @@ import {
 } from "./parts";
 import { DatabaseUpkeep } from "./Database";
 import { Indexes } from "./Indexes";
-import { bytes, count, engine, plural, when } from "./format";
+import { bytes, count, elapsed, engine, plural, when } from "./format";
+import { Ranking } from "./charts";
+import { Health, SlowRequests } from "./Health";
 
-export function Resources(p: { processes: () => Process[] | undefined }) {
+function Resources() {
   const samples = live(admin.resources, () => 5000);
+  const overview = live(admin.overview, () => 30_000);
   const roles = (id: string) => {
-    const x = p.processes()?.find((q) => q.id === id);
+    const x = overview.data()?.processes.find((q: Process) => q.id === id);
     return x
       ? [x.http && "HTTP", x.worker && "Worker", x.cron && "Scheduler"].filter(Boolean).join(
         " · ",
@@ -49,7 +53,7 @@ export function Resources(p: { processes: () => Process[] | undefined }) {
       : "Process " + id.slice(0, 8);
   };
   return (
-    <Part id="resources" title="Resources" note="Latest per process">
+    <Part id="resources" title="Processes" note="LATEST SAMPLE">
       <Pending live={samples} id="resources" what="resource samples" />
       <Freshness live={samples} id="resources" />
       {samples.data()
@@ -177,15 +181,9 @@ function Systems(p: { report?: SupportReport }) {
   );
 }
 
-function elapsed(ms: number) {
-  if (ms >= 60000) return (ms / 60000).toFixed(1) + " min";
-  if (ms >= 1000) return (ms / 1000).toFixed(2) + " s";
-  if (ms > 0 && ms < 0.01) return "<0.01 ms";
-  return ms.toFixed(ms < 10 ? 2 : 1) + " ms";
-}
-
 function Queries(p: { database: Database; refresh: () => unknown }) {
   const metric = signal("max");
+  const table = signal(false);
   const confirm = confirmation();
   const reset = () =>
     confirm.ask({
@@ -225,30 +223,61 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
               {"Top 10 for this database and server role" +
                 (p.database.reset_at ? " · Stats reset " + when(p.database.reset_at) : "")}
             </Text>
-            <Table
-              id="query-table"
-              rows={rows()}
-              keyOf={(q) => q.query_id}
-              empty="No queries recorded yet. Refresh after using the library."
-              columns={[
-                {
-                  label: "Query / ID",
-                  flex: 2.4,
-                  cell: (q) => (
-                    <View style={{ gap: 4 }}>
-                      <Text style={[type.label, { fontSize: 13 }]}>{q.label}</Text>
-                      <Text style={[type.mono, { fontSize: 10 }]}>{q.query_id}</Text>
-                    </View>
-                  ),
-                },
-                { label: "Calls", figure: true, text: (q) => count(q.calls) },
-                { label: "Rows", figure: true, text: (q) => count(q.rows) },
-                { label: "Average", figure: true, text: (q) => elapsed(q.mean_ms) },
-                { label: "Longest", figure: true, text: (q) => elapsed(q.max_ms) },
-                { label: "Total", figure: true, text: (q) => elapsed(q.total_ms) },
-                { label: "Temp writes", figure: true, text: (q) => bytes(q.temp_bytes_written) },
-              ]}
-            />
+            {table() || !rows().length
+              ? (
+                <Table
+                  id="query-table"
+                  rows={rows()}
+                  keyOf={(q) => q.query_id}
+                  empty="No queries recorded yet. Refresh after using the library."
+                  columns={[
+                    {
+                      label: "Query / ID",
+                      flex: 2.4,
+                      cell: (q) => (
+                        <View style={{ gap: 4 }}>
+                          <Text style={[type.label, { fontSize: 13 }]}>{q.label}</Text>
+                          <Text style={[type.mono, { fontSize: 10 }]}>{q.query_id}</Text>
+                        </View>
+                      ),
+                    },
+                    { label: "Calls", figure: true, text: (q) => count(q.calls) },
+                    { label: "Rows", figure: true, text: (q) => count(q.rows) },
+                    { label: "Average", figure: true, text: (q) => elapsed(q.mean_ms) },
+                    { label: "Longest", figure: true, text: (q) => elapsed(q.max_ms) },
+                    { label: "Total", figure: true, text: (q) => elapsed(q.total_ms) },
+                    {
+                      label: "Temp writes",
+                      figure: true,
+                      text: (q) => bytes(q.temp_bytes_written),
+                    },
+                  ]}
+                />
+              )
+              : (
+                <Ranking
+                  id="query-bars"
+                  say={elapsed}
+                  rows={rows().map((q) => ({
+                    key: q.query_id,
+                    name: q.label,
+                    value: metric() === "total" ? q.total_ms : q.max_ms,
+                    note: plural(q.calls, "call"),
+                  }))}
+                />
+              )}
+            {rows().length
+              ? (
+                <View style={row}>
+                  <Button
+                    small
+                    id="query-details"
+                    label={table() ? "Hide details" : "Details"}
+                    press={() => table.update((on) => !on)}
+                  />
+                </View>
+              )
+              : null}
             <Text style={[type.meta, { fontSize: 12 }]}>
               PostgreSQL measures execution time. Network transfer and client processing can add
               time. Use the query ID to find the statement in pg_stat_statements.
@@ -268,8 +297,8 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
   );
 }
 
-function Report() {
-  const report = live(admin.diagnostics);
+function Report(p: { report: Live<SupportReport> }) {
+  const report = p.report;
   const copied = signal<{ text: string; ok: boolean } | null>(null);
   async function copy() {
     const data = report.data();
@@ -343,13 +372,6 @@ function Report() {
         </Text>
       )}
       <Systems report={report.data()} />
-      <Pending live={report} id="report" what="the support report" />
-      {report.data()?.database
-        ? <Queries database={report.data()!.database!} refresh={() => report.refresh()} />
-        : report.data()
-        ? <Notice text="Database telemetry is unavailable for this report." />
-        : null}
-      <Freshness live={report} id="report" />
       {copied()
         ? <Notice id="report-copied" tone={copied()!.ok ? "good" : "poor"} text={copied()!.text} />
         : null}
@@ -438,11 +460,21 @@ function Report() {
 }
 
 export function DiagnosticsPanel() {
+  const report = live(admin.diagnostics);
+  const measured = computed(() => !!report.data()?.database);
   return (
     <Panel wide>
+      <Health report={report} />
+      <SlowRequests />
+      {measured()
+        ? <Queries database={report.data()!.database!} refresh={() => report.refresh()} />
+        : report.data()
+        ? <Notice text="The server could not read its database statistics." />
+        : null}
+      <Resources />
       <DatabaseUpkeep />
       <Indexes />
-      <Report />
+      <Report report={report} />
     </Panel>
   );
 }

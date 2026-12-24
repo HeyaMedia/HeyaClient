@@ -128,7 +128,7 @@ const descriptions: Record<string, string> = {
   Storage: "Free space, library sizes and the server's own data.",
   Traffic: "How fast the server answers, who is connected and which sign-ins failed.",
   Logs: "What the server reports while it runs.",
-  Diagnostics: "Database upkeep, and a support report that leaves out names, paths and tokens.",
+  Diagnostics: "Whether everything works, what is slow, and a report to share.",
 };
 
 function Profile() {
