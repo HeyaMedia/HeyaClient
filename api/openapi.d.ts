@@ -1688,6 +1688,24 @@ export interface paths {
         patch: operations["adminSetConversions"];
         trace?: never;
     };
+    "/v1/admin/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the number of workers of each job queue */
+        get: operations["adminWorkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the number of workers of job queues */
+        patch: operations["adminSetWorkers"];
+        trace?: never;
+    };
     "/v1/admin/previews": {
         parameters: {
             query?: never;
@@ -8566,6 +8584,19 @@ export interface components {
             /** Format: int64 */
             waiting: number;
         };
+        /** @description Music analysis has its own setting, `/v1/admin/music-analysis`. */
+        QueueWorkers: {
+            /** Format: uint */
+            default: number;
+            /** Format: uint */
+            max: number;
+            queue: string;
+            /**
+             * Format: uint
+             * @description Jobs of this queue that each worker process runs at once.
+             */
+            workers: number;
+        };
         Queued: {
             /** Format: int64 */
             job_id: number;
@@ -9358,6 +9389,15 @@ export interface components {
              * @description From 64 MiB to 16 TiB. Null returns to the environment or default.
              */
             limit_bytes?: number | null;
+        };
+        SetWorkers: {
+            /**
+             * @description Queue names with their new number of workers. Null returns to the
+             *     default, and queues that are not named keep their number.
+             */
+            queues: {
+                [key: string]: number | null;
+            };
         };
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
@@ -17153,6 +17193,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Conversions"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminWorkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueWorkers"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetWorkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkers"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueWorkers"][];
                 };
             };
             /** @description Problem codes include invalid_input. */

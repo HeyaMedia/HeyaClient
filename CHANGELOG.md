@@ -26,6 +26,7 @@ The first public version of the new Heya client.
 - The match review says beside each suggestion why the item waits.
 - In Settings, Tab stops once per group of choices, and the arrow keys choose inside it.
 - Heya can name a new song in a system notification while another app is in front. Turn it on in Settings, This device.
+- The banner on Home can show what to watch tonight or albums, and can play local trailers. Trailers are off until you turn them on in Settings, Home, and start without sound.
 - Settings has a strength for the blurred backdrop and a height for the banner on Home.
 - In the TV layout the arrow keys pass through the choices in Settings again.
 - N plays the next episode when the player offers it.

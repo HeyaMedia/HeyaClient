@@ -10,7 +10,7 @@ export type SubtitleStyle = typeof subtitleStyles[number];
 export const isSubtitleStyle = (v: unknown): v is SubtitleStyle => oneOf(v, ...subtitleStyles);
 
 /** What the large banner on Home shows. */
-export const homeBanners = ["mixed", "new", "for-you", "off"] as const;
+export const homeBanners = ["mixed", "new", "for-you", "tonight", "music", "off"] as const;
 export type HomeBanner = typeof homeBanners[number];
 
 export interface ProfilePreferences {
@@ -24,6 +24,7 @@ export interface ProfilePreferences {
   motion: "system" | "reduced";
   ambient: boolean;
   ambientStrength: "soft" | "normal" | "strong";
+  bannerTrailer: boolean;
   bannerHeight: "low" | "normal" | "tall";
   textScale: number;
   homeRows: { id: string; shown: boolean }[];
@@ -119,6 +120,7 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   motion: (v) => oneOf(v, "system", "reduced"),
   ambient: isBoolean,
   ambientStrength: (v) => oneOf(v, "soft", "normal", "strong"),
+  bannerTrailer: isBoolean,
   bannerHeight: (v) => oneOf(v, "low", "normal", "tall"),
   textScale: isNumber,
   homeRows: (v) =>

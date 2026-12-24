@@ -17,7 +17,7 @@ import type { ServerItem } from "../api/library";
 import { useArt } from "../api/artwork";
 import { useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
-import type { Art, MediaFile, ScreenTitle } from "../model";
+import type { Art, Episode, MediaFile, ScreenTitle } from "../model";
 import { landscape, minutes, movieItem, time } from "../library";
 import { watchUrl } from "./Details";
 import {
@@ -36,6 +36,7 @@ import { barHeight, compact, fill, ink, inset, radius, row, splitBar, type, widt
 import { toggleWatched } from "./Cards";
 import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
+import { HeroPager } from "./HeroPager";
 import { ListButton } from "./ListButton";
 
 // The server supplies the available versions. Automatic leaves selection to
@@ -187,13 +188,22 @@ export function CompactTitle(p: {
 
 // Both layers use one crop. Only opacity follows the scroll on the UI thread.
 export function Cinema(
-  p: { item: ScreenTitle; art?: Art; bar?: JSX.Element; children: JSX.Element },
+  p: {
+    item?: ScreenTitle;
+    art?: Art;
+    /** Art for the blurred page behind when there is none for the top. */
+    glow?: Art;
+    bar?: JSX.Element;
+    /** Moves over the artwork, under the shades that keep the text readable. */
+    picture?: JSX.Element;
+    children: JSX.Element;
+  },
 ) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
   const sharp = y.interpolate({ inputRange: [0, 300], outputRange: [1, 0] });
   const dim = y.interpolate({ inputRange: [0, 300], outputRange: [0, 0.64] });
-  const backdrop = useArt(() => p.art ?? p.item.backdrop);
-  useBackdrop(() => p.art ?? landscape(p.item));
+  const backdrop = useArt(() => p.art ?? p.item?.backdrop);
+  useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow));
   const bar = p.bar ? CollapseBar({ y, at: 380, children: p.bar }) : undefined;
   return (
     <View style={{ flex: 1 }}>
@@ -211,6 +221,7 @@ export function Cinema(
             </View>
           )
           : null}
+        <View style={[fill, { opacity: sharp }]}>{p.picture}</View>
         <View style={[fill, { backgroundImage: compact() ? ink.narrowFade : ink.ambientSide }]} />
         <View style={[fill, { backgroundImage: ink.ambientDim }]} />
         <View style={[fill, { backgroundColor: ink.page, opacity: dim }]} />
@@ -231,7 +242,7 @@ function eyebrow(t: ScreenTitle) {
 }
 
 /** The line above the title. On a film's own page its collection opens the whole of it. */
-function Eyebrow(p: { item: ScreenTitle; featured: boolean }) {
+function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
   const style = [type.mono, { color: ink.accent }];
   const collection = () => {
     const t = p.item;
@@ -270,7 +281,8 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean }) {
         )
         : (
           <Text style={style}>
-            {((p.featured ? "Featured  ·  " : "") + eyebrow(p.item)).toUpperCase()}
+            {((p.featured ? (p.label ?? "Featured") + "  ·  " : "") + eyebrow(p.item))
+              .toUpperCase()}
           </Text>
         )}
     </>
@@ -288,6 +300,13 @@ export interface HeroPlayback {
   };
 }
 
+/** The least height of the top of a title's page, or of the banner on Home. */
+export const heroHeight = (featured = false) =>
+  Math.round(
+    (compact() ? 450 : Math.min(510, Math.max(382, windowSize().height * 0.49))) *
+      (featured ? { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()] : 1),
+  );
+
 export function Hero(p: {
   item: ScreenTitle;
   index?: number;
@@ -297,9 +316,14 @@ export function Hero(p: {
   chooseFile?: (file: MediaFile) => void;
   actions?: JSX.Element;
   playback?: HeroPlayback;
+  /** The episode to play, in place of the title's own next one. */
+  episode?: Episode;
+  /** The word before the kind of title in the banner. */
+  label?: string;
 }) {
   const item = () => p.item;
   const next = computed(() => {
+    if (p.episode) return movieItem(item(), p.episode);
     const n = nextItem(item());
     return p.file && item().kind === "movie" ? movieItem(item(), undefined, p.file) : n;
   });
@@ -313,22 +337,17 @@ export function Hero(p: {
       const runtime = v.server?.runtime_minutes ?? p.file?.minutes ?? v.minutes;
       return runtime ? minutes(runtime) : "";
     }
+    if (p.episode) return p.episode.minutes ? minutes(p.episode.minutes) : "";
     const count = v.server?.children ?? v.total?.seasons ?? v.seasons.length;
     return count ? count + " season" + (count === 1 ? "" : "s") : "";
   });
   const featured = !!p.select;
   const action = () => p.playback?.action;
   const subtitle = () =>
-    p.playback?.subtitle ?? (next().episode && (!featured || resumed()) ? next().subtitle : "");
+    p.playback?.subtitle ??
+      (next().episode && (!featured || resumed() || p.episode) ? next().subtitle : "");
   const poster = () => !item().backdrop && !!item().poster;
-  const heroH = () =>
-    Math.round(
-      (compact() ? 450 : Math.min(510, Math.max(382, windowSize().height * 0.49))) *
-        (featured ? { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()] : 1),
-    );
-  // A narrow hero has no room for the pager beside its buttons.
-  const stacked = () => width() < 1000;
-  const pick = (delta: number) => p.select?.(((p.index ?? 0) + delta + p.count!) % p.count!);
+  const heroH = () => heroHeight(featured);
   return (
     <View
       style={{
@@ -368,7 +387,7 @@ export function Hero(p: {
           )
           : null}
         <View style={{ flex: 1, minWidth: 0, gap: 16, alignItems: "flex-start" }}>
-          <Eyebrow item={item()} featured={featured} />
+          <Eyebrow item={item()} featured={featured} label={p.label} />
           {item().logo
             ? (
               <View
@@ -623,64 +642,7 @@ export function Hero(p: {
             : null}
         </View>
       </View>
-      {featured
-        ? (
-          <View
-            style={[
-              row,
-              {
-                gap: 10,
-                position: stacked() ? "relative" : "absolute",
-                alignSelf: "flex-end",
-                right: inset(),
-                bottom: stacked() ? 0 : 29,
-                marginTop: stacked() ? 10 : 0,
-              },
-            ]}
-          >
-            <Text style={[type.mono, { color: ink.secondary, marginRight: 6 }]}>
-              {String((p.index ?? 0) + 1).padStart(2, "0")}
-              {" / "}
-              {String(p.count ?? 0).padStart(2, "0")}
-            </Text>
-            <View style={row}>
-              <Each of={Array.from({ length: p.count ?? 0 }, (_, i) => i)}>
-                {(i) => (
-                  <Tap
-                    label={"Featured title " + (i() + 1)}
-                    press={() => p.select?.(i())}
-                    style={{ paddingHorizontal: 4, height: 44, justifyContent: "center" }}
-                    hover={{ opacity: 0.7 }}
-                  >
-                    <View
-                      style={{
-                        borderRadius: 4,
-                        height: 6,
-                        width: p.index === i() ? 25 : 6,
-                        backgroundColor: p.index === i() ? ink.onArt : ink.track,
-                      }}
-                    />
-                  </Tap>
-                )}
-              </Each>
-            </View>
-            <Circle
-              id="previous-feature"
-              label="Previous featured title"
-              icon="left"
-              filled
-              press={() => pick(-1)}
-            />
-            <Circle
-              id="next-feature"
-              label="Next featured title"
-              icon="right"
-              filled
-              press={() => pick(1)}
-            />
-          </View>
-        )
-        : null}
+      {p.select ? <HeroPager index={p.index} count={p.count} select={p.select} /> : null}
     </View>
   );
 }

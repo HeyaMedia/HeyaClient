@@ -15,6 +15,7 @@ import {
   bands,
   bannerHeight,
   bannerHeights,
+  bannerTrailer,
   bass,
   choosePlaybackLanguage,
   compactGrid,
@@ -347,6 +348,8 @@ const bannerNames: Record<HomeBanner, string> = {
   mixed: "In progress, then top rated",
   new: "Recently added",
   "for-you": "For you",
+  tonight: "Tonight",
+  music: "Music",
   off: "No banner",
 };
 export function HomeSettings() {
@@ -382,6 +385,14 @@ export function HomeSettings() {
               bannerHeight.set(
                 bannerHeights.find((value) => sentence(value) === label) ?? "normal",
               )}
+          />
+        )}
+        {homeBanner() === "off" || homeBanner() === "music" ? null : (
+          <Setting
+            id="banner-trailer"
+            name="Play trailers"
+            description="A title with a trailer on the server plays it in the banner, without sound until you turn it on."
+            state={bannerTrailer}
           />
         )}
       </Group>

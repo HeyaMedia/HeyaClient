@@ -17,23 +17,42 @@ import {
 import { fixtures } from "../api/client";
 import { Section } from "../components/Details";
 import { RailPart } from "../components/BrowseLoadState";
-import { continuing, current, homeRows, openLibrary, openSection, type Resume } from "../store";
+import {
+  continuing,
+  current,
+  homeBanner,
+  homeRows,
+  openLibrary,
+  openSection,
+  type Resume,
+} from "../store";
 import { cardWidth, compact, ink, radius, row, type, width } from "../theme";
 import { alike } from "../api/alike";
 import { Page, Rail } from "../components/Layout";
 import { TitleCard } from "../components/Cards";
+import { AlbumHero } from "../components/AlbumHero";
+import { BannerTrailer } from "../components/BannerTrailer";
 import { Cinema, Hero } from "../components/Hero";
-import type { ScreenTitle, Title } from "../model";
+import type { Album, Artist, Episode, ScreenTitle, Title } from "../model";
 
 const picks = ["dune-2", "inception", "frieren", "the-matrix"];
-const features = computed(() => {
-  if (fixtures()) return picks.flatMap((id) => videos().filter((v) => v.id === id));
+type Slide =
+  | { id: string; title: ScreenTitle; episode?: Episode }
+  | { id: string; title?: undefined; artist: Artist; album: Album };
+const features = computed((): Slide[] => {
+  if (fixtures()) {
+    return homeBanner() === "music"
+      ? albums().slice(0, 6).map(({ artist, album }) => ({ id: album.id, artist, album }))
+      : picks.flatMap((id) => videos().filter((v) => v.id === id).map((title) => ({ id, title })));
+  }
   const model = home();
-  return (model.home?.hero ?? []).flatMap((id): ScreenTitle[] => {
+  return (model.home?.hero ?? []).flatMap((id): Slide[] => {
     const item = model.homeItem(id);
+    if (item?.kind === "album") return [{ id, artist: item.artist, album: item.album }];
+    if (item?.kind === "episode") return [{ id, title: item.series, episode: item.episode }];
     if (item?.kind !== "title") return [];
     const t = item.title;
-    return t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? [t] : [];
+    return t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? [{ id, title: t }] : [];
   });
 });
 
@@ -259,13 +278,50 @@ const emptyMessages = {
   },
 };
 
+function Banner(p: {
+  slide: Slide;
+  index: number;
+  count: number;
+  select: (index: number) => void;
+}) {
+  // A banner keeps its kind: Home makes another one for the other kind.
+  const first = untracked(() => p.slide);
+  if (first.title) {
+    const slide = () => p.slide as Slide & { title: ScreenTitle; episode?: Episode };
+    return (
+      <Hero
+        item={slide().title}
+        episode={slide().episode}
+        label={homeBanner() === "tonight" ? "Tonight" : undefined}
+        index={p.index}
+        count={p.count}
+        select={p.select}
+      />
+    );
+  }
+  const slide = () => p.slide as Slide & { artist: Artist; album: Album };
+  return (
+    <AlbumHero
+      artist={slide().artist}
+      album={slide().album}
+      index={p.index}
+      count={p.count}
+      select={p.select}
+    />
+  );
+}
+
 export function Home() {
   const page = untracked(current);
   const slide = signal(page.slide);
   // The heroes stay while the page is open, with the latest data of each.
-  const heroes = computed((before: ScreenTitle[] | undefined): ScreenTitle[] => {
+  // Another choice of banner brings its own.
+  let choice = untracked(homeBanner);
+  const heroes = computed((before: Slide[] | undefined): Slide[] => {
     const next = features();
-    if (!before?.length || !next.length) return next;
+    const kept = choice === homeBanner();
+    choice = homeBanner();
+    if (!kept || !before?.length || !next.length) return next;
     const fresh = new Map(next.map((t) => [t.id, t]));
     const same = before.map((t) => {
       const now = fresh.get(t.id);
@@ -275,6 +331,15 @@ export function Home() {
   });
   const featured = computed(() => heroes().length > 0);
   const shown = () => Math.min(slide(), heroes().length - 1);
+  const hero = () => heroes()[shown()];
+  const select = (i: number) => {
+    page.slide = i;
+    slide.set(i);
+  };
+  const record = () => {
+    const { title, episode } = hero() as Slide & { episode?: Episode };
+    return episode?.server ?? title?.server;
+  };
   const empty = computed(() => (fixtures() ? null : home().home?.empty) ?? null);
   const failed = computed(() => !fixtures() && !!status().error && !home().home);
   const body = () =>
@@ -306,17 +371,18 @@ export function Home() {
         )
         : featured()
         ? (
-          <Cinema item={heroes()[shown()]}>
+          <Cinema
+            item={hero().title}
+            art={hero().title ? undefined : (hero() as { artist: Artist }).artist.backdrop}
+            glow={hero().title ? undefined : (hero() as { album: Album }).album.cover}
+            picture={<BannerTrailer trailer={record()?.trailer} />}
+          >
             <View testID="home-hero">
-              <Hero
-                item={heroes()[shown()]}
-                index={shown()}
-                count={heroes().length}
-                select={(i) => {
-                  page.slide = i;
-                  slide.set(i);
-                }}
-              />
+              <Each of={[hero()]} key={(h) => h.title ? "title" : "album"}>
+                {(h) => (
+                  <Banner slide={h()} index={shown()} count={heroes().length} select={select} />
+                )}
+              </Each>
             </View>
             {body()}
           </Cinema>

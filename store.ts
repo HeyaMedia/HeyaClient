@@ -160,6 +160,8 @@ export const ambientStrengths = ["soft", "normal", "strong"] as const;
 /** How much of the artwork the blurred backdrop shows. */
 export const ambientStrength = signal<typeof ambientStrengths[number]>("normal");
 export const bannerHeights = ["low", "normal", "tall"] as const;
+/** Play a local trailer in the banner on Home, without sound at first. */
+export const bannerTrailer = signal(false);
 /** The height of the banner on Home. */
 export const bannerHeight = signal<typeof bannerHeights[number]>("normal");
 export const saved = signal<string[]>(["interstellar", "frieren"]);
