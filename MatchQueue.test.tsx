@@ -24,6 +24,9 @@ async function queue() {
         if (path === "/v1/admin/libraries/" + library.id + "/review/approve") {
           return { body: review.approve(body()) };
         }
+        if (path === "/v1/admin/libraries/" + library.id + "/review/select") {
+          return { body: review.choose(body()) };
+        }
         const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
         if (select) return { body: review.select(select[1], body().choice) };
         return answer(r);
@@ -45,13 +48,20 @@ const id = (n: number) => "00000003-0000-4000-8000-" + n.toString(16).padStart(1
 
 test("thousands of waiting items load in pages and group by reason", async () => {
   const { app, library } = await queue();
-  expect(app.texts().some((t) => t.includes("5,020"))).toBe(true);
-  await app.press("id:queue-group-" + library + "-names");
+  expect(app.texts()).toContain("All 5,020");
+  // The groups count the whole library, not only the loaded rows.
+  expect(app.texts()).toContain("Same name 1,004");
+  await app.press("id:queue-group-" + library + "-same_name");
+  await app.waitUntil(() => app.accessibility("id:open-" + id(0)) === null);
   await app.waitFor("id:undecided-" + id(2));
-  expect(app.accessibility("id:open-" + id(0))).toBe(null);
+  await app.press("id:queue-kind-" + library + "-album");
+  await app.waitUntil(() => app.texts().includes("Same name 174"));
+  await app.press("id:queue-kind-" + library + "-all");
   await app.press("id:queue-group-" + library + "-all");
+  await app.waitFor("id:undecided-" + id(0));
+  expect(app.texts()).toContain("Select all 40");
   await app.press("id:queue-more-" + library);
-  await app.waitUntil(() => app.texts().some((t) => t === "All 100"));
+  await app.waitUntil(() => app.texts().includes("Select all 80"));
 });
 
 test("several suggestions are accepted at once after a confirmation", async () => {

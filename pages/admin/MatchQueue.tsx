@@ -22,24 +22,26 @@ const facts = (list: (string | number | null | undefined | false)[]) =>
   list.filter(Boolean).join("  ·  ");
 const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+/** Why an item waits, as the server sorts them. It reads the newest ones in the background. */
 const groups = [
   { id: "clear", label: "Clear match" },
-  { id: "single", label: "One suggestion" },
-  { id: "names", label: "Same name" },
+  { id: "one", label: "One suggestion" },
+  { id: "same_name", label: "Same name" },
   { id: "several", label: "Several suggestions" },
   { id: "none", label: "No suggestion" },
-] as const;
-type Group = typeof groups[number]["id"];
-
-/** Why an item waits, read from its candidates. */
-export function groupOf(item: ReviewRow): Group {
-  const list = item.candidates;
-  if (!list.length) return "none";
-  if (list.some((c) => c.sure)) return "clear";
-  if (list.length === 1) return "single";
-  const title = plain(item.title);
-  return list.filter((c) => plain(c.title) === title).length > 1 ? "names" : "several";
-}
+  { id: "unread", label: "Not sorted yet" },
+];
+const kinds = [
+  { id: "movie", label: "Movies" },
+  { id: "series", label: "Series" },
+  { id: "season", label: "Seasons" },
+  { id: "episode", label: "Episodes" },
+  { id: "artist", label: "Artists" },
+  { id: "album", label: "Albums" },
+  { id: "track", label: "Songs" },
+  { id: "book", label: "Books" },
+  { id: "audiobook", label: "Audiobooks" },
+];
 /** The candidate to show first: the sure one, else the one with the same title, else the first. */
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   const title = plain(item.title);
@@ -265,6 +267,8 @@ function Waiting(p: {
   );
 }
 
+type Page = Awaited<ReturnType<typeof matching.undecided>>;
+
 /** Items of one library with several possible records. Quiet when there are none. */
 export function MatchQueue(p: {
   library: string;
@@ -279,7 +283,9 @@ export function MatchQueue(p: {
   const total = signal(0);
   const gone = signal<ReadonlySet<string>>(new Set());
   const picked = signal<ReadonlySet<string>>(new Set());
-  const group = signal<Group | "all">("all");
+  const kind = signal("all");
+  const group = signal("all");
+  const counts = signal<Page["counts"] | undefined>(undefined);
   const opened = signal("");
   const paging = signal(false);
   const sending = signal(false);
@@ -297,15 +303,27 @@ export function MatchQueue(p: {
 
   const waiting = computed(() => rows().filter((r) => !gone().has(r.id)));
   const left = () => Math.max(0, total() - gone().size);
-  const shown = computed(() =>
-    group() === "all" ? waiting() : waiting().filter((r) => groupOf(r) === group())
-  );
-  const sizes = computed(() => {
-    const found = new Map<string, number>();
-    for (const r of waiting()) found.set(groupOf(r), (found.get(groupOf(r)) ?? 0) + 1);
-    return found;
-  });
-  const chosen = computed(() => shown().filter((r) => picked().has(r.id) && suggestion(r)));
+  const sifted = () => kind() !== "all" || group() !== "all";
+  /** The names with items, and how many wait in each. A choice counts at once. */
+  const tabs = (
+    names: { id: string; label: string }[],
+    sizes: Record<string, number> | undefined,
+    of: (item: ReviewRow) => string | null | undefined,
+    open: string,
+  ) => {
+    const done = rows().filter((r) => gone().has(r.id)).map(of);
+    const size = (id: string) =>
+      Math.max(0, (sizes?.[id] ?? 0) - done.filter((x) => x === id).length);
+    const all = names.reduce((sum, n) => sum + size(n.id), 0);
+    return [
+      { id: "all", label: "All " + count(all) },
+      ...names.filter((n) => size(n.id) || n.id === open)
+        .map((n) => ({ id: n.id, label: n.label + " " + count(size(n.id)) })),
+    ];
+  };
+  const kindTabs = computed(() => tabs(kinds, counts()?.kinds, (r) => r.kind, kind()));
+  const groupTabs = computed(() => tabs(groups, counts()?.groups, (r) => r.group, group()));
+  const chosen = computed(() => waiting().filter((r) => picked().has(r.id) && suggestion(r)));
 
   function merge(page: ReviewRow[]) {
     const fresh = new Map(page.map((r) => [r.id, r]));
@@ -314,6 +332,13 @@ export function MatchQueue(p: {
       return [...all.map((r) => fresh.get(r.id) ?? r), ...page.filter((r) => !known.has(r.id))];
     });
   }
+  const read = (offset: number) =>
+    matching.undecided(p.library, {
+      offset,
+      limit: size,
+      kind: untracked(kind) === "all" ? undefined : untracked(kind),
+      group: untracked(group) === "all" ? undefined : untracked(group),
+    });
   // The rows arrive before the server has read every record, so ask a few more times.
   function again(offset: number, page: ReviewRow[], asks: number) {
     if (!alive || asks >= 6) return;
@@ -321,23 +346,42 @@ export function MatchQueue(p: {
       return;
     }
     timer = setTimeout(async () => {
-      const next = await matching.undecided(p.library, offset, size).catch(() => undefined);
-      if (!alive || !next) return;
+      const asked = turn;
+      const next = await read(offset).catch(() => undefined);
+      if (!alive || !next || asked !== turn) return;
       merge(next.rows);
       again(offset, next.rows, asks + 1);
     }, 2500);
   }
-  const state = live(async () => {
-    const page = await matching.undecided(p.library, 0, size);
+  // An answer for an earlier choice of kind or group is too late.
+  let turn = 0;
+  async function load() {
+    const asked = ++turn;
+    const page = await read(0);
+    if (!alive || asked !== turn) return page;
     batch(() => {
       rows.set(page.rows);
       total.set(page.counts?.total ?? page.rows.length);
+      counts.set(page.counts);
       gone.set(new Set());
     });
     clearTimeout(timer);
     again(0, page.rows, 0);
     return page;
-  });
+  }
+  const state = live(load);
+  async function sift(change: () => void) {
+    batch(() => {
+      change();
+      opened.set("");
+      picked.set(new Set());
+    });
+    try {
+      await load();
+    } catch (e) {
+      result.say(describe(e), "poor");
+    }
+  }
   const more = () => !p.all && left() > waiting().length;
   async function next() {
     if (untracked(paging) || !untracked(more)) return;
@@ -345,8 +389,9 @@ export function MatchQueue(p: {
     try {
       // The server drops an item from this list once it has a choice.
       const offset = untracked(waiting).length;
-      const page = await matching.undecided(p.library, offset, size);
-      if (!alive) return;
+      const asked = turn;
+      const page = await read(offset);
+      if (!alive || asked !== turn) return;
       batch(() => {
         merge(page.rows);
         total.set((page.counts?.total ?? 0) + untracked(gone).size);
@@ -364,7 +409,7 @@ export function MatchQueue(p: {
     new Set([...set].filter((id) => !ids.includes(id)));
   /** Removes rows at once and keeps the keyboard on the row that takes their place. */
   function leave(ids: string[]) {
-    const list = untracked(shown);
+    const list = untracked(waiting);
     const at = list.findIndex((r) => ids.includes(r.id));
     const follow = list.slice(at + 1).find((r) => !ids.includes(r.id)) ??
       list.slice(0, at).reverse().find((r) => !ids.includes(r.id));
@@ -398,7 +443,7 @@ export function MatchQueue(p: {
   function acceptPicked() {
     const list = untracked(chosen).map((item) => ({ item, candidate: suggestion(item)! }));
     if (!list.length) return;
-    const unsure = list.filter((x) => ["names", "several"].includes(groupOf(x.item))).length;
+    const unsure = list.filter((x) => x.item.candidates.length > 1 && !x.candidate.sure).length;
     confirm.ask({
       title: "Accept " + plural(list.length, "suggestion") + "?",
       text: listed(list.map((x) =>
@@ -411,20 +456,21 @@ export function MatchQueue(p: {
       action: "Accept",
       run: async () => {
         const failed: string[] = [];
-        const queue = [...list];
+        const choices = list.map((x) => ({ id: x.item.id, choice: x.candidate.choice }));
         sending.set(true);
-        leave(list.map((x) =>
-          x.item.id
+        leave(choices.map((c) =>
+          c.id
         ));
-        await Promise.all([1, 2, 3, 4].map(async () => {
-          for (let x = queue.shift(); x; x = queue.shift()) {
-            try {
-              await admin.selectLookup(x.item.id, x.candidate.choice);
-            } catch {
-              failed.push(x.item.id);
-            }
+        for (let i = 0; i < choices.length; i += 200) {
+          const part = choices.slice(i, i + 200);
+          try {
+            const { results } = await matching.choose(p.library, part);
+            const done = new Set(results.filter((r) => r.result === "selected").map((r) => r.id));
+            failed.push(...part.map((c) => c.id).filter((id) => !done.has(id)));
+          } catch {
+            failed.push(...part.map((c) => c.id));
           }
-        }));
+        }
         batch(() => {
           sending.set(false);
           gone.set(without(untracked(gone), failed));
@@ -490,10 +536,10 @@ export function MatchQueue(p: {
   const toggle = (id: string) => opened.set(untracked(opened) === id ? "" : id);
   const pick = (id: string) =>
     picked.update((all) => all.has(id) ? without(all, [id]) : new Set([...all, id]));
-  const pickable = () => shown().filter((r) => r.enabled && suggestion(r));
+  const pickable = () => waiting().filter((r) => r.enabled && suggestion(r));
   const allPicked = () => pickable().length > 0 && chosen().length === pickable().length;
   const move = (by: number) => () => {
-    const list = untracked(shown);
+    const list = untracked(waiting);
     const at = list.findIndex((r) => r.id === cursor);
     const target = list[Math.min(list.length - 1, Math.max(0, at + by))];
     if (!target || target.id === cursor) return;
@@ -502,7 +548,7 @@ export function MatchQueue(p: {
     if (at + by > list.length - 10) void next();
   };
   const here = (run: (item: ReviewRow) => void) => () => {
-    const item = untracked(shown).find((r) => r.id === cursor);
+    const item = untracked(waiting).find((r) => r.id === cursor);
     if (item) run(item);
   };
   const keys: Record<string, () => void> = {
@@ -563,24 +609,24 @@ export function MatchQueue(p: {
           >
             <Pending live={state} id={"queue-" + p.library} what={"the choices in " + p.name} />
             {result.view("queue-result-" + p.library)}
-            {!p.all && waiting().length
+            {!p.all && (waiting().length || sifted())
               ? (
                 <View style={{ gap: 10 }}>
+                  {kindTabs().length > 2
+                    ? (
+                      <Choices
+                        id={"queue-kind-" + p.library}
+                        items={kindTabs()}
+                        value={kind()}
+                        choose={(id) => void sift(() => kind.set(id))}
+                      />
+                    )
+                    : null}
                   <Choices
                     id={"queue-group-" + p.library}
-                    items={[
-                      { id: "all", label: "All " + count(waiting().length) },
-                      ...groups.filter((g) => sizes().get(g.id) || g.id === group()).map((g) => ({
-                        id: g.id,
-                        label: g.label + " " + count(sizes().get(g.id) ?? 0),
-                      })),
-                    ]}
+                    items={groupTabs()}
                     value={group()}
-                    choose={(id) =>
-                      batch(() => {
-                        group.set(id as Group | "all");
-                        opened.set("");
-                      })}
+                    choose={(id) => void sift(() => group.set(id))}
                   />
                   <View style={[row, { gap: 10, flexWrap: "wrap", minHeight: 40 }]}>
                     <Button
@@ -609,12 +655,9 @@ export function MatchQueue(p: {
                       )
                       : null}
                     <Text style={[type.meta, { fontSize: 12, flexShrink: 1 }]}>
-                      {(more()
-                        ? "The groups count the first " + count(waiting().length) + " items.  "
-                        : "") +
-                        (narrow()
-                          ? ""
-                          : "Keys: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches.")}
+                      {narrow()
+                        ? ""
+                        : "Keys: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches."}
                     </Text>
                   </View>
                 </View>
@@ -628,7 +671,7 @@ export function MatchQueue(p: {
               onFocusOut={release}
             >
               <List
-                each={shown()}
+                each={waiting()}
                 viewport="parent"
                 keyExtractor={(r) => r.id}
                 estimatedItemSize={68}
@@ -649,7 +692,14 @@ export function MatchQueue(p: {
               </List>
             </View>
             {state.data() && !waiting().length && !more()
-              ? <Notice tone="good" text="Nothing waits for a choice in this library." />
+              ? (
+                <Notice
+                  tone="good"
+                  text={sifted()
+                    ? "Nothing waits in this group."
+                    : "Nothing waits for a choice in this library."}
+                />
+              )
               : null}
             {more()
               ? (

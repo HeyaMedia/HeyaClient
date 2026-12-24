@@ -59,6 +59,7 @@ function waiting(n: number, kind: "artist" | "album" | "track"): Row {
     files: 1 + n % 14,
     folder: "/music/" + title,
     candidates: lists[n % lists.length],
+    group: ["clear", "one", "same_name", "several", "none"][n % lists.length],
     candidates_pending: false,
     absolute_order: false,
     duplicates: [],
@@ -87,20 +88,30 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
   return {
     chosen,
     page(url: URL): Schema["ReviewPage"] {
-      const list = left();
+      const all = left();
+      const kind = url.searchParams.get("kind");
+      const group = url.searchParams.get("group");
+      const ofKind = all.filter((r) => !kind || r.kind === kind);
+      const ofGroup = all.filter((r) => !group || r.group === group);
+      const list = ofKind.filter((r) => ofGroup.includes(r));
+      const sizes = (rows: Row[], of: (r: Row) => string) => {
+        const found: Record<string, number> = {};
+        for (const r of rows) found[of(r)] = (found[of(r)] ?? 0) + 1;
+        return found;
+      };
       const offset = Number(url.searchParams.get("offset") ?? 0);
       const limit = Math.min(50, Number(url.searchParams.get("limit") ?? 25));
       const ambiguous = url.searchParams.get("scope") === "ambiguous";
       return {
         rows: ambiguous ? list.slice(offset, offset + limit) : [],
         counts: {
-          pending: list.length,
+          pending: all.length,
           matched: 0,
           rejected: 0,
           retryable: 0,
           blocked: 0,
-          groups: {},
-          kinds: {},
+          groups: sizes(ofKind, (r) => r.group!),
+          kinds: sizes(ofGroup, (r) => r.kind),
           total: ambiguous ? list.length : 0,
         },
       };
@@ -108,6 +119,10 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
     select(id: string, choice: string) {
       chosen.set(id, choice);
       return {};
+    },
+    choose({ choices }: Schema["Choices"]): Schema["ChoiceResults"] {
+      for (const c of choices) chosen.set(c.id, c.choice);
+      return { results: choices.map((c) => ({ id: c.id, result: "selected" })) };
     },
     approve(body: Schema["Approve"]): Schema["Approval"] {
       const list = left().filter((r) => !body.ids || body.ids.includes(r.id));

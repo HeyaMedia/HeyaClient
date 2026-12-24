@@ -9,10 +9,20 @@ export type MatchPart = Schema["MatchPart"];
 
 const slow = { timeout: 60_000 };
 /** Items with candidates, where none was certain enough. */
-export const undecided = (library: string, offset = 0, limit = 25) =>
+export const undecided = (
+  library: string,
+  page: { offset?: number; limit?: number; kind?: string; group?: string } = {},
+) =>
   request("GET", "/v1/admin/libraries/{id}/review", {
     path: { id: library },
-    query: { scope: "ambiguous", offset, limit },
+    query: { scope: "ambiguous", ...page },
+  });
+/** Gives up to 200 items the candidate that was chosen for each. */
+export const choose = (library: string, choices: Schema["ItemChoice"][]) =>
+  request("POST", "/v1/admin/libraries/{id}/review/select", {
+    path: { id: library },
+    body: { choices },
+    ...slow,
   });
 export type Accepted = Schema["Accepted"];
 /** Accepts the items whose only candidate fits, 200 at a time. A dry run says which they are. */
