@@ -12,7 +12,17 @@ import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { center, ink, radius, row, type } from "../../theme";
 import { count, named, plural } from "./format";
-import { Choices, confirmation, More, narrow, Notice, outcome, Part, Pending } from "./parts";
+import {
+  Choices,
+  confirmation,
+  More,
+  narrow,
+  Notice,
+  outcome,
+  Part,
+  Pending,
+  TickBox,
+} from "./parts";
 
 /** The most rows that the server sends at once. */
 const pageSize = 50;
@@ -130,17 +140,7 @@ function Waiting(p: {
           press={p.pick}
           style={[center, { width: 36, height: 44, borderRadius: radius.button }]}
         >
-          <View
-            style={[center, {
-              width: 18,
-              height: 18,
-              borderRadius: 4,
-              borderWidth: 1,
-              borderColor: p.picked ? ink.accent : ink.muted,
-            }]}
-          >
-            {p.picked ? <Icon name="check" size={14} color={ink.accent} /> : null}
-          </View>
+          <TickBox on={p.picked} />
         </Tap>
         <View style={{ flex: 1, minWidth: 220 }}>
           <Tap

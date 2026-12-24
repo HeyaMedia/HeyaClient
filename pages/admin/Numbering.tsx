@@ -5,12 +5,11 @@ import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import * as matching from "../../api/matching";
 import { ArtView, Button, Tap } from "../../components/Controls";
-import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { playFile } from "../../store";
 import { ink, radius, row, type } from "../../theme";
 import { plural } from "./format";
-import { confirmation, More, narrow, Notice, outcome, Part, Pending } from "./parts";
+import { confirmation, More, narrow, Notice, outcome, Part, Pending, TickBox } from "./parts";
 
 type Slot = Pick<matching.NumberedEpisode, "season" | "number">;
 const card = {
@@ -193,11 +192,7 @@ function SeasonFiles(p: {
                   }}
                 >
                   <View style={[row, { gap: 10 }]}>
-                    <Icon
-                      name={on() ? "check" : "close"}
-                      size={15}
-                      color={on() ? ink.accent : ink.muted}
-                    />
+                    {movable(f()) ? <TickBox on={on()} /> : null}
                     <Text style={[type.meta, { flex: 1, minWidth: 0, numberOfLines: 1 }]}>
                       {f().file_name}
                     </Text>

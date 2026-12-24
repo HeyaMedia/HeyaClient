@@ -682,6 +682,23 @@ export function More(
   );
 }
 
+/** The box of something that can be chosen. The row around it takes the press. */
+export function TickBox(p: { on: boolean }) {
+  return (
+    <View
+      style={[center, {
+        width: 18,
+        height: 18,
+        borderRadius: 4,
+        borderWidth: 1,
+        borderColor: p.on ? ink.accent : ink.muted,
+      }]}
+    >
+      {p.on ? <Icon name="check" size={14} color={ink.accent} /> : null}
+    </View>
+  );
+}
+
 /** A small icon button for a table row. */
 export function RowAction(
   p: {
