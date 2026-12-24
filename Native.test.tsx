@@ -50,10 +50,10 @@ type Route = { headless: number; macos: number };
 const THIS_DEVICE = 5; // ⌘, (Appearance) › This device in the side list
 const RESET = 2; // This device › Reset
 const ACCOUNTS = 14; // ⌘, › Accounts, including the signed-in Home settings link
-const CREATE_USER = 2; // Accounts › Create account
-const RESUME_CARD: Route = { headless: 11, macos: 22 }; // Home › the first Continue watching card
-const TRACK_MORE: Route = { headless: 33, macos: 36 }; // Album › More actions for the first track
-const SAVE: Route = { headless: 3, macos: 14 }; // Home › Add to my list on the featured title
+const CREATE_USER = 5; // Accounts › Create account
+const RESUME_CARD: Route = { headless: 13, macos: 24 }; // Home › the first Continue watching card
+const TRACK_MORE: Route = { headless: 32, macos: 35 }; // Album › More actions for the first track
+const PREVIOUS: Route = { headless: 10, macos: 21 }; // Home › Previous featured title
 /** A real host draws the app; a headless run has no picture to take. */
 const drawn = (app: App) => app.screenshot().then(() => true, () => false);
 const route = async (app: App, r: Route) => tabs((await drawn(app)) ? r.macos : r.headless);
@@ -251,10 +251,10 @@ test("keyboard only: a track's More menu opens with Return and Escape returns to
 for (const platform of ["macos", "windows"] as const) {
   test(`Tab focus on an icon button shows its name as a tooltip (${platform})`, async () => {
     const app = await open("./App.tsx", { ...wide, platform });
-    expect(app.texts()).not.toContain("Add to my list");
-    await keys(app, ...(await route(app, SAVE)));
-    expect(app.texts()).toContain("Add to my list");
+    expect(app.texts()).not.toContain("Previous featured title");
+    await keys(app, ...(await route(app, PREVIOUS)));
+    expect(app.texts()).toContain("Previous featured title");
     await keys(app, "tab");
-    await app.waitUntil(() => !app.texts().includes("Add to my list"));
+    await app.waitUntil(() => !app.texts().includes("Previous featured title"));
   });
 }
