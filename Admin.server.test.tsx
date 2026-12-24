@@ -503,6 +503,38 @@ isolatedServerTest(
 );
 
 isolatedServerTest(
+  "age-limit",
+  "an age limit hides unrated titles from an account until it is lifted",
+  async () => {
+    const { viewer } = await accounts();
+    const app = await serverApp("./App.tsx", { ...wide, account: "admin" });
+    const session = await login(viewer.username, viewer.password);
+    const titles = async () =>
+      (await serverRequest<{ roots: number }[]>("GET", "/v1/libraries", session.data.token)).data
+        .reduce((n, l) => n + l.roots, 0);
+    const before = await titles();
+    expect(before).toBeGreaterThan(0);
+    await settings(app, "Accounts");
+    const choose = async (limit: string) => {
+      await press(app, "edit-user-" + viewer.username);
+      await press(app, "user-tab-access");
+      await press(app, limit);
+      await press(app, "user-save");
+      await app.waitFor("id:user-save", { state: "gone" });
+    };
+    await choose("limit-age-13");
+    const limited = (await user(app, viewer.username)).age;
+    expect(limited.max_age).toBe(13);
+    expect(limited.show_unrated).toBe(false);
+    // The fixture titles carry no rating.
+    expect(await titles()).toBeLessThan(before);
+    await choose("limit-age-0");
+    expect((await user(app, viewer.username)).age.max_age ?? null).toBe(null);
+    expect(await titles()).toBe(before);
+  },
+);
+
+isolatedServerTest(
   "permissions",
   "a viewer gets the real 403, then a revoked session gets sent to sign-in",
   async () => {
