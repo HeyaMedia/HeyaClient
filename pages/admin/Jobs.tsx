@@ -175,7 +175,9 @@ export function JobList(
   const kind = () => page.views?.["job-kind"] ?? "";
   const older = signal<Job[]>([]);
   const read = signal<Record<number, Job>>({});
-  const more = signal(true);
+  /** Whether the last page of older jobs was full. Unset until one is read. */
+  const rest = signal<boolean | undefined>(undefined);
+  const more = () => rest() ?? (first.data()?.length ?? 0) >= 50;
   const paging = signal(false);
   const working = signal(0);
   const filter = () => ({
@@ -216,7 +218,7 @@ export function JobList(
     try {
       const page = await admin.jobs({ ...filter(), before: list[list.length - 1].id, limit: 50 });
       older.update((all) => [...all, ...page]);
-      more.set(page.length === 50);
+      rest.set(page.length === 50);
     } catch (e) {
       say.say(describe(e), "poor");
     } finally {
