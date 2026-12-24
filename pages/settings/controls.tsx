@@ -1,10 +1,9 @@
 // The rows of the settings pages. Settings sit in grouped cards: a heading,
 // then rows divided by rules. A row is an on/off switch, a choice among a few
 // options, or a label beside its own control.
-import { type JSX, type Signal, Text, View } from "nsh";
+import { type JSX, type Signal, type StyleProp, Text, View, type ViewStyle } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
 import { center, compact, ink, radius, ring, row, type } from "../../theme";
-import { Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { focusTarget } from "../../shell/focus";
 
@@ -125,14 +124,17 @@ export function Setting(
   );
 }
 
-/** Options shown side by side, one selected. Test IDs are `<id>-<option>`. */
+/**
+ * Options shown side by side, one selected. Tab stops once per group, and the
+ * arrow keys choose inside it. Test IDs are `<id>-<option>`.
+ */
 export function Segments(
   p: { name: string; id: string; options: string[]; value: string; choose: (v: string) => void },
 ) {
   return (
-    <View
-      role="radiogroup"
+    <RadioGroup
       accessibilityLabel={p.name}
+      axis="horizontal"
       style={[row, {
         alignSelf: "flex-start",
         flexWrap: "wrap",
@@ -144,12 +146,11 @@ export function Segments(
     >
       <Each of={p.options}>
         {(opt) => (
-          <Tap
+          <Segment
             label={p.name + ": " + opt()}
             id={p.id + "-" + opt()}
-            selected={opt() === p.value}
-            press={() => p.choose(opt())}
-            hover={{ backgroundColor: opt() === p.value ? ink.selected : ink.hover }}
+            on={opt() === p.value}
+            choose={() => p.choose(opt())}
             style={[
               row,
               {
@@ -168,10 +169,36 @@ export function Segments(
             >
               {opt()}
             </Text>
-          </Tap>
+          </Segment>
         )}
       </Each>
-    </View>
+    </RadioGroup>
+  );
+}
+
+function Segment(p: {
+  id: string;
+  label: string;
+  on: boolean;
+  choose: () => void;
+  style: StyleProp<ViewStyle>;
+  children: JSX.Element;
+}) {
+  // The TV layout's arrow keys move the focus between controls.
+  const target = focusTarget(() => true);
+  return (
+    <Radio
+      {...target}
+      testID={p.id}
+      accessibilityLabel={p.label}
+      checked={p.on}
+      onChange={p.choose}
+      focusVisibleStyle={ring()}
+      hoverStyle={{ backgroundColor: p.on ? ink.selected : ink.hover }}
+      style={[{ cursor: "pointer" }, p.style]}
+    >
+      {p.children}
+    </Radio>
   );
 }
 
