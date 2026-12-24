@@ -1,6 +1,6 @@
 import { cleanup, computed, List, type ListRef, signal, Storage, Text, untracked, View } from "nsh";
 import { albums, artists, type PageModel } from "../../api/catalog";
-import { endKeys, pageSize, useBrowseWindow } from "../../api/browseWindow";
+import { pageSize, useBrowseWindow } from "../../api/browseWindow";
 import { fixtures } from "../../api/client";
 import {
   applyQuery,
@@ -13,6 +13,7 @@ import { BrowseLoadState } from "../../components/BrowseLoadState";
 import { PageEnd } from "../../components/BrowseControls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
 import { TileSkeleton, useSlot } from "../../components/LibraryViews";
+import { useEndKeys } from "../../components/listKeys";
 import type { Album, Artist } from "../../model";
 import { current, type Entry } from "../../store";
 import { compact, gap, inset, mainWidth, row, tileWidth, type } from "../../theme";
@@ -169,7 +170,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
     list?.scrollToIndex({ index: letter.offset, animated: false, viewOffset: 20 });
   }
 
-  const keys = endKeys(() => state.rows().length, (index) => {
+  useEndKeys(() => state.rows().length, (index) => {
     picked.set(undefined);
     state.jump(index);
     list?.scrollToIndex({ index, animated: false, viewOffset: 20 });
@@ -217,7 +218,6 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
       {ready()
         ? (
           <View
-            onKeyDown={keys}
             style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
           >
             {none()

@@ -1,7 +1,7 @@
 // Every song of the library, or of one genre: a list as long as the library,
 // which reads only the part it shows.
 import { computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
-import { endKeys, useBrowseWindow } from "../../api/browseWindow";
+import { useBrowseWindow } from "../../api/browseWindow";
 import { type BrowseQuery, shuffledSongs, songPage, songQueue } from "../../api/catalog";
 import { foldLetters, type Letter } from "../../api/libraryQuery";
 import { PageEnd, PageStatus } from "../../components/BrowseControls";
@@ -13,6 +13,7 @@ import { useSlot } from "../../components/LibraryViews";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { TrackRow } from "../../components/Tracks";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
+import { useEndKeys } from "../../components/listKeys";
 import type { Playable } from "../../library";
 import { current, queueSourceForPage, start } from "../../store";
 import { ink, inset, row, type } from "../../theme";
@@ -58,7 +59,7 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
     list?.scrollToIndex({ index: letter.offset, animated: false });
   }
 
-  const keys = endKeys(() => state.rows().length, (index) => {
+  useEndKeys(() => state.rows().length, (index) => {
     picked.set(undefined);
     state.jump(index);
     list?.scrollToIndex({ index, animated: false });
@@ -128,7 +129,6 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
       </View>
       {/* The headings stay mounted while a new order loads, so they keep the focus. */}
       <View
-        onKeyDown={keys}
         style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
       >
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>

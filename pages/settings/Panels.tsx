@@ -920,6 +920,7 @@ const shortcuts: { title: string; rows: [string, string][] }[] = [
       ["/ / " + mod + " F", "Find"],
       [mod + " ,", "Open Settings"],
       ["?", "Keyboard shortcuts"],
+      ["Home / End", "First or last item of a library list"],
       ["Esc", "Close the dialog or view on top, or go back"],
       ["F6", "Go to the action of the latest message, such as Undo"],
       ...(platform.os === "web" ? [] : ([

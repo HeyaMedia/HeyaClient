@@ -92,6 +92,7 @@ import { FilterBar, scrollGuard } from "../components/Layout";
 import { PersonChip } from "../components/Details";
 import { LetterRail, railWidth } from "../components/LetterRail";
 import { LibraryToolbar } from "../components/LibraryToolbar";
+import { useEndKeys } from "../components/listKeys";
 import {
   DetailsTable,
   posterGeometry,
@@ -412,13 +413,15 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     shown.set(top);
     server.show(top, last);
   }
-  // The letter's row lands below the list's top padding, as the first row does.
-  function jump(letter: Letter) {
-    shown.set(letter.offset);
-    server.jump(letter.offset);
+  // The row lands below the list's top padding, as the first row does.
+  function reach(index: number) {
+    shown.set(index);
+    server.jump(index);
     const pad = mode() === "posters" ? 21 : mode() === "list" ? 8 : 0;
-    list?.scrollToIndex({ index: letter.offset, animated: false, viewOffset: pad });
+    list?.scrollToIndex({ index, animated: false, viewOffset: pad });
   }
+  const jump = (letter: Letter) => reach(letter.offset);
+  useEndKeys(() => rows().length, reach);
   // A letter typed in the list jumps to it, or to the next letter there is.
   function typed(key: string) {
     const all = letters();
