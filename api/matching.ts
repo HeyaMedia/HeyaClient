@@ -14,11 +14,15 @@ export const undecided = (library: string, offset = 0, limit = 25) =>
     path: { id: library },
     query: { scope: "ambiguous", offset, limit },
   });
-/** Accepts every item whose only candidate fits. A dry run says which they are. */
-export const approveCertain = (library: string, dry_run: boolean, ids?: string[]) =>
+export type Accepted = Schema["Accepted"];
+/** Accepts the items whose only candidate fits, 200 at a time. A dry run says which they are. */
+export const approveCertain = (
+  library: string,
+  options: { dry_run?: boolean; ids?: string[]; after?: string },
+) =>
   request("POST", "/v1/admin/libraries/{id}/review/approve", {
     path: { id: library },
-    body: { dry_run, ids, limit: 200 },
+    body: { ...options, limit: 200 },
     ...slow,
   });
 export const files = (

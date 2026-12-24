@@ -9,7 +9,8 @@ import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
-import { LooseFiles, MatchQueue } from "./Matching";
+import { LooseFiles } from "./Matching";
+import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
@@ -977,7 +978,6 @@ export function MetadataPanel() {
           {(id) => (
             <>
               <MatchQueue
-                always
                 library={id()}
                 name={libraryName(id())}
                 open={(item) => editing.set([{ library: untracked(id), item }])}
@@ -1004,6 +1004,7 @@ export function MetadataPanel() {
               library={l().id}
               name={l().name}
               open={(item) => editing.set([{ library: l().id, item }])}
+              all={() => selectView("lookup-library", l().id, "", "lookup-library")}
               changed={() => void first.refresh()}
             />
           )}

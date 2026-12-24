@@ -1,0 +1,97 @@
+import { expect, open, test } from "nsh/test";
+import { reviewQueue } from "./fixtures/matching";
+import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+
+async function queue() {
+  const state = serverState();
+  const library = state.libraries.find((l) => l.kind === "music")!;
+  library.enrich = true;
+  const review = reviewQueue();
+  const base = network(state);
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 1000,
+    platform: "macos",
+    storage: signedInStorage,
+    network: Object.fromEntries(
+      Object.entries(base).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
+        const url = new URL(r.url);
+        const path = url.pathname;
+        const body = () => JSON.parse(r.body ?? "null");
+        if (path === "/v1/admin/libraries/" + library.id + "/review") {
+          return { body: review.page(url) };
+        }
+        if (path === "/v1/admin/libraries/" + library.id + "/review/approve") {
+          return { body: review.approve(body()) };
+        }
+        const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
+        if (select) return { body: review.select(select[1], body().choice) };
+        return answer(r);
+      }]),
+    ),
+  });
+  await app.press("id:settings");
+  await app.press("id:side-Metadata");
+  await app.waitFor("id:queue-all-" + library.id);
+  await app.press("id:queue-all-" + library.id);
+  await app.waitFor("id:queue-group-" + library.id + "-all");
+  const pages = () =>
+    app.requests().filter((r) =>
+      r.url.startsWith(origin + "/v1/admin/libraries/" + library.id + "/review?")
+    ).length;
+  return { app, review, library: library.id, pages };
+}
+const id = (n: number) => "00000003-0000-4000-8000-" + n.toString(16).padStart(12, "0");
+
+test("thousands of waiting items load in pages and group by reason", async () => {
+  const { app, library } = await queue();
+  expect(app.texts().some((t) => t.includes("5,020"))).toBe(true);
+  await app.press("id:queue-group-" + library + "-names");
+  await app.waitFor("id:undecided-" + id(2));
+  expect(app.accessibility("id:open-" + id(0))).toBe(null);
+  await app.press("id:queue-group-" + library + "-all");
+  await app.press("id:queue-more-" + library);
+  await app.waitUntil(() => app.texts().some((t) => t === "All 100"));
+});
+
+test("several suggestions are accepted at once after a confirmation", async () => {
+  const { app, review, library } = await queue();
+  await app.press("id:pick-" + id(0));
+  await app.press("id:pick-" + id(1));
+  await app.press("id:queue-accept-" + library);
+  await app.waitFor("id:confirm-action");
+  expect(review.chosen.size).toBe(0);
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => review.chosen.size === 2);
+  await app.waitUntil(() => !app.accessibility("id:open-" + id(0)));
+});
+
+test("the clear ones of the whole library are found, not only the first page", async () => {
+  const { app, review, library } = await queue();
+  await app.press("id:accept-certain-" + library);
+  await app.waitFor("id:confirm-action");
+  expect(app.texts().some((t) => t === "Accept 1,004 matches?")).toBe(true);
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => review.chosen.size === 1004);
+});
+
+test("the keyboard opens an item, chooses by number and goes on to the next", async () => {
+  const { app, review } = await queue();
+  // Tab reaches the list when X selects its first item.
+  for (let i = 0; i < 60 && !app.shows("text:Accept 1 suggestion"); i++) {
+    await app.keyboard.press("tab");
+    await app.keyboard.press("x");
+  }
+  // The focus follows in the next task.
+  const settled = () => new Promise((done) => setTimeout(done, 50));
+  await app.keyboard.press("down");
+  await settled();
+  await app.keyboard.press("down");
+  await settled();
+  await app.keyboard.press("return");
+  await app.waitFor("id:candidate-" + id(2) + "-1");
+  await app.keyboard.press("2");
+  await app.waitUntil(() => review.chosen.size === 1);
+  expect(review.chosen.get(id(2))).toBe("00000005-0000-4000-8000-000000000002");
+  await app.waitFor("id:candidate-" + id(3) + "-0");
+});
