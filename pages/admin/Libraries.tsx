@@ -1,193 +1,20 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { ink, inset, mainWidth, radius, row, type } from "../../theme";
-import { Button, Tap } from "../../components/Controls";
+import { Button } from "../../components/Controls";
 import { Page } from "../../components/Layout";
 import { backToLibraries, current, type Entry, openAdminLibrary } from "../../store";
-import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import type { AdminLibrary, LibraryPathInput } from "../../api/admin";
 import { describe } from "../../api/client";
-import { type Live, live } from "../../api/live";
+import { live } from "../../api/live";
 import { type Kind, kinds } from "../../api/types";
-import {
-  Badge,
-  Choices,
-  confirmation,
-  Field,
-  Freshness,
-  Meter,
-  narrow,
-  Notice,
-  outcome,
-  Panel,
-  Part,
-  Pending,
-  Switch,
-} from "./parts";
+import { Choices, Field, Freshness, narrow, Notice, outcome, Panel, Part, Pending } from "./parts";
+import { byKind, EditLibrary, LibraryCard, LibraryTotals } from "./LibraryCards";
 import { LibraryDetail } from "./LibraryDetail";
-import { pathDraft, PathFields, pathLabel, pathProblem, readPath, storageLabel } from "./Smb";
+import { pathDraft, PathFields, pathProblem, readPath } from "./Smb";
 import { AnalyzeMusic } from "./Sonic";
-import {
-  count,
-  jobFinal,
-  jobState,
-  named,
-  plural,
-  problem,
-  scanState,
-  stage,
-  type Tone,
-  when,
-} from "./format";
-
-export function libraryState(library: AdminLibrary): [string, Tone] {
-  const scan = library.last_scan;
-  if (!scan) return ["Not scanned", "quiet"];
-  if (scan.outcome === "failed" && scan.summary === "root_offline") {
-    return ["Folder offline", "poor"];
-  }
-  return stage(scanState(scan));
-}
-
-export function ScanTracker(
-  p: { library: () => AdminLibrary; job: number; changed: () => void; dismiss: () => void },
-) {
-  const confirm = confirmation();
-  const status: Live<{ job: Awaited<ReturnType<typeof admin.job>> }> = live(
-    async () => ({ job: await admin.job(p.job) }),
-    () => {
-      const current = untracked(status.data);
-      return current && (!current.job || jobFinal(current.job.state)) ? 0 : 1000;
-    },
-  );
-  let notified = false;
-  const view = computed(() => {
-    const current = status.data();
-    if (!current) return undefined;
-    const job = current.job;
-    const done = !job || jobFinal(job.state);
-    if (done && !notified) {
-      notified = true;
-      queueMicrotask(p.changed);
-    }
-    return { job, done, state: job ? jobState(job.state) : stage("expired") };
-  });
-  return (
-    <View
-      testID={"tracker-" + p.job}
-      style={{ gap: 8, padding: 12, borderRadius: radius.button, backgroundColor: ink.raised }}
-    >
-      <Pending live={status} id={"tracker-" + p.job} what="the scan job" />
-      <If when={view()}>
-        {(current) => (
-          <>
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              <Text style={type.mono}>{"SCAN JOB " + p.job}</Text>
-              <Badge
-                id={"tracker-stage-" + p.job}
-                label={current().state[0]}
-                tone={current().state[1]}
-              />
-            </View>
-            {current().job?.state === "running"
-              ? <Meter label={p.library().name + " scan in progress"} fraction={undefined} />
-              : null}
-            {current().job?.error_code
-              ? <Notice tone="poor" text={problem(current().job!.error_code)} />
-              : null}
-            <View style={[row, { gap: 8 }]}>
-              {current().done
-                ? (
-                  <Button
-                    small
-                    quiet
-                    id={"dismiss-scan-" + p.job}
-                    label="Dismiss"
-                    press={p.dismiss}
-                  />
-                )
-                : (
-                  <Button
-                    small
-                    id={"cancel-scan-" + p.job}
-                    label="Cancel scan"
-                    press={() =>
-                      confirm.ask({
-                        title: "Cancel scan?",
-                        text: "Stop the scan of " + p.library().name + "?",
-                        action: "Cancel scan",
-                        run: async () => {
-                          await admin.jobAction(p.job, "cancel");
-                          await status.refresh();
-                        },
-                      })}
-                  />
-                )}
-            </View>
-          </>
-        )}
-      </If>
-      <Freshness live={status} id={"tracker-" + p.job} />
-      {confirm.view()}
-    </View>
-  );
-}
-
-export function StartScan(p: { library: () => AdminLibrary; started: (job: number) => void }) {
-  const reprobe = signal(false);
-  const verify = signal(false);
-  const busy = signal(false);
-  const error = signal("");
-  async function go() {
-    if (untracked(busy)) return;
-    busy.set(true);
-    error.set("");
-    try {
-      const { job_id } = await admin.startScan(untracked(p.library).id, {
-        reprobe: untracked(reprobe),
-        verify: untracked(verify),
-      });
-      p.started(job_id);
-    } catch (e) {
-      error.set(describe(e));
-    } finally {
-      busy.set(false);
-    }
-  }
-  return (
-    <Part id="library-scan-options" title="Scan options">
-      <Text style={type.body}>
-        The scan finds new, changed and missing files across this library's folders.
-      </Text>
-      <Switch
-        id="scan-reprobe"
-        name="Inspect every file again"
-        description="Read the container, streams and chapters of unchanged files too."
-        on={reprobe()}
-        change={(v) => reprobe.set(v)}
-      />
-      <Switch
-        id="scan-verify"
-        name="Check that media decodes"
-        description="Decode a short sample of each audio and video file to find damaged files."
-        on={verify()}
-        change={(v) => verify.set(v)}
-      />
-      {error() ? <Notice id="scan-error" tone="poor" text={error()} /> : null}
-      <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-        <Button
-          id="scan-start"
-          primary
-          icon="play"
-          label={busy() ? "Starting…" : "Start scan"}
-          disabled={busy()}
-          press={() => void go()}
-        />
-      </View>
-    </Part>
-  );
-}
+import { count, named, plural } from "./format";
 
 function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => void }) {
   let nextId = 0;
@@ -323,97 +150,17 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
 }
 
 const contentWidth = () => Math.min(1280, mainWidth() - inset() * 2);
-const gridCols = (n: number) => (narrow() ? 1 : n >= 3 && contentWidth() >= 1060 ? 3 : 2);
+const gridCols = (n: number) =>
+  narrow() ? 1 : Math.max(2, Math.min(n, Math.floor((contentWidth() + 16) / 316)));
 const cardWidth = (n: number) => {
   const cols = gridCols(n);
   return cols === 1 ? undefined : Math.floor((contentWidth() - (cols - 1) * 16) / cols);
 };
 
-function LibraryCard(
-  p: {
-    library: () => AdminLibrary;
-    width?: number;
-    openDetail: () => void;
-    openScan: () => void;
-    job?: number;
-    dismiss: () => void;
-    refresh: () => void;
-  },
-) {
-  const l = p.library;
-  const state = () => libraryState(l());
-  return (
-    <View
-      testID={"library-" + l().id}
-      style={{
-        width: p.width ?? "100%",
-        borderRadius: radius.card,
-        backgroundColor: ink.surface,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        overflow: "hidden",
-      }}
-    >
-      <Tap
-        id={"open-library-" + l().id}
-        label={"Open " + l().name + " details"}
-        press={p.openDetail}
-        hover={{ backgroundColor: ink.hover }}
-        style={{ flex: 1, padding: 16, gap: 10 }}
-      >
-        <View style={[row, { gap: 10 }]}>
-          <Text style={[type.section, { fontSize: 19, flex: 1, numberOfLines: 1 }]}>
-            {l().name}
-          </Text>
-          <Icon name="right" size={15} color={ink.muted} />
-        </View>
-        <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-          <Badge label={named(l().kind)} tone="accent" />
-          <Badge id={"library-state-" + l().id} label={state()[0]} tone={state()[1]} />
-          <Badge id={"library-storage-" + l().id} label={storageLabel(l())} tone="quiet" />
-        </View>
-        <Text style={[type.mono, { numberOfLines: 1 }]}>
-          {l().paths.length === 1 ? pathLabel(l().paths[0]) : plural(l().paths.length, "folder")}
-        </Text>
-        <Text style={type.meta}>
-          {l().scanned_at ? "Scanned " + when(l().scanned_at) : "Never completed a scan"}
-        </Text>
-      </Tap>
-      <Each of={p.job === undefined ? [] : [p.job]} key={String}>
-        {(job) => (
-          <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-            <ScanTracker library={l} job={job()} changed={p.refresh} dismiss={p.dismiss} />
-          </View>
-        )}
-      </Each>
-      <View
-        style={[row, {
-          gap: 10,
-          padding: 12,
-          borderTopWidth: 1,
-          borderColor: ink.rule,
-          justifyContent: "space-between",
-        }]}
-      >
-        <Button small primary id={"scan-" + l().id} icon="play" label="Scan" press={p.openScan} />
-        <View style={[row, { gap: 8 }]}>
-          {l().watch
-            ? (
-              <Badge
-                id={"library-watch-" + l().id}
-                label={l().watch_status.state === "watching" ? "Watching" : "Not watching"}
-                tone={l().watch_status.state === "watching" ? "good" : "fair"}
-              />
-            )
-            : null}
-          <Text style={type.meta}>{l().scheduled ? "Scheduled scans" : "Manual scans"}</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-type Dialog = { kind: "add" } | { kind: "sonic"; library: AdminLibrary };
+type Dialog = { kind: "add" } | { kind: "edit"; id: string } | {
+  kind: "sonic";
+  library: AdminLibrary;
+};
 function libraryActions() {
   return { started: signal<Record<string, number | undefined>>({}), say: outcome() };
 }
@@ -428,10 +175,14 @@ export function LibrariesPanel() {
   const { started, say } = actions;
   const libraries = live(admin.libraries, () => 10000);
   const roots = live(admin.roots);
+  // The server measures sizes rarely, so this does not need to ask often.
+  const storage = live(admin.storage, () => 60000);
+  const sizes = computed(() => new Map(storage.data()?.libraries.map((s) => [s.id, s])));
+  const media = computed(() => [...sizes().values()].reduce((n, s) => n + s.bytes, 0));
   const approved = () => roots.data() ?? [];
   const dialog = signal<Dialog | null>(null);
   const refresh = () => void libraries.refresh();
-  const list = () => libraries.data() ?? [];
+  const list = computed(() => [...(libraries.data() ?? [])].sort(byKind));
   const selected = computed(() => list().find((library) => library.id === detail?.id));
   const onStarted = (library: string, job: number) =>
     started.update((all) => ({ ...all, [library]: job }));
@@ -442,6 +193,24 @@ export function LibrariesPanel() {
       return next;
     });
   const closeDialog = () => dialog.set(null);
+  const edited = computed(() => {
+    const open = dialog();
+    return open?.kind === "edit" ? list().find((l) => l.id === open.id) : undefined;
+  });
+  const starting = signal<string | null>(null);
+  async function scan(library: AdminLibrary) {
+    if (untracked(starting)) return;
+    starting.set(library.id);
+    try {
+      const { job_id } = await admin.startScan(library.id, {});
+      onStarted(library.id, job_id);
+      refresh();
+    } catch (e) {
+      say.say(describe(e), "poor");
+    } finally {
+      starting.set(null);
+    }
+  }
   const scanning = signal(false);
   const active = () => list().some((l) => l.last_scan && !l.last_scan.finished_at);
   async function allScans(work: () => Promise<string>) {
@@ -582,6 +351,7 @@ export function LibrariesPanel() {
             </Text>
           )
           : null}
+        {list().length ? <LibraryTotals libraries={list()} storage={storage.data()} /> : null}
         <View
           testID="library-grid"
           style={narrow()
@@ -593,11 +363,15 @@ export function LibrariesPanel() {
               <LibraryCard
                 library={l}
                 width={cardWidth(list().length)}
+                size={sizes().get(l().id)}
+                total={media()}
+                busy={starting() === l().id}
                 job={started()[l().id]}
                 dismiss={() => dismiss(l().id)}
                 refresh={refresh}
-                openDetail={() => openAdminLibrary(l().id)}
-                openScan={() => openAdminLibrary(l().id, "settings")}
+                open={(tab) => openAdminLibrary(l().id, tab)}
+                scan={() => void scan(l())}
+                edit={() => dialog.set({ kind: "edit", id: l().id })}
               />
             )}
           </Each>
@@ -614,6 +388,21 @@ export function LibrariesPanel() {
         : null}
       <If when={dialog()?.kind === "add"}>
         <AddLibrary roots={approved} close={closeDialog} added={refresh} />
+      </If>
+      <If when={edited()}>
+        {(library) => (
+          <EditLibrary
+            library={library}
+            roots={approved}
+            refresh={refresh}
+            removed={(message) => {
+              closeDialog();
+              say.say(message);
+              refresh();
+            }}
+            close={closeDialog}
+          />
+        )}
       </If>
     </Panel>
   );

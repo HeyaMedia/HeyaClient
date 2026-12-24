@@ -9,7 +9,7 @@ import * as admin from "../../api/admin";
 import type { AdminLibrary, Attempt, Issue, LibraryPath, LibraryPathInput } from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { type Live, live } from "../../api/live";
-import { libraryState, ScanTracker, StartScan } from "./Libraries";
+import { libraryState, ScanTracker, StartScan } from "./ScanTracker";
 import { LibraryReview } from "./Metadata";
 import { ShortSongs } from "./ShortSongs";
 import { pathDraft, PathFields, pathLabel, pathProblem, readPath, storageLabel } from "./Smb";
@@ -505,15 +505,19 @@ function PathEditor(
   );
 }
 
-function SettingsTab(p: {
+export function SettingsTab(p: {
   library: () => AdminLibrary;
   roots: () => string[];
   say: ReturnType<typeof outcome>;
   refresh: () => void;
   removed: (message: string) => void;
+  /** One group at a time, for the window over the cards. */
+  tabbed?: boolean;
 }) {
   const l = p.library;
   const initial = untracked(l);
+  const group = signal("general");
+  const shows = (id: string) => !p.tabbed || group() === id;
   const name = signal(initial.name);
   const scheduled = signal(initial.scheduled);
   const enrich = signal(initial.enrich);
@@ -621,29 +625,54 @@ function SettingsTab(p: {
   }
 
   return (
-    <View style={{ gap: 24, maxWidth: 900 }}>
-      <Part id="library-general" title="Library settings">
-        <Field id="library-name" label="Name" value={name()} change={(value) => name.set(value)} />
-        <Switch
-          id="library-scheduled"
-          name="Scheduled scans"
-          description="Include all folders in the library scan schedule."
-          on={scheduled()}
-          change={(value) => scheduled.set(value)}
-        />
-        <Switch
-          id="library-watch"
-          name="Watch folders"
-          description={watch() === l().watch
-            ? watchNote(l())
-            : watch()
-            ? "Heya starts to watch when you save."
-            : "Heya stops watching when you save."}
-          on={watch()}
-          disabled={!watch() && l().paths.every((path) => path.storage === "smb")}
-          change={(value) => watch.set(value)}
-        />
-        {episodes
+    <View style={{ gap: p.tabbed ? 16 : 24, maxWidth: 900 }}>
+      {p.tabbed
+        ? (
+          <Choices
+            id="library-group"
+            items={[
+              { id: "general", label: "General" },
+              { id: "metadata", label: "Metadata" },
+              { id: "folders", label: "Folders" },
+            ]}
+            value={group()}
+            choose={(id) => group.set(id)}
+          />
+        )
+        : <Part title="Library settings">{null}</Part>}
+      <View testID="library-general" style={{ gap: 12 }}>
+        {shows("general")
+          ? (
+            <>
+              <Field
+                id="library-name"
+                label="Name"
+                value={name()}
+                change={(value) => name.set(value)}
+              />
+              <Switch
+                id="library-scheduled"
+                name="Scheduled scans"
+                description="Include all folders in the library scan schedule."
+                on={scheduled()}
+                change={(value) => scheduled.set(value)}
+              />
+              <Switch
+                id="library-watch"
+                name="Watch folders"
+                description={watch() === l().watch
+                  ? watchNote(l())
+                  : watch()
+                  ? "Heya starts to watch when you save."
+                  : "Heya stops watching when you save."}
+                on={watch()}
+                disabled={!watch() && l().paths.every((path) => path.storage === "smb")}
+                change={(value) => watch.set(value)}
+              />
+            </>
+          )
+          : null}
+        {episodes && shows("general")
           ? (
             <Switch
               id="library-markers"
@@ -654,21 +683,27 @@ function SettingsTab(p: {
             />
           )
           : null}
-        <Switch
-          id="library-local-data"
-          name="Use NFO files and local pictures"
-          description="Reads the details and pictures stored beside your media. NFO files follow at the next scan of a changed file."
-          on={local()}
-          change={(value) => local.set(value)}
-        />
-        <Switch
-          id="library-enrich"
-          name="Metadata lookups"
-          description="Use Heya Metadata to match artwork, credits and descriptions."
-          on={enrich()}
-          change={(value) => enrich.set(value)}
-        />
-        {enrich() && (episodes || initial.kind === "movies")
+        {shows("metadata")
+          ? (
+            <>
+              <Switch
+                id="library-local-data"
+                name="Use NFO files and local pictures"
+                description="Reads the details and pictures stored beside your media. NFO files follow at the next scan of a changed file."
+                on={local()}
+                change={(value) => local.set(value)}
+              />
+              <Switch
+                id="library-enrich"
+                name="Metadata lookups"
+                description="Use Heya Metadata to match artwork, credits and descriptions."
+                on={enrich()}
+                change={(value) => enrich.set(value)}
+              />
+            </>
+          )
+          : null}
+        {shows("metadata") && enrich() && (episodes || initial.kind === "movies")
           ? (
             <Switch
               id="library-collections"
@@ -679,7 +714,7 @@ function SettingsTab(p: {
             />
           )
           : null}
-        {enrich()
+        {shows("metadata") && enrich()
           ? (
             <View style={{ gap: 8 }}>
               <Choices
@@ -740,74 +775,8 @@ function SettingsTab(p: {
             press={() => void save()}
           />
         </View>
-      </Part>
-      <Part
-        id="library-paths"
-        title="Folders"
-        extra={
-          <Button
-            small
-            id="library-add-path"
-            icon="plus"
-            label="Add folder"
-            press={() => editing.set({})}
-          />
-        }
-      >
-        <Text style={type.meta}>
-          Only folders without indexed files or unfinished scans can be moved or removed. Each
-          library needs at least one folder.
-        </Text>
-        <Each of={l().paths} key={(path) => path.id}>
-          {(path) => (
-            <View
-              style={[row, {
-                gap: 10,
-                flexWrap: "wrap",
-                padding: 12,
-                borderRadius: radius.button,
-                backgroundColor: ink.surface,
-              }]}
-            >
-              <View style={{ flex: 1, minWidth: 200, gap: 5 }}>
-                <Text style={type.mono}>{pathLabel(path())}</Text>
-                <Text style={type.meta}>
-                  {path().storage === "local"
-                    ? "Local folder"
-                    : path().has_credentials
-                    ? "Stored SMB sign-in"
-                    : "SMB guest"}
-                </Text>
-              </View>
-              <Button
-                small
-                id={"edit-path-" + path().id}
-                label="Edit…"
-                press={() => editing.set({ path: untracked(path) })}
-              />
-              <Button
-                small
-                quiet
-                id={"remove-path-" + path().id}
-                label="Remove…"
-                disabled={l().paths.length < 2}
-                press={() => removePath(untracked(path))}
-              />
-            </View>
-          )}
-        </Each>
-      </Part>
-      <Part id="library-danger-zone" title="Remove library">
-        <View style={{ alignItems: "flex-start" }}>
-          <Button
-            small
-            id="library-remove"
-            label="Remove library…"
-            disabled={busy()}
-            press={removeLibrary}
-          />
-        </View>
-      </Part>
+      </View>
+      {shows("folders") ? folders() : null}
       <If when={editing()}>
         {(entry) => (
           <PathEditor
@@ -825,6 +794,80 @@ function SettingsTab(p: {
       {confirm.view()}
     </View>
   );
+
+  function folders() {
+    return (
+      <>
+        <Part
+          id="library-paths"
+          title="Folders"
+          extra={
+            <Button
+              small
+              id="library-add-path"
+              icon="plus"
+              label="Add folder"
+              press={() => editing.set({})}
+            />
+          }
+        >
+          <Text style={type.meta}>
+            Only folders without indexed files or unfinished scans can be moved or removed. Each
+            library needs at least one folder.
+          </Text>
+          <Each of={l().paths} key={(path) => path.id}>
+            {(path) => (
+              <View
+                style={[row, {
+                  gap: 10,
+                  flexWrap: "wrap",
+                  padding: 12,
+                  borderRadius: radius.button,
+                  backgroundColor: ink.surface,
+                }]}
+              >
+                <View style={{ flex: 1, minWidth: 200, gap: 5 }}>
+                  <Text style={type.mono}>{pathLabel(path())}</Text>
+                  <Text style={type.meta}>
+                    {path().storage === "local"
+                      ? "Local folder"
+                      : path().has_credentials
+                      ? "Stored SMB sign-in"
+                      : "SMB guest"}
+                  </Text>
+                </View>
+                <Button
+                  small
+                  id={"edit-path-" + path().id}
+                  label="Edit…"
+                  press={() => editing.set({ path: untracked(path) })}
+                />
+                <Button
+                  small
+                  quiet
+                  id={"remove-path-" + path().id}
+                  label="Remove…"
+                  disabled={l().paths.length < 2}
+                  press={() => removePath(untracked(path))}
+                />
+              </View>
+            )}
+          </Each>
+        </Part>
+        <Part id="library-danger-zone" title="Remove library">
+          <View style={{ alignItems: "flex-start" }}>
+            <Button
+              small
+              id="library-remove"
+              label="Remove library…"
+              disabled={busy()}
+              press={removeLibrary}
+            />
+          </View>
+        </Part>
+      </>
+    );
+  }
 }
 
 const issueFilters = [

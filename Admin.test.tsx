@@ -256,8 +256,8 @@ test("library registration accepts local and SMB folders and reports SMB failure
 test("empty SMB folders can move or be removed, and an indexed folder keeps its location", async () => {
   const { app, state, shows, smb } = await libraries();
   const paths = adminLibraries + "/" + shows.id + "/paths";
-  expect(app.accessibility("id:library-storage-" + shows.id)?.name).toBe("Local and SMB");
   await press(app, "open-library-" + shows.id);
+  expect(app.accessibility("id:detail-storage-" + shows.id)?.name).toBe("Local and SMB");
   expect(shown(app, "smb://nas.local/media/TV Shows")).toBe(true);
   await press(app, "library-tab-settings");
   await press(app, "edit-path-" + smb.id);
@@ -347,12 +347,34 @@ test("scan history renders the outcomes and counts for each attempt UUID", async
   expect(shown(app, "Library folder offline")).toBe(true);
 });
 
+test("a library card scans at once and its settings open over the cards", async () => {
+  const { app, state, shows } = await libraries();
+  expect(app.shows("id:library-totals")).toBe(true);
+  const ready = state.libraries.find((l) => app.enabled("id:scan-" + l.id));
+  if (!ready) throw new Error("Every library is being scanned");
+  await press(app, "scan-" + ready.id);
+  await app.waitUntil(() =>
+    sent(app, "POST", adminLibraries + "/" + ready.id + "/scans").length === 1
+  );
+  await press(app, "edit-library-" + shows.id);
+  await app.waitFor("id:library-name");
+  expect(app.shows("id:library-enrich")).toBe(false);
+  await app.clear("id:library-name");
+  await app.type("id:library-name", "Series");
+  await press(app, "library-group-metadata");
+  await app.waitFor("id:library-enrich");
+  await press(app, "library-save");
+  await app.waitUntil(() => state.libraries.some((library) => library.name === "Series"));
+  await press(app, "library-group-folders");
+  await app.waitFor("id:library-add-path");
+});
+
 test("a library needs one folder and can be removed after a confirmation", async () => {
   const { app, state } = await libraries();
   const archive = state.libraries.find((library) => library.name === "Archive");
   if (!archive) throw new Error("Missing the Archive library");
-  expect(app.accessibility("id:library-storage-" + archive.id)?.name).toBe("SMB");
   await press(app, "open-library-" + archive.id);
+  expect(app.accessibility("id:detail-storage-" + archive.id)?.name).toBe("SMB");
   await press(app, "library-tab-settings");
   const route = adminLibraries + "/" + archive.id;
   const removeFolder = "id:remove-path-" + archive.paths[0].id;

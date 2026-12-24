@@ -201,7 +201,8 @@ isolatedServerTest(
     const app = await adminApp("Libraries");
     const { id, last_scan: previous } = await library(app);
     const path = admin + "libraries/" + id + "/scans";
-    await press(app, "scan-" + id);
+    await press(app, "open-library-" + id);
+    await press(app, "detail-rescan");
     await press(app, "scan-reprobe");
     await press(app, "scan-start");
     await app.waitUntil(() => calls(app, "POST", path).length > 0);
