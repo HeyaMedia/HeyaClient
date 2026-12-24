@@ -37,7 +37,7 @@ test("a jump on the timeline of a large film lands on a key frame and stays ther
 
   // Paused, so the time stands still where the jump lands.
   await app.press("id:play-pause");
-  const bar = app.layout("id:timeline");
+  const bar = app.layout("id:timeline")!;
   // From the middle of the bar to about 92 s, between the key frames at 88 and 96 s.
   await app.drag("id:timeline", { x: Math.floor(bar.width * 0.27) });
   const jump = await steady(app);
