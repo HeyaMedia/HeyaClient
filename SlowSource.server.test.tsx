@@ -71,6 +71,36 @@ serverTest(
 );
 
 serverTest(
+  "a line that is too slow offers a lower quality",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const episode = seededItem("harbor-signal-s1e1");
+    await openSeries(app, seededItem("harbor-signal"));
+    await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
+    await app.press("id:episode-" + episode);
+    await app.waitFor("id:hero-play", { timeout: 10_000 });
+    try {
+      await setMedia({ rate: 11_000 });
+      await app.press("id:hero-play");
+      await until(app, "the film plays", () => played(app) >= 2);
+      await setMedia({ rate: 3_000 });
+      await until(app, "the player says why", () => app.shows("id:slow-line"), 50_000);
+      expect(shown(app, "Waiting for the connection")).toBe(false);
+      await app.press("id:lower-quality");
+      await setMedia();
+      await until(app, "the lower quality plays", () => shown(app, "240p"), 30_000);
+      const at = played(app);
+      await until(app, "the film goes on", () => played(app) > at + 1);
+      expect(app.shows("id:slow-line")).toBe(false);
+    } finally {
+      await setMedia();
+    }
+  },
+  90_000,
+);
+
+serverTest(
   "the next episode starts although the server restarted",
   async () => {
     if (serverTarget() !== "macos") return;

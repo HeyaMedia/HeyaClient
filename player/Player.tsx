@@ -2755,6 +2755,42 @@ function followVideo(
   height: () => number | undefined,
 ) {
   const recovering = signal(false);
+  // The line delivers less than the video needs, although nothing is broken.
+  const slow = linkedSignal(() => {
+    remote.source().playback.id;
+    return false;
+  });
+  let stream = {
+    id: "",
+    started: false,
+    asked: false,
+    waits: [] as { from: number; to: number }[],
+  };
+  effect(() => {
+    const source = remote.source();
+    if (stream.id !== source.playback.id) {
+      stream = { id: source.playback.id, started: false, asked: false, waits: [] };
+    }
+    const { waits } = stream;
+    if (!buffering()) stream.started = true;
+    // Waiting for the first picture says nothing about the line.
+    if (!buffering() || !stream.started || stream.asked) return;
+    if (paused() || error() || remote.busy()) return;
+    const from = Date.now();
+    const waited = waits.filter((wait) => wait.to > from - 120_000)
+      .reduce((sum, wait) => sum + wait.to - wait.from, 0);
+    const timer = setTimeout(async () => {
+      const state = await sourceState(source.file_id);
+      if (!active || state !== "ready" || untracked(remote.source) !== source) return;
+      if (stream.asked) return;
+      stream.asked = true;
+      slow.set(true);
+    }, Math.max(0, 8000 - waited));
+    return () => {
+      clearTimeout(timer);
+      waits.push({ from, to: Date.now() });
+    };
+  });
   // Why the player waits: the server is away, or its files are.
   const away = signal<Exclude<SourceState, "ready"> | null>(null);
   const sourceFile = computed(() => remote.source().file_id);
@@ -2862,7 +2898,13 @@ function followVideo(
       clearTimeout(timer);
     };
   });
-  return { recovering, recovery, away: () => error() ? away() : null };
+  return {
+    recovering,
+    recovery,
+    away: () => error() ? away() : null,
+    slow: () => slow() && !error(),
+    keepQuality: () => slow.set(false),
+  };
 }
 
 function VideoTitle(p: { item: Playable }) {
@@ -2987,6 +3029,14 @@ function VideoTitle(p: { item: Playable }) {
   const currentMode = () => plan()?.quality ?? "auto";
   const qualityOptions = () => plan()?.quality_options ?? [];
   const switchingQuality = () => !!remote?.qualitySwitch?.();
+  /** The best quality that needs clearly less than what plays now. */
+  const lighter = () => {
+    const now = plan()?.kbps ?? 0;
+    const current = qualityOptions().find((option) => option.id === currentMode())?.max_kbps;
+    const limit = Math.min(now || Infinity, current || Infinity) * 0.8;
+    return qualityOptions().find((option) => !!option.max_kbps && option.max_kbps <= limit);
+  };
+  const tooSlow = computed(() => !!reliability?.slow() && !switchingQuality());
   const activePicture = () => {
     const height = activeHeight();
     return height ? height + "p" : "";
@@ -3468,6 +3518,55 @@ function VideoTitle(p: { item: Playable }) {
           )
           : null}
       </View>
+      {tooSlow()
+        ? (
+          <View
+            testID="slow-line"
+            accessibilityLiveRegion="polite"
+            style={[row, {
+              alignSelf: "center",
+              maxWidth: "92%",
+              flexWrap: "wrap",
+              gap: 10,
+              marginBottom: 12,
+              paddingVertical: 8,
+              paddingHorizontal: 14,
+              borderRadius: radius.card,
+              backgroundColor: ink.glass,
+              borderWidth: 1,
+              borderColor: ink.rule,
+            }]}
+          >
+            <Text style={[type.label, { flexShrink: 1 }]}>
+              The connection is too slow for this quality.
+            </Text>
+            {lighter()
+              ? (
+                <Button
+                  small
+                  primary
+                  id="lower-quality"
+                  label={"Use " + lighter()!.label}
+                  press={() => {
+                    const option = lighter();
+                    stage?.focus();
+                    if (option) void remote?.setQuality?.(option.id, position);
+                  }}
+                />
+              )
+              : null}
+            <Button
+              small
+              id="keep-quality"
+              label={lighter() ? "Keep quality" : "Close"}
+              press={() => {
+                stage?.focus();
+                reliability?.keepQuality();
+              }}
+            />
+          </View>
+        )
+        : null}
       {showMarker()
         ? (
           <View
