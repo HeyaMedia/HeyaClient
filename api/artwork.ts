@@ -91,7 +91,11 @@ export function artPalette(path: Art | null | undefined): Promise<string[]> {
     if (palettes.size >= capacity) palettes.delete(palettes.keys().next().value!);
     colors = request("GET", "/v1/items/{id}/artwork/{role}/palette", {
       path: { id, role: role as Schema["Role"] },
-    }).then((palette) => palette.colors, () => []);
+    }).then((palette) => palette.colors, (e) => {
+      // Files that are away for now say nothing about the colors.
+      if (passes(e)) palettes.delete(key);
+      return [];
+    });
     palettes.set(key, colors);
   }
   return colors;
@@ -146,8 +150,9 @@ export function useArt(source: () => Art | null | undefined, missed?: (path: str
       (e) => {
         if (files.get(key) === file) remove(key, file);
         if (active) missed?.(path);
-        if (!active || !passes(e) || failures.count >= 8) return;
-        const wait = Math.min(30_000, 2000 * 2 ** failures.count++);
+        if (!active || !passes(e)) return;
+        // Storage can be away for an hour: keep asking, less and less often.
+        const wait = Math.min(60_000, 2000 * 2 ** failures.count++);
         timer = setTimeout(() => turn.update((n) => n + 1), wait);
       },
     );
