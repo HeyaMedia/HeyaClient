@@ -39,6 +39,9 @@ const at = (line: LogLine) => {
 const plain = (l: LogLine) =>
   [l.at, l.level.toUpperCase(), l.source, l.message, l.details].filter(Boolean).join("  ");
 
+/** One line has room for the start only, so a request's ID goes behind what it did. */
+const brief = (details: string) => details.replace(/^(id=\S+) (.+)$/s, "$2 $1");
+
 function Entry(p: { line: LogLine; open: boolean; toggle: () => void }) {
   const mono = { fontFamily: type.mono.fontFamily, letterSpacing: 0, fontSize: 12.5 };
   return (
@@ -72,7 +75,7 @@ function Entry(p: { line: LogLine; open: boolean; toggle: () => void }) {
         >
           {p.line.message}
           <Text style={{ color: ink.muted }}>
-            {!p.open && p.line.details ? "  " + p.line.details : ""}
+            {!p.open && p.line.details ? "  " + brief(p.line.details) : ""}
           </Text>
         </Text>
         {p.open
