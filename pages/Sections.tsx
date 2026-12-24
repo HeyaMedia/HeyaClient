@@ -261,7 +261,7 @@ export function SectionRail(p: {
     <Rail
       id={s().id}
       title={s().title}
-      note={suggestions(s().id) ? undefined : String(s().total)}
+      note={suggestions(s().id) ? undefined : s().total.toLocaleString()}
       items={cards()}
       keyOf={(item) => item.id}
       itemWidth={tile()}

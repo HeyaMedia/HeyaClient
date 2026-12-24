@@ -477,7 +477,7 @@ function Browse() {
       {none()
         ? (
           <Welcome
-            title="No stations yet"
+            title="No saved stations yet"
             text="Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know."
           />
         )

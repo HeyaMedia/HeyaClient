@@ -101,7 +101,7 @@ export function BookPage(p: { book: Book }) {
             <Rail
               id={s().shelf}
               title={s().title}
-              note={String(s().total)}
+              note={s().total.toLocaleString()}
               more={() => openLibrary(s().more)}
               items={detail.model()?.titlesOn(s().shelf) ?? []}
               keyOf={(item) => item.id}

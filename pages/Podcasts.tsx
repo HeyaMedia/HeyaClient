@@ -1259,7 +1259,7 @@ function ServerShowCard(p: { show: Podcast; prefix: string }) {
 function NoShows() {
   return (
     <Empty
-      title="No podcasts yet"
+      title="You follow no podcasts yet"
       text="Find shows to follow, or add one by its feed address."
       action="Discover podcasts"
       press={() => openSection("Podcasts", "Discover")}
@@ -1307,7 +1307,7 @@ function ServerOverview() {
       {podcastStatus().loaded && !serverShows().length
         ? (
           <Welcome
-            title="No podcasts yet"
+            title="You follow no podcasts yet"
             text="Choose a show to follow it here, or add one by its feed address."
           />
         )

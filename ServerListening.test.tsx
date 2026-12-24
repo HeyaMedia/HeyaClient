@@ -425,10 +425,10 @@ test("server podcasts: removing a show confirms first", async () => {
 test("an empty server offers to add a station and a podcast", async () => {
   const { app } = await client({ radio: [], podcasts: [], episodes: {} });
   await app.press("id:tab-Radio");
-  await app.waitFor("text:No stations yet");
+  await app.waitFor("text:No saved stations yet");
   expect(app.texts()).toContain("Add station");
   await app.press("id:tab-Podcasts");
-  await app.waitFor("text:No podcasts yet");
+  await app.waitFor("text:You follow no podcasts yet");
   expect(app.texts()).toContain("Add podcast");
 });
 

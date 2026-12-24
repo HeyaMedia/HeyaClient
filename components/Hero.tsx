@@ -313,6 +313,9 @@ export interface HeroPlayback {
   };
 }
 
+/** Whether the row of buttons has room for words on the watched button. */
+const roomy = () => windowSize().width >= 1240;
+
 /** The least height of the top of a title's page, or of the banner on Home. */
 export const heroHeight = (featured = false) =>
   Math.round(
@@ -580,16 +583,26 @@ export function Hero(p: {
               )
               : null}
             {!featured
-              ? (
-                <Circle
-                  id="watched"
-                  label={isWatched(item()) ? "Mark as unwatched" : "Mark as watched"}
-                  icon="check"
-                  selected={isWatched(item())}
-                  filled
-                  press={() => toggleWatched(item())}
-                />
-              )
+              ? roomy()
+                ? (
+                  <Button
+                    id="watched"
+                    label={isWatched(item()) ? "Mark as unwatched" : "Mark as watched"}
+                    icon="check"
+                    selected={isWatched(item())}
+                    press={() => toggleWatched(item())}
+                  />
+                )
+                : (
+                  <Circle
+                    id="watched"
+                    label={isWatched(item()) ? "Mark as unwatched" : "Mark as watched"}
+                    icon="check"
+                    selected={isWatched(item())}
+                    filled
+                    press={() => toggleWatched(item())}
+                  />
+                )
               : null}
             <ListButton titleId={item().id} titleName={item().title} />
             {!featured && item().clips?.length

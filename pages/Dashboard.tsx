@@ -387,7 +387,8 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
     if (!count) return;
     const library_id = d.library_id ?? undefined;
     return {
-      label: "All " + count + " " + (spoken ? "audiobooks" : count === 1 ? "title" : "titles"),
+      label: "All " + count.toLocaleString() + " " +
+        (spoken ? "audiobooks" : count === 1 ? "title" : "titles"),
       press: () => openLibrary({ group: spoken ? "audiobooks" : d.group, library_id }),
     };
   };
@@ -523,7 +524,7 @@ function CollectionRail(
     <Rail
       id={p.section.id}
       title={p.section.title}
-      note={String(p.section.total)}
+      note={p.section.total.toLocaleString()}
       itemWidth={tile()}
       items={pages.rows()}
       keyOf={(c) => c.id}
@@ -1033,7 +1034,7 @@ function SampleDashboard(p: { name: Domain }) {
             />
             <Shelf
               name="Recently added"
-              note={all().length + " total"}
+              note={all().length.toLocaleString() + " total"}
               id="recent"
               items={all().slice().reverse()}
               more={() => openSection(tab, "Library")}

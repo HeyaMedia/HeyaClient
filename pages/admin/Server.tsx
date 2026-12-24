@@ -327,6 +327,23 @@ export function SignInForm() {
   );
 }
 
+/** Albums and songs of a music library. The library list only counts its artists. */
+function MusicCount(p: { id: string; artists: number }) {
+  const id = untracked(() => p.id);
+  const page = live(() => request("GET", "/v1/browse", { query: { library_id: id, limit: 1 } }));
+  const totals = () => {
+    const data = page.data();
+    return data && "totals" in data ? data.totals : undefined;
+  };
+  return (
+    <Value
+      text={totals()?.track != null
+        ? plural(totals()!.album ?? 0, "album") + ", " + plural(totals()!.track, "song")
+        : plural(p.artists, "artist")}
+    />
+  );
+}
+
 function Access() {
   const libraries = live(() => request("GET", "/v1/libraries"));
   return (
@@ -339,7 +356,9 @@ function Access() {
                 <Each of={libraries.data()!} key={(l) => l.id}>
                   {(l) => (
                     <Row name={l().name}>
-                      <Value text={plural(l().roots, "title")} />
+                      {l().kind === "music"
+                        ? <MusicCount id={l().id} artists={l().roots} />
+                        : <Value text={plural(l().roots, "title")} />}
                     </Row>
                   )}
                 </Each>
