@@ -12,14 +12,13 @@ import {
   loadStations,
   radioBrowse,
   radioStatus,
+  recentStations,
   removeStation,
   restoreStation,
   savedStation,
   serverStations,
   setFavoriteStation,
   stationAction,
-  triedStation,
-  tryStation,
 } from "../api/radio";
 import {
   back,
@@ -83,8 +82,8 @@ const values = (of: (s: Station) => string | undefined) =>
 const counted = (of: (s: Station) => string | undefined, value: string) =>
   all().filter((s) => of(s) === value).length;
 const stationIndex = computed(() => new Map(all().map((s) => [s.id, s])));
-const byId = (ids: string[]) =>
-  ids.flatMap((id) => stationIndex().get(id) ?? triedStation(id) ?? []);
+const byId = (ids: string[]) => ids.flatMap((id) => stationIndex().get(id) ?? []);
+const recentlyPlayed = () => fixtures() ? byId(tunedIn()) : recentStations();
 /** Stations open their real stream: on a server always, in fixtures while the setting is on. */
 const streams = () => radioStreams() || !fixtures();
 /** Facets with at least one value. The server groups the genres of its stations itself. */
@@ -119,7 +118,7 @@ function groups(): SideGroup[] {
         { name: "Browse", icon: "home" },
         ...(fixtures() ? [] : [{ name: "Discover", icon: "globe" as const }]),
         { name: "Favorites", icon: "heart", count: favoriteIds().length },
-        { name: "Recently played", icon: "restart", count: byId(tunedIn()).length },
+        { name: "Recently played", icon: "restart", count: recentlyPlayed().length },
       ],
     },
     ...(!fixtures() && radioBrowse()?.genres.length
@@ -437,7 +436,7 @@ function Browse() {
   const filter = () => page.filter || "All";
   const matches = computed(() => filter() === "All" ? all() : genreStations(filter()));
   const loved = computed(() => byId(favoriteIds()));
-  const recent = computed(() => byId(tunedIn()));
+  const recent = computed(recentlyPlayed);
   const cells = (): Cell[] =>
     fixtures()
       ? [
@@ -599,7 +598,7 @@ export function Radio() {
   const list = active === "Favorites"
     ? () => byId(favoriteIds())
     : active === "Recently played"
-    ? () => byId(tunedIn())
+    ? recentlyPlayed
     : () =>
       !fixtures() && facet === facets[0]
         ? genreStations(active)
@@ -775,7 +774,7 @@ export function StationPage(p: { station: Station }) {
   }
   const on = () => playing()?.id === s.id;
   const liked = () => isFavoriteStation(s);
-  const listen = () => (on() ? togglePause() : tryStation(s));
+  const listen = () => (on() ? togglePause() : tuneIn(s));
   const label = () => (on() ? (paused() ? "Resume" : "Pause") : "Listen live");
   const format = s.codec
     ? s.codec + (s.bitrate ? "  ·  " + s.bitrate + " kbps" : "")

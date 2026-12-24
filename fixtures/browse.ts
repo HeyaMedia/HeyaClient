@@ -89,6 +89,8 @@ export interface Catalog {
   /** The public directories; `saved` comes from the account's own lists. */
   stationDirectory?: Schema["DirectoryStation"][];
   podcastDirectory?: Schema["DirectoryPodcast"][];
+  /** The stations that the account played, newest first. */
+  radioPlays?: Schema["RadioPlay"][];
   /** The song that each stream names now, by its address. */
   onAir?: Record<string, Schema["RadioNowPlaying"]>;
   /** What the server reads at a feed address, for a preview or a new show; other addresses fail as unavailable. */
@@ -1075,6 +1077,16 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     return { body: c.onAir?.[url.searchParams.get("url") ?? ""] ?? null };
   }
   if (parts[1] === "radio" && parts[4] === "click") return { status: 204 };
+  if (parts[1] === "radio" && parts[2] === "plays") {
+    c.radioPlays ??= [];
+    if (r.method === "GET") return { body: c.radioPlays };
+    const play = JSON.parse(r.body ?? "{}") as Schema["RadioPlayInput"];
+    c.radioPlays = [
+      { ...play, played_at: new Date().toISOString() },
+      ...c.radioPlays.filter((p) => p.stream_url !== play.stream_url),
+    ];
+    return { status: 204 };
+  }
   if (parts[1] === "podcasts" && parts[2] === "preview") {
     const feed_url = url.searchParams.get("feed_url") ?? "";
     const feed = c.feeds?.[feed_url];

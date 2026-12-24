@@ -22,13 +22,7 @@ import {
 } from "../api/directory";
 import { live } from "../api/live";
 import { addShow, serverShows, showModel, showRecord } from "../api/podcasts";
-import {
-  addDirectoryStation,
-  directoryStation,
-  listenProblem,
-  savedStation,
-  tryStation,
-} from "../api/radio";
+import { addDirectoryStation, directoryStation, listenProblem, savedStation } from "../api/radio";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { SeeAll } from "../components/BrowseControls";
 import { Card } from "../components/Cards";
@@ -37,7 +31,15 @@ import { Icon } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
 import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
-import { openSection, openStation, openTitle, paused, playing, togglePause } from "../store";
+import {
+  openSection,
+  openStation,
+  openTitle,
+  paused,
+  playing,
+  togglePause,
+  tuneIn,
+} from "../store";
 import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
 import { longDate, minutes } from "../library";
 import { plural } from "./admin/format";
@@ -353,7 +355,7 @@ function StationTile(p: { station: DirectoryStation; id: string }) {
         icon="radio"
         src={s.image_url ?? undefined}
         badge={on() ? "On air" : undefined}
-        press={() => (on() ? togglePause() : tryStation(model))}
+        press={() => (on() ? togglePause() : tuneIn(model))}
       />
       <View style={[row, { gap: 4 }]}>
         <Tap

@@ -47,6 +47,7 @@ import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
 import { ServerAudio } from "./player/ServerAudio";
 import { StationSongs } from "./api/onAir";
+import { streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { MusicEngine } from "./player/audio";
 import { MediaSession } from "./player/MediaSession";
@@ -416,7 +417,7 @@ function Shell() {
             <ServerAudio />
             <RemoteControl />
             <ServerListening />
-            <StationSongs />
+            <StationSongs sounds={() => streamState() === "playing"} />
           </>
         )
         : null}

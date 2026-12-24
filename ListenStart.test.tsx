@@ -54,7 +54,7 @@ test("Radio starts with popular stations, and a genre opens the directory", asyn
 test("a playing station shows its song, and the directory counts it once", async () => {
   const stationuuid = "7b1d1c1e-0000-4000-8000-00000000d001";
   const station = { ...stationAt("Bluebird", "Jazz", "USA"), stationuuid };
-  const { app } = await start({
+  const { app, catalog } = await start({
     stationDirectory: [station],
     onAir: { [station.stream_url]: { title: "Low Tide", artist: "The Harbor Trio" } },
   });
@@ -63,6 +63,20 @@ test("a playing station shows its song, and the directory counts it once", async
   await app.press("id:popular-0");
   await app.waitUntil(() => app.texts().includes("Low Tide  ·  The Harbor Trio"));
   expect(app.requests().filter((r) => r.url.endsWith("/" + stationuuid + "/click")).length).toBe(1);
+  expect(catalog.radioPlays?.map((p) => p.title)).toEqual(["Bluebird"]);
+});
+
+test("Radio shows the stations played before, also those that are not saved", async () => {
+  const { app } = await start({
+    radioPlays: [{
+      title: "Night Harbor",
+      stream_url: "https://live.example.net/night",
+      played_at: "2026-12-23T22:00:00Z",
+    }],
+  });
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:recent-stations");
+  expect(app.texts()).toContain("Night Harbor");
 });
 
 test("a show lists its latest episodes before you subscribe", async () => {

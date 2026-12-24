@@ -1239,6 +1239,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/radio/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the stations that the account played most recently */
+        get: operations["listRadioPlays"];
+        put?: never;
+        /** Note that a station started to play */
+        post: operations["recordRadioPlay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/radio/now-playing": {
         parameters: {
             query?: never;
@@ -7452,6 +7470,13 @@ export interface components {
         };
         /** @enum {string} */
         PlayKind: "video" | "music" | "all";
+        PlayQuery: {
+            /**
+             * Format: int64
+             * @description From 1 to 50. The default is 20.
+             */
+            limit?: number | null;
+        };
         PlayStats: {
             hours: components["schemas"]["StatsHour"][];
             labels: components["schemas"]["StatsLabel"][];
@@ -8402,6 +8427,36 @@ export interface components {
         RadioNowPlaying: {
             artist?: string | null;
             title?: string | null;
+        };
+        RadioPlay: {
+            image_url?: string | null;
+            /** Format: date-time */
+            played_at: string;
+            /**
+             * Format: uuid
+             * @description The account's saved station with this stream. Null when it has none.
+             */
+            station_id?: string | null;
+            /** Format: uuid */
+            station_uuid?: string | null;
+            stream_url: string;
+            title: string;
+        };
+        RadioPlayInput: {
+            /** @description The picture that an answer named, or the public address of a logo. */
+            image_url?: string | null;
+            /**
+             * Format: uuid
+             * @description The account's saved station that was played.
+             */
+            station_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The station's ID in the public directory.
+             */
+            station_uuid?: string | null;
+            stream_url: string;
+            title: string;
         };
         RadioStation: {
             country?: string | null;
@@ -15179,6 +15234,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRadioPlays: {
+        parameters: {
+            query?: {
+                /** @description From 1 to 50. The default is 20. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioPlay"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordRadioPlay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadioPlayInput"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

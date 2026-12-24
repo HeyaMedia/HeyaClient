@@ -2,7 +2,8 @@
 // because the player does not report it. Many stations name none.
 import { effect, signal, untracked } from "nsh";
 import { paused, playing } from "../store";
-import { request, sessionVersion } from "./client";
+import { fixtures, request, sessionVersion } from "./client";
+import { notePlay } from "./radio";
 import type { Station } from "../model";
 
 const every = 20_000;
@@ -14,9 +15,23 @@ export function songOnAir(station?: Station) {
   return station?.stream && now?.stream === station.stream ? now : undefined;
 }
 
-/** Reads the song of the playing station, and tells the directory once that it was played. */
-export function StationSongs() {
-  let counted = "";
+/** Reads the song of the playing station. Once its stream sounds, the account's
+ * recent stations and the public directory hear of it, once for each start. */
+export function StationSongs(p: { sounds: () => boolean }) {
+  let counted: unknown;
+  effect(() => {
+    const item = playing();
+    if (!item?.live) counted = undefined;
+    const station = item?.live ? item.station : undefined;
+    if (!station?.stream || fixtures() || !p.sounds() || counted === station.stream) return;
+    counted = station.stream;
+    queueMicrotask(() => notePlay(station));
+    if (station.directory) {
+      void request("POST", "/v1/radio/directory/{stationuuid}/click", {
+        path: { stationuuid: station.directory },
+      }).catch(() => {/* The count helps the directory only. */});
+    }
+  });
   effect(() => {
     const station = playing()?.live ? playing()?.station : undefined;
     const stream = station?.stream;
@@ -24,12 +39,6 @@ export function StationSongs() {
     if (!stream || paused()) return;
     let timer: ReturnType<typeof setTimeout>;
     let gone = false;
-    if (station.directory && counted !== station.directory) {
-      counted = station.directory;
-      void request("POST", "/v1/radio/directory/{stationuuid}/click", {
-        path: { stationuuid: station.directory },
-      }).catch(() => {/* The count helps the directory only. */});
-    }
     const read = async () => {
       let wait = every;
       try {

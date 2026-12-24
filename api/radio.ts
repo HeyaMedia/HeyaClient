@@ -15,7 +15,7 @@ import {
   sessionVersion,
 } from "./client";
 import type { Station } from "../model";
-import { favorites, toggleFavorite, tuneIn } from "../store";
+import { favorites, toggleFavorite } from "../store";
 
 export type RadioStation = Schema["RadioStation"];
 export type NewStation = Schema["StationInput"];
@@ -26,7 +26,7 @@ const reasons: Record<string, string> = {
   source_limit:
     "You reached the limit of 128 stations or 64 podcasts. Remove one first (HTTP 409).",
   invalid_feed: "This address is not an RSS or Atom podcast feed the server can read (HTTP 422).",
-  feed_too_large: "The feed is larger than 2 MiB, so the server stopped reading it (HTTP 422).",
+  feed_too_large: "The feed is larger than 32 MiB, so the server stopped reading it (HTTP 422).",
   feed_unavailable: "The server could not download the feed. Check the address (HTTP 502).",
   feed_timeout: "The feed took longer than eight seconds to answer. Try again later (HTTP 504).",
   feed_rate_limited:
@@ -88,12 +88,51 @@ export const directoryStation = (s: Schema["DirectoryStation"]): Station => ({
   bitrate: s.bitrate_kbps ?? undefined,
   directory: s.stationuuid ?? undefined,
 });
-// Directory stations played this session. "Recently played" lists only IDs.
-const tried = new Map<string, Station>();
-export const triedStation = (id: string) => tried.get(id);
-export function tryStation(s: Station) {
-  if (s.id.startsWith("directory:")) tried.set(s.id, s);
-  tuneIn(s);
+const plays = signal<Schema["RadioPlay"][]>([]);
+/** The stations that the account played most recently, newest first. */
+export const recentStations = computed(() =>
+  plays().map((p): Station => {
+    const saved = records().find((s) => s.stream_url === p.stream_url);
+    return saved ? stationModel(saved) : {
+      id: "directory:" + p.stream_url,
+      title: p.title,
+      genre: "",
+      cover: p.image_url ?? "",
+      now: host(p.stream_url),
+      stream: p.stream_url,
+      directory: p.station_uuid ?? undefined,
+    };
+  })
+);
+async function loadPlays() {
+  const session = untracked(sessionVersion);
+  try {
+    const list = await request("GET", "/v1/radio/plays", { query: { limit: 50 } });
+    if (session !== untracked(sessionVersion)) return;
+    // A station that started meanwhile stays first.
+    const now = untracked(plays);
+    plays.set([...now, ...list.filter((p) => !now.some((n) => n.stream_url === p.stream_url))]);
+  } catch {
+    // Without the list, its row stays hidden. The stations show their own problem.
+  }
+}
+/** Keeps a station that started to play as the account's most recent one. */
+export function notePlay(s: Station) {
+  if (!s.stream) return;
+  const play = {
+    title: s.title,
+    stream_url: s.stream,
+    image_url: s.cover ? String(s.cover) : undefined,
+    station_id: untracked(() => savedStation(s))?.id,
+    station_uuid: s.directory,
+  };
+  plays.update((list) => [
+    { ...play, played_at: new Date().toISOString() },
+    ...list.filter((p) => p.stream_url !== s.stream),
+  ]);
+  void request("POST", "/v1/radio/plays", { body: play }).catch(() => {
+    // The station plays on. It stays in this session's list.
+  });
 }
 export const radioBrowse = signal<Schema["RadioBrowse"] | undefined>();
 export const stationAction = (id: string) => radioBrowse()?.actions.find((a) => a.id === id);
@@ -151,7 +190,7 @@ export async function loadStations(refresh = false) {
 onLibraryChange(() => {
   stationRead++;
   radioBrowse.set(undefined);
-  tried.clear();
+  plays.set([]);
   records.set([]);
   state.set({ session: -1, loading: false, loaded: false });
 });
@@ -159,7 +198,10 @@ onLibraryChange(() => {
 /** Loads the list once per session. */
 export function ensureStations() {
   const s = untracked(radioStatus);
-  if (!s.loaded && !s.loading && !s.error) void loadStations();
+  if (!s.loaded && !s.loading && !s.error) {
+    void loadStations();
+    void loadPlays();
+  }
 }
 
 /** Adds a station (POST /v1/radio) and shows it in the list. */
