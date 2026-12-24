@@ -2971,16 +2971,18 @@ function VideoTitle(p: { item: Playable }) {
   );
   // Only the renderer's end event commits a multipart transition. A slider
   // seek or late clock tick from the old part cannot advance the new one.
-  const seekRenderer = native ? (seconds: number) => seekNative(native, seconds) : web?.seek;
+  const seekRenderer: ((seconds: number, near?: boolean) => void) | undefined = native
+    ? (seconds, near) => seekNative(native, seconds, near)
+    : web?.seek;
   const go = seek;
   if (seekRenderer) {
     const transport = {
       duration: length,
       rate,
-      seek(seconds: number) {
+      seek(seconds: number, near?: boolean) {
         if (remote?.qualitySwitch?.()) return;
         remote?.resumeEpisode?.();
-        seekRenderer(seconds);
+        seekRenderer(seconds, near);
       },
     };
     videoTransport.set(transport);
@@ -3461,7 +3463,7 @@ function VideoTitle(p: { item: Playable }) {
             </Text>
           )
           : null}
-        {(buffering?.() || remote?.busy()) && !error?.()
+        {(buffering?.() || native?.jumping() || remote?.busy()) && !error?.()
           ? (
             <View style={{ pointerEvents: "none" }} accessibilityLiveRegion="polite">
               <Text
@@ -3471,6 +3473,8 @@ function VideoTitle(p: { item: Playable }) {
                   ? "Changing video quality…"
                   : opening()
                   ? "OPENING…"
+                  : native?.jumping()
+                  ? "JUMPING…"
                   : "BUFFERING…"}
               </Text>
             </View>
@@ -3682,7 +3686,7 @@ function VideoTitle(p: { item: Playable }) {
             session={native}
             fileId={remote?.source().file_id}
             duration={length()}
-            move={go}
+            move={(seconds) => go(seconds, true)}
             offset={remote?.source().offset}
             total={remote?.source().total}
           />

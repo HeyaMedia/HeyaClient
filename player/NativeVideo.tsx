@@ -55,6 +55,9 @@ export interface NativeSession {
   buffering: Signal<boolean>;
   /** From a load until its first picture. */
   opening: Signal<boolean>;
+  /** A jump is on its way and takes long enough to say so. */
+  jumping: Signal<boolean>;
+  jump?: { target: number; asked: number; timer: ReturnType<typeof setTimeout> };
   /** Where the present load was asked to start, in seconds. */
   start: number;
   error: Signal<string>;
@@ -82,9 +85,10 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
   const timer = setInterval(sampleStats, 500);
   cleanup(() => {
     clearInterval(timer);
+    clearTimeout(session.jump?.timer);
     Video.dispose(id);
   });
-  return {
+  const session: NativeSession = {
     id,
     remote,
     path,
@@ -94,12 +98,14 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
     chapters: signal<VideoChapter[]>([]),
     buffering: signal(false),
     opening: signal(true),
+    jumping: signal(false),
     start: 0,
     error: signal(""),
     muted: signal(false),
     liveStats,
     rendition: signal<number | null>(null),
   };
+  return session;
 }
 
 function load(
@@ -112,6 +118,7 @@ function load(
   if (remote) s.generation++;
   s.opening.set(true);
   s.start = start;
+  landed(s);
   s.playbackId = remote?.playback.id;
   Video.load(
     s.id,
@@ -220,8 +227,15 @@ export function currentVideoLoad(
     s.playbackId === (s.remote && untracked(s.remote.source).playback.id);
 }
 
+/** The picture after a jump is there, or the jump no longer matters. */
+function landed(s: NativeSession) {
+  clearTimeout(s.jump?.timer);
+  s.jump = undefined;
+  s.jumping.set(false);
+}
+
 /** Moves the session to `seconds`, within the file. */
-export function seekNative(s: NativeSession, seconds: number) {
+export function seekNative(s: NativeSession, seconds: number, near = false) {
   if (s.remote?.qualitySwitch?.()) return;
   if (s.remote) discardNext(untracked(s.remote.source).playback.id);
   const duration = s.duration();
@@ -229,7 +243,10 @@ export function seekNative(s: NativeSession, seconds: number) {
   const target = Math.max(0, Math.min(limit, seconds));
   position.set(target);
   s.remote?.update(target);
-  Video.seek(s.id, target);
+  clearTimeout(s.jump?.timer);
+  s.jump = { target, asked: Date.now(), timer: setTimeout(() => s.jumping.set(true), 250) };
+  if (near) Video.seekNear(s.id, target);
+  else Video.seek(s.id, target);
 }
 
 // Multipart playback can continue immediately. An episode waits for Up next.
@@ -290,6 +307,12 @@ export function NativeVideo(p: { session: NativeSession }) {
           // The engine can report the beginning before it reached the place that was
           // asked for. Taking it would save 0:00 over the place in the film.
           if (untracked(s.opening) && e.seconds < 1 && s.start > 10) return;
+          const { jump } = s;
+          if (jump) {
+            // A time from before the jump would move the timeline back and forth.
+            if (Date.now() - jump.asked < 500 && Math.abs(e.seconds - jump.target) > 15) return;
+            landed(s);
+          }
           s.opening.set(false);
           position.set(e.seconds);
           s.remote?.update(e.seconds);

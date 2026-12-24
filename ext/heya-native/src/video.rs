@@ -92,6 +92,7 @@ mod session {
     pub fn load(_: u64, _: String, _: Option<f64>, _: Option<VideoLoad>) {}
     pub fn pause(_: u64, _: bool) {}
     pub fn seek(_: u64, _: f64) {}
+    pub fn seek_near(_: u64, _: f64) {}
     pub fn volume(_: u64, _: f64) {}
     pub fn mute(_: u64, _: bool) {}
     pub fn speed(_: u64, _: f64) {}
@@ -393,6 +394,12 @@ impl Video {
     /// Moves to `seconds` exactly.
     pub fn seek(session: f64, seconds: f64) {
         session::seek(session as u64, seconds);
+    }
+
+    /// Moves to `seconds`, or to the key frame before it when an exact jump would take
+    /// long: a picture above 1080p that no hardware decodes, more than 30 s away.
+    pub fn seek_near(session: f64, seconds: f64) {
+        session::seek_near(session as u64, seconds);
     }
 
     /// Sets the volume, from 0 to 1.

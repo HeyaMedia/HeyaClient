@@ -1277,7 +1277,7 @@ export const videoTransport = linkedSignal<
   {
     duration(): number;
     rate(): number;
-    seek(seconds: number): void;
+    seek(seconds: number, near?: boolean): void;
   } | null
 >(() => {
   videoTransportItem();
@@ -2438,9 +2438,10 @@ export function enqueue(items: Playable[]) {
 export function cycleRepeat() {
   repeat.update((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
 }
-export function seek(seconds: number) {
+/** `near` allows a video to land a few seconds early where an exact jump takes long. */
+export function seek(seconds: number, near = false) {
   const video = videoTransport();
-  if (video) return video.seek(seconds);
+  if (video) return video.seek(seconds, near);
   if (playing() && !playing().live) position.set(Math.max(0, Math.min(length(), seconds)));
   if (nativeOwns(playing())) native()!.seek(position());
 }

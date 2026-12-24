@@ -36,6 +36,8 @@ enum Command {
     },
     Pause(bool),
     Seek(f64),
+    /// A jump that may land a few seconds early when that is much quicker.
+    SeekNear(f64),
     Volume(f64),
     Mute(bool),
     Speed(f64),
@@ -298,6 +300,12 @@ pub fn pause(id: u64, paused: bool) {
     }
 }
 
+pub fn seek_near(id: u64, seconds: f64) {
+    if let Some(s) = session(id) {
+        s.send(Command::SeekNear(seconds));
+    }
+}
+
 pub fn seek(id: u64, seconds: f64) {
     if let Some(s) = session(id) {
         s.send(Command::Seek(seconds));
@@ -422,6 +430,8 @@ struct Player {
     /// The current file is open, so tracks can be added.
     opened: bool,
     seek_at: Option<Instant>,
+    /// The last jump was one to a key frame.
+    near: bool,
     /// The pause state TSX asked for last (libmpv starts paused).
     wanted_pause: bool,
     /// The last buffering report: whether it waited, and when.
@@ -469,6 +479,7 @@ impl Player {
             captions_pending: false,
             opened: false,
             seek_at: None,
+            near: false,
             wanted_pause: true,
             last_buffer: None,
             ended: false,
@@ -678,21 +689,27 @@ impl Player {
                 self.set_flag(c"pause", paused);
             }
             Command::Seek(seconds) => {
-                self.ended = false;
-                self.transfer = Transfer::default();
-                if let Some(a) = &mut self.adaptive {
-                    a.reset(Instant::now());
-                }
-                self.seek_at = Some(Instant::now());
-                self.time = seconds.max(0.0);
-                if self.loading && self.start.is_some() {
-                    self.start = Some(self.time);
-                } else {
-                    let target = format!("{:.3}", self.time);
-                    if self.run_command(&["seek", &target, "absolute", "exact"]) >= 0 {
-                        self.loading = true;
-                    }
-                }
+                self.near = false;
+                self.seek(seconds, "exact");
+            }
+            Command::SeekNear(seconds) => {
+                // An exact jump decodes everything since the last key frame. In 4K that
+                // takes seconds without a hardware decoder. Short steps stay exact, or
+                // they could land where they started.
+                // While someone drags, each new place follows the last one closely.
+                let far = (seconds - self.time).abs() > 30.0 || (self.loading && self.near);
+                let slow = far
+                    && self
+                        .get(c"width")
+                        .and_then(|v| v.number())
+                        .is_some_and(|width| width > 1920.0)
+                    && self
+                        .get(c"hwdec-current")
+                        .as_ref()
+                        .and_then(Value::text)
+                        .is_none_or(|decoder| decoder == "no");
+                self.near = slow;
+                self.seek(seconds, if slow { "keyframes" } else { "exact" });
             }
             Command::Volume(volume) => {
                 self.set_number(c"volume", (volume * 100.0).clamp(0.0, 100.0))
@@ -883,6 +900,24 @@ impl Player {
             .as_ref()
             .and_then(|load| load.generation)
             .unwrap_or_default()
+    }
+
+    fn seek(&mut self, seconds: f64, precision: &str) {
+        self.ended = false;
+        self.transfer = Transfer::default();
+        if let Some(a) = &mut self.adaptive {
+            a.reset(Instant::now());
+        }
+        self.seek_at = Some(Instant::now());
+        self.time = seconds.max(0.0);
+        if self.loading && self.start.is_some() {
+            self.start = Some(self.time);
+        } else {
+            let target = format!("{:.3}", self.time);
+            if self.run_command(&["seek", &target, "absolute", precision]) >= 0 {
+                self.loading = true;
+            }
+        }
     }
 
     fn adapt(&mut self) {
