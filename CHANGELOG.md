@@ -23,6 +23,7 @@ The first public version of the new Heya client.
 - Lyrics, an equalizer, crossfade, loudness settings and visualizers, including MilkDrop presets.
 - Radio stations and podcasts.
 - The player bar keeps Play in the middle of the window. On narrow windows its other buttons move into More.
+- Messages no longer push the player bar up. A ring on Play shows that a song is opening, and a song that cannot play gives way to the next one.
 
 ### Reading
 

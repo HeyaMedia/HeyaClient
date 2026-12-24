@@ -1,5 +1,5 @@
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
-import { batch, cleanup, effect, platform, signal, untracked } from "nsh";
+import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sessionVersion } from "../api/client";
 import {
   activeAudio,
@@ -14,7 +14,7 @@ import {
 } from "../api/music";
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
-import { engineError, engineFormat, engineState } from "./audio";
+import { engineFormat, engineState } from "./audio";
 import { notify } from "../components/Toast";
 import {
   advance,
@@ -52,8 +52,13 @@ import {
   volume,
 } from "../store";
 
-export const pendingAudio = signal(false);
-export const retryAudio = signal<(() => void) | null>(null);
+const pendingAudio = signal(false);
+/** The song should sound, and its audio has not arrived yet. */
+export const openingAudio = computed(() =>
+  !!playing()?.serverAudio && !paused() && (pendingAudio() || engineState() === "buffering")
+);
+/** Songs in a row that may fail before the player stops trying the next one. */
+const MAX_SKIPS = 3;
 
 interface Selection {
   key: string;
@@ -154,7 +159,10 @@ export function ServerAudio() {
   let seekUntil = 0;
   let checking = false;
   let disposed = false;
+  let skips = 0;
   const active = signal(false);
+  // What Play does after a failure.
+  const retry = signal<(() => void) | null>(null);
   const deckChanged = signal(0);
 
   const matches = (selection: Selection) =>
@@ -196,16 +204,43 @@ export function ServerAudio() {
     active.set(false);
     activeAudio.set(null);
     pendingAudio.set(false);
-    retryAudio.set(null);
+    engineState.set("stopped");
+    retry.set(null);
     native.set(null);
   }
 
-  function failed(message: string, retry?: () => void) {
+  function failed(message: string, again?: () => void) {
     release();
     paused.set(true);
-    engineState.set("stopped");
-    engineError.set(message);
-    retryAudio.set(retry ?? null);
+    retry.set(again ?? null);
+    notify(message, {
+      tone: "poor",
+      action: again && { label: "Try again", run: () => paused.set(false) },
+    });
+  }
+
+  /** Goes on with the next song. Play tries this one again when nothing follows. */
+  function unplayable(choice: Selection, reason = "") {
+    const follows = untracked(() =>
+      !paused() && repeat() !== "one" && sleep()?.kind !== "track" &&
+      (activeAudio()
+        ? canAdvance(1)
+        : !!queue()[queueIndex() + 1] || (repeat() === "all" && queue().length > 1))
+    );
+    release();
+    paused.set(true);
+    notify(["Could not play " + choice.item.title + ".", reason].filter(Boolean).join(" "), {
+      tone: "poor",
+    });
+    if (follows && ++skips <= MAX_SKIPS) return advance(1);
+    skips = 0;
+    retry.set(() => reopen(choice));
+  }
+
+  function reopen(choice: Selection, seek = choice.seek) {
+    if (!matches(choice)) return;
+    const { item, order, version, intent, queueRevision } = choice;
+    open(selection(item, order, version, intent, queueRevision, seek));
   }
 
   function seek(seconds: number) {
@@ -248,14 +283,10 @@ export function ServerAudio() {
       if (!wanted()) return;
       try {
         const progressId = choice.item.serverAudio!.id;
-        const warn = (message: string) => {
-          if (owns(choice)) engineError.set(message);
-        };
         const session = await playAudio(choice.intent, {
           progressId,
           version: choice.version,
           wanted,
-          warn,
           quality: platform.os === "web" ? 0 : untracked(musicQuality),
         });
         if (!session) return;
@@ -305,8 +336,7 @@ export function ServerAudio() {
   function open(choice: Selection) {
     selected = choice;
     seekUntil = 0;
-    retryAudio.set(null);
-    engineError.set("");
+    retry.set(null);
     engineFormat.set(null);
     pendingAudio.set(true);
     engineState.set("buffering");
@@ -321,18 +351,21 @@ export function ServerAudio() {
       playSlot(slot);
     }, (error) => {
       const problem = audioPlayProblem(error);
-      failed(
-        problem.message,
-        problem.retry
-          ? () => {
-            if (!matches(choice)) return;
-            paused.set(false);
-            open(choice);
-          }
-          : undefined,
-      );
+      if (problem.retry) failed(problem.message, () => reopen(choice));
+      else unplayable(choice, problem.message);
     });
   }
+
+  // Play tries a failed song again.
+  effect(() => {
+    const again = retry();
+    if (!again || paused()) return;
+    queueMicrotask(() => {
+      if (untracked(retry) !== again || untracked(paused)) return;
+      retry.set(null);
+      again();
+    });
+  });
 
   effect(() => {
     const order = audioStart();
@@ -348,7 +381,7 @@ export function ServerAudio() {
         return;
       }
       if (!item?.serverAudio || !command) {
-        if (selected || current || retryAudio()) release();
+        if (selected || current || untracked(retry)) release();
         return;
       }
       const choice = selection(
@@ -371,7 +404,6 @@ export function ServerAudio() {
           // A confirmed select may have changed the order since preloading.
           queueRevision: ready.selection.queueRevision,
         };
-        engineError.set("");
         engineFormat.set(null);
         playSlot({ ...ready, selection: selected });
       } else open(choice);
@@ -607,7 +639,6 @@ export function ServerAudio() {
     disposed = true;
     clearInterval(interval);
     release();
-    engineError.set("");
     engineFormat.set(null);
   });
 
@@ -639,6 +670,7 @@ export function ServerAudio() {
         if (next && moved) promoted(next, e.duration);
         if (current?.selection.key !== e.id) return;
         sounding = true;
+        skips = 0;
         current.speed = untracked(audioRate);
         if (!paused() && engineState() === "playing") {
           // A crossfade starts the next song past its silent opening.
@@ -714,13 +746,8 @@ export function ServerAudio() {
           if (slot !== current || !owns(slot.selection)) return;
           if (!allowed) revoke(slot);
           else if (slot.session.forgotten()) {
-            open({ ...slot.selection, seek: untracked(position) });
-          } else {failed("Playback stopped. Check the file or your server connection.", () => {
-              if (matches(slot.selection)) {
-                paused.set(false);
-                open({ ...slot.selection, seek: untracked(position) });
-              }
-            });}
+            reopen(slot.selection, untracked(position));
+          } else unplayable({ ...slot.selection, seek: untracked(position) });
         });
       }}
     />

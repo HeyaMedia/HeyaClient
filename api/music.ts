@@ -375,12 +375,11 @@ export async function playAudio(
     version: number;
     progressId: string;
     wanted: () => boolean;
-    warn: (message: string) => void;
     /** A smaller copy at this bitrate, in kbps; 0 plays the original. */
     quality?: number;
   },
 ): Promise<AudioPlayback | undefined> {
-  const { version, progressId, wanted, warn, quality } = options;
+  const { version, progressId, wanted, quality } = options;
   await progressWrites.get(version + "/" + progressId);
   if (version !== untracked(sessionVersion) || !wanted()) return;
   const origin = untracked(server);
@@ -442,12 +441,9 @@ export async function playAudio(
             lastPlayedAt = item.last_played_at;
           }
         }
-        if (!closed) warn("");
       } catch {
+        // The next report sends it, or a newer place.
         place ??= body;
-        if (!closed && current() && !revoked) {
-          warn("Could not save your place. Check the server connection.");
-        }
       }
     });
     progressWrites.set(progressKey, write);

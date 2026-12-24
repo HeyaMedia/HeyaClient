@@ -138,11 +138,11 @@ import {
 import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
 import { ListeningControls } from "../components/ListeningControls";
-import { pendingAudio, retryAudio } from "./ServerAudio";
+import { openingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
-import { engineError, engineFormat, nativeActive } from "./audio";
+import { engineFormat, nativeActive } from "./audio";
 import { SignalPath } from "./SignalPath";
-import { episodeCode, playbackNotice, type ServerPlayback } from "../api/library";
+import { episodeCode, type ServerPlayback } from "../api/library";
 import {
   discardNext,
   prepareNext,
@@ -164,18 +164,64 @@ function clock() {
     return () => clearInterval(timer);
   });
 }
+/** True once a song has been opening for a moment, so a quick start shows nothing. */
+function slowOpening() {
+  const slow = signal(false);
+  effect(() => {
+    if (!openingAudio()) return;
+    const timer = setTimeout(() => slow.set(true), 400);
+    return () => {
+      clearTimeout(timer);
+      queueMicrotask(() => slow.set(false));
+    };
+  });
+  return computed(() => slow() && openingAudio());
+}
 function Play() {
+  const opening = slowOpening();
   return (
-    <Tap
-      label={paused() ? "Play" : "Pause"}
-      tip
-      id="play-pause"
-      press={togglePause}
-      style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
-      hover={{ backgroundColor: ink.text }}
-    >
-      <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
-    </Tap>
+    <View style={center}>
+      <Tap
+        label={paused() ? "Play" : "Pause"}
+        tip
+        id="play-pause"
+        press={togglePause}
+        style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+        hover={{ backgroundColor: ink.text }}
+      >
+        <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
+      </Tap>
+      {opening()
+        ? (
+          <View
+            testID="audio-opening"
+            role="status"
+            accessibilityLabel="Opening audio"
+            style={[
+              {
+                position: "absolute",
+                top: -4,
+                left: -4,
+                width: 50,
+                height: 50,
+                borderRadius: 25,
+                borderWidth: 2,
+                borderColor: ink.rule,
+                borderTopColor: ink.accent,
+                pointerEvents: "none",
+              },
+              reduceMotion() ? null : {
+                animationName: "spin",
+                animationDuration: "1s",
+                animationTimingFunction: "linear",
+                animationIterationCount: "infinite",
+                animationFrameRate: 30,
+              },
+            ]}
+          />
+        )
+        : null}
+    </View>
   );
 }
 function Skip(p: { by: number }) {
@@ -2149,22 +2195,6 @@ export function AudioBar() {
         paddingVertical: 8,
       }}
     >
-      {now().serverAudio &&
-          (engineError() || pendingAudio() || playbackNotice(now().serverAudio?.id ?? now().id))
-        ? (
-          <View style={[row, { gap: 12, paddingBottom: 6 }]}>
-            <Text style={[type.meta, { color: engineError() ? ink.poor : ink.secondary }]}>
-              {engineError() ||
-                (pendingAudio()
-                  ? "Opening audio…"
-                  : playbackNotice(now().serverAudio?.id ?? now().id))}
-            </Text>
-            {retryAudio()
-              ? <Button small id="retry-audio" label="Retry" press={() => retryAudio()?.()} />
-              : null}
-          </View>
-        )
-        : null}
       <View style={[row, { gap: compact() ? 6 : 18 }]}>
         <NowPlaying />
         {compact()
