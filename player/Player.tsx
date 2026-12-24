@@ -2799,13 +2799,16 @@ function followVideo(
   });
   effect(() => {
     const source = remote.source();
-    if (paused() || !buffering() || error() || remote.busy() || remote.seekTarget() != null) return;
+    if (paused() || error() || remote.busy() || remote.seekTarget() != null) return;
+    if (remote.episodeEnded?.()) return;
+    // A picture that stands still without a word is no better than one that waits.
     const at = position();
+    const patience = buffering() ? 30_000 : 15_000;
     const timer = setTimeout(() => {
       if (active && untracked(remote.source) === source && untracked(position) === at) {
         error.set("The stream stopped receiving data.");
       }
-    }, 30_000);
+    }, patience);
     return () => clearTimeout(timer);
   });
   // Keep the existing renewal queue responsible for progress and ticket

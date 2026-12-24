@@ -1197,7 +1197,15 @@ impl Player {
                 {
                     // `keep-open` pauses on the last frame by itself; after a
                     // seek to the end while paused it never sets `eof-reached`.
-                    if paused && !self.wanted_pause && !self.ended && self.near_end() {
+                    // A stream that broke off pauses the same way, far from the end,
+                    // and `eof-reached` does not always follow. A pause that was
+                    // asked for and taken back is over by now.
+                    let stands = || self.get(c"pause").and_then(|v| v.flag()) == Some(true);
+                    if paused
+                        && !self.wanted_pause
+                        && !self.ended
+                        && (self.near_end() || (self.remote.is_some() && stands()))
+                    {
                         self.finish();
                     }
                     if !self.loading && !(self.ended && self.remote.is_some()) {
