@@ -60,8 +60,10 @@ export function Tap(
       }}
       onPress={() => {
         if (p.id) rememberFocus(p.id);
+        tip.press();
         p.press();
       }}
+      onMouseLeave={p.tip ? tip.leave : undefined}
       onFocus={() => {
         target.onFocus();
         tip.focus();
@@ -93,12 +95,19 @@ export function returnFocus(node: ViewRef) {
  * An icon-only control's name as a tooltip. NSH shows it after 500 ms of
  * hover, and on keyboard focus except on macOS, where tooltips follow only
  * the pointer. `focus` and `blur`, called from the control's focus events,
- * show it at once on keyboard focus on every platform.
+ * show it at once on keyboard focus on every platform. After a press the name
+ * stays away until the pointer has left, or it would cover the opened menu.
  */
 export function iconTip(label: () => string) {
   const open = signal(false);
+  const pressed = signal(false);
   return {
-    tooltip: () => <Tip label={label()} open={open()} />,
+    tooltip: () => <Tip label={label()} open={open()} disabled={pressed()} />,
+    press: () => {
+      open.set(false);
+      pressed.set(true);
+    },
+    leave: () => pressed.set(false),
     focus: () => {
       if (!returning && untracked(inputModality) === "keyboard") open.set(true);
     },
@@ -106,11 +115,12 @@ export function iconTip(label: () => string) {
   };
 }
 // Shows beside the control after 500 ms of hover; `open` shows it at once.
-export function Tip(p: { label: string; open?: boolean }) {
+export function Tip(p: { label: string; open?: boolean; disabled?: boolean }) {
   const still = () => reduceMotion();
   return (
     <Tooltip
       open={p.open || null}
+      disabled={p.disabled}
       offset={6}
       style={{
         paddingHorizontal: 8,

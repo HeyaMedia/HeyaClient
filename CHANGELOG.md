@@ -37,6 +37,7 @@ The first public version of the new Heya client.
 - Files, all matches, age ratings, the subtitle account and lookups stand folded on the Metadata page.
 - A jump on the timeline of a 4K film is quicker on computers that cannot decode it in hardware. It can land a few seconds before the place.
 - Such a film also resumes quicker, up to a few seconds before the saved place. The saved place stays until playback has passed it.
+- A button's hint no longer covers the menu that the button opened.
 - A page shows the new place after you close the player, and keeps a watched mark, also without live updates from the server.
 - A video waits when the server or its files are away, says so, and goes on by itself. It shows when it still opens.
 - An album with several editions shows them above its songs.

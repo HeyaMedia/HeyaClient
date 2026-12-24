@@ -20,6 +20,31 @@ const subtitleOverlays = (app: App) =>
   );
 const fullScreen = (app: App) => app.window("main").state()?.mode === "fullScreen";
 
+test("a button's hint shows on hover and stays away from the menu it opened", async () => {
+  const app = await open("./App.tsx", wide);
+  await app.press("id:tab-Movies");
+  await app.press("id:side-Library");
+  await app.press("id:result-blade-runner-2049");
+  await app.press("id:hero-play");
+  await app.waitFor("id:play-pause", { timeout: 15000 });
+  const named = () => app.texts().filter((line) => line === "Subtitles").length;
+  const rest = async () => {
+    await app.hover("id:video-player");
+    await app.hover("id:captions");
+    await app.wait(900);
+  };
+  await rest();
+  expect(named()).toBe(1);
+  await app.press("id:captions");
+  await app.waitFor("id:subtitle-Off");
+  await app.wait(900);
+  // Only the title of the menu.
+  expect(named()).toBe(1);
+  await app.keyboard.press("escape");
+  await rest();
+  expect(named()).toBe(1);
+});
+
 test("video: play, seek, the subtitle menu, Escape order and full screen", async () => {
   const app = await open("./App.tsx", wide);
   await app.press("id:tab-Movies");
