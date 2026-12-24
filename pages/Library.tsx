@@ -186,6 +186,8 @@ const sorts = [
   { id: "added", label: "Recently added" },
   { id: "rating", label: "Rating" },
 ];
+/** The server puts the best match first, and the newest of equal ones. */
+const serverSorts = [{ id: "newest", label: "Best match" }, ...sorts.slice(1)];
 const imdb = (
   t: Title,
 ) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
@@ -827,7 +829,7 @@ function SearchPage() {
   const searchCount = computed(() => {
     const matches = searchView()?.total;
     if (!term() || matches == null) return "";
-    return matches + (matches === 1 ? " match" : " matches");
+    return matches.toLocaleString() + (matches === 1 ? " match" : " matches");
   });
   const section = computed(() => searchView()?.sections[0]);
   // The results stay mounted while a refresh brings new copies of them.
@@ -983,7 +985,11 @@ function SearchPage() {
                 "”"
               : counted(" TITLE", " TITLES")}
           </Text>
-          <SearchSort options={sorts} selected={sort()} choose={chooseSort} />
+          <SearchSort
+            options={connected ? serverSorts : sorts}
+            selected={sort()}
+            choose={chooseSort}
+          />
           <Circle
             id="density"
             label={compactGrid() ? "Larger posters" : "Smaller posters"}

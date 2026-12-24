@@ -174,7 +174,9 @@ export function SearchHeading(p: { title: string; total: number; children?: JSX.
       >
         {p.title.toUpperCase()}
       </Text>
-      <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{p.total}</Text>
+      <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>
+        {p.total.toLocaleString()}
+      </Text>
       <View style={{ flex: 1 }} />
       {p.children}
     </View>
