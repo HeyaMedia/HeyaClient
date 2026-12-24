@@ -417,7 +417,9 @@ export function EpisodeRows(p: {
 export function SeasonGrid(
   p: { series: Series; title?: string; count?: number; seasons?: Season[] },
 ) {
-  const size = () => (compact() ? 128 : width() >= 1280 ? 168 : 150);
+  // Two posters fill a narrow row, which leaves room for the episode count.
+  const size = () =>
+    compact() ? Math.floor((width() - inset() * 2 - 18) / 2) : width() >= 1280 ? 168 : 150;
   return (
     <Section
       flush

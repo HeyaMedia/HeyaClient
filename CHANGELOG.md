@@ -25,6 +25,7 @@ The first public version of the new Heya client.
 - A jump to the end of a video also works while the video still opens.
 - The match review says beside each suggestion why the item waits.
 - In Settings, Tab stops once per group of choices, and the arrow keys choose inside it.
+- Season posters fill the row in a narrow window, and names in the music sidebar stay on one line.
 - The next episode starts even when the server restarts at the end of one. Before, the finished episode started again.
 - Suggestion rows no longer show how many titles were ranked, and an empty search no longer shows sorting.
 - A faster review of uncertain matches: groups by kind and reason with counts for the whole library, up to thousands at once, all clear ones of a library in one step, and a key for every action.

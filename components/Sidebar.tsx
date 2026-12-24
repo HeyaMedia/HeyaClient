@@ -39,6 +39,8 @@ export interface SideGroup {
 }
 // Expandable groups stay as the viewer left them for the session.
 const closed = signal<Record<string, boolean>>({});
+/** The narrower column of a small window. */
+const slim = () => sideWidth() < 200;
 // The bar's sidebar button and View › Hide sidebar act on the page's sidebar.
 // The count settles after the render that mounts or removes one.
 let count = 0;
@@ -258,8 +260,8 @@ export function Sidebar(p: {
                                 style={[
                                   row,
                                   {
-                                    gap: 12,
-                                    paddingLeft: group().icon ? 43 : 12,
+                                    gap: slim() ? 8 : 12,
+                                    paddingLeft: group().icon ? (slim() ? 32 : 43) : 12,
                                     paddingRight: 12,
                                     minHeight: tv() ? 56 : group().icon ? 38 : 44,
                                     paddingVertical: 6,
