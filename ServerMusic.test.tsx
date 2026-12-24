@@ -157,6 +157,7 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
             chapter: null,
             position_ms,
             file_position_ms: position_ms,
+            audible: {},
             playback: {
               id: "session-" + file.id,
               markers: [],
@@ -541,8 +542,24 @@ test("shuffling a 250-song playlist fills the queue before the first song ends",
 test("mixes, radio and shuffles are queued by the server", async () => {
   const { app, shown, asked, browses, resolved } = await client(1440, {
     mixes: [
-      { id: "daily", title: "Daily mix", description: "Songs you return to", available: true },
-      { id: "deep", title: "Deep cuts", description: "Rarely played", available: false },
+      {
+        id: "daily",
+        mix: "daily",
+        kind: "daily",
+        title: "Daily mix",
+        description: "Songs you return to",
+        available: true,
+        covers: [],
+      },
+      {
+        id: "deep",
+        mix: "rediscover",
+        kind: "rediscover",
+        title: "Deep cuts",
+        description: "Rarely played",
+        available: false,
+        covers: [],
+      },
     ],
     queues: { daily: ["t3", "t1"], "radio:t2": ["t2", "t4"] },
     // A song played recently seeds My Radio.

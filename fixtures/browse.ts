@@ -53,7 +53,7 @@ export interface Catalog {
   /** Track IDs of each playlist, and of `loved`, in list order. */
   lists?: Record<string, string[]>;
   /** GET /v1/music/mixes. */
-  mixes?: { id: string; title: string; description: string; available: boolean }[];
+  mixes?: Schema["MixOption"][];
   /** Track IDs each mix queues; a radio's key is `radio:<seed id>`. */
   queues?: Record<string, string[]>;
   /** GET and PUT /v1/languages/rules. */
@@ -1399,6 +1399,25 @@ function smartOperation(
   };
 }
 
+/** The numbered episodes of `upcoming` from one day to another, both included. */
+function calendar(c: Catalog, from: string, to: string): Schema["CalendarEpisode"][] {
+  const { coming, missing } = c.upcoming ?? { coming: [], missing: [] };
+  return [...missing, ...coming].flatMap((a) =>
+    a.season == null || a.number == null || a.date < from || a.date > to ? [] : {
+      series_id: a.series_id,
+      library_id: c.items.find((i) => i.id === a.series_id)?.library_id ?? "",
+      title: a.title,
+      started: a.started,
+      date: a.date,
+      season: a.season,
+      number: a.number,
+      name: a.name,
+      channel: a.channel,
+      on_server: false,
+    }
+  );
+}
+
 /** The answer to a browse, music or profile request, or undefined for other routes. */
 export function browseAnswer(
   c: Catalog,
@@ -1498,6 +1517,11 @@ export function browseAnswer(
     return { status: 204 };
   }
   if (path === "/v1/upcoming") return { body: c.upcoming ?? { coming: [], missing: [] } };
+  if (path === "/v1/upcoming/calendar") {
+    const from = url.searchParams.get("from") ?? "";
+    const to = url.searchParams.get("to") ?? "";
+    return { body: { episodes: calendar(c, from, to), truncated: false } };
+  }
   if (path !== "/v1/browse" && path !== "/v1/browse/resolve") return undefined;
   if (c.status) return no(c.status, c.status === 401 ? "invalid_session" : "server_error");
   const page = blank();

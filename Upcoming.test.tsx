@@ -74,9 +74,11 @@ test("coming up lists episodes by day, for all shows or the viewer's own", async
   expect(app.shows("id:airing-a")).toBe(true);
   await app.press("id:upcoming-whose-all");
   await app.press("id:upcoming-view-month");
-  expect(app.shows("id:month-a")).toBe(true);
-  await app.press("id:month-a");
-  await app.waitUntil(() => app.texts().includes("Harbour Lights") && !app.shows("id:month-a"));
+  // The month reads its own days from the server.
+  const today = "id:month-" + day(0) + "-a";
+  await app.waitFor(today);
+  await app.press(today);
+  await app.waitUntil(() => app.texts().includes("Harbour Lights") && !app.shows(today));
 });
 
 test("without dates the TV page has no shelf and Coming up says so", async () => {
