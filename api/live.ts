@@ -19,9 +19,16 @@ export interface Live<T> {
   set: (value: T) => void;
 }
 
+/** The last answer of each polled read, by its function. */
+const kept = new WeakMap<() => unknown, { value: unknown; at: number; version: number }>();
+
 /**
  * `every` returns the interval in milliseconds, or 0 to load only on
  * `refresh`. It is read after each load, so it can follow the data.
+ *
+ * A polled read shows its last answer while it loads again, so a page that
+ * opens a second time does not start empty. Reads without an interval can fill
+ * a form, which must start from fresh data.
  */
 export function live<T>(load: () => Promise<T>, every: () => number = () => 0): Live<T> {
   const data = signal<T | undefined>(undefined);
@@ -35,7 +42,19 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
   let pending = false;
   const version = untracked(sessionVersion);
   const valid = () => alive && version === untracked(sessionVersion);
+  const last = kept.get(load);
+  if (last?.version === version && untracked(every) > 0) {
+    data.set(last.value as T);
+    at.set(last.at);
+  }
+  function keep(value: T) {
+    data.set(value);
+    error.set(undefined);
+    at.set(Date.now());
+    kept.set(load, { value, at: untracked(at), version });
+  }
   function invalidate() {
+    kept.delete(load);
     serial++;
     busy = false;
     pending = false;
@@ -77,13 +96,14 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
     try {
       const value = await load();
       if (!valid() || mine !== serial) return;
-      data.set(value);
-      error.set(undefined);
-      at.set(Date.now());
+      keep(value);
     } catch (e) {
       if (!valid() || mine !== serial) return;
       const reason = failure(e);
-      if ([401, 403, 404].includes(reason.status)) data.set(undefined);
+      if ([401, 403, 404].includes(reason.status)) {
+        data.set(undefined);
+        kept.delete(load);
+      }
       error.set(reason);
     } finally {
       if (valid() && mine === serial) {
@@ -114,10 +134,8 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
       serial++;
       busy = false;
       pending = false;
-      data.set(value);
-      error.set(undefined);
+      keep(value);
       loading.set(false);
-      at.set(Date.now());
       schedule();
     },
   };
