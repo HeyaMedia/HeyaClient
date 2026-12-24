@@ -85,7 +85,7 @@ export type ListeningProgress = Omit<Schema["ListeningProgress"], "kind" | "play
   play_count?: number;
 };
 
-export type ListeningHistoryPage = Omit<Schema["History"], "entries" | "next"> & {
+export type ListeningHistoryPage = Omit<Schema["ListeningHistory"], "entries" | "next"> & {
   entries: ListeningProgress[];
   next: string | null;
 };

@@ -187,7 +187,7 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
     select(id: string, choice: string, batch?: string): Schema["Selected"] {
       return { undo: take(id, choice, batch) };
     },
-    undo(body: Schema["Undo2"]): Schema["Undone"] {
+    undo(body: Schema["ReviewUndo"]): Schema["Undone"] {
       const all = batches.get(body.undo) ?? [];
       const restored = all.filter((id) => !body.items || body.items.includes(id));
       batches.set(body.undo, all.filter((id) => !restored.includes(id)));

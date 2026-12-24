@@ -5091,23 +5091,6 @@ export interface components {
              */
             track_id?: string | null;
         };
-        Choice: {
-            /** @description The `id` of a listed picture. */
-            picture: string;
-        };
-        Choice2: {
-            /**
-             * Format: uuid
-             * @description Names this choice for an undo. Calls of one action share it. The
-             *     server makes one when it is left out.
-             */
-            batch?: string | null;
-            /**
-             * Format: uuid
-             * @description Use the provider candidate token when present, otherwise the catalog ID.
-             */
-            choice: string;
-        };
         ChoiceResult: {
             /** Format: uuid */
             id: string;
@@ -5217,6 +5200,12 @@ export interface components {
              *     orders, which is watched by release date.
              */
             orders: components["schemas"]["CollectionOrder"][];
+        };
+        CollectionPosterPath: {
+            /** @description The collection ID that browsing returns. */
+            key: string;
+            /** Format: uint64 */
+            tmdb_id: number;
         };
         Comeback: "lost" | "by_itself" | "next_run" | "partly" | "refused";
         Command: {
@@ -6331,20 +6320,6 @@ export interface components {
             /** @description The top folder, or the file name of a file in the root. */
             folder: string;
         };
-        History: {
-            entries: components["schemas"]["ListeningProgress"][];
-            next?: string | null;
-        };
-        History2: {
-            /** @description Oldest first, at most 124. */
-            points: components["schemas"]["Point"][];
-            /**
-             * Format: int64
-             * @description The time that each point covers. A time without a point had no
-             *     server running.
-             */
-            step_seconds: number;
-        };
         HistoryImport: {
             /** @description Null before the first import since the server started. */
             import?: components["schemas"]["ListenBrainzImport"] | null;
@@ -6848,23 +6823,20 @@ export interface components {
         JobKind: {
             kind: string;
         };
+        JobKindPath: {
+            kind: string;
+        };
         JobOperation: ("cancel" | "retry") | "rescue";
         JobsAsked: {
             /** @description 24 hours, or 7 days with `week`. */
             range?: components["schemas"]["Range"] | null;
         };
-        Kept: {
+        KeptNumbers: {
             /**
              * Format: uint64
              * @description Files whose numbers were recorded as right.
              */
             files: number;
-        };
-        Kept2: {
-            /** Format: uuid */
-            id: string;
-            /** @description changed_since, edited_since, unavailable or already_undone. */
-            reason: string;
         };
         Key: {
             /** @description The collection ID that browsing returns. */
@@ -6872,9 +6844,6 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
-        Kind2: {
-            kind: string;
-        };
         /** @enum {string} */
         KnownForKind: "movie" | "series";
         /** @enum {string} */
@@ -6972,8 +6941,9 @@ export interface components {
             /** Format: double */
             replay_gain_db?: number | null;
             /** @description Where the gain came from. */
-            source?: components["schemas"]["Source2"] | null;
+            source?: components["schemas"]["LevelSource"] | null;
         };
+        LevelSource: "tag" | "measured";
         Library: {
             /** Format: uuid */
             id: string;
@@ -7022,6 +6992,12 @@ export interface components {
             year_from?: number | null;
             /** Format: int32 */
             year_to?: number | null;
+        };
+        LibraryListPage: {
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
         };
         LibraryMissingEpisodes: {
             /** @description Series that miss episodes, in title order. */
@@ -7318,6 +7294,10 @@ export interface components {
             streams: number;
             username: string;
         };
+        ListeningHistory: {
+            entries: components["schemas"]["ListeningProgress"][];
+            next?: string | null;
+        };
         ListeningProgress: {
             finished: boolean;
             /** Format: uuid */
@@ -7515,6 +7495,19 @@ export interface components {
             sidecar_titles: string[];
             state?: string | null;
         };
+        MatchChoice: {
+            /**
+             * Format: uuid
+             * @description Names this choice for an undo. Calls of one action share it. The
+             *     server makes one when it is left out.
+             */
+            batch?: string | null;
+            /**
+             * Format: uuid
+             * @description Use the provider candidate token when present, otherwise the catalog ID.
+             */
+            choice: string;
+        };
         /** @enum {string} */
         MatchConfidence: "unmatched" | "position_only" | "unverified" | "supported" | "verified_ids" | "conflicting";
         MatchPart: {
@@ -7680,6 +7673,15 @@ export interface components {
             watched: number;
         };
         MissingFilmsState: ("ready" | "unavailable") | "pending";
+        MissingPage: {
+            /** Format: uint32 */
+            limit?: number | null;
+            /**
+             * Format: uint32
+             * @default 0
+             */
+            offset?: number;
+        };
         MissingRemoved: {
             /**
              * Format: int64
@@ -7857,6 +7859,18 @@ export interface components {
              * @description The visible works that have a title.
              */
             works: number;
+        };
+        MusicCreditsQuery: {
+            key: string;
+            /**
+             * Format: int64
+             * @description Tracks per page. Defaults to 60, at most 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /** @description Limits the albums and tracks, not the list of roles. */
+            role?: components["schemas"]["MusicRole"] | null;
         };
         MusicDetail: {
             credits: components["schemas"]["Contributor"][];
@@ -8141,6 +8155,12 @@ export interface components {
             code: string;
             missing: string[];
         };
+        NotUndone: {
+            /** Format: uuid */
+            id: string;
+            /** @description changed_since, edited_since, unavailable or already_undone. */
+            reason: string;
+        };
         NumberedFile: {
             /** @description A person placed this file. */
             assigned: boolean;
@@ -8232,37 +8252,6 @@ export interface components {
             /** @description Counters for the HTTP process serving this request. */
             traffic: components["schemas"]["Traffic"];
         };
-        Page: {
-            /** Format: int64 */
-            limit?: number | null;
-            /** Format: int64 */
-            offset?: number | null;
-        };
-        Page2: {
-            /**
-             * Format: int64
-             * @description Return records older than this numeric ID.
-             */
-            before?: number | null;
-            /** @description Include the filtered total in the X-Total-Count header. */
-            include_total?: boolean | null;
-            /**
-             * Format: int64
-             * @description Defaults to 50. Maximum 200.
-             */
-            limit?: number | null;
-            /** Format: int64 */
-            offset?: number | null;
-        };
-        Page3: {
-            /** Format: uint32 */
-            limit?: number | null;
-            /**
-             * Format: uint32
-             * @default 0
-             */
-            offset?: number;
-        };
         PageQuery: {
             /** Format: uuid */
             after?: string | null;
@@ -8298,15 +8287,6 @@ export interface components {
             /** Format: uint32 */
             lines: number;
             name: string;
-        };
-        Part2: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * @description A zero-based segment number followed by .ts, or by .m4s for copied
-             *     video in MP4. The name init.mp4 returns the MP4 initialization segment.
-             */
-            part: string;
         };
         PasswordChange: {
             current_password: string;
@@ -8381,6 +8361,13 @@ export interface components {
             /** Format: int64 */
             titles: number;
         };
+        PersonLanguage: {
+            /**
+             * @description The reader's language, such as `da-DK`. A missing biography uses
+             *     English. Without it, the language of the person's titles.
+             */
+            language?: string | null;
+        };
         PersonLink: {
             /** @description `imdb`, `tmdb`, `wikidata` or `homepage`. */
             kind: string;
@@ -8394,24 +8381,12 @@ export interface components {
              */
             id: string;
         };
-        PersonQuery: {
-            key: string;
-            /**
-             * Format: int64
-             * @description Tracks per page. Defaults to 60, at most 200.
-             */
-            limit?: number | null;
-            /** Format: int64 */
-            offset?: number | null;
-            /** @description Limits the albums and tracks, not the list of roles. */
-            role?: components["schemas"]["MusicRole"] | null;
-        };
-        PersonQuery2: {
-            /**
-             * @description The reader's language, such as `da-DK`. A missing biography uses
-             *     English. Without it, the language of the person's titles.
-             */
-            language?: string | null;
+        PersonPosterPath: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["KnownForKind"];
+            /** Format: uint64 */
+            tmdb_id: number;
         };
         PersonState: ("ready" | "unavailable") | "pending";
         PhotoPath: {
@@ -8425,6 +8400,10 @@ export interface components {
             title: string;
             /** @description An artwork address of this server. Its `w` can be changed. */
             url: string;
+        };
+        PictureChoice: {
+            /** @description The `id` of a listed picture. */
+            picture: string;
         };
         PictureQuery: {
             /** @description Source revision from the answer that named the picture. */
@@ -8881,6 +8860,10 @@ export interface components {
             /** Format: uuid */
             track_id: string;
         };
+        PlayedUndo: {
+            /** Format: uuid */
+            undo: string;
+        };
         PlayerView: {
             /** Format: uint64 */
             duration_ms?: number | null;
@@ -8933,6 +8916,14 @@ export interface components {
              */
             volume: number;
         };
+        PlaylistCoverPath: {
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
+        };
+        PlaylistFilePath: {
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
+        };
         PlaylistHit: {
             /**
              * Format: int64
@@ -8946,18 +8937,6 @@ export interface components {
             name: string;
             /** @description Rules pick the songs: read them with view=smart. */
             smart: boolean;
-        };
-        PlaylistPath: {
-            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
-            id: string;
-        };
-        PlaylistPath2: {
-            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
-            id: string;
-        };
-        PlaylistPath3: {
-            /** Format: uuid */
-            id: string;
         };
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
@@ -9212,19 +9191,6 @@ export interface components {
              * @description The most at one time.
              */
             streams: number;
-        };
-        PosterPath: {
-            /** @description The collection ID that browsing returns. */
-            key: string;
-            /** Format: uint64 */
-            tmdb_id: number;
-        };
-        PosterPath2: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["KnownForKind"];
-            /** Format: uint64 */
-            tmdb_id: number;
         };
         Predictions: {
             styles: components["schemas"]["Style"][];
@@ -9694,6 +9660,22 @@ export interface components {
             performers: string[];
             release_date?: string | null;
         };
+        RecordsPage: {
+            /**
+             * Format: int64
+             * @description Return records older than this numeric ID.
+             */
+            before?: number | null;
+            /** @description Include the filtered total in the X-Total-Count header. */
+            include_total?: boolean | null;
+            /**
+             * Format: int64
+             * @description Defaults to 50. Maximum 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+        };
         Refused: {
             address?: string | null;
             /** Format: date-time */
@@ -10072,6 +10054,15 @@ export interface components {
             /** @description A title, alias or provider ID, up to 256 UTF-8 bytes. */
             q: string;
         };
+        ReviewUndo: {
+            /** @description Take back only these items. */
+            items?: string[] | null;
+            /**
+             * Format: uuid
+             * @description The `undo` that the accepting calls answered with.
+             */
+            undo: string;
+        };
         /** @enum {string} */
         Role: "poster" | "backdrop" | "logo" | "still" | "cover" | "portrait";
         Roulette: {
@@ -10234,6 +10225,10 @@ export interface components {
             expression?: string | null;
         };
         Scope: ("series" | "season") | "collection";
+        ScrobblePlaylistPath: {
+            /** Format: uuid */
+            id: string;
+        };
         Scrobbling: {
             /** @description Null until the account allows this server at Last.fm. */
             lastfm?: components["schemas"]["LastFmScrobbling"] | null;
@@ -10348,6 +10343,15 @@ export interface components {
             /** @description The seed has sonic analysis. Without it, its songs come from metadata. */
             sound: boolean;
         };
+        SegmentPath: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description A zero-based segment number followed by .ts, or by .m4s for copied
+             *     video in MP4. The name init.mp4 returns the MP4 initialization segment.
+             */
+            part: string;
+        };
         Selected: {
             /**
              * Format: uuid
@@ -10368,6 +10372,16 @@ export interface components {
             title: string;
             /** @description Seasons whose files follow another order than the saved list. */
             unavailable_seasons: number[];
+        };
+        ServerHistory: {
+            /** @description Oldest first, at most 124. */
+            points: components["schemas"]["Point"][];
+            /**
+             * Format: int64
+             * @description The time that each point covers. A time without a point had no
+             *     server running.
+             */
+            step_seconds: number;
         };
         ServiceHealth: {
             /** Format: int64 */
@@ -10733,7 +10747,6 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
         };
-        Source2: "tag" | "measured";
         /** @enum {string} */
         State: "running" | "done" | "failed";
         StatementStats: {
@@ -11293,22 +11306,9 @@ export interface components {
             /** @description The files that had an assignment. */
             file_ids: string[];
         };
-        Undo: {
-            /** Format: uuid */
-            undo: string;
-        };
-        Undo2: {
-            /** @description Take back only these items. */
-            items?: string[] | null;
-            /**
-             * Format: uuid
-             * @description The `undo` that the accepting calls answered with.
-             */
-            undo: string;
-        };
         Undone: {
             /** @description Items that stay as they are. */
-            kept: components["schemas"]["Kept2"][];
+            kept: components["schemas"]["NotUndone"][];
             /**
              * Format: int64
              * @description Items that a further call takes back.
@@ -12384,7 +12384,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Undo"];
+                "application/json": components["schemas"]["PlayedUndo"];
             };
         };
         responses: {
@@ -15191,7 +15191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["History"];
+                    "application/json": components["schemas"]["ListeningHistory"];
                 };
             };
             400: {
@@ -17846,7 +17846,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Undo"];
+                "application/json": components["schemas"]["PlayedUndo"];
             };
         };
         responses: {
@@ -20616,7 +20616,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["History2"];
+                    "application/json": components["schemas"]["ServerHistory"];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -23934,7 +23934,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice"];
+                "application/json": components["schemas"]["PictureChoice"];
             };
         };
         responses: {
@@ -24827,7 +24827,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Kept"];
+                    "application/json": components["schemas"]["KeptNumbers"];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -24974,7 +24974,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Undo2"];
+                "application/json": components["schemas"]["ReviewUndo"];
             };
         };
         responses: {
@@ -25989,7 +25989,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice2"];
+                "application/json": components["schemas"]["MatchChoice"];
             };
         };
         responses: {

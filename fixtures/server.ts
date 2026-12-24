@@ -58,7 +58,7 @@ const owner = "a0000000-0000-4000-8000-000000000001";
 const viewer = "a0000000-0000-4000-8000-000000000002";
 
 /** A day of load by quarter hours, or another range. The server was off for a while. */
-function loadHistory(range: string): Schema["History2"] {
+function loadHistory(range: string): Schema["ServerHistory"] {
   const [step, amount] =
     ({ hour: [60, 60], week: [7200, 84], month: [21600, 124] } as Record<string, number[]>)[
       range
