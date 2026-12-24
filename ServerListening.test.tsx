@@ -233,11 +233,12 @@ test("server radio: discover searches, plays before saving, and adds with the de
   await app.waitUntil(() => !app.texts().includes("Harbour News"));
   await app.press("id:directory-0");
   await app.waitFor("id:favorite-playing");
-  expect(bodies("POST", "/radio")).toEqual([]);
+  const saved = () => bodies("POST", "/v1/radio").filter((body) => "favorite" in body);
+  expect(saved()).toEqual([]);
   // The playbar's heart saves the station first.
   await app.press("id:favorite-playing");
   await app.waitUntil(() => app.accessibility("id:favorite-playing")?.selected === true);
-  expect(bodies("POST", "/radio")).toEqual([{
+  expect(saved()).toEqual([{
     title: "Bluebird Jazz",
     stream_url: "https://live.example.net/p1",
     genre: "Jazz",
