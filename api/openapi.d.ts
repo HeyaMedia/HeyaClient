@@ -3407,6 +3407,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/people/{id}/photos/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one of the sized photos of a credited person */
+        get: operations["personPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/people/{id}/known-for/{kind}/{tmdb_id}/poster": {
         parameters: {
             query?: never;
@@ -4000,6 +4017,11 @@ export interface components {
             library_ids?: string[] | null;
             /** @description Resetting the password revokes all current sessions. */
             password?: string | null;
+            /**
+             * @description Replace all three permissions. Omit to keep them. An administrator has
+             *     them all.
+             */
+            permissions?: components["schemas"]["Permissions"] | null;
             /**
              * @description Replace all streaming limits. Omit to keep them. A stricter limit ends
              *     the account's running streams. An administrator cannot have any.
@@ -5467,7 +5489,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -7866,6 +7888,15 @@ export interface components {
             role: components["schemas"]["MusicRole"];
             sort?: components["schemas"]["MusicPeopleSort"] | null;
         };
+        /** @description What an account may do besides playing. An administrator may do all of it. */
+        Permissions: {
+            /** @description Download files and keep songs on a device. */
+            may_download: boolean;
+            /** @description Correct the fields and pictures of items in its libraries. */
+            may_edit_metadata: boolean;
+            /** @description See what others play and have started. */
+            may_see_activity: boolean;
+        };
         Person: {
             also_known_as: string[];
             biography?: string | null;
@@ -7883,6 +7914,8 @@ export interface components {
             links: components["schemas"]["PersonLink"][];
             name: string;
             photo?: string | null;
+            /** @description Paths of every photo of the person, the provider's best first. */
+            photos: string[];
             state: components["schemas"]["PersonState"];
         };
         PersonHit: {
@@ -7917,7 +7950,19 @@ export interface components {
             /** @description Limits the albums and tracks, not the list of roles. */
             role?: components["schemas"]["MusicRole"] | null;
         };
+        PersonQuery2: {
+            /**
+             * @description The reader's language, such as `da-DK`. A missing biography uses
+             *     English. Without it, the language of the person's titles.
+             */
+            language?: string | null;
+        };
         PersonState: ("ready" | "unavailable") | "pending";
+        PhotoPath: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+        };
         PictureQuery: {
             /** @description Source revision from the answer that named the picture. */
             v?: string | null;
@@ -8791,8 +8836,15 @@ export interface components {
         };
         Profile: {
             admin: boolean;
+            /**
+             * Format: date-time
+             * @description When this sign-in ends. Use of it moves the end, so ask again later.
+             */
+            expires_at: string;
             /** Format: uuid */
             id: string;
+            /** @description What to offer: the server refuses the rest. */
+            permissions: components["schemas"]["Permissions"];
             username: string;
         };
         ProfilePage: {
@@ -10663,6 +10715,7 @@ export interface components {
             /** Format: date-time */
             last_played_at?: string | null;
             library_ids: string[];
+            permissions: components["schemas"]["Permissions"];
             /**
              * Format: int64
              * @description Time played in the last 30 days, without pauses and seeks.
@@ -26022,7 +26075,13 @@ export interface operations {
     };
     person: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The reader's language, such as `da-DK`. A missing biography uses
+                 *     English. Without it, the language of the person's titles.
+                 */
+                language?: string;
+            };
             header?: never;
             path: {
                 /** @description The person ID that credits return. */
@@ -26082,6 +26141,73 @@ export interface operations {
             path: {
                 /** @description The person ID that credits return. */
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sized WebP image */
+            200: {
+                headers: {
+                    /** @description Entity tag for the returned preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description The preview matches If-None-Match */
+            304: {
+                headers: {
+                    /** @description Entity tag for the matching preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    personPhoto: {
+        parameters: {
+            query?: {
+                /** @description Source revision from the answer that named the picture. */
+                v?: string;
+                /** @description Requested width in pixels. The server selects the nearest preview size. */
+                w?: number;
+            };
+            header?: {
+                /** @description Entity tag from an earlier preview. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+                key: string;
             };
             cookie?: never;
         };

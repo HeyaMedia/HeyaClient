@@ -1,4 +1,5 @@
 import { createAnimatedValue, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { maySeeActivity } from "../api/rights";
 import { Page } from "../components/Layout";
 import { ArtView, Button } from "../components/Controls";
 import type { Domain } from "../fixtures/libraries";
@@ -145,7 +146,7 @@ export function Roulette(p: {
       </View>
 
       <View style={{ paddingHorizontal: inset(), paddingTop: 18, gap: 8 }}>
-        {p.shared
+        {p.shared && maySeeActivity()
           ? chips("UNSEEN BY", [
             chip("unseen-me", "Me", !filters().everyone, () => set({ everyone: undefined })),
             chip(

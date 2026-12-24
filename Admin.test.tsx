@@ -436,10 +436,10 @@ test("logs filter by level and text, open a line and page back", async () => {
   await app.wait(400);
   expect(app.shows("id:log-138")).toBe(true);
   expect(app.shows("id:log-136")).toBe(false);
-  // The same message in a row is one entry that lists its times.
-  expect(shown(app, "20×")).toBe(true);
-  expect(app.shows("id:log-131")).toBe(false);
-  await press(app, "log-138");
+  // The same message within a minute is one entry that lists its times.
+  expect(shown(app, "2×")).toBe(true);
+  expect(app.shows("id:log-124")).toBe(false);
+  await press(app, "log-131");
   expect(shown(app, "attempt=2 error=timed out\n")).toBe(true);
 });
 
@@ -542,6 +542,7 @@ test("a schedule takes a local time and models and the database have their upkee
   await press(app, "models-download");
   await app.waitUntil(() => shown(app, "is queued. Follow it in Jobs."));
   await app.press("id:side-Diagnostics");
+  await press(app, "diagnostics-tab-database");
   await press(app, "database-tidy");
   await app.waitFor("text:Tidying…");
 });
@@ -609,6 +610,32 @@ test("Activity edits hours, schedule and jobs at once in one window", async () =
   await app.waitUntil(() =>
     app.requests().some((r) => r.url.includes("/v1/admin/jobs?queue=library&state=discarded"))
   );
+});
+
+test("an account gets the right to correct titles", async () => {
+  const { app, state } = await admin("Accounts");
+  await press(app, "edit-user-viewer");
+  await press(app, "user-tab-account");
+  await press(app, "right-edit");
+  await press(app, "user-save");
+  const id = state.users.find((u) => u.username === "viewer")!.id;
+  await app.waitUntil(() => sent(app, "PATCH", "/v1/admin/users/" + id).length === 1);
+  expect(sent(app, "PATCH", "/v1/admin/users/" + id)).toEqual([{
+    permissions: { may_download: true, may_edit_metadata: true, may_see_activity: false },
+  }]);
+});
+
+test("the settings search finds a setting by another word and opens its page", async () => {
+  const { app } = await admin("Dashboard");
+  await app.waitFor("id:settings-search");
+  await app.type("id:settings-search", "caption sizes");
+  await app.waitFor("id:find-Playback-Subtitle size");
+  expect(app.shows("id:side-Libraries")).toBe(false);
+  await press(app, "find-Playback-Subtitle size");
+  await app.waitFor("text:Subtitle size");
+  expect(app.shows("id:side-Libraries")).toBe(true);
+  await app.type("id:settings-search", "zzz");
+  await app.waitFor("text:NOTHING FOUND");
 });
 
 test("Metadata chooses the country of the age ratings", async () => {
@@ -715,6 +742,7 @@ test("System shows the computer, its load and its disks, and restarts the server
 
 test("an index is rebuilt and the query statistics are reset from Diagnostics", async () => {
   const { app } = await admin("Diagnostics");
+  await press(app, "diagnostics-tab-indexes");
   await app.waitFor("text:Needs a rebuild");
   await press(app, "reindex-library_files_pkey");
   await app.waitFor("text:Rebuilding…");

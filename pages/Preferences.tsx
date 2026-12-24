@@ -1,7 +1,7 @@
 // Settings: the account, this app's settings, and administration of the
 // connected Heya server. The sidebar's links are pages of one route; each
 // page mounts on its own, so polling stops when another page shows.
-import { effect, signal, Text, untracked, View } from "nsh";
+import { signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { videos } from "../library";
 import { current, isWatched, loved, openSection, playlists, saved } from "../store";
@@ -11,7 +11,8 @@ import { Icon } from "../components/Icon";
 import { type Cell, Ledger } from "../components/Details";
 import { Page } from "../components/Layout";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
-import { fixtures, link, request, server, sessionVersion, signedIn } from "../api/client";
+import { fixtures, link, server, signedIn } from "../api/client";
+import { rights } from "../api/rights";
 import { ServerPanel } from "./admin/Server";
 import { OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
@@ -369,19 +370,9 @@ function open(name: string) {
 
 // Whether the server said that this session's account is no administrator. The
 // links stay until then, so an administrator never sees them appear late.
-const account = signal<{ session: number; admin: boolean } | undefined>(undefined);
-const plain = () => account()?.session === sessionVersion() && !account()!.admin;
+const plain = () => rights()?.admin === false;
 
 export function Preferences(p: { profile: boolean }) {
-  effect(() => {
-    const session = sessionVersion();
-    if (!signedIn() || untracked(account)?.session === session) return;
-    void request("GET", "/v1/sessions/current").then((answer) => {
-      if (answer && session === untracked(sessionVersion)) {
-        account.set({ session, admin: answer.admin !== false });
-      }
-    }).catch(() => {}); // The server checks the account on each administration page.
-  });
   const page = untracked(current);
   const active = p.profile ? "Profile" : page.area || "Appearance";
   const admin = administration.includes(active);

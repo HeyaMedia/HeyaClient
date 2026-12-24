@@ -14,6 +14,7 @@ import {
 } from "./client";
 import { type AudioPlayback, loudnessGain, songProfile } from "./music";
 import { opId } from "./profile";
+import { mayDownload } from "./rights";
 import {
   musicQuality,
   playing,
@@ -32,8 +33,8 @@ const GIGABYTE = 1_000_000_000;
 const COPY_PAUSE = 10_000;
 
 const opened = signal(false);
-/** This device can keep songs, and the listener lets it. */
-export const keepsSongs = computed(() => opened() && songSpace() > 0);
+/** This device can keep songs, and the listener and the server let it. */
+export const keepsSongs = computed(() => opened() && songSpace() > 0 && mayDownload());
 
 const songOf = (item?: Playable) =>
   item?.serverAudio?.kind === "track" ? item.serverAudio.id : undefined;

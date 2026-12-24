@@ -3,6 +3,7 @@
 import { computed, type JSX, signal, View } from "nsh";
 import { adminActivityStatus } from "../../api/events";
 import type * as review from "../../api/libraryReview";
+import { mayEdit } from "../../api/rights";
 import { Action, Divider, MoreActions } from "../../components/Cards";
 import { Subtitles } from "../Subtitles";
 import { EditItem } from "./EditItem";
@@ -28,7 +29,8 @@ export function ItemMenu(p: {
   const captioned = computed(() => !!p.subtitles);
   const match = signal<review.ReviewRow[]>([]);
   const admin = computed(() => !!p.library && adminActivityStatus() !== "idle");
-  const shown = computed(() => admin() || everyone());
+  const edits = computed(() => admin() || (!!p.library && mayEdit()));
+  const shown = computed(() => edits() || everyone());
   return (
     <View>
       {shown()
@@ -38,15 +40,19 @@ export function ItemMenu(p: {
             {captioned()
               ? <Action icon="captions" label="Subtitles" run={() => captions.set(true)} />
               : null}
+            {edits() && everyone() ? <Divider /> : null}
+            {edits()
+              ? (
+                <Action
+                  icon="edit"
+                  label="Edit details and artwork"
+                  run={() => editing.set(true)}
+                />
+              )
+              : null}
             {admin()
               ? (
                 <>
-                  {everyone() ? <Divider /> : null}
-                  <Action
-                    icon="edit"
-                    label="Edit details and artwork"
-                    run={() => editing.set(true)}
-                  />
                   {p.matched === false ? null : (
                     <Action
                       icon="settings"

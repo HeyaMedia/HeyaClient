@@ -33,7 +33,7 @@ import {
 import { EditItem } from "./admin/EditItem";
 import { ListButton } from "../components/ListButton";
 import { ItemMenu } from "./admin/ItemMenu";
-import { adminActivityStatus } from "../api/events";
+import { mayEdit } from "../api/rights";
 import {
   Action,
   Actions,
@@ -184,7 +184,7 @@ export function EpisodeRows(p: {
           label={isWatched() ? "Mark as unwatched" : "Mark as watched"}
           run={() => toggleEpisodeWatched(item())}
         />
-        {ep().server && adminActivityStatus() !== "idle"
+        {ep().server && mayEdit()
           ? <Action icon="edit" label="Edit" run={() => editing.set(ep())} />
           : null}
       </>

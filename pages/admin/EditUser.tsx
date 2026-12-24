@@ -39,6 +39,12 @@ export const unlimited = {
   max_streams: null,
   may_convert_video: true,
 };
+/** What a new account may do besides playing. */
+export const usualRights = {
+  may_download: true,
+  may_edit_metadata: false,
+  may_see_activity: false,
+};
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
 const same = (a: Limits, b: Limits) =>
@@ -134,6 +140,12 @@ export function EditUser(p: {
   const administrator = signal(user.admin);
   const enabled = signal(user.enabled);
   const limits = signal<Limits>(user.streaming);
+  const rights = signal(user.permissions);
+  const right = (part: Partial<typeof usualRights>) =>
+    rights.update((now) => ({ ...now, ...part }));
+  const sameRights = () =>
+    (Object.keys(usualRights) as (keyof typeof usualRights)[])
+      .every((key) => rights()[key] === user.permissions[key]);
   const limit = (part: Partial<Limits>) => limits.update((now) => ({ ...now, ...part }));
   const busy = signal(false);
   const error = signal("");
@@ -150,10 +162,13 @@ export function EditUser(p: {
     return unchanged && !user.all_libraries ? {} : { library_ids: chosen() };
   });
   // An administrator has no limits, so the role lifts them.
-  const lifts = computed(() => administrator() && !same(user.streaming, unlimited));
+  const lifts = computed(() =>
+    administrator() && (!same(user.streaming, unlimited) || !user.permissions.may_download)
+  );
   const changes = computed<Changes>(() => ({
     ...access(),
     ...(administrator() || same(limits(), user.streaming) ? {} : { streaming: limits() }),
+    ...(administrator() || sameRights() ? {} : { permissions: rights() }),
     ...(lifts() ? { clears_limits: true } : {}),
     ...(administrator() === user.admin ? {} : { admin: administrator() }),
     ...(enabled() === user.enabled ? {} : { enabled: enabled() }),
@@ -182,7 +197,7 @@ export function EditUser(p: {
         ? ""
         : next.admin
         ? "Give " + user.username + " full control of this server?" +
-          (untracked(lifts) ? " The streaming limits end." : "")
+          (untracked(lifts) ? " Its limits end." : "")
         : "Take the administrator role from " + user.username + "?",
       next.enabled === false ? user.username + " can no longer sign in." : "",
       "The account signs out on every device.",
@@ -372,6 +387,31 @@ export function EditUser(p: {
                 change={(on) => enabled.set(on)}
               />
               {locked() ? <Notice id="user-locked" tone="quiet" text={locked()} /> : null}
+              {administrator() ? null : (
+                <View style={{ gap: 12 }}>
+                  <Switch
+                    id="right-download"
+                    name="May keep media on its devices"
+                    description="Off: the account plays from the server only."
+                    on={rights().may_download}
+                    change={(may_download) => right({ may_download })}
+                  />
+                  <Switch
+                    id="right-edit"
+                    name="May correct titles"
+                    description="Can change names, pictures and matches in its libraries."
+                    on={rights().may_edit_metadata}
+                    change={(may_edit_metadata) => right({ may_edit_metadata })}
+                  />
+                  <Switch
+                    id="right-activity"
+                    name="May see what others play"
+                    description="Can see activity on the server and find titles that nobody has started."
+                    on={rights().may_see_activity}
+                    change={(may_see_activity) => right({ may_see_activity })}
+                  />
+                </View>
+              )}
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 <Button
                   small

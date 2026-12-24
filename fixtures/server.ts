@@ -717,6 +717,7 @@ export function serverState() {
       sessions: 2,
       played_ms_30d: 97_320_000,
       streaming: { may_convert_video: true },
+      permissions: { may_download: true, may_edit_metadata: true, may_see_activity: true },
       last_played_at: "2026-12-19T21:52:01Z",
     },
     {
@@ -729,6 +730,7 @@ export function serverState() {
       sessions: 1,
       played_ms_30d: 0,
       streaming: { may_convert_video: true },
+      permissions: { may_download: true, may_edit_metadata: false, may_see_activity: false },
       last_played_at: null,
     },
   ];
