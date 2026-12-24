@@ -200,6 +200,10 @@ export const resumeWidth = (available = width()) =>
     ? Math.min(available * 0.73, 325)
     : tileWidth(available - 2 * inset(), available < 1040 ? 3 : available < 1560 ? 4 : 5);
 
+/** Rows ranked by taste. How many titles were ranked says nothing. */
+const suggestions = (id: string) =>
+  id === "for-you" || id === "suggested" || id.startsWith("because-");
+
 // Keep a rail's membership across server refreshes so Undo can put a removed
 // card back in that rail without inserting it in other sections or libraries.
 const continueMembership = new WeakMap<object, Map<string, Set<string>>>();
@@ -257,7 +261,7 @@ export function SectionRail(p: {
     <Rail
       id={s().id}
       title={s().title}
-      note={String(s().total)}
+      note={suggestions(s().id) ? undefined : String(s().total)}
       items={cards()}
       keyOf={(item) => item.id}
       itemWidth={tile()}

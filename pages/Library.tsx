@@ -933,7 +933,14 @@ function SearchPage() {
             Search
           </Text>
         </View>
-        <View style={[row, { gap: 10, flexWrap: compact() ? "wrap" : "nowrap" }]}>
+        <View
+          style={[row, {
+            gap: 10,
+            flexWrap: compact() ? "wrap" : "nowrap",
+            // Nothing to count or sort before the first letter.
+            display: connected && !term() ? "none" : "flex",
+          }]}
+        >
           <Text
             testID={connected ? "search-count" : undefined}
             accessible={connected ? !!searchCount() : undefined}

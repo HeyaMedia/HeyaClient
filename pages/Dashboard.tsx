@@ -1027,7 +1027,7 @@ function SampleDashboard(p: { name: Domain }) {
               : null}
             <Shelf
               name="Suggested for you"
-              note={selectTitles(all(), data().suggested).length + " picks · Ranked by your taste"}
+              note="Ranked by your taste"
               id="suggested"
               items={selectTitles(all(), data().suggested)}
             />

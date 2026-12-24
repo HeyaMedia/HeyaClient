@@ -19,6 +19,7 @@ The first public version of the new Heya client.
 - A podcast's description and latest episodes before you subscribe.
 - Pictures that could not load come by themselves when the server is back.
 - Heya opens your library by itself when a server that did not answer is back.
+- Suggestion rows no longer show how many titles were ranked, and an empty search no longer shows sorting.
 - A faster review of uncertain matches: groups by kind and reason with counts for the whole library, up to thousands at once, all clear ones of a library in one step, and a key for every action.
 - A video player with quality, subtitle and sound choices, skipped intros, statistics and picture previews.
 - Styled anime subtitles keep their signs, karaoke, fonts and places when the server converts the video.
