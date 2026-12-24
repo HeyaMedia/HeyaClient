@@ -137,7 +137,7 @@ interface Group {
   items: Airing[];
 }
 /** The next four weeks by day, then by month. */
-function grouped(items: Airing[]): Group[] {
+export function grouped(items: Airing[]): Group[] {
   const groups = new Map<string, Group>();
   for (const a of items) {
     const day = airDay(a);
@@ -152,7 +152,14 @@ function grouped(items: Airing[]): Group[] {
     group.items.push(a);
     groups.set(key, group);
   }
-  return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key));
+  // A month without days holds what comes after the days shown of that month.
+  const place = (g: Group) => g.key.length === 7 ? g.key + "-99" : g.key;
+  const list = [...groups.values()].sort((a, b) => place(a).localeCompare(place(b)));
+  return list.map((g, i) =>
+    g.key.length === 7 && list[i - 1]?.key.startsWith(g.key)
+      ? { ...g, title: "Later in " + g.title }
+      : g
+  );
 }
 
 function Agenda(p: { items: Airing[] }) {

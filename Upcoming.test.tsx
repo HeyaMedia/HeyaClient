@@ -4,6 +4,7 @@ import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
+import { grouped } from "./pages/Upcoming";
 
 const day = (days: number) => {
   const d = new Date();
@@ -79,6 +80,14 @@ test("coming up lists episodes by day, for all shows or the viewer's own", async
   await app.waitFor(today);
   await app.press(today);
   await app.waitUntil(() => app.texts().includes("Harbour Lights") && !app.shows(today));
+});
+
+test("what comes later in a month stands after the days of that month", () => {
+  const list = grouped([airing("near", "Near", 27), airing("far", "Far", 28)]);
+  expect(list.map((g) => g.items[0].series_id)).toEqual(["near", "far"]);
+  // On a few days of the year the two fall in different months.
+  const same = day(27).slice(0, 7) === day(28).slice(0, 7);
+  expect(list[1].title.startsWith("Later in ")).toBe(same);
 });
 
 test("without dates the TV page has no shelf and Coming up says so", async () => {
