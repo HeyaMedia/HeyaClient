@@ -1351,7 +1351,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a public feed without saving it */
+        /** Read a public feed without following it */
         get: operations["previewPodcast"];
         put?: never;
         post?: never;
@@ -1436,11 +1436,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List the names that administrators gave a station */
+        get: operations["listRadioStationNames"];
         put?: never;
         /** Give a station another name that a search finds */
         post: operations["addRadioStationName"];
-        delete?: never;
+        /** Take a name away that an administrator gave a station */
+        delete: operations["removeRadioStationName"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1475,6 +1477,40 @@ export interface paths {
         put?: never;
         /** Import a public HTTPS podcast feed */
         post: operations["importPodcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/podcasts/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the podcast categories with the account's shows in each */
+        get: operations["listPodcastCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/podcasts/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List episodes of all podcasts that the account follows */
+        get: operations["listAllPodcastEpisodes"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4439,8 +4475,9 @@ export interface components {
             watch_status: components["schemas"]["WatchStatus"];
         };
         /**
-         * @description The oldest audience whose films and shows an account may see. Music, books
-         *     and podcasts carry no rating, and the limit does not apply to them.
+         * @description The oldest audience whose films and shows an account may see. Music and
+         *     books carry no rating, and the limit does not apply to them. Of podcasts it
+         *     closes the explicit ones.
          */
         Age: {
             /**
@@ -5845,6 +5882,8 @@ export interface components {
         DirectoryPodcast: {
             /** Format: uint32 */
             episodes?: number | null;
+            /** @description Whether the directory calls it explicit. Null when it says nothing. */
+            explicit?: boolean | null;
             feed_url: string;
             genre?: string | null;
             image_url?: string | null;
@@ -6043,6 +6082,18 @@ export interface components {
         };
         /** @enum {string} */
         EpisodeFilter: "all" | "played" | "unplayed" | "in_progress";
+        EpisodeOrder: ("newest" | "oldest") | "recent";
+        EpisodePaging: {
+            filter?: components["schemas"]["EpisodeFilter"] | null;
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /** @description The default is `recent` for episodes in progress, and `newest` for others. */
+            order?: components["schemas"]["EpisodeOrder"] | null;
+            /** @description Words from the title or the text. */
+            q?: string | null;
+        };
         EpisodePath: {
             /** Format: uuid */
             episode_id: string;
@@ -6158,6 +6209,16 @@ export interface components {
         FeedQuery: {
             /** @description The public HTTPS address of the feed. */
             feed_url: string;
+            /**
+             * Format: int64
+             * @description Episodes on a page, from 1 to 100. The default is 20.
+             */
+            limit?: number | null;
+            /**
+             * Format: int64
+             * @description The first episode of the page.
+             */
+            offset?: number | null;
         };
         Field: {
             edited: boolean;
@@ -8670,7 +8731,6 @@ export interface components {
         };
         Paging: {
             browse?: boolean | null;
-            filter?: components["schemas"]["EpisodeFilter"] | null;
             /** Format: int64 */
             limit?: number | null;
             /** Format: int64 */
@@ -9261,6 +9321,8 @@ export interface components {
              *     or foreign parts.
              */
             forced: boolean;
+            /** @description A subtitle for the hard of hearing, by its title or flags. */
+            hearing_impaired: boolean;
             /** Format: int32 */
             id: number;
             label: string;
@@ -9413,15 +9475,26 @@ export interface components {
             q?: string | null;
         };
         Podcast: {
+            /** @description The categories that the feed names, such as "Society & Culture". */
+            categories: string[];
+            /** @description Whether the feed calls itself explicit. Null when it says nothing. */
+            explicit?: boolean | null;
             feed_url: string;
             /** Format: uuid */
             id: string;
             image_url?: string | null;
             language?: string | null;
+            /**
+             * Format: date-time
+             * @description When the server last read the feed.
+             */
+            last_checked?: string | null;
             publisher: string;
             subscribed: boolean;
             summary: string;
             title: string;
+            /** @description The show's own page. */
+            website?: string | null;
         };
         PodcastBrowse: {
             continuing: components["schemas"]["PodcastPreview"][];
@@ -9439,10 +9512,20 @@ export interface components {
          * @enum {string}
          */
         PodcastCategory: "arts" | "business" | "comedy" | "education" | "fiction" | "health" | "history" | "kids" | "leisure" | "music" | "news" | "religion" | "science" | "society" | "sports" | "technology" | "true_crime" | "tv_and_film";
+        PodcastCategoryCount: {
+            id: components["schemas"]["PodcastCategory"];
+            name: string;
+            /**
+             * Format: int64
+             * @description The account's shows in it.
+             */
+            podcasts: number;
+        };
         PodcastEpisode: {
             audio_url: string;
             /** Format: int32 */
             duration_seconds?: number | null;
+            explicit?: boolean | null;
             /** Format: uuid */
             id: string;
             progress?: components["schemas"]["PodcastProgress"] | null;
@@ -9457,10 +9540,48 @@ export interface components {
             next_offset?: number | null;
             podcasts?: components["schemas"]["PodcastBrowse"] | null;
             radio?: components["schemas"]["RadioBrowse"] | null;
+            /**
+             * Format: int64
+             * @description How many items all pages hold. Only episodes have it.
+             */
+            total?: number | null;
         };
         PodcastInput: {
             feed_url: string;
             subscribed?: boolean | null;
+        };
+        /** @description An episode with what a list shows of its podcast. */
+        PodcastListedEpisode: {
+            audio_url: string;
+            /** Format: int32 */
+            duration_seconds?: number | null;
+            explicit?: boolean | null;
+            /** Format: uuid */
+            id: string;
+            podcast: components["schemas"]["PodcastName"];
+            progress?: components["schemas"]["PodcastProgress"] | null;
+            /** Format: date-time */
+            published_at?: string | null;
+            summary: string;
+            title: string;
+        };
+        PodcastListedEpisodePage: {
+            items: components["schemas"]["PodcastListedEpisode"][];
+            /** Format: int64 */
+            next_offset?: number | null;
+            podcasts?: components["schemas"]["PodcastBrowse"] | null;
+            radio?: components["schemas"]["RadioBrowse"] | null;
+            /**
+             * Format: int64
+             * @description How many items all pages hold. Only episodes have it.
+             */
+            total?: number | null;
+        };
+        PodcastName: {
+            /** Format: uuid */
+            id: string;
+            image_url?: string | null;
+            title: string;
         };
         PodcastPage: {
             items: components["schemas"]["Podcast"][];
@@ -9468,15 +9589,38 @@ export interface components {
             next_offset?: number | null;
             podcasts?: components["schemas"]["PodcastBrowse"] | null;
             radio?: components["schemas"]["RadioBrowse"] | null;
+            /**
+             * Format: int64
+             * @description How many items all pages hold. Only episodes have it.
+             */
+            total?: number | null;
+        };
+        PodcastPaging: {
+            browse?: boolean | null;
+            /** @description Only the shows whose feed names this category. */
+            category?: components["schemas"]["PodcastCategory"] | null;
+            /** Format: int64 */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
         };
         PodcastPlayed: {
+            /** @description The categories that the feed names, such as "Society & Culture". */
+            categories?: string[];
             /** Format: int64 */
             changed: number;
+            /** @description Whether the feed calls itself explicit. Null when it says nothing. */
+            explicit?: boolean | null;
             feed_url?: string;
             /** Format: uuid */
             id?: string;
             image_url?: string | null;
             language?: string | null;
+            /**
+             * Format: date-time
+             * @description When the server last read the feed.
+             */
+            last_checked?: string | null;
             /** Format: uuid */
             next?: string | null;
             next_episode?: components["schemas"]["PodcastEpisode"] | null;
@@ -9496,40 +9640,46 @@ export interface components {
             watch_state?: string;
             /** Format: int64 */
             watched_count?: number;
+            /** @description The show's own page. */
+            website?: string | null;
         };
         PodcastPreview: {
             episode: components["schemas"]["PodcastEpisode"];
             /** Format: uuid */
             podcast_id: string;
         };
-        PodcastPreviewEpisode: {
-            audio_url: string;
-            /** Format: int32 */
-            duration_seconds?: number | null;
-            /**
-             * Format: uuid
-             * @description The ID that the episode has once the show is saved.
-             */
-            id: string;
-            /** Format: date-time */
-            published_at?: string | null;
-            summary: string;
-            title: string;
-        };
         PodcastPreviewFeed: {
-            /** @description The latest episodes, newest first. At most 20. */
-            episodes: components["schemas"]["PodcastPreviewEpisode"][];
+            /** @description The categories that the feed names, such as "Society & Culture". */
+            categories: string[];
+            /** @description A page of episodes, newest first. */
+            episodes: components["schemas"]["PodcastEpisode"][];
+            /** @description Whether the feed calls itself explicit. Null when it says nothing. */
+            explicit?: boolean | null;
             feed_url: string;
+            /** Format: uuid */
+            id: string;
             image_url?: string | null;
             language?: string | null;
+            /**
+             * Format: date-time
+             * @description When the server last read the feed.
+             */
+            last_checked?: string | null;
+            /** Format: int64 */
+            next_offset?: number | null;
             publisher: string;
             /**
              * Format: uuid
              * @description The account's show with the same feed.
              */
             saved?: string | null;
+            subscribed: boolean;
             summary: string;
             title: string;
+            /** Format: int64 */
+            total: number;
+            /** @description The show's own page. */
+            website?: string | null;
         };
         PodcastProgress: {
             finished: boolean;
@@ -9544,11 +9694,20 @@ export interface components {
             position_ms: number;
         };
         PodcastProgressSummary: {
+            /** @description The categories that the feed names, such as "Society & Culture". */
+            categories: string[];
+            /** @description Whether the feed calls itself explicit. Null when it says nothing. */
+            explicit?: boolean | null;
             feed_url: string;
             /** Format: uuid */
             id: string;
             image_url?: string | null;
             language?: string | null;
+            /**
+             * Format: date-time
+             * @description When the server last read the feed.
+             */
+            last_checked?: string | null;
             /** Format: uuid */
             next?: string | null;
             next_episode?: components["schemas"]["PodcastEpisode"] | null;
@@ -9566,6 +9725,8 @@ export interface components {
             watch_state: string;
             /** Format: int64 */
             watched_count: number;
+            /** @description The show's own page. */
+            website?: string | null;
         };
         PodcastQuery: {
             /** @description The chart's category. A search ignores it. */
@@ -10011,6 +10172,11 @@ export interface components {
             next_offset?: number | null;
             podcasts?: components["schemas"]["PodcastBrowse"] | null;
             radio?: components["schemas"]["RadioBrowse"] | null;
+            /**
+             * Format: int64
+             * @description How many items all pages hold. Only episodes have it.
+             */
+            total?: number | null;
         };
         /** @enum {string} */
         Range: "hour" | "day" | "week" | "month";
@@ -17436,7 +17602,6 @@ export interface operations {
         parameters: {
             query?: {
                 browse?: boolean;
-                filter?: components["schemas"]["EpisodeFilter"];
                 limit?: number;
                 offset?: number;
             };
@@ -17842,6 +18007,10 @@ export interface operations {
             query: {
                 /** @description The public HTTPS address of the feed. */
                 feed_url: string;
+                /** @description Episodes on a page, from 1 to 100. The default is 20. */
+                limit?: number;
+                /** @description The first episode of the page. */
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -18068,6 +18237,52 @@ export interface operations {
             };
         };
     };
+    listRadioStationNames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     addRadioStationName: {
         parameters: {
             query?: never;
@@ -18122,6 +18337,53 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    removeRadioStationName: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -18181,7 +18443,8 @@ export interface operations {
         parameters: {
             query?: {
                 browse?: boolean;
-                filter?: components["schemas"]["EpisodeFilter"];
+                /** @description Only the shows whose feed names this category. */
+                category?: components["schemas"]["PodcastCategory"];
                 limit?: number;
                 offset?: number;
             };
@@ -18279,6 +18542,93 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    listPodcastCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastCategoryCount"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAllPodcastEpisodes: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["EpisodeFilter"];
+                limit?: number;
+                offset?: number;
+                /** @description The default is `recent` for episodes in progress, and `newest` for others. */
+                order?: components["schemas"]["EpisodeOrder"];
+                /** @description Words from the title or the text. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastListedEpisodePage"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -18602,10 +18952,13 @@ export interface operations {
     listPodcastEpisodes: {
         parameters: {
             query?: {
-                browse?: boolean;
                 filter?: components["schemas"]["EpisodeFilter"];
                 limit?: number;
                 offset?: number;
+                /** @description The default is `recent` for episodes in progress, and `newest` for others. */
+                order?: components["schemas"]["EpisodeOrder"];
+                /** @description Words from the title or the text. */
+                q?: string;
             };
             header?: never;
             path: {

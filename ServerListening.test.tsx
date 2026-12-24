@@ -31,6 +31,7 @@ const show = (id: string, title: string, subscribed: boolean): PodcastShow => ({
   summary: "A show about " + title.toLowerCase() + ".",
   image_url: null,
   language: "en",
+  categories: [],
   subscribed,
 });
 // Forty-five episodes, newest first. The second one was left at 0:20.

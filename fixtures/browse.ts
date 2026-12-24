@@ -104,6 +104,8 @@ export interface Catalog {
       publisher: string;
       summary: string;
       image_url?: string;
+      website?: string;
+      categories?: string[];
       episodes: EpisodeRecord[];
     }
   >;
@@ -1264,6 +1266,8 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
         summary: feed.summary,
         image_url: feed.image_url ?? null,
         language: null,
+        categories: feed.categories ?? [],
+        website: feed.website ?? null,
         subscribed: input.subscribed ?? true,
       };
       c.podcasts.push(saved);
