@@ -14,6 +14,7 @@ The first public version of the new Heya client.
 ### Watching
 
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
+- Collections across movies and TV in watching order, such as Star Wars and the Arrowverse, with a choice of order, split seasons and gaps for titles that are not in your library.
 - A video player with quality, subtitle and sound choices, skipped intros, statistics and picture previews.
 - Space pauses and plays the video, also right after a click on the picture.
 

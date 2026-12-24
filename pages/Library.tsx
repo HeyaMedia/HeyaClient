@@ -24,6 +24,7 @@ import { BrowseLoadState } from "../components/BrowseLoadState";
 import { overlayOpen } from "../components/Escape";
 import { CollectionState, MissingParts } from "../components/MissingParts";
 import { useMissingParts } from "../api/collections";
+import { CollectionPage } from "./Collection";
 import {
   browse,
   type BrowseQuery,
@@ -663,9 +664,11 @@ export function Library(
   }
   if (p.name === "My list") return <SavedPage listKey={page.area || undefined} />;
   if (p.name !== "Search") {
-    return (
+    const grid = () => (
       <LibraryGrid name={p.name} items={p.items} available={p.available} ordered={p.ordered} />
     );
+    const collection = untracked(fixtures) ? undefined : page.browse?.collection;
+    return collection ? <CollectionPage id={collection} name={p.name} other={grid} /> : grid();
   }
   return <SearchPage />;
 }

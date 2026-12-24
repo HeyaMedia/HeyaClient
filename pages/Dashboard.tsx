@@ -232,7 +232,8 @@ function ServerDashboard(p: { name: Domain }) {
   const titled = () => libs().filter((l) => l.kind !== "audiobooks");
   const spoken = () => libs().filter((l) => l.kind === "audiobooks");
   const count = (list: ServerLibrary[]) => list.reduce((n, l) => n + l.roots, 0);
-  const active = link ?? (!area ? "Browse" : (chosen ?? listed ?? area));
+  const active = link ??
+    (page.browse?.collection ? "Collections" : !area ? "Browse" : (chosen ?? listed ?? area));
   const lists = useListLinks(tab);
   const links = computed(() => {
     const list: SideGroup[] = [

@@ -3006,6 +3006,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/collections/{key}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the orders in which to watch a collection, across all libraries of this account */
+        get: operations["collectionOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/collections/{key}/missing/{tmdb_id}/poster": {
         parameters: {
             query?: never;
@@ -3032,6 +3049,23 @@ export interface paths {
         };
         /** Read an actor’s or crew member’s biography and best known titles */
         get: operations["person"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/people/{id}/artwork/portrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a sized portrait of a credited person */
+        get: operations["personPortrait"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4349,6 +4383,57 @@ export interface components {
             id: string;
             more: components["schemas"]["CollectionDestination"];
             name: string;
+        };
+        CollectionOrder: {
+            description?: string | null;
+            /** @description In watching order, with the titles that no library has. */
+            items: components["schemas"]["CollectionOrderItem"][];
+            /** @description Unique in the collection, such as `Release order`. */
+            name: string;
+        };
+        CollectionOrderItem: {
+            /**
+             * Format: int32
+             * @description Only these episodes of the season. No last episode means the rest of it.
+             */
+            first_episode?: number | null;
+            /**
+             * Format: uuid
+             * @description The movie, show or season in the libraries. Missing when none has it.
+             */
+            item_id?: string | null;
+            /** @description `movie`, `show` or `season`. */
+            kind: string;
+            /** Format: int32 */
+            last_episode?: number | null;
+            /**
+             * Format: int64
+             * @description Movies or episodes of this entry in the libraries, and the finished ones.
+             */
+            parts: number;
+            /**
+             * Format: uuid
+             * @description What to play next: the movie, or the first episode that is not finished.
+             */
+            play_id?: string | null;
+            title: string;
+            /**
+             * Format: uuid
+             * @description The movie or show to open and to take the picture from.
+             */
+            title_id?: string | null;
+            /** Format: int64 */
+            watched: number;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        CollectionOrders: {
+            name: string;
+            /**
+             * @description The first order is the default. Empty for a collection without viewing
+             *     orders, which is watched by release date.
+             */
+            orders: components["schemas"]["CollectionOrder"][];
         };
         Command: {
             /** @constant */
@@ -5721,7 +5806,10 @@ export interface components {
              * @description A local extra of this movie or series, for the `still` role.
              */
             extra?: string | null;
-            /** @description One picture of the backdrop list, for the `backdrop` role. */
+            /**
+             * @description One further picture of the item, from the answer that named it, such as
+             *     a listed backdrop or a cast photo.
+             */
             pick?: string | null;
             /** @description Source revision from the browse response. */
             v?: string | null;
@@ -7214,6 +7302,15 @@ export interface components {
             role?: components["schemas"]["MusicRole"] | null;
         };
         PersonState: ("ready" | "unavailable") | "pending";
+        PictureQuery: {
+            /** @description Source revision from the answer that named the picture. */
+            v?: string | null;
+            /**
+             * Format: uint32
+             * @description Requested width in pixels. The server selects the nearest preview size.
+             */
+            w?: number | null;
+        };
         Placed: {
             /** Format: uuid */
             file_id: string;
@@ -10849,7 +10946,10 @@ export interface operations {
             query?: {
                 /** @description A local extra of this movie or series, for the `still` role. */
                 extra?: string;
-                /** @description One picture of the backdrop list, for the `backdrop` role. */
+                /**
+                 * @description One further picture of the item, from the answer that named it, such as
+                 *     a listed backdrop or a cast photo.
+                 */
                 pick?: string;
                 /** @description Source revision from the browse response. */
                 v?: string;
@@ -23008,6 +23108,53 @@ export interface operations {
             };
         };
     };
+    collectionOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collection ID that browsing returns. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOrders"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     missingFilmPoster: {
         parameters: {
             query?: {
@@ -23095,6 +23242,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Person"];
                 };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    personPortrait: {
+        parameters: {
+            query?: {
+                /** @description Source revision from the answer that named the picture. */
+                v?: string;
+                /** @description Requested width in pixels. The server selects the nearest preview size. */
+                w?: number;
+            };
+            header?: {
+                /** @description Entity tag from an earlier preview. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                /** @description The person ID that credits return. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sized WebP image */
+            200: {
+                headers: {
+                    /** @description Entity tag for the returned preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description The preview matches If-None-Match */
+            304: {
+                headers: {
+                    /** @description Entity tag for the matching preview. */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request parameters or body */
             400: {

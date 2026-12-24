@@ -1,0 +1,130 @@
+// A collection of movies and shows in watching order: a choice of order, a
+// season split around a movie, and a title that no library has.
+import { expect, open, test } from "nsh/test";
+import type { CollectionOrders } from "./api/collections";
+import { browseNetwork, type Catalog } from "./fixtures/browse";
+import { signedInStorage } from "./fixtures/server";
+
+const catalog: Catalog = {
+  libraries: [
+    { id: "films", name: "Films", kind: "movies", roots: 2 },
+    { id: "shows", name: "Shows", kind: "tv", roots: 1 },
+  ],
+  items: [
+    ...["Harbor", "Harbor Returns"].map((title, n) => ({
+      id: "film" + n,
+      title,
+      year: 2010 + n,
+      kind: "movie" as const,
+      library_id: "films",
+      collection: "Harbor Collection",
+      details: { collection: { id: "c1", label: "Harbor Collection" } },
+      children: 0,
+      playable: true,
+    })),
+    { id: "show", title: "Tides", kind: "tv", library_id: "shows", children: 1, year: 2011 },
+    {
+      id: "s1",
+      title: "Season 1",
+      kind: "season",
+      parent_id: "show",
+      library_id: "shows",
+      number: 1,
+      children: 4,
+    },
+  ],
+};
+const film = (n: number, title: string, watched = 0) => ({
+  kind: "movie" as const,
+  title,
+  year: 2010 + n,
+  item_id: "film" + n,
+  title_id: "film" + n,
+  play_id: "film" + n,
+  parts: 1,
+  watched,
+});
+const season = (first: number | null, last: number | null, watched: number, parts: number) => ({
+  kind: "season" as const,
+  title: "Tides: Season 1",
+  year: 2011,
+  first_episode: first,
+  last_episode: last,
+  item_id: "s1",
+  title_id: "show",
+  play_id: "e" + ((first ?? 1) + watched),
+  parts,
+  watched,
+});
+const answer: CollectionOrders = {
+  name: "Harbor Collection",
+  orders: [
+    {
+      name: "Release",
+      description: "As the audience first saw them.",
+      items: [
+        film(0, "Harbor", 1),
+        season(null, null, 1, 4),
+        { kind: "movie", title: "Harbor Lost", year: 2012, parts: 0, watched: 0 },
+        film(1, "Harbor Returns"),
+      ],
+    },
+    {
+      name: "Story",
+      items: [
+        season(1, 2, 1, 2),
+        film(1, "Harbor Returns"),
+        season(3, null, 0, 2),
+        film(0, "Harbor", 1),
+      ],
+    },
+  ],
+};
+
+async function collection() {
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network: browseNetwork(
+      catalog,
+      (r) => new URL(r.url).pathname === "/v1/collections/c1/orders" ? { body: answer } : undefined,
+    ),
+  });
+  await app.press("id:tab-Movies");
+  await app.waitFor("text:Harbor Returns");
+  await app.press("text:Harbor Returns");
+  await app.waitFor("id:title-collection");
+  await app.press("id:title-collection");
+  await app.waitFor("id:order-1");
+  return app;
+}
+const label = (app: Awaited<ReturnType<typeof collection>>, n: number) =>
+  app.accessibility("id:order-" + n)?.label;
+
+test("a collection shows movies, seasons and gaps in watching order", async () => {
+  const app = await collection();
+  await app.waitUntil(() => label(app, 1) === "1, Harbor, watched");
+  expect(label(app, 2)).toBe("2, Tides: Season 1");
+  expect(label(app, 3)).toBe("3, Harbor Lost, not in your library");
+  expect(label(app, 4)).toBe("4, Harbor Returns");
+  expect(app.texts()).toContain("3 of 4 in your library  ·  1 watched");
+  expect(app.texts()).toContain("As the audience first saw them.");
+  // The first title that is not finished comes next.
+  expect(app.texts()).toContain("Continue Tides: Season 1");
+  if (process.env.SHOT) await app.screenshot(process.env.SHOT);
+});
+
+test("a chosen order stays chosen, and its seasons can be split", async () => {
+  const app = await collection();
+  await app.press("id:order-pick");
+  await app.chooseMenuItem("Story");
+  await app.waitUntil(() => label(app, 1) === "1, Tides: Season 1, Episodes 1–2");
+  expect(label(app, 3)).toBe("3, Tides: Season 1, Episodes 3 onward");
+  expect(app.shows("text:As the audience first saw them.")).toBe(false);
+  await app.press("id:order-2");
+  await app.waitFor("id:title-collection");
+  await app.press("id:title-collection");
+  await app.waitUntil(() => label(app, 1) === "1, Tides: Season 1, Episodes 1–2");
+});

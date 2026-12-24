@@ -257,13 +257,14 @@ export const toggleList = (id: string) => {
   });
 };
 /** What the buttons over a card act on: a title, or one season of a series. */
-interface Preview {
+export interface Preview {
   id: string;
   name: string;
   backdrop?: Art;
   play?: () => void;
   watched: boolean;
-  toggle: () => void;
+  /** Marks it. Left out for a part of a season, which has no mark of its own. */
+  toggle?: () => void;
   /** Whether a list can hold it. A sample season cannot join one. */
   lists: boolean;
 }
@@ -1217,6 +1218,7 @@ function PosterActions(p: {
   const watched = () => p.item.watched;
   const playable = computed(() => !!p.item.play);
   const lists = computed(() => p.item.lists);
+  const marks = computed(() => !!p.item.toggle);
   const tip = iconTip(() => "Add to list");
   return (
     <View
@@ -1241,15 +1243,19 @@ function PosterActions(p: {
           </Tap>
         )
         : null}
-      <Tap
-        id={p.id + "-preview-watched"}
-        label={watched() ? "Mark as unwatched" : "Mark as watched"}
-        tip
-        press={() => p.item.toggle()}
-        style={button()}
-      >
-        <Icon name="check" size={17} color={watched() ? ink.good : ink.onArt} />
-      </Tap>
+      {marks()
+        ? (
+          <Tap
+            id={p.id + "-preview-watched"}
+            label={watched() ? "Mark as unwatched" : "Mark as watched"}
+            tip
+            press={() => p.item.toggle?.()}
+            style={button()}
+          >
+            <Icon name="check" size={17} color={watched() ? ink.good : ink.onArt} />
+          </Tap>
+        )
+        : null}
       {lists()
         ? (
           <Menu
