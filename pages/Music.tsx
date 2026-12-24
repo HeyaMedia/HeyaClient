@@ -20,7 +20,6 @@ import {
   albums,
   artists,
   type BrowseQuery,
-  home,
   hydrate,
   type PageModel,
   shuffledSongs,
@@ -707,12 +706,19 @@ function MissingPlaylist() {
     </Page>
   );
 }
-// The old client's music sidebar: home, the library, stations, playlists,
-// and the artists played most recently.
-const featuredArtists = (model?: PageModel) =>
+/** The backdrop of an artist played lately, behind music pages without their own art. */
+const lately = signal<{ session: number; art?: Art }>({ session: -1 });
+const latelyArt = () =>
   fixtures()
-    ? artists()
-    : (model ?? home()).titlesOn("sidebar_artists").filter((t): t is Artist => t.kind === "artist");
+    ? artists()[1]?.backdrop
+    : lately().session === sessionVersion()
+    ? lately().art
+    : undefined;
+function noteLately(model: PageModel) {
+  const artist = model.titlesOn("sidebar_artists")
+    .find((t): t is Artist => t.kind === "artist" && !!t.backdrop);
+  if (artist) lately.set({ session: untracked(sessionVersion), art: artist.backdrop });
+}
 const mixCount = () => (fixtures() ? mixes().length : serverMixes().length);
 const lovedCount = () =>
   fixtures() ? lovedSongs().length : lovedSection.ready() ? loved().length : undefined;
@@ -1099,9 +1105,8 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
     <Sidebar
       active={p.active}
       tab="Music"
-      art={p.art ?? (audioActive() ? playing()?.image : undefined) ?? (fixtures()
-        ? artists()[1]?.backdrop
-        : featuredArtists(p.model).find((a) => a.backdrop)?.backdrop)}
+      art={p.art ?? (audioActive() ? playing()?.image : undefined) ??
+        latelyArt()}
       groups={sections(p.model)}
       onSelect={(name, id) => {
         const auto = id ? autoAt(id) : autoLists.find((list) => list.name === name);
@@ -1680,6 +1685,12 @@ function ShelfPart(p: { shelf: Schema["MediaShelf"] }) {
     { view: "music", part: shelf, library_id: page.browse?.library_id },
     page,
   );
+  if (shelf === "artists") {
+    effect(() => {
+      const model = part.model();
+      if (model) queueMicrotask(() => noteLately(model));
+    });
+  }
   const found = () => part.model()?.page?.music?.sections[0];
   const state = computed(() => found() ? "ready" : part.model() ? "none" : "waiting");
   return (
@@ -1773,7 +1784,6 @@ function MusicHome(p: { model?: PageModel }) {
   // Genres in rotation need the whole library, which only the sample keeps.
   const genres = computed(() => (fixtures() ? artists().flatMap((a) => a.genres) : []));
   const rotation = computed(() => {
-    if (!fixtures()) return view()?.top_genre ?? undefined;
     const all = genres();
     return [...new Set(all)].sort(
       (x, y) => all.filter((g) => g === y).length - all.filter((g) => g === x).length,
