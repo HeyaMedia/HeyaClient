@@ -118,10 +118,41 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
       settles: "album",
     })),
   ];
+  /** Albums that the server accepted by itself. */
+  const automatic = uuid(8, 1);
+  const taken = Array.from({ length: 70 }, (_, n): Row => ({
+    ...waiting(9200 + n, "album"),
+    accepted_at: new Date(Date.UTC(2026, 11, 24, 12) - n * 60_000).toISOString(),
+    candidates: [
+      candidate(9200 + n, 0, { kind: "album", year: 1998, songs_here: 12, songs_there: 12 }),
+    ],
+  }));
+  batches.set(automatic, taken.map((r) => r.id));
   const left = () => rows.filter((r) => !chosen.has(r.id));
   return {
     chosen,
     page(url: URL): Schema["ReviewPage"] {
+      if (url.searchParams.get("accepted") === "automatic") {
+        const list = taken.filter((r) => batches.get(automatic)?.includes(r.id));
+        const from = Number(url.searchParams.get("offset") ?? 0);
+        return {
+          rows: list.slice(from, from + Number(url.searchParams.get("limit") ?? 25)),
+          batch: automatic,
+          counts: {
+            pending: 0,
+            matched: 0,
+            rejected: 0,
+            retryable: 0,
+            blocked: 0,
+            groups: {},
+            kinds: {},
+            settles: {},
+            guests: {},
+            not_found: {},
+            total: list.length,
+          },
+        };
+      }
       const kind = url.searchParams.get("kind");
       const group = url.searchParams.get("group");
       const all = group === "settles" || group === "not_found" ? beside : left();
@@ -157,8 +188,9 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
       return { undo: take(id, choice, batch) };
     },
     undo(body: Schema["Undo2"]): Schema["Undone"] {
-      const restored = batches.get(body.undo) ?? [];
-      batches.delete(body.undo);
+      const all = batches.get(body.undo) ?? [];
+      const restored = all.filter((id) => !body.items || body.items.includes(id));
+      batches.set(body.undo, all.filter((id) => !restored.includes(id)));
       for (const id of restored) chosen.delete(id);
       return { restored, kept: [], remaining: 0 };
     },

@@ -9972,6 +9972,11 @@ export interface components {
         };
         ReviewFilter: {
             /**
+             * @description `automatic`: only the albums that the server accepted by itself and
+             *     that were not taken back, newest first. `scope` is then ignored.
+             */
+            accepted?: string | null;
+            /**
              * @description Why an item waits for a selection: clear, one, same_name, several, none
              *     or unread. Or `settles` for items that need no choice of their own and
              *     `not_found` for items that no provider knows. Without a group, the
@@ -9998,11 +10003,21 @@ export interface components {
             title: string;
         };
         ReviewPage: {
+            /**
+             * Format: uuid
+             * @description With `accepted`, send this to the library's undo to take rows back.
+             */
+            batch?: string | null;
             counts: components["schemas"]["ReviewCounts"];
             rows: components["schemas"]["ReviewRow"][];
         };
         ReviewRow: {
             absolute_order: boolean;
+            /**
+             * Format: date-time
+             * @description When the server accepted it, in the `accepted=automatic` list.
+             */
+            accepted_at?: string | null;
             /** @description Filled while the item waits for a selection. */
             candidates: components["schemas"]["Candidate"][];
             /** @description The candidates are still being read. Ask again. */
@@ -25153,6 +25168,11 @@ export interface operations {
     adminLibraryReview: {
         parameters: {
             query?: {
+                /**
+                 * @description `automatic`: only the albums that the server accepted by itself and
+                 *     that were not taken back, newest first. `scope` is then ignored.
+                 */
+                accepted?: string;
                 /**
                  * @description Why an item waits for a selection: clear, one, same_name, several, none
                  *     or unread. Or `settles` for items that need no choice of their own and

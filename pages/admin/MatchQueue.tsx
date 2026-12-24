@@ -12,7 +12,9 @@ import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { center, ink, radius, row, type } from "../../theme";
+import { AcceptedAlbums } from "./AcceptedAlbums";
 import { count, named, plural } from "./format";
+import { compared, facts, Half } from "./matchParts";
 import {
   Choices,
   confirmation,
@@ -30,8 +32,6 @@ import {
 const pageSize = 50;
 const square = (kind: string) =>
   ["album", "release", "release_group", "artist", "recording", "track"].includes(kind);
-const facts = (list: (string | number | null | undefined | false)[]) =>
-  list.filter(Boolean).join("  ·  ");
 
 /** Why an item waits, as the server sorts them. It reads the newest ones in the background. */
 const groups = [
@@ -66,24 +66,6 @@ const vague = "Several records could fit, or the only one is not certain. Pick o
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
 }
-/**
- * What the numbers say: "12 songs here, 14 there." Empty while one side is not known.
- * The editions of one album can differ: "12 songs here, 10 to 14 there."
- */
-const compared = (c: matching.Candidate) =>
-  [
-    c.songs_here == null || c.songs_there == null
-      ? ""
-      : c.songs_there_to != null && c.songs_there_to !== c.songs_there
-      ? plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " to " +
-        count(c.songs_there_to) + " there."
-      : c.songs_here === c.songs_there
-      ? "Both have " + plural(c.songs_here, "song") + "."
-      : plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " there.",
-    c.year_here == null || c.year_there == null || c.year_here === c.year_there
-      ? ""
-      : c.year_here + " here, " + c.year_there + " there.",
-  ].filter(Boolean);
 const why = (c: matching.Candidate) => [...compared(c), ...c.why].join(" ");
 const about = (c: matching.Candidate) =>
   facts([c.artist, c.year, c.runtime_minutes && c.runtime_minutes + " min", c.note]);
@@ -502,17 +484,6 @@ function ClearOnes(p: {
     </Modal>
   );
 }
-function Half(p: { title: string; note: string }) {
-  return (
-    <View style={{ flex: narrow() ? undefined : 1, minWidth: 0, gap: 2 }}>
-      <Text style={[type.label, { numberOfLines: 1 }]}>{p.title}</Text>
-      {p.note
-        ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{p.note}</Text>
-        : null}
-    </View>
-  );
-}
-
 type Page = Awaited<ReturnType<typeof matching.undecided>>;
 
 /** Items of one library with several possible records. Quiet when there are none. */
@@ -562,6 +533,8 @@ export function MatchQueue(p: {
 
   const waiting = computed(() => rows().filter((r) => !gone().has(r.id)));
   const left = () => Math.max(0, total() - gone().size);
+  /** A branch on the rows themselves would close the lists below with every refresh. */
+  const visible = computed(() => !p.all || waiting().length > 0 || !!state.error());
   const sifted = () => kind() !== "all" || group() !== "all";
   /** How many of a group or kind still wait. A choice counts at once. */
   const waits = (
@@ -949,7 +922,18 @@ export function MatchQueue(p: {
 
   return (
     <>
-      {waiting().length || !p.all || state.error()
+      {ordered
+        ? (
+          <AcceptedAlbums
+            library={p.library}
+            changed={() => {
+              void state.refresh();
+              p.changed?.();
+            }}
+          />
+        )
+        : null}
+      {visible()
         ? (
           <Part
             id={"queue-" + p.library}

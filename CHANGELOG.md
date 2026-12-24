@@ -40,6 +40,8 @@ The first public version of the new Heya client.
 - Roulette spins again as soon as you change a filter, and the picture of the pick is there when the reel stops.
 - The trailers and extras of a movie or show have arrows to move through them.
 - Home loads once when you open it, not twice, and leaving Settings for another page no longer loads it in the background.
+- Metadata lists the albums that Heya accepted by itself, with Undo for one or for all.
+- Lists that you open below the matches stay open when the matches load again.
 - Home and End lead to the first and the last title, artist, album or song of a library, wherever the focus is.
 - A search in Credits shows the people with the most tracks first.
 - An album's year stays readable beside a long artist name.

@@ -17,6 +17,12 @@ export const undecided = (
     path: { id: library },
     query: { scope: "ambiguous", ...page },
   });
+/** Albums that the server accepted by itself, newest first. `batch` takes them back. */
+export const automatic = (library: string, page: { offset?: number; limit?: number }) =>
+  request("GET", "/v1/admin/libraries/{id}/review", {
+    path: { id: library },
+    query: { accepted: "automatic", ...page },
+  });
 /** A name for everything that one press accepts, for `undo`. */
 export const newBatch = () =>
   "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(
@@ -30,14 +36,14 @@ export const choose = (library: string, choices: Schema["ItemChoice"][], batch: 
     body: { choices, batch },
     ...slow,
   });
-/** Takes back what the calls with this `batch` accepted. Items changed since then stay. */
-export async function undo(library: string, batch: string) {
+/** Takes back what the calls with this `batch` accepted, or only `items` of it. Items changed since then stay. */
+export async function undo(library: string, batch: string, items?: string[]) {
   const restored: string[] = [];
   const kept: Schema["Undone"]["kept"] = [];
   for (;;) {
     const part = await request("POST", "/v1/admin/libraries/{id}/review/undo", {
       path: { id: library },
-      body: { undo: batch },
+      body: { undo: batch, items },
       ...slow,
     });
     restored.push(...part.restored);

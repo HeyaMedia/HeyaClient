@@ -182,3 +182,22 @@ test("what needs no choice stands folded, and only the open list is read", async
   await app.press("id:queue-kind-" + library + "-track");
   await app.waitFor("text:Settles itself  3");
 });
+
+test("albums that the server accepted by itself can be taken back, one or all", async () => {
+  const { app, library } = await queue();
+  await app.press("id:accepted-" + library + "-fold");
+  await app.waitFor("id:accepted-undo-" + id(9200));
+  const undone = () =>
+    app.requests().filter((r) => r.url.endsWith("/review/undo")).map((r) => JSON.parse(r.body!));
+  await app.press("id:accepted-undo-" + id(9200));
+  await app.waitFor("id:accepted-undo-" + id(9200), { state: "gone" });
+  expect(undone()[0].items).toEqual([id(9200)]);
+  expect(app.texts()).toContain("Show more of 69");
+  await app.press("id:accepted-undo-all-" + library);
+  await app.waitFor("text:Undo 69 albums?");
+  expect(undone().length).toBe(1);
+  await app.press("id:confirm-action");
+  await app.waitFor("text:69 albums wait for your choice again.");
+  expect(undone()[1].items).toBe(undefined);
+  await app.waitFor("text:No album is accepted automatically now.");
+});
