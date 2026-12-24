@@ -1,4 +1,5 @@
 import { createAnimatedValue, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { useArt } from "../api/artwork";
 import { maySeeActivity } from "../api/rights";
 import { Page } from "../components/Layout";
 import { ArtView, Button } from "../components/Controls";
@@ -6,7 +7,7 @@ import type { Domain } from "../fixtures/libraries";
 import type { ScreenTitle, Title } from "../model";
 import { caption, cover, landscape, movieItem, seriesEpisodes } from "../library";
 import { nextItem, openTitle, playRandom, playVideo } from "../store";
-import { compact, ink, inset, mainWidth, radius, reduceMotion, row, type } from "../theme";
+import { compact, fill, ink, inset, mainWidth, radius, reduceMotion, row, type } from "../theme";
 
 /** What narrows a spin. A field left out leaves the draw open. */
 export interface RouletteFilters {
@@ -27,6 +28,8 @@ const STEP = POSTER + 14;
 const DRAW = 30;
 const TILES = 24;
 const SPIN_MS = 3400;
+// The reel fades out at both ends, over whatever the backdrop is.
+const EDGES = "linear-gradient(to right, #00000000 0%, #000000 10%, #000000 90%, #00000000 100%)";
 
 const lengths = [
   { label: "Any length", minutes: undefined },
@@ -74,6 +77,12 @@ export function Roulette(p: {
   const landed = signal(-1);
   const spinning = signal(false);
   const empty = signal(false);
+  // The pick is known before the reel stops: its picture loads during the spin.
+  const coming = signal<Title | undefined>();
+  useArt(() => {
+    const t = coming();
+    return t && landscape(t);
+  });
   const gone = skipped.get(p.tab) ?? new Set<string>();
   skipped.set(p.tab, gone);
 
@@ -107,6 +116,7 @@ export function Roulette(p: {
     while (strip.length < TILES + 2 * side) strip.push(...drawn);
     const pick = strip.length - side;
     tiles.set(strip);
+    coming.set(strip[pick]);
     reel.set(-side * STEP);
     if (untracked(reduceMotion)) reel.set(-pick * STEP);
     else await reel.timing(-pick * STEP, { duration: SPIN_MS, easing: [0.12, 0.85, 0.22, 1] });
@@ -118,16 +128,29 @@ export function Roulette(p: {
   void spin();
 
   const pick = () => (landed() >= 0 ? tiles()[landed()] : undefined);
-  const set = (change: RouletteFilters) => filters.set({ ...filters(), ...change });
+  const set = (change: RouletteFilters) => {
+    filters.set({ ...filters(), ...change });
+    void spin();
+  };
   const chip = (id: string, label: string, selected: boolean, press: () => void) => (
     <Button id={"roulette-" + id} label={label} small selected={selected} press={press} />
   );
   const chips = (title: string, children: JSX.Element[]) => (
-    <View style={[row, { gap: 6, flexWrap: "wrap", alignItems: "center" }]}>
-      <Text style={[type.mono, { color: ink.muted, width: compact() ? undefined : 74 }]}>
+    <View style={compact() ? { gap: 6 } : [row, { gap: 6, alignItems: "flex-start" }]}>
+      <Text
+        style={[type.mono, {
+          color: ink.muted,
+          width: compact() ? undefined : 74,
+          paddingTop: compact() ? 0 : 12,
+        }]}
+      >
         {title}
       </Text>
-      {children}
+      <View
+        style={[row, { flex: compact() ? undefined : 1, minWidth: 0, gap: 6, flexWrap: "wrap" }]}
+      >
+        {children}
+      </View>
     </View>
   );
 
@@ -208,33 +231,35 @@ export function Roulette(p: {
         testID="roulette-reel"
         style={{ height: TALL + 32, marginTop: 20, marginHorizontal: inset(), overflow: "hidden" }}
       >
-        <View
-          style={[row, {
-            position: "absolute",
-            left: 0,
-            top: 16,
-            gap: STEP - POSTER,
-            transform: [{ translateX: reel }],
-          }]}
-        >
-          {tiles().map((t, i) => (
-            <View
-              style={{
-                width: POSTER,
-                height: TALL,
-                borderRadius: radius.card,
-                overflow: "hidden",
-                backgroundColor: ink.raised,
-                opacity: landed() >= 0 && i !== landed() ? 0.3 : 1,
-                transitionProperty: "opacity",
-                transitionDuration: 400,
-              }}
-            >
-              <ArtView src={cover(t)} fallback={t.title} />
-            </View>
-          ))}
+        <View style={[fill, { maskImage: EDGES }]}>
+          <View
+            style={[row, {
+              position: "absolute",
+              left: 0,
+              top: 16,
+              gap: STEP - POSTER,
+              transform: [{ translateX: reel }],
+            }]}
+          >
+            {tiles().map((t, i) => (
+              <View
+                style={{
+                  width: POSTER,
+                  height: TALL,
+                  borderRadius: radius.card,
+                  overflow: "hidden",
+                  backgroundColor: ink.raised,
+                  opacity: landed() >= 0 && i !== landed() ? 0.3 : 1,
+                  transitionProperty: "opacity",
+                  transitionDuration: 400,
+                }}
+              >
+                <ArtView src={cover(t)} fallback={t.title} />
+              </View>
+            ))}
+          </View>
         </View>
-        {/* The marker the pick lands under, and the edges fading out. */}
+        {/* The marker the pick lands under. */}
         <View
           style={{
             position: "absolute",
@@ -247,28 +272,6 @@ export function Roulette(p: {
             borderColor: ink.accent,
             opacity: empty() ? 0 : 1,
             pointerEvents: "none",
-          }}
-        />
-        <View
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 120,
-            pointerEvents: "none",
-            backgroundImage: `linear-gradient(to right, ${ink.page}, ${ink.page}00)`,
-          }}
-        />
-        <View
-          style={{
-            position: "absolute",
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: 120,
-            pointerEvents: "none",
-            backgroundImage: `linear-gradient(to left, ${ink.page}, ${ink.page}00)`,
           }}
         />
         {empty()
