@@ -69,6 +69,8 @@ function Plot(p: {
   strips: number[];
   over: number | null;
   pick: (index: number | null) => void;
+  /** Opens what the picked strip stands for, by pointer or Return. */
+  press?: () => void;
   children: JSX.Element;
 }) {
   const width = signal(0);
@@ -86,8 +88,9 @@ function Plot(p: {
       <View
         testID={p.id + "-plot"}
         focusable
-        role="image"
+        role={p.press ? "button" : "image"}
         accessibilityLabel={p.label}
+        onPress={() => p.press?.()}
         focusVisibleStyle={ring()}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") step(-1);
@@ -98,7 +101,13 @@ function Plot(p: {
         onLayout={(e) => width.set(e.bounds.size.width)}
         onMouseMove={(e) => point(e.position.x)}
         onMouseLeave={() => p.pick(null)}
-        style={{ height: p.height, borderRadius: 4, borderBottomWidth: 1, borderColor: ink.rule }}
+        style={{
+          height: p.height,
+          borderRadius: 4,
+          borderBottomWidth: 1,
+          borderColor: ink.rule,
+          cursor: p.press ? "pointer" : "default",
+        }}
       >
         {p.children}
         <Text
@@ -169,13 +178,7 @@ export function Columns(p: {
         <View style={{ flex: 1 }} />
         <Text testID={p.id + "-value"} style={type.time}>{read()}</Text>
       </View>
-      <View
-        onPress={() => {
-          const at = untracked(over);
-          if (at !== null) p.press?.(p.columns[at]);
-        }}
-        style={{ cursor: p.press ? "pointer" : "default" }}
-      >
+      <View>
         <Plot
           id={p.id}
           label={p.title + (read() ? ". " + read() : "")}
@@ -186,6 +189,10 @@ export function Columns(p: {
           strips={p.columns.map((_, i) => i / p.columns.length)}
           over={over()}
           pick={(i) => over.set(i)}
+          press={p.press && (() => {
+            const at = untracked(over);
+            if (at !== null) p.press!(p.columns[at]);
+          })}
         >
           <Canvas
             style={[fill, { pointerEvents: "none" }]}
