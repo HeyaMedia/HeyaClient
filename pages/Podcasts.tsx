@@ -81,7 +81,7 @@ import { addNext, Card } from "../components/Cards";
 import { CategoryShows, DiscoverShows, SearchField, ShowSuggestions, Welcome } from "./Discover";
 import { EpisodeShelf } from "./podcasts/Shelf";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
-import { type Cell, Facts, Ledger, Section } from "../components/Details";
+import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
 import { Icon } from "../components/Icon";
@@ -1606,13 +1606,20 @@ function ShowLayout(p: {
   badge?: JSX.Element;
   cells: () => Cell[] | undefined;
   facts: () => [string, string][];
+  website?: () => string | null | undefined;
   episodes: JSX.Element;
 }) {
   const wide = computed(() => mainWidth() >= 860);
   const counted = computed(() => !!p.cells());
+  const site = computed(() => p.website?.() || "");
   const about = () => (
     <Section title="About">
-      <Facts rows={p.facts()} />
+      <View style={{ gap: 18 }}>
+        <Facts rows={p.facts()} />
+        <View style={[row, { flexWrap: "wrap" }]}>
+          {site() ? <LinkChip name="Website" url={site()} /> : null}
+        </View>
+      </View>
     </Section>
   );
   return (
@@ -1707,15 +1714,30 @@ function ShowLayout(p: {
   );
 }
 
+/** What the server read from a show's feed beyond its title and text. */
+interface FeedAbout {
+  categories?: string[];
+  website?: string | null;
+  last_checked?: string | null;
+}
+
 /** The facts that a show has, in the words of the page. */
-const showFacts = (info: Podcast, feed: string, extra: [string, string][] = []) =>
-  [
+const showFacts = (
+  info: Podcast,
+  feed: string,
+  about?: FeedAbout,
+  extra: [string, string][] = [],
+) => {
+  const categories = about?.categories?.length ? about.categories : info.genres;
+  return [
     ["Author", info.publisher],
     ["Language", info.language ?? ""],
-    ["Category", info.genres.join(", ")],
+    [categories.length > 1 ? "Categories" : "Category", categories.join(", ")],
     ...extra,
+    ["Last checked", about?.last_checked ? longDate(about.last_checked.slice(0, 10)) : ""],
     ["Feed", feed],
   ] as [string, string][];
+};
 
 /**
  * A saved show: its newest episodes a page at a time, loading the next
@@ -2134,7 +2156,11 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
               </>
             }
             cells={() => (summary() ? cells() : undefined)}
-            facts={() => showFacts(info(), (summary() ?? showRecord(id))?.feed_url ?? "")}
+            facts={() => {
+              const record = summary() ?? showRecord(id);
+              return showFacts(info(), record?.feed_url ?? "", record);
+            }}
+            website={() => (summary() ?? showRecord(id))?.website}
             episodes={episodes}
           />
         )}
@@ -2242,7 +2268,11 @@ function PreviewShowPage(p: { podcast: Podcast }) {
         }
         cells={() => undefined}
         facts={() =>
-          showFacts(info(), url, [["Episodes", all().length ? "Latest " + all().length : ""]])}
+          showFacts(info(), url, feed.data(), [[
+            "Episodes",
+            all().length ? "Latest " + all().length : "",
+          ]])}
+        website={() => feed.data()?.website}
         episodes={
           <Section title="Episodes" count={shown().length || undefined}>
             <View testID="preview-episodes" style={{ gap: 6 }}>

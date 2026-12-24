@@ -801,6 +801,22 @@ test("server radio: the sidebar leads to a country, a genre and a language", asy
   await app.waitFor("id:list-search");
 });
 
+test("server podcasts: a show's page tells its website, categories and last check", async () => {
+  const { app } = await client({
+    podcasts: [{
+      ...show("p-field", "Fieldnotes", true),
+      website: "https://example.net/field",
+      categories: ["Science", "Society & Culture"],
+      last_checked: "2026-12-24T06:00:00Z",
+    }],
+  });
+  await app.press("id:tab-Podcasts");
+  await app.press("id:show-p-field");
+  await app.waitFor("text:Science, Society & Culture");
+  expect(app.texts()).toContain("December 24, 2026");
+  expect(app.shows("text:Website")).toBe(true);
+});
+
 /** The station page of one directory station, for an account with or without admin rights. */
 async function namedStation(admin: boolean) {
   const app = await open("./App.tsx", {

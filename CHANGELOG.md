@@ -27,6 +27,7 @@ The first public version of the new Heya client.
 - The song that a radio station plays now, in the player and in the system's media controls.
 - A page for every podcast, also before you follow it: cover, facts, a search in its episodes, Play and Play next.
 - The Podcasts sidebar has My podcasts, New episodes, In progress, Discover and the categories.
+- A podcast's page tells its website, its categories and when the server last read the feed.
 - The Radio sidebar leads to stations by country, genre and language, with your country first and a search among countries. A list can be sorted by plays, votes or name.
 - A station that only has an http:// address can be added.
 - An administrator can give a station in the directory another name that a search finds, from the station's menu.
