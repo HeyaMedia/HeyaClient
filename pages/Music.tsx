@@ -43,6 +43,7 @@ import {
   type SoundList,
 } from "../api/smart";
 import { ColumnsButton } from "../components/Columns";
+import { LibrarySongs } from "./music/Songs";
 import { collectTracks } from "../components/MusicTracks";
 import { Rows, useBrowseList, useBrowsePart, useBrowseRecords } from "../api/browseList";
 import type { Album, Art, Artist } from "../model";
@@ -524,7 +525,7 @@ function PlaylistRow(
   );
 }
 // Column labels above a playlist's rows, with room for the remove buttons.
-function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
+export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
   return (
     <View style={[row, { paddingHorizontal: inset() }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -1965,7 +1966,7 @@ function MusicHome(p: { model?: PageModel }) {
     </Page>
   );
 }
-type SongListKind = "all" | "loved" | "genre";
+export type SongListKind = "all" | "loved" | "genre";
 const songOrders: Record<TrackSortKey, TrackSort["order"]> = {
   title: "asc",
   artist: "asc",
@@ -1978,7 +1979,7 @@ const songSortKey = (key: unknown): key is TrackSortKey =>
   typeof key === "string" && Object.hasOwn(songOrders, key);
 const songSorts = new Map<SongListKind, TrackSort>();
 
-function useSongSort(
+export function useSongSort(
   kind: SongListKind,
   reset: () => void,
   initial?: string | null,
@@ -2023,7 +2024,6 @@ function ServerTracks(p: {
   title: string;
   query: BrowseQuery;
   size: number;
-  library?: boolean;
   list?: () => Playlist | undefined;
   loved?: boolean;
   /** Songs that rules pick. The server keeps their order and count. */
@@ -2067,7 +2067,7 @@ function ServerTracks(p: {
   const section = p.loved ? lovedSection : playlistSection;
   // Until the section arrives, the rows show as the server sends them, with
   // no count; a failed read offers Retry.
-  const profiled = !p.library && !p.auto;
+  const profiled = !p.auto;
   const known = () => profiled && !smart() ? section.ready() : state.first()?.total != null;
   if (profiled && !untracked(section.ready)) void section.load();
   const members = computed(
@@ -2154,290 +2154,180 @@ function ServerTracks(p: {
       { source: source() },
     );
   };
-  if (!p.library) {
-    return (
-      <List
-        testID="songs"
-        each={items()}
-        keyExtractor={(song) => song.id}
-        estimatedItemSize={62}
-        style={{ flex: 1 }}
-        contentOffset={{ y: page.offsets.songs ?? 0 }}
-        onScroll={(e) => {
-          page.offsets.songs = e.offset.y;
-        }}
-        onLoadMore={state.loadMore}
-        contentStyle={{ paddingBottom: 30 }}
-        header={
-          <View>
-            <PlaylistHero
-              title={p.title}
-              about={own()?.description}
-              tags={own()?.tags}
-              eyebrow={p.loved
-                ? "LOVED SONGS"
-                : p.auto
-                ? p.auto.text.toUpperCase()
-                : smart()
-                ? "SMART PLAYLIST"
-                : "PLAYLIST"}
-              backdrop={state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist
-                ?.backdrop}
-              cover={own()?.cover ?? picked()[0]}
-              art={
-                <PlaylistArt
-                  id={artKey()}
-                  picture={own()?.cover}
-                  covers={picked()}
-                  collage={covers()}
-                  mark={p.loved ? "heart" : p.auto?.mark}
-                  size={compact() ? 104 : 224}
-                />
-              }
-              facts={[
-                { label: "SONGS", value: known() ? size().toLocaleString() : "…" },
-                ...(runtime() ? [{ label: "RUNTIME", value: spoken(runtime()!) }] : []),
-              ]}
-              query={typed()}
-              search={search}
-              actions={
-                <>
-                  {size() || items().length
-                    ? (
-                      <>
-                        <Button
-                          primary
-                          icon="play"
-                          label="Play"
-                          disabled={!items().length}
-                          press={() => play(0)}
-                        />
-                        <Button
-                          icon="shuffle"
-                          label="Shuffle"
-                          disabled={!!busy()}
-                          press={() =>
-                            ruled()
-                              ? void playFrom("shuffle", () => collectTracks(p.query), (all) =>
-                                shuffle(all, source()))
-                              : void playFrom(
-                                "shuffle",
-                                () =>
-                                  shuffledSongs(p.query),
-                                source(),
-                              )}
-                        />
-                        <Button
-                          id="playlist-radio"
-                          icon="radio"
-                          label="Radio"
-                          disabled={!!busy() || !songIds().length}
-                          press={() =>
-                            playlistRadio(songIds(), {
-                              name: p.title + " radio",
-                              open: source().open,
-                            })}
-                        />
-                      </>
-                    )
-                    : null}
-                  {p.auto && "rules" in p.auto
-                    ? (
-                      <Button
-                        id="use-rules"
-                        icon="equalizer"
-                        label="Make a smart playlist"
-                        press={() => startSmart((p.auto as SoundList).rules)}
-                      />
-                    )
-                    : null}
-                  {smart()
-                    ? (
-                      <Button
-                        id="edit-rules"
-                        icon="equalizer"
-                        label="Edit rules"
-                        press={() => openSection("Music", smartArea(own()!.id))}
-                      />
-                    )
-                    : null}
-                  {mine() ? <PlaylistMenu list={() => own()!} /> : null}
-                </>
-              }
-            />
-            <TrackSelectionBar
-              selection={selection}
-              inset={inset()}
-              empty={!items().length}
-              extra={<ColumnsButton />}
-            />
-            <PlaylistHeader own={mine() && !smart()} sort={sort} />
-          </View>
-        }
-        footer={
-          <View style={{ paddingHorizontal: inset() }}>
-            {!ready()
-              ? <PageStatus state={state} />
-              : !items().length && known()
-              ? (
-                <Text style={[type.body, { paddingTop: 16 }]}>
-                  {words()
-                    ? "No songs match this search."
-                    : p.auto && "rules" in p.auto
-                    ? "No songs have this sound now."
-                    : p.auto
-                    ? "Nothing here yet. This list fills itself as you listen."
-                    : smart()
-                    ? "No songs match these rules now."
-                    : "This playlist has no songs on this server yet."}
-                </Text>
-              )
-              : <ListEnd state={state} />}
-            {profiled && section.problem()
-              ? (
-                <ProfileProblem
-                  problem={section.problem()}
-                  retry={() => void section.load()}
-                />
-              )
-              : null}
-          </View>
-        }
-      >
-        {(item, index) => (
-          <View style={{ paddingHorizontal: inset() }}>
-            {mine() && !smart()
-              ? (
-                <PlaylistRow
-                  edit={edit}
-                  selection={selection}
-                  song={item()}
-                  index={index()}
-                  press={() => play(index())}
-                />
-              )
-              : (
-                <TrackRow
-                  number={index() + 1}
-                  item={item()}
-                  showArt
-                  columns
-                  selection={selection}
-                  press={() => play(index())}
-                />
-              )}
-          </View>
-        )}
-      </List>
-    );
-  }
   return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <View
-        style={[row, {
-          paddingHorizontal: inset(),
-          paddingTop: 24,
-          paddingBottom: 14,
-          gap: compact() ? 16 : 26,
-          alignItems: "flex-end",
-        }]}
-      >
-        <View style={{ flex: 1, minWidth: 200, gap: 6 }}>
-          <Text role="header" style={[type.page, { numberOfLines: 2 }]}>
-            {p.title}
-          </Text>
-          {known()
-            ? (
-              <Text style={type.mono}>
-                {count(state.first()?.total ?? 0, "TRACK").toUpperCase()}
-              </Text>
-            )
-            : (
-              <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-                LOADING…
-              </Text>
-            )}
-          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-            {items().length
-              ? (
-                <>
-                  <Button
-                    primary
-                    small
-                    id="songs-play"
-                    icon="play"
-                    label="Play"
-                    press={() =>
-                      start(items().slice(), 0, true, { source: queueSourceForPage(p.title) })}
-                  />
-                  <Button
-                    small
-                    icon="shuffle"
-                    label="Shuffle"
-                    disabled={!!busy()}
-                    press={() =>
-                      void playFrom(
-                        "shuffle",
-                        () => shuffledSongs(p.query),
-                        queueSourceForPage(p.title),
-                      )}
-                  />
-                </>
-              )
-              : null}
-          </View>
-        </View>
-      </View>
-      {ready()
-        ? (
+    <List
+      testID="songs"
+      each={items()}
+      keyExtractor={(song) => song.id}
+      estimatedItemSize={62}
+      style={{ flex: 1 }}
+      contentOffset={{ y: page.offsets.songs ?? 0 }}
+      onScroll={(e) => {
+        page.offsets.songs = e.offset.y;
+      }}
+      onLoadMore={state.loadMore}
+      contentStyle={{ paddingBottom: 30 }}
+      header={
+        <View>
+          <PlaylistHero
+            title={p.title}
+            about={own()?.description}
+            tags={own()?.tags}
+            eyebrow={p.loved
+              ? "LOVED SONGS"
+              : p.auto
+              ? p.auto.text.toUpperCase()
+              : smart()
+              ? "SMART PLAYLIST"
+              : "PLAYLIST"}
+            backdrop={state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist
+              ?.backdrop}
+            cover={own()?.cover ?? picked()[0]}
+            art={
+              <PlaylistArt
+                id={artKey()}
+                picture={own()?.cover}
+                covers={picked()}
+                collage={covers()}
+                mark={p.loved ? "heart" : p.auto?.mark}
+                size={compact() ? 104 : 224}
+              />
+            }
+            facts={[
+              { label: "SONGS", value: known() ? size().toLocaleString() : "…" },
+              ...(runtime() ? [{ label: "RUNTIME", value: spoken(runtime()!) }] : []),
+            ]}
+            query={typed()}
+            search={search}
+            actions={
+              <>
+                {size() || items().length
+                  ? (
+                    <>
+                      <Button
+                        primary
+                        icon="play"
+                        label="Play"
+                        disabled={!items().length}
+                        press={() => play(0)}
+                      />
+                      <Button
+                        icon="shuffle"
+                        label="Shuffle"
+                        disabled={!!busy()}
+                        press={() =>
+                          ruled()
+                            ? void playFrom("shuffle", () => collectTracks(p.query), (all) =>
+                              shuffle(all, source()))
+                            : void playFrom(
+                              "shuffle",
+                              () =>
+                                shuffledSongs(p.query),
+                              source(),
+                            )}
+                      />
+                      <Button
+                        id="playlist-radio"
+                        icon="radio"
+                        label="Radio"
+                        disabled={!!busy() || !songIds().length}
+                        press={() =>
+                          playlistRadio(songIds(), {
+                            name: p.title + " radio",
+                            open: source().open,
+                          })}
+                      />
+                    </>
+                  )
+                  : null}
+                {p.auto && "rules" in p.auto
+                  ? (
+                    <Button
+                      id="use-rules"
+                      icon="equalizer"
+                      label="Make a smart playlist"
+                      press={() => startSmart((p.auto as SoundList).rules)}
+                    />
+                  )
+                  : null}
+                {smart()
+                  ? (
+                    <Button
+                      id="edit-rules"
+                      icon="equalizer"
+                      label="Edit rules"
+                      press={() => openSection("Music", smartArea(own()!.id))}
+                    />
+                  )
+                  : null}
+                {mine() ? <PlaylistMenu list={() => own()!} /> : null}
+              </>
+            }
+          />
           <TrackSelectionBar
             selection={selection}
             inset={inset()}
             empty={!items().length}
             extra={<ColumnsButton />}
           />
-        )
-        : null}
-      {sort || ready() ? <PlaylistHeader own={false} sort={sort} /> : null}
-      {ready()
-        ? (
-          <>
-            <List
-              testID="songs"
-              each={items()}
-              keyExtractor={(song) => song.id}
-              estimatedItemSize={62}
-              style={{ flex: 1 }}
-              contentOffset={{ y: page.offsets.songs ?? 0 }}
-              onScroll={(e) => {
-                page.offsets.songs = e.offset.y;
-              }}
-              onLoadMore={state.loadMore}
-              footer={<ListEnd state={state} />}
-              contentStyle={{ paddingHorizontal: inset(), paddingBottom: 30 }}
-            >
-              {(item, index) => (
-                <TrackRow
-                  number={index() + 1}
-                  item={item()}
-                  showArt
-                  columns
-                  selection={selection}
-                  press={() => play(index())}
-                />
-              )}
-            </List>
-            {!items().length && known()
-              ? (
-                <Text style={[type.body, { paddingHorizontal: inset() }]}>
-                  No songs here yet.
-                </Text>
-              )
-              : null}
-          </>
-        )
-        : <PageStatus state={state} />}
-    </View>
+          <PlaylistHeader own={mine() && !smart()} sort={sort} />
+        </View>
+      }
+      footer={
+        <View style={{ paddingHorizontal: inset() }}>
+          {!ready()
+            ? <PageStatus state={state} />
+            : !items().length && known()
+            ? (
+              <Text style={[type.body, { paddingTop: 16 }]}>
+                {words()
+                  ? "No songs match this search."
+                  : p.auto && "rules" in p.auto
+                  ? "No songs have this sound now."
+                  : p.auto
+                  ? "Nothing here yet. This list fills itself as you listen."
+                  : smart()
+                  ? "No songs match these rules now."
+                  : "This playlist has no songs on this server yet."}
+              </Text>
+            )
+            : <ListEnd state={state} />}
+          {profiled && section.problem()
+            ? (
+              <ProfileProblem
+                problem={section.problem()}
+                retry={() => void section.load()}
+              />
+            )
+            : null}
+        </View>
+      }
+    >
+      {(item, index) => (
+        <View style={{ paddingHorizontal: inset() }}>
+          {mine() && !smart()
+            ? (
+              <PlaylistRow
+                edit={edit}
+                selection={selection}
+                song={item()}
+                index={index()}
+                press={() => play(index())}
+              />
+            )
+            : (
+              <TrackRow
+                number={index() + 1}
+                item={item()}
+                showArt
+                columns
+                selection={selection}
+                press={() => play(index())}
+              />
+            )}
+        </View>
+      )}
+    </List>
   );
 }
 /** The members a playlist page last showed, so a return reads its rows again after an edit elsewhere. */
@@ -2541,7 +2431,7 @@ export function Music() {
           ? <MusicShelf genre={genre} group={genreGroup} />
           : genreGroup === "songs"
           ? (fixtures() ? <SampleMusic active="Songs" genre={genre} /> : (
-            <ServerTracks
+            <LibrarySongs
               title={genre + " songs"}
               query={{
                 view: "library",
@@ -2550,8 +2440,6 @@ export function Music() {
                 genre,
                 limit: 60,
               }}
-              size={0}
-              library
               sortKind="genre"
             />
           ))
@@ -2593,7 +2481,7 @@ export function Music() {
         ? (
           active === "Songs"
             ? (
-              <ServerTracks
+              <LibrarySongs
                 title="All songs"
                 query={{
                   view: "library",
@@ -2602,8 +2490,6 @@ export function Music() {
                   sort: page.browse?.sort,
                   limit: 60,
                 }}
-                size={0}
-                library
                 sortKind="all"
               />
             )

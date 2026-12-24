@@ -34,7 +34,8 @@ The first public version of the new Heya client.
 - Music asks for each of its rows once, and Home loads again only when it opens. Both are quicker while an import runs.
 - The search shows the title a person is known for.
 - Genres show at once, the largest first, with a search, also in a library with thousands of them.
-- Albums in title order have letters to jump to, and the letters of a large library fit beside the list.
+- Albums and songs in title order have letters to jump to, and the letters of a large library fit beside the list.
+- All songs scrolls to any place at once, also with hundreds of thousands of songs.
 - An album's year stays readable beside a long artist name.
 - Doubtful matches in Music start with the albums, then songs, then artists. Every row says why its suggestion fits, and a likely match is marked as one. Undo takes back a choice or a whole group while the page is open.
 - Files, all matches, age ratings, the subtitle account and lookups stand folded on the Metadata page.

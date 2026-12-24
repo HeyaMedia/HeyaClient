@@ -51,6 +51,22 @@ export class Window<T> implements ReadonlyListSource<T | undefined> {
     }
     return rows;
   }
+  /** Every loaded row, in order. Quick also where the list has hundreds of thousands. */
+  loaded() {
+    return [...this.pages.keys()].sort((a, b) => a - b).flatMap((page) => this.pages.get(page)!);
+  }
+  /** The loaded rows around `index` without a hole between them, and the place of the first. */
+  around(index: number): { start: number; rows: T[] } {
+    let from = Math.floor(index / this.size);
+    let to = from;
+    if (!this.pages.has(from)) return { start: index, rows: [] };
+    while (this.pages.has(from - 1)) from--;
+    // A short page ends the run: what follows it would sit at the wrong place.
+    while (this.pages.get(to)!.length === this.size && this.pages.has(to + 1)) to++;
+    const rows: T[] = [];
+    for (let page = from; page <= to; page++) rows.push(...this.pages.get(page)!);
+    return { start: from * this.size, rows };
+  }
 }
 
 interface Run<T> {
@@ -105,8 +121,8 @@ function keep(place: object, run: Run<unknown>) {
 export interface BrowseWindowOptions<T> {
   /** The browse query without an offset; its `limit` is the page size. Undefined loads nothing. */
   query: () => BrowseQuery | undefined;
-  /** The rows of one page, in the server's order. */
-  pick: (model: PageModel) => readonly T[];
+  /** The rows of one page, in the server's order, and the query that read it. */
+  pick: (model: PageModel, query: BrowseQuery) => readonly T[];
   /** The history entry that keeps the rows for Back. */
   place?: object;
 }
@@ -203,12 +219,13 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     r.busy.add(page);
     r.failed.delete(page);
     if (r.first && r.total == null) publish(r, false);
-    void browse({ ...r.query, offset: at, limit: r.size })
+    const query = { ...r.query, offset: at, limit: r.size };
+    void browse(query)
       .then((model) => {
         if (!live(r, token)) return;
         noteProgress(model);
         const before = length(r);
-        const got = [...p.pick(model)];
+        const got = [...p.pick(model, query)];
         r.pages.set(page, got);
         r.stale.delete(page);
         if (!page) {

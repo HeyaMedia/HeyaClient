@@ -543,7 +543,8 @@ const scripts: [RegExp, string][] = [
   [/\p{Script=Thai}/u, "ก"],
   [/\p{Script=Hangul}/u, "한"],
   [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "あ"],
-  [/\p{Script=Han}/u, "漢"],
+  // Marks such as 々 count as Han too, but stand before the kana.
+  [/[\u3400-\u9fff]/, "漢"],
 ];
 /** More letters than this do not fit beside a list. */
 const manyLetters = 36;

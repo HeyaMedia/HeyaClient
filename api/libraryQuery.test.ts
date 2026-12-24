@@ -9,7 +9,7 @@ test("the letters of a small library stay as they are", () => {
 });
 
 test("hundreds of first characters fold into A to Z and one mark for each script", () => {
-  const many = letters("!$&0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ¥ÆØΛΣАГНבن한あいアウ「漢字");
+  const many = letters("!$&0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ¥ÆØΛΣАГНבن한々あいアウ「漢字");
   const folded = foldLetters(many);
   expect(folded.map((l) => l.letter).join("")).toBe("#ABCDEFGHIJKLMNOPQRSTUVWXYZÆΩЯאع한あ漢");
   // Each mark leads to the first title of its part.
@@ -18,4 +18,5 @@ test("hundreds of first characters fold into A to Z and one mark for each script
   expect(folded.find((l) => l.letter === "あ")!.offset).toBe(
     many.find((l) => l.letter === "あ")!.offset,
   );
+  expect(folded.at(-1)!.offset).toBe(many.find((l) => l.letter === "漢")!.offset);
 });

@@ -426,7 +426,18 @@ export function TrackRow(p: {
               )
               : active()
               ? <Icon name="music" size={17} color={ink.accent} />
-              : <Text style={[type.meta, { fontVariant: ["tabular-nums"] }]}>{p.number}</Text>}
+              : (
+                <Text
+                  style={[
+                    type.meta,
+                    { fontVariant: ["tabular-nums"], numberOfLines: 1 },
+                    // Places in a list of all songs can have six digits.
+                    p.number >= 1e4 ? { fontSize: p.number >= 1e5 ? 9 : 10 } : {},
+                  ]}
+                >
+                  {p.number}
+                </Text>
+              )}
           </View>
           {p.showArt
             ? (
@@ -512,7 +523,14 @@ export function TrackRow(p: {
           )
           : null}
         <Text
-          style={[type.time, { color: ink.muted, width: 48, textAlign: "right", paddingRight: 12 }]}
+          style={[type.time, {
+            color: ink.muted,
+            width: 48,
+            textAlign: "right",
+            // An hour and more takes the whole column.
+            paddingRight: p.item.duration >= 3600 ? 0 : 12,
+            numberOfLines: 1,
+          }]}
         >
           {time(p.item.duration)}
         </Text>
