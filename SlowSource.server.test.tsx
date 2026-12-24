@@ -7,12 +7,14 @@ import type { BrowsePage } from "./api/catalog";
 import type { Offline } from "./testing/OfflineApp";
 import { type App, openSeries, shown } from "./testing/progress";
 import {
+  controlUrl,
   seededItem,
   serverApp,
   serverRequest,
   serverTarget,
   serverTest,
   setMedia,
+  tell,
 } from "./testing/server";
 
 const played = (app: App) => {
@@ -67,23 +69,101 @@ serverTest(
   90_000,
 );
 
+const song = (app: App) => JSON.parse(app.storage()["test.offline"] ?? "{}") as Offline;
+async function openAlbum() {
+  const app = await serverApp("./testing/OfflineApp.tsx", {
+    storage: { "test.control": controlUrl() },
+  });
+  const { data: shelf } = await serverRequest<BrowsePage>(
+    "GET",
+    "/v1/browse?view=library&group=albums&q=Donuts",
+    app.storage()["heya.token"],
+  );
+  const album = shelf.items.find((row) => row.kind === "album" && row.title === "Donuts")!;
+  for (const step of ["tab-Music", "side-Albums", "album-" + album.id]) {
+    await app.waitFor("id:" + step, { timeout: 20_000 });
+    await app.press("id:" + step);
+  }
+  await app.waitFor("id:album-play", { timeout: 20_000 });
+  return app;
+}
+
+serverTest(
+  "the next episode waits for files that are away and starts by itself",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const episode = seededItem("harbor-signal-s1e1");
+    await openSeries(app, seededItem("harbor-signal"));
+    await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
+    await app.press("id:episode-" + episode);
+    await app.waitFor("id:hero-play", { timeout: 10_000 });
+    try {
+      await app.press("id:hero-play");
+      // By now the whole episode is in the buffer.
+      await until(app, "the episode plays", () => played(app) >= 4);
+      await setMedia({ gone: true });
+      await until(
+        app,
+        "the next one waits",
+        () => shown(app, "Incoming Tide") && shown(app, "Waiting for the connection"),
+        60_000,
+      );
+      expect(shown(app, "First Watch")).toBe(false);
+      await setMedia();
+      await until(app, "the next one plays", () => played(app) >= 2);
+      expect(shown(app, "Incoming Tide")).toBe(true);
+    } finally {
+      await setMedia();
+    }
+  },
+  150_000,
+);
+
+serverTest(
+  "a song that breaks off goes on at the same place, and songs on disk play without the files",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await openAlbum();
+    try {
+      // A little faster than the song plays, so most of it is still to come.
+      await setMedia({ rate: 130_000 });
+      await app.press("id:album-play");
+      await app.waitUntil(() => song(app).position > 2, { timeout: 30_000 });
+      const first = song(app).title;
+      await setMedia({ gone: true });
+      await app.waitFor("id:audio-waiting", { timeout: 40_000 });
+      const cut = song(app).position;
+      for (let i = 0; i < 10; i++) {
+        await app.wait(1000);
+        expect(song(app).title).toBe(first);
+        expect(song(app).position).toBe(cut);
+      }
+      await setMedia();
+      await app.waitUntil(() => song(app).position > cut, { timeout: 20_000 });
+      expect(song(app).position).toBeLessThan(cut + 3);
+
+      await app.waitUntil(() => song(app).stored.length >= 6, { timeout: 30_000 });
+      await setMedia({ gone: true });
+      await tell("end");
+      const second = song(app).queue[1];
+      await app.waitUntil(() => song(app).title === second && song(app).position > 1, {
+        timeout: 20_000,
+      });
+      expect(app.shows("id:audio-waiting")).toBe(false);
+    } finally {
+      await setMedia();
+    }
+  },
+  150_000,
+);
+
 serverTest(
   "a song waits for files that are away and is not skipped",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp("./testing/OfflineApp.tsx");
-    const now = () => JSON.parse(app.storage()["test.offline"] ?? "{}") as Offline;
-    const { data: shelf } = await serverRequest<BrowsePage>(
-      "GET",
-      "/v1/browse?view=library&group=albums&q=Donuts",
-      app.storage()["heya.token"],
-    );
-    const album = shelf.items.find((row) => row.kind === "album" && row.title === "Donuts")!;
-    for (const step of ["tab-Music", "side-Albums", "album-" + album.id]) {
-      await app.waitFor("id:" + step, { timeout: 20_000 });
-      await app.press("id:" + step);
-    }
-    await app.waitFor("id:album-play", { timeout: 20_000 });
+    const app = await openAlbum();
+    const now = () => song(app);
     try {
       await setMedia({ gone: true });
       await app.press("id:album-play");
