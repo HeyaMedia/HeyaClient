@@ -504,10 +504,12 @@ export function readArtwork(path: string, signal?: AbortSignal) {
     /^\/v1\/collections\/[A-Za-z0-9:%._-]{1,128}\/missing\/[0-9]+\/poster\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
   const known =
     /^\/v1\/people\/[a-f0-9-]{36}\/known-for\/(?:movie|series)\/[0-9]+\/poster\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
-  if (
-    path.trim() !== path || (!file.test(path) && !item.test(path) && !missing.test(path) &&
-      !playlist.test(path) && !known.test(path))
-  ) {
+  const portrait = /^\/v1\/people\/[a-f0-9-]{36}\/artwork\/portrait\?w=[0-9]+(?:&v=[a-f0-9]{12})?$/;
+  // A provider's picture that belongs to no item, such as a station's or a match's.
+  const picture =
+    /^\/v1\/pictures\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=[0-9]+&v=[a-f0-9]{12}&pick=[a-f0-9]{12}$/;
+  const allowed = [file, item, playlist, missing, known, portrait, picture];
+  if (path.trim() !== path || !allowed.some((address) => address.test(path))) {
     throw new Error("Invalid artwork path");
   }
   return readBinary(path, signal);
