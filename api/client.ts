@@ -87,6 +87,7 @@ const messages: Record<string, string> = {
     "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).",
   scan_active: "A scan is running. Wait for it to finish or cancel it first.",
   episode_library_required: "Choose a TV or anime library to compare episodes.",
+  video_library_required: "Choose a movie, TV or anime library to find intros and credits.",
   music_library_required: "Choose a music library for audio analysis.",
   root_not_allowed: "That folder is outside the approved library folders (HTTP 403).",
   conflict: "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",

@@ -9,7 +9,14 @@ import { live } from "../../api/live";
 import { type outcome, Part, Pending } from "./parts";
 import { count, named } from "./format";
 
-const divided = { paddingHorizontal: 18, paddingVertical: 12, gap: 12, flexWrap: "wrap" } as const;
+const divided = () => ({
+  paddingHorizontal: 18,
+  paddingVertical: 12,
+  gap: 12,
+  flexWrap: "wrap" as const,
+  borderTopWidth: 1,
+  borderColor: ink.rule,
+});
 
 function Step(
   p: { id: string; label: string; sign: string; disabled: boolean; press: () => void },
@@ -56,7 +63,7 @@ export function Workers(p: { say: ReturnType<typeof outcome> }) {
           <Group footer="More jobs at once finish sooner and load the server and its disks more. A change applies within seconds.">
             <Each of={workers.data()!} key={(q) => q.queue}>
               {(q) => (
-                <View style={[row, divided]}>
+                <View style={[row, divided()]}>
                   <View style={{ flex: 1, minWidth: 150, gap: 3 }}>
                     <Text style={[type.title, { fontSize: 14 }]}>{named(q().queue)}</Text>
                     <Text style={[type.meta, { fontSize: 12 }]}>

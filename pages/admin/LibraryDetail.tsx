@@ -280,11 +280,11 @@ function OverviewTab(p: {
               />
             )
             : null}
-          {l().kind === "tv" || l().kind === "anime"
+          {l().kind === "tv" || l().kind === "anime" || l().kind === "movies"
             ? (
               <Button
                 id={"markers-" + l().id}
-                label="Find intros and credits"
+                label={l().kind === "movies" ? "Find credits" : "Find intros and credits"}
                 disabled={!!busy()}
                 press={() => void run("markers")}
               />

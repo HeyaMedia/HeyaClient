@@ -512,6 +512,14 @@ test("a schedule takes a local time and models and the database have their upkee
   await app.waitFor("text:Tidying…");
 });
 
+test("a movie library offers to find credits", async () => {
+  const { app, state } = await admin("Libraries");
+  const films = state.libraries.find((library) => library.kind === "movies")!;
+  await press(app, "open-library-" + films.id);
+  await app.waitFor("id:markers-" + films.id);
+  expect(shown(app, "Find credits")).toBe(true);
+});
+
 test("an index is rebuilt and the query statistics are reset from Diagnostics", async () => {
   const { app } = await admin("Diagnostics");
   await app.waitFor("text:Needs a rebuild");

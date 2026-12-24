@@ -6787,7 +6787,7 @@ export interface components {
             /** @enum {string} */
             kind: "intro" | "credits" | "recap" | "preview";
             /** @enum {string} */
-            origin: "chapter" | "chromaprint" | "online";
+            origin: "chapter" | "chromaprint" | "online" | "blackframe";
             /** Format: int64 */
             start_ms: number;
         };

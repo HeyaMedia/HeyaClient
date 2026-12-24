@@ -700,7 +700,8 @@ export function Part(
           )
           : null}
         <View style={{ flex: 1 }} />
-        {p.extra ?? null}
+        {/* Several buttons wrap in a narrow window. */}
+        <View style={{ flexShrink: 1, maxWidth: "100%" }}>{p.extra ?? null}</View>
       </View>
       <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
       {p.children}
