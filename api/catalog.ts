@@ -569,6 +569,22 @@ export async function refresh(discard = false) {
   }
 }
 
+/** Counts for the menus from the server, while Home itself is not on screen. */
+async function refreshShell() {
+  // A Home still loading would put its older clock back.
+  if (homeRead) await homeRead;
+  const seen = browseClock;
+  const version = untracked(sessionVersion);
+  const mine = serial;
+  const answer = (await homePart("shell")).page;
+  const before = untracked(data).page;
+  if (!answer || !before || mine !== serial || version !== untracked(sessionVersion)) return;
+  batch(() => {
+    data.set(grown(before, withPart(before, "shell", answer)));
+    visibleClock.set(seen);
+  });
+}
+
 /** Each part of Home is a request of its own, so a slow row holds up nothing else. */
 const homePart = (part: string) => browse({ view: "home", part });
 
@@ -841,7 +857,7 @@ export async function resolveQueueEntries(ids: string[]): Promise<samples.Playab
  * open page and the record it shows. */
 export function watchCatalog(
   revoke: () => void,
-  place: () => { key: string | number; id?: string },
+  place: () => { key: string | number; id?: string; home?: boolean },
 ) {
   const key = computed(() => place().key);
   // Changes of the open record, and the first titles of a kind, show at once.
@@ -867,6 +883,9 @@ export function watchCatalog(
     let resync = false;
     let checkScope = false;
     let changes: BrowseEvent[] = [];
+    // Home waits with held changes until it opens. No other page shows its rows.
+    let homeLater = false;
+    let turned = false;
     const tick = async () => {
       if (!valid() || checking) return;
       const live = untracked(eventStreamLive);
@@ -875,7 +894,12 @@ export function watchCatalog(
       const notices = changes;
       changes = [];
       checking = true;
-      pending = resync = checkScope = false;
+      const later = turned && !full && !notices.length && !untracked(place).home;
+      pending =
+        resync =
+        checkScope =
+        turned =
+          false;
       try {
         const previous = untracked(data).page?.revision;
         const latest = verify ? await request("GET", "/v1/browse/revision") : undefined;
@@ -893,7 +917,13 @@ export function watchCatalog(
           browseClock = advanceBrowseClock(browseClock, notices, untracked(data).page);
         }
         if (discard) revoke();
-        if (discard || browseClock !== untracked(visibleClock)) await refresh(discard);
+        if (later && !discard) {
+          homeLater = true;
+          if (browseClock !== untracked(visibleClock)) await refreshShell();
+        } else if (discard || homeLater || browseClock !== untracked(visibleClock)) {
+          homeLater = false;
+          await refresh(discard);
+        }
       } catch {
         /* Network outages retain the current screen and retry on the next tick. */
         resync ||= full || notices.length > 0;
@@ -925,12 +955,18 @@ export function watchCatalog(
       const next = key();
       if (next === opened) return;
       opened = next;
-      if (!heldAll && !held.length) return;
-      changes.push(...held);
-      resync ||= heldAll;
+      const waiting = heldAll || held.length > 0;
+      if (!waiting && !(homeLater && untracked(place).home)) return;
+      // Move the clock now: what the opened page reads from here on is up to date.
+      if (waiting) {
+        browseClock = heldAll
+          ? advanceBrowseClock(browseClock)
+          : advanceBrowseClock(browseClock, held, untracked(data).page);
+      }
+      checkScope ||= heldAll;
       held = [];
       heldAll = false;
-      pending = true;
+      pending = turned = true;
       if (checking) return;
       clearTimeout(timer);
       timer = setTimeout(tick, 0);

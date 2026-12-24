@@ -1694,8 +1694,10 @@ function ShelfPart(p: { shelf: Schema["MediaShelf"] }) {
   }
   const found = () => part.model()?.page?.music?.sections[0];
   const state = computed(() => found() ? "ready" : part.model() ? "none" : "waiting");
+  // Its own view keeps a change in here. Without one, the list makes every row
+  // again when one arrives, and rows still on the way are asked for once more.
   return (
-    <>
+    <View>
       {state() === "ready"
         ? <ServerShelf shelf={found()!} model={part.model()} />
         : state() === "none"
@@ -1710,7 +1712,7 @@ function ShelfPart(p: { shelf: Schema["MediaShelf"] }) {
             retry={part.retry}
           />
         )}
-    </>
+    </View>
   );
 }
 

@@ -31,6 +31,7 @@ The first public version of the new Heya client.
 - Very long names stay inside narrow pages of books, audiobooks, podcasts and stations.
 - The password for a music app comes with a server address only when other devices can use it.
 - When the connection is too slow for a video, the player says so and offers a lower quality.
+- Music asks for each of its rows once, and Home loads again only when it opens. Both are quicker while an import runs.
 - A video waits when the server or its files are away, says so, and goes on by itself. It shows when it still opens.
 - An album with several editions shows them above its songs.
 - Settings, Server makes a password for each music app, once an administrator lets Subsonic apps in.

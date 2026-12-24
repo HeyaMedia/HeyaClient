@@ -287,7 +287,7 @@ function Shell() {
     resetLibrary(false);
   }, () => {
     const page = current();
-    return { key: page.key, id: recordId(page.route) };
+    return { key: page.key, id: recordId(page.route), home: activeSection() === "Home" };
   });
   let lastSection = "";
   effect(() => {
