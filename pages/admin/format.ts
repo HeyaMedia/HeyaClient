@@ -124,8 +124,7 @@ export const lookupState = (s: string): [string, Tone] => lookupStates[s] ?? [s,
 export const lookupStateNames = Object.keys(lookupStates).filter((state) =>
   state !== "needs_review"
 );
-export const retryable = (s: string) =>
-  ["failed", "no_match", "needs_selection", "deleted"].includes(s);
+export const retryable = (s: string) => ["failed", "no_match", "needs_selection"].includes(s);
 
 const problems: Record<string, string> = {
   root_offline: "Library folder offline",
@@ -169,6 +168,7 @@ const actions: Record<string, string> = {
   "scan.cancelled": "Scan cancelled",
   "scan.interrupted": "Scan interrupted",
   "task.queued": "Task queued",
+  "server.restart": "Restarted the server",
   "task.requested": "Task run requested",
   "task.completed": "Task completed",
   "task.failed": "Task failed",
@@ -177,6 +177,7 @@ const actions: Record<string, string> = {
   "queue.paused": "Queue paused",
   "queue.resumed": "Queue resumed",
   "account.password_changed": "Own password changed",
+  "account.password_refused": "Wrong password at a password change",
   "account.sign_in_failed": "Wrong password at sign-in",
   "account.sessions_revoked": "Other devices signed out",
   "conversions.configured": "Conversion settings changed",
