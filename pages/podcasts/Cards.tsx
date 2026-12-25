@@ -71,7 +71,12 @@ export function EpisodeRow(p: {
   };
   // A list may recycle the row for another item: read the item each time.
   const episode = () => p.item.episode as PodcastEpisode | undefined;
-  const more = () => !!(episode()?.notes || p.item.chapters?.length);
+  /** The row shows two lines of the description, so a longer one opens below it. */
+  const notes = () => {
+    const now = episode();
+    return now?.notes ?? ((now?.summary?.length ?? 0) > 150 ? now?.summary : undefined);
+  };
+  const more = () => !!(notes() || p.item.chapters?.length);
   const label = () =>
     (partly() ? "Resume " : "Play ") + p.item.title +
     (partly() ? " at " + time(heard(p.item)) : "");
@@ -141,7 +146,7 @@ export function EpisodeRow(p: {
                 .filter(Boolean)
                 .join("  ·  ")}
             </Text>
-            {p.description && !compact()
+            {p.description && !compact() && !(open() && notes() === p.description)
               ? (
                 <Text
                   style={[type.meta, { numberOfLines: 2, color: ink.secondary, lineHeight: 19 }]}
@@ -213,11 +218,11 @@ export function EpisodeRow(p: {
               gap: 14,
             }}
           >
-            {episode()?.notes
+            {notes()
               ? (
                 <View style={{ gap: 8, maxWidth: 720 }}>
                   <Text style={type.mono}>SHOW NOTES</Text>
-                  <Text style={type.body}>{episode()!.notes}</Text>
+                  <Text style={type.body}>{notes()}</Text>
                 </View>
               )
               : null}

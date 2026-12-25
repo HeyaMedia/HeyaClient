@@ -986,3 +986,47 @@ test("server radio: an ordinary account has no menu to name a station", async ()
   const app = await namedStation(false);
   expect(app.shows("id:station-menu")).toBe(false);
 });
+
+test("server radio: a station's page plays it, and a narrower window does not interrupt it", async () => {
+  const { app, bodies } = await client();
+  if (await app.screenshot().then(() => true, () => false)) {
+    console.log("Skipping radio stream commands because app.audio() needs the headless harness.");
+    return;
+  }
+  await app.press("id:tab-Radio");
+  await app.waitFor("id:open-r-jazz");
+  await app.press("id:open-r-jazz");
+  await app.press("id:station-listen");
+  await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
+  // A station has no next song.
+  expect(app.count("id:next-item")).toBe(0);
+  const before = app.audio().length;
+  await app.setViewport(420, 890);
+  await app.setViewport(1440, 900);
+  expect(app.audio().slice(before)).toEqual([]);
+  await app.press("id:favorite-playing");
+  await app.waitUntil(() => app.accessibility("id:station-favorite")?.selected === true);
+  expect(bodies("PUT", "/v1/radio/r-jazz/favorite")).toEqual([{ favorite: true }]);
+  await app.press("id:play-pause");
+  expect(app.audio().some((c) => c.command === "pause")).toBe(true);
+  await app.press("id:stop");
+  expect(app.audio().some((c) => c.command === "close")).toBe(true);
+});
+
+test("server podcasts: an episode with a long description opens it in place", async () => {
+  const long = episodes("p-field");
+  long[0]!.summary = "The crew sails out at night. ".repeat(8) + "The last word is Anchor.";
+  const { app } = await client({ episodes: { "p-field": long } });
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:side-p-field");
+  await app.press("id:side-p-field");
+  await app.waitFor("id:notes-p-field-0");
+  // A short description is all there in the row.
+  expect(app.shows("id:notes-p-field-2")).toBe(false);
+  expect(app.texts()).not.toContain("SHOW NOTES");
+  await app.press("id:notes-p-field-0");
+  await app.waitFor("text:SHOW NOTES");
+  expect(app.texts().some((text) => text.endsWith("Anchor."))).toBe(true);
+  await app.press("id:notes-p-field-0");
+  await app.waitUntil(() => !app.texts().includes("SHOW NOTES"));
+});

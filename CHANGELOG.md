@@ -169,6 +169,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- A long episode description can be read in full: press the info button beside the episode.
 - Next plays the song you just set with Play next, also right after an album started. It was skipped before.
 - The top bar marks Music while Now playing shows a song, whatever page it covers.
 - Adding a station from its page offers Retry when it fails.
