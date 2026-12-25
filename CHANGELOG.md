@@ -200,6 +200,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Menu buttons show the focus ring when you reach them with the keyboard. The hint of the "…" button is short and no longer runs off the window.
 - The app asks the server only for what changed in your lists, playlists and settings, which makes the regular check much lighter.
 - After you open a page from a card or a link, Tab goes on in that page. It began at the top bar again.
 - In Roulette, **Spin again** and **Not this one** stay side by side in a narrow window.

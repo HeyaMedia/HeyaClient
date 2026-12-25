@@ -78,20 +78,9 @@ import {
   trackId,
   type WatchedUndo,
 } from "../store";
-import {
-  center,
-  compact,
-  fill,
-  ink,
-  popupGlass,
-  radius,
-  reduceMotion,
-  ring,
-  row,
-  type,
-} from "../theme";
+import { center, compact, fill, ink, popupGlass, radius, reduceMotion, row, type } from "../theme";
 import { BookCover } from "./BookCover";
-import { ArtView, Button, iconTip, Progress, Tap } from "./Controls";
+import { ArtView, Button, iconTip, menuRing, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { MenuDivider, MenuRow, menuSurface } from "./Menu";
 import { Modal, modalScope } from "./Modal";
@@ -290,12 +279,14 @@ function PlaylistEntries(p: { add: (id?: string) => void }) {
   );
 }
 export function PlaylistPicker(p: { add: (id?: string) => void }) {
+  const focus = menuRing();
   return (
     <Menu
       accessibilityLabel="Add to playlist"
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       style={{ borderRadius: radius.button }}
       trigger={
         <View
@@ -305,7 +296,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
             gap: 7,
             paddingHorizontal: 10,
             borderRadius: radius.button,
-          }]}
+          }, focus.style()]}
           hoverStyle={{ backgroundColor: ink.hover }}
         >
           <Icon name="plus" size={15} color={ink.text} />
@@ -550,16 +541,23 @@ export function MoreActions(
     filled?: boolean;
   },
 ) {
-  const tip = iconTip(() => p.label);
+  // The title stands beside the button already.
+  const tip = iconTip(() => "More actions");
+  const focus = menuRing();
   return (
     <Menu
       accessibilityLabel={p.label}
       tooltip={tip.tooltip()}
-      onFocusIn={tip.focus}
-      onFocusOut={tip.blur}
+      onFocusIn={() => {
+        tip.focus();
+        focus.focus();
+      }}
+      onFocusOut={() => {
+        tip.blur();
+        focus.blur();
+      }}
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
-      focusVisibleStyle={ring()}
       style={{ borderRadius: radius.round }}
       trigger={
         <View
@@ -569,7 +567,7 @@ export function MoreActions(
             height: 44,
             borderRadius: radius.round,
             backgroundColor: p.filled ? ink.glass : ink.clear,
-          }]}
+          }, focus.style()]}
           hoverStyle={{ backgroundColor: ink.hover }}
         >
           <Icon name="more" size={p.filled ? 21 : 17} color={p.filled ? ink.text : ink.muted} />
@@ -1170,6 +1168,7 @@ function PosterActions(p: {
   const lists = computed(() => p.item.lists);
   const marks = computed(() => !!p.item.toggle);
   const tip = iconTip(() => "Add to list");
+  const focus = menuRing();
   return (
     <View
       testID={p.id + "-preview"}
@@ -1212,16 +1211,21 @@ function PosterActions(p: {
             accessibilityLabel="Add to list"
             onOpenChange={({ open }) => p.setMenu(open)}
             tooltip={tip.tooltip()}
-            onFocusIn={tip.focus}
-            onFocusOut={tip.blur}
+            onFocusIn={() => {
+              tip.focus();
+              focus.focus();
+            }}
+            onFocusOut={() => {
+              tip.blur();
+              focus.blur();
+            }}
             popupMacos={popupGlass()}
             popupStyle={menuSurface()}
-            focusVisibleStyle={ring()}
             style={{ borderRadius: radius.round }}
             trigger={
               <View
                 testID={p.id + "-preview-list"}
-                style={button()}
+                style={[button(), focus.style()]}
                 hoverStyle={{ backgroundColor: ink.hover }}
               >
                 <Icon name="queue" size={17} color={ink.onArt} />

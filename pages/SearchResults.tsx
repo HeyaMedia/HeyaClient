@@ -4,7 +4,7 @@ import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
 import { artPalette } from "../api/artwork";
 import { useBackdrop } from "../components/Backdrop";
-import { ArtView, Button, Tap } from "../components/Controls";
+import { ArtView, Button, menuRing, Tap } from "../components/Controls";
 import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { PersonChip } from "../components/Details";
 import { Icon, type SymbolName } from "../components/Icon";
@@ -24,7 +24,7 @@ import {
   queueSourceForPage,
   start,
 } from "../store";
-import { compact, fill, ink, popupGlass, radius, ring, row, type } from "../theme";
+import { compact, fill, ink, popupGlass, radius, row, type } from "../theme";
 import { AlbumCard, artistQueue, artistSongs } from "./Music";
 import { AudiobookCard } from "./Podcasts";
 
@@ -415,11 +415,13 @@ export function SearchSort(
 ) {
   const label = () => p.options.find((option) => option.id === p.selected)!.label;
   const name = () => "Sort by " + label();
+  const focus = menuRing();
   return (
     <Menu
       accessibilityLabel={name()}
       align="end"
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       style={{ borderRadius: radius.button }}
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
@@ -433,7 +435,7 @@ export function SearchSort(
             paddingHorizontal: 14,
             borderRadius: radius.button,
             backgroundColor: ink.glass,
-          }]}
+          }, focus.style()]}
         >
           <Icon name="sort" size={15} color={ink.secondary} />
           <Text style={[type.mono, { color: ink.text }]}>{label().toUpperCase()}</Text>

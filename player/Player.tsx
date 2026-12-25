@@ -108,7 +108,7 @@ import {
   type,
   width,
 } from "../theme";
-import { ArtView, Button, Circle, returnFocus, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, menuRing, returnFocus, Tap } from "../components/Controls";
 import { Facts, Section } from "../components/Details";
 import { onEscape } from "../components/Escape";
 import { Page } from "../components/Layout";
@@ -1635,6 +1635,7 @@ function AudioInfo() {
   const format = computed(() => barAudioFormat(now()));
   const chip = computed(() => chipFits() && !!format());
   const open = signal(false);
+  const focus = menuRing();
   const label = () => {
     const quality = resolvedAudio(now())?.quality;
     const source = quality && !quality.original_audio ? "source " + quality.source.label : "";
@@ -1645,6 +1646,8 @@ function AudioInfo() {
       testID="track-info"
       accessibilityLabel={label()}
       hoverStyle={{ backgroundColor: ink.raised }}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       style={{ flexShrink: 0, borderRadius: radius.round }}
       open={open()}
       onOpenChange={(event) => open.set(event.open)}
@@ -1670,7 +1673,7 @@ function AudioInfo() {
               borderWidth: 1,
               borderColor: open() ? ink.accent : ink.rule,
               borderRadius: radius.round,
-            }]}
+            }, focus.style()]}
           >
             <Text
               style={[type.mono, {
@@ -1684,7 +1687,9 @@ function AudioInfo() {
           </View>
         )
         : (
-          <View style={[center, { width: 44, height: 44, borderRadius: radius.round }]}>
+          <View
+            style={[center, { width: 44, height: 44, borderRadius: radius.round }, focus.style()]}
+          >
             <Icon name="info" size={18} color={open() ? ink.accent : ink.text} />
           </View>
         )}
@@ -2403,6 +2408,7 @@ function VideoMenu(p: {
   badge?: boolean;
   placement: "top" | "bottom";
 }) {
+  const focus = menuRing();
   const label = (
     <Text
       style={[type.mono, {
@@ -2447,10 +2453,11 @@ function VideoMenu(p: {
       onOpenChange={(e) => p.toggle(e.open)}
       placement={p.placement}
       align="end"
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       popupMacos={popupGlass()}
       popupStyle={[menuSurface(), { minWidth: p.badge ? 224 : 140 }]}
-      trigger={<View testID={p.id} style={[center, trigger]}>{label}</View>}
+      trigger={<View testID={p.id} style={[center, trigger, focus.style()]}>{label}</View>}
     >
       <Each of={p.items} key={(item) => item.id}>
         {(item) => (

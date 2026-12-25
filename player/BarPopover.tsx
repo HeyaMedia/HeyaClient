@@ -1,6 +1,7 @@
 // A button in the player bar with a panel above it.
 import { type JSX, type Signal, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
+import { menuRing } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { center, ink, pane, popupGlass, radius } from "../theme";
 
@@ -14,10 +15,13 @@ export function BarPopover(p: {
   width: number;
   children: JSX.Element;
 }) {
+  const focus = menuRing();
   return (
     <Popover
       accessibilityLabel={p.label}
       hoverStyle={{ backgroundColor: ink.raised }}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       style={{ borderRadius: radius.round }}
       open={p.open()}
       onOpenChange={(event) => p.open.set(event.open)}
@@ -34,7 +38,10 @@ export function BarPopover(p: {
         ...pane("panel", true),
       }}
       trigger={
-        <View testID={p.id} style={[center, { width: 40, height: 40, borderRadius: radius.round }]}>
+        <View
+          testID={p.id}
+          style={[center, { width: 40, height: 40, borderRadius: radius.round }, focus.style()]}
+        >
           <Icon name={p.icon} size={18} color={p.on || p.open() ? ink.accent : ink.secondary} />
         </View>
       }

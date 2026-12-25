@@ -114,6 +114,18 @@ export function iconTip(label: () => string) {
     blur: () => open.set(false),
   };
 }
+/**
+ * The focus ring of a button that opens a menu. The menu's box holds the keyboard focus out
+ * of the button's sight, so the button draws the ring itself.
+ */
+export function menuRing() {
+  const lit = signal(false);
+  return {
+    style: () => (lit() ? ring() : undefined),
+    focus: () => lit.set(untracked(inputModality) === "keyboard"),
+    blur: () => lit.set(false),
+  };
+}
 // Shows beside the control after 500 ms of hover; `open` shows it at once.
 export function Tip(p: { label: string; open?: boolean; disabled?: boolean }) {
   const still = () => reduceMotion();

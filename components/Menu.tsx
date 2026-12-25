@@ -15,7 +15,8 @@ import {
   type ViewStyle,
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
-import { ink, pane, popupGlass, radius, ring, row, type } from "../theme";
+import { ink, pane, popupGlass, radius, row, type } from "../theme";
+import { menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 
 export interface MenuChoice {
@@ -240,6 +241,7 @@ export interface MenuButtonProps {
 export function MenuButton(p: MenuButtonProps) {
   const query = signal("");
   const open = signal(false);
+  const focus = menuRing();
   // A text field takes the arrow keys and typing from the menu, so it is there only once
   // it is asked for.
   const searching = signal(false);
@@ -282,7 +284,8 @@ export function MenuButton(p: MenuButtonProps) {
       popupStyle={menuSurface()}
       open={open()}
       style={[{ borderRadius: radius.button }, p.boxStyle]}
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       onOpenChange={(e) => {
         at = undefined;
         if (e.open) {
@@ -299,7 +302,7 @@ export function MenuButton(p: MenuButtonProps) {
           ref={(node) => p.ref?.(node)}
           testID={p.testID}
           accessibilityLabel={p.accessibilityLabel}
-          style={p.style}
+          style={[p.style, focus.style()]}
           hoverStyle={p.hoverStyle}
         >
           {p.children}

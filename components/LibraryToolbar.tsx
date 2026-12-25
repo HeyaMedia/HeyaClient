@@ -29,7 +29,7 @@ import {
   type ViewMode,
 } from "../api/libraryQuery";
 import { center, ink, popupGlass, radius, ring, row, type, width } from "../theme";
-import { Circle, Tap, Tip } from "./Controls";
+import { Circle, menuRing, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { FilterChips, LibraryFilters, type LoadValues } from "./LibraryFilters";
 import { MenuRow, menuSurface } from "./Menu";
@@ -75,6 +75,7 @@ function ToolbarMenu(p: {
   node?: (node: ViewRef) => void;
   children: JSX.Element;
 }) {
+  const focus = menuRing();
   return (
     <Menu
       accessibilityLabel={p.name}
@@ -86,7 +87,8 @@ function ToolbarMenu(p: {
         flexShrink: p.id === "library-filter" ? 1 : 0,
         borderRadius: radius.button,
       }}
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       hoverStyle={{ backgroundColor: ink.hover }}
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
@@ -102,7 +104,7 @@ function ToolbarMenu(p: {
             paddingHorizontal: p.label ? 9 : 8,
             borderRadius: radius.button,
             backgroundColor: p.active ? ink.selected : p.label ? ink.glass : ink.clear,
-          }]}
+          }, focus.style()]}
         >
           {p.icon
             ? <Icon name={p.icon} size={17} color={p.active ? ink.accent : ink.text} />

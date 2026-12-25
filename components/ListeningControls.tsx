@@ -24,8 +24,8 @@ import {
   tick,
   volume,
 } from "../store";
-import { center, compact, ink, popupGlass, radius, ring, row, type } from "../theme";
-import { Circle, Tap } from "./Controls";
+import { center, compact, ink, popupGlass, radius, row, type } from "../theme";
+import { Circle, menuRing, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { MenuRow, menuSurface } from "./Menu";
 import { notify } from "./Toast";
@@ -178,17 +178,25 @@ const pill = {
 } as const;
 
 function SpeedMenu() {
+  const focus = menuRing();
   return (
     <Menu
       accessibilityLabel={"Playback speed, " + speedLabel(rate())}
       placement="top"
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       trigger={
         <View
           testID="speed"
-          style={[row, center, pill, { backgroundColor: rate() === 1 ? ink.clear : ink.selected }]}
+          style={[
+            row,
+            center,
+            pill,
+            { backgroundColor: rate() === 1 ? ink.clear : ink.selected },
+            focus.style(),
+          ]}
         >
           <Text
             style={[type.mono, {
@@ -220,6 +228,7 @@ function SpeedMenu() {
 // Chapter markers inside an episode: the current one, and a menu to jump.
 function Chapters(p: { item: Playable }) {
   const at = () => chapterAt(p.item.chapters, position());
+  const focus = menuRing();
   return (
     <Menu
       accessibilityLabel={"Chapter " + ((at()?.index ?? 0) + 1) + ", " +
@@ -227,7 +236,8 @@ function Chapters(p: { item: Playable }) {
       placement="top"
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
-      focusVisibleStyle={ring()}
+      onFocusIn={focus.focus}
+      onFocusOut={focus.blur}
       style={{ flexShrink: 1, minWidth: 0 }}
       trigger={
         <View
@@ -238,7 +248,7 @@ function Chapters(p: { item: Playable }) {
             height: 30,
             paddingHorizontal: 6,
             borderRadius: radius.button,
-          }]}
+          }, focus.style()]}
         >
           <Text style={[type.mono, { color: ink.accent }]}>
             CH {(at()?.index ?? 0) + 1}/{p.item.chapters!.length}

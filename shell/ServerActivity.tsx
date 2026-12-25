@@ -9,12 +9,12 @@ import {
   adminActivityStatus,
   recentAdminActivity,
 } from "../api/events";
-import { Circle, iconTip, Progress, Tap } from "../components/Controls";
+import { Circle, iconTip, menuRing, Progress, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { ago, count, span } from "../pages/admin/format";
 import { openSection } from "../store";
-import { center, ink, pane, popupGlass, radius, ring, row, type, width } from "../theme";
+import { center, ink, pane, popupGlass, radius, row, type, width } from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
@@ -485,6 +485,7 @@ function ActivityControl(p: { above: boolean }) {
     ].filter(Boolean).join(", ");
   const tip = iconTip(() => "Server activity");
   const target = focusTarget();
+  const focus = menuRing();
   let closeButton: ViewRef | undefined;
   let showJobs = false;
   const close = () => open.set(false);
@@ -497,12 +498,13 @@ function ActivityControl(p: { above: boolean }) {
       onFocusIn={() => {
         target.onFocus();
         tip.focus();
+        focus.focus();
       }}
       onFocusOut={() => {
         target.onBlur();
         tip.blur();
+        focus.blur();
       }}
-      focusVisibleStyle={ring()}
       hoverStyle={{ backgroundColor: ink.hover }}
       style={{ flexShrink: 0, borderRadius: radius.round }}
       open={open()}
@@ -534,7 +536,7 @@ function ActivityControl(p: { above: boolean }) {
             paddingHorizontal: active() ? 11 : 0,
             borderRadius: radius.round,
             backgroundColor: open() ? ink.selected : ink.clear,
-          }]}
+          }, focus.style()]}
         >
           {active()
             ? <Text style={[type.label, { color: ink.accent }]}>{count(active())}</Text>
