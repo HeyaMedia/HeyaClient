@@ -53,6 +53,7 @@ import { inParty } from "./party/state";
 import { ServerAudio } from "./player/ServerAudio";
 import { StationSongs } from "./api/onAir";
 import { KeepRights } from "./api/rights";
+import { AnalyzeSongs } from "./api/songAnalysis";
 import { KeepSongs } from "./api/songStore";
 import { streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
@@ -440,6 +441,7 @@ function Shell() {
           <>
             <KeepRights />
             <KeepSongs />
+            <AnalyzeSongs />
             <PartyConnection />
             {inParty() ? <PartyPlayer /> : <ServerAudio />}
             <RemoteControl />

@@ -68,6 +68,7 @@ function answer(input: AudioIntent): AudioPlay {
 async function playFirst(disk: string) {
   const played: Track[] = [];
   const queued: Track[] = [];
+  const asked: string[][] = [];
   let wanted: Wanted[] = [];
   const server = { away: false };
   const path = (id: string) => "/disk/" + id + "-file-0";
@@ -116,6 +117,21 @@ async function playFirst(disk: string) {
         if (server.away) return { error: "The server is away" };
         if (route === "/v1/play/audio") return { status: 201, body: answer(JSON.parse(r.body!)) };
         if (route === "/v1/play/audio/order") return { body: answer(JSON.parse(r.body!)) };
+        if (route === "/v1/songs/analyze") {
+          const { items } = JSON.parse(r.body!) as { items: { id: string }[] };
+          asked.push(items.map(({ id }) => id));
+          return {
+            body: {
+              songs: items.map(({ id }) => ({
+                id,
+                file_id: id + "-file",
+                loudness: { mode: "track", gain_db: -4, album: {}, track: {}, peak_limited: false },
+                audible: { start_ms: 0, end_ms: 230_000 },
+                pending: false,
+              })),
+            },
+          };
+        }
         if (route === "/v1/play/audio/prepare") {
           const { items } = JSON.parse(r.body!) as { items: { item_id: string }[] };
           return {
@@ -143,7 +159,7 @@ async function playFirst(disk: string) {
   await app.waitFor("id:track-artist/album/one");
   await app.press("id:track-artist/album/one");
   await app.waitUntil(() => played.length === 1);
-  return { app, played, queued, server, wanted: () => wanted };
+  return { app, played, queued, asked, server, wanted: () => wanted };
 }
 
 test("the playing song and the next ones are kept, and the engine reads them from disk", async () => {
@@ -165,4 +181,10 @@ test("without the server, Next plays the nearest song on disk", async () => {
   expect(played[1].gainDb).toBe(-6);
   await app.waitFor("id:audio-offline");
   expect(app.texts().some((text) => text.startsWith("Could not"))).toBe(false);
+});
+
+test("the server is asked once to measure the songs ahead", async () => {
+  const { app, asked } = await playFirst("one");
+  await app.clock!.runFor(5_000);
+  expect(asked).toEqual([["two", "three", "four"]]);
 });

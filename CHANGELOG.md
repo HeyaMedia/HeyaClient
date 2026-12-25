@@ -167,6 +167,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Songs that the server has not measured yet are measured when they come up in your queue. The next song then starts at the right volume. A song that already plays keeps its volume to the end.
 - Parties: listen and watch in time with other people on your server. Start one from the button in the top bar, invite people or send a link, and chat. Everybody can play, pause and choose what comes next. Your own queue comes back afterwards. Parties need the desktop app.
 - Song titles get more room in lists on a phone and in narrow windows.
 - New mixes are drawn in the background: the mixes of before stay until the new ones are ready, and the app says when they are.

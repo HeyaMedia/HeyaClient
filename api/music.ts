@@ -327,15 +327,6 @@ export function audioContext(
   };
 }
 
-/** The volume of a song that the server had not measured when it started. */
-export async function readLoudness(item: string, quality?: number) {
-  const { items } = await request("POST", "/v1/play/audio/prepare", {
-    body: { items: [{ item_id: item }], profile: songProfile(quality) },
-  });
-  const loudness = items[0]?.loudness;
-  return loudness?.gain_db == null ? undefined : loudness;
-}
-
 export function audioQuality(quality: AudioPlay["quality"]) {
   const source = quality?.source.label;
   const delivered = quality?.delivered.label;

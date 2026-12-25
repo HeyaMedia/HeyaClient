@@ -11,7 +11,6 @@ import {
   ListenedTime,
   loudnessGain,
   playAudio,
-  readLoudness,
   serverAway,
 } from "../api/music";
 import type { Playable } from "../library";
@@ -24,6 +23,8 @@ import {
   storedNeighbor,
   storedPlayback,
 } from "../api/songStore";
+import { onSongMeasured } from "../api/events";
+import { analyzeSongs } from "../api/songAnalysis";
 import { notify } from "../components/Toast";
 import {
   advance,
@@ -81,8 +82,10 @@ export const waitingAudio = computed(() =>
 export const playsAlone = computed(() =>
   !!playing()?.serverAudio && link() === "offline" && !waitingAudio()
 );
-/** When to ask for the volume of a song that started without one. */
-const LEVEL_PAUSES = [2500, 5000, 10_000];
+/** Seconds before the next song when its volume is read once more. */
+const LAST_LOOK = 15;
+/** Seconds that a song needs to load again. */
+const RELOAD_TIME = 5;
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
 const LONGEST_PAUSE = 5000;
@@ -383,27 +386,35 @@ export function ServerAudio() {
     Audio.play(track(slot), from);
     if (untracked(paused)) Audio.pause();
     active.set(true);
-    learnLevel(slot);
   }
 
-  /** A song's first play starts before the server knows its volume. It follows, and fades in. */
-  function learnLevel(slot: Slot, tries = LEVEL_PAUSES) {
-    const { resolved, chapter } = slot.session;
-    const [pause, ...later] = tries;
-    if (chapter || pause == null || resolved.loudness?.gain_db != null) return;
-    setTimeout(async () => {
-      const plays = () => !disposed && !slot.retired && slot === current;
-      if (!plays()) return;
-      const level = await readLoudness(
-        slot.selection.item.serverAudio!.id,
-        untracked(musicQuality),
-      ).catch(() => undefined);
-      if (!plays()) return;
-      if (!level) return learnLevel(slot, later);
-      resolved.loudness = level;
-      Audio.setTrackGain(slot.selection.key, untracked(() => slotGain(slot)) ?? 0);
-    }, pause);
+  /** The next song starts with what the server has measured by then. A song that
+   * already plays keeps its volume to the end. */
+  async function freshen(slot: Slot) {
+    const known = slot.session.resolved;
+    if (slot !== next || slot.session.chapter) return;
+    if (known.loudness?.measured && known.audible.end_ms != null) return;
+    const [song] = await analyzeSongs([{
+      id: slot.selection.item.serverAudio!.id,
+      file_id: known.file_id,
+    }]).catch(() => []);
+    if (disposed || slot !== next || song?.file_id !== known.file_id) return;
+    const edges = song.audible.start_ms !== known.audible.start_ms ||
+      song.audible.end_ms !== known.audible.end_ms;
+    known.loudness = song.loudness;
+    known.audible = song.audible;
+    if (holding) return;
+    // New edges load the song again, which needs some seconds before its start.
+    if (edges && untilNext() > RELOAD_TIME) Audio.queueNext(track(slot));
+    else Audio.setTrackGain(slot.selection.key, untracked(() => slotGain(slot)) ?? 0);
   }
+
+  /** Seconds until the next song is heard. */
+  const untilNext = () =>
+    untracked(() => (length() - position()) / (current?.speed || 1) - crossfade());
+  cleanup(onSongMeasured((item) => {
+    if (next?.selection.item.serverAudio?.id === item) void freshen(next);
+  }));
 
   function open(choice: Selection) {
     selected = choice;
@@ -645,7 +656,6 @@ export function ServerAudio() {
         native.set({ id: slot.selection.item.id, length: duration || slot.session.duration, seek });
         publish(slot);
         seekUntil = 0;
-        learnLevel(slot);
       }
     });
   }
@@ -711,9 +721,14 @@ export function ServerAudio() {
   });
 
   let lastCheck = 0;
+  let looked: Slot | undefined;
   const interval = setInterval(() => {
     if (current && sounding && owns(current.selection)) {
       engineFormat.set(Audio.status()?.format ?? null);
+    }
+    if (next && next !== looked && sounding && untracked(length) > 0 && untilNext() <= LAST_LOOK) {
+      looked = next;
+      void freshen(next);
     }
     // A server that does not answer is asked again sooner.
     const pause = untracked(unanswered) ? 2000 : 10_000;

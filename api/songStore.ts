@@ -12,6 +12,7 @@ import {
   signedIn,
   withSession,
 } from "./client";
+import { onSongMeasured } from "./events";
 import { type AudioPlayback, loudnessGain, songProfile } from "./music";
 import { opId } from "./profile";
 import { mayDownload } from "./rights";
@@ -36,11 +37,11 @@ const opened = signal(false);
 /** This device can keep songs, and the listener and the server let it. */
 export const keepsSongs = computed(() => opened() && songSpace() > 0 && mayDownload());
 
-const songOf = (item?: Playable) =>
+export const songOf = (item?: Playable) =>
   item?.serverAudio?.kind === "track" ? item.serverAudio.id : undefined;
 
 /** The song that plays and the ones after it, in play order. */
-function upcoming(): string[] {
+export function upcoming(): string[] {
   const items = queue();
   const at = queueIndex();
   const rest = repeat() === "one"
@@ -135,8 +136,15 @@ export function KeepSongs() {
     };
     // Skipping through a queue asks once, for the song that stays.
     timer = setTimeout(() => void prepare(), 1500);
+    // The copy on disk knows its volume too, for a start without the server.
+    const stop = onSongMeasured((item) => {
+      if (!ids.includes(item)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void prepare(), 1500);
+    });
     return () => {
       gone = true;
+      stop();
       clearTimeout(timer);
     };
   });
