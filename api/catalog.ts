@@ -807,11 +807,6 @@ export async function songQueue(query: BrowseQuery) {
   return songPage(await browse(query), query);
 }
 export const nextSongs = (last: samples.Playable) => moreSongs.get(last);
-/** The page after `from` follows `last` instead, in a list with another order. */
-export function continueAfter(last: samples.Playable, from: samples.Playable) {
-  const page = moreSongs.get(from);
-  if (page && last !== from) moreSongs.set(last, page);
-}
 
 /** The first hundred songs of a playlist, an artist or the library in random
  * order. The seed lets the server continue the same order in the queue. */

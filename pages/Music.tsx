@@ -14,13 +14,12 @@ import {
 import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
 import { chooseCover, exportPlaylist, importPlaylist, removeCover } from "./music/Files";
-import { activeAudio, artistCatalog, findMusic, similar as sonicNeighbors } from "../api/music";
+import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
 import { describe, failure, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
   albums,
   artists,
   type BrowseQuery,
-  continueAfter,
   hydrate,
   type PageModel,
   shuffledSongs,
@@ -183,23 +182,9 @@ export const serverShuffle = (artist?: string, library_id?: string) =>
 /** An artist's or album's songs in release and track order. */
 export const artistSongs = (artist: string) =>
   songQueue({ view: "library", group: "songs", sort: "sequence", id: artist, limit: 100 });
-export const popularSongs = async (artist: string, limit = 100) => {
-  const ids = (await artistCatalog(artist)).top_tracks.flatMap((t) => t.track_id ?? []);
-  return ids.length ? tracksOf(await hydrate([...new Set(ids)].slice(0, limit))) : [];
-};
-/** What an artist's Play plays: the popular songs first, then the others in
- * release order. `popular` holds them when the page has read them already. */
-export async function artistQueue(artist: string, popular: Playable[] = []) {
-  const slow = new Promise<Playable[]>((done) => setTimeout(() => done([]), 1500));
-  const [all, chart] = await Promise.all([
-    artistSongs(artist),
-    popular.length ? popular : Promise.race([popularSongs(artist), slow]).catch(() => []),
-  ]);
-  const taken = new Set(chart.map(trackId));
-  const songs = [...chart, ...all.filter((t) => !taken.has(trackId(t)))];
-  if (all.length) continueAfter(songs[songs.length - 1], all[all.length - 1]);
-  return songs;
-}
+/** What an artist's Play plays: the popular songs first, then the others in release order. */
+export const artistQueue = (artist: string, limit = 100) =>
+  songQueue({ view: "library", group: "songs", sort: "popular", id: artist, limit });
 /** Radio that follows a whole playlist. Songs drawn from all over it take
  * turns as the seed, and each start draws new ones. */
 function playlistRadio(songs: readonly string[], source: QueueSource) {

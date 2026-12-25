@@ -642,8 +642,8 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   // Counts come from the server's track counts, not the preview songs.
   expect(shown("3 tracks")).toBe(true);
   await app.press("id:play-artist");
-  await app.waitUntil(() => browses("library").some((q) => q.get("sort") === "sequence"));
-  const artist = browses("library").find((q) => q.get("sort") === "sequence")!;
+  await app.waitUntil(() => browses("library").some((q) => q.get("sort") === "popular"));
+  const artist = browses("library").find((q) => q.get("sort") === "popular")!;
   expect([artist.get("group"), artist.get("id"), artist.get("limit")]).toEqual([
     "songs",
     "a1",
@@ -721,7 +721,7 @@ test("similar artists come from sound and listeners, mixed or one at a time", as
 
 test("songs start at their beginning, and an artist's popular songs come first", async () => {
   const left = rows.map((r) => r.kind === "track" ? { ...r, position: 90_000 } : r);
-  const { app } = await client(1440, { items: left });
+  const { app } = await client(1440, { items: left, popular: ["t3", "t2"] });
   const bodies = (path: string) =>
     app.requests()
       .filter((r) => r.method !== "GET" && new URL(r.url).pathname === path)

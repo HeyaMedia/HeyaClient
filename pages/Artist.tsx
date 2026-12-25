@@ -138,7 +138,7 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
   const play = (song: Playable, index: number) => {
     const source = queueSourceForPage(p.artist.title);
     if (view() === songViews[1]) return start(songs(), index, true, { source });
-    void playFrom("artist-song", () => artistQueue(p.artist.id, untracked(chart)), (items) => {
+    void playFrom("artist-song", () => artistQueue(p.artist.id), (items) => {
       const at = items.findIndex((item) => trackId(item) === trackId(song));
       start(items, Math.max(0, at), true, { source });
     });
@@ -325,7 +325,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     const source = queueSourceForPage(artist().title);
     if (sample) start(popularFirst(artist()), 0, true, { source });
     else {void playFrom("artist", () =>
-        artistQueue(artist().id, untracked(matched.chart)), (items) =>
+        artistQueue(artist().id), (items) =>
         start(items, 0, true, { source }));}
   };
   const mix = () => {

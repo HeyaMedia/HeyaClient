@@ -25,7 +25,7 @@ import {
   start,
 } from "../store";
 import { compact, fill, ink, popupGlass, radius, ring, row, type } from "../theme";
-import { AlbumCard, artistQueue, artistSongs, popularSongs } from "./Music";
+import { AlbumCard, artistQueue, artistSongs } from "./Music";
 import { AudiobookCard } from "./Podcasts";
 
 type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = ReturnType<
@@ -203,7 +203,7 @@ export function TopResult(p: { hit: SearchHit }) {
     void artPalette(it().art).then((colors) => mounted && color.set(colors[0]));
     const who = artist();
     if (who?.server) {
-      void popularSongs(who.id, 4).then((found) => mounted && songs.set(found), () => {});
+      void artistQueue(who.id, 4).then((found) => mounted && songs.set(found), () => {});
     }
   });
   const beside = computed(() => songs().length > 0);

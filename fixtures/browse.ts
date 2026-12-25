@@ -54,6 +54,8 @@ export interface Catalog {
   lists?: Record<string, string[]>;
   /** GET /v1/music/mixes. */
   mixes?: Schema["MixOption"][];
+  /** Track IDs an artist's `popular` order puts first. */
+  popular?: string[];
   /** GET /v1/search/start. */
   searchStart?: Schema["SearchStart"];
   /** Track IDs each mix queues; a radio's key is `radio:<seed id>`. */
@@ -937,6 +939,10 @@ function results(c: Catalog, page: Page, view: string, q: URLSearchParams) {
   );
   const sort = view === "shuffle" ? "shuffle" : (q.get("sort") ?? "newest");
   const album = (i: ServerItem) => c.items.find((a) => a.id === i.parent_id);
+  const place = (i: ServerItem) => {
+    const at = c.popular?.indexOf(i.id) ?? -1;
+    return at < 0 ? Infinity : at;
+  };
   const order: Record<string, (a: ServerItem, b: ServerItem) => number> = {
     // A stand-in for random order that tests can predict.
     shuffle: (a, b) => c.items.indexOf(b) - c.items.indexOf(a),
@@ -945,6 +951,8 @@ function results(c: Catalog, page: Page, view: string, q: URLSearchParams) {
       (album(a)?.year ?? 0) - (album(b)?.year ?? 0) ||
       (a.disc ?? 0) - (b.disc ?? 0) ||
       (a.number ?? 0) - (b.number ?? 0),
+    // `popular` of the catalog comes first, then the release order.
+    popular: (a, b) => (place(a) - place(b)) || order.sequence(a, b),
     added: (a, b) => c.items.indexOf(b) - c.items.indexOf(a),
     newest: (a, b) => (b.year ?? -1) - (a.year ?? -1),
     oldest: (a, b) => (a.year ?? 1e9) - (b.year ?? 1e9),
