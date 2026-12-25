@@ -2,12 +2,11 @@ import { busy, playFrom, working } from "../../components/PlayFrom";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { browse, hydrate, resolveQueueEntries } from "../../api/catalog";
-import { describe, type Schema, sessionVersion } from "../../api/client";
+import { describe, sessionVersion } from "../../api/client";
 import {
   buildMixQueue,
   type LibraryStation,
   libraryStationQueue,
-  listedMixQueue,
   type MusicMixSeed,
   musicSeedOptions,
 } from "../../api/music";
@@ -15,209 +14,27 @@ import { lift, motion } from "../../components/Cards";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Heading, Rail } from "../../components/Layout";
-import { MixArt, type MixLook } from "../../components/MixArt";
-import type { Art } from "../../model";
 import { openSection, queueSourceForPage, trackId } from "../../store";
 import {
   accentPresets,
   center,
   compact,
-  fill,
   gap,
   ink,
   inset,
   mainWidth,
-  mixPalettes,
   radius,
-  reduceMotion,
   ring,
   row,
   type,
 } from "../../theme";
 
+import { PlayMark } from "./PlayMark";
 import { searchHits } from "../SearchResults";
 import { Retry } from "../../components/Retry";
 
 async function playable(ids: string[]) {
   return ids.length ? (await hydrate(ids)).tracksOn("results") : [];
-}
-
-function PlayBadge(p: { starting: boolean }) {
-  return (
-    <View
-      style={[center, {
-        alignSelf: "flex-end",
-        width: 35,
-        height: 35,
-        borderRadius: radius.round,
-        backgroundColor: ink.artPill,
-      }]}
-    >
-      <View
-        style={p.starting && !reduceMotion()
-          ? {
-            animationName: "spin",
-            animationDuration: 1000,
-            animationTimingFunction: "linear",
-            animationIterationCount: "infinite",
-            animationFrameRate: 30,
-          }
-          : undefined}
-      >
-        <Icon name={p.starting ? "restart" : "play"} size={15} color={ink.onArt} />
-      </View>
-    </View>
-  );
-}
-
-const eyebrows: Record<Schema["MixKind"], string> = {
-  daily: "Today",
-  favorites: "Your favorites",
-  rediscover: "Rediscover",
-  discovery: "New to you",
-  genre: "Genre",
-  mood: "Mood",
-  decade: "Decade",
-  artist: "Artist",
-  sound: "Sounds alike",
-  unplayed: "Not played yet",
-  fresh: "Just added",
-  surprise: "Surprise",
-};
-
-export const mixCard = () => ({
-  aspectRatio: 1,
-  width: "100%" as const,
-  overflow: "hidden" as const,
-  borderRadius: radius.card,
-  backgroundImage: ink.artFallback,
-});
-
-/** What stands on the card of a mix: its art, its name and the play mark. */
-export function MixFace(p: {
-  id: string;
-  title: string;
-  eyebrow: string;
-  /** Below the name, for a mix that cannot play. */
-  note?: string;
-  look: MixLook;
-  picture?: Art;
-  covers: readonly Art[];
-  starting?: boolean;
-}) {
-  const over = signal(false);
-  return (
-    <View
-      style={fill}
-      onMouseEnter={() => over.set(true)}
-      onMouseLeave={() => over.set(false)}
-    >
-      <View style={[fill, { opacity: p.note ? 0.4 : 1 }]}>
-        <MixArt id={p.id} look={p.look} picture={p.picture} covers={p.covers} still={!over()} />
-      </View>
-      <View
-        style={[fill, {
-          backgroundImage: `linear-gradient(to bottom, ${ink.stage}00 45%, ${ink.stage}66 100%)`,
-        }]}
-      />
-      <View style={[fill, { padding: compact() ? 12 : 15, justifyContent: "space-between" }]}>
-        {p.note ? <View /> : <PlayBadge starting={!!p.starting} />}
-        <View style={{ gap: 4 }}>
-          <Text
-            style={[type.mono, {
-              fontSize: 10,
-              letterSpacing: 1.3,
-              color: mixPalettes[p.look.palette].light,
-              numberOfLines: 1,
-            }]}
-          >
-            {p.eyebrow.toUpperCase()}
-          </Text>
-          <Text
-            style={{
-              fontSize: compact() ? 20 : 24,
-              fontWeight: 800,
-              letterSpacing: -0.65,
-              color: ink.onArt,
-              numberOfLines: 2,
-            }}
-          >
-            {p.title}
-          </Text>
-          {p.note
-            ? (
-              <Text style={[type.meta, { color: ink.onArt, fontSize: 12, numberOfLines: 2 }]}>
-                {p.note}
-              </Text>
-            )
-            : null}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-export function MixCard(p: { mix: Schema["MixOption"]; look: MixLook }) {
-  const key = () => "mix-" + p.mix.id;
-  const covers = computed(() =>
-    (p.mix.covers ?? []).map(({ id, role }) =>
-      `/v1/items/${encodeURIComponent(id)}/artwork/${role}?w=320`
-    )
-  );
-  // The API types get the leading artist with the server's next version.
-  const artist = () =>
-    (p.mix as { artist?: { item_id: string; role: string } | null }).artist ?? undefined;
-  const picture = computed(() =>
-    artist() &&
-    `/v1/items/${encodeURIComponent(artist()!.item_id)}/artwork/${artist()!.role}?w=640`
-  );
-  const missing = "Not enough music for this mix yet";
-  const face = () => (
-    <MixFace
-      id={key()}
-      title={p.mix.title}
-      eyebrow={eyebrows[p.mix.kind]}
-      note={p.mix.available ? undefined : missing}
-      look={p.look}
-      picture={picture()}
-      covers={covers()}
-      starting={working(key())}
-    />
-  );
-  return (
-    <>
-      {p.mix.available
-        ? (
-          <Tap
-            id={key()}
-            label={(working(key()) ? "Starting " : "Play ") + p.mix.title +
-              (p.mix.description ? ". " + p.mix.description : "")}
-            disabled={!!busy()}
-            press={() =>
-              void playFrom(
-                key(),
-                () => listedMixQueue(p.mix).then(playable),
-                queueSourceForPage(p.mix.title),
-              )}
-            hover={lift()}
-            style={[motion, mixCard()]}
-          >
-            {face()}
-          </Tap>
-        )
-        : (
-          <View
-            accessible
-            testID={key()}
-            accessibilityLabel={p.mix.title + ". " + missing}
-            accessibilityState={{ disabled: true }}
-            style={mixCard()}
-          >
-            {face()}
-          </View>
-        )}
-    </>
-  );
 }
 
 const stations = [
@@ -256,7 +73,9 @@ function StationCard(p: { station: typeof stations[number] }) {
     >
       <View style={[row, { justifyContent: "space-between" }]}>
         <Icon name="radio" size={24} color={ink.text} />
-        <PlayBadge starting={starting()} />
+        <View style={{ alignSelf: "flex-end" }}>
+          <PlayMark starting={starting()} />
+        </View>
       </View>
       <Text style={[type.title, { fontSize: compact() ? 15 : 17, numberOfLines: 2 }]}>
         {p.station.title}

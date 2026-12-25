@@ -617,8 +617,33 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   expect(asked("/v1/music/mixes")).toBe(1);
   expect(app.enabled("id:mix-deep")).toBe(false);
   expect(shown("Daily mix")).toBe(true);
+  // The card opens the mix, and nothing plays yet.
   await app.press("id:mix-daily");
-  await app.waitFor("id:play-pause");
+  await app.waitUntil(() => shown("Dark Chest of Wonders"));
+  expect(shown("Nothing playing")).toBe(true);
+  const titles = app.texts();
+  expect(titles.indexOf("Amaranth")).toBeLessThan(titles.indexOf("Dark Chest of Wonders"));
+  expect(shown("Songs you return to")).toBe(true);
+  // A song starts the mix from its place.
+  const started = () =>
+    app.requests().filter((r) => new URL(r.url).pathname === "/v1/play/audio")
+      .map((r) => JSON.parse(r.body!).item);
+  await app.press("text:Dark Chest of Wonders");
+  await app.waitUntil(() => started().length === 1);
+  expect(started()).toEqual(["t1"]);
+  // The round button on the card plays what the page shows, without a new draw.
+  await app.press("id:back");
+  await app.waitFor("id:play-mix-daily");
+  // The keyboard does the same: Enter opens the card that had the focus, Tab leads to its button.
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("id:mix-page"));
+  await app.press("id:back");
+  await app.waitFor("id:play-mix-daily");
+  await app.keyboard.press("tab");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => started().length === 2);
+  expect(started()[1]).toBe("t3");
+  expect(app.shows("id:mix-page")).toBe(false);
   expect(asked("/v1/music/queue?mix=daily&limit=50")).toBe(1);
   expect(resolved()).toEqual([["t3", "t1"]]);
 

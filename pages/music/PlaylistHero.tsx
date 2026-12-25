@@ -69,6 +69,8 @@ export function PlaylistHero(p: {
   actions: JSX.Element;
   facts: { label: string; value: string }[];
   query: string;
+  /** What the search field looks through. The default is a playlist. */
+  kind?: string;
   search: (text: string) => void;
 }) {
   const wide = useArt(() => p.backdrop);
@@ -150,7 +152,7 @@ export function PlaylistHero(p: {
             accessibilityLabel={"Search in " + p.title}
             value={p.query}
             onChange={(e) => p.search(e.value.slice(0, 200))}
-            placeholder="Search in playlist"
+            placeholder={"Search in " + (p.kind ?? "playlist")}
             style={{
               flex: 1,
               minWidth: 0,

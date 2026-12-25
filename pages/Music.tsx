@@ -157,7 +157,8 @@ import { LibraryHub, YourLibraryHub } from "./music/Hubs";
 import { MixBuilder } from "./music/MixBuilder";
 import { smartArea, SmartPlaylists, startSmart } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
-import { BuildMix, LibraryStations, MixCard, mixCard, MixFace } from "./music/Stations";
+import { BuildMix, LibraryStations } from "./music/Stations";
+import { forgetMixSongs, MixCard, type MixEntry, mixIn, MixPage, serverMix } from "./music/Mix";
 import { Retry } from "../components/Retry";
 
 const count = (n: number, noun: string) => digits(n) + " " + noun + (n === 1 ? "" : "s");
@@ -211,6 +212,8 @@ function withSongs(
 /** A mix the server keeps for this account (GET /v1/music/mixes). */
 const serverMixes = signal<Schema["MixOption"][]>([]);
 const mixesLoading = signal(false);
+/** Why the mixes could not be read. */
+const mixesProblem = signal("");
 let mixesFor = -1;
 function loadMixes() {
   const version = untracked(sessionVersion);
@@ -222,6 +225,7 @@ function loadMixes() {
   if (mixesFor !== version) serverMixes.set([]);
   mixesFor = version;
   mixesLoading.set(true);
+  mixesProblem.set("");
   void request("GET", "/v1/music/mixes")
     .then((list) => {
       if (untracked(sessionVersion) !== version) return;
@@ -229,8 +233,10 @@ function loadMixes() {
       const ready = list.filter((m) => m.available);
       serverMixes.set(ready.length >= 4 ? ready : list);
     })
-    .catch(() => {
-      if (untracked(sessionVersion) === version) mixesFor = -1;
+    .catch((e) => {
+      if (untracked(sessionVersion) !== version) return;
+      mixesFor = -1;
+      mixesProblem.set(describe(e));
     })
     .finally(() => {
       if (untracked(sessionVersion) === version) mixesLoading.set(false);
@@ -246,6 +252,7 @@ async function newMixes() {
     const list = await request("POST", "/v1/music/mixes/refresh");
     if (untracked(sessionVersion) !== version) return;
     const ready = list.filter((m) => m.available);
+    forgetMixSongs();
     serverMixes.set(ready.length >= 4 ? ready : list);
     notify("Your mixes are new.");
   } catch (e) {
@@ -277,6 +284,25 @@ const mixes = computed(() =>
       : [];
   })
 );
+/** The mixes that show, from the server or the sample library. */
+const mixEntries = computed((): MixEntry[] =>
+  fixtures()
+    ? mixes().map((mix) => ({
+      id: mix.name,
+      title: mix.name,
+      eyebrow: "Mix",
+      about: mix.members.map((a) => a.title).join(", "),
+      available: true,
+      picture: mix.members[0].portrait,
+      covers: mix.members.flatMap((artist) =>
+        artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
+      ),
+      songs: () => Promise.resolve(mix.items),
+    }))
+    : serverMixes().map(serverMix)
+);
+const mixesLooks = computed(() => mixLooks(mixEntries().map((m) => m.id)));
+const mixLook = (id: string) => mixesLooks().get(id) ?? { style: 0, palette: 0 };
 export const lovedSongs = () => libraryTracks().filter((t) => isLoved(trackId(t)));
 const songById = computed(() => new Map(libraryTracks().map((s) => [s.id, s])));
 const playlistItems = (p: Playlist) => p.tracks.flatMap((id) => songById().get(id) ?? []);
@@ -1451,7 +1477,7 @@ function Mixes(p: { discover?: boolean }) {
     // Native Shell loses the first change inside a component that is a branch at the
     // root of a fragment, so a view holds the branches.
     <View>
-      {fixtures() ? <SampleMixes /> : <ServerMixes />}
+      <MixRow />
       {p.discover ? <DiscoverMusic /> : null}
     </View>
   );
@@ -1459,23 +1485,23 @@ function Mixes(p: { discover?: boolean }) {
 const mixWidth =
   () => (compact() ? 172 : Math.min(217, Math.max(172, (mainWidth() - inset() * 2) / 4.8)));
 // Each mix shows the covers of the albums it draws on, as Hibiki shows them.
-function ServerMixes() {
+function MixRow() {
   // Without mixes there is no row, only while they load.
-  const shown = computed(() => mixesLoading() || serverMixes().length > 0);
-  return <>{shown() ? <MixRail /> : null}</>;
+  const shown = computed(() => !fixtures() && mixesLoading() || mixEntries().length > 0);
+  return <View>{shown() ? <MixRail /> : null}</View>;
 }
 function MixRail() {
-  const looks = computed(() => mixLooks(serverMixes().map((m) => m.id)));
   return (
     <Rail
       foldable
       mono
+      note={fixtures() ? "rotates daily" : undefined}
       title="Mixes for you"
       id="mixes"
-      items={serverMixes()}
-      waiting={mixesLoading()}
+      items={mixEntries()}
+      waiting={!fixtures() && mixesLoading()}
       keyOf={(m) => m.id}
-      extra={
+      extra={fixtures() ? undefined : (
         <Button
           small
           quiet
@@ -1485,47 +1511,52 @@ function MixRail() {
           disabled={drawing()}
           press={() => void newMixes()}
         />
-      }
+      )}
       more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}
-      cell={(mix) => <MixCard mix={mix} look={looks().get(mix.id) ?? { style: 0, palette: 0 }} />}
+      cell={(mix) => <MixCard mix={mix} look={mixLook(mix.id)} />}
     />
   );
 }
-function SampleMixes() {
-  const looks = computed(() => mixLooks(mixes().map((m) => m.name)));
+/** The page of a mix by its ID, also after a restart, when the mixes are still on their way. */
+function MixAt(p: { id: string }) {
+  const mix = () => mixEntries().find((m) => m.id === p.id);
+  const found = computed(() => !!mix());
+  const waiting = computed(() => !fixtures() && mixesLoading());
+  const failed = computed(() => !!mixesProblem());
   return (
-    <Rail
-      foldable
-      mono
-      note="rotates daily"
-      title="Mixes for you"
-      id="mixes"
-      items={mixes()}
-      keyOf={(m) => m.name}
-      more={() => openSection("Music", "Stations")}
-      itemWidth={mixWidth()}
-      cell={(mix) => (
-        <Tap
-          label={"Play " + mix.name}
-          id={"mix-" + mix.name}
-          press={() => start(mix.items, 0, true, { source: queueSourceForPage(mix.name) })}
-          hover={lift()}
-          style={[motion, mixCard()]}
-        >
-          <MixFace
-            id={"mix-" + mix.name}
-            title={mix.name}
-            eyebrow={mix.members.map((a) => a.title).join(", ")}
-            look={looks().get(mix.name) ?? { style: 0, palette: 0 }}
-            picture={mix.members[0].portrait}
-            covers={mix.members.flatMap((artist) =>
-              artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
-            )}
-          />
-        </Tap>
+    <View style={{ flex: 1, minHeight: 0 }}>
+      {found() ? <MixPage mix={mix()!} look={mixLook(p.id)} shuffle={shuffle} /> : (
+        <Page flush>
+          <View
+            style={{
+              paddingHorizontal: inset(),
+              paddingTop: 26,
+              gap: 12,
+              alignItems: "flex-start",
+            }}
+          >
+            {waiting()
+              ? (
+                <Text
+                  accessibilityState={{ busy: true }}
+                  style={[type.mono, { color: ink.accent }]}
+                >
+                  LOADING MIX…
+                </Text>
+              )
+              : failed()
+              ? <Text style={type.body}>{"Could not load this mix. " + mixesProblem()}</Text>
+              : <Text style={type.page}>This mix is over</Text>}
+            {waiting()
+              ? null
+              : failed()
+              ? <Button id="mix-retry" label="Retry" press={loadMixes} />
+              : <Button label="Show other mixes" press={() => openSection("Music", "Stations")} />}
+          </View>
+        </Page>
       )}
-    />
+    </View>
   );
 }
 // An artist with its actions on a secondary click; its page has a control
@@ -2293,6 +2324,7 @@ export function Music() {
     active.startsWith(area) ? decodeURIComponent(active.slice(area.length)) : undefined;
   const person = after("person/");
   const work = after("work/");
+  const mix = mixIn(active);
   const dashboard = useBrowseRecords(() =>
     active === "Home" || active === "Library"
       ? { view: "music", library_id: page.browse?.library_id, part: "outline" }
@@ -2333,7 +2365,7 @@ export function Music() {
   return (
     <Frame
       active={own()?.name ?? editing()?.name ?? (auto && "rules" in auto ? "Moods" : auto?.name) ??
-        (genre ? "Genres" : person || work ? "Credits" : active)}
+        (genre ? "Genres" : person || work ? "Credits" : mix ? "Stations" : active)}
       art={backdrop()}
       model={dashboard.model()}
     >
@@ -2375,6 +2407,8 @@ export function Music() {
         ? <PersonPage person={person} />
         : work
         ? <WorkPage work={work} />
+        : mix
+        ? <MixAt id={mix} />
         : genre
         ? (genreGroup === "music" || genreGroup === "albums"
           ? <MusicShelf genre={genre} group={genreGroup} />
@@ -2464,7 +2498,7 @@ export function Music() {
                 {serverMixes().length + (serverMixes().length === 1 ? " MIX" : " MIXES")}
               </Text>
             </View>
-            <ServerMixes />
+            <MixRow />
             <LibraryStations />
             <BuildMix />
             <DiscoverMusic />
