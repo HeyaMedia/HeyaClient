@@ -97,6 +97,7 @@ import {
   fill,
   ink,
   inset,
+  low,
   pane,
   popupGlass,
   radius,
@@ -1819,7 +1820,7 @@ export function NowPlayingView() {
           flexDirection: compact() ? "column" : "row",
           gap: compact() ? 20 : 56,
           paddingHorizontal: inset(),
-          paddingVertical: 24,
+          paddingVertical: low() ? 8 : 24,
           alignItems: compact() ? "center" : "stretch",
         }}
       >
@@ -1832,25 +1833,35 @@ export function NowPlayingView() {
             alignItems: compact() ? "center" : "flex-start",
           }}
         >
-          {compact() && tab() === "lyrics" && lyrics() ? <Lyrics id={p().serverAudio!.id} /> : (
-            <View
-              style={{ width: compact() ? 240 : Math.min(420, width() * 0.32), aspectRatio: 1 }}
-            >
-              {p().serverAudio && !p().image
-                ? (
-                  <View
-                    style={[center, {
-                      flex: 1,
-                      borderRadius: radius.card,
-                      backgroundColor: ink.selected,
-                    }]}
-                  >
-                    <Icon name="music" size={76} color={ink.accent} />
-                  </View>
-                )
-                : <ArtView src={p().image} radius={radius.card} />}
-            </View>
-          )}
+          {compact() && tab() === "lyrics" && lyrics()
+            ? <Lyrics id={p().serverAudio!.id} />
+            // A low window has no room for the cover: the bar below shows it.
+            : low()
+            ? null
+            : (
+              <View
+                style={{
+                  width: compact()
+                    ? 240
+                    : Math.max(96, Math.min(420, width() * 0.32, windowSize().height - 500)),
+                  aspectRatio: 1,
+                }}
+              >
+                {p().serverAudio && !p().image
+                  ? (
+                    <View
+                      style={[center, {
+                        flex: 1,
+                        borderRadius: radius.card,
+                        backgroundColor: ink.selected,
+                      }]}
+                    >
+                      <Icon name="music" size={76} color={ink.accent} />
+                    </View>
+                  )
+                  : <ArtView src={p().image} radius={radius.card} />}
+              </View>
+            )}
           <View style={{ gap: 6, alignItems: compact() ? "center" : "flex-start" }}>
             <Text style={[type.display, { fontSize: compact() ? 28 : 40, numberOfLines: 2 }]}>
               {p().title}
@@ -1902,7 +1913,7 @@ export function NowPlayingView() {
                 {lyrics() ? lyricTab() : null}
               </View>
               {tab() === "lyrics" && lyrics()
-                ? <Lyrics id={p().serverAudio!.id} large />
+                ? <Lyrics id={p().serverAudio!.id} large={!low()} />
                 : tab() === "next"
                 ? (
                   <List
