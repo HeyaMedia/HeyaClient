@@ -659,7 +659,7 @@ test("Music takes presses while its mixes have covers but no leading artist", as
   const { app, asked } = await client(1500, {
     mixes: ["daily", "deep", "late", "loud"].map((id) => ({
       id,
-      mix: id,
+      mix: "daily" as const,
       kind: "daily",
       title: "Mix " + id,
       description: "",
