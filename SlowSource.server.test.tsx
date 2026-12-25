@@ -136,6 +136,43 @@ serverTest(
   120_000,
 );
 
+serverTest(
+  "a jump past the buffer says soon that the files are away, and goes on there",
+  async () => {
+    if (serverTarget() !== "macos") return;
+    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const episode = seededItem("harbor-signal-s1e1");
+    await serverRequest(
+      "PUT",
+      "/v1/items/" + episode + "/watched",
+      app.storage()["heya.token"],
+      { finished: false },
+    );
+    await openSeries(app, seededItem("harbor-signal"));
+    await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
+    await app.press("id:episode-" + episode);
+    await app.waitFor("id:hero-play", { timeout: 10_000 });
+    try {
+      await setMedia({ rate: 11_000 });
+      await app.press("id:hero-play");
+      await until(app, "the film plays", () => played(app) >= 2);
+      await setMedia({ gone: true });
+      const from = played(app);
+      await app.keyboard.press("right");
+      const asked = Date.now();
+      await until(app, "the player waits", () => shown(app, "Waiting for the connection"));
+      const told = Date.now() - asked;
+      console.log("The message came after " + told + " ms.");
+      expect(told).toBeLessThan(6000);
+      await setMedia({ rate: 60_000 });
+      await until(app, "the film goes on", () => played(app) > from + 7);
+    } finally {
+      await setMedia();
+    }
+  },
+  90_000,
+);
+
 const song = (app: App) => JSON.parse(app.storage()["test.offline"] ?? "{}") as Offline;
 async function openAlbum() {
   const app = await serverApp("./testing/OfflineApp.tsx", {
