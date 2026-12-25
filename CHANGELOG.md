@@ -169,6 +169,8 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Adding a station from its page offers Retry when it fails.
+- My sound can show a single year, opens faster over all time, and lists what you heard that is not in your library.
 - Selecting all songs of a large list, and adding a large playlist to another, takes less time when the server has to look the songs up first.
 - Music asks the server once for each of its rows. Before, a visit could ask up to nine times for the same row.
 - The menu of a song's card on the Music library pages now has everything a song offers elsewhere: Like, Not for me and Song details.
@@ -263,6 +265,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- History shows where each play came from, filters by source, and jumps to a month or a year.
 - In a browser, Administration › Metadata shows the matches that wait for a choice again.
 - Titles, years, descriptions and pictures are corrected in one place, the metadata editor. The review of a match offers "Edit the details", which opens it.
 - "Show more" under the files without a title also works past 200 files.

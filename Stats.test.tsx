@@ -16,7 +16,30 @@ const day = (ago: number) => {
 };
 const minutes = (n: number) => n * 60_000;
 
+const years = [
+  { year: 2026, plays: 234, played_ms: minutes(2030) },
+  { year: 2025, plays: 1, played_ms: minutes(4) },
+];
+
+/** As the server answers: the numbers, or how the songs sound, or both. */
 function stats(query: URLSearchParams): PlayStats {
+  const all = everything(query);
+  const part = query.get("part");
+  if (part === "labels") {
+    return {
+      ...all,
+      totals: [],
+      spans: [],
+      hours: [],
+      top: [],
+      years: [],
+      labels: all.labels.filter((l) => l.kind !== "device"),
+    };
+  }
+  return part ? { ...all, labels: all.labels.filter((l) => l.kind === "device") } : all;
+}
+
+function everything(query: URLSearchParams): PlayStats {
   const music = query.get("group") === "music";
   const empty = query.get("days") === "7";
   if (empty) {
@@ -28,6 +51,7 @@ function stats(query: URLSearchParams): PlayStats {
       hours: [],
       top: [],
       labels: [],
+      years,
       streak: 0,
       longest_streak: 6,
     };
@@ -44,6 +68,7 @@ function stats(query: URLSearchParams): PlayStats {
     titles: Math.ceil(plays / 2),
     previous_plays: Math.ceil(plays * 0.8),
     previous_ms: minutes(before),
+    plays_outside: group === "music" ? 12 : 0,
   });
   const label = (kind: PlayStats["labels"][number]["kind"]) => (row: [string, number]) => ({
     kind,
@@ -93,6 +118,7 @@ function stats(query: URLSearchParams): PlayStats {
       ...([["Living room", minutes(900)], ["Laptop", minutes(300)]] as [string, number][])
         .map(label("device")),
     ],
+    years,
     streak: 3,
     longest_streak: 6,
   };
@@ -131,7 +157,7 @@ test("Settings shows what the account played", async () => {
   await openArea(app, "Statistics");
   await app.waitFor("id:stats-timeline");
   expect(app.texts()).toContain("33 hr 50 min");
-  expect(app.texts()).toContain("+35% on the year before");
+  expect(app.texts()).toContain("+35% on the 12 months before");
   expect(app.accessibility("id:stats-artist-a1")?.name).toBe("Nightwish, 96 plays");
   // A movie nobody finished shows its time instead of plays.
   expect(app.accessibility("id:stats-movie-m1")?.name).toBe("Arrival, 1 hr 10 min");
@@ -144,7 +170,9 @@ test("A period without plays says so, and the choice changes the request", async
   const asked: string[] = [];
   const app = await shown(catalog({
     stats: (query) => {
-      asked.push(query.get("days") + "/" + query.get("group"));
+      if (query.get("part") === "numbers") {
+        asked.push((query.get("year") ?? query.get("days")) + "/" + query.get("group"));
+      }
       return stats(query);
     },
   }));
@@ -156,7 +184,11 @@ test("A period without plays says so, and the choice changes the request", async
   await app.press("id:filter-period-0");
   await app.wait(100);
   expect(app.shows("id:stats-quiet")).toBe(true);
-  expect(asked).toEqual(["365/null", "365/music", "7/music"]);
+  await app.press("id:stats-year");
+  await app.press("text:2025");
+  await app.waitFor("id:stats-timeline");
+  expect(asked).toEqual(["365/null", "365/music", "7/music", "2025/music"]);
+  expect(app.accessibility("id:stats-year")?.name).toBe("Year: 2025");
 });
 
 test("Music shows only music", async () => {
@@ -182,15 +214,41 @@ test("An empty year opens on all time, and a chosen empty year stays", async () 
   await app.waitFor("id:stats-quiet");
 });
 
-test("An entry that is not in the library leaves the others on the page", async () => {
+test("What is not in the library has its name and nothing to press", async () => {
   const app = await shown(catalog({
     stats: (query) => {
       const all = stats(query);
-      const outside = { ...all.top[0]!, id: null as unknown as string };
+      if (query.get("part") === "labels") return all;
+      const outside = { ...all.top[0]!, id: null, title: "Moonsorrow" };
       return { ...all, top: [outside, ...all.top] };
     },
   }));
   await app.press("id:tab-Music");
   await app.press("id:side-My sound");
   await app.waitFor("id:stats-artist-a1");
+  expect(app.texts()).toContain("Moonsorrow");
+  expect(app.texts()).toContain("Not in your library");
+  expect(app.texts().some((t) => t.includes("12 not in your library"))).toBe(true);
+  expect(app.shows("id:stats-artist-null")).toBe(false);
+});
+
+test("The numbers do not wait for how the songs sound", async () => {
+  const c = catalog();
+  const network = browseNetwork(c);
+  const key = Object.keys(network).find((k) => k.startsWith("GET "))!;
+  const base = network[key]!;
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 1000,
+    storage: signedInStorage,
+    network: {
+      ...network,
+      [key]: (r) => r.url.includes("part=labels") ? { status: 500, body: {} } : base(r),
+    },
+  });
+  await app.press("id:tab-Music");
+  await app.press("id:side-My sound");
+  await app.waitFor("id:stats-artist-a1");
+  await app.wait(100);
+  expect(app.shows("id:stats-moods")).toBe(false);
 });

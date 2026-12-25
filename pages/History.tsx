@@ -1,14 +1,24 @@
 // Everything the account played, by day, newest first.
-import { computed, effect, signal, Text, untracked, View } from "nsh";
+import { batch, computed, effect, signal, Text, untracked, View } from "nsh";
 import { hydrate } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import { onRevision } from "../api/events";
-import { clearPlays, type Play, type PlayKind, plays, removePlay } from "../api/plays";
+import {
+  clearPlays,
+  type Play,
+  type PlayKind,
+  playMonths,
+  plays,
+  type PlaySource,
+  removePlay,
+} from "../api/plays";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
+import { FilterMenu } from "../components/FilterMenu";
 import { FilterBar } from "../components/Layout";
 import { openAlbum, openAudiobook, openSeason, openSection, openTitle } from "../store";
 import { compact, ink, inset, radius, row, type } from "../theme";
-import { confirmation, Field, More, outcome } from "./admin/parts";
+import { count } from "./admin/format";
+import { Choices, confirmation, Field, More, outcome } from "./admin/parts";
 import { spoken } from "./music/PlaylistHero";
 
 const kinds: { id: PlayKind; name: string }[] = [
@@ -58,6 +68,15 @@ const context = (p: Play) =>
     ? [p.creator ?? p.artist_title, p.album_title]
     : [p.creator, { movie: "Movie", audiobook: "Audiobook" }[p.kind]])
     .filter(Boolean).join("  ·  ");
+const sources: Record<PlaySource, string> = {
+  heya: "Heya",
+  listenbrainz: "ListenBrainz",
+  lastfm: "Last.fm",
+  plex: "Plex",
+};
+/** Where a play comes from: the device for Heya, the service for an import. */
+const origin = (p: Play) => p.source === "heya" ? p.device ?? "" : "From " + sources[p.source];
+
 /** How much was heard or seen. */
 const amount = (p: Play) =>
   p.completed
@@ -88,50 +107,84 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
     const a = p.play.artwork;
     return (wide() ? a.still ?? a.backdrop : square() ? a.cover : a.poster) ?? undefined;
   };
-  return (
-    <View style={[row, { gap: 6 }]}>
-      <Tap
-        id={"play-" + p.play.id}
-        label={["Open " + p.play.title, context(p.play), timeOf(p.play.started_at), amount(p.play)]
-          .filter(Boolean).join(", ")}
-        press={p.open}
-        style={[row, {
-          flex: 1,
-          minWidth: 0,
-          gap: 14,
-          padding: 8,
-          borderRadius: radius.button,
-        }]}
-      >
-        <Text style={[type.time, { width: 44, color: ink.muted }]}>
-          {timeOf(p.play.started_at)}
-        </Text>
-        <View style={{ width: 80, height: 50, alignItems: "center" }}>
-          <View style={{ width: wide() ? 80 : square() ? 50 : 34, height: 50 }}>
-            <ArtView
-              src={art()}
-              radius={5}
-              fallbackIcon={square() ? "music" : wide() ? "tv" : "movie"}
-            />
-          </View>
+  const said = [
+    (p.play.item_id ? "Open " : "") + p.play.title,
+    context(p.play),
+    timeOf(p.play.started_at),
+    amount(p.play),
+    origin(p.play),
+    p.play.item_id ? "" : "Not in your library",
+  ].filter(Boolean).join(", ");
+  const line = [row, {
+    flex: 1,
+    minWidth: 0,
+    gap: 14,
+    padding: 8,
+    borderRadius: radius.button,
+  }] as const;
+  const inside = () => (
+    <>
+      <Text style={[type.time, { width: 44, color: ink.muted }]}>
+        {timeOf(p.play.started_at)}
+      </Text>
+      <View style={{ width: compact() ? 50 : 80, height: 50, alignItems: "center" }}>
+        <View
+          style={{
+            width: square() || (wide() && compact()) ? 50 : wide() ? 80 : 34,
+            height: 50,
+          }}
+        >
+          <ArtView
+            src={art()}
+            radius={5}
+            fallbackIcon={square() ? "music" : wide() ? "tv" : "movie"}
+          />
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={[type.label, { numberOfLines: 1 }]}>{p.play.title}</Text>
-          <Text style={[type.meta, { numberOfLines: 1 }]}>
-            {compact() ? [context(p.play), amount(p.play)].join("  ·  ") : context(p.play)}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={[type.label, { numberOfLines: 1 }]}>{p.play.title}</Text>
+        <Text style={[type.meta, { numberOfLines: 1 }]}>
+          {[context(p.play), p.play.item_id ? "" : "Not in your library"]
+            .filter(Boolean).join("  ·  ")}
+        </Text>
+        {compact()
+          ? (
+            <Text style={[type.meta, { fontSize: 12, color: ink.muted, numberOfLines: 1 }]}>
+              {[origin(p.play), amount(p.play)].filter(Boolean).join("  ·  ")}
+            </Text>
+          )
+          : null}
+      </View>
+      {compact() ? null : (
+        <View style={{ width: 170, alignItems: "flex-end", gap: 3 }}>
+          <Text style={[type.time, { color: p.play.completed ? ink.good : ink.secondary }]}>
+            {amount(p.play)}
+          </Text>
+          <Text style={[type.meta, { fontSize: 12, color: ink.muted, numberOfLines: 1 }]}>
+            {origin(p.play)}
           </Text>
         </View>
-        {compact() ? null : (
-          <View style={{ width: 170, alignItems: "flex-end", gap: 3 }}>
-            <Text style={[type.time, { color: p.play.completed ? ink.good : ink.secondary }]}>
-              {amount(p.play)}
-            </Text>
-            <Text style={[type.meta, { fontSize: 12, color: ink.muted, numberOfLines: 1 }]}>
-              {p.play.device ?? ""}
-            </Text>
+      )}
+    </>
+  );
+  return (
+    <View style={[row, { gap: 6 }]}>
+      {p.play.item_id
+        ? (
+          <Tap id={"play-" + p.play.id} label={said} press={p.open} style={line}>
+            {inside()}
+          </Tap>
+        )
+        : (
+          <View
+            testID={"play-" + p.play.id}
+            accessible
+            accessibilityLabel={said}
+            style={line}
+          >
+            {inside()}
           </View>
         )}
-      </Tap>
       <Circle
         id={"play-remove-" + p.play.id}
         label={"Remove " + p.play.title + " from your history"}
@@ -146,6 +199,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
 
 // The choice holds while the app runs.
 const kind = signal<PlayKind>("all");
+const source = signal<PlaySource | "">("");
 
 export function HistoryPanel() {
   const text = signal("");
@@ -153,6 +207,50 @@ export function HistoryPanel() {
   const next = signal<string | undefined>(undefined);
   const busy = signal(false);
   const problem = signal("");
+  /** The month or year that the list starts at: "2024-03" or "2024". Empty for the newest. */
+  const place = signal("");
+  const found = signal<Awaited<ReturnType<typeof playMonths>> | undefined>(undefined);
+  const filter = () => ({ kind: kind(), q: text(), source: source() || undefined });
+  const until = () => {
+    if (!place()) return undefined;
+    const [year, month] = place().split("-").map(Number);
+    return (month ? new Date(year!, month, 1) : new Date(year! + 1, 0, 1)).toISOString();
+  };
+  /** Years with their months, as far as something was played. */
+  const jumps = computed(() => {
+    const years = new Map<string, { month: string; plays: number }[]>();
+    for (const row of found()?.months ?? []) {
+      const year = row.month.slice(0, 4);
+      years.set(year, [...years.get(year) ?? [], row]);
+    }
+    const plays = (n: number) => count(n) + (n === 1 ? " play" : " plays");
+    return [
+      { id: "", label: "The newest", checked: !place() },
+      ...[...years].map(([year, rows]) => ({
+        id: "year-" + year,
+        label: year,
+        checked: place().startsWith(year),
+        items: [
+          {
+            id: year,
+            label: "All of " + year,
+            note: plays(rows.reduce((n, r) => n + r.plays, 0)),
+            checked: place() === year,
+          },
+          ...rows.map((r) => ({
+            id: r.month,
+            label: months[Number(r.month.slice(5)) - 1]!,
+            note: plays(r.plays),
+            checked: place() === r.month,
+          })),
+        ],
+      })),
+    ];
+  });
+  const placeName = () => {
+    const [year, month] = place().split("-");
+    return !year ? "Jump to" : month ? months[Number(month) - 1] + " " + year : year;
+  };
   const said = outcome();
   const confirm = confirmation();
   let turn = 0;
@@ -165,9 +263,8 @@ export function HistoryPanel() {
     problem.set("");
     try {
       const page = await plays(
-        untracked(kind),
-        untracked(text),
-        more ? untracked(next) : undefined,
+        untracked(filter),
+        more ? { before: untracked(next) } : { until: untracked(until) },
       );
       if (mine !== turn) return;
       list.set([...(more ? untracked(list) ?? [] : []), ...page.entries]);
@@ -180,16 +277,30 @@ export function HistoryPanel() {
   }
   effect(() => {
     sessionVersion();
-    kind();
+    filter();
+    place();
     const wait = text() ? 300 : 0;
     const timer = setTimeout(() => void read(false), wait);
+    return () => clearTimeout(timer);
+  });
+  let counting = 0;
+  async function countMonths() {
+    const mine = ++counting;
+    // The list stands on its own when the months cannot be counted.
+    const answer = await playMonths(untracked(filter)).catch(() => undefined);
+    if (answer && mine === counting) found.set(answer);
+  }
+  effect(() => {
+    sessionVersion();
+    filter();
+    const timer = setTimeout(() => void countMonths(), text() ? 300 : 0);
     return () => clearTimeout(timer);
   });
 
   // New plays show at once, unless older ones are being read further down.
   effect(() =>
     onRevision(({ history }) => {
-      if (history && !further && !untracked(busy)) void read(false);
+      if (history && !further && !untracked(busy) && !untracked(place)) void read(false);
     })
   );
 
@@ -213,13 +324,47 @@ export function HistoryPanel() {
 
   return (
     <View testID="history" style={{ paddingHorizontal: inset(), gap: 22, maxWidth: 1040 }}>
-      <View style={[row, { gap: 12, flexWrap: "wrap", alignItems: "flex-end" }]}>
+      <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
         <FilterBar
           items={kinds.map((k) => k.name)}
           keys={kinds.map((k) => k.id)}
           active={kind()}
           choose={(id) => kind.set(id as PlayKind)}
         />
+        {found() && jumps().length > 2
+          ? (
+            <FilterMenu
+              id="history-jump"
+              label={placeName()}
+              about={place() ? "From " + placeName() : "Jump to a month"}
+              on={!!place()}
+              items={jumps()}
+              choose={place.set}
+            />
+          )
+          : null}
+        {(found()?.sources.length ?? 0) > 1 || source()
+          ? (
+            <Choices
+              id="history-source"
+              name="Where the plays come from"
+              value={source() || "all"}
+              items={[
+                { id: "all", label: "All sources" },
+                ...(Object.keys(sources) as PlaySource[])
+                  .filter((s) => s === source() || found()?.sources.some((x) => x.source === s))
+                  .map((s) => ({ id: s, label: sources[s] })),
+              ]}
+              choose={(id) =>
+                batch(() => {
+                  place.set("");
+                  source.set(id === "all" ? "" : id as PlaySource);
+                })}
+            />
+          )
+          : null}
+      </View>
+      <View style={[row, { gap: 12, flexWrap: "wrap", alignItems: "flex-end" }]}>
         <Field
           id="history-search"
           label="Find"
@@ -257,8 +402,12 @@ export function HistoryPanel() {
           />
         )
         : list() && !list()!.length
-        ? (text()
-          ? <Text style={type.body}>{"Nothing you played matches “" + text() + "”."}</Text>
+        ? (text() || source() || kind() !== "all"
+          ? (
+            <Text style={type.body}>
+              {text() ? "Nothing you played matches “" + text() + "”." : "Nothing on record here."}
+            </Text>
+          )
           : (
             <Empty
               title="Nothing here yet"

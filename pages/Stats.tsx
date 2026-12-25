@@ -1,10 +1,11 @@
 // What the listener played: totals, when, and the artists, titles and sounds
 // behind them. Settings shows everything; Music shows only music.
-import { computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { batch, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { hydrate, type PageModel } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
-import { type PlayStats, playStats, type StatsGroup } from "../api/stats";
+import { type PlayStats, playStats, type StatsGroup, type StatsPeriod } from "../api/stats";
 import { ArtView, Empty, Tap } from "../components/Controls";
+import { FilterMenu } from "../components/FilterMenu";
 import { Ledger, Section } from "../components/Details";
 import type { SymbolName } from "../components/Icon";
 import { FilterBar, Page } from "../components/Layout";
@@ -22,7 +23,7 @@ type Label = PlayStats["labels"][number];
 const periods = [
   { name: "7 days", days: 7, before: "the 7 days before" },
   { name: "30 days", days: 30, before: "the 30 days before" },
-  { name: "Year", days: 365, before: "the year before" },
+  { name: "12 months", days: 365, before: "the 12 months before" },
   { name: "All time", days: undefined, before: "" },
 ];
 /** Colors stay with their kind. Checked for color blindness on the card. */
@@ -57,6 +58,10 @@ const sum = (values: number[]) => values.reduce((n, x) => n + x, 0);
 
 // The choice holds while the app runs.
 const period = signal(2);
+/** One year in place of the period. */
+const year = signal<number | undefined>(undefined);
+const asked = (): StatsPeriod => year() ? { year: year() } : { days: periods[period()].days };
+const before = () => year() ? String(year()! - 1) : periods[period()].before;
 /** Until a period is chosen, one with nothing in it gives way to all time. */
 let picked = false;
 const chosen = signal<StatsGroup | "">("");
@@ -69,7 +74,7 @@ function change(now: number, before: number, than: string) {
 }
 
 /** Every day or month of the period, with nothing played as zero. */
-export function spans(stats: Pick<PlayStats, "span" | "spans">, days: number | undefined) {
+export function spans(stats: Pick<PlayStats, "span" | "spans">, { days, year }: StatsPeriod) {
   const played = new Map<string, number>();
   for (const s of stats.spans) played.set(s.date, (played.get(s.date) ?? 0) + s.played_ms);
   const day = (at: Date) =>
@@ -77,7 +82,10 @@ export function spans(stats: Pick<PlayStats, "span" | "spans">, days: number | u
       .join("-");
   const now = new Date();
   const daily = stats.span === "day";
-  const first = daily
+  const last = year ? new Date(Math.min(now.getTime(), new Date(year, 11, 31).getTime())) : now;
+  const first = year
+    ? new Date(year, 0, 1)
+    : daily
     ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days ?? 1) + 1)
     : days
     ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)
@@ -87,7 +95,7 @@ export function spans(stats: Pick<PlayStats, "span" | "spans">, days: number | u
     const date = daily
       ? new Date(first.getFullYear(), first.getMonth(), first.getDate() + i)
       : new Date(first.getFullYear(), first.getMonth() + i, 1);
-    if (date > now) break;
+    if (date > last) break;
     list.push({ date, ms: played.get(day(date)) ?? 0 });
   }
   return list;
@@ -148,9 +156,13 @@ function Panel(
 }
 
 /** Playing time per day or month. Pointing at a bar reads it. */
-function Timeline(p: { list: { date: Date; ms: number }[]; daily: boolean }) {
+function Timeline(
+  p: { list: { date: Date; ms: number }[]; daily: boolean; ended: boolean },
+) {
   const over = signal<number | null>(null);
   const top = () => Math.max(1, ...p.list.map((x) => x.ms));
+  /** A gap would leave nothing of the bars. */
+  const tight = () => p.list.length * 3 > mainWidth() - inset() * 2 - 34;
   const name = (date: Date) =>
     date.toLocaleDateString(
       undefined,
@@ -190,7 +202,7 @@ function Timeline(p: { list: { date: Date; ms: number }[]; daily: boolean }) {
         onMouseLeave={() => over.set(null)}
         style={[row, {
           height: 130,
-          gap: p.list.length > 40 ? 1 : 3,
+          gap: tight() ? 0 : p.list.length > 40 ? 1 : 3,
           alignItems: "stretch",
           borderBottomWidth: 1,
           borderColor: ink.rule,
@@ -240,7 +252,7 @@ function Timeline(p: { list: { date: Date; ms: number }[]; daily: boolean }) {
               {p.list[0] ? name(p.list[0].date) : ""}
             </Text>
             <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-              {p.daily ? "Today" : "This month"}
+              {p.ended ? name(p.list.at(-1)!.date) : p.daily ? "Today" : "This month"}
             </Text>
           </View>
         )}
@@ -379,11 +391,20 @@ interface Entry {
   title: string;
   subtitle: string;
   art?: Art;
-  open: () => void;
+  /** Missing for what is not in the library. */
+  open?: () => void;
 }
 
-function entries(rows: Top[], model: PageModel): Entry[] {
+function entries(rows: Top[], model?: PageModel): Entry[] {
   return rows.flatMap((row): Entry[] => {
+    if (!row.id) {
+      return [{
+        row,
+        title: row.title ?? "",
+        subtitle: [row.artist_title, "Not in your library"].filter(Boolean).join("  ·  "),
+      }];
+    }
+    if (!model) return [];
     if (row.kind === "track") {
       const song = model.tracksOn("results").find((t) => t.serverAudio?.id === row.id);
       return song
@@ -434,25 +455,20 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
   return (
     <Panel id={"stats-top-" + p.kind} title={p.title}>
       <View style={{ gap: 2, marginHorizontal: -8 }}>
-        <Each of={p.list} key={(e) => e.row.id}>
+        <Each of={p.list} key={(e) => e.row.id ?? [e.title, e.subtitle].join("/")}>
           {(e, i) => {
             const figures = () =>
               e().row.plays
                 ? count(e().row.plays) + (e().row.plays === 1 ? " play" : " plays")
                 : spoken(e().row.played_ms);
-            return (
-              <Tap
-                id={"stats-" + p.kind + "-" + e().row.id}
-                label={(p.kind === "track" ? "Play " : "") + e().title + ", " + figures()}
-                press={() => e().open()}
-                hover={{ backgroundColor: ink.hover }}
-                style={[row, {
-                  gap: 12,
-                  padding: 8,
-                  minHeight: 56,
-                  borderRadius: radius.button,
-                }]}
-              >
+            const line = [row, {
+              gap: 12,
+              padding: 8,
+              minHeight: 56,
+              borderRadius: radius.button,
+            }] as const;
+            const inside = () => (
+              <>
                 <Text
                   style={[type.time, {
                     width: 20,
@@ -492,8 +508,21 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
                     )
                     : null}
                 </View>
-              </Tap>
+              </>
             );
+            return e().open
+              ? (
+                <Tap
+                  id={"stats-" + p.kind + "-" + e().row.id}
+                  label={(p.kind === "track" ? "Play " : "") + e().title + ", " + figures()}
+                  press={() => e().open?.()}
+                  hover={{ backgroundColor: ink.hover }}
+                  style={line}
+                >
+                  {inside()}
+                </Tap>
+              )
+              : <View style={line}>{inside()}</View>;
           }}
         </Each>
       </View>
@@ -503,26 +532,19 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
 
 const cells = { flexDirection: "row", flexWrap: "wrap", gap: space } as const;
 
-function Report(p: { stats: PlayStats; model?: PageModel; group?: StatsGroup }) {
-  const chosenPeriod = periods[untracked(period)];
-  const { stats } = p;
-  const time = sum(stats.totals.map((t) => t.played_ms));
-  const plays = sum(stats.totals.map((t) => t.plays));
-  const earlier = sum(stats.totals.map((t) => t.previous_ms));
-  const earlierPlays = sum(stats.totals.map((t) => t.previous_plays));
-  const labels = (kind: Label["kind"]) => stats.labels.filter((l) => l.kind === kind);
-  const parts = groups.flatMap((g) => {
-    const total = stats.totals.find((t) => t.group === g.id);
-    return total?.played_ms ? [{ name: g.name, value: total.played_ms, color: g.color }] : [];
-  });
-  const list = spans(stats, chosenPeriod.days);
-  const ranked = p.model
-    ? tops.map((t) => ({
-      ...t,
-      list: entries(stats.top.filter((x) => x.kind === t.kind), p.model!),
-    }))
-      .filter((t) => t.list.length)
-    : [];
+/** How the played songs sound: styles, moods and tempo. */
+function Sound(p: { labels: () => Label[] | undefined }) {
+  return (
+    <View>
+      <Each of={p.labels() ? [p.labels()!] : []} key={(all) => all}>
+        {(all) => <SoundBars all={all()} />}
+      </Each>
+    </View>
+  );
+}
+
+function SoundBars(p: { all: Label[] }) {
+  const labels = (kind: Label["kind"]) => p.all.filter((l) => l.kind === kind);
   const tempos = labels("tempo").map((l) => ({ at: Number(l.name), value: l.value }))
     .sort((a, b) => a.at - b.at)
     .map(({ at, value }) => ({
@@ -536,68 +558,8 @@ function Report(p: { stats: PlayStats; model?: PageModel; group?: StatsGroup }) 
   const styles = labels("style");
   const genres = labels("genre");
   const mood = labels("mood");
-  const devices = labels("device");
   return (
-    <View style={{ gap: 28 }}>
-      <Ledger
-        cells={[
-          { label: "Time", value: spoken(time), note: change(time, earlier, chosenPeriod.before) },
-          {
-            label: "Plays",
-            value: count(plays),
-            note: change(plays, earlierPlays, chosenPeriod.before),
-          },
-          {
-            label: "Different titles",
-            value: count(sum(stats.totals.map((t) => t.titles))),
-          },
-          {
-            label: "Days in a row",
-            value: count(stats.streak),
-            note: stats.longest_streak > stats.streak
-              ? "Longest: " + stats.longest_streak
-              : stats.streak > 1
-              ? "Your longest yet"
-              : undefined,
-          },
-        ]}
-      />
-      <View style={{ gap: 12, paddingHorizontal: inset() }}>
-        <Timeline list={list} daily={stats.span === "day"} />
-        <View style={cells}>
-          <Week hours={stats.hours} />
-          {parts.length > 1
-            ? (
-              <Panel id="stats-kinds" title="What you play">
-                <Split label="Time by kind" slices={parts} total={time} say={spoken} />
-              </Panel>
-            )
-            : null}
-          {devices.length > 1
-            ? (
-              <Bars
-                id="stats-devices"
-                title="Where you play"
-                rows={devices}
-                say={spoken}
-              />
-            )
-            : null}
-        </View>
-      </View>
-      {ranked.length
-        ? (
-          <Section title="Most played">
-            <View style={[cells, { alignItems: "flex-start" }]}>
-              <Each of={ranked} key={(t) => t.kind}>
-                {(t) => (
-                  <Ranking kind={t().kind} title={t().title} icon={t().icon} list={t().list} />
-                )}
-              </Each>
-            </View>
-          </Section>
-        )
-        : null}
+    <View>
       {styles.length || mood.length || tempos.length
         ? (
           <Section title="Your sound" note="FROM THE MUSIC ANALYSIS">
@@ -632,6 +594,100 @@ function Report(p: { stats: PlayStats; model?: PageModel; group?: StatsGroup }) 
           </Section>
         )
         : null}
+    </View>
+  );
+}
+
+function Report(
+  p: { stats: PlayStats; model?: PageModel; group?: StatsGroup; sound: () => Label[] | undefined },
+) {
+  const shownPeriod = untracked(asked);
+  const than = untracked(before);
+  const outside = sum(p.stats.totals.map((t) => t.plays_outside));
+  const { stats } = p;
+  const time = sum(stats.totals.map((t) => t.played_ms));
+  const plays = sum(stats.totals.map((t) => t.plays));
+  const earlier = sum(stats.totals.map((t) => t.previous_ms));
+  const earlierPlays = sum(stats.totals.map((t) => t.previous_plays));
+  const parts = groups.flatMap((g) => {
+    const total = stats.totals.find((t) => t.group === g.id);
+    return total?.played_ms ? [{ name: g.name, value: total.played_ms, color: g.color }] : [];
+  });
+  const list = spans(stats, shownPeriod);
+  const ranked = tops.map((t) => ({
+    ...t,
+    list: entries(stats.top.filter((x) => x.kind === t.kind), p.model),
+  })).filter((t) => t.list.length);
+  const devices = stats.labels.filter((l) => l.kind === "device");
+  return (
+    <View style={{ gap: 28 }}>
+      <Ledger
+        cells={[
+          { label: "Time", value: spoken(time), note: change(time, earlier, than) },
+          {
+            label: "Plays",
+            value: count(plays),
+            note: [
+              change(plays, earlierPlays, than),
+              outside ? count(outside) + " not in your library" : "",
+            ].filter(Boolean).join("  ·  ") || undefined,
+          },
+          {
+            label: "Different titles",
+            value: count(sum(stats.totals.map((t) => t.titles))),
+          },
+          {
+            label: "Days in a row",
+            value: count(stats.streak),
+            note: stats.longest_streak > stats.streak
+              ? "Longest: " + stats.longest_streak
+              : stats.streak > 1
+              ? "Your longest yet"
+              : undefined,
+          },
+        ]}
+      />
+      <View style={{ gap: 12, paddingHorizontal: inset() }}>
+        <Timeline
+          list={list}
+          daily={stats.span === "day"}
+          ended={!!shownPeriod.year && shownPeriod.year < new Date().getFullYear()}
+        />
+        <View style={cells}>
+          <Week hours={stats.hours} />
+          {parts.length > 1
+            ? (
+              <Panel id="stats-kinds" title="What you play">
+                <Split label="Time by kind" slices={parts} total={time} say={spoken} />
+              </Panel>
+            )
+            : null}
+          {devices.length > 1
+            ? (
+              <Bars
+                id="stats-devices"
+                title="Where you play"
+                rows={devices}
+                say={spoken}
+              />
+            )
+            : null}
+        </View>
+      </View>
+      {ranked.length
+        ? (
+          <Section title="Most played">
+            <View style={[cells, { alignItems: "flex-start" }]}>
+              <Each of={ranked} key={(t) => t.kind}>
+                {(t) => (
+                  <Ranking kind={t().kind} title={t().title} icon={t().icon} list={t().list} />
+                )}
+              </Each>
+            </View>
+          </Section>
+        )
+        : null}
+      <Sound labels={p.sound} />
       {stats.since
         ? (
           <Text style={[type.meta, { paddingHorizontal: inset() }]}>
@@ -652,33 +708,40 @@ export function StatsPanel(p: { only?: StatsGroup }) {
   >(undefined);
   const again = signal(0);
   const group = () => p.only ?? (chosen() || undefined);
-  const key = computed(() => [sessionVersion(), period(), group() ?? ""].join("/"));
+  /** How it sounds comes after the numbers. */
+  const sound = signal<Label[] | undefined>(undefined);
+  const years = signal<PlayStats["years"]>([]);
+  const key = computed(() => [sessionVersion(), period(), year() ?? "", group() ?? ""].join("/"));
   effect(() => {
-    const asked = key();
+    const mine = key();
     again();
     let live = true;
     const show = (value: Omit<NonNullable<ReturnType<typeof result>>, "key">) => {
-      if (live) result.set({ key: asked, ...value });
+      if (live) result.set({ key: mine, ...value });
     };
     // The request writes signals, which an effect must not do while it runs.
     queueMicrotask(async () => {
       if (!live) return;
       try {
-        const stats = await playStats(
-          periods[untracked(period)].days,
-          untracked(group),
-        );
+        const wanted = untracked(asked);
+        const labels = playStats(wanted, untracked(group), "labels")
+          .then((found) => found.labels, () => []);
+        const stats = await playStats(wanted, untracked(group), "numbers");
         if (!live) return;
+        years.set(stats.years);
         if (!picked && stats.since && !stats.totals.some((t) => t.plays)) {
           picked = true;
           period.set(periods.length - 1);
           return;
         }
-        // What is not in the library has no ID.
-        const ids = stats.top.map((t) => t.id).filter(Boolean);
+        const ids = stats.top.flatMap((t) => t.id ?? []);
         // The figures stand on their own when the titles cannot be read.
         const model = ids.length ? await hydrate(ids).catch(() => undefined) : undefined;
+        if (!live) return;
+        sound.set(undefined);
         show({ stats, model });
+        const found = await labels;
+        if (live) sound.set(found);
       } catch (e) {
         show({ problem: describe(e) });
       }
@@ -702,12 +765,35 @@ export function StatsPanel(p: { only?: StatsGroup }) {
         <FilterBar
           items={periods.map((x) => x.name)}
           keys={periods.map((_, i) => "period-" + i)}
-          active={"period-" + period()}
+          active={year() ? "" : "period-" + period()}
           choose={(id) => {
             picked = true;
-            period.set(Number(id.slice("period-".length)));
+            batch(() => {
+              year.set(undefined);
+              period.set(Number(id.slice("period-".length)));
+            });
           }}
         />
+        {years().length > 1
+          ? (
+            <FilterMenu
+              id="stats-year"
+              label={year() ? String(year()) : "Pick a year"}
+              about={year() ? "Year: " + year() : "Pick a year"}
+              on={!!year()}
+              items={years().map((y) => ({
+                id: String(y.year),
+                label: String(y.year),
+                note: count(y.plays) + (y.plays === 1 ? " play" : " plays"),
+                checked: year() === y.year,
+              }))}
+              choose={(id) => {
+                picked = true;
+                year.set(Number(id));
+              }}
+            />
+          )
+          : null}
         {p.only ? null : (
           <FilterBar
             items={["Everything", ...groups.map((g) => g.name)]}
@@ -743,7 +829,7 @@ export function StatsPanel(p: { only?: StatsGroup }) {
         )
         : (
           <Each of={[shown()!]} key={(x) => x.key}>
-            {(x) => <Report stats={x().stats!} model={x().model} group={p.only} />}
+            {(x) => <Report stats={x().stats!} model={x().model} group={p.only} sound={sound} />}
           </Each>
         )}
     </View>
