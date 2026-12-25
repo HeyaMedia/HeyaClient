@@ -19,6 +19,7 @@ import { Video, type VideoChapter, VideoEvents, type VideoTrack } from "heya-nat
 import { languageName, time } from "../library";
 import {
   advance,
+  partyControls,
   paused,
   playing,
   position,
@@ -109,6 +110,9 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
   };
   return session;
 }
+
+/** The film on the screen, for a party that runs it. */
+export const filmSession = signal<NativeSession | null>(null);
 
 function load(
   s: NativeSession,
@@ -212,7 +216,13 @@ export function followStore(s: NativeSession) {
       });
     });
   }
+  filmSession.set(s);
+  cleanup(() => {
+    if (untracked(filmSession) === s) filmSession.set(null);
+  });
   effect(() => {
+    // A party starts and pauses for everybody at a set time.
+    if (partyControls()) return;
     const switching = s.remote?.qualitySwitch?.();
     if (paused() || switching) Video.pause(s.id);
     else Video.play(s.id);
@@ -262,6 +272,8 @@ export function seekNative(s: NativeSession, seconds: number, near = false) {
 
 // Multipart playback can continue immediately. An episode waits for Up next.
 function ended(s: NativeSession) {
+  // The party's queue says what follows.
+  if (untracked(partyControls)) return;
   if (s.remote) {
     if (!s.remote.ended()) paused.set(true);
     return;

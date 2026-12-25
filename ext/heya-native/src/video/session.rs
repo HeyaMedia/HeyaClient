@@ -81,6 +81,8 @@ const OBSERVED: [(&CStr, c_int); 13] = [
     (c"speed", mpv::FORMAT_DOUBLE),
 ];
 
+/// No frame of a film lasts longer. What stands longer has stopped.
+const LONGEST_FRAME: Duration = Duration::from_millis(100);
 /// How often a playing session reports its position.
 const TIME_INTERVAL: Duration = Duration::from_millis(250);
 /// How long a statistics request keeps the player refreshing them.
@@ -104,12 +106,30 @@ struct Known {
     chapters: Option<Vec<VideoChapter>>,
 }
 
+/// The newest place in the file, and when it held.
+#[derive(Debug, Clone, Copy)]
+struct Seen {
+    seconds: f64,
+    at: Instant,
+    /// Seconds of the file per second; 0 while it is paused.
+    speed: f64,
+}
+
+impl Seen {
+    /// The place at `now`. A file that stands still does not run on.
+    fn place(&self, now: Instant) -> f64 {
+        let gone = now.saturating_duration_since(self.at).min(LONGEST_FRAME);
+        self.seconds + gone.as_secs_f64() * self.speed
+    }
+}
+
 struct Inner {
     commands: Mutex<mpsc::Sender<Command>>,
     handle: OnceLock<Raw>,
     listeners: Mutex<Vec<UnboundedSender<Update>>>,
     known: Mutex<Known>,
     stats: Mutex<Option<VideoStats>>,
+    seen: Mutex<Option<Seen>>,
     /// Where its frames go: the view's source.
     source: Source,
     thread: Mutex<Option<JoinHandle<()>>>,
@@ -227,6 +247,7 @@ pub fn create() -> Result<u64, String> {
         listeners: Mutex::new(Vec::new()),
         known: Mutex::new(Known::default()),
         stats: Mutex::new(None),
+        seen: Mutex::new(None),
         source: new_source(),
         thread: Mutex::new(None),
     });
@@ -409,6 +430,13 @@ pub fn stats(id: u64) -> Option<VideoStats> {
     let s = session(id)?;
     s.send(Command::Stats);
     lock(&s.stats).clone()
+}
+
+/// The place now, between two reports as well. `None` while it loads or jumps.
+pub fn place(id: u64) -> Option<f64> {
+    let s = session(id)?;
+    let seen = *lock(&s.seen);
+    seen.map(|seen| seen.place(Instant::now()))
 }
 
 /// The player thread's own state.
@@ -845,6 +873,7 @@ impl Player {
         self.transfer_at = None;
         self.last_buffer = None;
         self.ended = false;
+        *lock(&self.inner.seen) = None;
         self.loading = true;
         self.near_start = None;
         self.seek_at = None;
@@ -940,8 +969,28 @@ impl Player {
                 .is_none_or(|decoder| decoder == "no")
     }
 
+    /// Keeps the place that `place` answers with.
+    fn see(&self, seconds: f64) {
+        *lock(&self.inner.seen) = Some(Seen {
+            seconds,
+            at: Instant::now(),
+            speed: if self.wanted_pause { 0.0 } else { self.speed },
+        });
+    }
+
     fn pause(&mut self, paused: bool) {
         self.wanted_pause = paused;
+        if paused {
+            // It stands from here on.
+            if let Some(seen) = &mut *lock(&self.inner.seen) {
+                let now = Instant::now();
+                *seen = Seen {
+                    seconds: seen.place(now),
+                    at: now,
+                    speed: 0.0,
+                };
+            }
+        }
         if paused {
             self.transfer = Transfer::default();
             if let Some(a) = &mut self.adaptive {
@@ -996,6 +1045,7 @@ impl Player {
             a.reset(Instant::now());
         }
         self.seek_at = Some(Instant::now());
+        *lock(&self.inner.seen) = None;
         self.time = seconds.max(0.0);
         if self.loading && self.start.is_some() {
             self.start = Some(self.time);
@@ -1155,6 +1205,7 @@ impl Player {
                 self.last_time = None;
                 if let Some(time) = self.get(c"time-pos").and_then(|v| v.number()) {
                     self.time = time;
+                    self.see(time);
                 }
                 self.inner.emit(Update::Time(self.time, self.generation()));
             }
@@ -1314,6 +1365,7 @@ impl Player {
                     return;
                 }
                 self.time = time;
+                self.see(time);
                 let due = self
                     .last_time
                     .is_none_or(|at| at.elapsed() >= TIME_INTERVAL);
@@ -1921,6 +1973,21 @@ mod tests {
             sleep(500);
         }
         dispose(id);
+    }
+
+    #[test]
+    fn a_place_runs_on_between_frames_but_not_when_the_film_stands() {
+        let at = Instant::now();
+        let runs = Seen {
+            seconds: 10.0,
+            at,
+            speed: 1.5,
+        };
+        let after = |ms| at + Duration::from_millis(ms);
+        assert!((runs.place(after(40)) - 10.06).abs() < 1e-9);
+        assert!((runs.place(after(5000)) - 10.15).abs() < 1e-9);
+        let paused = Seen { speed: 0.0, ..runs };
+        assert_eq!(paused.place(after(40)), 10.0);
     }
 
     #[test]

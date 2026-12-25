@@ -192,6 +192,8 @@ export interface AudioIntent {
   member?: string;
   context?: "queue";
   repeat?: "off" | "all" | "one";
+  /** This file and no other, as a party needs. */
+  file_id?: string;
 }
 
 interface AudioSelection extends Pick<Schema["AudioOrder"], "index" | "total"> {

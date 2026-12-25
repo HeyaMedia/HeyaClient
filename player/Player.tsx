@@ -2764,7 +2764,8 @@ function followVideo(
   effect(() => {
     const { playback, duration, up_next: next } = remote.source();
     const allowed = next.action === "next_part" ||
-      (next.action === "next_episode" && next.autoplay && !next.requires_confirmation &&
+      (!inParty() && next.action === "next_episode" && next.autoplay &&
+        !next.requires_confirmation &&
         (next.consecutive ?? 0) < (next.still_watching_after ?? Infinity) && !remote.asked());
     if (
       !allowed || (paused() && !remote.episodeEnded?.()) || error() || remote.seekTarget() != null
@@ -2892,7 +2893,9 @@ function VideoTitle(p: { item: Playable }) {
   }
   if (native) {
     followStore(native);
-    effect(() => Video.setSpeed(native.id, rate()));
+    effect(() => {
+      if (!inParty()) Video.setSpeed(native.id, rate());
+    });
   } else if (!remote) {
     effect(() => {
       if (paused()) return;
@@ -2930,7 +2933,7 @@ function VideoTitle(p: { item: Playable }) {
   const length = () => native?.duration() ?? web?.duration() ?? p.item.duration;
   const next = () => queue()[queueIndex() + 1];
   const upNext = computed(() => {
-    if (!remote) return false;
+    if (!remote || inParty()) return false;
     const offer = remote.source().up_next;
     if (offer.action !== "next_episode") return false;
     if (remote.episodeEnded?.()) return true;
@@ -3743,21 +3746,23 @@ function VideoTitle(p: { item: Playable }) {
                 stats.update((v) => !v);
               }}
             />
-            <VideoMenu
-              id="video-speed"
-              label={"Playback speed, " + speedLabel(rate())}
-              value={speedLabel(rate())}
-              placement="top"
-              open={menu() === "speed"}
-              toggle={(open) => setMenu("speed", open)}
-              items={videoRates.map((value) => ({
-                id: String(value),
-                label: speedLabel(value),
-                checked: rate() === value,
-              }))}
-              select={(id) => rate.set(Number(id))}
-            />
-            {remote && versions().length > 1
+            {inParty() ? null : (
+              <VideoMenu
+                id="video-speed"
+                label={"Playback speed, " + speedLabel(rate())}
+                value={speedLabel(rate())}
+                placement="top"
+                open={menu() === "speed"}
+                toggle={(open) => setMenu("speed", open)}
+                items={videoRates.map((value) => ({
+                  id: String(value),
+                  label: speedLabel(value),
+                  checked: rate() === value,
+                }))}
+                select={(id) => rate.set(Number(id))}
+              />
+            )}
+            {remote && !inParty() && versions().length > 1
               ? (
                 <VideoMenu
                   id="video-version"

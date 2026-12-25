@@ -107,6 +107,9 @@ mod session {
     pub fn audio_track(_: u64, _: Option<i64>) {}
     pub fn subtitle_track(_: u64, _: Option<i64>) {}
     pub fn rendition(_: u64, _: Option<usize>) {}
+    pub fn place(_: u64) -> Option<f64> {
+        None
+    }
     pub fn stats(_: u64) -> Option<VideoStats> {
         None
     }
@@ -497,6 +500,11 @@ impl Video {
     /// each call; null until the first are read.
     pub fn stats(session: f64) -> Option<VideoStats> {
         session::stats(session as u64)
+    }
+
+    /// Where `session` is now, in seconds, to a frame. Null while it loads or jumps.
+    pub fn place(session: f64) -> Option<f64> {
+        session::place(session as u64)
     }
 
     /// Stops `session` and frees its player, threads and surfaces.

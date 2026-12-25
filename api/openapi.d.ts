@@ -5802,6 +5802,11 @@ export interface components {
         AudioRequest: {
             /** @description Follow the visible profile queue instead of the album or book. */
             context?: components["schemas"]["Order"] | null;
+            /**
+             * Format: uuid
+             * @description Play this file of the song or chapter and no other, as a party does.
+             */
+            file_id?: string | null;
             intent: components["schemas"]["AudioIntent"];
             /** Format: uuid */
             item: string;

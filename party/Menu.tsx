@@ -25,6 +25,7 @@ import { DeviceList } from "../player/Remote";
 import { focusTarget } from "../shell/focus";
 import { center, ink, pane, popupGlass, radius, ring, row, type, width } from "../theme";
 import { act, Avatar, Faces, Head, personColor, Write } from "./parts";
+import { stepAside } from "./Player";
 import {
   actionText,
   dropMessage,
@@ -49,6 +50,7 @@ import {
   roomPlace,
   spoils,
   takeRoom,
+  you,
 } from "./state";
 
 const source = () => untracked(partySource)!;
@@ -432,6 +434,36 @@ function ChatLine(p: { line: RoomMessage; place?: () => number }) {
   );
 }
 
+/** For somebody who paused or closed the film for themselves. */
+function Apart() {
+  const busy = signal(false);
+  return (
+    <View
+      testID="party-apart"
+      style={[row, {
+        gap: 10,
+        paddingLeft: 12,
+        paddingRight: 6,
+        minHeight: 50,
+        borderRadius: radius.button,
+        backgroundColor: ink.selected,
+      }]}
+    >
+      <Text style={[type.label, { flex: 1 }]}>The party goes on without you</Text>
+      <Button
+        small
+        id="party-back"
+        label="Go back"
+        disabled={busy()}
+        press={() => {
+          busy.set(true);
+          void stepAside(false).finally(() => busy.set(false));
+        }}
+      />
+    </View>
+  );
+}
+
 function Waiting() {
   const names = computed(() =>
     (room()?.state.waiting?.for ?? []).map((id) => {
@@ -471,6 +503,7 @@ function Together(p: { place?: () => number }) {
     const id = chosen();
     return id && !memberOf(id)?.you ? memberOf(id) : undefined;
   });
+  const apart = computed(() => you()?.state === "apart");
   const waits = computed(() => !!room()?.state.waiting);
   const plays = computed(() => !!room()?.state.entry);
   const removable = computed(() => manages() && !!picked());
@@ -577,6 +610,7 @@ function Together(p: { place?: () => number }) {
             </View>
           )
           : null}
+        {apart() ? <Apart /> : null}
         {waits() ? <Waiting /> : null}
         {plays() ? <Now /> : null}
       </View>

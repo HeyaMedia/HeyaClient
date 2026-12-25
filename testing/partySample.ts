@@ -116,6 +116,7 @@ const source: PartySource = {
   seek: (_, place) =>
     answer("seek", () => change({ state: { ...held!.state, place_ms: place, at: Date.now() } })),
   select: () => answer("select", () => change({})),
+  add: () => answer("add", () => change({})),
   entries: () => answer("entries", () => ({ revision: held!.revision, total: 0, items: [] })),
   output: () => Promise.resolve(),
   decline: () => answer("decline", () => undefined),

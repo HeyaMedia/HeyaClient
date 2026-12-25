@@ -54,6 +54,11 @@ export interface Stage<T extends Loaded> {
 
 /** How far ahead a player is set that joins while it plays, so that it can load the place. */
 const lead: Record<Sound, number> = { music: 600, video: 2500 };
+/**
+ * How long a start may take to settle. The film player makes up the rest of a start by
+ * itself, for up to 12 seconds, and a speed from here would end that.
+ */
+const settles: Record<Sound, number> = { music: 400, video: 13_000 };
 /** How long the deck may take to go to the next title by itself. */
 const grace = 1500;
 const reportEvery = 10_000;
@@ -127,6 +132,7 @@ export class Conductor<T extends Loaded> {
     });
     if (step.do === "jump") return this.join(state, now);
     if (step.do === "speed") {
+      if (now < this.beginsAt + settles[this.stage.sound]) return;
       this.correcting = true;
       deck.speed(step.speed);
     } else if (this.correcting) {

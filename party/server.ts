@@ -269,6 +269,14 @@ export const serverParties = (opening: () => Opening | undefined): PartySource =
       id,
       () => request("POST", "/v1/rooms/{id}/select", { ...at(id), body: { revision, entry } }),
     ),
+  add: (id, item_ids, after) =>
+    change(id, async () => {
+      const added = await request("POST", "/v1/rooms/{id}/items", {
+        ...at(id),
+        body: { item_ids, after },
+      });
+      return added.room;
+    }),
   entries: (id) => asks(id, () => readEntries(id)),
   output: (id, output) =>
     asks(

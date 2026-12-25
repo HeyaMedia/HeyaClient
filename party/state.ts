@@ -131,6 +131,8 @@ export interface PartySource {
   seek: (room: Room, place: number) => Promise<Room>;
   /** Goes to an entry of the queue. */
   select: (room: Room, entry: string) => Promise<Room>;
+  /** Adds titles at the end, or after an entry. */
+  add: (room: string, item_ids: string[], after?: string) => Promise<Room>;
   entries: (room: string) => Promise<{ revision: number; total: number; items: Entry[] }>;
   /** Says whether this device is ready, and where it is. */
   output: (room: string, output: Output) => Promise<void>;

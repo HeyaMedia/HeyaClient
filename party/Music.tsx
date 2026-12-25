@@ -1,6 +1,6 @@
 // The music of a party. It takes the place of the account's own player while the party lasts.
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
-import { batch, cleanup, computed, effect, signal, untracked } from "nsh";
+import { batch, cleanup, effect, signal, untracked } from "nsh";
 import { resolveQueueEntries } from "../api/catalog";
 import { sessionVersion } from "../api/client";
 import {
@@ -25,7 +25,6 @@ import {
   native,
   normalize,
   partyControls,
-  paused,
   position,
   showParty,
   volume,
@@ -93,7 +92,11 @@ export function PartyMusic(p: { report: (report: Report) => void }) {
         if (!id) return;
         const [item] = await resolveQueueEntries([id]);
         if (!item?.serverAudio || gone) return;
-        const session = await playAudio({ item: item.serverAudio.id, intent: "start" }, {
+        const session = await playAudio({
+          item: item.serverAudio.id,
+          intent: "start",
+          file_id: entry.file_id ?? undefined,
+        }, {
           version,
           progressId: item.serverAudio.id,
           wanted: () => !gone,
@@ -102,11 +105,6 @@ export function PartyMusic(p: { report: (report: Report) => void }) {
           preload: preload || undefined,
         });
         if (!session) return;
-        // Another edition has other lengths, so nobody could keep in time with it.
-        if (entry.file_id && session.resolved.file_id !== entry.file_id) {
-          void session.close().catch(() => undefined);
-          return;
-        }
         const song: Song = {
           id: "party-audio/" + ++sequence,
           item,
@@ -159,11 +157,6 @@ export function PartyMusic(p: { report: (report: Report) => void }) {
     untracked(() => queueMicrotask(() => gone || conductor.step()));
   });
   const beat = setInterval(() => conductor.step(), 1000);
-  const plays = computed(() => {
-    const state = room()?.state;
-    return !!state?.playing && !state.waiting && you()?.state !== "apart";
-  });
-  effect(() => paused.set(!plays()));
 
   // The sound is this person's own. Only the speed and the order are the party's.
   effect(() => {

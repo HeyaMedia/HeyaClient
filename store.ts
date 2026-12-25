@@ -874,6 +874,7 @@ export function start(
 ) {
   const item = items[index];
   if (!item) return;
+  if (forParty(songId(item) ? items.slice(index).map(songId) : [], true)) return;
   const fromStart = begin || alwaysBegins(item);
   const turn = ++audioTurn;
   const sameQueue = items === untracked(queue);
@@ -977,13 +978,24 @@ function recordItem(id: string, s: PlaySource, shown: Playable, session: ServerP
   return { ...base, id, duration: s.total, serverVideo: session };
 }
 /** Starts a server video through POST /v1/play. The server picks the file, the tracks and the start. */
-async function streamPlay(choice: PlayRequest, shown: Playable, preview = false) {
+async function streamPlay(
+  choice: PlayRequest,
+  shown: Playable,
+  preview = false,
+  /** Set when the party itself opens it. */
+  wanted?: () => boolean,
+): Promise<ServerPlayback | undefined> {
+  if (!wanted) {
+    const id = shown.episode?.server?.id ??
+      (!shown.video || shown.video.kind === "movie" ? choice.item : undefined);
+    if (forParty([id], true)) return;
+  }
   const operation = ++opening;
   const version = sessionVersion();
   const page = current().key;
   const currentRequest = () =>
     operation === opening && version === untracked(sessionVersion) &&
-    page === untracked(current).key;
+    (wanted ? wanted() : page === untracked(current).key);
   batch(() => {
     playbackError.set("");
     playbackRetry.set(null);
@@ -993,7 +1005,7 @@ async function streamPlay(choice: PlayRequest, shown: Playable, preview = false)
     const { platform } = await import("nsh");
     const web = platform.os === "web";
     if (!web && !Video.available()) {
-      return playbackError.set(
+      return void playbackError.set(
         "Video plays in the Heya desktop app. This copy was made without its player.",
       );
     }
@@ -1001,7 +1013,7 @@ async function streamPlay(choice: PlayRequest, shown: Playable, preview = false)
       ...(web ? webPlaybackProfile() : nativePlaybackProfile()),
       ...(pictureLimit() ? { max_height: pictureLimit() } : {}),
     }, preview);
-    if (!currentRequest()) return session.close();
+    if (!currentRequest()) return void session.close();
     const id = "play-" + ++runs;
     let latest = recordItem(id, session.source(), shown, session);
     const show = (s: PlaySource) => {
@@ -1041,7 +1053,20 @@ async function streamPlay(choice: PlayRequest, shown: Playable, preview = false)
         if (nextEpisode) paused.set(false);
       });
     });
-    start([show(session.source())], 0, false);
+    if (!wanted) start([show(session.source())], 0, false);
+    else {
+      audioTurn++;
+      openingQueue = 0;
+      shared.items = undefined;
+      batch(() => {
+        localPodcastQueue.set(false);
+        selectingAudio.set(null);
+        beginPlayback([show(session.source())], 0, true, undefined, null);
+        // The party says when it runs.
+        paused.set(true);
+      });
+    }
+    return session;
   } catch (e) {
     if (!currentRequest()) return;
     const { platform } = await import("nsh");
@@ -1054,6 +1079,13 @@ async function streamPlay(choice: PlayRequest, shown: Playable, preview = false)
     if (operation === opening) openingVideo.set(false);
   }
 }
+/** Opens the file that a party plays, paused. `wanted` turns false when the party moved on. */
+export const playForParty = (
+  item: string,
+  file_id: string | undefined,
+  shown: Playable,
+  wanted: () => boolean,
+) => streamPlay({ item, intent: "start", ...(file_id ? { file_id } : {}) }, shown, false, wanted);
 const contextOf = (t: ScreenTitle, season?: Season): PlayContext | undefined =>
   t.kind === "movie"
     ? undefined
@@ -1121,13 +1153,17 @@ export function playRoot(
   const selected = untracked(current).edition;
   const version = versions?.find((v) => v.file_id === selected);
   const file = version?.file_id ?? (!versions && t.kind === "movie" ? selected : undefined);
-  void streamPlay({
-    item: version?.item_id ?? root,
-    intent,
-    context: context ??
-      (version?.series_id ? { kind: "series", id: version.series_id } : contextOf(t, season)),
-    ...(file ? { file_id: file } : {}),
-  }, videoItem(t));
+  void streamPlay(
+    {
+      item: version?.item_id ?? root,
+      intent,
+      context: context ??
+        (version?.series_id ? { kind: "series", id: version.series_id } : contextOf(t, season)),
+      ...(file ? { file_id: file } : {}),
+    },
+    (untracked(partyControls) && t.kind !== "movie" &&
+      (season ? seasonNext(t, season) : nextItem(t))) || videoItem(t),
+  );
 }
 /** Plays a season to its end: the episode in progress or the next unwatched one. A watched season, or `fromStart`, begins at the first. */
 export function playSeason(t: Series, season: Season, fromStart = false) {
@@ -1153,16 +1189,30 @@ export interface PartyControls {
   canAdvance: (by: number) => boolean;
   /** Leaves the common time. The party goes on. */
   stop: () => void;
+  /** Puts these titles in the queue, and plays the first when `now`. */
+  add: (ids: string[], now: boolean) => void;
 }
 export const partyControls = signal<PartyControls | null>(null);
+/** Sends what somebody starts or queues to the party. False without one. */
+function forParty(ids: (string | undefined)[], now: boolean) {
+  const party = untracked(partyControls);
+  if (!party) return false;
+  party.add(ids.filter((id) => id !== undefined), now);
+  return true;
+}
+const songId = (item: Playable) =>
+  item.serverAudio?.kind === "track" && !item.serverChapter ? item.serverAudio.id : undefined;
 /** Shows what the party plays. The account's own queue waits on the server. */
 export function showParty(item: Playable | undefined, seconds = 0) {
-  if (untracked(queue).length === 1 && untracked(playing)?.id === item?.id) return;
+  const items = untracked(queue);
+  if (item ? items.length === 1 && items[0].id === item.id : !items.length) return;
   savePosition();
   audioTurn++;
   openingQueue = 0;
   shared.items = undefined;
   batch(() => {
+    playbackError.set("");
+    playbackRetry.set(null);
     selectingAudio.set(null);
     requestedAudio.set(null);
     parked.set(null);
@@ -1171,6 +1221,7 @@ export function showParty(item: Playable | undefined, seconds = 0) {
     queue.set(item ? [item] : []);
     queueIndex.set(0);
     position.set(seconds);
+    if (!item?.video && !item?.serverVideo) expanded.set(false);
   });
 }
 export function stop() {
@@ -2501,6 +2552,7 @@ export const sleep = signal<{ kind: "minutes"; left: number } | { kind: "track" 
 
 /** Adds songs after the queue, or starts them when nothing plays. */
 export function enqueue(items: Playable[]) {
+  if (forParty(items.map(songId), false)) return;
   if (!playing()) return start(items, 0, true);
   const list = queue();
   const next = [...list, ...items.filter((i) => !list.some((q) => trackId(q) === trackId(i)))];
@@ -2517,7 +2569,7 @@ export function cycleRepeat() {
 /** `near` allows a video to land a few seconds early where an exact jump takes long. */
 export function seek(seconds: number, near = false) {
   const party = untracked(partyControls);
-  if (party) return party.seek(Math.max(0, Math.min(length(), seconds)));
+  if (party) return party.seek(Math.max(0, Math.min(length() || Infinity, seconds)));
   const video = videoTransport();
   if (video) return video.seek(seconds, near);
   if (playing() && !playing().live) position.set(Math.max(0, Math.min(length(), seconds)));
