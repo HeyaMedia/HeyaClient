@@ -282,19 +282,34 @@ function ImportHistory(p: { service: Service }) {
   }
   const text = () => {
     const job = now();
-    if (!job) return "Adds what you played elsewhere, for the songs in your libraries.";
+    const lost = state.error();
+    if (!job) {
+      return lost
+        ? "Could not read the import. " + lost.message
+        : "Adds what you played elsewhere, for the songs in your libraries.";
+    }
+    const number = (n: number) => n.toLocaleString("en");
     if (job.state === "running") {
-      return "Read " + job.read.toLocaleString("en") +
-        (job.total ? " of " + job.total.toLocaleString("en") : "") + " · added " + plays(job.added);
+      return [
+        job.read
+          ? "Read " + number(job.read) + (job.total ? " of " + number(job.total) : "")
+          : "Starting…",
+        job.read ? "added " + plays(job.added) : "",
+        job.unmatched ? number(job.unmatched) + " not in your libraries" : "",
+        lost ? "The server does not answer." : "",
+      ].filter(Boolean).join(" · ");
     }
     if (job.state === "failed") {
-      return importErrors[job.error ?? ""] ?? "The import stopped. Try again.";
+      return (importErrors[job.error ?? ""] ?? "The import stopped. Try again.") +
+        (job.added ? " Added " + plays(job.added) + " before that." : "");
     }
+    const here = job.already_here, other = job.unmatched;
     return [
       "Added " + plays(job.added),
-      job.already_here ? job.already_here.toLocaleString("en") + " were here already" : "",
-      job.unmatched
-        ? job.unmatched.toLocaleString("en") + " are of songs that you don't have here"
+      here ? number(here) + (here === 1 ? " was" : " were") + " here already" : "",
+      other
+        ? number(other) + (other === 1 ? " is of a song" : " are of songs") +
+          " that you don't have here"
         : "",
     ].filter(Boolean).join(" · ");
   };
