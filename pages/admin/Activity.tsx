@@ -693,7 +693,7 @@ export function ActivityPanel() {
   const confirm = confirmation();
   const now = live(admin.work, () => 5000);
   const queues = () => now.data()?.queues ?? [];
-  const runs = live(() => admin.runs(undefined, 50), () => 10000);
+  const runs = live(() => admin.runs(undefined, 50), () => 10000, () => "runs");
   const page = untracked(current);
   const tab = () => page.views?.["activity"] ?? "work";
   const busy = signal("");

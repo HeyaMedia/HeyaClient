@@ -642,6 +642,30 @@ test("Activity pauses everything and gives back only what it paused", async () =
   expect(paused()).toEqual(["markers"]);
 });
 
+test("the jobs are there at once on a second visit, while the server still answers", async () => {
+  let delay: number | undefined;
+  const answers = network(serverState());
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: Object.fromEntries(
+      Object.entries(answers).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
+        const said = answer(r);
+        return r.url.includes("/v1/admin/jobs") ? { ...said, delay } : said;
+      }]),
+    ),
+    storage: signedInStorage,
+  });
+  await settings(app, "Activity");
+  await press(app, "activity-jobs");
+  await app.waitFor("id:job-table");
+  await press(app, "activity-work");
+  await app.waitFor("id:job-table", { state: "gone" });
+  delay = 60_000;
+  await press(app, "activity-jobs");
+  await app.wait(50);
+  expect(app.shows("id:job-table")).toBe(true);
+});
+
 test("Activity edits hours, schedule and jobs at once in one window", async () => {
   const { app, state } = await admin("Activity");
   await press(app, "edit-library");

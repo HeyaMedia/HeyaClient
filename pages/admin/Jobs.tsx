@@ -51,7 +51,11 @@ export function JobList(
     state: untracked(state) || undefined,
     kind: untracked(kind) || undefined,
   });
-  const first = live(() => admin.jobs({ ...filter(), limit: 50 }), () => 5000);
+  const first = live(
+    () => admin.jobs({ ...filter(), limit: 50 }),
+    () => 5000,
+    () => "jobs " + JSON.stringify(filter()),
+  );
   const libraries = live(admin.libraries);
   const kinds = computed(
     () => [

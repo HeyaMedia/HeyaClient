@@ -91,7 +91,7 @@ function MissingMedia(
   p: { library: () => AdminLibrary; say: ReturnType<typeof outcome>; refresh: () => void },
 ) {
   const id = untracked(p.library).id;
-  const missing = live(() => admin.missingFiles(id), () => 30_000);
+  const missing = live(() => admin.missingFiles(id), () => 30_000, () => "missing files " + id);
   const confirm = confirmation();
   const m = () => missing.data()!;
   const kept = (n: number) =>
@@ -179,7 +179,7 @@ const unreadWhy: Record<string, string> = {
 /** What the last scan left out. The rest of the library was read. */
 function UnreadMedia(p: { id: string }) {
   const id = untracked(() => p.id);
-  const unread = live(() => admin.unreadPaths(id), () => 60_000);
+  const unread = live(() => admin.unreadPaths(id), () => 60_000, () => "unread paths " + id);
   const open = signal(false);
   const total = () => unread.data()?.total ?? 0;
   const paths = () => unread.data()?.paths ?? [];

@@ -13,6 +13,7 @@ The first public version of the new Heya client.
 
 ### Watching
 
+- A party takes up to 500 titles at once. It kept only the first 100 before and still said that all were added. What does not fit is named.
 - The subtitle search says when your own or the server's downloads of the day are used up, and gives the wait in minutes or hours.
 - When a film waits, the player asks the server after two seconds and says when the connection is lost. After a restart of the server the film goes on sooner.
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
@@ -167,6 +168,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- In a party, Compare also turns crossfeed off, and a changed volume leveling reaches the song that plays.
 - Songs that the server has not measured yet are measured when they come up in your queue. The next song then starts at the right volume. A song that already plays keeps its volume to the end.
 - Parties: listen and watch in time with other people on your server. Start one from the button in the top bar, invite people or send a link, and chat. Everybody can play, pause and choose what comes next. Your own queue comes back afterwards. Parties need the desktop app.
 - Song titles get more room in lists on a phone and in narrow windows.
@@ -203,6 +205,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- "Add to list…" in the menu of a poster leaves out smart lists, which fill themselves.
 - Less work for the server while you look around: Home loads again only when you open it, and the administration pages ask for their big counts less often.
 - The command palette selects the best result, so that Enter opens it. It used to stay on "Search everything".
 - Sliders, such as the volume, show when the keyboard controls them.
@@ -233,6 +236,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Next in the metadata editor also works when you press it quickly. Jobs, runs and missing files show their last state at once when you come back to them.
 - Administrators choose for each account whether it may show others what it plays, as in Discord.
 - Administration › Metadata counts all lookups of the server: matched, waiting for a choice, without a match and failed. Before, it counted only the rows of a short list, so it could show zero while many needed a choice.
 - Import playlists from Plex, and write your changes back to Plex after you saw them: prepared, and closed until it was tried with a real Plex server.

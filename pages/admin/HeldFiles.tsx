@@ -34,7 +34,11 @@ function refusal(e: unknown) {
 
 export function HeldFiles(p: { library: string; name: string; changed: () => void }) {
   const id = untracked(() => p.library);
-  const state = live(() => admin.heldFiles(id, { limit: pageSize }), () => 60_000);
+  const state = live(
+    () => admin.heldFiles(id, { limit: pageSize }),
+    () => 60_000,
+    () => "held files " + id,
+  );
   const extra = signal<Held["files"]>([]);
   const open = signal(false);
   const paging = signal(false);

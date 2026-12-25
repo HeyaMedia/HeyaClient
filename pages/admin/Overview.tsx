@@ -531,7 +531,11 @@ function ActiveScans(p: { running: () => number }) {
 }
 
 function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
-  const jobs = live(() => admin.jobs({ state: "running", limit: 50 }), () => 5000);
+  const jobs = live(
+    () => admin.jobs({ state: "running", limit: 50 }),
+    () => 5000,
+    () => "running jobs",
+  );
   const library = (
     id?: string | null,
   ) => (id ? (p.libraries()?.find((l) => l.id === id)?.name ?? "") : "");

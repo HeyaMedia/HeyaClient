@@ -19,8 +19,14 @@ export interface Live<T> {
   set: (value: T) => void;
 }
 
-/** The last answer of each polled read, by its function. */
-const kept = new WeakMap<() => unknown, { value: unknown; at: number; version: number }>();
+interface Kept {
+  value: unknown;
+  at: number;
+  version: number;
+}
+/** The last answer of each polled read, by its function or its name. */
+const kept = new WeakMap<() => unknown, Kept>();
+const named = new Map<string, Kept>();
 
 /**
  * `every` returns the interval in milliseconds, or 0 to load only on
@@ -30,8 +36,15 @@ const kept = new WeakMap<() => unknown, { value: unknown; at: number; version: n
  * A polled read shows its last answer while it loads again, so a page that
  * opens a second time does not start empty. Reads without an interval can fill
  * a form, which must start from fresh data.
+ *
+ * A `load` written in place is a new function each time. Give it a `name` that
+ * says what it reads, with the filter or ID it uses.
  */
-export function live<T>(load: () => Promise<T>, every: () => number = () => 0): Live<T> {
+export function live<T>(
+  load: () => Promise<T>,
+  every: () => number = () => 0,
+  name?: () => string,
+): Live<T> {
   const data = signal<T | undefined>(undefined);
   const error = signal<ApiError | undefined>(undefined);
   const loading = signal(true);
@@ -45,7 +58,9 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
   let took = 0;
   const version = untracked(sessionVersion);
   const valid = () => alive && version === untracked(sessionVersion);
-  const last = kept.get(load);
+  const key = () => untracked(name!);
+  const forget = () => void (name ? named.delete(key()) : kept.delete(load));
+  const last = name ? named.get(key()) : kept.get(load);
   if (last?.version === version && untracked(every) > 0) {
     data.set(last.value as T);
     at.set(last.at);
@@ -54,10 +69,12 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
     data.set(value);
     error.set(undefined);
     at.set(Date.now());
-    kept.set(load, { value, at: untracked(at), version });
+    const answer = { value, at: untracked(at), version };
+    if (name) named.set(key(), answer);
+    else kept.set(load, answer);
   }
   function invalidate() {
-    kept.delete(load);
+    forget();
     serial++;
     busy = false;
     pending = false;
@@ -116,7 +133,7 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
       const reason = failure(e);
       if ([401, 403, 404].includes(reason.status)) {
         data.set(undefined);
-        kept.delete(load);
+        forget();
       }
       error.set(reason);
     } finally {
