@@ -603,7 +603,9 @@ export function Radio() {
   const page = untracked(current);
   if (!untracked(fixtures)) ensureStations();
   const active = page.area || "Browse";
-  const facet = facets.find((f) => values(f.of).includes(active)) ??
+  // These two are lists of their own. On a server, any other name is a genre.
+  const kept = active === "Favorites" || active === "Recently played";
+  const facet = kept ? undefined : facets.find((f) => values(f.of).includes(active)) ??
     (fixtures() ? undefined : facets[0]);
   const list = active === "Favorites"
     ? () => byId(favoriteIds())
