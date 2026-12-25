@@ -98,6 +98,9 @@ export interface LibraryDestination {
   genre?: string;
   /** Opens the list with this keyword chosen. */
   keyword?: string;
+  /** Opens the list with this decade chosen, such as "1980", under its name. */
+  decade?: string;
+  decade_label?: string;
   /** What the list calls this order, such as "More by Ado". */
   sort_label?: string;
 }
@@ -272,7 +275,8 @@ export function openLibrary(destination: LibraryDestination) {
     (browse.library_id ?? null) === (destination.library_id ?? null) &&
     browse.sort === destination.sort &&
     (browse.collection ?? null) === (destination.collection ?? null) &&
-    browse.genre === destination.genre && browse.keyword === destination.keyword
+    browse.genre === destination.genre && browse.keyword === destination.keyword &&
+    browse.decade === destination.decade
   ) return;
   if (destination.view === "saved") {
     const next = entry({ page: "section", name: "My list" }, tab);
@@ -287,10 +291,20 @@ export function openLibrary(destination: LibraryDestination) {
     ? "library:" + destination.library_id
     : libraryAreas[destination.group] ?? "Library";
   next.browse = destination;
-  if (destination.sort || destination.collection || destination.genre || destination.keyword) {
+  if (
+    destination.sort || destination.collection || destination.genre || destination.keyword ||
+    destination.decade
+  ) {
     const query = defaultQuery();
     if (destination.genre) {
       query.field = { field: "genre", value: destination.genre, label: destination.genre };
+    }
+    if (destination.decade) {
+      query.field = {
+        field: "decade",
+        value: destination.decade,
+        label: destination.decade_label ?? destination.decade,
+      };
     }
     if (destination.keyword) {
       query.field = {

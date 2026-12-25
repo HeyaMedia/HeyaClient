@@ -14,7 +14,9 @@ import {
   Text,
   untracked,
   View,
+  type ViewRef,
   type ViewToken,
+  windowSize,
 } from "nsh";
 import { Path, sectionPart } from "../components/Path";
 import { Input } from "nsh/base";
@@ -74,20 +76,21 @@ import {
   selectFilter,
 } from "../store";
 import {
-  center,
   columns,
   compact,
   gap,
   ink,
   inset,
+  low,
   radius,
   row,
   tileWidth,
+  tv,
   type,
   width,
 } from "../theme";
 import { TitleCard } from "../components/Cards";
-import { Circle, Empty, Tap } from "../components/Controls";
+import { Circle, Empty } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { FilterBar, scrollGuard } from "../components/Layout";
 import { PersonChip } from "../components/Details";
@@ -117,62 +120,9 @@ import {
   topHit,
   TopResult,
 } from "./SearchResults";
-
-let recentKey = "heya.recentSearches";
-const recentLimit = 8;
-const recentSearches = signal<string[]>([]);
-let recentLoaded = false;
-let recentTouched = false;
-
-function loadRecentSearches() {
-  const key = "heya.recentSearches" +
-    (untracked(fixtures)
-      ? ""
-      : ":" + JSON.stringify([untracked(serverAddress), untracked(username)]));
-  if (key !== recentKey) {
-    recentKey = key;
-    recentLoaded = false;
-    recentTouched = false;
-    recentSearches.set([]);
-  }
-  if (recentLoaded) return;
-  recentLoaded = true;
-  void Storage.getItem(recentKey)
-    .catch(() => null)
-    .then((raw) => {
-      if (!raw || recentTouched || key !== recentKey) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          recentSearches.set(
-            parsed
-              .filter((v): v is string => typeof v === "string" && !!v.trim())
-              .map((v) => v.trim())
-              .slice(0, recentLimit),
-          );
-        }
-      } catch {
-        /* Ignore unreadable local search history. */
-      }
-    });
-}
-
-function rememberSearch(raw: string) {
-  const term = raw.trim();
-  if (!term) return;
-  recentTouched = true;
-  const foldTerm = term.toLowerCase();
-  const next = [term, ...untracked(recentSearches).filter((s) => s.toLowerCase() !== foldTerm)]
-    .slice(0, recentLimit);
-  recentSearches.set(next);
-  void Storage.setItem(recentKey, JSON.stringify(next)).catch(() => {});
-}
-
-function clearRecentSearches() {
-  recentTouched = true;
-  recentSearches.set([]);
-  void Storage.removeItem(recentKey).catch(() => {});
-}
+import { type Direction, focusTarget, moveFocus } from "../shell/focus";
+import { hitOf, loadRecents, type RecentHit, remember } from "./search/recent";
+import { SearchStart } from "./search/Start";
 
 const groups = ["All", "Movies", "TV", "Anime", "Music", "Books", "Audiobooks", "Podcasts"];
 const groupsByKind = {
@@ -704,7 +654,7 @@ function SearchPage() {
   const term = computed(() => query().trim());
   let input: InputRef | undefined;
   {
-    loadRecentSearches();
+    loadRecents();
     const focusSearch = () => {
       if (!expanded() && !overlayOpen()) input?.focus();
     };
@@ -713,11 +663,35 @@ function SearchPage() {
         when: "notEditing",
       }),
     );
+    // The arrow keys walk through what the page shows, in every layout.
+    cleanup(
+      keymap.bind({
+        left: () => walk("left"),
+        right: () => walk("right"),
+        up: () => walk("up"),
+        down: () => walk("down"),
+      }, { when: "notEditing" }),
+    );
+    // What the search led to is remembered with its picture.
     cleanup(() => {
       const q = untracked(query).trim();
-      if (q && untracked(current).route.page !== "section") rememberSearch(q);
+      const route = untracked(current).route;
+      if (!q || route.page === "section") return;
+      remember(q, route.page === "person" ? personHit(route.person) : hitOf(route));
     });
   }
+  const starting = computed(() => !term());
+  // The field stands at the left edge for the arrow keys, so Down goes to the
+  // first result and not to the one below the field's middle.
+  let edge: ViewRef | undefined;
+  const fieldTarget = focusTarget(undefined, undefined, () => edge);
+  // A text field keeps the arrow keys from the binding above, so Down has its own there.
+  let leaveField: (() => void) | undefined;
+  cleanup(() => leaveField?.());
+  const walk = (direction: Direction) => {
+    if (tv() || expanded() || overlayOpen()) return;
+    void moveFocus(direction, { x: 0, y: 0, w: windowSize().width, h: windowSize().height });
+  };
   const hits = useBrowseList({
     query: (): SearchQuery | undefined =>
       connected && term()
@@ -769,7 +743,7 @@ function SearchPage() {
     return model && searchView()?.group === "all" ? topHit(model) : undefined;
   });
   function showGroup(next: SearchQuery) {
-    rememberSearch(next.q);
+    remember(next.q);
     batch(() => {
       openSection("Search", "from:" + page.key);
       const place = current();
@@ -865,6 +839,18 @@ function SearchPage() {
     }
   });
   const choose = (value: string) => selectFilter(value, all, true);
+  function personHit(id: string): RecentHit | undefined {
+    const who = untracked(people).find((p) => p.id === id) ??
+      untracked(() => hits.first())?.page?.people?.find((p) => p.id === id);
+    return who && {
+      kind: "person",
+      id,
+      title: who.name,
+      note: "Person",
+      image: who.photo ?? undefined,
+      round: true,
+    };
+  }
   function edit(v: string) {
     if (page.query !== v) {
       page.offsets.results = 0;
@@ -909,10 +895,7 @@ function SearchPage() {
                 name={who().name}
                 photo={who().photo}
                 note={who().titles + (who().titles === 1 ? " title" : " titles")}
-                press={() => {
-                  rememberSearch(query());
-                  openPerson(who().id);
-                }}
+                press={() => openPerson(who().id)}
               />
             )}
           </Each>
@@ -929,10 +912,7 @@ function SearchPage() {
             title={h().episode.title}
             note={h().series.title + "  ·  S" + h().season.number + " E" + h().episode.number}
             art={h().episode.still ?? landscape(h().series)}
-            press={() => {
-              rememberSearch(query());
-              openEpisode(h().series, h().episode);
-            }}
+            press={() => openEpisode(h().series, h().episode)}
           />
         )}
       </Each>
@@ -947,10 +927,7 @@ function SearchPage() {
             title={t().title}
             note={t().artist!.title + "  ·  " + t().album!.title}
             art={t().album!.cover}
-            press={() => {
-              rememberSearch(query());
-              openAlbum(t().artist!, t().album!);
-            }}
+            press={() => openAlbum(t().artist!, t().album!)}
           />
         )}
       </Each>
@@ -958,28 +935,122 @@ function SearchPage() {
   );
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
-        <View style={{ gap: 6 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>
-            ALL LIBRARIES
-          </Text>
-          <Text style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>
-            Search
-          </Text>
+      <View
+        style={{ paddingHorizontal: inset(), paddingTop: starting() && !low() ? 44 : 22, gap: 16 }}
+      >
+        <View
+          ref={(v) => {
+            edge = v;
+          }}
+          style={{ position: "absolute", left: inset(), bottom: 0, width: 40, height: 1 }}
+        />
+        {starting()
+          ? (
+            <Text
+              role="header"
+              style={[compact() ? type.page : type.display, { textAlign: "center" }]}
+            >
+              Search
+            </Text>
+          )
+          : null}
+        <View
+          style={[
+            row,
+            {
+              gap: 10,
+              paddingHorizontal: 20,
+              backgroundColor: ink.surface,
+              borderRadius: radius.round,
+              height: compact() ? 54 : 62,
+              width: "100%",
+              maxWidth: 860,
+              alignSelf: "center",
+            },
+          ]}
+          focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
+        >
+          <Icon name="search" color={ink.muted} />
+          <Input
+            ref={(v) => {
+              input = v;
+              fieldTarget.ref(v);
+            }}
+            onFocus={() => {
+              fieldTarget.onFocus();
+              leaveField?.();
+              leaveField = keymap.bind("down", () => walk("down"), { when: "always" });
+            }}
+            onBlur={() => {
+              fieldTarget.onBlur();
+              leaveField?.();
+              leaveField = undefined;
+            }}
+            testID="query"
+            accessibilityLabel="Search library"
+            autoFocus={!page.focus || page.focus === "query"}
+            value={query()}
+            onChange={(e) => edit(e.value)}
+            placeholder="Movies, shows, songs, books, people…"
+            onSubmit={() => {
+              if (!untracked(term)) return;
+              if (connected) {
+                const top = best() ?? hits.rows().at(0) ??
+                  previews().find((preview) => preview.rows.length)?.rows[0];
+                if (top) openSearchHit(top);
+                return;
+              }
+              const top = result().at(0);
+              if (top) openTitle(top);
+            }}
+            style={{
+              flex: 1,
+              height: 48,
+              fontSize: compact() ? 17 : 20,
+              color: ink.text,
+              caretColor: ink.accent,
+              placeholderColor: ink.muted,
+            }}
+          />
+          {query() ? <Circle icon="close" label="Clear search" press={clear} /> : null}
         </View>
         <View
           style={[row, {
             gap: 10,
             flexWrap: compact() ? "wrap" : "nowrap",
+            alignItems: "center",
             // Nothing to count or sort before the first letter.
-            display: connected && !term() ? "none" : "flex",
+            display: term() ? "flex" : "none",
           }]}
         >
+          <View
+            style={compact()
+              ? { width: "100%", marginHorizontal: -5 }
+              : { flex: 1, minWidth: 0, marginLeft: -5 }}
+          >
+            {connected
+              ? (
+                term()
+                  ? (
+                    <FilterBar
+                      items={filters().map((f) => f.title)}
+                      keys={filters().map((f) => f.id)}
+                      counts={counts()}
+                      active={filter()}
+                      choose={choose}
+                    />
+                  )
+                  : null
+              )
+              : term()
+              ? <FilterBar items={groups} active={filter()} choose={choose} />
+              : null}
+          </View>
           <Text
             testID={connected ? "search-count" : undefined}
             accessible={connected ? !!searchCount() : undefined}
             accessibilityLabel={connected ? searchCount() : undefined}
-            style={[type.mono, compact() ? { width: "100%" } : { flex: 1 }]}
+            style={[type.mono, compact() ? { flexGrow: 1, minWidth: 200 } : {}]}
           >
             {connected
               ? searchCount() && (searchCount() + "  ·  “" + term() + "”").toUpperCase()
@@ -1014,117 +1085,6 @@ function SearchPage() {
             press={() => compactGrid.update((v) => !v)}
           />
         </View>
-        <View
-          style={[
-            row,
-            {
-              gap: 10,
-              paddingHorizontal: 14,
-              backgroundColor: ink.surface,
-              borderRadius: radius.button,
-              height: 52,
-            },
-          ]}
-          focusWithinStyle={{ outlineColor: ink.primary, outlineWidth: 2, outlineStyle: "solid" }}
-        >
-          <Icon name="search" color={ink.muted} />
-          <Input
-            ref={(v) => {
-              input = v;
-            }}
-            testID="query"
-            accessibilityLabel="Search library"
-            autoFocus={!page.focus || page.focus === "query"}
-            value={query()}
-            onChange={(e) => edit(e.value)}
-            placeholder="Titles, people, artists, tracks, authors…"
-            onSubmit={() => {
-              rememberSearch(query());
-              if (connected) {
-                const top = best() ?? hits.rows().at(0) ??
-                  previews().find((preview) => preview.rows.length)?.rows[0];
-                if (top) openSearchHit(top);
-                return;
-              }
-              const top = result().at(0);
-              if (top) openTitle(top);
-            }}
-            style={{
-              flex: 1,
-              height: 48,
-              fontSize: 17,
-              color: ink.text,
-              caretColor: ink.accent,
-              placeholderColor: ink.muted,
-            }}
-          />
-          {query() ? <Circle icon="close" label="Clear search" press={clear} /> : null}
-        </View>
-        {!query().trim() && recentSearches().length
-          ? (
-            <View testID="recent-searches" style={{ gap: 10 }}>
-              <View style={[row, { gap: 10 }]}>
-                <Text style={[type.mono, { color: ink.accent }]}>RECENT SEARCHES</Text>
-                <Text style={[type.mono, { color: ink.muted }]}>{recentSearches().length}</Text>
-                <View style={{ flex: 1 }} />
-                <Tap
-                  id="clear-recent-searches"
-                  label="Clear recent searches"
-                  press={clearRecentSearches}
-                  style={[row, center, {
-                    minHeight: 44,
-                    paddingHorizontal: 10,
-                    borderRadius: radius.button,
-                  }]}
-                >
-                  <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>Clear recent</Text>
-                </Tap>
-              </View>
-              <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                <Each of={recentSearches()}>
-                  {(term, i) => (
-                    <Tap
-                      id={"recent-search-" + i()}
-                      label={"Search " + term()}
-                      press={() => edit(term())}
-                      style={[
-                        row,
-                        center,
-                        {
-                          gap: 8,
-                          minHeight: 44,
-                          paddingHorizontal: 14,
-                          borderRadius: radius.round,
-                          backgroundColor: ink.surface,
-                        },
-                      ]}
-                    >
-                      <Icon name="search" size={14} color={ink.muted} />
-                      <Text style={[type.label, { fontSize: 13, color: ink.text }]}>{term()}</Text>
-                    </Tap>
-                  )}
-                </Each>
-              </View>
-            </View>
-          )
-          : null}
-        <View style={{ marginHorizontal: -5 }}>
-          {connected
-            ? (
-              term()
-                ? (
-                  <FilterBar
-                    items={filters().map((f) => f.title)}
-                    keys={filters().map((f) => f.id)}
-                    counts={counts()}
-                    active={filter()}
-                    choose={choose}
-                  />
-                )
-                : null
-            )
-            : <FilterBar items={groups} active={filter()} choose={choose} />}
-        </View>
         {connected && term() && searchView()?.close_only
           ? (
             <Text testID="close-matches" style={type.body}>
@@ -1136,11 +1096,30 @@ function SearchPage() {
         {!showGrouped() && episodes().length ? episodesStrip() : null}
         {!showGrouped() && tracks().length ? tracksStrip() : null}
       </View>
-      {connected
+      {starting()
         ? (
-          !term()
-            ? null
-            : !hits.ready()
+          <Scroll
+            testID="search-start"
+            style={{ flex: 1, minHeight: 0 }}
+            contentOffset={{ y: page.offsets.start ?? 0 }}
+            onScroll={(e) => {
+              page.offsets.start = e.offset.y;
+            }}
+            scrollEventThrottle={64}
+            keyboardShouldPersistTaps="handled"
+            contentStyle={{ paddingTop: 14 }}
+          >
+            <SearchStart
+              search={(words) => {
+                edit(words);
+                input?.focus();
+              }}
+            />
+          </Scroll>
+        )
+        : connected
+        ? (
+          !hits.ready()
             ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
             : !answered()
             ? (

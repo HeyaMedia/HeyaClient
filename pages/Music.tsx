@@ -183,9 +183,9 @@ export const serverShuffle = (artist?: string, library_id?: string) =>
 /** An artist's or album's songs in release and track order. */
 export const artistSongs = (artist: string) =>
   songQueue({ view: "library", group: "songs", sort: "sequence", id: artist, limit: 100 });
-const popularSongs = async (artist: string) => {
+export const popularSongs = async (artist: string, limit = 100) => {
   const ids = (await artistCatalog(artist)).top_tracks.flatMap((t) => t.track_id ?? []);
-  return ids.length ? tracksOf(await hydrate([...new Set(ids)].slice(0, 100))) : [];
+  return ids.length ? tracksOf(await hydrate([...new Set(ids)].slice(0, limit))) : [];
 };
 /** What an artist's Play plays: the popular songs first, then the others in
  * release order. `popular` holds them when the page has read them already. */

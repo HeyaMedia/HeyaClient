@@ -40,3 +40,46 @@ test("the best result stands above the groups, and Return opens it", async () =>
   await app.waitUntil(() => !app.shows("id:query"));
   expect(app.texts()).toContain("Aliens");
 });
+
+test("the search page starts with what was opened, and tiles to browse by", async () => {
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 890,
+    storage: {
+      "heya.mode": "fixtures",
+      // The words alone are what earlier versions kept.
+      "heya.recentSearches": JSON.stringify(["bocchi"]),
+    },
+  });
+  await app.press("id:search");
+  await app.waitFor("Search bocchi");
+  await app.type("id:query", "blade");
+  await app.press("id:result-blade-runner-2049");
+  await app.waitUntil(() => !app.shows("id:query"));
+  await app.press("id:search");
+  await app.waitFor("id:recent-blade-runner-2049");
+  expect(app.accessibility("id:recent-blade-runner-2049")?.name).toBe("Blade Runner 2049, Movie");
+
+  // A tile opens its genre.
+  await app.press("id:tile-movie-Drama");
+  await app.waitUntil(() => !app.shows("id:query"));
+  expect(app.texts().some((text) => text.includes("Drama"))).toBe(true);
+  await app.press("id:search");
+
+  // From the field, the arrow keys walk through the page, and Return opens.
+  await app.waitFor("id:recent-blade-runner-2049");
+  // Return in the empty field opens nothing.
+  await app.keyboard.press("enter");
+  expect(app.shows("id:query")).toBe(true);
+  await app.keyboard.press("down");
+  await app.wait(200);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => !app.shows("id:query"));
+  expect(app.texts()).toContain("Blade Runner 2049");
+  await app.press("id:search");
+
+  await app.press("id:forget-blade-runner-2049");
+  await app.waitUntil(() => !app.shows("id:recent-blade-runner-2049"));
+  await app.press("id:clear-recent-searches");
+  await app.waitUntil(() => !app.shows("id:recent-searches"));
+});

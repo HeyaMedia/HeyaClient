@@ -1,23 +1,31 @@
-import { type JSX, Text, View } from "nsh";
+import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Menu } from "nsh/base";
 import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
-import { ArtView, Tap } from "../components/Controls";
+import { artPalette } from "../api/artwork";
+import { useBackdrop } from "../components/Backdrop";
+import { ArtView, Button, Tap } from "../components/Controls";
+import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { PersonChip } from "../components/Details";
 import { Icon, type SymbolName } from "../components/Icon";
 import { MenuRow, menuSurface } from "../components/Menu";
-import { cover, landscape } from "../library";
+import { cover, landscape, type Playable, time } from "../library";
 import type { Art } from "../model";
 import {
+  canPlay,
+  nextItem,
   openAlbum,
   openAudiobook,
   openEpisode,
   openLibrary,
   openPerson,
   openTitle,
+  playVideo,
+  queueSourceForPage,
+  start,
 } from "../store";
-import { center, compact, fill, ink, popupGlass, radius, ring, row, type } from "../theme";
-import { AlbumCard } from "./Music";
+import { compact, fill, ink, popupGlass, radius, ring, row, type } from "../theme";
+import { AlbumCard, artistQueue, artistSongs, popularSongs } from "./Music";
 import { AudiobookCard } from "./Podcasts";
 
 type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = ReturnType<
@@ -164,64 +172,214 @@ const symbols: Partial<Record<SearchHit["kind"], SymbolName>> = {
   episode: "tv",
 };
 
-/** The best result, larger than the others and above them. Return opens it. */
+/** The best result, larger than the others and above them, in the color of its
+ * picture. Return opens it. An artist's popular songs stand beside it. */
 export function TopResult(p: { hit: SearchHit }) {
   const it = () => facts(p.hit);
+  const title = () => (p.hit.kind === "title" ? p.hit.item : undefined);
+  const artist = computed(() => {
+    const t = title();
+    return t?.kind === "artist" ? t : undefined;
+  });
+  const screen = computed(() => {
+    const t = title();
+    return t && (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") ? t : undefined;
+  });
   const tall = () =>
     p.hit.kind === "collection" || (p.hit.kind === "title" && p.hit.item.kind !== "artist" &&
       p.hit.item.kind !== "podcast");
-  const round = () =>
-    p.hit.kind === "person" || (p.hit.kind === "title" && p.hit.item.kind === "artist");
-  return (
-    <View style={{ gap: 12 }}>
-      <Text
-        role="header"
-        style={[type.mono, { fontSize: 12.5, letterSpacing: 2.4, color: ink.text }]}
-      >
-        TOP RESULT
-      </Text>
+  const round = () => p.hit.kind === "person" || !!artist();
+  useBackdrop(() => {
+    const t = screen();
+    return (t && landscape(t)) || it().art;
+  });
+  const color = signal<string | undefined>(undefined);
+  const songs = signal<Playable[]>([]);
+  let mounted = true;
+  cleanup(() => {
+    mounted = false;
+  });
+  untracked(() => {
+    void artPalette(it().art).then((colors) => mounted && color.set(colors[0]));
+    const who = artist();
+    if (who?.server) {
+      void popularSongs(who.id, 4).then((found) => mounted && songs.set(found), () => {});
+    }
+  });
+  const beside = computed(() => songs().length > 0);
+  const playable = computed(() => {
+    const t = screen();
+    return !!t && canPlay(t, nextItem(t));
+  });
+  const album = () => (p.hit.kind === "album" ? p.hit.item : undefined);
+  const source = () => queueSourceForPage(it().title);
+  const play = () => {
+    const who = artist(), shown = screen(), record = album();
+    if (shown) return playVideo(shown);
+    if (who) return void playFrom("top", () => artistQueue(who.id), source());
+    if (record) void playFrom("top", () => artistSongs(record.album.id), source());
+  };
+  const plays = computed(() => playable() || !!artist()?.server || !!album()?.album.server);
+  const card = () => (
+    <View
+      style={{
+        flex: beside() && !compact() ? 1.1 : undefined,
+        width: compact() ? "100%" : undefined,
+        minWidth: compact() ? undefined : 440,
+        maxWidth: "100%",
+        minHeight: 196,
+        borderRadius: radius.card,
+        overflow: "hidden",
+        backgroundColor: ink.surface,
+      }}
+    >
+      {color()
+        ? (
+          <View
+            style={[fill, {
+              backgroundImage: `linear-gradient(120deg, ${color()}8c 0%, ${color()}1f 100%)`,
+            }]}
+          />
+        )
+        : null}
       <Tap
         id="top-result"
         label={it().title + ", " + [it().kind, it().note].filter(Boolean).join(", ")}
         press={() => openSearchHit(p.hit)}
         style={[row, {
-          gap: 20,
-          padding: 14,
-          paddingRight: 28,
-          alignSelf: "flex-start",
-          maxWidth: "100%",
-          minWidth: compact() ? "100%" : 440,
+          gap: compact() ? 16 : 22,
+          padding: 18,
+          minHeight: 196,
+          alignItems: "center",
           borderRadius: radius.card,
-          backgroundColor: ink.surface,
         }]}
-        hover={{ backgroundColor: ink.raised }}
+        hover={{ backgroundColor: "#ffffff0f" }}
       >
         <View
           style={{
-            height: 132,
+            height: compact() ? 120 : 160,
             aspectRatio: tall() ? 2 / 3 : p.hit.kind === "episode" ? 16 / 9 : 1,
           }}
         >
-          <View
-            style={[fill, center, {
-              borderRadius: round() ? 66 : radius.art,
-              backgroundColor: ink.raised,
+          <ArtView
+            src={it().art}
+            radius={round() ? 80 : radius.art}
+            fallbackIcon={artist() ? "user" : symbols[p.hit.kind] ?? "movie"}
+          />
+        </View>
+        <View
+          style={{
+            gap: 6,
+            flex: 1,
+            minWidth: 0,
+            // Room for the buttons, which lie over the card.
+            paddingBottom: plays() ? 52 : 0,
+          }}
+        >
+          <Text style={[type.mono, { color: ink.text, opacity: 0.8 }]}>
+            {it().kind.toUpperCase()}
+          </Text>
+          <Text
+            style={[type.page, {
+              fontSize: compact() ? 24 : 30,
+              lineHeight: compact() ? 28 : 35,
+              numberOfLines: 2,
             }]}
           >
-            <Icon name={symbols[p.hit.kind] ?? "movie"} size={30} color={ink.muted} />
-          </View>
-          <ArtView src={it().art} radius={round() ? 66 : radius.art} />
-        </View>
-        <View style={{ gap: 6, flexShrink: 1, minWidth: 0 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>{it().kind.toUpperCase()}</Text>
-          <Text style={[type.page, { fontSize: 26, lineHeight: 31, numberOfLines: 2 }]}>
             {it().title}
           </Text>
           {it().note
-            ? <Text style={[type.meta, { fontSize: 14, numberOfLines: 2 }]}>{it().note}</Text>
+            ? (
+              <Text style={[type.meta, { fontSize: 14, color: ink.secondary, numberOfLines: 1 }]}>
+                {it().note}
+              </Text>
+            )
             : null}
         </View>
       </Tap>
+      {plays()
+        ? (
+          <View
+            style={[row, {
+              position: "absolute",
+              left: 18 + (compact() ? 16 : 22) +
+                (compact() ? 120 : 160) * (tall() ? 2 / 3 : 1),
+              bottom: 20,
+              gap: 8,
+            }]}
+          >
+            <Button
+              id="top-play"
+              primary
+              small
+              icon="play"
+              label="Play"
+              about={it().title}
+              disabled={working("top")}
+              press={play}
+            />
+            {artist()
+              ? (
+                <Button
+                  id="top-radio"
+                  small
+                  icon="radio"
+                  label="Radio"
+                  about={it().title}
+                  disabled={working("radio")}
+                  press={() => seedRadio(p.hit.id, source())}
+                />
+              )
+              : null}
+          </View>
+        )
+        : null}
+    </View>
+  );
+  return (
+    <View
+      style={{
+        flexDirection: compact() ? "column" : "row",
+        gap: compact() ? 14 : 28,
+        alignItems: compact() ? "stretch" : "flex-start",
+      }}
+    >
+      {card()}
+      {beside()
+        ? (
+          <View testID="top-songs" style={compact() ? {} : { flex: 1, minWidth: 0 }}>
+            <Each of={songs()} key={(song) => song.id}>
+              {(song, i) => (
+                <Tap
+                  id={"top-song-" + song().id}
+                  label={"Play " + song().title}
+                  press={() => start(songs(), i(), true, { source: source() })}
+                  style={[row, {
+                    gap: 12,
+                    height: 49,
+                    paddingHorizontal: 8,
+                    borderRadius: radius.button,
+                  }]}
+                  hover={{ backgroundColor: ink.surface }}
+                >
+                  <View style={{ width: 38, height: 38 }}>
+                    <ArtView src={song().image} radius={5} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>
+                      {song().title}
+                    </Text>
+                    <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+                      {song().album?.title ?? ""}
+                    </Text>
+                  </View>
+                  <Text style={type.time}>{time(song().duration)}</Text>
+                </Tap>
+              )}
+            </Each>
+          </View>
+        )
+        : null}
     </View>
   );
 }

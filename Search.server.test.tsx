@@ -154,8 +154,9 @@ serverTest(
     expect(app.shows("id:filter-anime")).toBe(false);
     expect(app.shows("id:filter-audiobooks")).toBe(false);
     expect(app.shows("id:filter-series")).toBe(true);
-    expect(app.layout("id:search-section-movies")!.y).toBeLessThan(
-      app.layout("id:search-section-series")!.y,
+    // The group with the best result comes first.
+    expect(app.layout("id:search-section-series")!.y).toBeLessThan(
+      app.layout("id:search-section-movies")!.y,
     );
 
     await app.press("id:filter-series");
@@ -220,16 +221,13 @@ serverTest(
     await app.press("id:back");
     await wait(app, first);
     await app.press("label:Clear search");
-    await wait(app, "recent-search-0");
+    // The page that the search led to stands there with its picture, and opens again.
+    const recent = "recent-" + seededItem("blade-runner");
+    await wait(app, recent);
     expect(requests(app).every((q) => q.get("q"))).toBe(true);
-    await app.press("id:recent-search-0");
-    await wait(app, first);
-    expect(app.value("id:query")).toBe("blade runner");
-    expect(requests(app).map((q) => q.get("q"))).toEqual([
-      "blade runner",
-      "blade runner",
-      "blade runner",
-    ]);
+    await app.press("id:" + recent);
+    await wait(app, "add-to-list");
+    expect(requests(app).map((q) => q.get("q"))).toEqual(["blade runner", "blade runner"]);
   },
 );
 
