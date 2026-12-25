@@ -1,4 +1,4 @@
-// Importing earlier plays in Settings › Server, with sample answers only.
+// Settings › Import and export, with sample answers only.
 import { open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
 import { openArea } from "./testing/settings";
@@ -43,7 +43,7 @@ test("an import of earlier plays says where it is and what it found", async () =
   const says = (part: string) =>
     app.waitUntil(() => app.texts().some((line) => line.includes(part)), { timeout: 10_000 });
   await app.press("id:settings");
-  await openArea(app, "Server");
+  await openArea(app, "Import and export");
   await app.waitFor("id:listenbrainz-import-start");
   await says("Adds what you played elsewhere");
   await app.press("id:listenbrainz-import-start");
@@ -64,4 +64,8 @@ test("an import of earlier plays says where it is and what it found", async () =
   await says(
     "Added 900 plays · 1 was here already · 299 are of songs that you don't have here",
   );
+  // The words of the old group still lead here.
+  await app.type("id:settings-search", "listening services");
+  await app.waitFor("id:find-Import and export-Last.fm");
+  await says("An administrator sets this up first");
 });

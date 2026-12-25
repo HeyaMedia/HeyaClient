@@ -14,7 +14,11 @@ const pages: Record<string, Entry[]> = {
     ["Signed-in devices", "sessions sign out log out"],
     ["Music apps", "subsonic password phone app"],
     ["API tokens", "keys apps access"],
-    ["Listening services", "last.fm listenbrainz scrobble"],
+  ],
+  "Import and export": [
+    ["Import and export", "outside services connect keys sign in"],
+    ["ListenBrainz", "listening services history elsewhere scrobble earlier plays loved songs"],
+    ["Last.fm", "listening services history elsewhere scrobble earlier plays loved songs"],
   ],
   Appearance: [
     ["Accent color", "colour theme"],

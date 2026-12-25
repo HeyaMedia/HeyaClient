@@ -1042,7 +1042,7 @@ test("a stream can be paused and gets a message", async () => {
 });
 
 test("ListenBrainz connects with a good token and disconnects", async () => {
-  const { app, state } = await admin("Server");
+  const { app, state } = await admin("Import and export");
   await press(app, "listenbrainz-connect");
   await app.type("id:listenbrainz-token", "wrong");
   await press(app, "listenbrainz-save");

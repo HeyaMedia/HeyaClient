@@ -44,6 +44,7 @@ The first public version of the new Heya client.
   both names.
 - Marking an episode in New episodes or In progress keeps the list where it was.
 - The system's media controls name a podcast's show below the episode, and name a station once.
+- Settings has a page Import and export, with a card for ListenBrainz and one for Last.fm. They were on the Server page.
 - Importing earlier plays says how many are not in your libraries while it runs, and what it added before it failed.
 - A podcast's About column is as wide as a film's. It names the language and copies the feed
   address with a button. Only episodes of followed shows are marked new.

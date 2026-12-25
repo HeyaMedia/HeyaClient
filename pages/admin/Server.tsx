@@ -36,7 +36,6 @@ import { passwordError } from "./Accounts";
 import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
 import { plural, when } from "./format";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
-import { ScrobblingGroup } from "./Scrobbling";
 import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
 import { rights } from "../../api/rights";
@@ -683,7 +682,6 @@ function SignedIn() {
       <Access />
       <Devices leave={() => leave()} />
       <Tokens />
-      <ScrobblingGroup />
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button
           id="change-password"

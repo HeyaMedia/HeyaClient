@@ -91,8 +91,9 @@ export function DescribePlaylist(p: { list: Playlist; close: () => void }) {
 }
 
 const reasons: Record<string, string> = {
-  not_connected: "Connect ListenBrainz first, in Settings › Server.",
-  token_refused: "ListenBrainz refused the connection. Connect it again in Settings › Server.",
+  not_connected: "Connect ListenBrainz first, in Settings › Import and export.",
+  token_refused:
+    "ListenBrainz refused the connection. Connect it again in Settings › Import and export.",
   remote_emptied:
     "The playlist is suddenly empty on ListenBrainz. Nothing was removed here. Sync again once it has songs, or stop syncing.",
   service_unavailable: "ListenBrainz did not answer. Heya tries again later.",
@@ -292,7 +293,7 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
                 label="Open settings"
                 press={() => {
                   p.close();
-                  openSection("Settings", "Server");
+                  openSection("Settings", "Import and export");
                 }}
               />
             </View>

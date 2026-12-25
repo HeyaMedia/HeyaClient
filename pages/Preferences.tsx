@@ -38,6 +38,7 @@ import {
 } from "./settings/Panels";
 import { Group } from "./settings/controls";
 import { findSettings } from "./settings/find";
+import { ServicesPanel } from "./settings/Services";
 import { ProfileLists } from "./Lists";
 import { StatsPanel } from "./Stats";
 import { HistoryPanel } from "./History";
@@ -70,6 +71,7 @@ const groups: SideGroup[] = [
       { name: "Profile", icon: "user" },
       { name: "History", icon: "restart" },
       { name: "Server", icon: "server" },
+      { name: "Import and export", icon: "globe" },
     ],
   },
   {
@@ -121,6 +123,8 @@ const tabsOf = (area: string) => together.find((pages) => pages.some((x) => x.na
 const titles: Record<string, string> = { Accounts: "Users", Traffic: "Network" };
 const descriptions: Record<string, string> = {
   Server: "The Heya server this app connects to.",
+  "Import and export":
+    "Connect Heya with other services: bring in what you played there, and send what you play here.",
   History: "Everything you watched and listened to, newest first.",
   Statistics: "What you played, when, and what you come back to.",
   Appearance: "How the app looks on this device.",
@@ -454,7 +458,9 @@ export function Preferences(p: { profile: boolean }) {
     fixtures()
       ? groups.slice(0, 2).map((group) => ({
         ...group,
-        links: group.links.filter((link) => link.name !== "History"),
+        links: group.links.filter((link) =>
+          link.name !== "History" && link.name !== "Import and export"
+        ),
       }))
       : plain()
       ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
@@ -476,7 +482,7 @@ export function Preferences(p: { profile: boolean }) {
       <View style={{ flex: 1, minHeight: 0 }}>
         <Page
           flush
-          restoreAfterLayout={admin || active === "Server"}
+          restoreAfterLayout={admin || active === "Server" || active === "Import and export"}
           scrollValue={y}
           onOffset={bar.onOffset}
         >
@@ -539,6 +545,8 @@ export function Preferences(p: { profile: boolean }) {
             ? (signedIn() ? <StatsPanel /> : <ServerPanel />)
             : active === "Server"
             ? <ServerPanel />
+            : active === "Import and export"
+            ? (signedIn() ? <ServicesPanel /> : <ServerPanel />)
             : admin
             ? <Administration area={active} />
             : active === "Home"
