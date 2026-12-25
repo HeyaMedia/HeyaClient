@@ -26,6 +26,7 @@ import { Enlarge } from "../components/Enlarge";
 import { KnownFor } from "../components/KnownFor";
 import { Card } from "../components/Cards";
 import { Cinema } from "../components/Hero";
+import { Path, PathBar, sectionPart } from "../components/Path";
 import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
 import { FilterBar, onPageEnd, Page } from "../components/Layout";
 import { BrowseLoadState } from "../components/BrowseLoadState";
@@ -178,9 +179,12 @@ function Credits(p: {
             )}
         </View>
         <View style={{ flex: 1, gap: 14, maxWidth: 720 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>
-            {["Person", birthplace()].filter(Boolean).join("  ·  ").toUpperCase()}
-          </Text>
+          <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+            <Path parts={[sectionPart(page.tab)]} accent={ink.accent} />
+            <Text style={[type.mono, { fontSize: 10 }]}>
+              {["Person", birthplace()].filter(Boolean).join("  ·  ").toUpperCase()}
+            </Text>
+          </View>
           <Text role="header" style={compact() ? type.page : type.display}>
             {base.name}
           </Text>
@@ -270,6 +274,19 @@ function Credits(p: {
     </View>
   );
   return credits.length
-    ? <Cinema item={credits[0].title}>{body}</Cinema>
+    ? (
+      <Cinema
+        item={credits[0].title}
+        bar={
+          <PathBar
+            parts={[sectionPart(page.tab), { id: "go-to-person", label: base.name }]}
+            art={photo()}
+            shape="round"
+          />
+        }
+      >
+        {body}
+      </Cinema>
+    )
     : <Page flush>{body}</Page>;
 }

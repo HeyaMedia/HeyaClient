@@ -4,6 +4,7 @@
 import { computed, type JSX, Scroll, Text, View } from "nsh";
 import { HoverCard } from "nsh/base";
 import type { Art } from "../model";
+import { openSection, type Screen } from "../store";
 import { center, compact, ink, radius, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
@@ -30,6 +31,17 @@ export interface PathPart {
 }
 
 const many = (part: PathPart) => (part.places?.length ?? 0) > 1;
+
+/** A section of the app, such as Movies: where most paths begin. */
+export const sectionPart = (
+  name: Screen,
+  area?: string,
+  label: string = area ?? name,
+): PathPart => ({
+  id: "go-to-" + label.toLowerCase().replaceAll(" ", "-"),
+  label,
+  open: () => openSection(name, area),
+});
 
 /** The neighbors of a part as a menu behind a small arrow. */
 export function Neighbors(p: { part: PathPart; id: string; size?: number; color?: string }) {

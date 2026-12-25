@@ -25,7 +25,6 @@ import {
   isWatched,
   nextItem,
   openLibrary,
-  openSection,
   openTitle,
   playVideo,
   resumeAt,
@@ -48,7 +47,7 @@ import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
 import { HeroPager } from "./HeroPager";
 import { ListButton } from "./ListButton";
-import { Path, type PathPart } from "./Path";
+import { Path, type PathPart, sectionPart } from "./Path";
 
 // A compact header that fades in once the hero scrolls away. It ignores
 // the pointer until it shows, so the hero's controls stay reachable. Not a component: a
@@ -186,13 +185,13 @@ export function Cinema(
 /** Movies > collection, or TV: what stands above a title's page. */
 export function titlePath(t: ScreenTitle): PathPart[] {
   if (t.kind !== "movie") {
-    return [{ id: "go-to-tv", label: "TV", open: () => openSection("TV") }];
+    return [sectionPart("TV")];
   }
   const collection = t.collection && t.collectionId
     ? { id: t.collectionId, name: t.collection }
     : undefined;
   return [
-    { id: "go-to-movies", label: "Movies", open: () => openSection("Movies") },
+    sectionPart("Movies"),
     ...(collection
       ? [{
         id: "title-collection",

@@ -2,6 +2,7 @@
 // and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
+import { Path, type PathPart, sectionPart } from "../components/Path";
 
 import { caption, cover } from "../library";
 import { ApiError, fixtures } from "../api/client";
@@ -228,6 +229,11 @@ function ListActions(p: { list: NamedList }) {
 }
 
 /** The width of a page of lists, beside the sidebar when a section shows one. */
+/** Movies > My lists. The lists belong to the account when no section led to them. */
+export const listPath = (page: Entry): PathPart[] => [
+  sectionPart(listSection(page) ?? "Profile"),
+  { id: "all-lists", label: "My lists", open: () => openList(":overview") },
+];
 export const listRoom = (page: Entry) => () => (listSection(page) ? mainWidth() : width());
 
 /** Overview grid of the default "My list" and every named list. */
@@ -269,9 +275,7 @@ export function ListsOverview() {
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 46, gap: 22 }}>
         <View style={[row, { gap: 16, alignItems: "flex-end", flexWrap: "wrap" }]}>
           <View style={{ gap: 6, flex: 1, minWidth: 200 }}>
-            <Text style={[type.mono, { color: ink.accent }]}>
-              {(listSection(page) ?? "Profile").toUpperCase() + "  ·  MY LISTS"}
-            </Text>
+            <Path parts={listPath(page).slice(0, 1)} accent={ink.accent} />
             <Text
               role="header"
               style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
@@ -742,27 +746,7 @@ export function SavedPage(p: { listKey?: string }) {
     });
   };
 
-  const backLink = (
-    <Tap
-      id="all-lists"
-      label="All lists"
-      press={() => openList(":overview")}
-      style={[
-        row,
-        {
-          gap: 5,
-          alignSelf: "flex-start",
-          marginLeft: -8,
-          paddingHorizontal: 8,
-          minHeight: 36,
-          borderRadius: radius.button,
-        },
-      ]}
-    >
-      <Icon name="left" size={14} color={ink.accent} />
-      <Text style={[type.mono, { color: ink.accent }]}>MY LISTS</Text>
-    </Tap>
-  );
+  const backLink = <Path parts={listPath(page)} accent={ink.accent} />;
 
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
@@ -811,11 +795,7 @@ export function SavedPage(p: { listKey?: string }) {
           <>
             <View style={{ paddingHorizontal: inset(), paddingTop: 22, gap: 14 }}>
               <View style={{ gap: 6 }}>
-                {key ? backLink : (
-                  <Text style={[type.mono, { color: ink.accent }]}>
-                    {(listSection(page) ?? "Profile").toUpperCase() + "  ·  MY LIST"}
-                  </Text>
-                )}
+                {key ? backLink : <Path parts={listPath(page).slice(0, 1)} accent={ink.accent} />}
                 <Text
                   role="header"
                   style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}

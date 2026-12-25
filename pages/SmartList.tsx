@@ -1,5 +1,6 @@
 // The page of a smart list's rules: what to pick on top, the titles found now below.
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
+import { Path } from "../components/Path";
 import { useBrowseList } from "../api/browseList";
 import {
   createSmartList,
@@ -32,8 +33,8 @@ import {
 import { notify } from "../components/Toast";
 import { fixtures } from "../api/client";
 import { current, openSection } from "../store";
-import { columns, compact, gap, inset, row, tileWidth, type } from "../theme";
-import { ListFormModal, listRoom } from "./Lists";
+import { columns, compact, gap, ink, inset, row, tileWidth, type } from "../theme";
+import { ListFormModal, listPath, listRoom } from "./Lists";
 
 /** The area of My list that edits a smart list. Without an ID it makes one. */
 export const smartListArea = "smart:";
@@ -418,7 +419,8 @@ function Editor(p: { list?: NamedList }) {
   const rows = computed(() => (query() ? state.rows().slice() : []));
   const naming = signal(false);
   const saving = signal(false);
-  const room = listRoom(untracked(current));
+  const page = untracked(current);
+  const room = listRoom(page);
   const count = computed(() => columns(room() - inset() * 2, compact() ? 136 : 164));
   const size = computed(() => tileWidth(room() - inset() * 2, count()));
   /** The rules on the page, once each has its value. */
@@ -470,6 +472,7 @@ function Editor(p: { list?: NamedList }) {
         header={
           <View style={{ paddingTop: compact() ? 20 : 26, paddingBottom: 22, gap: 18 }}>
             <View style={{ gap: 6 }}>
+              <Path parts={listPath(page)} accent={ink.accent} />
               <Text role="header" style={type.page}>{list?.name ?? "New smart list"}</Text>
               <Text style={type.body}>
                 Choose rules, and the server picks the movies and shows. The list updates by itself

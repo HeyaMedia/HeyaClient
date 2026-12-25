@@ -14,6 +14,7 @@ import {
 import { Card, type Preview, titlePreview } from "../components/Cards";
 import { Button } from "../components/Controls";
 import type { ScreenTitle, Series } from "../model";
+import { Path, sectionPart } from "../components/Path";
 import { current, openSeason, openTitle, playing, playRoot } from "../store";
 import {
   compact,
@@ -135,7 +136,10 @@ function WatchOrder(p: { id: string; name: string; state: ReturnType<typeof useO
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 6, gap: 14 }}>
         <View style={{ gap: 6 }}>
-          <Text style={[text.mono, { color: ink.accent }]}>COLLECTION</Text>
+          <Path
+            parts={[sectionPart(page.tab), sectionPart(page.tab, "Collections")]}
+            accent={ink.accent}
+          />
           <Text
             role="header"
             style={[compact() ? text.page : text.display, { fontSize: compact() ? 28 : 40 }]}

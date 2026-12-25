@@ -1,9 +1,10 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Page } from "../../components/Layout";
+import { Path } from "../../components/Path";
+import { settingsPath } from "../settings/path";
 import { backToLibraries, current, type Entry, pushView, selectView } from "../../store";
 import { Button, Tap } from "../../components/Controls";
-import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import type { AdminLibrary, Attempt, Issue, LibraryPath, LibraryPathInput } from "../../api/admin";
@@ -1119,15 +1120,13 @@ export function LibraryDetail(p: {
     <View testID="library-detail" style={{ flex: 1, minHeight: 0 }}>
       <Page id="library-detail-scroll" flush restoreAfterLayout>
         <Panel wide gap={22}>
-          <Tap
-            id="library-back-to-grid"
-            label="Back to libraries"
-            press={backToLibraries}
-            style={[row, { gap: 5, alignSelf: "flex-start", paddingHorizontal: 8, minHeight: 40 }]}
-          >
-            <Icon name="left" size={16} color={ink.accent} />
-            <Text style={[type.label, { color: ink.accent }]}>Libraries</Text>
-          </Tap>
+          <Path
+            parts={[
+              ...settingsPath("Libraries", true),
+              { id: "library-back-to-grid", label: "Libraries", open: backToLibraries },
+            ]}
+            accent={ink.accent}
+          />
           <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
             <Text role="header" style={type.page}>{l().name}</Text>
             <Badge label={named(l().kind)} tone="accent" />

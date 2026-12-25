@@ -16,6 +16,7 @@ import {
   View,
   type ViewToken,
 } from "nsh";
+import { Path, sectionPart } from "../components/Path";
 import { Input } from "nsh/base";
 import { landscape, seriesEpisodes } from "../library";
 import { describe, fixtures, server as serverAddress, username } from "../api/client";
@@ -492,9 +493,13 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 6, gap: 16 }}>
         <View style={{ gap: 6 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>
-            {(tab + "  ·  " + p.name).toUpperCase()}
-          </Text>
+          <Path
+            parts={[
+              sectionPart(page.tab),
+              ...(collection() ? [sectionPart(page.tab, "Collections")] : []),
+            ]}
+            accent={ink.accent}
+          />
           <Text style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}>
             {p.name}
           </Text>

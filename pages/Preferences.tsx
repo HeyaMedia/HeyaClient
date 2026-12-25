@@ -1,7 +1,7 @@
 // Settings: the account, this app's settings, and administration of the
 // connected Heya server. The sidebar's links are pages of one route; each
 // page mounts on its own, so polling stops when another page shows.
-import { signal, Text, untracked, View } from "nsh";
+import { createAnimatedValue, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { videos } from "../library";
 import { current, isWatched, loved, openSection, playlists, saved } from "../store";
@@ -42,6 +42,9 @@ import { ProfileLists } from "./Lists";
 import { StatsPanel } from "./Stats";
 import { HistoryPanel } from "./History";
 import { enterPage } from "../shell/focus";
+import { collapseBar } from "../components/Hero";
+import { Path, PathBar } from "../components/Path";
+import { settingsPath } from "./settings/path";
 
 export { Setting } from "./settings/controls";
 
@@ -420,6 +423,16 @@ export function Preferences(p: { profile: boolean }) {
   const active = p.profile ? "Profile" : page.area || "Appearance";
   const admin = administration.includes(active);
   const tabs = tabsOf(active);
+  const path = settingsPath(active, admin, tabs[0]?.name);
+  const y = createAnimatedValue(page.offsets.page ?? 0);
+  // Nothing of a page's own actions here: the bar only says where a long page is.
+  const bar = collapseBar({
+    y,
+    at: 170,
+    children: (
+      <PathBar parts={[...path, { id: "settings-here", label: titles[active] ?? active }]} />
+    ),
+  });
   const shown = () =>
     fixtures()
       ? groups.slice(0, 2).map((group) => ({
@@ -442,45 +455,32 @@ export function Preferences(p: { profile: boolean }) {
     return [{ heading: links.length ? "Found" : "Nothing found", links }];
   };
   const body = () =>
-    page.adminLibrary && signedIn()
-      ? <LibrariesPanel />
-      : (
-        <Page flush restoreAfterLayout={admin || active === "Server"}>
-          {compact()
-            ? (
-              <Tap
-                id="settings-index"
-                label="All settings"
-                press={() => enterPage(() => openSection("Settings", ""))}
-                style={[row, {
-                  gap: 4,
-                  alignSelf: "flex-start",
-                  marginLeft: inset() - 8,
-                  marginTop: 10,
-                  paddingHorizontal: 8,
-                  minHeight: 40,
-                  borderRadius: radius.button,
-                }]}
-              >
-                <Icon name="left" size={16} color={ink.accent} />
-                <Text style={[type.label, { color: ink.accent }]}>Settings</Text>
-              </Tap>
-            )
-            : null}
+    page.adminLibrary && signedIn() ? <LibrariesPanel /> : (
+      <View style={{ flex: 1, minHeight: 0 }}>
+        <Page
+          flush
+          restoreAfterLayout={admin || active === "Server"}
+          scrollValue={y}
+          onOffset={bar.onOffset}
+        >
           <View
             style={{
               paddingHorizontal: inset(),
-              paddingTop: compact() ? 8 : 26,
+              paddingTop: compact() ? 12 : 26,
               paddingBottom: 22,
               gap: 8,
             }}
           >
-            <Text style={[type.mono, { color: ink.accent }]}>
-              {p.profile ? "ACCOUNT" : admin
-                ? "ADMINISTRATION" +
-                  (server() ? "  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "")
-                : "SETTINGS"}
-            </Text>
+            <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+              <Path parts={path} accent={ink.accent} />
+              {admin && server()
+                ? (
+                  <Text style={[type.mono, { fontSize: 10 }]}>
+                    {server().replace(/^https?:\/\//, "").toUpperCase()}
+                  </Text>
+                )
+                : null}
+            </View>
             <Text style={[type.display, compact() && { fontSize: 34 }]}>
               {titles[active] ?? active}
             </Text>
@@ -538,7 +538,9 @@ export function Preferences(p: { profile: boolean }) {
             ? <About />
             : <AppearanceSettings />}
         </Page>
-      );
+        {bar.view}
+      </View>
+    );
   return (
     <>
       {compact() && !p.profile && !page.area ? <Index groups={listed()} /> : compact()
