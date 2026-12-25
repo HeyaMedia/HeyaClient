@@ -327,7 +327,11 @@ export function SettingsKeeper() {
     if (watching) outputProfilesReady.set(true);
   });
   // The system's own blur and controls follow the app's theme, not the system's.
-  effect(() => setColorScheme(light() ? "light" : "dark"));
+  effect(() => {
+    const scheme = light() ? "light" : "dark";
+    // Setting it writes a signal, so it happens after this effect.
+    queueMicrotask(() => setColorScheme(scheme));
+  });
   let outputWrite = Promise.resolve();
   effect(() => {
     if (!outputProfilesReady()) return;
