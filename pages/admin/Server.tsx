@@ -83,7 +83,7 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
     state() === "failed"
       ? "This device could not look for servers. Enter the address instead."
       : state() === "done" && !found().length
-      ? "No server announces itself here. Enter the address, or turn on Home network in Administration › Accounts."
+      ? "No server announces itself here. Enter the address, or turn on Home network in Administration › Network."
       : "";
   return (
     <View style={{ gap: 10, alignItems: "flex-start" }}>
@@ -341,6 +341,8 @@ function MusicCount(p: { id: string; artists: number }) {
     <Value
       text={totals()?.track != null
         ? plural(totals()!.album ?? 0, "album") + ", " + plural(totals()!.track, "song")
+        : page.loading()
+        ? ""
         : plural(p.artists, "artist")}
     />
   );
@@ -370,7 +372,7 @@ function Access() {
               <Notice
                 id="no-library-access"
                 tone="fair"
-                text="This account has no library access, so it cannot browse or play media. A server administrator can grant libraries in Administration › Accounts. Administrators need a grant too."
+                text="This account has no library access, so it cannot browse or play media. A server administrator can grant libraries in Administration › Users. Administrators need a grant too."
               />
             )
         )

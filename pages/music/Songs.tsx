@@ -102,7 +102,7 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
           : <Text style={type.mono}>{" "}</Text>}
         {state.filled()
           ? (
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+            <View style={[row, { gap: 10, marginTop: 8, flexWrap: "wrap" }]}>
               <Button
                 primary
                 small

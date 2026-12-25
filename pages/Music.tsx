@@ -2332,6 +2332,8 @@ function ServerTracks(p: {
                   ? "Nothing here yet. This list fills itself as you listen."
                   : smart()
                   ? "No songs match these rules now."
+                  : p.loved
+                  ? "Songs that you love appear here. Press the heart beside a song."
                   : "This playlist has no songs on this server yet."}
               </Text>
             )
