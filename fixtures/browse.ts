@@ -1096,7 +1096,21 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
   if (parts[1] === "podcasts" && parts[2] === "preview") {
     const feed_url = url.searchParams.get("feed_url") ?? "";
     const feed = c.feeds?.[feed_url];
-    return feed ? { body: { ...feed, feed_url } } : no(502, "feed_unavailable");
+    if (!feed) return no(502, "feed_unavailable");
+    const offset = Number(url.searchParams.get("offset"));
+    const end = offset + Number(url.searchParams.get("limit") ?? 20);
+    return {
+      body: {
+        id: "preview",
+        subscribed: false,
+        categories: [],
+        ...feed,
+        feed_url,
+        episodes: feed.episodes.slice(offset, end),
+        total: feed.episodes.length,
+        next_offset: feed.episodes.length > end ? end : null,
+      },
+    };
   }
   if (parts[2] === "directory" && r.method === "GET") {
     const ask = (name: string) => (url.searchParams.get(name) ?? "").toLowerCase();

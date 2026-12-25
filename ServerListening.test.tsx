@@ -334,6 +334,38 @@ test("server podcasts: the sidebar opens new episodes and the ones in progress",
   await app.waitFor("id:show-p-quiet");
 });
 
+test("server podcasts: a show that is not followed reads its feed by page", async () => {
+  const { app } = await client({
+    podcastDirectory: [{
+      title: "Long Tides",
+      publisher: "Coast Audio",
+      feed_url: "https://feeds.example.net/tides.xml",
+      genre: "Science",
+    }],
+    feeds: {
+      "https://feeds.example.net/tides.xml": {
+        title: "Long Tides",
+        publisher: "Coast Audio",
+        summary: "The sea, weekly.",
+        episodes: Array.from({ length: 130 }, (_, n) => ({
+          ...episodes("tide")[0]!,
+          id: "tide-" + n,
+          title: "Tide " + (130 - n),
+          progress: null,
+        })),
+      },
+    },
+  });
+  await app.press("id:tab-Podcasts");
+  await app.press("id:side-Science");
+  await app.press("id:directory-0");
+  await app.waitFor("id:episode-tide-0");
+  expect(app.texts()).toContain("130");
+  // The search reaches an episode of the second page.
+  await app.type("id:episode-search", "Tide 7");
+  await app.waitFor("id:episode-tide-123");
+});
+
 test("server podcasts: the server searches a show and all new episodes", async () => {
   const { app } = await client();
   await app.press("id:tab-Podcasts");

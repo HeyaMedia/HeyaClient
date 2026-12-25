@@ -24,6 +24,7 @@ import {
   podcastShelf,
   podcastStatus,
   previewFeed,
+  previewPages,
   refreshShow,
   removeShow,
   resumeAt,
@@ -38,8 +39,7 @@ import {
   undoShowPlayed,
 } from "../api/podcasts";
 import { addressProblem, listenProblem } from "../api/radio";
-import { podcastCategories, type PodcastCategory, readFeed } from "../api/directory";
-import { live } from "../api/live";
+import { podcastCategories, type PodcastCategory } from "../api/directory";
 import type { Art, Audiobook, Podcast, PodcastEpisode } from "../model";
 import {
   back,
@@ -1795,6 +1795,8 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   const gone = () => showError()?.kind === "missing" || showError()?.kind === "forbidden";
   const shelf = () => episodesOf(id);
   const all = computed(() => shelf().items.map((e) => episodePlayable(info(), e)));
+  // A branch on the list itself would mount the list again for each page.
+  const any = computed(() => all().length > 0);
   const search = episodeSearch();
   const searching = () => !!search.query().trim();
   const found = showEpisodeSearch(id);
@@ -1975,7 +1977,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
             />
           )
           : null}
-        {total() || all().length
+        {total() || any()
           ? (
             <View style={{ gap: 8 }}>
               {search.field()}
@@ -2011,7 +2013,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
               LOADING EPISODES…
             </Text>
           )
-          : !all().length && filter() === "All"
+          : !any() && filter() === "All"
           ? (
             <Empty
               title="No episodes yet"
@@ -2227,14 +2229,14 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
 }
 
 /**
- * A show the account does not follow: its feed's latest episodes, read
+ * A show the account does not follow: its feed's episodes, read
  * without saving it. Subscribe saves it, and the page becomes the saved one.
  */
 function PreviewShowPage(p: { podcast: Podcast }) {
   const url = previewFeed(p.podcast.id)!;
-  const feed = live(() => readFeed(url));
+  const { about, episodes: feed } = previewPages(url);
   const info = computed((): Podcast => {
-    const data = feed.data();
+    const data = about();
     return {
       ...p.podcast,
       title: data?.title || p.podcast.title,
@@ -2244,16 +2246,22 @@ function PreviewShowPage(p: { podcast: Podcast }) {
       language: data?.language ?? undefined,
     };
   });
-  const models = computed(() =>
-    (feed.data()?.episodes ?? []).map((e) => episodeModel(p.podcast.id, e))
-  );
+  const models = computed(() => feed.items().map((e) => episodeModel(p.podcast.id, e)));
   const all = computed(() => models().map((e) => episodePlayable(info(), e)));
+  const any = computed(() => all().length > 0);
   effect(() => {
     const list = models();
     if (list.length) untracked(() => keepPreview(p.podcast.id, list));
   });
   const search = episodeSearch();
   const shown = computed(() => all().filter(matchesEpisode(search.query())));
+  const searching = () => !!search.query().trim();
+  // A feed has no search of its own, so a search reads the pages that are left.
+  effect(() => {
+    if (searching() && feed.hasMore() && !feed.loading() && !feed.error()) {
+      untracked(feed.more);
+    }
+  });
   const playingHere = () => playing()?.podcast?.id === p.podcast.id && !paused();
   const next = computed(() => all().find((e) => started(e)) ?? all()[0]);
   const action = () => {
@@ -2324,16 +2332,15 @@ function PreviewShowPage(p: { podcast: Podcast }) {
           </>
         }
         cells={() => undefined}
-        facts={() =>
-          showFacts(info(), url, feed.data(), [[
-            "Episodes",
-            all().length ? "Latest " + all().length : "",
-          ]])}
-        website={() => feed.data()?.website}
+        facts={() => showFacts(info(), url, about(), [["Episodes", String(feed.total() || "")]])}
+        website={() => about()?.website}
         episodes={
-          <Section title="Episodes" count={shown().length || undefined}>
+          <Section
+            title="Episodes"
+            count={(searching() ? shown().length : feed.total()) || undefined}
+          >
             <View testID="preview-episodes" style={{ gap: 6 }}>
-              {feed.error() && !feed.data()
+              {feed.error() && !feed.loaded()
                 ? (
                   <Notice
                     id="preview-error"
@@ -2345,12 +2352,12 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                         id="preview-retry"
                         icon="restart"
                         label="Retry"
-                        press={() => void feed.refresh()}
+                        press={feed.retry}
                       />
                     }
                   />
                 )
-                : !feed.data()
+                : !feed.loaded()
                 ? (
                   <Text
                     accessibilityState={{ busy: true }}
@@ -2359,7 +2366,7 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                     READING THE FEED…
                   </Text>
                 )
-                : !all().length
+                : !any()
                 ? (
                   <Empty
                     title="No episodes yet"
@@ -2371,7 +2378,7 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                 : (
                   <>
                     {search.field()}
-                    {shown().length
+                    {shown().length || feed.hasMore()
                       ? null
                       : (
                         <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
@@ -2379,22 +2386,46 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                           <Button small label="Clear search" press={() => search.change("")} />
                         </View>
                       )}
-                    <View>
-                      <Each of={shown()} key={(e) => e.id}>
-                        {(e) => (
-                          <EpisodeRow
-                            item={e()}
-                            number={0}
-                            keepNext
-                            date={e().episode?.aired}
-                            description={e().episode?.summary}
-                            play={() => resume(e())}
-                          />
-                        )}
-                      </Each>
-                    </View>
+                    <List
+                      testID="preview-list"
+                      viewport="parent"
+                      each={shown()}
+                      keyExtractor={(e) => e.id}
+                      estimatedItemSize={compact() ? 76 : 96}
+                      onLoadMore={feed.more}
+                    >
+                      {(e) => (
+                        <EpisodeRow
+                          item={e()}
+                          number={0}
+                          keepNext
+                          date={e().episode?.aired}
+                          description={e().episode?.summary}
+                          play={() => resume(e())}
+                        />
+                      )}
+                    </List>
+                    {feed.error()
+                      ? (
+                        <Notice
+                          id="preview-more-error"
+                          tone="fair"
+                          text={"Could not load more episodes. " + listenProblem(feed.error())}
+                          action={<Retry small label="Retry" icon="restart" press={feed.retry} />}
+                        />
+                      )
+                      : feed.loading()
+                      ? (
+                        <Text
+                          accessibilityState={{ busy: true }}
+                          style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
+                        >
+                          LOADING MORE EPISODES…
+                        </Text>
+                      )
+                      : null}
                     <Text style={[type.meta, { paddingVertical: 12 }]}>
-                      Subscribe to see older episodes and to keep your place in them.
+                      Subscribe to keep your place in these episodes on the server.
                     </Text>
                   </>
                 )}

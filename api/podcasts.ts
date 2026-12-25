@@ -11,7 +11,7 @@ import {
   type Schema,
   sessionVersion,
 } from "./client";
-import { search } from "./directory";
+import { readFeed, search } from "./directory";
 import type { Playable } from "../library";
 import type { Podcast, PodcastEpisode } from "../model";
 import {
@@ -412,6 +412,22 @@ export const showEpisodeSearch = (show: string) =>
       };
     },
   );
+
+/** A show that the account does not follow: what its feed says, and its episodes by page. */
+export function previewPages(feed: string) {
+  const about = signal<Schema["PodcastPreviewFeed"] | undefined>(undefined);
+  const episodes = search(
+    { q: "" },
+    (e: EpisodeRecord) => e.id,
+    async (_, offset) => {
+      const page = await readFeed(feed, offset);
+      about.set(page);
+      return { items: page.episodes, next: page.next_offset ?? undefined, total: page.total };
+    },
+  );
+  episodes.ensure();
+  return { about, episodes };
+}
 
 /** The new or started episodes of every show that the account follows, by page. */
 export const allEpisodes = (filter: "unplayed" | "in_progress") =>

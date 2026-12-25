@@ -32,6 +32,7 @@ The first public version of the new Heya client.
 - A podcast's page tells its website, its categories and when the server last read the feed.
 - The server searches a podcast's episodes. New episodes and In progress list all of them,
   with a search and more pages.
+- A podcast that you do not follow shows all its episodes, not only the latest ones.
 - The Radio sidebar leads to stations by country, genre and language, with your country first and a search among countries. A list can be sorted by plays, votes or name.
 - A station that only has an http:// address can be added.
 - An administrator can give a station in the directory another name that a search finds, from the station's menu.
