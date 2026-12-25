@@ -129,8 +129,11 @@ test("this Mac translates lyrics that came without it, once the switch is on", a
   const asked: string[][] = [];
   const app = await view(untranslated, 900, {
     "heya-native": {
-      "Translator.status": () => "installed",
-      "Translator.translate": (_from: string, _to: string, lines: string[]) => {
+      // As on a Mac in Denmark: British English is there, and plain "en" means another one.
+      "Translator.status": (_from: string, to: string) =>
+        to === "en-GB" ? "installed" : "supported",
+      "Translator.translate": (from: string, to: string, lines: string[]) => {
+        expect([from, to]).toEqual(["ja", "en-GB"]);
         asked.push(lines);
         // Slow, so that the sheet is read again while this still works.
         return new Promise((answer) =>

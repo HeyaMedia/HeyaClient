@@ -1,12 +1,12 @@
 // Translation by macOS on this machine, for lines that come without one. The text goes to
 // nobody: it is never sent to a server, and the result is kept only while the app runs.
 import { Translator } from "heya-native";
-import { computed, effect, lifecycle, openUrl, signal, untracked } from "nsh";
+import { batch, computed, effect, lifecycle, locale, openUrl, signal, untracked } from "nsh";
 import { notify } from "../../components/Toast";
 import { lyricsTranslation } from "../../store";
 import type { Sheet } from "./model";
 
-import { languageName, listenerLanguage, originalLanguage } from "./language";
+import { languageName, listenerLanguage, originalLanguage, variants } from "./language";
 
 /** System Settings at Language & Region, where Translation Languages is. */
 const settings = "x-apple.systempreferences:com.apple.Localization-Settings.extension";
@@ -33,6 +33,19 @@ export interface Translated {
   background: string;
 }
 
+/** What macOS can do between two languages, and the variants that it has installed. */
+async function available(source: string, target: string, full: string) {
+  let state: LocalState = "none";
+  for (const from of variants(source)) {
+    for (const to of variants(target, full)) {
+      const answer = await Translator.status(from, to).catch(() => "");
+      if (answer === "installed") return { state: "installed" as const, from, to };
+      if (answer === "supported") state = "download";
+    }
+  }
+  return { state, from: source, to: target };
+}
+
 /** By song, language and text, for as long as the app runs. */
 const kept = new Map<string, Translated[]>();
 
@@ -40,6 +53,10 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
   const state = signal<LocalState>("none");
   const found = signal<{ key: string; lines: Translated[] } | null>(null);
   const source = computed(() => originalLanguage(sheet()));
+  /** The installed variants, by the names that macOS knows them by. */
+  const pair = signal({ from: "", to: "" }, {
+    equals: (a, b) => a.from === b.from && a.to === b.to,
+  });
   const asks = signal(0);
   const check = () => asks.update((n) => n + 1);
 
@@ -50,13 +67,17 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
     lifecycle();
     asks();
     let active = true;
-    const asked = from && from !== to ? Translator.status(from, to) : Promise.resolve("");
-    void asked.catch(() => "").then((answer) => {
-      if (!active) return;
-      state.set(
-        answer === "installed" ? "installed" : answer === "supported" ? "download" : "none",
-      );
-    });
+    const full = locale();
+    if (!from || from === to) queueMicrotask(() => active && state.set("none"));
+    else {
+      void available(from, to, full).then((found) => {
+        if (!active) return;
+        batch(() => {
+          pair.set({ from: found.from, to: found.to });
+          state.set(found.state);
+        });
+      });
+    }
     return () => {
       active = false;
     };
@@ -76,7 +97,7 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
       line.background && !line.background.translation ? line.background.text : "",
     ])
   );
-  const key = computed(() => [id(), source(), listenerLanguage(), ...rows()].join("\n"));
+  const key = computed(() => [id(), pair().from, pair().to, ...rows()].join("\n"));
   const wanted = computed(() =>
     lyricsTranslation() && state() === "installed" && rows().some((row) => row.trim())
   );
@@ -86,8 +107,7 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
     // The key holds all that the request is made of. A sheet that is read again with the
     // same lines must not cancel the request and start it over.
     const asked = key();
-    const from = untracked(source);
-    const to = untracked(listenerLanguage);
+    const { from, to } = untracked(pair);
     const all = untracked(rows);
     const known = kept.get(asked);
     let active = true;

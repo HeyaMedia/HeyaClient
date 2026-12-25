@@ -5,6 +5,21 @@ import type { Sheet } from "./model";
 /** The client's language, which a translation is made into. */
 export const listenerLanguage = () => locale().split(/[-_]/)[0].toLowerCase() || "en";
 
+// macOS downloads one variant of these languages, and says "not installed" to every other name.
+const regions: Record<string, string[]> = {
+  en: ["en-GB", "en-US"],
+  pt: ["pt-BR", "pt-PT"],
+  zh: ["zh-Hans", "zh-Hant"],
+};
+/** The names to ask macOS for a language by, the likeliest first. */
+export const variants = (language: string, full?: string) => [
+  ...new Set([
+    ...(full ? [full.replaceAll("_", "-")] : []),
+    ...(regions[language] ?? []),
+    language,
+  ]),
+];
+
 const names: Record<string, string> = { ja: "Japanese", ko: "Korean" };
 export const languageName = (code: string) => names[code] ?? "the language";
 

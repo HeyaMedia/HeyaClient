@@ -165,6 +165,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Lyrics translate on the Mac whichever kind of English, Portuguese or Chinese macOS has downloaded.
 - Mix covers show their picture at once. Some stayed without it until the pointer was over them.
 - A press on a mix opens it, with its songs, their length, Shuffle and Save as playlist. The round play button on the card plays it.
 - Play on an artist starts with the popular songs right away, in the server's order, also for artists with many songs.
