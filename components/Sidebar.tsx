@@ -18,7 +18,7 @@ import { ArtView, Tap } from "./Controls";
 import { LiquidArt, type LiquidMark } from "./PlaylistArt";
 import { Icon, KindIcon, type SymbolName } from "./Icon";
 import { FilterBar, Page } from "./Layout";
-import { enterPage } from "../shell/focus";
+import { enterPage, pageArea } from "../shell/focus";
 
 export interface SideLink {
   name: string;
@@ -162,6 +162,7 @@ export function Sidebar(p: {
         ? p.onSelect(name, id)
         : openSection(p.tab, name === (links()[0].key ?? links()[0].name) ? "" : name)
     );
+  const area = pageArea();
   count++;
   settle();
   cleanup(() => {
@@ -418,7 +419,14 @@ export function Sidebar(p: {
             </Page>
           </View>
         )}
-      <View style={{ flex: 1, minHeight: 0, minWidth: 0 }}>{p.children}</View>
+      <View
+        ref={area.ref}
+        focusable={area.focusable()}
+        onBlur={area.onBlur}
+        style={{ flex: 1, minHeight: 0, minWidth: 0 }}
+      >
+        {p.children}
+      </View>
     </View>
   );
 }

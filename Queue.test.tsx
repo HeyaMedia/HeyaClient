@@ -500,3 +500,20 @@ test("on a server, songs use the music speed and retry the original progress obs
       requests.findLastIndex((r) => r.method === "PUT" && r.url.includes("/v1/items/t1/progress")),
     );
 });
+
+test("an opened page takes the focus: Tab goes into it, Space still pauses", async () => {
+  const app = await open("./App.tsx", { ...wide, clock: {} });
+  await playAlbum(app);
+  await app.press("id:side-Artists");
+  await app.press("id:artist-ado");
+  await app.press("id:album-ado-zanmu");
+  app.clock!.runFor(50);
+  await app.keyboard.press("space");
+  expect(app.accessibility("id:play-pause")?.name).toBe("Play");
+  // The cover comes first, then the link to the music.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("tab");
+  await app.keyboard.press("enter");
+  expect(app.shows("id:album-play")).toBe(false);
+  expect(app.texts().some((t) => /^Good /.test(t))).toBe(true);
+});

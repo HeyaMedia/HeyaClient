@@ -1,4 +1,4 @@
-import { cleanup, untracked, type ViewRef, windowSize } from "nsh";
+import { cleanup, effect, signal, untracked, type ViewRef, windowSize } from "nsh";
 import { current, type Entry } from "../store";
 import { reduceMotion } from "../theme";
 
@@ -41,6 +41,7 @@ export function focusTarget(
     },
     onFocus: () => {
       focused = target;
+      wanted = undefined;
     },
     onBlur: () => {
       if (focused === target) focused = null;
@@ -121,7 +122,75 @@ export function enterPage(open: () => void) {
   const before = untracked(current);
   open();
   const page = untracked(current);
-  if (page !== before) void land(page);
+  if (page === before) return;
+  entered = page;
+  void land(page);
+}
+
+// A page that a card, a row or a link opens takes the focus as a whole. Tab continues at its
+// first control, and Space still pauses the music, as no control has the focus.
+const areas: { take: () => void }[] = [];
+let entered: Entry | undefined;
+/** The page whose area waits for the focus, until someone moves it. */
+let wanted: Entry | undefined;
+
+/**
+ * The part of the window that holds a page beside its menus. It is a stop of the Tab key only
+ * while it has the focus. The innermost area on screen counts.
+ */
+export function pageArea() {
+  const stop = signal(false);
+  let node: ViewRef | undefined;
+  const area = {
+    take: () => {
+      if (!node) return;
+      stop.set(true);
+      queueMicrotask(() => {
+        if (wanted === untracked(current)) node?.focus();
+        else stop.set(false);
+      });
+    },
+  };
+  areas.push(area);
+  cleanup(() => {
+    areas.splice(areas.indexOf(area), 1);
+    node = undefined;
+  });
+  return {
+    ref: (view: ViewRef) => {
+      node = view;
+      // The page's content can come after the page.
+      if (wanted && wanted === untracked(current)) queueMicrotask(area.take);
+    },
+    focusable: stop,
+    onBlur: () => {
+      stop.set(false);
+      // An area that goes away with its loading page leaves the focus to the next one.
+      if (areas.at(-1) === area) setTimeout(() => areas.includes(area) && (wanted = undefined), 0);
+    },
+  };
+}
+
+/** Gives each page that opens the focus, unless a control on it takes it. Call it once. */
+export function followPages() {
+  let shown = untracked(current);
+  effect(() => {
+    const page = current();
+    if (page === shown) return;
+    shown = page;
+    const before = focused;
+    wanted = undefined;
+    // A reader and a search field see to their own focus.
+    const { route } = page;
+    if (route.page === "reader" || page.area === "Search") return;
+    if (route.page === "section" && route.name === "Search") return;
+    setTimeout(() => {
+      if (untracked(current) !== page || entered === page) return;
+      if (focused && focused !== before) return;
+      wanted = page;
+      areas.at(-1)?.take();
+    }, 0);
+  });
 }
 async function land(page: Entry) {
   // Measuring waits for the new page to mount and lay out.

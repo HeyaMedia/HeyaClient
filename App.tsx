@@ -15,6 +15,7 @@ import { Toasts } from "./components/Toast";
 import { PageEnd, PageStatus } from "./components/BrowseControls";
 import { onPageEnd } from "./components/Layout";
 import { useBrowseRecords } from "./api/browseList";
+import { followPages, pageArea } from "./shell/focus";
 import { Bar, TabBar } from "./shell/Bar";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
@@ -301,6 +302,8 @@ function Shell() {
     if (!left || !signedIn()) return;
     queueMicrotask(() => void (section === "Home" ? catalog.refresh() : catalog.refreshMenus()));
   });
+  const area = pageArea();
+  followPages();
   let initial = true;
   effect(() => {
     const source = mode();
@@ -333,7 +336,12 @@ function Shell() {
             <Backdrop />
             <Bar />
             <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View
+                ref={area.ref}
+                focusable={area.focusable()}
+                onBlur={area.onBlur}
+                style={{ flex: 1, minWidth: 0 }}
+              >
                 <Each
                   of={[current()]}
                   key={(p) =>
