@@ -3,7 +3,7 @@
  * One loop follows the account's change feed; lists, playlists, Loved songs
  * and the queue change only through operations (api/profile.ts). */
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
-import { describe, failure, fixtures, passes, sessionVersion, signedIn } from "./client";
+import { describe, failure, passes, sessionVersion, signedIn } from "./client";
 import { eventStreamLive, keepEvents, onRevision, profileEventsLive } from "./events";
 import { remotePlayer } from "./players";
 import {
@@ -308,7 +308,7 @@ type FeedState = {
   cursor?: string;
   whole: number;
 };
-export const feedInterval = 5000;
+const feedInterval = 5000;
 /** While the event stream is open it tells of each change, so a check only catches what it missed. */
 const quietInterval = 15_000;
 /** The same while the stream tells of every part of the profile. */
@@ -350,7 +350,7 @@ function followChanges() {
   let latest: FeedState | undefined;
   effect(() => {
     const scope = profileScope();
-    if (!signedIn() || fixtures()) return;
+    if (!signedIn()) return;
     if (!foreground()) return;
     wakeCount();
     // The catalog clears the music profile on grant changes. Start a full
@@ -463,7 +463,7 @@ export function keepProfile() {
   let offered = -1;
   effect(() => {
     const version = sessionVersion();
-    const saved = signedIn() && !fixtures() ? serverQueue() : undefined;
+    const saved = signedIn() ? serverQueue() : undefined;
     const elsewhere = !!remotePlayer();
     const item = playing();
     const waiting = parked();

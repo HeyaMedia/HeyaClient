@@ -2,7 +2,7 @@
 // number, and a note when one arrives while the app is open.
 import { cleanup, effect, Notifications, signal, untracked } from "nsh";
 import { focusedWindow, isAvailable } from "nsh/desktop";
-import { fixtures, request, type Schema, sessionVersion, signedIn } from "./client";
+import { request, type Schema, sessionVersion, signedIn } from "./client";
 import { type ArrivedShow, podcastNews, podcastSync } from "./events";
 import { noticesFor, podcastNotices, quietShows } from "./podcastNotices";
 import { podcastBrowse, serverShows } from "./podcasts";
@@ -69,7 +69,7 @@ export function NewEpisodes() {
     podcastSync();
     podcastNews();
     podcastBrowse();
-    if (fixtures() || !signedIn()) return;
+    if (!signedIn()) return;
     // The read writes signals, so it runs after this effect.
     queueMicrotask(() => {
       if (now !== session) {

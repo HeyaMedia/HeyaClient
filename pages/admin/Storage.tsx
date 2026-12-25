@@ -28,7 +28,7 @@ const folders: Record<string, [string, string]> = {
   listen: ["Podcasts", "Podcast feeds."],
   keys: ["Keys", "Encryption keys. Keep these with your backups."],
 };
-export const folderName = (name: string) => folders[name]?.[0] ?? named(name);
+const folderName = (name: string) => folders[name]?.[0] ?? named(name);
 
 export const lowDisk = (d: StorageReport["disks"][number]) =>
   d.total_bytes > 0 &&

@@ -2,7 +2,7 @@
  * one list in the server's order. The server keeps membership and order,
  * so a list never reads more of a library than someone scrolled to. */
 import { batch, cleanup, computed, effect, type ReadonlyListSource, signal, untracked } from "nsh";
-import { describe, failure, fixtures, sessionVersion } from "./client";
+import { describe, failure, sessionVersion } from "./client";
 import {
   browse,
   browseGeneration,
@@ -115,7 +115,7 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
   // between branches reads these instead, so its list stays mounted.
   const ready = computed(() => !!first());
   const filled = computed(() => rows().length > 0);
-  const criteria = computed(() => (fixtures() ? undefined : p.query()));
+  const criteria = computed(() => p.query());
   let run: Run<T> | undefined;
   const content = () => browseRevision(run?.query, run?.first?.page);
   let alive = true;
@@ -135,9 +135,9 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
       }
       first.set(initial ? undefined : r.first);
       loading.set(initial && !r.problem);
-      problem.set(initial ? (r.problem ?? "") : "");
+      problem.set(initial ? r.problem ?? "" : "");
       more.set(!initial && r.busy);
-      failed.set(initial ? "" : (r.problem ?? ""));
+      failed.set(initial ? "" : r.problem ?? "");
       done.set(r.next == null);
     });
   }

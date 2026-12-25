@@ -2,10 +2,8 @@ import { expect, open, test } from "nsh/test";
 import { videoAnswer } from "../testing/video";
 import { browseNetwork } from "../fixtures/browse";
 import { signedInStorage } from "../fixtures/server";
-import type { VideoTrack } from "heya-native";
-import { fixtureRows, nativeRows } from "./Stats";
+import { nativeRows } from "./Stats";
 import { trackNote as serverTrackNote } from "../api/play";
-import { trackName, trackNote } from "./NativeVideo";
 import { nativePlaybackProfile, playbackUrls, webPlaybackProfile } from "../api/files";
 import type { PlaybackSession } from "../api/types";
 import type { ServerItem } from "../api/library";
@@ -140,24 +138,6 @@ test("the browser asks the server to play a title and mounts video for its signe
   expect(app.shows("id:web-video")).toBe(false);
 });
 
-const track = (extra: Partial<VideoTrack>): VideoTrack => ({
-  id: 1,
-  kind: "audio",
-  selected: false,
-  default: false,
-  forced: false,
-  external: false,
-  ...extra,
-});
-
-test("native track names and notes read libmpv's track list", () => {
-  expect(trackName(track({ title: "Danish 5.1", language: "dan" }))).toBe("Danish 5.1");
-  expect(trackName(track({ language: "eng" }))).toBe("English");
-  expect(trackName(track({ kind: "sub", id: 3 }))).toBe("Subtitles 3");
-  expect(trackNote(track({ codec: "ac3", channels: 6 }))).toBe("AC3 · 5.1");
-  expect(trackNote(track({ codec: "aac", profile: "LC", channels: 2 }))).toBe("AAC · LC · Stereo");
-});
-
 test("a sound track says its codec, channels and commentary once", () => {
   expect(serverTrackNote({ id: 1, codec: "eac3", label: "English", channels: 6 }))
     .toBe("Dolby Digital Plus · 5.1");
@@ -200,9 +180,6 @@ test("statistics rows format libmpv's figures and the fixture's details", () => 
   expect(rows["A/V sync"]).toBe("2.1 ms");
   expect(rows["Video bitrate"]).toBe("4.3 Mbit/s");
   expect(rows["Position"]).toBe("0:12 / 1:00");
-  const fixture = Object.fromEntries(fixtureRows(undefined, 75, 600, 0));
-  expect(fixture["Position"]).toBe("1:15 / 10:00");
-  expect(fixture["Video"]).toBe("");
 });
 
 test("video bitrate falls back to the file average when the packet rate is missing", () => {

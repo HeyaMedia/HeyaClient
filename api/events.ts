@@ -2,7 +2,6 @@
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
 import {
   failure,
-  fixtures,
   openEventSocket,
   openEventStream,
   request,
@@ -31,7 +30,7 @@ const activityMetrics = [
   "remaining_seconds",
   "rate_per_minute",
 ] as const;
-export const activityCountKeys = [
+const activityCountKeys = [
   "processed",
   "added",
   "changed",
@@ -440,7 +439,7 @@ export function keepEvents() {
       version = epoch;
       endpoint = base;
     }
-    if (!signedIn() || fixtures() || !foreground()) return;
+    if (!signedIn() || !foreground()) return;
     wakeCount();
     closeCurrent?.();
     let active = true;
@@ -454,7 +453,7 @@ export function keepEvents() {
     let socketFailures = 0;
     const valid = () =>
       active && epoch === untracked(sessionVersion) && base === untracked(server) &&
-      untracked(signedIn) && !untracked(fixtures) && untracked(foreground);
+      untracked(signedIn) && untracked(foreground);
     function stopFallback() {
       clearTimeout(retry);
       retry = undefined;

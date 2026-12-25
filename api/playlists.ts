@@ -1,9 +1,8 @@
-// The account's playlists: reading, naming, pinning and their songs. A sample library keeps its own.
+// The account's playlists: reading, naming, pinning and their songs.
 import { signal, untracked } from "nsh";
-import { describe, failure, fixtures } from "./client";
+import { describe, failure } from "./client";
 import type { SmartRules } from "./smart";
 import { ownedSection, ProfileConflict, type ProfileOperation } from "./profile";
-import { songs } from "../library";
 import { attempt, type EditFailure, unconfirmed } from "./edits";
 
 export interface Playlist {
@@ -26,23 +25,7 @@ export interface Playlist {
 /** The playlists that songs can be added to. */
 export const songPlaylists = () => playlists().filter((p) => !p.rules);
 
-const byArtists = (ids: string[], count: number) =>
-  songs()
-    .filter((s) => ids.includes(s.artist!.id))
-    .slice(0, count)
-    .map((s) => s.id);
-
-const sample = (id: string, name: string, tracks: string[]): Playlist => ({
-  id,
-  name,
-  tracks,
-  count: tracks.length,
-});
-
-export const playlists = signal<Playlist[]>([
-  sample("late-drive", "Late drive", byArtists(["pink-floyd", "the-beatles"], 11)),
-  sample("on-repeat", "On repeat", byArtists(["ado", "9lana"], 12)),
-]);
+export const playlists = signal<Playlist[]>([]);
 
 export const playlistSection = ownedSection(
   "playlists",
@@ -95,40 +78,11 @@ export async function addToPlaylist(id: string, tracks: string[]): Promise<EditF
       ? { ...p, tracks: [...p.tracks, ...fresh], count: p.count + fresh.length }
       : p;
   };
-  if (untracked(fixtures)) return reshape(id, add), null;
   return attempt(
     () => playlistSection.run({ op: "add", id, items: tracks }, () => reshape(id, add)),
     (e) => playlistError(e),
   );
 }
-
-// Sample playlists only: names are unique whatever their case or outer
-// spaces, and Loved songs keeps its own. A server checks names itself.
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-const nameTaken = (name: string, except?: string) =>
-  sameName(name, "Loved songs") ||
-  playlists().some((p) => p.id !== except && sameName(p.name, name));
-
-/** Why a sample playlist cannot have `name`, or "". On a server the answer to the edit says why. */
-export function playlistNameProblem(name: string, except?: string) {
-  if (!fixtures()) return "";
-  const text = name.trim();
-  if (!text) return "Enter a name.";
-  if ([...text].length > 120) return "Use 120 characters or fewer.";
-  if (nameTaken(text, except)) return "You already have a playlist named " + text + ".";
-  return "";
-}
-
-/** The first free name for a new sample playlist: "New playlist 3". A server names an unnamed playlist itself. */
-export function newPlaylistName() {
-  if (!fixtures()) return "";
-  let n = playlists().length + 1;
-  while (nameTaken("New playlist " + n)) n++;
-  return "New playlist " + n;
-}
-
-let made = 0;
 
 /** A new playlist, once the server made it, or why it did not. */
 export interface MadePlaylist {
@@ -144,14 +98,6 @@ export async function createPlaylist(
   tracks: string[],
   rules?: SmartRules,
 ): Promise<MadePlaylist> {
-  if (untracked(fixtures)) {
-    const id = "playlist-" + Date.now().toString(36) + "-" + (++made).toString(36);
-    const base = (name ?? "").trim() || untracked(newPlaylistName);
-    let unique = base;
-    for (let n = 2; untracked(() => nameTaken(unique)); n++) unique = base + " " + n;
-    playlists.update((all) => [...all, sample(id, unique, tracks)]);
-    return { id, name: unique, failure: null };
-  }
   const result: MadePlaylist = { failure: null };
   result.failure = await attempt(
     () =>
@@ -178,7 +124,6 @@ export const playlistArea = (id: string) => "playlist/" + id;
 
 /** Resolves to null, or to why the rename failed. */
 export async function renamePlaylist(id: string, name: string): Promise<EditFailure | null> {
-  if (untracked(fixtures)) return reshape(id, (p) => ({ ...p, name: name.trim() })), null;
   return attempt(
     () => playlistSection.run({ op: "rename", id, name }),
     (e) => playlistError(e, name),
@@ -235,13 +180,12 @@ const sameSongs = (a: Playlist, b?: PlaylistContent) =>
 /** Deletes a playlist as the person saw it. Resolves to it and its place, for Undo, or to why it failed. */
 export async function deletePlaylist(
   id: string,
-): Promise<{ list: Playlist; index: number } | EditFailure> {
+): Promise<Playlist | EditFailure> {
   const all = untracked(playlists);
   const index = all.findIndex((p) => p.id === id);
   if (index < 0) return { text: "This playlist no longer exists." };
   const list = all[index];
   const drop = () => playlists.set(untracked(playlists).filter((p) => p.id !== id));
-  if (untracked(fixtures)) return drop(), { list, index };
   const clicked = playlistSection.latest()?.revision ?? "0";
   // The guard names the revision when the edit's turn comes, if this
   // playlist is still what the person saw, so this device's earlier edits pass.
@@ -264,17 +208,11 @@ export async function deletePlaylist(
       ),
     (e) => playlistError(e),
   );
-  return failed ?? { list, index };
+  return failed ?? list;
 }
 
-/** Puts a deleted playlist back: in its place in the sample, as a new playlist on a server. */
-export async function restorePlaylist(list: Playlist, index: number): Promise<EditFailure | null> {
-  if (untracked(fixtures)) {
-    playlists.update((all) =>
-      all.some((p) => p.id === list.id) ? all : [...all.slice(0, index), list, ...all.slice(index)]
-    );
-    return null;
-  }
+/** Puts a deleted playlist back, as a new playlist. */
+export async function restorePlaylist(list: Playlist): Promise<EditFailure | null> {
   return (await createPlaylist(list.name, list.tracks, list.rules)).failure;
 }
 
@@ -282,7 +220,7 @@ export async function restorePlaylist(list: Playlist, index: number): Promise<Ed
 export function followingTrack(id: string, track: string) {
   const tracks = untracked(playlists).find((p) => p.id === id)?.tracks ?? [];
   const at = tracks.indexOf(track);
-  return at >= 0 ? (tracks[at + 1] ?? null) : null;
+  return at >= 0 ? tracks[at + 1] ?? null : null;
 }
 
 // `track` placed before `before`, or last.
@@ -299,7 +237,6 @@ export async function removeFromPlaylist(id: string, track: string): Promise<Edi
     p.tracks.includes(track)
       ? { ...p, tracks: p.tracks.filter((t) => t !== track), count: Math.max(0, p.count - 1) }
       : p;
-  if (untracked(fixtures)) return reshape(id, drop), null;
   return attempt(
     () => playlistSection.run({ op: "remove", id, item: track }, () => reshape(id, drop)),
     (e) => playlistError(e),
@@ -313,7 +250,6 @@ export async function insertIntoPlaylist(
   before: string | null,
 ): Promise<EditFailure | null> {
   const put = (p: Playlist) => (p.tracks.includes(track) ? p : placed(p, track, before));
-  if (untracked(fixtures)) return reshape(id, put), null;
   return attempt(
     () =>
       playlistSection.run(
@@ -333,7 +269,6 @@ export async function moveInPlaylist(
   before: string | null,
 ): Promise<EditFailure | null> {
   const move = (p: Playlist) => (p.tracks.includes(track) ? placed(p, track, before) : p);
-  if (untracked(fixtures)) return reshape(id, move), null;
   return attempt(
     () => playlistSection.run({ op: "move", id, item: track, before }, () => reshape(id, move)),
     (e) =>

@@ -2,7 +2,7 @@ import { computed, Scroll, signal, Text, View, type ViewRef, windowSize } from "
 import { Popover } from "nsh/base";
 import { jobAction } from "../api/admin";
 import { shared } from "../api/catalog";
-import { fixtures, signedIn } from "../api/client";
+import { signedIn } from "../api/client";
 import {
   type AdminActivity,
   adminActivity,
@@ -578,7 +578,7 @@ export function ServerActivity(p: { above?: boolean }) {
   // The transport leaves activity idle until it receives an admin-authorized snapshot.
   return (
     <>
-      {!fixtures() && signedIn() && adminActivityStatus() !== "idle"
+      {signedIn() && adminActivityStatus() !== "idle"
         ? <ActivityControl above={!!p.above} />
         : null}
     </>

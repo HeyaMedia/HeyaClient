@@ -1,8 +1,8 @@
 // What was searched for on this device, newest first: the title, person or
 // album that a search led to, or its words when it led nowhere.
 import { signal, Storage, untracked } from "nsh";
-import { hydrate, titles } from "../../api/catalog";
-import { fixtures, server as serverAddress, username } from "../../api/client";
+import { hydrate } from "../../api/catalog";
+import { server as serverAddress, username } from "../../api/client";
 import { cover, landscape } from "../../library";
 import type { Art } from "../../model";
 import {
@@ -46,9 +46,7 @@ const read = (value: unknown): Recent[] => {
 
 export function loadRecents() {
   const next = "heya.recentSearches" +
-    (untracked(fixtures)
-      ? ""
-      : ":" + JSON.stringify([untracked(serverAddress), untracked(username)]));
+    (":" + JSON.stringify([untracked(serverAddress), untracked(username)]));
   if (next === key) return;
   key = next;
   touched = false;
@@ -135,15 +133,6 @@ export async function openRecent(hit: RecentHit): Promise<boolean> {
   if (hit.kind === "person") {
     openPerson(hit.id);
     return true;
-  }
-  if (untracked(fixtures)) {
-    const all = untracked(titles);
-    for (const t of all) {
-      if (t.id === hit.id) return openTitle(t), true;
-      const album = t.kind === "artist" && t.albums.find((a) => a.id === hit.id);
-      if (album) return openAlbum(t, album), true;
-    }
-    return false;
   }
   const model = await hydrate([hit.id]);
   if (hit.kind === "album") {

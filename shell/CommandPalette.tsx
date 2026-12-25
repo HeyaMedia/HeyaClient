@@ -11,7 +11,7 @@ import {
 } from "nsh";
 import { Command, type CommandItem, type CommandRef, Dialog } from "nsh/base";
 import * as catalog from "../api/catalog";
-import { fixtures, sessionVersion, signedIn } from "../api/client";
+import { sessionVersion, signedIn } from "../api/client";
 import { ArtView } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon, type SymbolName } from "../components/Icon";
@@ -47,12 +47,8 @@ import {
   isLoved,
   isWatched,
   nextItem,
-  openAlbum,
-  openAudiobook,
   openLibrary,
-  openPerson,
   openSection,
-  openTitle,
   paused,
   playing,
   playVideo,
@@ -94,7 +90,7 @@ const recent = linkedSignal<Entry[]>(() => {
 });
 
 export function toggleCommandPalette() {
-  if (fixtures() || signedIn()) open.update((value) => !value);
+  if (signedIn()) open.update((value) => !value);
 }
 
 function navigate(action: () => void) {
@@ -177,7 +173,6 @@ function searchEntry(hit: SearchHit, group: string): Entry {
   }
 }
 
-const sampleDomains = ["Movies", "TV", "Books"] as const;
 const pageIcons: Record<string, SymbolName> = {
   Home: "home",
   Movies: "movie",
@@ -273,29 +268,16 @@ function commands(): Entry[] {
       ),
     );
   }
-  const libraries = fixtures()
-    ? sampleDomains.flatMap((tab) =>
-      Object.keys(catalog.libraries()[tab].libraries).map((name) =>
-        entry(
-          "Libraries",
-          "library:" + tab + ":" + name,
-          name,
-          navigate(() => openSection(tab, name)),
-          tab,
-          { icon: pageIcons[tab] ?? "grid" },
-        )
-      )
+  const libraries = catalog.shared().map((library) =>
+    entry(
+      "Libraries",
+      "library:" + library.id,
+      library.name,
+      navigate(() => openLibrary({ group: library.kind, library_id: library.id })),
+      undefined,
+      { icon: libraryIcons[library.kind] ?? "grid" },
     )
-    : catalog.shared().map((library) =>
-      entry(
-        "Libraries",
-        "library:" + library.id,
-        library.name,
-        navigate(() => openLibrary({ group: library.kind, library_id: library.id })),
-        undefined,
-        { icon: libraryIcons[library.kind] ?? "grid" },
-      )
-    );
+  );
   return [
     ...here(),
     ...actions,
@@ -418,7 +400,7 @@ function here(): Entry[] {
       () => toggleWatched(title),
       title.title,
     );
-    if (fixtures() || title.server) {
+    if (title.server) {
       add(
         "save",
         saved().includes(title.id) ? "Remove from My list" : "Add to My list",
@@ -496,67 +478,6 @@ function matches(item: Entry, query: string) {
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
-function samples(query: string): Entry[] {
-  return [
-    ...catalog.find(query).slice(0, 6).map((title) =>
-      entry(
-        title.kind === "artist" ? "Artists" : "Titles",
-        "title:" + title.id,
-        title.title,
-        navigate(() => openTitle(title)),
-        titleDetail(title),
-        titleLook(title),
-      )
-    ),
-    ...catalog.findPeople(query).slice(0, 5).map((person) =>
-      entry(
-        "People",
-        "person:" + person.id,
-        person.name,
-        navigate(() => openPerson(person.id)),
-        "Person",
-        { icon: "user", round: true },
-      )
-    ),
-    ...catalog.albums().map(({ artist, album }) =>
-      entry(
-        "Albums",
-        "album:" + album.id,
-        album.title,
-        navigate(() => openAlbum(artist, album)),
-        "Album · " + artist.title,
-        { art: album.cover, icon: "music" },
-      )
-    ).filter((item) => matches(item, query)).slice(0, 5),
-    ...catalog.songs().flatMap((song) => {
-      const { artist, album } = song;
-      return artist && album
-        ? [
-          entry(
-            "Tracks",
-            "track:" + song.id,
-            song.title,
-            navigate(() => openAlbum(artist, album)),
-            "Song · " + artist.title,
-            { art: song.image ?? album.cover, icon: "music" },
-          ),
-        ]
-        : [];
-    }).filter((item) => matches(item, query)).slice(0, 5),
-    ...catalog.audiobooks().map((book) =>
-      entry(
-        "Audiobooks",
-        "audiobook:" + book.id,
-        book.title,
-        navigate(() => openAudiobook(book)),
-        "Audiobook",
-        { art: book.cover, icon: "headphones" },
-      )
-    )
-      .filter((item) => matches(item, query)).slice(0, 5),
-  ];
-}
-
 const recentEntry = (hit: RecentHit) =>
   entry("Recent", "found:" + hit.id, hit.title, navigate(() => void openRecent(hit)), hit.note, {
     art: hit.image,
@@ -611,7 +532,7 @@ function PaletteDialog() {
       clearTimeout(timer);
     };
   });
-  const hits = computed(() => fixtures() && term() ? samples(term()) : result()?.items ?? []);
+  const hits = computed(() => result()?.items ?? []);
   const items = computed(() => {
     const q = term();
     const all = local();

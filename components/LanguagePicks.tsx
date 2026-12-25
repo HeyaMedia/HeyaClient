@@ -1,6 +1,6 @@
 // The audio and subtitle choices of a library, a series or a film.
 import { signal, Text, View } from "nsh";
-import { describe, fixtures } from "../api/client";
+import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
 import { fallbackLanguages, languageChoices, type Languages } from "../api/play";
 import { Pick } from "../pages/admin/parts";
@@ -10,7 +10,7 @@ const choices = signal<Languages>(fallbackLanguages);
 let asked = false;
 /** The languages the server knows. The usual ones show until it answers. */
 export function useLanguageChoices() {
-  if (!asked && !fixtures()) {
+  if (!asked) {
     asked = true;
     languageChoices().then((list) => choices.set(list)).catch(() => (asked = false));
   }

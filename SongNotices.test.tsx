@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { albums } from "./library";
+import { album } from "./testing/album";
 import { newPassword } from "./pages/admin/Accounts";
 
 test("a new song is named in a notification only while another app is in front", async () => {
@@ -26,7 +26,7 @@ test("a new song is named in a notification only while another app is in front",
   await app.clock!.runFor(300);
   await app.press("id:three");
   await app.clock!.runFor(1500);
-  expect(shown.map((note) => note.title)).toEqual([albums[0].album.tracks[2].title]);
+  expect(shown.map((note) => note.title)).toEqual([album.tracks[2].title]);
   expect(shown[0].silent).toBe(true);
 });
 

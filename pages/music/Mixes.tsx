@@ -1,15 +1,8 @@
 // The mixes of the day: reading them, their covers, their rail and the page of one.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
-import { alsoAhead, artists, hydrate } from "../../api/catalog";
-import {
-  describe,
-  failure,
-  fixtures,
-  request,
-  type Schema,
-  sessionVersion,
-} from "../../api/client";
+import { alsoAhead, hydrate } from "../../api/catalog";
+import { describe, failure, request, type Schema, sessionVersion } from "../../api/client";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../../api/music";
 import { addToQueue } from "../../components/Cards";
 import { Button } from "../../components/Controls";
@@ -22,7 +15,7 @@ import { openSection, queueSourceForPage, start } from "../../store";
 import { compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { count } from "./Cards";
 import { forgetMixSongs, MixCard, type MixEntry, MixPage, serverMix } from "./Mix";
-import { artistTracks, shuffle, tracksOf } from "./play";
+import { shuffle, tracksOf } from "./play";
 
 /** A mix the server keeps for this account (GET /v1/music/mixes). */
 export const serverMixes = signal<Schema["MixOption"][]>([]);
@@ -131,52 +124,17 @@ async function newMixes() {
 
 /** Nothing to show yet: the list is on its way, or the first set is being drawn. */
 const mixesAwaited = computed(() =>
-  !fixtures() && (mixesLoading() || drawing() && !serverMixes().some((m) => m.available))
+  mixesLoading() || drawing() && !serverMixes().some((m) => m.available)
 );
 
-// Mixes name sample artists, so a server library has none until the
-// server reports its own.
-export const mixes = computed(() =>
-  [
-    ["Tokyo nights", "ado", "9lana"],
-    ["After hours", "pink-floyd", "the-beatles"],
-    ["Pop replay", "taylor-swift", "ado"],
-    ["West Coast", "snoop-dogg"],
-    ["Back in time", "the-beatles", "pink-floyd"],
-    ["New voices", "9lana", "ado"],
-  ].flatMap(([name, ...ids]) => {
-    const members = ids.flatMap((id) => artists().find((a) => a.id === id) ?? []);
-    const items = members.flatMap((a) => artistTracks(a).slice(0, 6));
-    return members.length === ids.length && items.length
-      ? [{ name, members, items, cover: items[0].image }]
-      : [];
-  })
-);
-
-/** The mixes that show, from the server or the sample library. */
-const mixEntries = computed((): MixEntry[] =>
-  fixtures()
-    ? mixes().map((mix) => ({
-      id: mix.name,
-      title: mix.name,
-      eyebrow: "Mix",
-      about: mix.members.map((a) => a.title).join(", "),
-      available: true,
-      picture: mix.members[0].portrait,
-      backdrop: mix.members[0].backdrop,
-      covers: mix.members.flatMap((artist) =>
-        artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
-      ),
-      songs: () => Promise.resolve(mix.items),
-    }))
-    : serverMixes().map(serverMix)
-);
+/** The mixes that show. */
+const mixEntries = computed((): MixEntry[] => serverMixes().map(serverMix));
 
 const mixesLooks = computed(() => mixLooks(mixEntries().map((m) => m.id)));
 
 const mixLook = (id: string) => mixesLooks().get(id) ?? { style: 0, palette: 0 };
 
-export const mixCount = () => (fixtures() ? mixes().length : serverMixes().length);
+export const mixCount = () => serverMixes().length;
 
 export function DiscoverMusic() {
   const query = signal("");
@@ -197,32 +155,23 @@ export function DiscoverMusic() {
     try {
       let items: Playable[];
       let explanation: string;
-      if (fixtures()) {
-        const words = text.toLowerCase().split(/\s+/);
-        items = artists().filter((artist) =>
-          words.every((word) => artist.genres.some((genre) => genre.toLowerCase().includes(word)))
-        )
-          .flatMap(artistTracks).slice(0, 30);
-        explanation = "Sample genres · " + text;
-      } else {
-        const matches = seed ? await sonicNeighbors(seed) : undefined;
-        if (!current()) return;
-        const response = matches
-          ? {
-            ids: matches.map((m) => m.id),
-            reason: matches[0]?.reason ?? "Similar sound",
-            approximate: matches[0]?.approximate,
-          }
-          : await findMusic(text);
-        if (!current()) return;
-        items = response.ids.length ? tracksOf(await hydrate(response.ids)) : [];
-        explanation = response.reason +
-          (response.approximate === true
-            ? " · Approximate matches"
-            : response.approximate === false
-            ? " · Exact search"
-            : "");
-      }
+      const matches = seed ? await sonicNeighbors(seed) : undefined;
+      if (!current()) return;
+      const response = matches
+        ? {
+          ids: matches.map((m) => m.id),
+          reason: matches[0]?.reason ?? "Similar sound",
+          approximate: matches[0]?.approximate,
+        }
+        : await findMusic(text);
+      if (!current()) return;
+      items = response.ids.length ? tracksOf(await hydrate(response.ids)) : [];
+      explanation = response.reason +
+        (response.approximate === true
+          ? " · Approximate matches"
+          : response.approximate === false
+          ? " · Exact search"
+          : "");
       if (!current()) return;
       result.set(items);
       reason.set(items.length ? explanation : "No matches. Try a broader style or mood.");
@@ -254,7 +203,7 @@ export function DiscoverMusic() {
             query.set(e.value);
           }}
           onSubmit={() => void search()}
-          placeholder={fixtures() ? "Search sample genres" : "Calm jazz under 100 BPM in A minor"}
+          placeholder={"Calm jazz under 100 BPM in A minor"}
           style={{
             minWidth: 180,
             flex: 1,
@@ -343,13 +292,13 @@ function MixRail() {
     <Rail
       foldable
       mono
-      note={fixtures() ? "rotates daily" : undefined}
+      note={undefined}
       title="Mixes for you"
       id="mixes"
       items={mixesAwaited() && !serverMixes().some((m) => m.available) ? [] : mixEntries()}
       waiting={mixesAwaited()}
       keyOf={(m) => m.id}
-      extra={fixtures() ? undefined : (
+      extra={
         <Button
           small
           quiet
@@ -359,7 +308,7 @@ function MixRail() {
           disabled={drawing()}
           press={() => void newMixes()}
         />
-      )}
+      }
       more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}
       cell={(mix) => <MixCard mix={mix} look={mixLook(mix.id)} />}
@@ -371,7 +320,7 @@ function MixRail() {
 export function MixAt(p: { id: string }) {
   const mix = () => mixEntries().find((m) => m.id === p.id);
   const found = computed(() => !!mix());
-  const waiting = computed(() => !fixtures() && (mixesLoading() || drawing()));
+  const waiting = computed(() => mixesLoading() || drawing());
   const failed = computed(() => !!mixesProblem());
   return (
     <View style={{ flex: 1, minHeight: 0 }}>

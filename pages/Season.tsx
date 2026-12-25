@@ -105,7 +105,6 @@ function ToneProgress(p: { fraction: number; color?: string }) {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-// A server episode shows its record's progress; a sample its position.
 const at = resumeAt;
 const watched = itemWatched;
 const started = (item: Playable) => resumeAt(item) > 0;

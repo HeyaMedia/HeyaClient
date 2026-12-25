@@ -37,7 +37,6 @@ import {
   type OutputEqualizerProfile,
   outputProfiles,
   outputProfilesReady,
-  radioStreams,
   skipIntros,
   skipPreviews,
   subtitleFormat,
@@ -75,7 +74,7 @@ import {
   textSize,
   typeface,
 } from "../../components/reader/settings";
-import { mode, restore, sessionVersion, signedIn } from "../../api/client";
+import { restore, restored, sessionVersion, signedIn } from "../../api/client";
 import { homeBanners, isSubtitleStyle } from "../../api/profile";
 import { discord, readDiscord, turnDiscord } from "../../player/Discord";
 import { keepProfile, syncSection } from "../../api/userState";
@@ -151,7 +150,6 @@ const kept: Record<string, Signal<any>> = {
   autoplay,
   skipIntros,
   skipPreviews,
-  radioStreams,
   lyricsRomaji,
   lyricsTranslation,
   preferredEdition,
@@ -261,11 +259,11 @@ export function SettingsKeeper() {
       Object.entries(kept).map(([k, s]) => [k, s()]).filter(([, v]) => v !== undefined),
     );
   effect(() => {
-    const source = mode();
+    const known = restored();
     sessionVersion();
     const online = signedIn();
     clearTimeout(timer);
-    if (!source) return;
+    if (!known) return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;

@@ -38,7 +38,7 @@ const counted: [key: string, one: string, many: string][] = [
   ["audiobook", "audiobook", "audiobooks"],
 ];
 /** "312 shows, 14,870 episodes" */
-export const titlesText = (items: Record<string, number>) =>
+const titlesText = (items: Record<string, number>) =>
   counted.filter(([key]) => items[key]).map(([key, one, many]) => plural(items[key], one, many))
     .join(", ") || "No titles yet";
 

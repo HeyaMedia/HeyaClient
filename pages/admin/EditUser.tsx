@@ -33,7 +33,7 @@ export function accessText(user: User, total: number) {
 const ageOf = (user: User): User["age"] => user.age ?? {};
 
 /** Why the role and the sign-in of this account have to stay. */
-export function lockedText(user: User, users: User[], self: boolean) {
+function lockedText(user: User, users: User[], self: boolean) {
   if (user.admin && user.enabled && users.filter((u) => u.admin && u.enabled).length === 1) {
     return "This is the only administrator. Make another account an administrator first.";
   }

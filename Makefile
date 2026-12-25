@@ -1,5 +1,5 @@
-.PHONY: frontend check test web artwork package fmt hooks presets presets-update
-frontend: presets artwork
+.PHONY: frontend check test web package fmt hooks presets presets-update
+frontend: presets
 	@./scripts/nsh dev $(ARGS)
 
 # A standalone checkout can set HEYA to a release binary.
@@ -13,14 +13,12 @@ api api-check:
 		if [ "$@" = api ]; then cp "$$tmp/types" api/openapi.d.ts; \
 		else diff -u api/openapi.d.ts "$$tmp/types"; fi
 
-check: artwork
+check:
 	@./scripts/nsh check
-test: artwork
+test:
 	@./scripts/nsh test $(ARGS)
-web: artwork
+web:
 	@./scripts/nsh run --target web $(ARGS)
-artwork:
-	@python3 scripts/fixture-art.py
 package: presets
 	@bash scripts/package-macos
 

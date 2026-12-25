@@ -1,7 +1,7 @@
 // What Play would take for a movie or an episode: its version, sound and subtitles,
 // by the same rule on the server that starts a video.
 import { effect, signal, untracked } from "nsh";
-import { fixtures, request, type Schema, sessionVersion } from "./client";
+import { request, type Schema, sessionVersion } from "./client";
 import { languageRules } from "./languages";
 
 export type ItemTracks = Schema["ItemTracks"];
@@ -33,7 +33,7 @@ export function useTracks(item: string | undefined, file: () => string | undefin
     const file_id = file();
     languageRules();
     choices();
-    if (!item || fixtures()) return;
+    if (!item) return;
     const mine = ++turn;
     const session = untracked(sessionVersion);
     request("GET", "/v1/items/{id}/tracks", { path: { id: item }, query: { file_id } })

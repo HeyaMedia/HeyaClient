@@ -188,13 +188,14 @@ isolatedServerTest(
     expect(app.layout("id:recent-" + later[0])!.x).toBeGreaterThan(
       app.layout("id:recent-" + first.at(-1))!.x,
     );
-    expect(dashboards(app).length).toBe(1);
+    // Music and TV may be read ahead, but Movies is asked for once.
+    expect(dashboards(app).filter((q) => q.get("group") === "movies").length).toBe(1);
   },
 );
 
 isolatedServerTest(
   "collections",
-  "a collection card opens the library filtered to that collection",
+  "a collection card opens the page of that collection, in the order of its releases",
   async () => {
     const phone = await device();
     const { dashboard } = await phone.call<BrowsePage>(
@@ -208,21 +209,20 @@ isolatedServerTest(
     await app.waitFor(card);
     expect(app.accessibility(card)?.name).toContain(collection.name);
     await app.press(card);
-    await app.waitFor("id:library-count");
+    await app.waitUntil(() => calls(app, "library").some((q) => q.has("collection")));
     const query = calls(app, "library").at(-1)!;
     expect([query.get("collection"), query.get("sort"), query.get("group")]).toEqual([
       collection.id,
       // A collection opens in the order of its releases.
-      "year",
+      "release",
       "movies",
     ]);
-    expect(app.accessibility("id:library-count")?.label).toBe(collection.count + " results");
-    expect(shown(app, collection.name)).toBe(true);
-    for (const key of ["blade-runner", "blade-runner-2049"]) {
-      await app.waitFor(
-        "id:result-" + seededItem(key),
-      );
-    }
+    await app.waitUntil(() => shown(app, collection.name));
+    await app.waitFor("id:order-2");
+    expect(app.texts().indexOf("Blade Runner")).toBeLessThan(
+      app.texts().indexOf("Blade Runner 2049"),
+    );
+    expect(app.shows("id:order-3")).toBe(false);
   },
 );
 

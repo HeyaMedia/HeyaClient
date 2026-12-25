@@ -1,6 +1,6 @@
-import { failure, fixtures, request, type Schema, server, sessionVersion } from "./client";
-import { artists, noteItem, type PageModel, refresh } from "./catalog";
-import { type FacetPage, loadFacets, sampleFacets } from "./facets";
+import { failure, request, type Schema, server, sessionVersion } from "./client";
+import { noteItem, type PageModel, refresh } from "./catalog";
+import { type FacetPage, loadFacets } from "./facets";
 import type { FacetValue } from "./libraryQuery";
 import type { Playable } from "../library";
 import type { Album, Art, Artist } from "../model";
@@ -40,8 +40,6 @@ export const artistCredits = (id: string) =>
   request("GET", "/v1/items/{id}/music-credits", { path: { id } });
 export const findMusic = (text: string) => request("POST", "/v1/music/query", { body: { text } });
 export const similar = (id: string) => request("GET", "/v1/items/{id}/similar", { path: { id } });
-
-export const musicMixes = () => request("GET", "/v1/music/mixes");
 /** The songs of a listed mix. One that the server made for this account goes by its ID. */
 export type LibraryStation = Schema["LibraryStation"];
 export const libraryStationQueue = (
@@ -127,14 +125,14 @@ export async function musicGenres(
   offset: number,
   limit = 60,
 ): Promise<{ values: MusicGenre[]; next: number | null }> {
-  const pages: [MusicGenre["of"], FacetPage][] = fixtures()
-    ? [["artist", await sampleFacets(artists(), "genre", q, offset, limit)]]
-    : await Promise.all((["albums", "music"] as const).map(async (group) =>
+  const pages: [MusicGenre["of"], FacetPage][] = await Promise.all(
+    (["albums", "music"] as const).map(async (group) =>
       [
         group === "albums" ? "album" : "artist",
         await loadFacets(group, libraryId, "genre", q, offset, limit, "count"),
       ] as [MusicGenre["of"], FacetPage]
-    ));
+    ),
+  );
   const values = new Map<string, MusicGenre>();
   for (const [of, page] of pages) {
     for (const value of page.values) {

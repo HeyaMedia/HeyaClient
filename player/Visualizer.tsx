@@ -53,7 +53,7 @@ import {
   type,
 } from "../theme";
 import { waveform } from "../api/music";
-import { isMusic, nativeActive, sampleFor } from "./audio";
+import { isMusic, nativeActive } from "./engine";
 import {
   followCoverColors,
   Starfield,
@@ -63,7 +63,7 @@ import {
 } from "./VisualizerModes";
 
 // The native engine provides the spectrum and waveform. Where it does not
-// play (headless tests, web, no sample files), fixture music drives a preview.
+// play (headless tests, web, no native engine), a song drives a preview.
 
 const BANDS = 64;
 const POINTS = 256;
@@ -157,7 +157,7 @@ function stemName(fileName: string) {
 /** Whether the full-screen visualizer is open. */
 export const visualizerOpen = signal(false);
 
-/** A preview spectrum for the fixture transport: smooth waves, louder in the bass. */
+/** A preview spectrum where no engine plays: smooth waves, louder in the bass. */
 function preview(count: number, t: number) {
   return Array.from({ length: count }, (_, i) => {
     const x = i / count;
@@ -174,7 +174,7 @@ const zeros = (n: number) => new Array<number>(n).fill(0);
  * on each display frame while music plays (every 250 ms with reduced
  * motion). The loop stops once the levels fell silent.
  */
-export function audioFrames(bands = BANDS, points = 0) {
+function audioFrames(bands = BANDS, points = 0) {
   const levels = signal(zeros(bands));
   const wave = signal(zeros(Math.max(points, 2)));
   visualizerFrames(() => {
@@ -280,7 +280,7 @@ fn shade(uv: vec2f) -> vec4f {
 `;
 
 /** Spectrum bars for the playing music, low to high; `mirror` draws them from the middle. */
-export function SpectrumBars(p: {
+function SpectrumBars(p: {
   bands?: number;
   mirror?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -341,7 +341,7 @@ export function SpectrumBars(p: {
 }
 
 /** An oscilloscope of the newest samples. */
-export function Scope(p: { style?: StyleProp<ViewStyle> }) {
+function Scope(p: { style?: StyleProp<ViewStyle> }) {
   const { wave } = audioFrames(0, POINTS);
   if (shadersAvailable()) {
     return (
@@ -390,7 +390,7 @@ export function Scope(p: { style?: StyleProp<ViewStyle> }) {
 }
 
 /** The waveform of the file the engine plays for the current item; empty while it loads or where none plays. */
-function useWaveform(points: number) {
+function useWaveform() {
   const loaded = signal<{ id: string; levels: number[] }>({ id: "", levels: [] });
   const item = computed(() => (nativeActive() ? playing()?.id : undefined));
   effect(() => {
@@ -398,8 +398,8 @@ function useWaveform(points: number) {
     if (!id) return;
     let live = true;
     const track = untracked(playing)?.serverAudio;
-    const levels = track ? waveform(track.id, () => live) : Audio.waveform(sampleFor(id), points);
-    levels.then(
+    if (!track) return;
+    waveform(track.id, () => live).then(
       (levels) => {
         if (live) loaded.set({ id, levels });
       },
@@ -419,7 +419,7 @@ function useWaveform(points: number) {
  */
 export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number }) {
   const height = p.height ?? 40;
-  const peaks = useWaveform(160);
+  const peaks = useWaveform();
   const fraction = () => (length() > 0 ? Math.min(1, position() / length()) : 0);
   return (
     <View
@@ -1458,7 +1458,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                   <MilkDrop
                     preset={active()?.bundledIndex ?? 0}
                     presetName={active()?.name ?? ""}
-                    presetSource={active()?.origin === "user" ? (active()?.source ?? "") : ""}
+                    presetSource={active()?.origin === "user" ? active()?.source ?? "" : ""}
                     blendSeconds={reduceMotion() ? 0 : 2}
                     paused={!visible()}
                     accessible

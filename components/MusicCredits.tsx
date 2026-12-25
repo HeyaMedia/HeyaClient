@@ -38,7 +38,7 @@ const listed = (credits: Contributor[]) =>
   );
 
 /** The address of a contributor's page. A person without a MusicBrainz ID goes by name. */
-export const personKey = (c: { mbid?: string | null; name: string }) =>
+const personKey = (c: { mbid?: string | null; name: string }) =>
   c.mbid ? "mbid:" + c.mbid : "name:" + c.name.trim().toLowerCase();
 export const personArea = (key: string) => "person/" + encodeURIComponent(key);
 

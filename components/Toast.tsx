@@ -78,7 +78,7 @@ function settle() {
 }
 
 /** Moves the keyboard focus to the latest toast's action, such as Undo. */
-export function reachToast() {
+function reachToast() {
   actionNode?.focus();
 }
 

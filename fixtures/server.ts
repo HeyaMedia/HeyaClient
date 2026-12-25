@@ -310,8 +310,15 @@ function engineState() {
     previews: {
       generation: "on_demand",
       libraries: [
-        { library_id: films, name: "Films", kind: "movies", ready: 412, eligible: 986 },
-        { library_id: shows, name: "Shows", kind: "tv", ready: 2210, eligible: 2210 },
+        {
+          library_id: films,
+          name: "Films",
+          kind: "movies",
+          ready: 412,
+          eligible: 986,
+          uncounted: 0,
+        },
+        { library_id: shows, name: "Shows", kind: "tv", ready: 2210, eligible: 2210, uncounted: 0 },
       ],
     } as Schema["Previews"],
     markers: { online_markers: false } as Schema["OnlineMarkers"],
@@ -406,6 +413,7 @@ export function serverState() {
       metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
+      shares_folders_with: [],
     },
     {
       id: music,
@@ -426,6 +434,7 @@ export function serverState() {
       metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
+      shares_folders_with: [],
     },
     {
       id: shows,
@@ -452,6 +461,7 @@ export function serverState() {
       metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
+      shares_folders_with: [],
     },
     {
       id: archive,
@@ -475,6 +485,7 @@ export function serverState() {
       metadata_language: "en-US",
       watch: false,
       watch_status: { state: "off" },
+      shares_folders_with: [],
     },
   ];
   const issues: Issue[] = [
@@ -1519,6 +1530,7 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
     metadata_language: "en-US",
     watch: false,
     watch_status: { state: "off" },
+    shares_folders_with: [],
   });
   return { status: 201, body: { id: created } };
 }

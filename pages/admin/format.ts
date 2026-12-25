@@ -32,8 +32,6 @@ export function ago(ms?: number) {
   if (ms === undefined) return "—";
   return span((Date.now() - ms) / 1000) + " ago";
 }
-/** How long something has run, from its start in milliseconds since the epoch. */
-export const uptime = (ms: number) => span((Date.now() - ms) / 1000);
 /** "45 s", "4 min", "3 h", "2 d". */
 export function span(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -152,6 +150,8 @@ const actions: Record<string, string> = {
   "library.markers": "Skip marker detection requested",
   "library.refreshed": "Library metadata refresh requested",
   "metadata.refreshed": "Item metadata refresh requested",
+  "metadata.undone": "Metadata change undone",
+  "metadata.episode_order": "Episode order changed",
   "library.relocated": "Library folder changed",
   "library.path_added": "Library folder added",
   "library.path_updated": "Library folder updated",
@@ -159,6 +159,8 @@ const actions: Record<string, string> = {
   "probe.requested": "Media inspection requested",
   "library.deleted": "Library removed",
   "user.deleted": "Account deleted",
+  "user.limits": "Account limits changed",
+  "user.permissions": "Account rights changed",
   "library.created": "Library added",
   "library.configured": "Library settings changed",
   "scan.requested": "Scan requested",

@@ -192,7 +192,6 @@ export async function serverApp(
     network: "live",
     storage: {
       ...storage,
-      "heya.mode": "server",
       "heya.server": serverUrl(),
       "heya.token": token,
       "heya.username": username,

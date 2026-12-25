@@ -27,7 +27,7 @@ const cover = (s: Playback) =>
     : undefined;
 
 /** The delivered format: "HLS · H264 1080p · AAC 2 ch · 6 Mbit/s". */
-export function describePlan(p: Playback) {
+function describePlan(p: Playback) {
   const media = p.plan.output;
   if (!media && p.plan.action !== "direct") return "Waiting for output details";
   const { container, video_codec, height, audio_codec, channels, kbps } = media ?? p.plan;

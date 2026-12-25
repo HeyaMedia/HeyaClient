@@ -183,7 +183,8 @@ isolatedServerTest(
     expect(pollsBeforeLeaving.length).toBeGreaterThan(1);
     expect(pollsBeforeLeaving.every((query) => query.get("active") === "true")).toBe(true);
     await setFaults({ path: route, status: 500 });
-    await waitFor(app, "overview-stale");
+    // The dashboard asks for its figures every half minute.
+    await app.waitFor("id:overview-stale", { timeout: 40_000 });
     expect(shown(app, "Showing data from")).toBe(true);
     expect(app.shows("id:load-cpu")).toBe(true);
     await setFaults();
@@ -194,10 +195,12 @@ isolatedServerTest(
     await app.waitUntil(() => params(app, admin + "activity").some((query) => query.has("before")));
     expect(params(app, admin + "activity").at(-1)?.get("limit")).toBe("50");
     await press(app, "side-Appearance");
-    const polls = calls(app, "GET", route).length;
-    // Observe one full dashboard poll interval after navigation.
+    const playing = admin + "playback";
+    const polls = calls(app, "GET", playing).length;
+    expect(polls).toBeGreaterThan(1);
+    // What plays is asked for every five seconds, and only on the dashboard.
     await app.wait(5500);
-    expect(calls(app, "GET", route).length).toBe(polls);
+    expect(calls(app, "GET", playing).length).toBe(polls);
   },
 );
 
@@ -660,7 +663,7 @@ isolatedServerTest(
     await press(app, "activity-jobs");
     // The list draws only the rows in view, and a narrow window has the queues above it.
     await waitFor(app, "job-table");
-    await app.scroll("id:page", 9000);
+    if (!app.shows("id:job-table-" + job)) await app.scroll("id:page", 9000);
     await waitFor(app, "job-table-" + job);
     expect(app.layout("id:job-table-" + job)!.width).toBeLessThanOrEqual(420);
     expect(app.shows("id:cancel-job-" + job)).toBe(true);
@@ -976,17 +979,22 @@ isolatedServerTest(
     await app.clear("id:library-path-local");
     await app.type("id:library-path-local", "/srv/films");
     await press(app, "library-path-save");
+    await app.waitUntil(() =>
+      shown(app, "The local path must be inside one of the server's approved folders.")
+    );
+    expect(JSON.parse(calls(app, "POST", path)[0].body ?? "null").local_path).toBe("/srv/films");
+    await app.clear("id:library-path-local");
+    await press(app, "library-path-save");
     await app.waitUntil(
       () => shown(app, "Heya could not reach the SMB server. Check the host and port."),
       { timeout: 20000 },
     );
     const body: Schema["LibraryPathInput"] = {
       ...offlineShare,
-      local_path: "/srv/films",
       username: "heya",
       password: "share secret",
     };
-    expect(JSON.parse(calls(app, "POST", path)[0].body ?? "null")).toEqual(body);
+    expect(JSON.parse(calls(app, "POST", path)[1].body ?? "null")).toEqual(body);
     expect(shown(app, "share secret")).toBe(false);
     expect(await api<LibraryPath[]>(app, path)).toEqual(cinema.paths);
   },

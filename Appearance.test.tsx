@@ -19,7 +19,7 @@ test("Appearance changes the preview's accent, page color, and card radius live"
   expect(app.spanStyle(preview + " >> text:LIVE PREVIEW").color).toBe("#8fc7ffff");
   await app.press("id:surface-Midnight");
   expect(app.viewStyle(preview)?.backgroundColor).toBe("#000000ff");
-  expect(app.spanStyle(preview + " >> text:Dune: Part Two").color).toBe("#f9f8ffff");
+  expect(app.spanStyle(preview + " >> text:Harbor Lights").color).toBe("#f9f8ffff");
   await app.press("id:corners-Square");
   expect(app.viewStyle(preview)?.cornerRadii).toEqual([4, 4, 4, 4]);
   expect(app.viewStyle(action)?.cornerRadii).toEqual([3, 3, 3, 3]);

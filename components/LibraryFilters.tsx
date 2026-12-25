@@ -37,7 +37,7 @@ const lengths = [0, 90, 120, 150, 180];
 const mostValues = 50;
 
 /** What a pane filters on now, for its row and the chips above the grid. */
-export function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string }[] {
+function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string }[] {
   if (!set) return [];
   const out: { pane: Pane; text: string }[] = [];
   const list = (values: { label: string }[]) =>
@@ -68,7 +68,7 @@ export function describeFilters(set: FilterSet | undefined): { pane: Pane; text:
 }
 
 /** The filters without one pane's part. */
-export function withoutPane(set: FilterSet, pane: Pane): FilterSet {
+function withoutPane(set: FilterSet, pane: Pane): FilterSet {
   if (pane === "watched") return { ...set, watched: undefined };
   if (pane === "years") return { ...set, yearFrom: undefined, yearTo: undefined };
   if (pane === "rating") return { ...set, minRating: undefined };

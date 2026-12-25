@@ -11,7 +11,7 @@ import {
   TitleRow,
 } from "../components/LibraryViews";
 import { Toasts } from "../components/Toast";
-import { seriesEpisodes, videos } from "../library";
+import { seriesEpisodes } from "../library";
 import type { ScreenTitle, Title } from "../model";
 import { isWatched, nextItem, positions } from "../store";
 import { compact, ink, inset, row, type, width } from "../theme";
@@ -20,27 +20,65 @@ import { compact, ink, inset, row, type, width } from "../theme";
 
 const HOLE_INDICES = new Set([3, 6, 10]);
 
-const SAMPLE_IDS = [
-  "inception",
-  "dune-2",
-  "interstellar",
-  "blade-runner-2049",
-  "the-dark-knight",
-  "spirited-away",
-  "alien",
-  "the-matrix",
-  "dune",
-  "breaking-bad",
-  "frieren",
-  "sidste-faerge",
-  "nattog-fra-struer",
-  "soendag-i-vaskeriet",
+/** ID, title, year, minutes, IMDb rating, age rating and resolution. */
+const films: [string, string, number, number, number, string, string][] = [
+  ["inception", "Inception", 2010, 148, 8.8, "PG-13", "4K"],
+  ["dune-2", "Dune: Part Two", 2024, 166, 8.5, "PG-13", "4K"],
+  ["interstellar", "Interstellar", 2014, 169, 8.7, "PG-13", "4K"],
+  ["blade-runner-2049", "Blade Runner 2049", 2017, 164, 8.0, "R", "4K"],
+  ["the-dark-knight", "The Dark Knight", 2008, 152, 9.1, "PG-13", "1080p"],
+  ["spirited-away", "Spirited Away", 2001, 125, 8.6, "PG", "1080p"],
+  ["alien", "Alien", 1979, 117, 8.5, "R", "1080p"],
+  ["the-matrix", "The Matrix", 1999, 136, 8.7, "R", "1080p"],
+  ["dune", "Dune", 2021, 155, 8.0, "PG-13", "720p"],
+  ["quiet-shore", "Quiet Shore", 2019, 98, 6.9, "PG", "720p"],
+  ["night-train", "Night Train", 2016, 104, 7.1, "PG", "1080p"],
+  ["sunday-wash", "Sunday Wash", 2022, 91, 6.4, "G", "1080p"],
 ];
-
-const sampleTitles: Title[] = SAMPLE_IDS.flatMap((id) => {
-  const found = videos.find((v) => v.id === id);
-  return found ? [found] : [];
+const series = (id: string, title: string, year: number): Title => ({
+  kind: "tv",
+  id,
+  title,
+  year,
+  genres: ["Drama"],
+  summary: "",
+  rating: "TV-14",
+  ratings: [{ source: "IMDb", value: 8.9, scale: 10 }],
+  seasons: [{
+    id: id + "-s1",
+    number: 1,
+    episodes: [1, 2, 3].map((number) => ({
+      id: id + "-e" + number,
+      number,
+      title: "Part " + number,
+      minutes: 45,
+    })),
+  }],
 });
+const sampleTitles: Title[] = [
+  ...films.map(([id, title, year, minutes, value, rating, resolution]): Title => ({
+    kind: "movie",
+    id,
+    title,
+    year,
+    minutes,
+    rating,
+    genres: ["Drama"],
+    summary: "",
+    ratings: [{ source: "IMDb", value, scale: 10 }],
+    files: [{
+      id: id + "-file",
+      resolution,
+      container: "MKV",
+      gigabytes: 8,
+      video: "HEVC",
+      audio: [],
+      subtitles: [],
+    }],
+  })),
+  series("harbor-watch", "Harbor Watch", 2020),
+  series("long-winter", "Long Winter", 2018),
+];
 
 class SparseRows<T> implements ReadonlyListSource<T | undefined> {
   readonly length: number;

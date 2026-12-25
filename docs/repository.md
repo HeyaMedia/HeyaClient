@@ -46,22 +46,20 @@ Run `git hook run pre-commit` with Git 2.36 or later to check the staged files a
 
 ## Fixture boundaries
 
-`.gitignore` keeps reproducible lockfiles, scripts, and safe assets tracked while excluding generated playback media and external artwork.
+`.gitignore` keeps reproducible lockfiles, scripts, and safe assets tracked while excluding generated playback media.
 
 | Path | Policy | Reason |
 | --- | --- | --- |
-| `fixtures/media/` | Ignored (78 MiB) | Regenerated locally by `scripts/sample-video.sh` and `scripts/sample-audio.sh`. |
-| `fixtures/screen/art/**/*.webp` | Ignored (9.4 MiB, 758 files) | External movie, TV, cast, and episode artwork. |
-| `fixtures/music/art/**/*.webp` | Ignored (1.3 MiB, 83 files) | External artist portraits and album covers. |
-| `fixtures/screen/art/*.svg`, `fixtures/listening/covers/*.svg`, `assets/**` | Tracked | Original SVG fixture posters, covers, and interface icons. |
-| `fixtures/reading/SOURCES.md`, `fixtures/reading/files/*`, `fixtures/reading/covers/*` | Tracked (1.9 MiB) | Verified public-domain reader samples and covers documented in `SOURCES.md`. |
+| `fixtures/media/` | Ignored (78 MiB) | Made locally by `scripts/sample-video.sh` and `scripts/sample-audio.sh` for the extension's tests. |
+| `assets/**` | Tracked | Interface icons. |
+| `fixtures/reading/SOURCES.md`, `fixtures/reading/files/*` | Tracked | Public-domain books for the reader's tests, documented in `SOURCES.md`. |
 | `nsh.json`, `nsh.lock`, `ext/heya-native/Cargo.{toml,lock}`, `scripts/*` | Tracked | Reproducible Native Shell (NSH) and native extension manifests, locks, and scripts. |
 | `REFACTOR-CLEANUP.md` | Excluded in `.git/info/exclude` | Local symlink pointing outside the repository (`../REFACTOR-CLEANUP.md`). |
 
 ## Standalone checkout
 
-1. Install Make, Python 3, Rust, CMake and FFmpeg with the `libwebp` encoder.
-2. Run `make frontend`. The `artwork` prerequisite creates only missing fixture tiles in ignored directories, without network requests.
+1. Install Make, Python 3, Rust and CMake.
+2. Run `make frontend`.
 
 `scripts/nsh` downloads NSH 0.10.1 and checks its SHA-256 value.
 It supports macOS, Linux on x86_64 and arm64, and Windows on x86_64 in Git Bash.
@@ -69,7 +67,6 @@ On other systems, provide the matching `nsh` executable on `PATH`.
 The launcher checks the version on every platform and leaves the system toolchain unchanged.
 
 Keep `nsh.lock` and `ext/heya-native/Cargo.lock` with the source.
-Existing sample art stays local. The connected client uses server artwork. Sample video and audio remain optional.
 Use [the playback guide](../README.md#playback-boundary) for desktop library requirements.
 The server-connected suites use the combined workspace runner. Keep its databases and credentials outside this repository.
 

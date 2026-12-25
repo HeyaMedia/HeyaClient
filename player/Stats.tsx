@@ -1,7 +1,7 @@
 import { Scroll, Text, View } from "nsh";
 import type { VideoStats } from "heya-native";
-import { bitrate, bytes, time } from "../library";
-import { audioTrack, playing, position } from "../store";
+import { bitrate, time } from "../library";
+import { playing, position } from "../store";
 import { barHeight, compact, ink, inset, radius, row, type } from "../theme";
 import { Button, Circle } from "../components/Controls";
 import { copyText } from "../components/Toast";
@@ -10,8 +10,7 @@ import type { PlaybackDynamicRange, PlaybackPlan } from "../api/types";
 import type { PlaySummary } from "../api/play";
 
 // Statistics for nerds: what the player decodes and draws, over the video.
-// A native session reports libmpv's figures; the fixture player shows the
-// file's catalogue details and its clock.
+// A native session reports libmpv's figures, beside the server's plan.
 
 type Rows = [string, string][];
 export type RendererStats = VideoStats & {
@@ -132,7 +131,7 @@ const actions: Record<string, string> = {
   transcode: "Transcode",
 };
 /** How the server delivers the file and what it plays, from the play response. */
-export function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
+function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
   const output = plan.output;
   const reasons = plan.reasons.map((reason) => reason.replace(/_/g, " ")).join(", ");
   const option = plan.quality_options?.find(({ id }) => id === plan.quality);
@@ -154,27 +153,6 @@ export function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
     ["Planned bitrate", output?.kbps ? bitrate(output.kbps * 1000) : ""],
     ["Server tone map", plan.tone_map ? "HDR to SDR" : ""],
     ["Subtitles", plan.burn_subtitle ? "Server overlay" : ""],
-  ];
-}
-
-/** The fixture file's details and the fixture clock, as rows. */
-export function fixtureRows(
-  file: MediaFile | undefined,
-  seconds: number,
-  duration: number,
-  audio: number,
-  speed = 1,
-): Rows {
-  const stream = file?.audio[audio] ?? file?.audio[0];
-  return [
-    ["Source", "Fixture: no media is decoded"],
-    ["Container", file ? join(file.container, bytes(file.gigabytes * 1e9), file.edition) : ""],
-    ["Video", file ? join(file.video, file.resolution, file.hdr) : ""],
-    ["Audio", stream ? join(stream.codec, stream.channels, stream.language) : ""],
-    ["Subtitles", file ? file.subtitles.map((s) => s.language).join(", ") : ""],
-    ["Position", time(seconds) + " / " + time(duration)],
-    ["Speed", speed + "×"],
-    ["Clock", "Fixture clock"],
   ];
 }
 
@@ -224,7 +202,7 @@ export function Stats(p: {
         ["Speed", p.rate + "×"],
       ];
     }
-    return fixtureRows(file, position(), p.duration, audioTrack(), p.rate);
+    return server;
   };
   return (
     <View

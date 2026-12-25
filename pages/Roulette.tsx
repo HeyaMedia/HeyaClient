@@ -3,7 +3,7 @@ import { useArt } from "../api/artwork";
 import { maySeeActivity } from "../api/rights";
 import { Page } from "../components/Layout";
 import { ArtView, Button } from "../components/Controls";
-import type { Domain } from "../fixtures/libraries";
+import type { Domain } from "../model";
 import type { ScreenTitle, Title } from "../model";
 import { caption, cover, landscape, movieItem, seriesEpisodes } from "../library";
 import { nextItem, openTitle, playRandom, playVideo } from "../store";
@@ -44,18 +44,6 @@ const skipped = new Map<Domain, Set<string>>();
 
 const screenTitle = (t: Title): ScreenTitle | undefined =>
   t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? t : undefined;
-
-/** Whether a sample title fits the filters. Samples carry no numeric rating. */
-export function sampleMatches(t: Title, f: RouletteFilters) {
-  if (f.genre && !("genres" in t && t.genres.includes(f.genre))) return false;
-  if (f.decade !== undefined && !("year" in t && Math.floor(t.year / 10) * 10 === f.decade)) {
-    return false;
-  }
-  if (f.maxMinutes !== undefined && t.kind === "movie") {
-    return t.minutes > 0 && t.minutes <= f.maxMinutes;
-  }
-  return true;
-}
 
 /**
  * A random title you have not started: a reel of posters spins and slows

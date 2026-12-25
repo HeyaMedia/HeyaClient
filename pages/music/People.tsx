@@ -43,7 +43,7 @@ import { AlbumCard } from "./Cards";
 import { shuffle } from "./play";
 import { Retry } from "../../components/Retry";
 
-export const workArea = (key: string) => "work/" + encodeURIComponent(key);
+const workArea = (key: string) => "work/" + encodeURIComponent(key);
 
 const amount = (n: number, one: string, many = one + "s") =>
   count(n) + " " + (n === 1 ? one : many);

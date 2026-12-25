@@ -530,7 +530,7 @@ function PathEditor(
       p.saved(current ? "Folder updated." : "Folder added. Scan the library to index its files.");
       p.close();
     } catch (e) {
-      error.set(pathProblem(e));
+      error.set(pathProblem(e, body.storage === "smb" ? body : undefined));
     } finally {
       busy.set(false);
     }
@@ -885,6 +885,16 @@ export function SettingsTab(p: {
             Only folders without indexed files or unfinished scans can be moved or removed. Each
             library needs at least one folder.
           </Text>
+          {l().shares_folders_with.length
+            ? (
+              <Notice
+                id="library-shared-folders"
+                tone="fair"
+                text={"A folder here is also read by " + l().shares_folders_with.join(" and ") +
+                  ". Its files count twice. Remove the folder from one of the libraries."}
+              />
+            )
+            : null}
           <Each of={l().paths} key={(path) => path.id}>
             {(path) => (
               <View

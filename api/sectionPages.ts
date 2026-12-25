@@ -4,7 +4,7 @@
  * Rows of another catalog revision never join them: a page that answers for
  * a newer revision waits until the listing page has read it too. */
 import { batch, cleanup, computed, effect, signal, untracked } from "nsh";
-import { fixtures, sessionVersion } from "./client";
+import { sessionVersion } from "./client";
 import {
   browse,
   browseGeneration,
@@ -79,7 +79,7 @@ export function useSectionPages<T>(p: SectionPagesOptions<T>) {
   let alive = true;
   let retry: ReturnType<typeof setTimeout> | undefined;
   const live = (r: Run<T>, token: number) => alive && run === r && r.token === token;
-  const query = () => (untracked(fixtures) ? undefined : untracked(p.query));
+  const query = () => untracked(p.query);
   const fresh = (key: string, head: readonly T[], page?: BrowsePage): Run<T> => ({
     key,
     content: page?.revision?.content,
@@ -260,7 +260,7 @@ export function useSectionPages<T>(p: SectionPagesOptions<T>) {
   // its saved offset. The head is read once per change of the listing page.
   const head = computed(() => p.head());
   const read = () => {
-    const input = fixtures() ? undefined : p.query();
+    const input = p.query();
     return [JSON.stringify(input ?? null) + "|" + sessionVersion(), head(), p.page()] as const;
   };
   untracked(() => sync(...read()));

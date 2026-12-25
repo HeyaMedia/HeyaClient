@@ -260,7 +260,7 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell
       value: held < (t.total?.episodes ?? 0) ? held + " of " + t.total!.episodes : String(held),
       note: "episodes",
     });
-    // Once a series is under way, the episode the server picked; a sample's in progress.
+    // Once a series is under way, the episode the server picked.
     const next = held ? nextItem(t) : undefined;
     if (next?.episode && (record ? record.watch_state === "in_progress" : resumeAt(next) > 0)) {
       cells.push({
@@ -826,13 +826,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const pictures = title.server && useBackdrops({ id: title.server.id, title: title.title });
   const album = computed(() => (pictures ? pictures.count() > 1 : false));
   const drawable = computed(() => title.kind !== "movie" && !!next().episode);
-  // The server draws a random episode of a server series; the samples draw from their own.
   const random = () => {
-    if (title.kind === "movie") return;
-    if (title.server) return playRandom(title);
-    const episodes = seriesEpisodes(title);
-    const pick = episodes[Math.floor(Math.random() * episodes.length)];
-    playVideo(title, movieItem(title, pick.episode), true);
+    if (title.kind !== "movie") return playRandom(title);
   };
   const accent = () => titleTone(title);
   const customTone = () => toneOf(title);

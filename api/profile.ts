@@ -1,8 +1,6 @@
 import { computed, signal, untracked } from "nsh";
 import { ApiError, describe, failure, onLibraryChange, request, sessionVersion } from "./client";
 import type { Schema } from "./client";
-import { hydrate, type PageModel } from "./catalog";
-import type { Album, Artist } from "../model";
 import { type AccentName, isAccent } from "../theme";
 
 export const subtitleStyles = ["None", "Outline", "Box"] as const;
@@ -38,7 +36,6 @@ export interface ProfilePreferences {
   autoplay: boolean;
   skipIntros: boolean;
   skipPreviews: boolean;
-  radioStreams: boolean;
   preferredEdition: string;
   crossfade: number;
   normalize: boolean;
@@ -136,7 +133,6 @@ const preferenceChecks: Record<keyof ProfilePreferences, (value: unknown) => boo
   autoplay: isBoolean,
   skipIntros: isBoolean,
   skipPreviews: isBoolean,
-  radioStreams: isBoolean,
   preferredEdition: isString,
   crossfade: isNumber,
   normalize: isBoolean,
@@ -301,38 +297,6 @@ export function createProfileSync(
 export const accountProfile = createProfileSync();
 export const profile = createProfileSync(profileTransport, currentScope);
 export const listeningHistory = profile.listeningHistory;
-
-/** Refresh the first history page while the caller's profile scope and view are active. */
-export function subscribeListeningHistory(
-  apply: (page: ListeningHistoryPage) => void,
-  onError?: (error: unknown) => void,
-  intervalMs = 30_000,
-) {
-  const expected = currentScope();
-  let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const active = () => !stopped && currentScope() === expected;
-  function refresh() {
-    if (!active()) return;
-    void listeningHistory()
-      .then(
-        (page) => {
-          if (active()) apply(page);
-        },
-        (error) => {
-          if (active()) onError?.(error);
-        },
-      )
-      .finally(() => {
-        if (active()) timer = setTimeout(refresh, intervalMs);
-      });
-  }
-  refresh();
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-  };
-}
 
 // Lists, playlists, loved music and the queue belong to the server. Each edit
 // is one operation (POST /v1/profile/{section}/ops). The server makes IDs,
@@ -517,7 +481,7 @@ export const newer = (
 // the device's can be wrong. Ops and feed answers carry `server_time`.
 let clockOffset = 0;
 /** Notes the server's time from an answer, to correct the device's clock. */
-export function noteServerTime(value: unknown) {
+function noteServerTime(value: unknown) {
   const time = typeof value === "number"
     ? (value < 1e12 ? value * 1000 : value)
     : typeof value === "string"
@@ -611,41 +575,6 @@ export interface LovedPage<T> {
   count: number;
 }
 
-async function readLovedPage<T>(
-  section: "loved_albums" | "loved_artists",
-  select: (model: PageModel) => T[],
-  query?: LovedPageQuery,
-): Promise<LovedPage<T>> {
-  const expected = currentScope();
-  const page = await request("GET", "/v1/profile/{section}", { path: { section }, query });
-  checkScope(expected);
-  if (!isSectionPage(page) || !page.order || page.count == null) throw invalidResponse();
-  const items = page.order.length ? select(await hydrate(page.order)) : [];
-  checkScope(expected);
-  return {
-    revision: page.revision,
-    ids: page.order,
-    items,
-    next: page.next ?? null,
-    count: page.count,
-  };
-}
-
-/** Read one server page. For the next page, send `after: next` and its `revision`. */
-export function readLovedAlbums(
-  query?: LovedPageQuery,
-): Promise<LovedPage<{ artist: Artist; album: Album }>> {
-  return readLovedPage("loved_albums", (model) => model.albumsOn("results"), query);
-}
-
-/** Read one server page. For the next page, send `after: next` and its `revision`. */
-export function readLovedArtists(query?: LovedPageQuery): Promise<LovedPage<Artist>> {
-  return readLovedPage("loved_artists", (model) => {
-    const artists = new Map(model.music.map((artist) => [artist.id, artist]));
-    return (model.page?.shelves.results ?? []).flatMap((id) => artists.get(id) ?? []);
-  }, query);
-}
-
 const transient = (e: ApiError) => e.status === 0 || e.status >= 500;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const chains = { session: -1, sections: new Map<OwnedSection, Promise<unknown>>() };
@@ -661,7 +590,7 @@ export interface OpReply<S extends OwnedSection = OwnedSection>
 /** Sends one operation after the section's earlier ones. `op` can read
  * the latest state when its turn comes, for a guard. Collection creation
  * can repeat its `op_id` to recover an existing collection. */
-export function operate<S extends OwnedSection>(
+function operate<S extends OwnedSection>(
   section: S,
   op: ProfileOperation | (() => ProfileOperation),
 ): Promise<OpReply<S>> {
@@ -822,8 +751,13 @@ export function ownedSection<S extends OwnedSection>(
     if (step !== (reply.unchanged ? 0 : 1)) return;
     if (oneOf(section, "loved", "loved_albums", "loved_artists")) {
       const head = page.order ?? [];
-      const removed = reply.body.op === "remove" ? String(reply.body.item) : "";
-      const order = [...head, ...latest.order.filter((id) => !head.includes(id) && id !== removed)];
+      const removed = new Set(
+        reply.body.op === "remove" ? [reply.body.item, ...reply.body.items ?? []] : [],
+      );
+      const order = [
+        ...head,
+        ...latest.order.filter((id) => !head.includes(id) && !removed.has(id)),
+      ];
       if (order.length !== page.count) return;
       const entries: Record<string, unknown> = Object.fromEntries(order.map((id) => [id, true]));
       if (!isOwnedEntries(section, entries)) return;

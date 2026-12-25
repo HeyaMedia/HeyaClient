@@ -15,14 +15,8 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 import { useBrowseList } from "../../api/browseList";
-import { albums, artists, songs } from "../../api/catalog";
-import { fixtures, server, username } from "../../api/client";
-import {
-  type MusicHit,
-  musicHits,
-  type MusicPlaylistHit,
-  type MusicSearchGroup,
-} from "../../api/music";
+import { server, username } from "../../api/client";
+import { type MusicHit, musicHits, type MusicSearchGroup } from "../../api/music";
 import { ListEnd, PageStatus, SeeAll } from "../../components/BrowseControls";
 import { ArtistActions, Card } from "../../components/Cards";
 import { ArtView, Button, Circle, Tap } from "../../components/Controls";
@@ -39,9 +33,8 @@ import {
   queueSourceForPage,
   rememberFocus,
   start,
-  trackId,
 } from "../../store";
-import { playlistArea, playlists } from "../../api/playlists";
+import { playlistArea } from "../../api/playlists";
 import { cardWidth, gap, ink, inset, mainWidth, radius, row, tileWidth, type } from "../../theme";
 import { AlbumCard, ArtistTile } from "./Cards";
 import { GenreLinks } from "./Genres";
@@ -55,7 +48,7 @@ const recentLimit = 8;
 
 function useRecentMusicSearches() {
   const key = "heya.music.recentSearches" +
-    (untracked(fixtures) ? "" : ":" + JSON.stringify([untracked(server), untracked(username)]));
+    (":" + JSON.stringify([untracked(server), untracked(username)]));
   const recent = signal<string[]>([]);
   let changed = false;
   let alive = true;
@@ -114,45 +107,6 @@ const rank = (hit: MusicHit, term: string) => {
   const name = searchKey(searchName(hit));
   return name === term ? 0 : name.startsWith(term) ? 1 : name.includes(term) ? 2 : 3;
 };
-
-function sampleHits(
-  group: MusicSearchGroup,
-  term: string,
-  lists: readonly MusicPlaylistHit[],
-): MusicHit[] {
-  const folded = searchKey(term);
-  if (!folded) return [];
-  const words = folded.split(/\s+/);
-  const matches = (...parts: string[]) => {
-    const text = searchKey(parts.join(" "));
-    return words.every((word) => text.includes(word));
-  };
-  let hits: MusicHit[];
-  switch (group) {
-    case "songs":
-      hits = songs().filter((song) =>
-        matches(song.title, song.artist?.title ?? "", song.album?.title ?? "")
-      )
-        .map((song) => ({ kind: "songs", id: song.id, song }));
-      break;
-    case "albums":
-      hits = albums().filter(({ artist, album }) => matches(artist.title, album.title))
-        .map(({ artist, album }) => ({ kind: "albums", id: album.id, artist, album }));
-      break;
-    case "music":
-      hits = artists().filter((artist) =>
-        matches(artist.title) || artist.albums.some((a) => matches(a.title, artist.title))
-      )
-        .map((artist) => ({ kind: "music", id: artist.id, artist }));
-      break;
-    case "playlists":
-      hits = lists.filter((list) => matches(list.name))
-        .map((playlist) => ({ kind: "playlists", id: playlist.id, playlist }));
-  }
-  return hits.sort((a, b) =>
-    rank(a, folded) - rank(b, folded) || searchName(a).localeCompare(searchName(b))
-  );
-}
 
 function openHit(hit: MusicHit, play: (song: Playable) => void) {
   switch (hit.kind) {
@@ -267,12 +221,6 @@ function Result(p: { hit: MusicHit; index: number; play: (song: Playable) => voi
           id: hit().id,
           size: playlistHit(hit())!.smart ? undefined : playlistHit(hit())!.count,
           query: playlistHit(hit())!.smart ? { view: "smart", list: hit().id } : undefined,
-          // The samples read their tracks locally, in playlist order; a server reads them by ID.
-          sample: () => {
-            const byId = new Map(songs().map((song) => [trackId(song), song]));
-            return (playlists().find((item) => item.id === hit().id)?.tracks ?? [])
-              .flatMap((id) => byId.get(id) ?? []);
-          },
         }}
         press={() => openHit(hit(), p.play)}
       />
@@ -283,7 +231,7 @@ const artistHit = (hit: MusicHit) => hit.kind === "music" ? hit.artist : undefin
 const albumHit = (hit: MusicHit) => hit.kind === "albums" ? hit : undefined;
 const playlistHit = (hit: MusicHit) => hit.kind === "playlists" ? hit.playlist : undefined;
 
-export function MusicSearch(p: { samplePlaylists: () => readonly MusicPlaylistHit[] }) {
+export function MusicSearch() {
   const page = untracked(current);
   const section = groups.find((group) => group === page.filter);
   const query = signal(page.query);
@@ -317,16 +265,8 @@ export function MusicSearch(p: { samplePlaylists: () => readonly MusicPlaylistHi
     place: page,
     resetOnClear: true,
   });
-  const ready = computed(() => fixtures() ? settled() === term() : !!results.first());
-  const rows = computed(() =>
-    fixtures()
-      ? settled() === term() && !!term() && !tooLong()
-        ? (section ? [section] : groups).flatMap((group) =>
-          sampleHits(group, settled(), p.samplePlaylists())
-        )
-        : []
-      : results.rows().slice()
-  );
+  const ready = computed(() => !!results.first());
+  const rows = computed(() => results.rows().slice());
   const songsInResults = computed(() => rows().flatMap((hit) => songHit(hit) ?? []));
   const top = computed(() => {
     if (!rows().length) return undefined;
@@ -337,9 +277,7 @@ export function MusicSearch(p: { samplePlaylists: () => readonly MusicPlaylistHi
   const shelf = (group: MusicSearchGroup) =>
     rows().filter((hit) => hit.kind === group).slice(0, previewSize);
   const amount = (group: MusicSearchGroup) =>
-    fixtures()
-      ? rows().filter((hit) => hit.kind === group).length
-      : group === "playlists"
+    group === "playlists"
       ? results.first()?.page?.search?.playlists?.total ?? 0
       : results.first()?.page?.search?.sections.find((item) => item.id === group)?.total ?? 0;
   const play = (song: Playable) => {

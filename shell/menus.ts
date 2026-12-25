@@ -1,6 +1,6 @@
 import { computed, platform } from "nsh";
 import type { MenuItem, WindowRef } from "nsh/desktop";
-import { fixtures, signedIn } from "../api/client";
+import { signedIn } from "../api/client";
 import { overlayOpen } from "../components/Escape";
 import { hasSidebar } from "../components/Sidebar";
 import {
@@ -40,8 +40,7 @@ export const onPage = (action: () => void) => () => {
   if (!expanded() && !overlayOpen()) action();
 };
 /** Opens a section and moves the keyboard focus into it (shell/focus.ts). */
-export const goTo = (name: Screen, area = "") =>
-  onPage(() => enterPage(() => openSection(name, area)));
+const goTo = (name: Screen, area = "") => onPage(() => enterPage(() => openSection(name, area)));
 // Search focuses its own field.
 export const openSearch = onPage(() => openSection("Search"));
 export const openSettings = goTo("Settings");
@@ -57,7 +56,7 @@ export function toggleMute() {
   } else volume.set(unmuted || 0.8);
 }
 /** The next text size up or down from the chosen one; undefined at either end. */
-export function nextTextSize(direction: 1 | -1) {
+function nextTextSize(direction: 1 | -1) {
   const now = textScale() || 1;
   return direction > 0 ? sizes.find((s) => s > now) : sizes.findLast((s) => s < now);
 }
@@ -75,7 +74,7 @@ const separator: MenuItem = { type: "separator" };
  * entries are left out. `win` is the window that full screen acts on.
  */
 export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem | false)[] {
-  const ready = fixtures() || signedIn();
+  const ready = signedIn();
   const idle = !playing();
   const item = (
     label: string,

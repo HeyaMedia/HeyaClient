@@ -4,7 +4,7 @@
  * shows and one viewport on either side, a jump reads the page it lands on
  * (never the pages before it), and pages far from view are let go again. */
 import { batch, cleanup, computed, effect, type ReadonlyListSource, signal, untracked } from "nsh";
-import { describe, failure, fixtures, sessionVersion } from "./client";
+import { describe, failure, sessionVersion } from "./client";
 import {
   browse,
   browseGeneration,
@@ -168,7 +168,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   // between branches reads these instead, so its list stays mounted.
   const ready = computed(() => !!first());
   const filled = computed(() => rows().length > 0);
-  const criteria = computed(() => (fixtures() ? undefined : p.query()));
+  const criteria = computed(() => p.query());
   let run: Run<T> | undefined;
   const content = () => browseRevision(run?.query, run?.first?.page);
   let alive = true;
@@ -196,8 +196,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       }
       first.set(r.first);
       loading.set(!r.first && !r.failed.has(0));
-      problem.set(r.first ? "" : (r.failed.get(0) ?? ""));
-      failed.set(r.first ? ([...r.failed.values()][0] ?? "") : "");
+      problem.set(r.first ? "" : r.failed.get(0) ?? "");
+      failed.set(r.first ? [...r.failed.values()][0] ?? "" : "");
       more.set(!!r.first && r.total == null && r.busy.size > 0);
     });
   }

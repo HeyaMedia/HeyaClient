@@ -3,7 +3,7 @@
 import { type JSX, List, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { Input, RadioGroup } from "nsh/base";
 import { center, ink, inset, mainWidth, radius, ring, row, type } from "../../theme";
-import { Button, Circle, Tap } from "../../components/Controls";
+import { Button, Tap } from "../../components/Controls";
 import { Modal, modalScope } from "../../components/Modal";
 import { MenuButton } from "../../components/Menu";
 import { Icon, type SymbolName } from "../../components/Icon";
@@ -698,28 +698,6 @@ export function TickBox(p: { on: boolean }) {
     >
       {p.on ? <Icon name="check" size={14} color={ink.accent} /> : null}
     </View>
-  );
-}
-
-/** A small icon button for a table row. */
-export function RowAction(
-  p: {
-    id: string;
-    label: string;
-    icon: "close" | "restart" | "play" | "pause" | "check" | "settings" | "info" | "plus";
-    press: () => void;
-    disabled?: boolean;
-  },
-) {
-  return (
-    <Circle
-      id={p.id}
-      label={p.label}
-      icon={p.icon}
-      size={17}
-      press={p.press}
-      disabled={p.disabled}
-    />
   );
 }
 

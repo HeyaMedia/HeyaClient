@@ -5,7 +5,7 @@ import { Button } from "../components/Controls";
 import { ink, radius, row, type } from "../theme";
 
 const life = 60_000;
-export const serverMessage = signal<{ text: string; from: string } | null>(null);
+const serverMessage = signal<{ text: string; from: string } | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 export function showServerMessage(text: string, from: string) {

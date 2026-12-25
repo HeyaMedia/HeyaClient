@@ -1,10 +1,3 @@
-import { videos } from "./fixtures/screen";
-import { artists } from "./fixtures/music";
-import { books } from "./fixtures/reading";
-import { podcasts } from "./fixtures/listening/podcasts";
-import { stations } from "./fixtures/listening/stations";
-import { audiobooks } from "./fixtures/listening/audiobooks";
-import { people } from "./fixtures/people";
 import type { ChapterRecord, ServerItem } from "./api/library";
 import type {
   Album,
@@ -19,15 +12,7 @@ import type {
   Series,
   Title,
 } from "./model";
-import type { Audiobook, Chapter, Podcast, PodcastEpisode, Station } from "./model";
-
-export { artists, audiobooks, books, podcasts, stations, videos };
-export const movies = videos.filter((v) => v.kind === "movie");
-export const shows = videos.filter((v): v is Series => v.kind !== "movie");
-export const titles: Title[] = [...videos, ...artists, ...books, ...podcasts];
-export const albums = artists
-  .flatMap((artist) => artist.albums.map((album) => ({ album, artist })))
-  .sort((a, b) => b.album.year - a.album.year);
+import type { Audiobook, Podcast, PodcastEpisode, Station } from "./model";
 
 export function cover(t: Title) {
   switch (t.kind) {
@@ -78,12 +63,12 @@ const months = [
   "November",
   "December",
 ];
-/** Formats a full or partial ISO date: `2024-02-27`, `2024-02`, or `2024`. */
 /** "Dec 22, 2026", for table columns. */
 export function shortDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return y && m && d ? `${months[m - 1].slice(0, 3)} ${d}, ${y}` : longDate(iso);
 }
+/** Formats a full or partial ISO date: `2024-02-27`, `2024-02`, or `2024`. */
 export function longDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   // MusicBrainz writes an unknown year as "????".
@@ -224,7 +209,7 @@ export const languageName = (code: string) => knownLanguage(code) ?? code.toUppe
 export function seriesEpisodes(title: Series) {
   return title.seasons.flatMap((season) => season.episodes.map((episode) => ({ season, episode })));
 }
-export function episodeName(title: Series, e: Episode) {
+function episodeName(title: Series, e: Episode) {
   const part = title.seasons.find((s) => s.episodes.some((item) => item.id === e.id));
   return "S" + (part?.number ?? 1) + " E" + e.number + "  ·  " + e.title;
 }
@@ -255,8 +240,6 @@ export interface Playable {
   /** Spoken audio: the show or audiobook an episode or chapter belongs to. */
   podcast?: Podcast;
   audiobook?: Audiobook;
-  /** Chapter markers inside a podcast episode. */
-  chapters?: Chapter[];
   /** Radio: the station a live stream belongs to. */
   station?: Station;
 }
@@ -265,9 +248,9 @@ export function movieItem(
   episode?: Episode,
   file = title.files?.find((f) => f.available !== false) ?? title.files?.[0],
 ): Playable {
-  const e = title.kind === "movie" ? undefined : (episode ??
+  const e = title.kind === "movie" ? undefined : episode ??
     seriesEpisodes(title).find((s) => s.episode.server?.playable !== false)?.episode ??
-    title.seasons[0]?.episodes[0]);
+    title.seasons[0]?.episodes[0];
   const server = e?.server ?? title.server;
   const source = e?.files?.find((f) => f.available !== false) ?? file;
   const edition = title.kind === "movie" && (title.files?.length ?? 0) > 1
@@ -285,16 +268,13 @@ export function movieItem(
     image: e?.still ?? landscape(title),
     duration: server?.duration_ms
       ? server.duration_ms / 1000
-      : (title.kind === "movie" ? (file?.minutes ?? title.minutes) : (e?.minutes ?? 0)) * 60,
+      : (title.kind === "movie" ? file?.minutes ?? title.minutes : e?.minutes ?? 0) * 60,
   };
 }
 /** Server tracks carry their own quality, including on mixed-format releases. */
 export const trackQuality = (item: Playable) =>
   item.serverAudio ? item.serverAudio.quality : item.album?.quality;
 
-/** Every music track in the library, album by album. */
-export const songs = (): Playable[] =>
-  albums.flatMap(({ artist, album }) => albumQueue(artist, album));
 export function albumQueue(artist: Artist, album: Album): Playable[] {
   return album.tracks.map((track) => ({
     id: [artist.id, album.id, track.id].join("/"),
@@ -316,7 +296,6 @@ export function episodeItem(podcast: Podcast, episode: PodcastEpisode): Playable
     duration: episode.minutes * 60,
     episode,
     podcast,
-    chapters: episode.chapters,
   };
 }
 /** A show's episodes in the order they aired. */
@@ -400,11 +379,6 @@ export function castIndex(items: ScreenTitle[]) {
   }
   return appearances;
 }
-const appearances = castIndex(videos);
-export const creditsOf = (id: string) => appearances.get(id) ?? [];
-export function person(id: string): Person {
-  return { ...creditPerson(id, creditsOf(id)), ...people.find((p) => p.id === id) };
-}
 export function creditPerson(id: string, seen: Appearance[]): Person {
   return {
     id,
@@ -412,48 +386,6 @@ export function creditPerson(id: string, seen: Appearance[]): Person {
     photo: seen.find((a) => a.credit.photo)?.credit.photo,
     department: seen.some((a) => a.credit.character) ? "Acting" : seen[0]?.credit.job,
   };
-}
-
-// Fold case and accents so "timothee" finds "Timothée".
-const searchKey = (s: string) =>
-  s
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .normalize("NFKC")
-    .toLowerCase()
-    .trim();
-const index = titles.map((title) => ({
-  title,
-  text: searchKey(
-    [
-      title.title,
-      ...title.genres,
-      ...(title.kind === "artist"
-        ? title.albums.flatMap((a) => [a.title, ...a.tracks.map((t) => t.title)])
-        : title.kind === "book"
-        ? [title.author]
-        : title.kind === "podcast"
-        ? [title.publisher, ...title.episodes.map((e) => e.title)]
-        : [...(title.cast ?? []), ...(title.crew ?? [])].flatMap((
-          c,
-        ) => [c.name, c.character ?? ""])),
-    ].join(" "),
-  ),
-}));
-export function find(query: string) {
-  const words = searchKey(query).split(/\s+/);
-  return index.filter((r) => words.every((w) => r.text.includes(w))).map((r) => r.title);
-}
-const everyone = [...appearances.keys()].map((id) => ({ id, text: searchKey(person(id).name) }));
-/** People credited in the library whose names match, most credited first. */
-export function findPeople(query: string) {
-  const words = searchKey(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  return everyone
-    .filter((p) => words.every((w) => p.text.includes(w)))
-    .map((p) => person(p.id))
-    .sort((a, b) => creditsOf(b.id).length - creditsOf(a.id).length)
-    .slice(0, 12);
 }
 
 /** "2 hr 5 min", from milliseconds. */

@@ -11,7 +11,7 @@ const limits = {
 /** A correction goes on until it is this close, so that it does not begin again at once. */
 const settled = 10;
 /** One jump in this time. Without a limit a slow connection would jump without end. */
-export const jumpEvery = 10_000;
+const jumpEvery = 10_000;
 
 export type Step =
   | { do: "nothing" }

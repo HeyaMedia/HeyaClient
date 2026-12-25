@@ -39,16 +39,24 @@ export function localPathNote(path: LibraryPath) {
     : "Reads the share, not " + path.local_path + ". " + (now.reason ?? "");
 }
 
-export function pathProblem(error: unknown) {
-  switch (failure(error).code) {
+/** Why the server refused a folder. `share` is what was sent for a shared folder. */
+export function pathProblem(error: unknown, share?: { local_path?: string | null }) {
+  const { code, detail } = failure(error);
+  switch (code) {
     case "invalid_input":
       return "Check the folder and storage settings.";
     case "root_not_allowed":
-      return "Choose a folder inside one of the server's approved folders.";
+      return share?.local_path
+        ? "The local path must be inside one of the server's approved folders."
+        : "Choose a folder inside one of the server's approved folders.";
     case "already_exists":
       return "A library with this name already exists.";
     case "library_path_exists":
       return "This folder is already in the library.";
+    case "folder_in_use":
+      return typeof detail.library === "string"
+        ? "The library " + detail.library + " already reads this folder."
+        : "Another library already reads this folder.";
     case "library_path_in_use":
       return "The folder has indexed files or an unfinished scan. You can update its SMB sign-in without moving it.";
     case "library_last_path":

@@ -290,7 +290,8 @@ export function PlayBar(p: { cells: PlayCell[] }) {
           {(cell, i) => {
             const spoken = () =>
               cell().label + ": " + cell().value + (cell().note ? ", " + cell().note : "");
-            return cell().items
+            // The key tells a menu from a plain fact, so an open menu stays when its rows change.
+            return untracked(cell).items
               ? (
                 <MenuButton
                   testID={cell().id}

@@ -1,19 +1,16 @@
 // What the Play and Shuffle buttons of an artist, an album and the library start.
-import { shuffledSongs, songQueue, songs as libraryTracks } from "../../api/catalog";
-import { fixtures } from "../../api/client";
+import { shuffledSongs, songQueue } from "../../api/catalog";
 import { mixQueue, playFrom } from "../../components/PlayFrom";
-import { albumQueue, type Playable } from "../../library";
+import { type Playable } from "../../library";
 import { type Album, type Artist } from "../../model";
 import { openLibrary, type QueueSource, start } from "../../store";
-
-export const artistTracks = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
 
 /** Releases and tracks of an artist or album, from the server's child counts when it has them. */
 export const releasesOf = (a: Artist) => a.server?.children ?? a.albums.length;
 
 export const tracksIn = (
   album: Album,
-) => (fixtures() ? album.tracks.length : (album.server?.children ?? album.tracks.length));
+) => album.server?.children ?? album.tracks.length;
 
 export const tracksOf = (model: { tracksOn: (key: string) => Playable[] }) =>
   model.tracksOn("results");
@@ -43,8 +40,7 @@ export function playlistRadio(songs: readonly string[], source: QueueSource) {
 
 export function shuffleLibrary() {
   const source = { name: "All songs", open: () => openLibrary({ group: "songs" }) };
-  if (fixtures()) shuffle(libraryTracks(), source);
-  else void playFrom("shuffle", () => serverShuffle(), source);
+  void playFrom("shuffle", () => serverShuffle(), source);
 }
 
 export function shuffle(items: Playable[], source?: QueueSource) {

@@ -4,15 +4,7 @@ import { TrackDetails } from "../../components/TrackDetails";
 import { SongEntries } from "../../components/Tracks";
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { type BrowseList, useBrowseList } from "../../api/browseList";
-import {
-  albums,
-  artists,
-  type BrowseQuery,
-  type PageModel,
-  songPage,
-  songs,
-} from "../../api/catalog";
-import { fixtures } from "../../api/client";
+import { type BrowseQuery, type PageModel, songPage } from "../../api/catalog";
 import { Button, Tap } from "../../components/Controls";
 import { Actions, Card } from "../../components/Cards";
 import { SeeAll } from "../../components/BrowseControls";
@@ -42,7 +34,7 @@ import {
   type,
 } from "../../theme";
 import { AlbumCard, ArtistTile } from "./Cards";
-import { lovedSongs, PlaylistCard, shelfPlaylists } from "./shelf";
+import { PlaylistCard, shelfPlaylists } from "./shelf";
 import { newPlaylist, sections, useLovedAlbums, useLovedArtists } from "../Music";
 import { FactStrip } from "./PlaylistHero";
 import { GenreLinks } from "./Genres";
@@ -175,11 +167,11 @@ interface Growing<T> {
   more: () => void;
   retry: () => void;
 }
-const growing = <T,>(list: BrowseList<T>, sample: () => readonly T[]): Growing<T> => {
-  const rows = computed(() => (fixtures() ? sample() : list.rows().slice()));
+const growing = <T,>(list: BrowseList<T>): Growing<T> => {
+  const rows = computed(() => list.rows().slice());
   return {
     rows,
-    done: () => fixtures() || list.done(),
+    done: () => list.done(),
     problem: () => list.problem() || list.failed(),
     more: list.loadMore,
     retry: list.retry,
@@ -305,7 +297,6 @@ export function LibraryHub(p: { model?: PageModel }) {
       key: (item) => item.album.id,
       place: placeOf(page, "albums"),
     }),
-    albums,
   );
   const everyone = growing(
     useBrowseList({
@@ -314,7 +305,6 @@ export function LibraryHub(p: { model?: PageModel }) {
       key: (artist) => artist.id,
       place: placeOf(page, "artists"),
     }),
-    artists,
   );
   const tracks = growing(
     useBrowseList({
@@ -323,7 +313,6 @@ export function LibraryHub(p: { model?: PageModel }) {
       key: (song) => song.id,
       place: placeOf(page, "songs"),
     }),
-    songs,
   );
   return (
     <Hub
@@ -376,7 +365,6 @@ export function YourLibraryHub() {
       key: (song) => song.id,
       place: placeOf(page, "loved"),
     }),
-    lovedSongs,
   );
   const releases = useLovedAlbums(railPage);
   const performers = useLovedArtists(railPage);

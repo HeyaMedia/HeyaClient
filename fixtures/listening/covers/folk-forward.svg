@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-  <title>Folk Forward</title>
-  <path fill="#3d2b1f" d="M0 0H240V240H0Z"/>
-  <circle cx="150" cy="104" r="54" fill="#f2cc8f"/>
-  <path fill="#6f4e37" d="M0 140Q60 126 120 140T240 140V240H0Z"/>
-  <path fill="#a47148" d="M0 165Q60 151 120 165T240 165V240H0Z"/>
-  <path fill="#6f4e37" d="M0 190Q60 176 120 190T240 190V240H0Z"/>
-  <path fill="#a47148" d="M0 215Q60 201 120 215T240 215V240H0Z"/>
-</svg>

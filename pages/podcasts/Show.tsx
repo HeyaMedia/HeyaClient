@@ -67,7 +67,7 @@ import { heard, resume, runtime, started } from "./play";
 export const filters = ["All", "Unplayed", "In progress", "Played"];
 
 /** Where a show's page is: Podcasts > the show. */
-export const showPath = (title: string): PathPart[] => [
+const showPath = (title: string): PathPart[] => [
   { id: "go-to-podcasts", label: "Podcasts", open: () => openSection("Podcasts") },
   { id: "go-to-show", label: title },
 ];

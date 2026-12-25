@@ -28,7 +28,7 @@ import {
   tabs,
 } from "../store";
 import { Circle, Tap } from "../components/Controls";
-import { fixtures, selectMode, signedIn, username } from "../api/client";
+import { signedIn, username } from "../api/client";
 import { scrollGuard } from "../components/Layout";
 import { appMenu, sidebarToggles } from "./menus";
 import { enterPage, topBar } from "./focus";
@@ -58,7 +58,7 @@ const go = (name: Tab | "Settings" | "Profile") => enterPage(() => openSection(n
 function Links() {
   return (
     <View style={[row, { gap: width() < 1480 ? 0 : 5 }]}>
-      <Each of={fixtures() || signedIn() ? tabs : []}>
+      <Each of={signedIn() ? tabs : []}>
         {(tab) => (
           <Tap
             label={tab()}
@@ -317,19 +317,7 @@ export function Bar() {
         )
         : null}
       <View style={[row, { gap: width() > 630 ? 4 : 0 }]}>
-        {fixtures() && width() > 900 && !crowded()
-          ? (
-            <Tap
-              id="mode-fixtures"
-              label="Exit fixture mode"
-              press={() => void selectMode("server")}
-              style={{ padding: 10, borderRadius: radius.button, backgroundColor: ink.selected }}
-            >
-              <Text style={type.eyebrow}>FIXTURES</Text>
-            </Tap>
-          )
-          : null}
-        {fixtures() || signedIn()
+        {signedIn()
           ? (
             <Circle
               id="search"
@@ -350,7 +338,7 @@ export function Bar() {
           selected={shownSection() === "Settings"}
           press={() => go("Settings")}
         />
-        {signedIn() || fixtures()
+        {signedIn()
           ? (
             <Tap
               id="profile"
@@ -381,7 +369,7 @@ export function Bar() {
                 ]}
               >
                 <Text style={[type.title, { fontWeight: 750, color: ink.onPrimary }]}>
-                  {fixtures() ? "K" : username().slice(0, 1).toUpperCase() || "?"}
+                  {username().slice(0, 1).toUpperCase() || "?"}
                 </Text>
               </View>
             </Tap>
@@ -401,7 +389,7 @@ export function Bar() {
       {isAvailable
         ? <TitleBar style={{ height: barHeight }}>{content}</TitleBar>
         : <View style={[row, { height: barHeight }]}>{content}</View>}
-      {splitBar() && !phone() && (signedIn() || fixtures())
+      {splitBar() && !phone() && signedIn()
         ? (
           <Scroll
             {...scrollGuard()}

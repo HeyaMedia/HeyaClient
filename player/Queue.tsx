@@ -30,7 +30,6 @@ import {
   toggleShuffle,
   trackId,
 } from "../store";
-import { newPlaylistName } from "../api/playlists";
 import { center, compact, ink, radius, reduceMotion, row, type } from "../theme";
 import { DragLabel } from "../components/Tracks";
 import { DropLine, Love, PlaylistName } from "../components/SongTools";
@@ -657,7 +656,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
           <PlaylistName
             title="Save queue as playlist"
             action="Save playlist"
-            initial={untracked(newPlaylistName)}
+            initial=""
             close={() => naming.set(false)}
             save={save}
           />

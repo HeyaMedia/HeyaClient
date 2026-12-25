@@ -2,7 +2,7 @@
 // each layout maps to the same tiles, and an unknown one shows posters.
 import { computed, untracked } from "nsh";
 import { cardWidth, compact, inset, tileWidth, width } from "../theme";
-import { cover, score, seasonName } from "../library";
+import { cover, seasonName } from "../library";
 import { Rail } from "../components/Layout";
 import {
   Card,
@@ -43,11 +43,8 @@ export interface SectionShape {
 const episodeCode = (season: number, episode: number) =>
   episode ? "S" + season + " E" + episode : undefined;
 
-const sampleRating = (t: Title) =>
-  "ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb") ?? t.ratings?.[0]) : undefined;
-
 /** A movie, episode, book or audiobook in Continue. */
-export function ResumeTile(p: { item: Resume }) {
+function ResumeTile(p: { item: Resume }) {
   const item = () => p.item;
   return (
     <>
@@ -61,13 +58,9 @@ export function ResumeTile(p: { item: Resume }) {
   );
 }
 
-/** A title with its rating under it, for ranked rows. Samples show their best provider score. */
-export function RankedTile(p: { title: Title; sample?: boolean }) {
-  const value = () => (p.sample ? sampleRating(p.title) : undefined);
-  const label = () => {
-    const r = value();
-    return r ? r.source + " " + score(r) : "rating" in p.title ? p.title.rating : undefined;
-  };
+/** A title with its rating under it, for ranked rows. */
+function RankedTile(p: { title: Title }) {
+  const label = () => "rating" in p.title ? p.title.rating : undefined;
   return (
     <Card
       id={"top-" + p.title.id}
@@ -84,7 +77,7 @@ export function RankedTile(p: { title: Title; sample?: boolean }) {
   );
 }
 
-export function AlbumTile(p: { artist: Artist; album: Album; square?: boolean }) {
+function AlbumTile(p: { artist: Artist; album: Album; square?: boolean }) {
   return (
     <Card
       shape={p.square ? "square" : undefined}
@@ -166,7 +159,7 @@ export function SeasonTile(
 }
 
 /** One item in a section, drawn for the section's layout. */
-export function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
+function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
   return (
     <>
       {(() => {

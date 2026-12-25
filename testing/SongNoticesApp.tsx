@@ -1,9 +1,10 @@
 // Song notifications with switches for what plays and which app is in front.
 import { mount, signal, Text, View } from "nsh";
-import { albumQueue, albums } from "../library";
+import { albumQueue } from "../library";
 import { SongNotices } from "../player/SongNotices";
 import { start } from "../store";
 import { songNotices } from "../preferences";
+import { album, artist } from "./album";
 
 const away = signal(false);
 const Press = (p: { id: string; run: () => void }) => (
@@ -13,7 +14,6 @@ const Press = (p: { id: string; run: () => void }) => (
 );
 
 mount(() => {
-  const { artist, album } = albums[0];
   const songs = albumQueue(artist, album);
   songNotices.set(true);
   return (

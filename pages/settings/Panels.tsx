@@ -4,7 +4,6 @@
 import { appInfo, cleanup, computed, platform, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
 import { Audio, BookFile, SongStore, Video } from "heya-native";
-import { videos } from "../../library";
 import { type HomeBanner, homeBanners, isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
   ambient,
@@ -17,7 +16,6 @@ import {
   bannerTrailer,
   choosePlaybackLanguage,
   compactGrid,
-  radioStreams,
   skipIntros,
   skipPreviews,
   subtitleFormat,
@@ -32,7 +30,6 @@ import {
   musicQuality,
   pictureLimit,
   pictureLimits,
-  preferredEdition,
   shownSubtitleStyle,
   songNotices,
   songsAhead,
@@ -80,12 +77,12 @@ import {
   tvLayout,
   type,
 } from "../../theme";
-import { ArtView, Button, Circle, Progress } from "../../components/Controls";
+import { Button, Circle, Progress } from "../../components/Controls";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { Compare, SoundControls } from "../../components/Sound";
-import { fixtures, server } from "../../api/client";
+import { server } from "../../api/client";
 import { preferenceCode } from "../../api/play";
-import previewPoster from "../../fixtures/screen/art/catalog/dune-2-poster.webp";
 import { languageRules, loadLanguageRules, videoLibraries } from "../../api/languages";
 import { Pick } from "../admin/parts";
 import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePicks";
@@ -153,11 +150,21 @@ function AppearancePreview() {
       ]}
     >
       <View style={{ width: compact() ? 68 : 100, height: compact() ? 102 : 150, flexShrink: 0 }}>
-        <ArtView src={previewPoster} radius={radius.art} fallbackIcon="movie" />
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: radius.art,
+            backgroundImage: "linear-gradient(160deg, #f0a34a 0%, #a4483f 55%, #2c1a33 100%)",
+          }}
+        >
+          <Icon name="movie" size={compact() ? 24 : 34} color="#ffffff" />
+        </View>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 9 }}>
         <Text style={type.eyebrow}>LIVE PREVIEW</Text>
-        <Text style={compact() ? type.title : type.section}>Dune: Part Two</Text>
+        <Text style={compact() ? type.title : type.section}>Harbor Lights</Text>
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
           <Text
             style={[type.meta, {
@@ -576,9 +583,6 @@ export function HomeSettings() {
   );
 }
 
-const editions = [
-  ...new Set(videos.flatMap((v) => v.files ?? []).flatMap((f) => (f.edition ? [f.edition] : []))),
-].sort();
 const musicQualities: [string, number][] = [
   ["Original", 0],
   ...musicBitrates.map((k): [string, number] => [k + " kbit/s", k]),
@@ -722,18 +726,6 @@ export function PlaybackSettings() {
           description="Jump over them after the credits, where the file marks them."
           state={skipPreviews}
         />
-        {fixtures() && editions.length
-          ? (
-            <Choice
-              id="edition"
-              name="Preferred edition"
-              description="Open a title at this edition when it has several. Otherwise it opens at its first."
-              options={["First", ...editions]}
-              value={preferredEdition() || "First"}
-              choose={(v) => preferredEdition.set(v === "First" ? "" : v)}
-            />
-          )
-          : null}
       </Group>
       <OwnLanguages />
       <Group
@@ -754,17 +746,6 @@ export function PlaybackSettings() {
         </View>
       </Group>
       <ShortcutGroup title="Playback shortcuts" rows={playbackShortcuts} />
-      {fixtures()
-        ? (
-          <Group title="Radio">
-            <Setting
-              name="Play radio streams"
-              description="Open a station's public stream over the network. When this is off, stations play a silent preview."
-              state={radioStreams}
-            />
-          </Group>
-        )
-        : null}
     </Column>
   );
 }
@@ -1175,7 +1156,7 @@ export function DeviceSettings() {
       </Group>
       <Group title="Data">
         <Row name="Server">
-          <Value text={fixtures() ? "Offline fixtures" : server() || "No connection"} />
+          <Value text={server() || "No connection"} />
         </Row>
         <Row
           name="Settings"

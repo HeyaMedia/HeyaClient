@@ -8,8 +8,6 @@ import type { PlaybackPlan, PlaybackProfile, PlaybackRendition, PlaybackSession 
 const id = (value: string) => encodeURIComponent(value);
 export const plan = (file: string, profile: PlaybackProfile) =>
   request("POST", "/v1/files/{id}/plan", { path: { id: file }, body: profile });
-export const startPlayback = (file: string, profile: PlaybackProfile) =>
-  request("POST", "/v1/files/{id}/playback", { path: { id: file }, body: profile });
 export const checkPlayback = (session: string) =>
   request("GET", "/v1/playback/{id}", { path: { id: session }, timeout: 5000 });
 export const endPlayback = (session: string) =>

@@ -66,10 +66,6 @@ id_ed25519
 # Generated or downloaded playback fixtures (recreate via scripts/sample-video.sh and scripts/sample-audio.sh)
 /fixtures/media/
 
-# External movie, TV, cast, and music artwork (preserves SVG fixture posters and covers)
-/fixtures/screen/art/**/*.webp
-/fixtures/music/art/**/*.webp
-
 # Accidental real media outside verified public-domain reader samples (fixtures/reading/SOURCES.md)
 *.mkv
 *.mp4

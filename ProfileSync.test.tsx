@@ -1,44 +1,20 @@
 import { type ClockOptions, expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
-import { mode } from "./api/client";
-import {
-  isLovedAlbum,
-  isLovedArtist,
-  lovedAlbums,
-  lovedArtists,
-  toggleLovedAlbum,
-  toggleLovedArtist,
-} from "./store";
+import { isLovedAlbum, isLovedArtist, lovedArtists, toggleLovedArtist } from "./store";
 import { choose } from "./testing/menu";
 
-test("loved albums and artists keep separate local state and roll back failed writes", async () => {
-  const previous = { mode: mode(), albums: lovedAlbums(), artists: lovedArtists() };
+test("a refused heart goes back, and albums and artists keep their own", async () => {
+  lovedArtists.set(["artist-one"]);
   try {
-    mode.set("fixtures");
-    lovedAlbums.set([]);
-    lovedArtists.set([]);
-    const first = toggleLovedAlbum("album-one");
-    expect(isLovedAlbum("album-one")).toBe(true);
-    expect(isLovedArtist("album-one")).toBe(false);
-    expect(await first).toBe(null);
-    expect(await toggleLovedAlbum("album-two")).toBe(null);
-    expect(lovedAlbums()).toEqual(["album-two", "album-one"]);
-    expect(await toggleLovedArtist("artist-one")).toBe(null);
-    expect(await toggleLovedAlbum("album-one")).toBe(null);
-    expect(lovedAlbums()).toEqual(["album-two"]);
-    expect(lovedArtists()).toEqual(["artist-one"]);
-
+    expect(isLovedAlbum("artist-one")).toBe(false);
     // With no session, the server operation fails after the optimistic display.
-    mode.set("server");
     const removal = toggleLovedArtist("artist-one");
     expect(isLovedArtist("artist-one")).toBe(false);
     expect((await removal)?.text).toContain("Could not update Loved artists.");
     expect(isLovedArtist("artist-one")).toBe(true);
   } finally {
-    mode.set(previous.mode);
-    lovedAlbums.set(previous.albums);
-    lovedArtists.set(previous.artists);
+    lovedArtists.set([]);
   }
 });
 

@@ -1,5 +1,5 @@
 // The connection to a Heya server: its address and the session token from
-// signing in. Sample data is available only in fixture mode.
+// signing in.
 //
 // The token goes into authenticated request headers and the app's storage.
 // Errors carry a kind, the HTTP status and the server's problem code, never
@@ -49,10 +49,9 @@ function url(route: string, { path, query }: RequestOptions) {
   return params.length ? resource + "?" + params.join("&") : resource;
 }
 
-export const mode = signal<"server" | "fixtures" | null>(null);
-export const fixtures = computed(() => mode() === "fixtures");
+/** Whether the saved server and session have been read. */
+export const restored = signal(false);
 const keys = {
-  mode: "heya.mode",
   server: "heya.server",
   token: "heya.token",
   username: "heya.username",
@@ -319,7 +318,7 @@ async function send(
 export function openEventSocket() {
   const base = untracked(server);
   const secret = untracked(token);
-  if (!base || !secret || untracked(fixtures)) {
+  if (!base || !secret) {
     throw new ApiError("unauthorized", 401, "unauthorized");
   }
   return new WebSocket(base.replace(/^http/, "ws") + "/v1/events/ws", [
@@ -333,7 +332,7 @@ export async function openEventStream(signal: AbortSignal) {
   const base = untracked(server);
   const secret = untracked(token);
   const version = untracked(sessionVersion);
-  if (!base || !secret || untracked(fixtures)) {
+  if (!base || !secret) {
     throw new ApiError("unauthorized", 401, "unauthorized");
   }
   const events = getUrl("/v1/events", { query: { catalog: true } });
@@ -449,13 +448,12 @@ let restoring: Promise<void> | undefined;
 /** Reads the saved server and session once. It sends nothing: the first panel that needs the server uses them. */
 export function restore() {
   restoring ??= (async () => {
-    const [base, secret, name, selected] = await Promise.all([
+    const [base, secret, name] = await Promise.all([
       Storage.getItem(keys.server),
       Storage.getItem(keys.token),
       Storage.getItem(keys.username),
-      Storage.getItem(keys.mode),
-    ]).catch(() => [null, null, null, null]);
-    if (secret && (!base || selected === "fixtures")) {
+    ]).catch(() => [null, null, null]);
+    if (secret && !base) {
       await Storage.removeItem(keys.token).catch(() => {});
     }
     batch(() => {
@@ -464,10 +462,10 @@ export function restore() {
       const page = platform.os === "web" ? UrlScheme.url() : null;
       const address = base ?? (page?.startsWith("http") ? new URL(page).origin : "");
       server.set(address);
-      const saved = base && selected !== "fixtures" ? (secret ?? "") : "";
+      const saved = base ? secret ?? "" : "";
       setToken(saved);
       link.set(saved ? "online" : address ? "signedOut" : "none");
-      mode.set(selected === "fixtures" ? "fixtures" : "server");
+      restored.set(true);
     });
   })();
   return restoring;
@@ -506,13 +504,12 @@ export async function signIn(address: string, name: string, password: string) {
   batch(() => {
     server.set(base);
     setToken(login.token);
-    mode.set("server");
+    restored.set(true);
     username.set(name);
     changed(true);
     link.set("online");
   });
   await Promise.all([
-    Storage.setItem(keys.mode, "server"),
     Storage.setItem(keys.server, base),
     Storage.setItem(keys.token, login.token),
     Storage.setItem(keys.username, name),
@@ -536,18 +533,6 @@ export async function signOut() {
   }
   if (version === untracked(sessionVersion) || !untracked(token)) await end("signedOut");
   return confirmed;
-}
-
-/** Only switch after signing out. No token, background reads or saves in fixtures. */
-export async function selectMode(next: "server" | "fixtures") {
-  if (untracked(token)) return;
-  await Storage.setItem(keys.mode, next).catch(() => {});
-  if (!untracked(token)) {
-    batch(() => {
-      mode.set(next);
-      changed(false);
-    });
-  }
 }
 
 /** Removes the saved address. */
@@ -630,10 +615,4 @@ async function readBinary(
   const bytes = await res.arrayBuffer();
   if (secret !== untracked(token)) throw new ApiError("unauthorized", 401, "invalid_session");
   return new Uint8Array(bytes);
-}
-
-/** Replaces the session token wherever it occurs in `text`. */
-export function redact(text: string) {
-  const secret = untracked(token);
-  return secret ? text.split(secret).join("•••") : text;
 }

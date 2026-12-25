@@ -4,7 +4,7 @@ import { activeAudio } from "../api/music";
 import { audioOutput, audioRate, outputCorrection, outputTone, volume } from "../store";
 import { bass, normalize } from "../preferences";
 import { ink, row, type } from "../theme";
-import { engineFormat, nativeActive } from "./audio";
+import { engineFormat, nativeActive } from "./engine";
 import { signalSteps, signalVerdict, type Step } from "./signalSteps";
 
 /** Each step from the file to the output. A lit dot marks a step that changes the sound. */
@@ -30,7 +30,7 @@ export function SignalPath(p: { item: Playable }) {
   return <SignalList steps={steps()} />;
 }
 
-export function SignalList(p: { steps: Step[] }) {
+function SignalList(p: { steps: Step[] }) {
   const steps = () => p.steps;
   return (
     <View testID="signal-path" style={{ gap: 12 }}>

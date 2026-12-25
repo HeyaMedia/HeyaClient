@@ -1,7 +1,5 @@
 import { cleanup, computed, signal, Text, untracked, View } from "nsh";
 import { useBrowseList } from "../../api/browseList";
-import { albums, artists } from "../../api/catalog";
-import { fixtures } from "../../api/client";
 import { type MusicGenre, musicGenres } from "../../api/music";
 import { usePages } from "../../api/people";
 import { SeeAll } from "../../components/BrowseControls";
@@ -179,18 +177,12 @@ export function Genre(p: { genre: string }) {
     });
   const releases = shelf("albums");
   const performers = shelf("music");
-  const sampleAlbums = computed(() =>
-    albums().filter(({ artist }) => artist.genres.includes(p.genre))
-  );
-  const sampleArtists = computed(() =>
-    artists().filter((artist) => artist.genres.includes(p.genre))
-  );
-  const albumTotal = () => fixtures() ? sampleAlbums().length : releases.first()?.total;
-  const artistTotal = () => fixtures() ? sampleArtists().length : performers.first()?.total;
+  const albumTotal = () => releases.first()?.total;
+  const artistTotal = () => performers.first()?.total;
   const inspect = (group: MusicShelfGroup | "songs") => () =>
     openSection("Music", genreArea(p.genre) + "/" + group);
   const width = () => cardWidth(mainWidth(), true);
-  const pending = computed(() => !fixtures() && (releases.loading() || performers.loading()));
+  const pending = computed(() => releases.loading() || performers.loading());
   const problem = computed(() => releases.problem() || performers.problem());
   return (
     <Page flush id="music-genre" restoreAfterLayout>
@@ -225,7 +217,7 @@ export function Genre(p: { genre: string }) {
           <Rail
             id="genre-albums"
             title="Albums"
-            items={fixtures() ? sampleAlbums().slice(0, preview) : releases.rows().slice()}
+            items={releases.rows().slice()}
             keyOf={(item) => item.album!.id}
             itemWidth={width()}
             extra={<SeeAll id="genre-all-albums" label="Albums" press={inspect("albums")} />}
@@ -238,9 +230,7 @@ export function Genre(p: { genre: string }) {
           <Rail
             id="genre-artists"
             title="Artists"
-            items={fixtures()
-              ? sampleArtists().slice(0, preview)
-              : performers.rows().slice().map((item) => item.artist)}
+            items={performers.rows().slice().map((item) => item.artist)}
             keyOf={(artist) => artist.id}
             itemWidth={width()}
             extra={<SeeAll id="genre-all-artists" label="Artists" press={inspect("music")} />}

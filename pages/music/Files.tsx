@@ -1,10 +1,10 @@
-import { Clipboard, Picker, untracked } from "nsh";
+import { Clipboard, Picker } from "nsh";
 import { describe, request, requestText, upload } from "../../api/client";
 import { opId } from "../../api/profile";
 import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
 import { openPlaylist } from "../../store";
-import { newPlaylistName, type Playlist, playlistSection } from "../../api/playlists";
+import { type Playlist, playlistSection } from "../../api/playlists";
 
 const songs = (n: number) => n + (n === 1 ? " song" : " songs");
 
@@ -65,7 +65,7 @@ export async function importPlaylist() {
     const made = await request("POST", "/v1/music/playlists/import", {
       body: {
         op_id: opId(),
-        name: picked.name.replace(/\.m3u8?$/i, "").trim() || untracked(newPlaylistName) ||
+        name: picked.name.replace(/\.m3u8?$/i, "").trim() ||
           "Playlist",
         content: await picked.file.text(),
       },

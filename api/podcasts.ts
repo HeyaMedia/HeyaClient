@@ -35,7 +35,7 @@ import { notify } from "../components/Toast";
 
 export type PodcastShow = Schema["Podcast"];
 export type EpisodeRecord = Schema["PodcastEpisode"];
-// The browse fixtures can omit this count. The UI derives it from total and watched.
+// Test answers can omit this count. The UI derives it from total and watched.
 export type PodcastDetail = Omit<Schema["PodcastProgressSummary"], "unplayed_count"> & {
   unplayed_count?: number;
 };
@@ -55,7 +55,7 @@ export interface Place {
 }
 
 /** Episodes a page of a show reads. */
-export const episodePage = 30;
+const episodePage = 30;
 
 const records = signal<PodcastShow[]>([]);
 const details = signal<Record<string, { show?: PodcastDetail; error?: ApiError }>>({});

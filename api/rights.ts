@@ -1,7 +1,7 @@
 // What the signed-in account may do. The server decides and refuses the rest;
 // the client asks so that it can leave out what would be refused.
 import { computed, effect, signal, untracked } from "nsh";
-import { fixtures, request, type Schema, sessionVersion, signedIn } from "./client";
+import { request, type Schema, sessionVersion, signedIn } from "./client";
 import { onRevision } from "./events";
 
 type Rights = Schema["Permissions"] & {
@@ -24,10 +24,8 @@ export const mayFetchSubtitles = computed(() =>
 export const mayEdit = computed(() => !!rights()?.may_edit_metadata);
 /** Whether others may see what the account plays, as in Discord. An account with an age limit
  * needs an administrator's word. */
-export const maySharePlaying = computed(() =>
-  fixtures() || !!rights()?.admin || !!rights()?.may_share_playing
-);
-export const maySeeActivity = computed(() => fixtures() || !!rights()?.may_see_activity);
+export const maySharePlaying = computed(() => !!rights()?.admin || !!rights()?.may_share_playing);
+export const maySeeActivity = computed(() => !!rights()?.may_see_activity);
 
 let ask = () => {};
 /** Reads the rights again, as after an administrator changed what the server offers. */
@@ -37,7 +35,7 @@ export const refreshRights = () => ask();
 export function KeepRights() {
   effect(() => {
     const session = sessionVersion();
-    if (!signedIn() || fixtures()) return;
+    if (!signedIn()) return;
     ask = () =>
       void request("GET", "/v1/sessions/current").then((me) => {
         if (session !== untracked(sessionVersion)) return;

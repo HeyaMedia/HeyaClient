@@ -18,7 +18,7 @@ import { compact, fill, ink, inset, mixPalettes, radius, type } from "../../them
 import { PlaylistHero } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
 
-/** A mix as its card and its page show it, from the server or the sample library. */
+/** A mix as its card and its page show it. */
 export interface MixEntry {
   id: string;
   title: string;
@@ -83,7 +83,7 @@ export function serverMix(mix: Schema["MixOption"]): MixEntry {
 }
 
 const area = "mix/";
-export const mixArea = (id: string) => area + encodeURIComponent(id);
+const mixArea = (id: string) => area + encodeURIComponent(id);
 /** The mix that a music page shows, by its area. */
 export const mixIn = (page: string) =>
   page.startsWith(area) ? decodeURIComponent(page.slice(area.length)) : undefined;
@@ -98,7 +98,7 @@ const sourceOf = (mix: MixEntry): QueueSource => ({
 const missing = "Not enough music for this mix yet";
 
 /** What stands on the card of a mix: its art and its name. */
-export function MixFace(p: { mix: MixEntry; look: MixLook; over?: boolean }) {
+function MixFace(p: { mix: MixEntry; look: MixLook; over?: boolean }) {
   return (
     <View style={fill}>
       <View style={[fill, { opacity: p.mix.available ? 1 : 0.4 }]}>

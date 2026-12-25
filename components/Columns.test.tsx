@@ -1,8 +1,8 @@
-import { expect, open, test } from "nsh/test";
+import { expect, test } from "nsh/test";
+import { openMusic } from "../testing/music";
 
 test("song lists show the columns that fit the window", async () => {
-  const app = await open("../App.tsx", { width: 1440, height: 900, platform: "macos" });
-  if (app.shows("Use fixtures")) await app.press("Use fixtures");
+  const app = await openMusic({ file: "../App.tsx", width: 1440, height: 900 });
   await app.press("id:tab-Music");
   await app.press("id:side-Songs");
   await app.waitFor("DATE ADDED");

@@ -1,7 +1,5 @@
 // The frame of the podcast pages: the sidebar, and adding a podcast.
 import { type JSX, signal, untracked, View } from "nsh";
-import { audiobooks, podcasts } from "../../api/catalog";
-import { fixtures } from "../../api/client";
 import { podcastCategories } from "../../api/directory";
 import { newCount } from "../../api/newEpisodes";
 import {
@@ -17,10 +15,9 @@ import { Modal } from "../../components/Modal";
 import { Sidebar, type SideGroup } from "../../components/Sidebar";
 import { notify } from "../../components/Toast";
 import { type Art } from "../../model";
-import { current, openLibrary, openSection, openTitle, subscriptions } from "../../store";
+import { current, openLibrary, openSection, openTitle } from "../../store";
 import { compact, row } from "../../theme";
 import { Field, Notice } from "../admin/parts";
-import { unplayed } from "./play";
 
 export const categoryArea = "category:";
 
@@ -54,41 +51,12 @@ function serverGroups(): SideGroup[] {
 }
 
 function groups(audiobookCount?: number): SideGroup[] {
-  if (!fixtures()) {
-    return [{
-      links: [
-        { name: "Overview", icon: "home" },
-        { name: "Audiobooks", icon: "headphones", count: audiobookCount },
-      ],
-    }];
-  }
-  const mine = podcasts().filter((p) => subscriptions().includes(p.id));
-  const shows = podcasts().length > 0;
-  return [
-    {
-      links: [
-        { name: "Overview", icon: "home" },
-        ...(shows ? [{ name: "Shows", icon: "podcast" as const, count: podcasts().length }] : []),
-        { name: "Audiobooks", icon: "headphones", count: audiobooks().length },
-      ],
-    },
-    ...(shows
-      ? [
-        {
-          heading: "Subscriptions",
-          links: mine.map((p) => {
-            const left = unplayed(p).length;
-            return {
-              name: p.title,
-              id: "side-" + p.id,
-              cover: p.cover,
-              note: left ? left + " unplayed" : "Up to date",
-            };
-          }),
-        },
-      ]
-      : []),
-  ];
+  return [{
+    links: [
+      { name: "Overview", icon: "home" },
+      { name: "Audiobooks", icon: "headphones", count: audiobookCount },
+    ],
+  }];
 }
 
 /** The Add podcast dialog is open. */
@@ -107,7 +75,7 @@ export function ListenFrame(
     libraryId?: string;
   },
 ) {
-  if (!untracked(fixtures) && untracked(current).tab === "Podcasts") {
+  if (untracked(current).tab === "Podcasts") {
     return (
       <Sidebar
         tab="Podcasts"
@@ -128,19 +96,14 @@ export function ListenFrame(
   }
   return (
     <Sidebar
-      tab={fixtures() ? "Podcasts" : "Books"}
+      tab={"Books"}
       active={p.active}
       art={p.art}
       groups={groups(p.audiobookCount)}
       onSelect={(name) => {
-        if (!fixtures()) {
-          return name === "Audiobooks"
-            ? openLibrary({ group: "audiobooks", library_id: p.libraryId })
-            : openSection("Books", p.libraryId ? "dashboard:" + p.libraryId : "");
-        }
-        const show = podcasts().find((s) => s.title === name);
-        if (show) openTitle(show);
-        else openSection("Podcasts", name === "Overview" ? "" : name);
+        return name === "Audiobooks"
+          ? openLibrary({ group: "audiobooks", library_id: p.libraryId })
+          : openSection("Books", p.libraryId ? "dashboard:" + p.libraryId : "");
       }}
     >
       {p.children}

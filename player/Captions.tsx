@@ -5,7 +5,7 @@ import { ink, type } from "../theme";
 // NSH draws only one text shadow. Offset copies give each glyph an even outline.
 const outline = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
 
-export function SubtitleText(p: { text: string; height?: number; testID?: string }) {
+function SubtitleText(p: { text: string; height?: number; testID?: string }) {
   const size = () =>
     Math.round(
       { Small: 17, Medium: 22, Large: 30 }[subtitleSize()] *

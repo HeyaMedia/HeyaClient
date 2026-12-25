@@ -83,7 +83,6 @@ import { TrackRow } from "../components/Tracks";
 import { addSongs, love } from "../components/Cards";
 import { notify } from "../components/Toast";
 import { toggleMute as toggleAudioMute } from "../shell/menus";
-import { fixtures } from "../api/client";
 import { ListeningControls, stationAbout, stationSong } from "../components/ListeningControls";
 import { playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
@@ -112,8 +111,7 @@ import {
 } from "./controls";
 import { AddToPlaylist, Love, playlistChoices, Reaction } from "../components/SongTools";
 
-// The fixture clock belongs to the mounted transport. A native video
-// session reports positions instead (NativeVideo.tsx).
+// Counts the position where no engine reports one, while the bar is mounted.
 function clock() {
   effect(() => {
     if (paused() || playing()?.live) return;
@@ -498,9 +496,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
             { id: "down", label: "Less like this", checked: reaction() === -1 },
           ]
           : []),
-        ...(!fixtures() && now().serverAudio?.kind === "track"
-          ? [{ id: "radio", label: "Song radio" }]
-          : []),
+        ...(now().serverAudio?.kind === "track" ? [{ id: "radio", label: "Song radio" }] : []),
         ...(music()
           ? [
             {

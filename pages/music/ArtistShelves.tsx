@@ -1,7 +1,7 @@
 // The artist page's releases as grids, and the artists who are like this one.
 import { computed, effect, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { hydrate } from "../../api/catalog";
-import { fixtures, sessionVersion } from "../../api/client";
+import { sessionVersion } from "../../api/client";
 import { similar } from "../../api/music";
 import { ArtistActions, lift, motion } from "../../components/Cards";
 import { ArtView, Button, Tap } from "../../components/Controls";
@@ -127,18 +127,14 @@ export function SimilarArtists(p: { artist: Artist; library?: Artist[] }) {
       ])
     );
   }
-  if (untracked(fixtures)) {
-    found.set(new Map(untracked(() => p.library ?? []).map((a) => [a.id, a])));
-  } else {
-    void similar(untracked(() => p.artist.id))
-      .then((matches) => sound.set(matches.map((match) => match.id)))
-      .catch(() => {});
-    // What listeners know can arrive after the page has opened from a card.
-    effect(() => {
-      const ids = [...sound(), ...listeners()];
-      untracked(() => void fetch(ids).catch(() => {}));
-    });
-  }
+  void similar(untracked(() => p.artist.id))
+    .then((matches) => sound.set(matches.map((match) => match.id)))
+    .catch(() => {});
+  // What listeners know can arrive after the page has opened from a card.
+  effect(() => {
+    const ids = [...sound(), ...listeners()];
+    untracked(() => void fetch(ids).catch(() => {}));
+  });
   const like = (ids: string[]): Like[] =>
     ids.flatMap((id) => {
       const artist = found().get(id);

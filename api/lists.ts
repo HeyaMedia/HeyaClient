@@ -4,18 +4,17 @@
 // replaces the local copy. The server makes IDs and applies the name rules,
 // duplicates, order, counts and limits. Fixture mode keeps sample lists on
 // this device. The legacy single "My list" stays in the `saved` section.
-import { computed, effect, signal, Storage, untracked } from "nsh";
+import { computed, effect, signal, untracked } from "nsh";
 import {
   describe,
   failure,
-  fixtures,
   onLibraryChange,
   server,
   sessionVersion,
   signedIn,
   username,
 } from "./client";
-import { audiobooks, type HomeItem, titles } from "./catalog";
+import { type HomeItem } from "./catalog";
 import { useBrowseList } from "./browseList";
 import type { SmartRules } from "./smart";
 import {
@@ -52,7 +51,7 @@ export interface ListResult<T = NamedList> {
 
 const entries = signal<Record<string, ListEntry>>(Object.create(null));
 export type SavedRow = Exclude<HomeItem, { kind: "album" }>;
-export const savedArt = (row?: SavedRow): Art | undefined =>
+const savedArt = (row?: SavedRow): Art | undefined =>
   row?.kind === "title"
     ? cover(row.title)
     : row?.kind === "audiobook"
@@ -72,9 +71,7 @@ export const savedName = (row: SavedRow) =>
 const choices = new Map<string, { group: string; sort: string }>();
 export function savedChoices(list?: string, library?: string) {
   const key = JSON.stringify(
-    untracked(fixtures)
-      ? ["samples", list]
-      : [untracked(server), untracked(username), list, library],
+    [untracked(server), untracked(username), list, library],
   );
   return {
     previous: choices.get(key),
@@ -94,8 +91,6 @@ export const listsSection = ownedSection(
 
 function reset() {
   entries.set(Object.create(null));
-  fixture.loaded = false;
-  fixture.touched = false;
 }
 onLibraryChange(reset);
 
@@ -112,33 +107,23 @@ export const namedLists = computed<NamedList[]>(() =>
 );
 export const listsStatus = computed(() => {
   const session = sessionVersion();
-  if (fixtures()) return { session, loading: false, loaded: true, error: "" };
   const loaded = listsSection.ready();
   const error = listsSection.problem();
   return { session, loading: !loaded && !error, loaded, error };
 });
 export const findList = (id: string) => namedLists().find((l) => l.id === id);
-export const isInList = (listId: string, titleId: string) =>
-  !!entries()[listId]?.items.includes(titleId);
+const isInList = (listId: string, titleId: string) => !!entries()[listId]?.items.includes(titleId);
 export const listsContaining = (titleId: string) =>
   namedLists().filter((l) => l.items.includes(titleId));
 
 /** Reads the lists when this session has none yet. */
 export function ensureLists(): Promise<void> {
-  if (untracked(fixtures)) {
-    loadFixtures();
-    return Promise.resolve();
-  }
   if (!untracked(signedIn) || untracked(listsSection.ready)) return Promise.resolve();
   return refreshLists();
 }
 
 /** Reads the lists from the server again. */
 export function refreshLists(): Promise<void> {
-  if (untracked(fixtures)) {
-    loadFixtures();
-    return Promise.resolve();
-  }
   if (!untracked(signedIn)) return Promise.resolve();
   return listsSection.load();
 }
@@ -201,7 +186,6 @@ export async function createList(
   initialItems: string[] = [],
   itemTitle?: string,
 ): Promise<ListResult> {
-  if (untracked(fixtures)) return fixtureCreate(rawName, initialItems, itemTitle);
   return edit(
     () => listsSection.run({ op: "create", name: rawName, items: initialItems }),
     (reply) => {
@@ -229,7 +213,6 @@ export async function renameList(
   rawName: string,
   opts?: { quiet?: boolean },
 ): Promise<ListResult> {
-  if (untracked(fixtures)) return fixtureRename(id, rawName, opts);
   const before = untracked(entries)[id];
   if (!before) return { ok: false, error: "This list no longer exists." };
   return edit(
@@ -304,7 +287,6 @@ async function restoreList(entry: ListEntry) {
 /** Deletes a list as the person saw it. After another device changed it,
  * nothing is deleted, and the error says so; the list then shows as it is. */
 export async function deleteList(id: string): Promise<ListResult<void>> {
-  if (untracked(fixtures)) return fixtureDelete(id);
   const seen = untracked(entries)[id];
   if (!seen) return { ok: false, error: "This list no longer exists." };
   const clicked = listsSection.latest()?.revision ?? "0";
@@ -337,13 +319,12 @@ export async function deleteList(id: string): Promise<ListResult<void>> {
   );
 }
 
-export async function addToList(
+async function addToList(
   listId: string,
   titleId: string,
   titleName?: string,
   opts?: { quiet?: boolean; before?: string | null },
 ): Promise<ListResult> {
-  if (untracked(fixtures)) return fixtureAdd(listId, titleId, titleName, opts);
   const seen = untracked(entries)[listId];
   if (!seen) return { ok: false, error: "This list no longer exists." };
   const before = opts?.before ?? null;
@@ -387,7 +368,6 @@ export async function removeFromList(
   titleName?: string,
   opts?: { quiet?: boolean },
 ): Promise<ListResult> {
-  if (untracked(fixtures)) return fixtureRemove(listId, titleId, titleName, opts);
   const seen = untracked(entries)[listId];
   if (!seen) return { ok: false, error: "This list no longer exists." };
   // Undo puts the title back before the one that follows it now.
@@ -430,13 +410,6 @@ export function toggleListItem(
     : addToList(listId, titleId, titleName);
 }
 
-export function sampleSavedRows(ids: string[]): SavedRow[] {
-  const rows = new Map<string, SavedRow>();
-  for (const title of titles()) rows.set(title.id, { kind: "title", id: title.id, title });
-  for (const book of audiobooks()) rows.set(book.id, { kind: "audiobook", id: book.id, book });
-  return ids.flatMap((id) => rows.get(id) ?? []);
-}
-
 const directoryState = new WeakMap<object, string>();
 
 /** Read the page's cover records with the same grants as its counts. */
@@ -463,7 +436,6 @@ export function useListDirectory(
   });
   let seen = place ? directoryState.get(place) : undefined;
   effect(() => {
-    if (fixtures()) return;
     const state = JSON.stringify([listsSection.revision(), saved()]);
     if (seen && seen !== state) {
       if (!directory.first()) return;
@@ -475,202 +447,26 @@ export function useListDirectory(
   const cards = computed(() => directory.rows().slice());
   const byId = computed(() => new Map(cards().map((card) => [card.id, card])));
   const lists = computed(() => {
-    if (fixtures()) return namedLists();
     return cards().flatMap((card) => {
       const list = card.id && findList(card.id);
       return list ? [{ ...list, name: card.title, count: card.total }] : [];
     });
   });
-  const art = (list?: NamedList) =>
-    fixtures()
-      ? savedArt(sampleSavedRows((list?.items ?? saved()).slice(0, 1))[0])
-      : byId().get(list?.id ?? null)?.art;
+  const art = (list?: NamedList) => byId().get(list?.id ?? null)?.art;
   return {
     directory,
     lists,
     art,
     destination: (id?: string) => byId().get(id ?? null)?.more,
-    count: () => fixtures() ? namedLists().length + 1 : directory.first()?.page?.total,
-    savedCount: () => fixtures() ? saved().length : byId().get(null)?.total,
+    count: () => directory.first()?.page?.total,
+    savedCount: () => byId().get(null)?.total,
   };
 }
 
-// Fixture mode only: sample lists on this device, with the client's own
-// IDs and rules. The server path never uses these.
-const STORAGE_KEY = "heya.fixture.lists";
-const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const fixture = { loaded: false, touched: false };
-
 /** Why a list cannot have this name, or "". A server knows the names in use and checks them itself. */
-export function listNameProblem(raw: string, excludeId?: string): string {
+export function listNameProblem(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "Enter a list name.";
   if ([...trimmed].length > 80) return "Use 80 characters or fewer.";
-  if (!untracked(fixtures)) return "";
-  if (/[\x00-\x1f\x7f]/.test(trimmed)) return "Remove control characters from the list name.";
-  if (trimmed.toLowerCase() === "my list") return "“My list” is reserved for your default list.";
-  const lower = trimmed.toLowerCase();
-  if (
-    untracked(namedLists).some((l) => l.id !== excludeId && l.name.trim().toLowerCase() === lower)
-  ) {
-    return "A list named “" + trimmed + "” already exists.";
-  }
   return "";
-}
-
-function fixtureKey(name: string, existing: Record<string, ListEntry>): string {
-  const base = "list-" +
-    (name
-      .normalize("NFKD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 64) || "untitled");
-  if (!Object.prototype.hasOwnProperty.call(existing, base) && !RESERVED_KEYS.has(base)) {
-    return base;
-  }
-  for (let n = 2; n < 1000; n++) {
-    const candidate = base + "-" + n;
-    if (!Object.prototype.hasOwnProperty.call(existing, candidate)) return candidate;
-  }
-  return "list-" + Date.now().toString(36);
-}
-
-function loadFixtures() {
-  if (fixture.loaded) return;
-  fixture.loaded = true;
-  void Storage.getItem(STORAGE_KEY)
-    .catch(() => null)
-    .then((raw) => {
-      if (!raw || fixture.touched || !untracked(fixtures)) return;
-      try {
-        const parsed = JSON.parse(raw) as Record<string, { name?: unknown; items?: unknown }>;
-        const out: Record<string, ListEntry> = Object.create(null);
-        for (const [key, value] of Object.entries(parsed ?? {})) {
-          if (
-            !key || key.length > 128 || RESERVED_KEYS.has(key) || typeof value?.name !== "string"
-          ) continue;
-          const items = Array.isArray(value.items)
-            ? value.items.filter((id): id is string => typeof id === "string")
-            : [];
-          out[key] = { name: value.name, items, count: items.length };
-        }
-        entries.set(out);
-      } catch {
-        /* Ignore unreadable local fixture lists. */
-      }
-    });
-}
-
-function fixtureSave(next: Record<string, ListEntry>) {
-  fixture.loaded = true;
-  fixture.touched = true;
-  entries.set(next);
-  void Storage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
-}
-const sample = (items: string[], name: string): ListEntry => ({ name, items, count: items.length });
-
-function fixtureCreate(rawName: string, initialItems: string[], itemTitle?: string): ListResult {
-  const error = listNameProblem(rawName);
-  if (error) return { ok: false, error };
-  const name = rawName.trim();
-  const items = [...new Set(initialItems.filter(Boolean))].slice(0, 500);
-  const current = untracked(entries);
-  const id = fixtureKey(name, current);
-  fixtureSave({ ...current, [id]: sample(items, name) });
-  notify(
-    itemTitle ? "Created “" + name + "” and added " + itemTitle : "Created list “" + name + "”",
-    { tone: "good" },
-  );
-  return { ok: true, list: { id, name, items, count: items.length } };
-}
-
-function fixtureRename(id: string, rawName: string, opts?: { quiet?: boolean }): ListResult {
-  const existing = untracked(entries)[id];
-  if (!existing) return { ok: false, error: "This list no longer exists." };
-  const error = listNameProblem(rawName, id);
-  if (error) return { ok: false, error };
-  const name = rawName.trim();
-  if (name !== existing.name) {
-    fixtureSave({ ...untracked(entries), [id]: { ...existing, name } });
-    if (!opts?.quiet) {
-      notify("Renamed list to “" + name + "”", {
-        action: {
-          label: "Undo",
-          run: () => void fixtureRename(id, existing.name, { quiet: true }),
-        },
-      });
-    }
-  }
-  return { ok: true, list: toList(id, { ...existing, name }) };
-}
-
-function fixtureDelete(id: string): ListResult<void> {
-  const existing = untracked(entries)[id];
-  if (!existing) return { ok: false, error: "This list no longer exists." };
-  fixtureSave(without(id));
-  notify("Deleted list “" + existing.name + "”", {
-    action: {
-      label: "Undo",
-      run: () => {
-        fixtureSave({ ...untracked(entries), [id]: existing });
-        notify("Restored list “" + existing.name + "”");
-      },
-    },
-  });
-  return { ok: true };
-}
-
-function fixtureAdd(
-  listId: string,
-  titleId: string,
-  titleName?: string,
-  opts?: { quiet?: boolean; before?: string | null },
-): ListResult {
-  const existing = untracked(entries)[listId];
-  if (!existing) return { ok: false, error: "This list no longer exists." };
-  if (existing.items.includes(titleId)) return { ok: true, list: toList(listId, existing) };
-  if (existing.items.length >= 500) {
-    const error = "A list can hold at most 500 titles.";
-    notify(error, { tone: "poor" });
-    return { ok: false, error };
-  }
-  const items = existing.items.slice();
-  const at = opts?.before ? items.indexOf(opts.before) : -1;
-  items.splice(at >= 0 ? at : items.length, 0, titleId);
-  fixtureSave({ ...untracked(entries), [listId]: sample(items, existing.name) });
-  if (!opts?.quiet) {
-    notify((titleName ? "Added " + titleName + " to " : "Added to ") + existing.name, {
-      action: {
-        label: "Undo",
-        run: () => void fixtureRemove(listId, titleId, titleName, { quiet: true }),
-      },
-    });
-  }
-  return { ok: true, list: toList(listId, sample(items, existing.name)) };
-}
-
-function fixtureRemove(
-  listId: string,
-  titleId: string,
-  titleName?: string,
-  opts?: { quiet?: boolean },
-): ListResult {
-  const existing = untracked(entries)[listId];
-  if (!existing) return { ok: false, error: "This list no longer exists." };
-  const at = existing.items.indexOf(titleId);
-  if (at < 0) return { ok: true, list: toList(listId, existing) };
-  const before = existing.items[at + 1] ?? null;
-  const items = existing.items.filter((x) => x !== titleId);
-  fixtureSave({ ...untracked(entries), [listId]: sample(items, existing.name) });
-  if (!opts?.quiet) {
-    notify((titleName ? "Removed " + titleName + " from " : "Removed from ") + existing.name, {
-      action: {
-        label: "Undo",
-        run: () => void fixtureAdd(listId, titleId, titleName, { quiet: true, before }),
-      },
-    });
-  }
-  return { ok: true, list: toList(listId, sample(items, existing.name)) };
 }

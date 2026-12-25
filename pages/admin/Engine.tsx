@@ -252,7 +252,7 @@ export function Previews(p: { say: Say }) {
                         label={l.name + " timeline previews"}
                         fraction={l.eligible ? l.ready / l.eligible : 0}
                       />
-                      {l.dropped || l.failed
+                      {l.dropped || l.failed || l.uncounted
                         ? (
                           <Text style={type.meta}>
                             {[
@@ -260,6 +260,7 @@ export function Previews(p: { say: Say }) {
                               l.failed
                                 ? count(l.failed) + " not possible, the file has a fault"
                                 : "",
+                              l.uncounted ? count(l.uncounted) + " still being counted" : "",
                             ].filter(Boolean).join(" · ")}
                           </Text>
                         )

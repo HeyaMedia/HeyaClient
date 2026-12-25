@@ -16,7 +16,7 @@ import {
 } from "../api/music";
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
-import { engineFormat, engineState } from "./audio";
+import { engineFormat, engineState } from "./engine";
 import {
   forgetSong,
   recordListen,

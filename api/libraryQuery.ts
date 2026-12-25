@@ -1,7 +1,6 @@
 /** What a library page shows and how: its filters, its order and its look.
- * The server applies the filters and the order (docs/browse.md); in the
- * sample library the same query runs over the local titles. The first page
- * of a server library says which filters, fields, sorts and types apply, so
+ * The server applies the filters and the order (docs/browse.md). The first
+ * page of a library says which filters, fields, sorts and types apply, so
  * the toolbar offers only those. */
 
 import { movieItem, seriesEpisodes } from "../library";
@@ -345,32 +344,10 @@ function valuesOf(t: Title, field: FacetField | "keyword"): { id: string; label:
 }
 
 const fold = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "");
-const compareText = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const titleKey = (text: string) => {
   const key = fold(text.trim()).replace(/^(the|an|a)\s+/, "");
   return /^\p{L}/u.test(key) ? key : " " + key;
 };
-
-/** Counts titles per value, even if a title credits the same person twice in a role. */
-export function facetsOf(titles: readonly Title[], field: FacetField): FacetValue[] {
-  const facets = new Map<string, FacetValue>();
-  for (const title of titles) {
-    const seen = new Set<string>();
-    for (const value of valuesOf(title, field)) {
-      if (seen.has(value.id)) continue;
-      seen.add(value.id);
-      const current = facets.get(value.id);
-      if (current) current.count++;
-      else facets.set(value.id, { ...value, count: 1 });
-    }
-  }
-  return [...facets.values()].sort((a, b) => {
-    if (field === "year" || field === "decade") return Number(b.id) - Number(a.id);
-    if (people.has(field) && a.count !== b.count) return b.count - a.count;
-    return compareText(fold(a.label), fold(b.label)) || compareText(a.label, b.label) ||
-      compareText(a.id, b.id);
-  });
-}
 
 const resolutionOf = (file: MediaFile) =>
   /4k|uhd/i.test(file.resolution)
@@ -470,45 +447,6 @@ function sortValue(t: Title, sort: SortField): number | string | undefined {
     default:
       return undefined;
   }
-}
-
-function randomKey(id: string, seed: number) {
-  let hash = seed | 0;
-  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
-  return Math.imul(hash ^ (hash >>> 16), 0x85ebca6b) >>> 0;
-}
-
-/** Applies the server query contract to the titles bundled with the app. */
-export function applyQuery<T extends Title>(titles: readonly T[], q: LibraryQuery): T[] {
-  const facet = q.field;
-  return titles.filter((title) =>
-    (!q.type || q.type === sampleTypes[title.kind].id) &&
-    matchesQuick(title, q.quick) &&
-    (!facet || valuesOf(title, facet.field).some(({ id }) => id === facet.value))
-  ).map((title) => ({
-    title,
-    value: q.sort === "random" ? randomKey(title.id, q.seed ?? 0) : sortValue(title, q.sort),
-  })).sort((a, b) => {
-    if (a.value == null && b.value != null) return 1;
-    if (a.value != null && b.value == null) return -1;
-    const order = typeof a.value === "number" && typeof b.value === "number"
-      ? a.value - b.value
-      : compareText(fold(String(a.value ?? "")), fold(String(b.value ?? "")));
-    const tie = compareText(titleKey(a.title.title), titleKey(b.title.title)) ||
-      compareText(a.title.id, b.title.id);
-    return (q.descending ? -order : order) || tie;
-  }).map(({ title }) => title);
-}
-
-/** First occurrence of each letter, using offsets from the supplied order. */
-export function lettersOf(titles: readonly Title[]): Letter[] {
-  const letters = new Map<string, number>();
-  titles.forEach((title, offset) => {
-    const [first] = titleKey(title.title);
-    const letter = first === " " ? "#" : first.toUpperCase();
-    if (!letters.has(letter)) letters.set(letter, offset);
-  });
-  return [...letters].map(([letter, offset]) => ({ letter, offset }));
 }
 
 /** Offers fixture controls only when the sample rows have the corresponding data. */

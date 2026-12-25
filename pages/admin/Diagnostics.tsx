@@ -20,7 +20,7 @@ import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
-import { describe, fixtures } from "../../api/client";
+import { describe } from "../../api/client";
 import type { Process, SupportReport } from "../../api/types";
 import {
   Badge,
@@ -111,7 +111,7 @@ function clientInfo() {
   return {
     platform: platform.os,
     layout: platform.idiom,
-    mode: fixtures() ? "Fixtures" : "Connected",
+    mode: "Connected",
     window: `${Math.round(size.width)} × ${Math.round(size.height)}`,
     network: network().online ? network().kind : "offline",
     memory_bytes: sample?.memory ?? null,

@@ -1,6 +1,5 @@
 // Editing one of the listener's playlists: its rows, their order, its header and its menu.
 import { computed, signal, untracked, View } from "nsh";
-import { fixtures } from "../../api/client";
 import { plexOpen, readLink } from "../../api/imports";
 import { live } from "../../api/live";
 import {
@@ -48,7 +47,7 @@ export function playlistEditor(list: () => Playlist | undefined, songs: () => re
     const all = songs();
     if (!l || index === to || !all[index] || !all[to]) return;
     const target = trackId(all[to]);
-    const before = to > index ? (l.tracks[l.tracks.indexOf(target) + 1] ?? null) : target;
+    const before = to > index ? l.tracks[l.tracks.indexOf(target) + 1] ?? null : target;
     void moveInPlaylist(l.id, trackId(all[index]), before).then((failed) =>
       tell(failed, "", () => said && notify(said))
     );
@@ -157,9 +156,7 @@ export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
 export function PlaylistMenu(p: { list: () => Playlist }) {
   const renaming = signal(false);
   const editing = signal<"" | "details" | "sync" | "plex">("");
-  const link = untracked(plexOpen) && !untracked(fixtures)
-    ? live(() => readLink(untracked(p.list).id))
-    : undefined;
+  const link = untracked(plexOpen) ? live(() => readLink(untracked(p.list).id)) : undefined;
   const fromPlex = computed(() => link?.data()?.service === "plex");
   const confirm = confirmation();
   const rename = async (name: string) => {
@@ -190,7 +187,7 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
         notify("Deleted " + name, {
           action: {
             label: "Undo",
-            run: () => void restorePlaylist(gone.list, gone.index).then((f) => tell(f)),
+            run: () => void restorePlaylist(gone).then((f) => tell(f)),
           },
         });
       },
@@ -200,64 +197,60 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
     <>
       <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
         <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
-        {fixtures() ? null : (
-          <>
-            <Action
-              icon="edit"
-              label="Description and tags"
-              run={() => editing.set("details")}
-            />
-            {fromPlex()
-              ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
-              : null}
-            {p.list().rules || fromPlex() ? null : (
-              <Action
-                icon="restart"
-                label="Sync with ListenBrainz"
-                run={() => editing.set("sync")}
-              />
-            )}
-            <Action
-              icon="pin"
-              label={p.list().pinned === undefined ? "Pin" : "Unpin"}
-              run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
-            />
-            {p.list().pinned
-              ? (
-                <Action
-                  icon="sort"
-                  label="Move up"
-                  run={() => {
-                    const { id, pinned } = untracked(p.list);
-                    const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
-                    void change(() => pinPlaylist(id, above));
-                  }}
-                />
-              )
-              : null}
-            <Action
-              icon="grid"
-              label={p.list().cover ? "Change cover" : "Add a cover"}
-              run={() => void chooseCover(untracked(p.list))}
-            />
-            {p.list().cover
-              ? (
-                <Action
-                  icon="close"
-                  label="Remove cover"
-                  run={() => void removeCover(untracked(p.list))}
-                />
-              )
-              : null}
-          </>
-        )}
-        {fixtures() ? null : (
+        <>
           <Action
-            icon="right"
-            label="Export as M3U8"
-            run={() => void exportPlaylist(untracked(p.list))}
+            icon="edit"
+            label="Description and tags"
+            run={() => editing.set("details")}
           />
-        )}
+          {fromPlex()
+            ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
+            : null}
+          {p.list().rules || fromPlex() ? null : (
+            <Action
+              icon="restart"
+              label="Sync with ListenBrainz"
+              run={() => editing.set("sync")}
+            />
+          )}
+          <Action
+            icon="pin"
+            label={p.list().pinned === undefined ? "Pin" : "Unpin"}
+            run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
+          />
+          {p.list().pinned
+            ? (
+              <Action
+                icon="sort"
+                label="Move up"
+                run={() => {
+                  const { id, pinned } = untracked(p.list);
+                  const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
+                  void change(() => pinPlaylist(id, above));
+                }}
+              />
+            )
+            : null}
+          <Action
+            icon="grid"
+            label={p.list().cover ? "Change cover" : "Add a cover"}
+            run={() => void chooseCover(untracked(p.list))}
+          />
+          {p.list().cover
+            ? (
+              <Action
+                icon="close"
+                label="Remove cover"
+                run={() => void removeCover(untracked(p.list))}
+              />
+            )
+            : null}
+        </>
+        <Action
+          icon="right"
+          label="Export as M3U8"
+          run={() => void exportPlaylist(untracked(p.list))}
+        />
         <Action danger icon="close" label="Delete playlist" run={remove} />
       </MoreActions>
       {renaming()
@@ -266,7 +259,6 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
             title="Rename playlist"
             action="Rename"
             initial={untracked(() => p.list().name)}
-            except={untracked(p.list).id}
             close={() => renaming.set(false)}
             save={rename}
           />

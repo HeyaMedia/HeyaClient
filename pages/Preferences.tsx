@@ -3,16 +3,13 @@
 // page mounts on its own, so polling stops when another page shows.
 import { createAnimatedValue, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
-import { videos } from "../library";
-import { current, isWatched, loved, openSection, saved } from "../store";
-import { playlists } from "../api/playlists";
+import { current, openSection } from "../store";
 import { center, compact, ink, inset, radius, row, type } from "../theme";
 import { Button, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
-import { type Cell, Ledger } from "../components/Details";
 import { Page } from "../components/Layout";
 import { Sidebar, type SideGroup, type SideLink } from "../components/Sidebar";
-import { fixtures, link, server, signedIn } from "../api/client";
+import { link, server, signedIn } from "../api/client";
 import { rights } from "../api/rights";
 import { ServerPanel } from "./admin/Server";
 import { OverviewPanel } from "./admin/Overview";
@@ -150,45 +147,6 @@ const descriptions: Record<string, string> = {
   Logs: "What the server reports while it runs.",
   Diagnostics: "Whether everything works, what is slow, and a report to share.",
 };
-
-function Profile() {
-  const watchedCount = () => videos.filter((v) => isWatched(v)).length;
-  const cells = (): Cell[] => [
-    { label: "My list", value: String(saved().length), note: "titles" },
-    { label: "Watched", value: String(watchedCount()), note: "titles" },
-    { label: "Loved songs", value: String(loved().length) },
-    { label: "Playlists", value: String(playlists().length) },
-  ];
-  return (
-    <View style={{ gap: 24 }}>
-      <View style={[row, { gap: 18, paddingHorizontal: inset() }]}>
-        <View
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            backgroundColor: ink.accent,
-            backgroundImage: ink.avatar,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={[type.page, { color: ink.onPrimary }]}>S</Text>
-        </View>
-        <View style={{ gap: 6 }}>
-          <Text style={type.page}>Sample listener</Text>
-          <Text style={type.mono}>{"SAMPLE PROFILE  ·  CHANGES LAST UNTIL YOU CLOSE THE APP"}</Text>
-        </View>
-      </View>
-      <Ledger cells={cells()} />
-      <View style={{ paddingHorizontal: inset() }}>
-        <View style={{ maxWidth: 760, width: "100%" }}>
-          <ProfileLists />
-        </View>
-      </View>
-    </View>
-  );
-}
 
 /** The pages behind one link of the side list. Each is a link, because it opens another page. */
 function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) => void }) {
@@ -359,9 +317,7 @@ function Index(p: { groups: SideGroup[] }) {
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 22, paddingBottom: 20, gap: 6 }}>
         <Text style={[type.mono, { color: ink.accent }]}>
-          {server() && !fixtures()
-            ? "HEYA  ·  " + server().replace(/^https?:\/\//, "").toUpperCase()
-            : "HEYA"}
+          {server() ? "HEYA  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "HEYA"}
         </Text>
         <Text style={[type.display, { fontSize: 34 }]}>Settings</Text>
         <View style={{ marginTop: 8 }}>
@@ -426,16 +382,7 @@ const plain = () => rights()?.admin === false;
 
 /** The links that this account has. */
 const ownGroups = (): SideGroup[] =>
-  fixtures()
-    ? groups.slice(0, 2).map((group) => ({
-      ...group,
-      links: group.links.filter((link) =>
-        link.name !== "History" && link.name !== "Import and export"
-      ),
-    }))
-    : plain()
-    ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
-    : groups;
+  plain() ? groups.filter((group) => !forAdministrators.includes(group.heading ?? "")) : groups;
 /** The same with every page of a link that opens several. */
 const everyPage = (): SideGroup[] =>
   ownGroups().map((group) => ({
@@ -521,7 +468,7 @@ export function Preferences(p: { profile: boolean }) {
           </View>
           {active === "Profile"
             ? (
-              fixtures() ? <Profile /> : signedIn()
+              signedIn()
                 ? (
                   <View style={{ gap: 28 }}>
                     <View style={{ paddingHorizontal: inset() }}>

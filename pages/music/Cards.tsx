@@ -1,6 +1,5 @@
 // The cards of an album and an artist, and a rail of releases.
 import { Text, View } from "nsh";
-import { fixtures } from "../../api/client";
 import {
   Action,
   Actions,
@@ -18,7 +17,7 @@ import {
 import { ArtView, Tap } from "../../components/Controls";
 import { Rail } from "../../components/Layout";
 import { playFrom, seedRadio } from "../../components/PlayFrom";
-import { albumQueue, type Playable } from "../../library";
+import { type Playable } from "../../library";
 import { type Album, type Artist } from "../../model";
 import {
   current,
@@ -34,29 +33,9 @@ import {
 } from "../../store";
 import { cardWidth, fill, ink, radius, row, type } from "../../theme";
 import { count as digits } from "../admin/format";
-import {
-  artistQueue,
-  artistSongs,
-  artistTracks,
-  releasesOf,
-  serverShuffle,
-  shuffle,
-  tracksIn,
-} from "./play";
+import { artistQueue, artistSongs, releasesOf, serverShuffle, shuffle, tracksIn } from "./play";
 
 export const count = (n: number, noun: string) => digits(n) + " " + noun + (n === 1 ? "" : "s");
-
-// A card's menu acts on all of its songs: the sample's at once, or the
-// server's once loaded, since a server card holds only a preview.
-function withSongs(
-  key: string,
-  sample: () => Playable[],
-  server: () => Promise<Playable[]>,
-  then: (items: Playable[]) => void,
-) {
-  if (fixtures()) then(sample());
-  else void playFrom(key, server, then);
-}
 
 // Music cards keep the title on the art, as the old client did, with the
 // release type flagged in the corner when it is not an album. A secondary
@@ -71,12 +50,7 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
     return { name: album.title, open: () => openAlbum(artist, album) };
   };
   const songs = (then: (items: Playable[]) => void) =>
-    withSongs(
-      "album-" + p.album.id,
-      () => albumQueue(p.artist, p.album),
-      () => artistSongs(p.album.id),
-      then,
-    );
+    void playFrom("album-" + p.album.id, () => artistSongs(p.album.id), then);
   const card = (
     <Tap
       id={"album-" + p.album.id}
@@ -164,9 +138,7 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
           songs((items) => shuffle(items, source));
         }}
       />
-      {!fixtures()
-        ? <Action icon="radio" label="Album radio" run={() => seedRadio(p.album.id)} />
-        : null}
+      <Action icon="radio" label="Album radio" run={() => seedRadio(p.album.id)} />
       <Action icon="playNext" label="Play next" run={() => songs(addNext)} />
       <Action icon="queue" label="Add to queue" run={() => songs(addToQueue)} />
       <PlaylistActions add={(list) => songs((items) => void addSongs(list, items.map(trackId)))} />
@@ -215,7 +187,7 @@ export function ReleaseRail(p: {
 export function ArtistTile(p: { artist: Artist; played?: boolean }) {
   const key = "artist-" + p.artist.id;
   const songs = (then: (items: Playable[]) => void) =>
-    withSongs(key, () => artistTracks(p.artist), () => artistQueue(p.artist.id), then);
+    void playFrom(key, () => artistQueue(p.artist.id), then);
   const tile = (
     <Tap
       label={p.artist.title}
@@ -240,10 +212,7 @@ export function ArtistTile(p: { artist: Artist; played?: boolean }) {
       >
         <Text style={[type.title, { numberOfLines: 1 }]}>{p.artist.title}</Text>
         <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft, numberOfLines: 1 }]}>
-          {fixtures()
-            ? count(p.artist.albums.length, "release") + " · " +
-              count(artistTracks(p.artist).length, "song")
-            : p.played
+          {p.played
             ? count(p.artist.server?.play_count ?? 0, "play")
             : releasesOf(p.artist)
             ? count(releasesOf(p.artist), "release")
@@ -260,8 +229,7 @@ export function ArtistTile(p: { artist: Artist; played?: boolean }) {
         run={() => {
           const artist = p.artist;
           const source = { name: artist.title, open: () => openTitle(artist) };
-          if (fixtures()) shuffle(artistTracks(artist), source);
-          else void playFrom(key, () => serverShuffle(artist.id), source);
+          void playFrom(key, () => serverShuffle(artist.id), source);
         }}
       />
     </ArtistActions>

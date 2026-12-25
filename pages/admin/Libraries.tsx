@@ -59,7 +59,13 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
       p.added();
       finish();
     } catch (e) {
-      error.set(pathProblem(e));
+      const shares = paths.flatMap((path) => path.storage === "smb" ? [path] : []);
+      error.set(
+        pathProblem(
+          e,
+          shares.length === paths.length ? shares.find((s) => s.local_path) : undefined,
+        ),
+      );
     } finally {
       busy.set(false);
     }

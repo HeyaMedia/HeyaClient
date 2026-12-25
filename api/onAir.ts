@@ -2,7 +2,7 @@
 // because the player does not report it. Many stations name none.
 import { effect, signal, untracked } from "nsh";
 import { paused, playing } from "../store";
-import { fixtures, request, sessionVersion } from "./client";
+import { request, sessionVersion } from "./client";
 import { notePlay } from "./radio";
 import type { Station } from "../model";
 
@@ -23,7 +23,7 @@ export function StationSongs(p: { sounds: () => boolean }) {
     const item = playing();
     if (!item?.live) counted = undefined;
     const station = item?.live ? item.station : undefined;
-    if (!station?.stream || fixtures() || !p.sounds() || counted === station.stream) return;
+    if (!station?.stream || !p.sounds() || counted === station.stream) return;
     counted = station.stream;
     queueMicrotask(() => notePlay(station));
     if (station.directory) {

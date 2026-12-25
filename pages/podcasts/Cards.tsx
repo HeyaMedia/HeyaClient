@@ -6,8 +6,8 @@ import { addNext, Card } from "../../components/Cards";
 import { ArtView, Button, Circle, Progress, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { chapterQueue, longDate, minutes, type Playable, time } from "../../library";
-import { type Audiobook, type Podcast, type PodcastEpisode } from "../../model";
-import { openAudiobook, openTitle, playing, seek, subscriptions } from "../../store";
+import { type Audiobook, type PodcastEpisode } from "../../model";
+import { openAudiobook, playing } from "../../store";
 import {
   cardWidth,
   center,
@@ -21,7 +21,7 @@ import {
   row,
   type,
 } from "../../theme";
-import { heard, isPlayed, minutesLeft, resume, setPlayed, started, unplayed } from "./play";
+import { heard, isPlayed, minutesLeft, resume, setPlayed, started } from "./play";
 
 export function Tag(p: { text: string; color?: string }) {
   return (
@@ -47,7 +47,7 @@ export function Tag(p: { text: string; color?: string }) {
 
 /**
  * One podcast episode or audiobook chapter: its place, played state,
- * progress, and actions. Episodes with notes or chapters expand in place.
+ * progress, and actions. Episodes with a long description expand in place.
  */
 export function EpisodeRow(p: {
   item: Playable;
@@ -76,7 +76,7 @@ export function EpisodeRow(p: {
     const now = episode();
     return now?.notes ?? ((now?.summary?.length ?? 0) > 150 ? now?.summary : undefined);
   };
-  const more = () => !!(notes() || p.item.chapters?.length);
+  const more = () => !!notes();
   const label = () =>
     (partly() ? "Resume " : "Play ") + p.item.title +
     (partly() ? " at " + time(heard(p.item)) : "");
@@ -226,41 +226,6 @@ export function EpisodeRow(p: {
                 </View>
               )
               : null}
-            {p.item.chapters?.length
-              ? (
-                <View style={{ gap: 4, maxWidth: 520 }}>
-                  <Text style={[type.mono, { marginBottom: 4 }]}>
-                    CHAPTERS · {p.item.chapters.length}
-                  </Text>
-                  <Each of={p.item.chapters}>
-                    {(c, i) => (
-                      <Tap
-                        id={"chapter-" + p.item.id + "-" + i()}
-                        label={"Play " + p.item.title + " from " + c().title}
-                        press={() => {
-                          if (playing()?.id !== p.item.id) p.play();
-                          seek(c().start);
-                        }}
-                        style={[row, {
-                          gap: 14,
-                          minHeight: 44,
-                          paddingHorizontal: 8,
-                          borderRadius: radius.button,
-                        }]}
-                      >
-                        <Text style={[type.time, { width: 44, color: ink.muted }]}>
-                          {time(c().start)}
-                        </Text>
-                        <Text style={[type.label, { flex: 1, color: ink.secondary }]}>
-                          {c().title}
-                        </Text>
-                        <Icon name="play" size={13} color={ink.muted} />
-                      </Tap>
-                    )}
-                  </Each>
-                </View>
-              )
-              : null}
             {partly()
               ? (
                 <View style={{ alignItems: "flex-start" }}>
@@ -381,25 +346,6 @@ export function AudiobookCard(p: { book: Audiobook; prefix: string }) {
       src={p.book.cover}
       badge={badge()}
       press={() => openAudiobook(p.book)}
-    />
-  );
-}
-
-export function ShowCard(p: { show: Podcast; prefix: string }) {
-  const fresh = () => (subscriptions().includes(p.show.id) ? unplayed(p.show).length : 0);
-  return (
-    <Card
-      id={p.prefix + "-" + p.show.id}
-      title={p.show.title}
-      subtitle={p.show.publisher}
-      shape="square"
-      src={p.show.cover}
-      badge={fresh()
-        ? fresh() + " new"
-        : subscriptions().includes(p.show.id)
-        ? "Subscribed"
-        : undefined}
-      press={() => openTitle(p.show)}
     />
   );
 }

@@ -1,32 +1,8 @@
-import {
-  cleanup,
-  computed,
-  effect,
-  type JSX,
-  List,
-  type ListRef,
-  signal,
-  Text,
-  untracked,
-  View,
-} from "nsh";
+import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { useBrowsePart, useBrowseRecords } from "../api/browseList";
-import {
-  albums,
-  artists,
-  hydrate,
-  type PageModel,
-  songs as libraryTracks,
-  total,
-} from "../api/catalog";
-import { describe, fixtures, type Schema, sessionVersion } from "../api/client";
-import {
-  createPlaylist,
-  newPlaylistName,
-  playlistArea,
-  playlists,
-  playlistSection,
-} from "../api/playlists";
+import { hydrate, type PageModel, total } from "../api/catalog";
+import { describe, type Schema, sessionVersion } from "../api/client";
+import { createPlaylist, playlistArea, playlists, playlistSection } from "../api/playlists";
 import { sectionPage, useSectionPages } from "../api/sectionPages";
 import {
   autoArea,
@@ -34,26 +10,21 @@ import {
   autoLists,
   autoListsRead,
   loadAutoLists,
-  sampleAuto,
   smartQuery,
   soundAt,
 } from "../api/smart";
 import { BrowseLoadState, RailPart } from "../components/BrowseLoadState";
 import { addSongs, tell } from "../components/Cards";
-import { ColumnsButton } from "../components/Columns";
-import { ArtView, Button, Empty } from "../components/Controls";
+import { Button, Empty } from "../components/Controls";
 import { Page, Rail } from "../components/Layout";
 import { TileSkeleton } from "../components/LibraryViews";
 import { busy, mixQueue, playFrom, problem, working } from "../components/PlayFrom";
-import { pickedSongs, PlaylistArt } from "../components/PlaylistArt";
+import { pickedSongs } from "../components/PlaylistArt";
 import { ImportFromListenBrainz } from "../components/PlaylistDetails";
 import { Retry } from "../components/Retry";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
-import { TrackSelectionBar, useTrackSelection } from "../components/TrackSelection";
-import { TrackRow, type TrackSort } from "../components/Tracks";
 import { noLibrary } from "../components/noLibrary";
 import { rowsInTurn } from "../components/rowsInTurn";
-import { hoursOf, type Playable } from "../library";
 import { type Art, type Artist } from "../model";
 import {
   audioActive,
@@ -67,12 +38,10 @@ import {
   openLibrary,
   openSection,
   playing,
-  queueSourceForPage,
-  start,
 } from "../store";
-import { cardWidth, compact, gap, ink, inset, mainWidth, row, type } from "../theme";
+import { cardWidth, compact, ink, inset, mainWidth, row, type } from "../theme";
 import { MusicStats } from "./Stats";
-import { AlbumCard, ArtistTile, count, ReleaseRail } from "./music/Cards";
+import { AlbumCard, ArtistTile, count } from "./music/Cards";
 import { importPlaylist } from "./music/Files";
 import { Genre, Genres } from "./music/Genres";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
@@ -84,37 +53,24 @@ import {
   MixAt,
   mixCount,
   Mixes,
-  mixes,
   MixRow,
   serverMixes,
 } from "./music/Mixes";
 import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
-import { playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./music/PlaylistEdit";
-import { PlaylistHero } from "./music/PlaylistHero";
 import { MusicSearch } from "./music/Search";
-import { ProfileProblem, ServerTracks, useSongSort } from "./music/ServerTracks";
+import { ProfileProblem, ServerTracks } from "./music/ServerTracks";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { smartArea, SmartPlaylists } from "./music/Smart";
 import { LibrarySongs } from "./music/Songs";
 import { BuildMix, LibraryStations } from "./music/Stations";
-import { shuffle, shuffleLibrary } from "./music/play";
-import {
-  artId,
-  lovedSongs,
-  playlistAt,
-  PlaylistCard,
-  playlistItems,
-  shelfPlaylists,
-  trackCover,
-} from "./music/shelf";
+import { shuffleLibrary } from "./music/play";
+import { artId, playlistAt, PlaylistCard, shelfPlaylists, trackCover } from "./music/shelf";
 
 // The dashboard owns the library summary. Detail screens also have Home's sidebar.
 const totals = (model?: PageModel) =>
-  fixtures()
-    ? { artists: artists().length, albums: albums().length, songs: libraryTracks().length }
-    : model?.page?.music ??
-      { artists: total("artist", 0), albums: total("album", 0), songs: total("track", 0) };
+  model?.page?.music ??
+    { artists: total("artist"), albums: total("album"), songs: total("track") };
 /** Music's own pages, which a playlist's name never replaces. */
 const pages = [
   "Home",
@@ -174,23 +130,15 @@ function MissingPlaylist() {
 }
 /** The backdrop of an artist played lately, behind music pages without their own art. */
 const lately = signal<{ session: number; art?: Art }>({ session: -1 });
-const latelyArt = () =>
-  fixtures()
-    ? artists()[1]?.backdrop
-    : lately().session === sessionVersion()
-    ? lately().art
-    : undefined;
+const latelyArt = () => lately().session === sessionVersion() ? lately().art : undefined;
 function noteLately(model: PageModel) {
   const artist = model.titlesOn("sidebar_artists")
     .find((t): t is Artist => t.kind === "artist" && !!t.backdrop);
   if (artist) lately.set({ session: untracked(sessionVersion), art: artist.backdrop });
 }
-const lovedCount = () =>
-  fixtures() ? lovedSongs().length : lovedSection.ready() ? loved().length : undefined;
-const lovedAlbumCount = () =>
-  fixtures() || lovedAlbumsSection.ready() ? lovedAlbums().length : undefined;
-const lovedArtistCount = () =>
-  fixtures() || lovedArtistsSection.ready() ? lovedArtists().length : undefined;
+const lovedCount = () => lovedSection.ready() ? loved().length : undefined;
+const lovedAlbumCount = () => lovedAlbumsSection.ready() ? lovedAlbums().length : undefined;
+const lovedArtistCount = () => lovedArtistsSection.ready() ? lovedArtists().length : undefined;
 // The built-in playlists and the listener's own, below the library links, as Hibiki lists them.
 const sidePlaylists = () =>
   shelfPlaylists()
@@ -218,10 +166,8 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Albums", icon: "grid", count: totals(model).albums },
           { name: "Songs", icon: "music", count: totals(model).songs },
           { name: "Genres", icon: "grid" },
-          ...(fixtures() ? [] : [
-            { name: "Moods", icon: "equalizer" as const },
-            { name: "Credits", icon: "user" as const },
-          ]),
+          { name: "Moods", icon: "equalizer" as const },
+          { name: "Credits", icon: "user" as const },
         ],
       },
       {
@@ -233,7 +179,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Loved songs", count: lovedCount() },
           { name: "Loved albums", count: lovedAlbumCount() },
           { name: "Loved artists", count: lovedArtistCount() },
-          ...(fixtures() ? [] : [{ name: "My sound" }]),
+          { name: "My sound" },
         ],
       },
       // Stations holds the mixes and Find a sound.
@@ -248,7 +194,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
   ).filter((group) => group.links.length);
 /** Makes an empty playlist and opens it, where the listener renames it and adds songs. */
 export async function newPlaylist() {
-  const made = await createPlaylist(newPlaylistName() || undefined, []);
+  const made = await createPlaylist(undefined, []);
   tell(made.failure, "Could not create a playlist. ", () => {
     if (made.id) openSection("Music", playlistArea(made.id));
   });
@@ -261,7 +207,6 @@ function useLoved<T>(p: {
   ids: () => string[];
   section: { ready: () => boolean; problem: () => string; load: () => Promise<unknown> };
   read: (ids: string[]) => Promise<T[]>;
-  sample: () => T[];
   key: (item: T) => string;
 }) {
   const limit = signal(p.step);
@@ -274,13 +219,12 @@ function useLoved<T>(p: {
   cleanup(() => {
     alive = false;
   });
-  if (!untracked(fixtures) && !untracked(p.section.ready)) void p.section.load();
+  if (!untracked(p.section.ready)) void p.section.load();
   const total = () => p.ids().length;
-  const ready = () => fixtures() || p.section.ready();
+  const ready = () => p.section.ready();
   effect(() => {
     turn();
     const ids = p.ids().slice(0, limit());
-    if (fixtures()) return;
     const missing = ids.filter((id) => !asked.has(id));
     if (!missing.length) return;
     for (const id of missing) asked.add(id);
@@ -306,7 +250,7 @@ function useLoved<T>(p: {
     });
   });
   const rows = computed(() => {
-    const all = fixtures() ? new Map(p.sample().map((x) => [p.key(x), x])) : found();
+    const all = found();
     return p.ids().slice(0, limit()).flatMap((id) => all.get(id) ?? []);
   });
   const problem = () => failure() || (ready() ? "" : p.section.problem());
@@ -335,7 +279,6 @@ export const useLovedAlbums = (step: number) =>
     ids: lovedAlbums,
     section: lovedAlbumsSection,
     read: async (ids) => (await hydrate(ids)).albumsOn("results"),
-    sample: sampleAlbums,
     key: (x) => x.album.id,
   });
 export const useLovedArtists = (step: number) =>
@@ -344,7 +287,6 @@ export const useLovedArtists = (step: number) =>
     ids: lovedArtists,
     section: lovedArtistsSection,
     read: async (ids) => (await hydrate(ids)).music.filter((artist) => ids.includes(artist.id)),
-    sample: artists,
     key: (artist) => artist.id,
   });
 
@@ -402,9 +344,6 @@ function LovedGrid<T>(p: {
     </Page>
   );
 }
-
-const sampleAlbums = () =>
-  artists().flatMap((artist) => artist.albums.map((album) => ({ artist, album })));
 function LovedAlbumsPage() {
   return (
     <LovedGrid
@@ -449,40 +388,32 @@ function PlaylistsPage() {
           <Text style={type.page}>Playlists</Text>
           <Text style={type.mono}>{count(shelfPlaylists().length, "playlist").toUpperCase()}</Text>
         </View>
-        {fixtures() ? null : (
-          <Button
-            small
-            id="new-smart-playlist"
-            icon="equalizer"
-            label="Smart playlist"
-            press={() => openSection("Music", "Smart playlist")}
-          />
-        )}
-        {fixtures() ? null : (
-          <Button
-            small
-            id="new-mix"
-            icon="shuffle"
-            label="Mix builder"
-            press={() => openSection("Music", "Mix builder")}
-          />
-        )}
-        {fixtures() ? null : (
-          <Button
-            small
-            id="import-playlist"
-            label="Import"
-            press={() => void importPlaylist()}
-          />
-        )}
-        {fixtures() ? null : (
-          <Button
-            small
-            id="remote-playlists"
-            label="From ListenBrainz"
-            press={() => bringing.set(true)}
-          />
-        )}
+        <Button
+          small
+          id="new-smart-playlist"
+          icon="equalizer"
+          label="Smart playlist"
+          press={() => openSection("Music", "Smart playlist")}
+        />
+        <Button
+          small
+          id="new-mix"
+          icon="shuffle"
+          label="Mix builder"
+          press={() => openSection("Music", "Mix builder")}
+        />
+        <Button
+          small
+          id="import-playlist"
+          label="Import"
+          press={() => void importPlaylist()}
+        />
+        <Button
+          small
+          id="remote-playlists"
+          label="From ListenBrainz"
+          press={() => bringing.set(true)}
+        />
         {bringing() ? <ImportFromListenBrainz close={() => bringing.set(false)} /> : null}
         <Button
           small
@@ -684,75 +615,23 @@ function ServerShelves(p: { model?: PageModel }) {
 function MusicShelves(p: { model?: PageModel }) {
   return (
     <>
-      {fixtures()
-        ? (
-          <>
-            <ReleaseRail
-              name="Recently added"
-              note={count(albums().length, "release")}
-              items={albums()}
-              available={mainWidth()}
-              credits
-            />
-            <Rail
-              foldable
-              mono
-              title="Recently played"
-              id="artists"
-              items={artists()}
-              more={() => openSection("Music", "Artists")}
-              keyOf={(a) => a.id}
-              itemWidth={Math.min(155, cardWidth(mainWidth()))}
-              cell={(a) => <ArtistTile artist={a} />}
-            />
-          </>
-        )
-        : <ServerShelves model={p.model} />}
+      <ServerShelves model={p.model} />
     </>
   );
 }
-
-// The sample dashboard uses bundled artist totals. Server play counts are per track.
-const plays: Record<string, number> = {
-  ado: 42,
-  "9lana": 27,
-  "taylor-swift": 18,
-  "pink-floyd": 11,
-};
-const favourite = computed(() =>
-  fixtures()
-    ? artists()
-      .filter((a) => plays[a.id])
-      .sort((a, b) => plays[b.id] - plays[a.id])[0]
-    : undefined
-);
 function MusicHome(p: { model?: PageModel }) {
   const view = () => p.model?.page?.music;
   const summary = () => totals(p.model);
-  if (!untracked(fixtures) && !untracked(lovedSection.ready)) void lovedSection.load();
+  if (!untracked(lovedSection.ready)) void lovedSection.load();
   loadAutoLists();
   const now = new Date();
   const day =
     ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
   const period = now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening";
-  // Genres in rotation need the whole library, which only the sample keeps.
-  const genres = computed(() => (fixtures() ? artists().flatMap((a) => a.genres) : []));
-  const rotation = computed(() => {
-    const all = genres();
-    return [...new Set(all)].sort(
-      (x, y) => all.filter((g) => g === y).length - all.filter((g) => g === x).length,
-    )[0];
-  });
-  const similar = () => (favourite()?.similar ?? []).filter((s) => !s.owned);
   const none = computed(() => !summary().artists && !summary().songs);
   const mixed = computed(() => !none() && !!(mixCount() || summary().songs));
-  const shuffles = computed(() => !!(fixtures() ? summary().songs : view()?.shuffle));
+  const shuffles = computed(() => !!(view()?.shuffle));
   const seeded = computed(() => !!view()?.radio_seed);
-  const rotationArtists = computed(() => {
-    if (!fixtures()) return [];
-    const genre = rotation();
-    return genre ? artists().filter((a) => a.genres.includes(genre)) : [];
-  });
   return (
     <Page flush>
       <View
@@ -797,21 +676,7 @@ function MusicHome(p: { model?: PageModel }) {
               />
             )
             : null}
-          {fixtures() && mixes().length
-            ? (
-              <Button
-                small
-                label="My Radio"
-                id="my-radio"
-                icon="radio"
-                press={() =>
-                  shuffle(mixes().flatMap((m) => m.items), {
-                    name: "Library Radio",
-                    open: () => openSection("Music", "Stations"),
-                  })}
-              />
-            )
-            : seeded()
+          {seeded()
             ? (
               // A radio of songs like the one played last.
               <Button
@@ -850,56 +715,6 @@ function MusicHome(p: { model?: PageModel }) {
         cell={(p) => <PlaylistCard list={p} />}
       />
       <MusicShelves model={p.model} />
-      {favourite()?.albums.length
-        ? (
-          <ReleaseRail
-            id="more-by"
-            name={"More by " + favourite()!.title}
-            items={favourite()!.albums.map((album) => ({ artist: favourite()!, album }))}
-            available={mainWidth()}
-          />
-        )
-        : null}
-      {rotationArtists().length > 1
-        ? (
-          <Rail
-            foldable
-            mono
-            id="rotation"
-            title={"More in " + rotation()}
-            items={rotationArtists()}
-            keyOf={(a) => a.id}
-            itemWidth={Math.min(155, cardWidth(mainWidth()))}
-            cell={(a) => <ArtistTile artist={a} />}
-          />
-        )
-        : null}
-      {similar().length
-        ? (
-          <Rail
-            foldable
-            mono
-            id="similar-home"
-            title={"Similar to " + favourite()!.title}
-            items={similar()}
-            keyOf={(a) => a.id}
-            itemWidth={compact() ? 112 : 136}
-            cell={(a) => (
-              <View
-                accessible
-                accessibilityLabel={a.name + ", not in your library"}
-                style={{ gap: 9, alignItems: "center", opacity: 0.7 }}
-              >
-                <View style={{ width: "100%", aspectRatio: 1 }}>
-                  <ArtView src={a.photo} radius={500} fallback={a.name} />
-                </View>
-                <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{a.name}</Text>
-                <Text style={[type.meta, { fontSize: 12 }]}>Not in library</Text>
-              </View>
-            )}
-          />
-        )
-        : null}
     </Page>
   );
 }
@@ -921,16 +736,12 @@ export function Music() {
       ? { view: "music", library_id: page.browse?.library_id, part: "outline" }
       : undefined
   );
-  if (!untracked(fixtures)) {
-    loadMixes();
-    // The sidebar counts loved albums and artists.
-    for (const section of [lovedAlbumsSection, lovedArtistsSection]) {
-      if (!untracked(section.ready)) void section.load();
-    }
+  loadMixes();
+  // The sidebar counts loved albums and artists.
+  for (const section of [lovedAlbumsSection, lovedArtistsSection]) {
+    if (!untracked(section.ready)) void section.load();
   }
-  const waiting = computed(() =>
-    !fixtures() && (active === "Home" || active === "Library") && !dashboard.first()
-  );
+  const waiting = computed(() => (active === "Home" || active === "Library") && !dashboard.first());
   const auto = autoAt(active) ?? soundAt(active);
   // Home and Playlists read these cards again on each visit. Other pages need them once, for the sidebar.
   if (active !== "Home" && active !== "Playlists" && !untracked(autoListsRead)) loadAutoLists();
@@ -943,13 +754,12 @@ export function Music() {
   const listed = active.startsWith("playlist/") || active.startsWith(smartArea(""));
   /** The server list behind a playlist page: Loved songs or one of the listener's. */
   const list = computed(
-    () => (fixtures() ? undefined : active === "Loved songs" ? "loved" : own()?.id),
+    () => (active === "Loved songs" ? "loved" : own()?.id),
   );
   /** A playlist page's backdrop comes from one of the songs that color its artwork. */
   const backdrop = computed((): Art | undefined => {
     const playlist = own();
     if (!playlist && active !== "Loved songs") return undefined;
-    if (fixtures()) return (playlist ? playlistItems(playlist) : lovedSongs())[0]?.image;
     const [song] = pickedSongs(playlist?.id ?? "loved", playlist?.tracks ?? loved(), 1);
     return song ? trackCover(song) : undefined;
   });
@@ -973,26 +783,12 @@ export function Music() {
         : active === "Home"
         ? <MusicHome model={dashboard.model()} />
         : active === "Search"
-        ? (
-          <MusicSearch
-            samplePlaylists={() =>
-              shelfPlaylists().flatMap((list) =>
-                list.area.startsWith("playlist/")
-                  ? [{
-                    id: list.area.slice("playlist/".length),
-                    name: list.name,
-                    count: list.size ?? 0,
-                    cover: list.cover,
-                  }]
-                  : []
-              )}
-          />
-        )
+        ? <MusicSearch />
         : active === "Genres"
         ? <Genres />
-        : active === "Moods" && !fixtures()
+        : active === "Moods"
         ? <Moods />
-        : active === "Credits" && !fixtures()
+        : active === "Credits"
         ? <People />
         : person
         ? <PersonPage person={person} />
@@ -1004,7 +800,7 @@ export function Music() {
         ? (genreGroup === "music" || genreGroup === "albums"
           ? <MusicShelf genre={genre} group={genreGroup} />
           : genreGroup === "songs"
-          ? (fixtures() ? <SampleMusic active="Songs" genre={genre} /> : (
+          ? (
             <LibrarySongs
               title={genre + " songs"}
               query={{
@@ -1016,13 +812,13 @@ export function Music() {
               }}
               sortKind="genre"
             />
-          ))
+          )
           : <Genre genre={genre} />)
         : active === "Library"
         ? <LibraryHub model={dashboard.model()} />
         : active === "Your library"
         ? <YourLibraryHub />
-        : active === "My sound" && !fixtures()
+        : active === "My sound"
         ? <MusicStats />
         : active === "Playlists"
         ? <PlaylistsPage />
@@ -1032,11 +828,11 @@ export function Music() {
         ? <LovedArtistsPage />
         : editable()
         ? <SmartPlaylists list={untracked(editing)} />
-        : listed && !found() && !fixtures() && !playlistSection.ready()
+        : listed && !found() && !playlistSection.ready()
         ? <LoadingPlaylists />
         : listed && !found()
         ? <MissingPlaylist />
-        : !fixtures() && auto
+        : auto
         ? (
           <ServerTracks
             title={auto.name}
@@ -1047,11 +843,11 @@ export function Music() {
             auto={auto}
           />
         )
-        : !fixtures() && active === "Mix builder"
+        : active === "Mix builder"
         ? <MixBuilder />
-        : !fixtures() && active === "Smart playlist"
+        : active === "Smart playlist"
         ? <SmartPlaylists />
-        : !fixtures() && (active === "Songs" || list())
+        : active === "Songs" || list()
         ? (
           active === "Songs"
             ? (
@@ -1080,7 +876,7 @@ export function Music() {
         )
         : active === "Artists" || active === "Albums"
         ? <MusicShelf group={active === "Artists" ? "music" : "albums"} />
-        : !fixtures() && active === "Stations"
+        : active === "Stations"
         ? (
           <Page flush>
             <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
@@ -1095,266 +891,7 @@ export function Music() {
             <DiscoverMusic />
           </Page>
         )
-        : <SampleMusic active={active} />}
+        : <MusicHome model={dashboard.model()} />}
     </Frame>
-  );
-}
-
-function orderSampleSongs(items: Playable[], sort: TrackSort) {
-  // The bundled library has no import times. Its catalog order supplies the fixture import sequence.
-  const added = sort.key === "added"
-    ? new Map(libraryTracks().map((song, i) => [song.id, i]))
-    : undefined;
-  const value = (song: Playable): string | number | undefined => {
-    switch (sort.key) {
-      case "title":
-        return song.title;
-      case "artist":
-        return song.subtitle;
-      case "album":
-        return song.album?.title;
-      case "year":
-        return song.album?.year || undefined;
-      case "duration":
-        return song.duration || undefined;
-      case "added":
-        return added?.get(song.id);
-    }
-  };
-  const sign = sort.order === "asc" ? 1 : -1;
-  return items.map((song) => ({ song, key: value(song) })).sort((a, b) => {
-    if (a.key === undefined && b.key !== undefined) return 1;
-    if (b.key === undefined && a.key !== undefined) return -1;
-    const key = typeof a.key === "number" && typeof b.key === "number"
-      ? a.key - b.key
-      : String(a.key ?? "").localeCompare(String(b.key ?? ""), undefined, { sensitivity: "base" });
-    return sign * (key || a.song.id.localeCompare(b.song.id));
-  }).map(({ song }) => song);
-}
-
-function SampleMusic(p: { active: string; genre?: string }) {
-  const page = untracked(current);
-  const active = p.active;
-  const own = () => playlistAt(active);
-  const mine = computed(() => !!own());
-  const auto = autoAt(active);
-  const tile = () => cardWidth(mainWidth(), true);
-  const kind = p.genre
-    ? "genre"
-    : active === "Songs"
-    ? "all"
-    : active === "Loved songs"
-    ? "loved"
-    : undefined;
-  let list: ListRef | undefined;
-  const sort = kind && useSongSort(kind, () => {
-    page.offsets.songs = 0;
-    list?.scrollToOffset({ offset: 0, animated: false });
-  });
-  const songs = computed(() => {
-    const items = auto
-      ? sampleAuto(auto.id)
-      : own()
-      ? playlistItems(own()!)
-      : active === "Loved songs"
-      ? lovedSongs()
-      : libraryTracks();
-    const shown = p.genre ? items.filter((song) => song.artist?.genres.includes(p.genre!)) : items;
-    const picked = sort?.picked();
-    return picked ? orderSampleSongs(shown, picked) : shown;
-  });
-  const typed = signal("");
-  const found = computed(() => {
-    const words = typed().toLowerCase().split(" ").filter(Boolean);
-    return words.length
-      ? songs().filter((song) => {
-        const text = [song.title, song.artist?.title, song.album?.title].join(" ").toLowerCase();
-        return words.every((word) => text.includes(word));
-      })
-      : songs();
-  });
-  const actions = () => (
-    <>
-      {songs().length
-        ? (
-          <>
-            <Button
-              primary
-              icon="play"
-              label="Play all"
-              press={() => start(found(), 0, true, { source: source() })}
-            />
-            <Button icon="shuffle" label="Shuffle" press={() => shuffle(songs(), source())} />
-          </>
-        )
-        : null}
-    </>
-  );
-  const edit = playlistEditor(own, found);
-  const selection = useTrackSelection(found);
-  const title = () =>
-    auto?.name ?? own()?.name ??
-      (p.genre ? p.genre + " songs" : active === "Songs" ? "All songs" : active);
-  const source = () => queueSourceForPage(title());
-  const covers = computed(() => songs().slice(0, 4).flatMap((song) => song.image ?? []));
-  return (
-    <>
-      {active === "Songs" || active === "Loved songs" || auto || mine()
-        ? (
-          <View style={{ flex: 1, minHeight: 0 }}>
-            <List
-              testID="songs"
-              ref={(node) => {
-                list = node;
-              }}
-              each={found()}
-              keyExtractor={(song) => song.id}
-              estimatedItemSize={62}
-              style={{ flex: 1 }}
-              contentOffset={{ y: page.offsets.songs ?? 0 }}
-              onScroll={(e) => {
-                page.offsets.songs = e.offset.y;
-              }}
-              contentStyle={{ paddingBottom: 30 }}
-              header={
-                <View>
-                  {active === "Songs"
-                    ? (
-                      <View
-                        style={[row, {
-                          paddingHorizontal: inset(),
-                          paddingTop: 24,
-                          paddingBottom: 14,
-                          gap: 16,
-                        }]}
-                      >
-                        <View style={{ flex: 1, gap: 6 }}>
-                          <Text role="header" style={type.page}>{title()}</Text>
-                          <Text style={type.mono}>
-                            {songs().length}
-                            {" SONGS · "}
-                            {Math.round(songs().reduce((t, x) => t + x.duration, 0) / 60)} MIN
-                          </Text>
-                        </View>
-                        {actions()}
-                      </View>
-                    )
-                    : (
-                      <PlaylistHero
-                        title={title()}
-                        eyebrow={auto
-                          ? auto.text.toUpperCase()
-                          : mine()
-                          ? "PLAYLIST"
-                          : "LOVED SONGS"}
-                        backdrop={songs().find((song) => song.artist?.backdrop)?.artist?.backdrop}
-                        cover={covers()[0]}
-                        art={
-                          <PlaylistArt
-                            id={auto ? autoArea(auto) : own()?.id ?? "loved"}
-                            covers={covers()}
-                            collage={covers()}
-                            mark={auto?.mark ?? (active === "Loved songs" ? "heart" : undefined)}
-                            size={compact() ? 104 : 224}
-                          />
-                        }
-                        facts={[
-                          { label: "SONGS", value: String(songs().length) },
-                          ...(songs().length
-                            ? [{
-                              label: "RUNTIME",
-                              value: hoursOf(songs().reduce((t, x) => t + x.duration, 0) * 1000),
-                            }]
-                            : []),
-                        ]}
-                        query={typed()}
-                        search={(text) => typed.set(text)}
-                        actions={
-                          <>
-                            {actions()}
-                            {mine() ? <PlaylistMenu list={() => own()!} /> : null}
-                          </>
-                        }
-                      />
-                    )}
-                  <TrackSelectionBar
-                    selection={selection}
-                    inset={inset()}
-                    empty={!songs().length}
-                    extra={<ColumnsButton />}
-                  />
-                  <PlaylistHeader own={mine()} sort={sort} />
-                </View>
-              }
-              footer={found().length
-                ? undefined
-                : (
-                  <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
-                    {songs().length
-                      ? "No songs match this search."
-                      : mine()
-                      ? "No songs yet. Choose Add to playlist in a song's menu."
-                      : "No songs here yet."}
-                  </Text>
-                )}
-            >
-              {(item, index) => (
-                <View style={{ paddingHorizontal: inset() }}>
-                  {mine()
-                    ? (
-                      <PlaylistRow
-                        edit={edit}
-                        selection={selection}
-                        song={item()}
-                        index={index()}
-                        press={() => start(found(), index(), true, { source: source() })}
-                      />
-                    )
-                    : (
-                      <TrackRow
-                        number={index() + 1}
-                        item={item()}
-                        showArt
-                        columns
-                        selection={selection}
-                        press={() => start(found(), index(), true, { source: source() })}
-                      />
-                    )}
-                </View>
-              )}
-            </List>
-          </View>
-        )
-        : (
-          <Page flush>
-            <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
-              <Text style={type.page}>{active}</Text>
-              <Text style={type.mono}>
-                {active === "Stations" ? mixes().length + " MIXES  ·  ROTATE DAILY" : ""}
-              </Text>
-            </View>
-            {active === "Stations" ? <Mixes discover /> : (
-              <View
-                style={{
-                  paddingHorizontal: inset(),
-                  paddingTop: 22,
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  gap: gap(),
-                  rowGap: 26,
-                }}
-              >
-                <Each of={artists()} key={(artist) => artist.id}>
-                  {(artist) => (
-                    <View style={{ width: tile() }}>
-                      <ArtistTile artist={artist()} />
-                    </View>
-                  )}
-                </Each>
-              </View>
-            )}
-          </Page>
-        )}
-    </>
   );
 }

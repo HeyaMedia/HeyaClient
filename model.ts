@@ -308,13 +308,6 @@ export interface PodcastEpisode extends Episode {
   chapters?: Chapter[];
 }
 
-/** A track a station played, for its now-playing metadata. */
-export interface Broadcast {
-  title: string;
-  artist: string;
-  seconds: number;
-}
-
 export interface Station {
   id: string;
   title: string;
@@ -324,15 +317,13 @@ export interface Station {
   country?: string;
   language?: string;
   description?: string;
-  /** A public stream URL. Stations without one play the simulated transport. */
+  /** A public stream URL. One without it cannot play. */
   stream?: string;
   codec?: string;
   bitrate?: number;
   /** Its ID in the public radio directory. */
   directory?: string;
   website?: string;
-  /** The rotation the simulated transport reports as now playing. */
-  playlist?: Broadcast[];
 }
 
 /** A spoken-word recording, with chapter boundaries in its audio files. */
@@ -360,4 +351,6 @@ export interface AudiobookChapter {
   reader?: string;
 }
 
+/** The parts of the library with titles of their own pages. */
+export type Domain = "Movies" | "TV" | "Books";
 export type Title = ScreenTitle | Artist | Book | Podcast;

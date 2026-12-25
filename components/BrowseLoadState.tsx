@@ -87,7 +87,7 @@ function PosterGridSkeleton(p: { columns?: number; tileWidth?: number; square?: 
 }
 
 /** `title` and `tile` stand in for a known row, so its titles arrive in place. */
-export function RailSkeleton(
+function RailSkeleton(
   p: { square?: boolean; wide?: boolean; title?: string; tile?: number },
 ) {
   const size = () => p.tile ?? cardWidth(width(), p.square);

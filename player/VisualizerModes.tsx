@@ -16,7 +16,7 @@ import { Audio, type AudioLevels } from "heya-native";
 import { artPalette } from "../api/artwork";
 import { paused, playing } from "../store";
 import { ink, reduceMotion } from "../theme";
-import { isMusic, nativeActive } from "./audio";
+import { isMusic, nativeActive } from "./engine";
 
 const FRAME_MS = 1000 / 60;
 const REDUCED_MS = 250;
@@ -78,7 +78,7 @@ export type VisualizerPalette = { low: Shade; mid: Shade; high: Shade; stars: st
 const STAR_HUES = [5, 15, 40, 50, 175, 190, 215, 225, 310, 330];
 
 /** Heya's own colors, green to yellow to red as level meters run. */
-export const meterPalette: VisualizerPalette = {
+const meterPalette: VisualizerPalette = {
   low: { rgb: [0.20, 0.93, 0.50, 1], css: "#33ed80" },
   mid: { rgb: [0.99, 0.87, 0.27, 1], css: "#fcde45" },
   high: { rgb: [1, 0.31, 0.34, 1], css: "#ff4f57" },
@@ -136,7 +136,7 @@ function coverPalette(colors: string[]): VisualizerPalette | undefined {
 }
 
 /** The playing cover's main colors as the server reads them, most prominent first. */
-export const coverColors = signal<string[]>([]);
+const coverColors = signal<string[]>([]);
 
 /** The visualizer's colors: the playing cover's, else Heya's own. */
 export const visualizerPalette = computed(() => coverPalette(coverColors()) ?? meterPalette);

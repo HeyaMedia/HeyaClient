@@ -26,7 +26,7 @@ const COPY_PAUSE = 10_000;
 
 const opened = signal(false);
 /** This device can keep songs, and the listener and the server let it. */
-export const keepsSongs = computed(() => opened() && songSpace() > 0 && mayDownload());
+const keepsSongs = computed(() => opened() && songSpace() > 0 && mayDownload());
 
 export const songOf = (item?: Playable) =>
   item?.serverAudio?.kind === "track" ? item.serverAudio.id : undefined;
@@ -184,7 +184,7 @@ const LISTEN_EVERY = 15_000;
 const BATCH = 100;
 let sending = false;
 /** Sends the plays that the server does not know yet. The others wait on disk. */
-export async function sendListens() {
+async function sendListens() {
   if (sending || !untracked(opened) || untracked(link) === "offline") return;
   sending = true;
   const version = untracked(sessionVersion);

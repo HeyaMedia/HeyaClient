@@ -4,7 +4,7 @@ import type { SkipMarker } from "./types";
 
 type ItemIdentity = "id" | "library_id" | "kind" | "title" | "children";
 
-/** Library presentation fields. Local fixtures can supply only the fields they exercise. */
+/** Library presentation fields. Tests can supply only the fields they exercise. */
 export interface ServerItem extends
   Pick<Schema["Item"], ItemIdentity>,
   Partial<

@@ -4,7 +4,7 @@
 import { readPending } from "../api/pending";
 import { cleanup, signal, Text, untracked, View } from "nsh";
 import { hydrate } from "../api/catalog";
-import { fixtures, request, type Schema, sessionVersion } from "../api/client";
+import { request, type Schema, sessionVersion } from "../api/client";
 import { ArtView, Circle, Tap } from "../components/Controls";
 import { ClipCard, initials, Section } from "../components/Details";
 import { Rail } from "../components/Layout";
@@ -19,15 +19,13 @@ function useAnswer<T extends { state: string }>(read: () => Promise<T>) {
   const answer = signal<T | undefined>(undefined);
   const version = untracked(sessionVersion);
   // The page is complete without it.
-  if (!untracked(fixtures)) {
-    cleanup(untracked(() =>
-      readPending(read, (next) => {
-        if (next.state !== "pending" && version === untracked(sessionVersion)) {
-          answer.set(next);
-        }
-      })
-    ));
-  }
+  cleanup(untracked(() =>
+    readPending(read, (next) => {
+      if (next.state !== "pending" && version === untracked(sessionVersion)) {
+        answer.set(next);
+      }
+    })
+  ));
   return answer;
 }
 
@@ -198,14 +196,10 @@ export function Rate(p: { id: string; what: "artist" | "album" }) {
   };
   return (
     <>
-      {!fixtures()
-        ? (
-          <>
-            {thumb(1)}
-            {thumb(-1)}
-          </>
-        )
-        : null}
+      <>
+        {thumb(1)}
+        {thumb(-1)}
+      </>
     </>
   );
 }

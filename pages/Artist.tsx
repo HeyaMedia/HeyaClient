@@ -4,7 +4,7 @@ import { computed, signal, Text, untracked, View } from "nsh";
 import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
 import { artists, hydrate, hydrateAll } from "../api/catalog";
-import { describe, failure, fixtures, sessionVersion } from "../api/client";
+import { describe, failure, sessionVersion } from "../api/client";
 import {
   type ArtistCatalog,
   artistCatalog,
@@ -68,24 +68,8 @@ import { ReleaseGrid, SimilarArtists } from "./music/ArtistShelves";
 import { Retry } from "../components/Retry";
 
 const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
-const tracksOf = (a: Artist) => a.albums.flatMap((album) => albumQueue(a, album));
 const runtime = (items: Playable[]) =>
   minutes(Math.round(items.reduce((s, t) => s + t.duration, 0) / 60));
-
-// Popular songs from the metadata service, limited to the ones you own.
-function popular(a: Artist) {
-  const owned = tracksOf(a);
-  const picks = (a.popular ?? []).flatMap((name) => {
-    const hit = owned.find((t) => t.title.toLowerCase() === name.toLowerCase());
-    return hit ? [hit] : [];
-  });
-  return (picks.length >= 3 ? picks : owned).slice(0, 5);
-}
-
-function popularFirst(a: Artist) {
-  const first = popular(a);
-  return [...first, ...tracksOf(a).filter((t) => !first.some((f) => f.id === t.id))];
-}
 
 // The artist's popular songs and releases, matched to the library, with the
 // owned ones ready to play or open.
@@ -106,7 +90,7 @@ function useCatalog(id: string) {
     catalog.set(page);
   }
   // The page is complete without it: a server without the route shows none.
-  if (!untracked(fixtures)) untracked(() => void load().catch(() => {}));
+  untracked(() => void load().catch(() => {}));
   const known = (ids: (string | null | undefined)[]) =>
     [...new Set(ids)].flatMap((id) => (id ? songs().get(id) : undefined) ?? []);
   const chart = computed(() => known((catalog()?.top_tracks ?? []).map((t) => t.track_id)));
@@ -306,34 +290,21 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   // The page stays while new copies of the artist arrive.
   const artist = computed(() => p.artist);
   const matched = useCatalog(untracked(artist).id);
-  const owned = computed(() => tracksOf(artist()));
-  // A server page holds one preview song per release: counts come from the
-  // server, and Play, Shuffle, Play next and Add to queue ask it for the
-  // artist's songs.
-  const sample = untracked(fixtures);
-  const songCount = computed(() =>
-    sample ? owned().length : artist().albums.reduce((n, album) => n + tracksIn(album), 0)
-  );
+  const songCount = computed(() => artist().albums.reduce((n, album) => n + tracksIn(album), 0));
   const play = () => {
     const source = queueSourceForPage(artist().title);
-    if (sample) start(popularFirst(artist()), 0, true, { source });
-    else {void playFrom("artist", () =>
-        artistQueue(artist().id), (items) =>
-        start(items, 0, true, { source }));}
+    void playFrom(
+      "artist",
+      () => artistQueue(artist().id),
+      (items) => start(items, 0, true, { source }),
+    );
   };
   const mix = () => {
     const source = queueSourceForPage(artist().title);
-    if (sample) shuffle(owned(), source);
-    else void playFrom("artist-shuffle", () => serverShuffle(artist().id), source);
+    void playFrom("artist-shuffle", () => serverShuffle(artist().id), source);
   };
-  const queue =
-    () => (sample
-      ? addToQueue(owned())
-      : void playFrom("artist-queue", () => artistSongs(artist().id), addToQueue));
-  const next =
-    () => (sample
-      ? addNext(owned())
-      : void playFrom("artist-next", () => artistSongs(artist().id), addNext));
+  const queue = () => (void playFrom("artist-queue", () => artistSongs(artist().id), addToQueue));
+  const next = () => (void playFrom("artist-next", () => artistSongs(artist().id), addNext));
   const albums = computed(() =>
     artist().albums.filter((a) => a.type === "Album").map((album) => ({ artist: artist(), album }))
   );
@@ -361,9 +332,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     cells.push({
       label: "In library",
       value: releasesOf(artist()) + (releasesOf(artist()) === 1 ? " release" : " releases"),
-      note: sample
-        ? owned().length + " songs  ·  " + runtime(owned())
-        : songCount() + (songCount() === 1 ? " song" : " songs"),
+      note: songCount() + (songCount() === 1 ? " song" : " songs"),
     });
     if (artist().area) {
       cells.push({ label: "From", value: artist().area!, note: artist().category });
@@ -519,16 +488,12 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       label={working("artist-shuffle") ? "Shuffling…" : "Shuffle"}
                       press={mix}
                     />
-                    {!sample
-                      ? (
-                        <Button
-                          icon="radio"
-                          label="Radio"
-                          press={() =>
-                            seedRadio(artist().id, queueSourceForPage(artist().title + " radio"))}
-                        />
-                      )
-                      : null}
+                    <Button
+                      icon="radio"
+                      label="Radio"
+                      press={() =>
+                        seedRadio(artist().id, queueSourceForPage(artist().title + " radio"))}
+                    />
                   </>
                 )
                 : null}
@@ -540,38 +505,14 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         </View>
         <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          {sample && owned().length
-            ? (
-              <Section mono title="Popular" note="by plays">
-                <View>
-                  <Each of={popular(artist())} key={(t) => t.id}>
-                    {(t, i) => (
-                      <TrackRow
-                        number={i() + 1}
-                        item={t()}
-                        showArt
-                        columns
-                        // On the artist's own page, its quality says more than its name.
-                        quality
-                        press={() =>
-                          start(popular(artist()), i(), true, {
-                            source: queueSourceForPage(artist().title),
-                          })}
-                      />
-                    )}
-                  </Each>
-                </View>
-              </Section>
-            )
-            : null}
-          {!sample ? <TopSongs artist={artist()} from={matched} /> : null}
+          <TopSongs artist={artist()} from={matched} />
           {hasAlbums() ? <ReleaseGrid id="releases" title="Albums" items={albums()} /> : null}
           {hasSingles()
             ? <ReleaseGrid id="singles" title="Singles and EPs" items={singles()} />
             : null}
           <MusicVideos id={artist().id} />
           <Band id={artist().id} />
-          {!sample ? <Connections id={artist().id} name={artist().title} /> : null}
+          <Connections id={artist().id} name={artist().title} />
           <SimilarArtists artist={artist()} library={p.library ?? artists()} />
           {linked()
             ? (
@@ -598,7 +539,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
   const others = computed(() =>
     artist().albums.filter((a) => a.id !== album().id).map((a) => ({ artist: artist(), album: a }))
   );
-  const music = fixtures() ? undefined : useMusicDetail(untracked(album).id);
+  const music = useMusicDetail(untracked(album).id);
   // The page shows the whole album until someone chooses an edition. An album
   // that is exactly its preferred edition counts as that one.
   const editions = () => music?.()?.editions ?? [];
@@ -855,17 +796,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                     />
                   )
                   : null}
-                {!fixtures()
-                  ? (
-                    <Button
-                      small={compact()}
-                      icon="radio"
-                      label="Radio"
-                      press={() =>
-                        seedRadio(album().id, queueSourceForPage(album().title + " radio"))}
-                    />
-                  )
-                  : null}
+                <Button
+                  small={compact()}
+                  icon="radio"
+                  label="Radio"
+                  press={() => seedRadio(album().id, queueSourceForPage(album().title + " radio"))}
+                />
                 {love()}
                 <Rate id={album().id} what="album" />
                 {menu()}
@@ -894,7 +830,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
           {credited()
             ? <AlbumCredits music={music!()!} tracks={tracks()} artist={artist().title} />
             : null}
-          {!fixtures() ? <Connections id={album().id} album /> : null}
+          <Connections id={album().id} album />
           {linked()
             ? (
               <Section mono title="Listen elsewhere">

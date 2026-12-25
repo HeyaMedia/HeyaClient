@@ -5,7 +5,6 @@ import { batch, computed, linkedSignal, signal, Storage, untracked, type ViewRef
 import {
   describe,
   failure,
-  fixtures,
   link,
   onLibraryChange,
   request,
@@ -40,13 +39,11 @@ import type { HeadphoneCorrection } from "./api/autoEq";
 import { history } from "./shell/history";
 import {
   caption,
-  chapterQueue,
   landscape,
   movieItem,
   nextAudiobookChapter,
   type Playable,
   seriesEpisodes,
-  videos,
 } from "./library";
 import type {
   Album,
@@ -61,11 +58,6 @@ import type {
 } from "./model";
 import type { Audiobook, Station } from "./model";
 import { stationItem } from "./library";
-import { finished, listened, subscribed } from "./fixtures/listening/podcasts";
-import { favored } from "./fixtures/listening/stations";
-import { chaptersFinished, chaptersListened } from "./fixtures/listening/audiobooks";
-
-import { reading } from "./fixtures/libraries";
 
 export const tabs = ["Home", "Movies", "TV", "Music", "Books", "Podcasts", "Radio"] as const;
 export type Tab = (typeof tabs)[number];
@@ -387,29 +379,6 @@ export function readBook(book: Book) {
   nav.push(entry({ page: "reader", book }, "Books"));
 }
 
-// Hidden sample titles keep their progress and return when playback resumes.
-const hiddenItems = signal<Record<string, boolean>>({});
-/** Continue's titles by activity, the most recent first: a movie's, series', book's or audiobook's ID. */
-const lately = signal<string[]>([]);
-/** New progress on `id` puts its title back in Continue, first. */
-function resumed(id: string, key: string) {
-  batch(() => {
-    if (untracked(hiddenItems)[id]) {
-      hiddenItems.update((all) => {
-        const next = { ...all };
-        delete next[id];
-        return next;
-      });
-    }
-    if (untracked(lately)[0] !== key) {
-      lately.update((list) => [
-        key,
-        ...list.filter((k) => k !== key),
-      ]);
-    }
-  });
-}
-
 /** Where a book was left: the reader's place, how far through the book that is, and how to say it. */
 export interface Place {
   /** An EPUB's chapter plus the part of it read (3.4); a PDF's or comic's page index; a text's page. */
@@ -425,33 +394,12 @@ export interface Bookmark {
   at: number;
   label: string;
 }
-/** Local places for the sample reader. Server books keep their own progress. */
-export const places = signal<Record<string, Place>>(
-  Object.fromEntries(
-    reading.map((r, i) => [
-      r.book.id,
-      {
-        at: r.page,
-        fraction: r.page / r.book.pages,
-        label: `Page ${r.page} of ${r.book.pages}`,
-        time: -i,
-      },
-    ]),
-  ),
-);
+/** Places in books that no server keeps. */
+export const places = signal<Record<string, Place>>({});
 export function savePlace(id: string, place: Omit<Place, "time">) {
   places.update((all) => ({ ...all, [id]: { ...place, time: Date.now() } }));
-  resumed(id, id);
 }
-const begun = (p?: Place) => !!p && (p.fraction > 0 || p.at > 0) && p.fraction < 0.995;
-/** Sample books started and not finished, the most recently read first, without those removed from Continue. */
-const sampleReading = computed(() =>
-  catalog
-    .books()
-    .filter((b) => begun(places()[b.id]) && !hiddenItems()[b.id])
-    .sort((a, b) => places()[b.id].time - places()[a.id].time)
-);
-/** Where a book is, as Continue shows it: the server's position and fraction, or the sample reader's place. */
+/** Where a book is, as Continue shows it: the server's position and fraction. */
 export function readingPlace(book: Book): { label: string; fraction: number } {
   const r = catalog.latest(book.server);
   if (!r) return places()[book.id] ?? { label: "", fraction: 0 };
@@ -482,7 +430,7 @@ export function openStation(station: Station) {
 export function openAudiobook(book: Audiobook) {
   openScoped(
     { page: "audiobook", book },
-    fixtures() ? "Podcasts" : "Books",
+    "Books",
     book.server?.library_id,
   );
 }
@@ -500,36 +448,12 @@ export function restoreFocus(page: Entry, id: string, node: ViewRef) {
   });
 }
 
-const initial = ["breaking-bad", "inception", "jujutsu-kaisen", "sherlock", "alien", "frieren"];
-const samples = initial.flatMap((id, i) => {
-  const title = videos.find((v) => v.id === id);
-  if (!title) return [];
-  const ep = title.kind === "movie" ? undefined : seriesEpisodes(title)[(i % 2) + 1]?.episode;
-  return [movieItem(title, ep)];
-});
-export const positions = signal<Record<string, number>>(
-  Object.fromEntries(
-    samples.map((p, i) => [p.id, Math.floor(p.duration * [0.67, 0.42, 0.26, 0.81, 0.33, 0.52][i])]),
-  ),
-);
-const recent = signal(samples);
+export const positions = signal<Record<string, number>>({});
 const inProgress = (item: Playable) =>
   positions()[item.id] > 0 && positions()[item.id] < item.duration;
-/** The ID that holds a movie's or episode's progress: the server's, else the sample's. */
+/** The ID that holds a movie's or episode's progress: the server's. */
 const progressId = (item: Playable) => item.episode?.server?.id ?? item.id;
-// Sample titles started and not finished, in Continue or not.
-const underway = computed(() => recent().filter(inProgress));
-/** Sample movies and episodes in Continue: started, not finished and not removed. */
-export const unfinished = computed(() =>
-  underway().filter((item) => !hiddenItems()[progressId(item)])
-);
-const itemsOf = (t: ScreenTitle) =>
-  t.kind === "movie"
-    ? [movieItem(t)]
-    : seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
-
-// A server movie or episode shows its own record's progress. The samples
-// keep theirs in `positions`.
+// A movie or episode shows its own record's progress.
 const recordOf = (item: Playable) =>
   catalog.latest(
     item.episode?.server ?? (item.video?.kind === "movie" ? item.video.server : undefined),
@@ -552,7 +476,7 @@ export function itemWatched(item: Playable) {
   if (r) return r.watch_state === "watched";
   return item.duration > 0 && (positions()[item.id] ?? 0) >= item.duration;
 }
-/** "S1 E2" for an episode: the server's numbers, or the sample season's. */
+/** "S1 E2" for an episode: the server's numbers. */
 export function episodeLabel(item: Playable) {
   const e = item.episode;
   if (e?.server) return episodeCode(e.server);
@@ -588,9 +512,7 @@ function absoluteCode(t: ScreenTitle, r?: Episode["server"]) {
 /** A server title's watch state; for a series, whether every available episode is finished. */
 export function isWatched(t: ScreenTitle) {
   if (t.server) return catalog.latest(t.server).watch_state === "watched";
-  const items = itemsOf(t);
-  return items.length > 0 &&
-    items.every((i) => (positions()[i.id] ?? 0) > 0 && positions()[i.id] >= i.duration);
+  return false;
 }
 // Writes to one item reach the server in order, even on a slow connection.
 const changes = new Map<string, Promise<void>>();
@@ -679,33 +601,12 @@ function markServerWatched(id: string, on: boolean, parts: string[] = []) {
     );
   });
 }
-// A sample records each item as played to the end, so resume points and
-// Continue follow from the same positions. Undo puts the old ones back.
-function markSamples(items: Playable[], on: boolean): Promise<WatchedUndo> {
-  const before = untracked(positions);
-  positions.update((values) => {
-    const next = { ...values };
-    for (const i of items) next[i.id] = on ? i.duration : 0;
-    return next;
-  });
-  return Promise.resolve(async () => {
-    positions.update((values) => {
-      const next = { ...values };
-      for (const { id } of items) {
-        if (id in before) next[id] = before[id];
-        else delete next[id];
-      }
-      return next;
-    });
-    return 0;
-  });
-}
 /** Marks a season watched or unwatched: every available episode in it. */
 export function markSeasonWatched(series: Series, season: number, on: boolean) {
   const s = series.seasons[season];
   if (!s) return Promise.resolve(undefined);
   if (s.server) return markServerWatched(s.id, on, s.episodes.map((e) => e.id));
-  return markSamples(s.episodes.map((e) => movieItem(series, e)), on);
+  return Promise.resolve(undefined);
 }
 /** Marks a movie, or every available episode of a series, watched or unwatched. */
 export function markWatched(t: ScreenTitle, on: boolean) {
@@ -716,7 +617,7 @@ export function markWatched(t: ScreenTitle, on: boolean) {
       t.kind === "movie" ? [] : t.seasons.flatMap((s) => [s.id, ...s.episodes.map((e) => e.id)]),
     );
   }
-  return markSamples(itemsOf(t), on);
+  return Promise.resolve(undefined);
 }
 /** Apply a row action to one episode, leaving the rest of the series alone. */
 export function markItemWatched(item: Playable, on: boolean) {
@@ -724,7 +625,7 @@ export function markItemWatched(item: Playable, on: boolean) {
   if (!title) return Promise.resolve(undefined);
   if (!item.episode) return markWatched(title, on);
   if (item.episode.server) return markServerWatched(item.episode.server.id, on);
-  return markSamples([item], on);
+  return Promise.resolve(undefined);
 }
 /** The episode the server picked for a series or season, loaded or not, as the player's item. */
 function nextFrom(t: Series, n?: NextEpisode | null) {
@@ -751,23 +652,20 @@ function nextFrom(t: Series, n?: NextEpisode | null) {
   };
   return videoItem(t, episode);
 }
-/** What Play starts: a movie, the server's next episode of a series, or a sample in progress. */
+/** What Play starts: a movie, or the server's next episode of a series. */
 export function nextItem(t: ScreenTitle) {
   if (t.server) {
     return t.kind === "movie" ? movieItem(t) : nextFrom(t, catalog.latest(t.server).next);
   }
-  const known = underway().find((item) => item.video?.id === t.id);
-  if (known || t.kind === "movie") return known ?? movieItem(t);
-  // A series out of Continue still resumes its episode in progress.
-  return itemsOf(t).find(inProgress) ?? movieItem(t);
+  return movieItem(t);
 }
-/** What Play starts in a season: the server's pick, or the first sample episode in progress, else the first unwatched. */
+/** What Play starts in a season: the server's pick. */
 export function seasonNext(t: Series, s: Season): Playable | undefined {
   if (t.server) return s.server ? nextFrom(t, catalog.latest(s.server).next) : undefined;
   const items = s.episodes.map((e) => movieItem(t, e));
   return items.find((i) => resumeAt(i) > 0) ?? items.find((i) => !itemWatched(i));
 }
-/** Whether every episode of a season is watched: the server's state, or the samples' positions. */
+/** Whether every episode of a season is watched: the server's state. */
 export function seasonWatched(t: Series, s: Season) {
   if (s.server) return catalog.latest(s.server).watch_state === "watched";
   return s.episodes.length > 0 && s.episodes.every((e) => itemWatched(movieItem(t, e)));
@@ -850,10 +748,6 @@ export function savePosition() {
   if (!p || p.live || p.serverVideo || p.serverAudio) return;
   const value = position();
   positions.update((values) => ({ ...values, [p.id]: value }));
-  if (p.video) {
-    recent.update((list) => [p, ...list.filter((i) => i.video?.id !== p.video!.id)]);
-    resumed(progressId(p), p.video.id);
-  } else if (p.audiobook) resumed(p.audiobook.id, p.audiobook.id);
 }
 /** A song has no place to go on from: every start plays it from its beginning.
  * Only the account's own queue, after the app was closed, goes on where it was. */
@@ -880,7 +774,7 @@ export function start(
   const source = options?.source ?? (sameQueue ? untracked(queueSource) : albumSource);
   batch(() => {
     if (!sameQueue) localPodcastQueue.set(items.some((entry) => !!entry.podcast));
-    if (item.serverAudio && !untracked(fixtures)) {
+    if (item.serverAudio) {
       void startServerAudio(items, index, fromStart ? "start" : "resume", turn, {
         ...options,
         source,
@@ -913,7 +807,7 @@ function beginPlayback(
     ? (item.serverAudio.finished ? 0 : (item.serverAudio.position ?? 0) / 1000)
     : item.serverVideo
     ? item.serverVideo.source().start
-    : (positions()[item.id] ?? 0);
+    : positions()[item.id] ?? 0;
   batch(() => {
     requestedAudio.set(audio ?? null);
     parked.set(null);
@@ -926,7 +820,6 @@ function beginPlayback(
       fromStart || (!item.serverVideo && item.duration > 0 && value >= item.duration) ? 0 : value,
     );
     paused.set(false);
-    // A sample plays its default track; the server picks a server video's.
     audioTrack.set(Math.max(0, (item.file?.audio ?? []).findIndex((a) => a.default)));
     expanded.set(!!(item.video || item.serverVideo));
   });
@@ -962,7 +855,7 @@ function recordItem(id: string, s: PlaySource, shown: Playable, session: ServerP
   const same = shown.episode ? shown.episode.id === r.id : shown.video?.id === r.id;
   const base: Playable = same ? shown : {
     id,
-    title: r.kind === "episode" ? (r.series_title ?? shown.title) : r.title,
+    title: r.kind === "episode" ? r.series_title ?? shown.title : r.title,
     subtitle: r.kind === "episode"
       ? [episodeCode(r), r.title].filter(Boolean).join("  ·  ")
       : shown.subtitle,
@@ -1316,7 +1209,7 @@ export const shuffled = signal(false);
 export const volume = signal(0.8);
 export const queueOpen = signal(false);
 // A ten-band equalizer, from 31 Hz to 16 kHz, in decibels. The native audio
-// path applies it; the fixture transport keeps the settings only.
+// path applies it; the browser keeps the settings only.
 export const bands = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 export const presets: Record<string, number[]> = {
   Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -1331,7 +1224,7 @@ export interface ToneEqualizer {
   gains: number[];
 }
 
-/** The default EQ, saved by the existing account or fixture preferences. */
+/** The default EQ, saved by the account's preferences. */
 export const equalizer = signal<ToneEqualizer>({ on: false, preset: "Flat", gains: presets.Flat });
 
 export interface OutputEqualizerProfile {
@@ -1346,7 +1239,7 @@ export const profileOutputId = computed(() => {
   const device = audioOutput();
   return device?.stable && outputProfilesReady() ? device.id : null;
 });
-export const outputProfile = computed(() => {
+const outputProfile = computed(() => {
   const id = profileOutputId();
   const profiles = outputProfiles();
   return id && Object.hasOwn(profiles, id) ? profiles[id] : undefined;
@@ -1387,9 +1280,9 @@ export function setOutputToneBand(index: number, gain: number) {
 }
 /** Seconds a track's end overlaps the next one's start; 0 plays tracks gaplessly. Native audio only. */
 export const crossfade = signal(0);
-// Native music (player/audio.tsx), where the engine is available: while it
+// Native music (player/ServerAudio.tsx), where the engine is available: while it
 // plays the item, it reports the position, the file's length and the end,
-// and the fixture clock counts only the sleep timer.
+// and the local clock counts only the sleep timer.
 export const native = signal<
   { id: string; length: number; seek: (seconds: number) => void } | null
 >(null);
@@ -1410,7 +1303,7 @@ export function length() {
   const p = playing();
   const duration = videoTransport()?.duration();
   if (duration && duration > 0) return duration;
-  return nativeOwns(p) && native()!.length > 0 ? native()!.length : (p?.duration ?? 0);
+  return nativeOwns(p) && native()!.length > 0 ? native()!.length : p?.duration ?? 0;
 }
 /** The expanded now-playing view over the current page. */
 export const nowOpen = computed(() => !!current().views?.["now-playing"]);
@@ -1436,7 +1329,6 @@ const queueable = (p: Playable) =>
 // On a server, playlists, Loved songs and a music queue belong to the
 // account. Each edit is an operation, and the server's answer, or a newer
 // state from the change feed (api/userState.ts), replaces what shows here.
-// The sample library keeps them on this device.
 
 /** Something the music profile reports outside a dialog: a queue edit the
  * server refused, or what Shuffle off did. The playbar shows it as a toast. */
@@ -1463,10 +1355,6 @@ function lovedMusic<S extends LovedSection>(section: S, label: string, initial: 
   async function toggle(id: string): Promise<EditFailure | null> {
     const on = untracked(members).has(id);
     const flip = () => ids.update((list) => (on ? list.filter((i) => i !== id) : [id, ...list]));
-    if (untracked(fixtures)) {
-      flip();
-      return null;
-    }
     return attempt(
       () => store.run(on ? { op: "remove", item: id } : { op: "add", items: [id] }, flip),
       (e) => `Could not update ${label}. ` + (unconfirmed(e) || describe(e)),
@@ -2358,11 +2246,8 @@ export function chooseRate(value: number) {
 }
 /** The playback speed of music, 0.5× to 2× with the pitch kept. Separate from spoken audio. */
 export const audioRate = signal(1);
-const fixtureSpokenRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 /** The native audio engine and AudioPlayer both cap playback at 2×. */
-export const spokenRates = computed(() =>
-  fixtures() ? fixtureSpokenRates : fixtureSpokenRates.filter((speed) => speed <= 2)
-);
+export const spokenRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 /** The music speeds the playbar offers. */
 export const musicRates = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export const spoken = (p?: Playable) => !!(p?.podcast || p?.audiobook);
@@ -2383,9 +2268,8 @@ export const playingSpeed = () => {
 export function skipBy(seconds: number) {
   seek(position() + seconds);
 }
-positions.update((all) => ({ ...listened, ...chaptersListened, ...all }));
 /** Episodes and chapters marked as played. A finished item counts as played too. */
-export const played = signal<string[]>([...finished, ...chaptersFinished]);
+export const played = signal<string[]>([]);
 /** Seconds heard of an item: the live position while it plays. */
 export function heard(item: Playable) {
   if (playing()?.id === item.id) return position();
@@ -2431,23 +2315,10 @@ export function addUpNext(items: Playable[]) {
     );
   } else showLocalQueue(next);
 }
-export const subscriptions = signal<string[]>(subscribed);
-export function toggleSubscribed(id: string) {
-  subscriptions.update((
-    list,
-  ) => (list.includes(id) ? list.filter((i) => i !== id) : [...list, id]));
-}
+export const subscriptions = signal<string[]>([]);
 /** Favorite radio stations, by station ID. */
-export const favorites = signal<string[]>(favored);
-export function toggleFavorite(id: string) {
-  favorites.update((list) => (list.includes(id) ? list.filter((i) => i !== id) : [id, ...list]));
-}
-/** Stations by when they were last tuned in, newest first. */
-export const tunedIn = signal<string[]>([]);
-/** The "Play radio streams" setting: open a station's public stream instead of the simulated transport. */
-export const radioStreams = signal(false);
+export const favorites = signal<string[]>([]);
 export function tuneIn(station: Station) {
-  tunedIn.update((list) => [station.id, ...list.filter((id) => id !== station.id)].slice(0, 12));
   start([stationItem(station)], 0, false, {
     source: { name: station.title, open: () => openStation(station) },
   });
@@ -2490,9 +2361,6 @@ export type Resume =
   | { kind: "book"; book: Book }
   | { kind: "audiobook"; book: Audiobook };
 export const continueId = (r: Resume) => (r.kind === "video" ? progressId(r.item) : r.book.id);
-const continueKey = (
-  r: Resume,
-) => (r.kind === "video" ? (r.item.video?.id ?? r.item.id) : r.book.id);
 export function resumeOf(item: catalog.HomeItem): Resume | undefined {
   if (item.kind === "episode") return { kind: "video", item: videoItem(item.series, item.episode) };
   if (item.kind === "audiobook") return { kind: "audiobook", book: item.book };
@@ -2505,31 +2373,14 @@ export function resumeOf(item: catalog.HomeItem): Resume | undefined {
 }
 /** Where a listener is in an audiobook: the chapter to resume, its place, and the share of the book heard. None before the first chapter or after the last. */
 export function listening(book: Audiobook) {
-  if (book.server) {
-    const record = catalog.latest(book.server);
-    const next = nextAudiobookChapter(book, record);
-    if (!next || record.finished || record.watch_state !== "in_progress") return undefined;
-    return {
-      chapters: [next],
-      index: 0,
-      at: record.next!.position / 1000,
-      fraction: record.progress_fraction ?? 0,
-    };
-  }
-  const chapters = chapterQueue(book);
-  const at = (c: Playable) => positions()[c.id] ?? 0;
-  const over = (c: Playable) => played().includes(c.id) || (c.duration > 0 && at(c) >= c.duration);
-  const going = chapters.findIndex((c) => at(c) > 0 && !over(c));
-  const done = chapters.filter(over);
-  if (going < 0 && (!done.length || done.length === chapters.length)) return undefined;
-  const index = going >= 0 ? going : chapters.findIndex((c) => !over(c));
-  const total = chapters.reduce((s, c) => s + c.duration, 0);
-  const spent = done.reduce((s, c) => s + c.duration, 0) + (going >= 0 ? at(chapters[going]) : 0);
+  const record = catalog.latest(book.server);
+  const next = nextAudiobookChapter(book, record);
+  if (!record || !next || record.finished || record.watch_state !== "in_progress") return;
   return {
-    chapters,
-    index,
-    at: going >= 0 ? at(chapters[going]) : 0,
-    fraction: total ? spent / total : 0,
+    chapters: [next],
+    index: 0,
+    at: record.next!.position / 1000,
+    fraction: record.progress_fraction ?? 0,
   };
 }
 type ContinueEdit = { hidden: boolean; restored?: Resume; through: number };
@@ -2560,49 +2411,15 @@ export function withContinueEdits(
 
 /** Continue: movies, episodes, books and audiobooks in progress, the most recent first. */
 export const continuing = computed((): Resume[] => {
-  if (!fixtures()) {
-    const model = catalog.home();
-    return withContinueEdits(
-      model.homeItemsOn("continuing").flatMap((item) => resumeOf(item) ?? []),
-      model.page,
-    );
-  }
-  const all: Resume[] = [
-    ...unfinished().map((item): Resume => ({ kind: "video", item })),
-    ...sampleReading().map((book): Resume => ({ kind: "book", book })),
-    ...catalog
-      .audiobooks()
-      .filter((book) => !hiddenItems()[book.id] && listening(book))
-      .map((book): Resume => ({ kind: "audiobook", book })),
-  ];
-  // Titles with no recorded activity keep their place after the rest.
-  const rank = new Map(lately().map((key, i) => [key, i]));
-  return all
-    .map((r, i) => ({ r, at: rank.get(continueKey(r)) ?? rank.size + i }))
-    .sort((a, b) => a.at - b.at)
-    .map(({ r }) => r);
+  const model = catalog.home();
+  return withContinueEdits(
+    model.homeItemsOn("continuing").flatMap((item) => resumeOf(item) ?? []),
+    model.page,
+  );
 });
-/** Books in Continue, in its order. */
-export const continueReading = computed(() =>
-  (fixtures() ? sampleReading() : continuing().flatMap((r) => (r.kind === "book" ? [r.book] : [])))
-    .map((book) => ({ book, place: readingPlace(book) }))
-);
 /** Takes a title out of Continue, or puts it back. Its progress stays either way. */
 export function setContinueHidden(entry: Resume, hidden: boolean, failed?: () => void) {
   const id = continueId(entry);
-  if (untracked(fixtures)) {
-    batch(() => {
-      hiddenItems.update((all) => ({ ...all, [id]: hidden }));
-      if (
-        !hidden && entry.kind === "video" && !untracked(recent).some((r) => r.id === entry.item.id)
-      ) {
-        recent.update((
-          list,
-        ) => [entry.item, ...list.filter((r) => r.video?.id !== entry.item.video?.id)]);
-      }
-    });
-    return;
-  }
   const edit = { hidden, restored: hidden ? undefined : entry, through: Infinity };
   continueEdits.update((all) => {
     const next = new Map(all);
@@ -2633,41 +2450,22 @@ export function setContinueHidden(entry: Resume, hidden: boolean, failed?: () =>
     },
   );
 }
-
-// Only seed fixtures on entry to fixture mode. No sample IDs, saved lists or
-// bookmarks cross the boundary to a server account.
-const defaults = {
-  audioBookmarks: audioBookmarks(),
-  played: played(),
-  subscriptions: subscriptions(),
-  favorites: favorites(),
-  saved: saved(),
-  loved: loved(),
-  playlists: playlists(),
-  places: places(),
-  positions: positions(),
-};
 export function resetPreferencesForLibrary() {
-  const offline = fixtures();
-  saved.set(offline ? defaults.saved : []);
-  loved.set(offline ? defaults.loved : []);
+  saved.set([]);
+  loved.set([]);
   lovedAlbums.set([]);
   lovedArtists.set([]);
-  playlists.set(offline ? defaults.playlists : []);
+  playlists.set([]);
   serverQueue.set(undefined);
-  places.set(offline ? defaults.places : {});
-  positions.set(offline ? defaults.positions : {});
+  places.set({});
+  positions.set({});
   bookmarks.set({});
-  audioBookmarks.set(offline ? defaults.audioBookmarks : []);
-  played.set(offline ? defaults.played : []);
-  favorites.set(offline ? defaults.favorites : []);
-  subscriptions.set(offline ? defaults.subscriptions : []);
-  tunedIn.set([]);
+  audioBookmarks.set([]);
+  played.set([]);
+  favorites.set([]);
+  subscriptions.set([]);
   unfolded.set({});
-  recent.set(offline ? samples : []);
-  hiddenItems.set({});
   continueEdits.set(new Map());
-  lately.set([]);
   reactions.set({});
 }
 // Video, reading, and chapter records carry their own progress. A music

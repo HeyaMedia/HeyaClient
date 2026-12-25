@@ -2,10 +2,9 @@
 // lists and the rules of the smart playlist page.
 import { computed, signal, untracked } from "nsh";
 import type { Playable } from "../library";
-import { isLoved, trackId } from "../store";
 import { playlists, playlistSection } from "./playlists";
-import { browse, type BrowseQuery, songs } from "./catalog";
-import { fixtures, type Schema, sessionVersion } from "./client";
+import { browse, type BrowseQuery } from "./catalog";
+import { type Schema, sessionVersion } from "./client";
 
 export type SmartRules = Schema["SmartRules"];
 export type SmartRule = Schema["SmartRule"];
@@ -90,16 +89,6 @@ export const smartQuery = (rules: SmartRules): BrowseQuery => ({
   limit: 60,
 });
 
-/** The sample library's version of an automatic list. */
-export function sampleAuto(id: AutoList["id"]): Playable[] {
-  const all = songs();
-  return id === "fresh"
-    ? all.filter((song) => isLoved(trackId(song)))
-    : id === "recently_added"
-    ? all.slice().sort((a, b) => (b.album?.year ?? 0) - (a.album?.year ?? 0)).slice(0, 50)
-    : all.filter((_, i) => i % 7 === 3);
-}
-
 interface Preview {
   total: number;
   songs: Playable[];
@@ -110,9 +99,7 @@ let readFor = -1;
 export const smartPreview = (id: string): Preview | undefined => previews()[id];
 /** What an automatic list's card shows, once `loadAutoLists` read it. */
 export const autoPreview = (id: AutoList["id"]): Preview | undefined => {
-  if (!fixtures()) return smartPreview(id);
-  const all = sampleAuto(id);
-  return { total: all.length, songs: all.slice(0, 8) };
+  return smartPreview(id);
 };
 /** Reads one card's count and covers. */
 export const loadPreview = (id: string) => readPreview(id, { view: "smart", list: id, limit: 8 });
@@ -134,7 +121,6 @@ function readPreview(id: string, query: BrowseQuery) {
 }
 /** Reads the counts and covers of the automatic lists and the listener's smart playlists. */
 export function loadAutoLists() {
-  if (untracked(fixtures)) return;
   const version = untracked(sessionVersion);
   if (readFor !== version) previews.set({});
   readFor = version;

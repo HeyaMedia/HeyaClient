@@ -23,9 +23,8 @@ import {
   toggleListItem,
 } from "../api/lists";
 import { type BrowseQuery, latest, songQueue } from "../api/catalog";
-import { describe, fixtures, sessionVersion } from "../api/client";
+import { describe, sessionVersion } from "../api/client";
 import {
-  albumQueue,
   caption,
   cover,
   movieItem,
@@ -39,7 +38,6 @@ import {
   addUpNext,
   current,
   enqueue,
-  isLoved,
   isLovedArtist,
   isWatched,
   listening,
@@ -75,13 +73,7 @@ import {
   trackId,
   type WatchedUndo,
 } from "../store";
-import {
-  addToPlaylist,
-  createPlaylist,
-  newPlaylistName,
-  playlists,
-  songPlaylists,
-} from "../api/playlists";
+import { addToPlaylist, createPlaylist, playlists, songPlaylists } from "../api/playlists";
 import { type EditFailure } from "../api/edits";
 import { center, compact, fill, ink, popupGlass, radius, reduceMotion, row, type } from "../theme";
 import { BookCover } from "./BookCover";
@@ -138,7 +130,7 @@ export async function addSongs(list: string | undefined, ids: string[]) {
     );
     return;
   }
-  const made = await createPlaylist(newPlaylistName() || undefined, ids);
+  const made = await createPlaylist(undefined, ids);
   tell(made.failure, "Could not create a playlist. ", () => notify("Added to " + made.name));
 }
 /** Loves or unloves a song, and says why when the server refuses. */
@@ -150,22 +142,8 @@ export async function loveSongs(ids: string[], on: boolean) {
   const version = sessionVersion();
   const changes = [...new Set(ids)];
   try {
-    if (!fixtures() && on) {
-      for (let i = 0; i < changes.length && sessionVersion() === version; i += 100) {
-        await lovedSection.run({ op: "add", items: changes.slice(i, i + 100) });
-      }
-      return;
-    }
-    if (!fixtures() && !lovedSection.ready()) await lovedSection.load();
-    if (!fixtures() && !lovedSection.ready()) throw new Error(lovedSection.problem());
-    for (const id of changes) {
-      if (sessionVersion() !== version) return;
-      if (isLoved(id) === on) continue;
-      const failed = await toggleLoved(id);
-      if (failed) {
-        tell(failed);
-        return;
-      }
+    for (let i = 0; i < changes.length && sessionVersion() === version; i += 100) {
+      await lovedSection.run({ op: on ? "add" : "remove", items: changes.slice(i, i + 100) });
     }
   } catch (error) {
     if (sessionVersion() === version) {
@@ -241,7 +219,7 @@ export interface Preview {
   watched: boolean;
   /** Marks it. Left out for a part of a season, which has no mark of its own. */
   toggle?: () => void;
-  /** Whether a list can hold it. A sample season cannot join one. */
+  /** Whether a list can hold it. */
   lists: boolean;
 }
 export const titlePreview = (t: ScreenTitle): Preview => ({
@@ -679,11 +657,6 @@ export function ArtistActions(p: {
   const read = (run: (tracks: Playable[]) => void, load: typeof collectTracks) => {
     if (p.songs) return p.songs(run);
     const artist = p.artist;
-    if (fixtures()) {
-      const tracks = artist.albums.flatMap((album) => albumQueue(artist, album));
-      if (tracks.length) run(tracks);
-      return;
-    }
     void load({
       view: "library",
       group: "songs",
@@ -736,7 +709,6 @@ export function ArtistActions(p: {
 
 type PlaylistSource = {
   id: string;
-  sample: () => Playable[];
   size?: number;
   /** Songs that rules pick, instead of a playlist's. */
   query?: BrowseQuery;
@@ -752,7 +724,7 @@ function PlaylistCardActions(p: {
   const problem = signal("");
   let request: Promise<Playable[]> | undefined;
   const load = () =>
-    fixtures() ? Promise.resolve(p.source.sample()) : request ??= collectTracks(
+    request ??= collectTracks(
       p.source.query ?? { view: "playlist", list: p.source.id },
     ).finally(() => {
       request = undefined;
@@ -770,7 +742,7 @@ function PlaylistCardActions(p: {
   const first: WithTracks = (run) =>
     read(
       run,
-      fixtures() || p.source.query
+      p.source.query
         ? load()
         : songQueue({ view: "playlist", group: "songs", list: p.source.id, limit: 100, offset: 0 }),
     );
@@ -1763,7 +1735,7 @@ export function ListeningCard(p: { book: Audiobook }) {
   const where = computed(() => listening(p.book));
   const record = () => latest(p.book.server);
   const chapter = () => record()?.next?.number ?? ((where()?.index ?? 0) + 1);
-  const total = () => p.book.server ? record()?.total_count : p.book.chapters.length;
+  const total = () => record()?.total_count;
   const note = () => "Chapter " + chapter() + (total() ? " of " + total() : "");
   const resume = () => {
     const w = where();

@@ -47,7 +47,7 @@ export function validCorrection(profile?: AudioCorrection | null): profile is Au
     );
 }
 
-export function parseParametricEq(source: string): AudioCorrection {
+function parseParametricEq(source: string): AudioCorrection {
   const filters: AudioCorrectionFilter[] = [];
   const ordinals = new Set<number>();
   let preampDb: number | undefined;

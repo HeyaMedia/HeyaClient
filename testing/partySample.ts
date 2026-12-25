@@ -1,7 +1,6 @@
 // A party that lives in the test: it answers as notes/ROOMS-API.md says.
 import { ApiError } from "../api/client";
 import { effect, signal, untracked } from "nsh";
-import poster from "../fixtures/screen/art/catalog/dune-2-poster.webp";
 import {
   dropMessage,
   endRoom,
@@ -32,7 +31,6 @@ const everybody = [you, anna, jonas, mira, lea];
 const film: Shown = {
   title: "Dune: Part Two",
   about: "2024",
-  art: poster,
   duration_ms: 9_960_000,
 };
 const member = (who: Person, more: Partial<Member> = {}): Member => ({

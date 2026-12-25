@@ -3,7 +3,7 @@
 import { signal, untracked, View } from "nsh";
 import type { Playable } from "../library";
 import { isLoved, react, reactions, trackId } from "../store";
-import { playlistNameProblem, songPlaylists } from "../api/playlists";
+import { songPlaylists } from "../api/playlists";
 import type { EditFailure } from "../api/edits";
 import { center, ink, radius, row } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
@@ -11,7 +11,6 @@ import { Modal } from "./Modal";
 import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
 import { addSongs, love, NameField } from "./Cards";
-import { fixtures } from "../api/client";
 
 export function Love(p: { item: Playable; id?: string; narrow?: boolean }) {
   const on = () => isLoved(trackId(p.item));
@@ -87,22 +86,17 @@ export function PlaylistName(p: {
   title: string;
   action: string;
   initial: string;
-  /** The playlist being renamed. */
-  except?: string;
   close: () => void;
   /** Resolves to null, or to why the name was refused. */
   save: (name: string) => Promise<EditFailure | null>;
 }) {
   const name = signal(p.initial);
-  const checked = signal(false);
   const refused = signal("");
   const busy = signal(false);
-  const problem = () => playlistNameProblem(name(), p.except);
   // An unconfirmed save is sent again unchanged while the name stays the same.
   let unsure: { name: string; again: () => Promise<EditFailure | null> } | undefined;
   const submit = async () => {
-    checked.set(true);
-    if (untracked(busy) || untracked(problem)) return;
+    if (untracked(busy)) return;
     busy.set(true);
     const typed = untracked(name);
     const failed = unsure?.name === typed ? await unsure.again() : await p.save(typed);
@@ -130,10 +124,8 @@ export function PlaylistName(p: {
             name.set(v);
             refused.set("");
           }}
-          error={() => refused() || (checked() || name().trim() ? problem() : "")}
-          hint={fixtures()
-            ? "Up to 120 characters."
-            : "Leave it empty for the next New playlist number."}
+          error={refused}
+          hint={"Leave it empty for the next New playlist number."}
           placeholder="New playlist"
           errorId="playlist-name-error"
           submit={() => void submit()}

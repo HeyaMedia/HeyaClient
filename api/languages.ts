@@ -1,7 +1,7 @@
 // The audio and subtitle languages that a library or a series has for itself
 // (GET /v1/languages/rules). Without one, the account's own setting applies.
 import { batch, signal, untracked } from "nsh";
-import { fixtures, onLibraryChange, request, type Schema, sessionVersion } from "./client";
+import { onLibraryChange, request, type Schema, sessionVersion } from "./client";
 
 export type LanguageRule = Schema["LanguageRule"];
 export type RuleTarget = Pick<LanguageRule, "id" | "kind" | "title">;
@@ -13,7 +13,6 @@ export const videoLibraries = signal<Schema["Library"][]>([]);
 const videoKinds = ["movies", "tv", "anime"];
 
 export async function loadLanguageRules() {
-  if (untracked(fixtures)) return;
   const session = untracked(sessionVersion);
   try {
     const [rules, libraries] = await Promise.all([
@@ -51,7 +50,6 @@ export async function setLanguageRule(
       ? [...others, { id: target.id, kind: target.kind, title: target.title, ...next }]
       : others,
   );
-  if (untracked(fixtures)) return;
   try {
     await request("PUT", "/v1/languages/rules/{id}", { path: { id: target.id }, body: next });
     languageRules.update((rules) => rules && [...rules]);

@@ -13,7 +13,6 @@ import {
   togglePause,
   volume,
 } from "../store";
-import type { Stream } from "../model";
 import { center, compact, ink, radius, reduceMotion, row, thumbRing, type, width } from "../theme";
 import { Circle, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
@@ -94,8 +93,6 @@ export function Skip(p: { by: number }) {
     />
   );
 }
-
-export const streamName = (s: Stream) => [s.language, s.title].filter(Boolean).join(" ");
 
 export function quality(f: NonNullable<ReturnType<typeof playing>["file"]>) {
   const audio = f.audio[audioTrack()] ?? f.audio[0];

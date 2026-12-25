@@ -1,10 +1,11 @@
 // The device picker beside a playing queue, with one other device.
 import { mount, Text, View } from "nsh";
 import { players } from "../api/players";
-import { albumQueue, albums } from "../library";
+import { albumQueue } from "../library";
 import { Devices, RemoteBar, RemoteControl } from "../player/Remote";
 import { playing, queue, serverQueue, start, trackId } from "../store";
 import { ink } from "../theme";
+import { album, artist } from "./album";
 
 const id = (n: number) => "00000000-0000-4000-8000-00000000000" + n;
 const others = (more: object) => [
@@ -13,7 +14,6 @@ const others = (more: object) => [
 ];
 
 mount(() => {
-  const { artist, album } = albums[0];
   const songs = albumQueue(artist, album).map((song, i) => ({ ...song, id: id(i + 3) }));
   start(songs, 0, true);
   const items = queue().map(trackId);

@@ -5,7 +5,7 @@ import { plural } from "./admin/format";
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { Path, type PathPart, sectionPart } from "../components/Path";
 
-import { ApiError, fixtures } from "../api/client";
+import { ApiError } from "../api/client";
 import type { BrowseQuery } from "../api/catalog";
 import { type Rows, useBrowseList } from "../api/browseList";
 import {
@@ -23,13 +23,11 @@ import {
   refreshLists,
   removeFromList,
   renameList,
-  sampleSavedRows,
   savedChoices,
   savedName,
   type SavedRow,
   useListDirectory,
 } from "../api/lists";
-import type { Title } from "../model";
 import { SeasonTile } from "./Sections";
 import {
   compactGrid,
@@ -98,29 +96,6 @@ const deletion = (
     },
   });
 
-const groups = ["All", "Movies", "TV", "Anime", "Music", "Books", "Audiobooks", "Podcasts"];
-const groupsByKind: Record<Title["kind"], string> = {
-  movie: "Movies",
-  tv: "TV",
-  anime: "Anime",
-  artist: "Music",
-  book: "Books",
-  podcast: "Podcasts",
-};
-const sorts = [
-  { id: "manual", label: "List order" },
-  { id: "added", label: "Recently added" },
-  { id: "newest", label: "Year, newest" },
-  { id: "oldest", label: "Year, oldest" },
-  { id: "title", label: "Title A–Z" },
-  { id: "rating", label: "Rating" },
-];
-const imdb = (
-  t: Title,
-) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
-const newest = (title: Title) =>
-  "year" in title ? title.year : title.kind === "artist" ? (title.albums[0]?.year ?? 0) : 0;
-
 /** A refusal in words, for the confirmation dialog to show as it is. */
 const refusal = (text: string) =>
   Object.assign(new ApiError("server", 0, "server"), { message: text });
@@ -147,7 +122,6 @@ export function openList(id = "", destination?: BrowseQuery) {
 export function ListFormModal(p: {
   title: string;
   initial?: string;
-  excludeId?: string;
   submitLabel: string;
   close: () => void;
   onSubmit: (name: string) => Promise<ListResult>;
@@ -156,7 +130,7 @@ export function ListFormModal(p: {
   const checked = signal(false);
   const busy = signal(false);
   const serverError = signal("");
-  const validation = computed(() => listNameProblem(name(), p.excludeId));
+  const validation = computed(() => listNameProblem(name()));
   // An unconfirmed save is sent again unchanged while the name stays the same.
   let unsure: { name: string; again: () => Promise<ListResult> } | undefined;
 
@@ -231,13 +205,11 @@ function ListActions(p: { list: NamedList }) {
           />
         )
         : null}
-      {fixtures() ? null : (
-        <Action
-          icon="home"
-          label={p.list.pinned == null ? "Show on Home" : "Take off Home"}
-          run={() => void pinList(p.list, p.list.pinned == null)}
-        />
-      )}
+      <Action
+        icon="home"
+        label={p.list.pinned == null ? "Show on Home" : "Take off Home"}
+        run={() => void pinList(p.list, p.list.pinned == null)}
+      />
     </>
   );
 }
@@ -296,14 +268,12 @@ export function ListsOverview() {
               {totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}
             </Text>
           </View>
-          {fixtures() ? null : (
-            <Button
-              id="new-smart-list"
-              icon="filters"
-              label="New smart list"
-              press={() => openList("smart:")}
-            />
-          )}
+          <Button
+            id="new-smart-list"
+            icon="filters"
+            label="New smart list"
+            press={() => openList("smart:")}
+          />
           <Button
             id="new-list"
             primary
@@ -330,7 +300,7 @@ export function ListsOverview() {
               }
             />
           )
-          : !fixtures() && !listsStatus().loaded
+          : !listsStatus().loaded
           ? (
             <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
               LOADING LISTS…
@@ -413,7 +383,7 @@ export function ListsOverview() {
             )}
           </Each>
         </View>
-        {!fixtures() && cards.directory.first() && !cards.directory.done()
+        {cards.directory.first() && !cards.directory.done()
           ? (
             cards.directory.failed() ? <ListEnd state={cards.directory} /> : (
               <Button
@@ -441,7 +411,6 @@ export function ListsOverview() {
           <ListFormModal
             title="Rename list"
             initial={renaming()!.name}
-            excludeId={renaming()!.id}
             submitLabel="Save"
             close={() => renaming.set(null)}
             onSubmit={(name) => renameList(renaming()!.id, name)}
@@ -507,8 +476,7 @@ export function SavedPage(p: { listKey?: string }) {
   const page = untracked(current);
   const room = listRoom(page);
   const key = p.listKey;
-  const local = untracked(fixtures);
-  const all = local ? "All" : "all";
+  const all = "all";
   const scope = page.browse?.library_id ?? page.libraryScope;
   const link = savedDestinations.get(page);
   const preference = savedChoices(key, scope);
@@ -529,7 +497,7 @@ export function SavedPage(p: { listKey?: string }) {
   const ids = computed(() => key ? list()?.items : saved());
   const destination = signal<BrowseQuery>(link ?? { library_id: scope });
   // Rules pick the titles of a smart list. What kind a list is comes with the lists.
-  const known = computed(() => listsStatus().loaded || local);
+  const known = computed(() => listsStatus().loaded);
   const smart = computed(() => !!list()?.rules);
   const server = useBrowseList<SavedRow>({
     query: () =>
@@ -554,11 +522,8 @@ export function SavedPage(p: { listKey?: string }) {
   });
   const layout = computed(() => server.first()?.page?.saved);
   const options = () =>
-    local
-      ? groups.map((group) => ({ id: group, title: group }))
-      : (layout()?.filters ?? []).map((g) => ({ id: g.id!, title: g.title + " · " + g.total }));
-  const choices = () =>
-    local ? sorts.filter((s) => key || s.id !== "manual") : layout()?.sorts ?? [];
+    (layout()?.filters ?? []).map((g) => ({ id: g.id!, title: g.title + " · " + g.total }));
+  const choices = () => layout()?.sorts ?? [];
   const selectedSort = () => choices().find((o) => o.id === sort())?.label ?? "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
@@ -567,7 +532,7 @@ export function SavedPage(p: { listKey?: string }) {
     const members = ids()?.join("\n");
     if (members == null || (key && listsSection.busy())) return;
     const seen = seenItems.get(page);
-    if (!local && seen !== undefined && seen !== members) {
+    if (seen !== undefined && seen !== members) {
       if (!server.first()) return;
       clearTimeout(timer);
       if (key) server.reload();
@@ -576,57 +541,24 @@ export function SavedPage(p: { listKey?: string }) {
     seenItems.set(page, members);
   });
   const result = computed((): readonly SavedRow[] | Rows<SavedRow> => {
-    if (!local) {
-      const rows = server.rows();
-      // Keep an optimistic removal hidden until the profile operation settles.
-      if (!key || !list() || smart()) return rows;
-      const visible = new Set(list()!.items);
-      return rows.slice().filter((t) => visible.has(t.id));
-    }
-    const matches = sampleSavedRows(ids() ?? []).filter((row) =>
-      filter() === all ||
-      (row.kind === "title"
-          ? groupsByKind[row.title.kind]
-          : row.kind === "audiobook"
-          ? "Audiobooks"
-          : groupsByKind[row.series.kind]) === filter()
-    );
-    const title = (t: SavedRow) => savedName(t);
-    const year = (t: SavedRow) =>
-      t.kind === "title"
-        ? newest(t.title)
-        : t.kind === "audiobook"
-        ? t.book.year ?? 0
-        : newest(t.series);
-    const rating = (t: SavedRow) => t.kind === "title" ? imdb(t.title) : 0;
-    switch (sort()) {
-      case "title":
-        return matches.sort((a, b) => title(a).localeCompare(title(b)));
-      case "oldest":
-        return matches.sort((a, b) => year(a) - year(b));
-      case "newest":
-        return matches.sort((a, b) => year(b) - year(a));
-      case "rating":
-        return matches.sort((a, b) => rating(b) - rating(a));
-      case "added":
-        return matches.reverse();
-      default:
-        return matches;
-    }
+    const rows = server.rows();
+    // Keep an optimistic removal hidden until the profile operation settles.
+    if (!key || !list() || smart()) return rows;
+    const visible = new Set(list()!.items);
+    return rows.slice().filter((t) => visible.has(t.id));
   });
 
   const count = computed(() =>
     columns(room() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
   );
   const size = computed(() => tileWidth(room() - inset() * 2, count()));
-  const tally = () => local ? result().length : server.first()?.page?.total;
-  const empty = computed(() => local ? (ids()?.length ? "no_matches" : "empty") : layout()?.empty);
+  const tally = () => server.first()?.page?.total;
+  const empty = computed(() => layout()?.empty);
   // The rows stay mounted, at their place, while a refresh brings new copies.
-  const waiting = computed(() => !fixtures() && !server.ready());
+  const waiting = computed(() => !server.ready());
   const filled = computed(() => result().length > 0);
   const missing = computed(() => !!key && !list());
-  const savedTotal = () =>
-    local ? saved().length : layout()?.filters.find((g) => g.id === "all")?.total;
+  const savedTotal = () => layout()?.filters.find((g) => g.id === "all")?.total;
 
   function choose(v: string) {
     if (v === untracked(filter)) return;
@@ -763,7 +695,7 @@ export function SavedPage(p: { listKey?: string }) {
                           />
                         )
                         : null}
-                      {local || !list() ? null : (
+                      {!list() ? null : (
                         <Button
                           small
                           id="pin-list"
@@ -875,7 +807,6 @@ export function SavedPage(p: { listKey?: string }) {
           <ListFormModal
             title="Rename list"
             initial={list()!.name}
-            excludeId={list()!.id}
             submitLabel="Save"
             close={() => renaming.set(false)}
             onSubmit={(name) => renameList(list()!.id, name)}
@@ -888,7 +819,7 @@ export function SavedPage(p: { listKey?: string }) {
 }
 
 /** Compact strip of named lists rendered in the default "My list" header. */
-export function MyListsStrip(p: { count?: number; scope?: string }) {
+function MyListsStrip(p: { count?: number; scope?: string }) {
   void ensureLists();
   const cards = useListDirectory(saved, p.scope, undefined, 12);
   const creating = signal(false);

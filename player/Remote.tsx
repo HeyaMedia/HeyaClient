@@ -5,7 +5,7 @@ import { Slider } from "nsh/base";
 import { BarPopover } from "./BarPopover";
 import { onEscape } from "../components/Escape";
 import * as catalog from "../api/catalog";
-import { describe, fixtures } from "../api/client";
+import { describe } from "../api/client";
 import { eventStreamLive } from "../api/events";
 import {
   commandPlayer,
@@ -49,7 +49,7 @@ import { showServerMessage } from "./ServerMessage";
 import { compact, ink, radius, row, thumbRing, type } from "../theme";
 
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-/** The server's ID of what plays here. Radio, podcasts and samples have none. */
+/** The server's ID of what plays here. Radio and podcasts have none. */
 function playingId() {
   const item = playing();
   if (!item || item.live || item.podcast) return;
@@ -208,18 +208,16 @@ const devicesOpen = signal(false);
 export function Devices() {
   return (
     <>
-      {fixtures() && !otherPlayers().length ? null : (
-        <BarPopover
-          id="devices"
-          label="Play on another device"
-          icon="devices"
-          on={!playing() && !!remotePlayer()}
-          open={devicesOpen}
-          width={300}
-        >
-          <DeviceList close={() => devicesOpen.set(false)} />
-        </BarPopover>
-      )}
+      <BarPopover
+        id="devices"
+        label="Play on another device"
+        icon="devices"
+        on={!playing() && !!remotePlayer()}
+        open={devicesOpen}
+        width={300}
+      >
+        <DeviceList close={() => devicesOpen.set(false)} />
+      </BarPopover>
     </>
   );
 }

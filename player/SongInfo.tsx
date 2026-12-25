@@ -12,7 +12,7 @@ import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../
 import { Icon } from "../components/Icon";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
-import { engineFormat, nativeActive } from "./audio";
+import { engineFormat, nativeActive } from "./engine";
 import { SignalPath } from "./SignalPath";
 import { chipFits, now } from "./controls";
 
@@ -211,7 +211,7 @@ export function AudioInfo() {
 }
 
 /** Track information: the track's tags, or how its file plays here. */
-export function TrackInfo(p: { close: () => void }) {
+function TrackInfo(p: { close: () => void }) {
   const tab = signal<"track" | "playback">("track");
   const onTrack = computed(() => tab() === "track");
   onEscape(p.close);

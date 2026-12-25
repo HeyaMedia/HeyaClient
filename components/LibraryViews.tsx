@@ -38,11 +38,11 @@ export const ROW_HEIGHT = 72;
 /** Fixed row height for List mode at compact widths. */
 export const ROW_HEIGHT_COMPACT = 64;
 /** Fixed header height for Details mode. */
-export const DETAILS_HEADER_HEIGHT = 44;
+const DETAILS_HEADER_HEIGHT = 44;
 /** Fixed row height for Details mode. */
 export const DETAILS_ROW_HEIGHT = 48;
 /** Container width below which secondary Details columns collapse. */
-export const DETAILS_COLLAPSE_WIDTH = 760;
+const DETAILS_COLLAPSE_WIDTH = 760;
 
 /** Active List mode row height for the current viewport width. */
 export const rowHeight = (isCompact = compact()) => (isCompact ? ROW_HEIGHT_COMPACT : ROW_HEIGHT);
@@ -286,7 +286,7 @@ function progressOf(t: Title): { watched: boolean; fraction?: number; label?: st
 }
 
 /** Accessible name summarizing a title for list and table rows. */
-export function titleAccessibleName(item: Title): string {
+function titleAccessibleName(item: Title): string {
   const year = yearOf(item);
   const yearText = year ? String(year) : "";
   switch (item.kind) {

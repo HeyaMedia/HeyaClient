@@ -31,7 +31,7 @@ import {
 } from "../store";
 import { readSeekFrame, sessionVersion } from "../api/client";
 import type { PlaySource, ServerPlayback } from "../api/library";
-import { channelName, discardNext, reachedEnd } from "../api/play";
+import { discardNext, reachedEnd } from "../api/play";
 import { fill, ink, row, thumbRing, type } from "../theme";
 import type { RendererStats } from "./Stats";
 
@@ -45,7 +45,7 @@ const Surface = gpuView<{ session: number }>("heya-native/video", { props: ["ses
 const EdrSurface = nativeComponent<{ session: number }>("heya-native/edr", { props: ["session"] });
 
 export interface NativeSession {
-  remote?: ServerPlayback;
+  remote: ServerPlayback;
   id: number;
   path: string;
   generation: number;
@@ -73,17 +73,17 @@ export interface NativeSession {
 
 /**
  * Starts a native session for the mounted player and ends it with the
- * player. Only the offline library needs a local sample file.
+ * player.
  */
-export function nativeSession(remote?: ServerPlayback): NativeSession | null {
+export function nativeSession(remote: ServerPlayback): NativeSession | null {
   if (!Video.available()) return null;
-  const path = remote ? untracked(remote.source).url : Video.samplePath();
+  const path = untracked(remote.source).url;
   if (!path) return null;
   const id = Video.create();
   if (id == null) return null;
   const liveStats = signal<RendererStats | null>(null);
   const sampleStats = () => {
-    if (!remote?.qualitySwitch?.()) liveStats.set(Video.stats(id));
+    if (!remote.qualitySwitch?.()) liveStats.set(Video.stats(id));
   };
   const timer = setInterval(sampleStats, 500);
   cleanup(() => {
@@ -96,7 +96,7 @@ export function nativeSession(remote?: ServerPlayback): NativeSession | null {
     remote,
     path,
     generation: 0,
-    duration: signal(remote ? untracked(remote.source).duration : 0),
+    duration: signal(untracked(remote.source).duration),
     tracks: signal<VideoTrack[]>([]),
     chapters: signal<VideoChapter[]>([]),
     buffering: signal(false),
@@ -117,21 +117,21 @@ export const filmSession = signal<NativeSession | null>(null);
 function load(
   s: NativeSession,
   start: number,
-  remote: PlaySource | undefined = s.remote && untracked(s.remote.source),
+  remote: PlaySource = untracked(s.remote.source),
   near = false,
 ) {
   // A direct file selects the server's streams by FFprobe index.
-  const direct = remote?.playback.plan.action === "direct";
-  if (remote) s.generation++;
+  const direct = remote.playback.plan.action === "direct";
+  s.generation++;
   s.opening.set(true);
   s.start = start;
   landed(s);
-  s.playbackId = remote?.playback.id;
+  s.playbackId = remote.playback.id;
   Video.load(
     s.id,
-    remote?.url ?? s.path,
+    remote.url,
     start,
-    remote && {
+    {
       generation: s.generation,
       duration: remote.duration,
       audioStream: direct ? remote.playback.plan.audio : undefined,
@@ -223,7 +223,7 @@ export function followStore(s: NativeSession) {
   effect(() => {
     // A party starts and pauses for everybody at a set time.
     if (partyControls()) return;
-    const switching = s.remote?.qualitySwitch?.();
+    const switching = s.remote.qualitySwitch?.();
     if (paused() || switching) Video.pause(s.id);
     else Video.play(s.id);
   });
@@ -256,14 +256,14 @@ function landed(s: NativeSession) {
 
 /** Moves the session to `seconds`, within the file. */
 export function seekNative(s: NativeSession, seconds: number, near = false) {
-  if (s.remote?.qualitySwitch?.()) return;
+  if (s.remote.qualitySwitch?.()) return;
   if (s.remote) discardNext(untracked(s.remote.source).playback.id);
   const duration = s.duration();
   const limit = s.remote && duration > 0 ? duration - 0.1 : duration || seconds;
   const target = Math.max(0, Math.min(limit, seconds));
   position.set(target);
   s.resumed = undefined;
-  s.remote?.update(target);
+  s.remote.update(target);
   clearTimeout(s.jump?.timer);
   s.jump = { target, asked: Date.now(), timer: setTimeout(() => s.jumping.set(true), 250) };
   if (near) Video.seekNear(s.id, target);
@@ -295,11 +295,11 @@ export function NativeVideo(p: { session: NativeSession }) {
   const win = isAvailable ? currentWindow() : null;
   // Ignore focus and other window state changes while the video stays visible.
   const visible = computed(() => lifecycle() !== "background" && !win?.state()?.minimized);
-  const candidateId = () => s.remote?.qualitySwitch?.()?.candidate?.playback.id;
+  const candidateId = () => s.remote.qualitySwitch?.()?.candidate?.playback.id;
   const readiness = {
     onReady: ({ generation }: { generation: number }) => {
       const id = candidateId();
-      if (id && s.playbackId === id && s.generation === generation) s.remote?.qualityReady?.(id);
+      if (id && s.playbackId === id && s.generation === generation) s.remote.qualityReady?.(id);
     },
   };
   return (
@@ -324,8 +324,8 @@ export function NativeVideo(p: { session: NativeSession }) {
         {...readiness}
         onTime={(e) => {
           if (
-            !currentVideoLoad(s, e.generation) || s.remote?.qualitySwitch?.() ||
-            s.remote?.seekTarget() != null || !Number.isFinite(e.seconds)
+            !currentVideoLoad(s, e.generation) || s.remote.qualitySwitch?.() ||
+            s.remote.seekTarget() != null || !Number.isFinite(e.seconds)
           ) return;
           // The engine can report the beginning before it reached the place that was
           // asked for. Taking it would save 0:00 over the place in the film.
@@ -341,7 +341,7 @@ export function NativeVideo(p: { session: NativeSession }) {
           // Opening and closing a film must not move its saved place back.
           if (s.resumed === undefined || e.seconds >= s.resumed) {
             s.resumed = undefined;
-            s.remote?.update(e.seconds);
+            s.remote.update(e.seconds);
           }
           if (s.error()) s.error.set("");
         }}
@@ -356,12 +356,12 @@ export function NativeVideo(p: { session: NativeSession }) {
         onEnd={(e) => {
           const id = candidateId();
           if (id && s.playbackId === id && s.generation === e.generation) {
-            s.remote?.qualityReady?.(id, "The replacement stream ended before it could play.");
+            s.remote.qualityReady?.(id, "The replacement stream ended before it could play.");
             return;
           }
-          if (!currentVideoLoad(s, e.generation) || s.remote?.qualitySwitch?.()) return;
+          if (!currentVideoLoad(s, e.generation) || s.remote.qualitySwitch?.()) return;
           if (s.playbackId) reachedEnd(s.playbackId, s.duration());
-          s.remote?.update(s.duration(), true);
+          s.remote.update(s.duration(), true);
           ended(s);
         }}
         onError={(e) => {
@@ -369,7 +369,7 @@ export function NativeVideo(p: { session: NativeSession }) {
           if (generation != null && generation !== s.generation) return;
           const id = candidateId();
           if (id && s.playbackId === id) {
-            s.remote?.qualityReady?.(
+            s.remote.qualityReady?.(
               id,
               "The native player could not open the replacement stream.",
             );
@@ -524,28 +524,3 @@ export function chapterAt(s: NativeSession) {
 
 // Matroska names languages with ISO 639-2 codes; the library with 639-1.
 const trackLanguage = (code?: string | null) => code ? languageName(code) : "";
-
-/** A track's name for the audio and subtitle menu. */
-export function trackName(t: VideoTrack) {
-  const language = trackLanguage(t.language);
-  return t.title || language || (t.kind === "sub" ? "Subtitles" : "Audio") + " " + t.id;
-}
-
-/** A track's codec and channels, for the menu's second line. */
-export function trackNote(t: VideoTrack) {
-  return [t.codec?.toUpperCase(), t.profile, channelName(t.channels)].filter(Boolean).join(" · ");
-}
-
-/** The video and audio formats that play, for the player's heading. */
-export function nativeQuality(s: NativeSession) {
-  const video = s.tracks().find((t) => t.kind === "video" && t.selected);
-  const audio = s.tracks().find((t) => t.kind === "audio" && t.selected);
-  return [
-    video &&
-    [video.height && video.height + "p", video.codec, video.profile].filter(Boolean).join(" "),
-    audio &&
-    [audio.codec, channelName(audio.channels)].filter(Boolean).join(" "),
-  ]
-    .filter(Boolean)
-    .join("  ·  ");
-}

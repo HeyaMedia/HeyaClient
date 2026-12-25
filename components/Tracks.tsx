@@ -11,7 +11,6 @@ import {
 } from "nsh";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest, type MissingSong } from "../api/catalog";
-import { fixtures } from "../api/client";
 import {
   current,
   isLoved,
@@ -66,7 +65,7 @@ export function DragLabel(p: { text: string }) {
 }
 
 // A small mono label for a file format, such as "FLAC 24/96".
-export function QualityChip(p: { text: string }) {
+function QualityChip(p: { text: string }) {
   return (
     <View
       style={{
@@ -231,7 +230,7 @@ export function SongEntries(p: {
       <Action icon="play" label="Play" run={p.press} />
       <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
       <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
-      {song() && !fixtures()
+      {song()
         ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.item))} />
         : null}
       {song()

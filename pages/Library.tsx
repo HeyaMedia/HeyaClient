@@ -3,7 +3,6 @@ import {
   cleanup,
   computed,
   type InputRef,
-  type JSX,
   keymap,
   List,
   type ListRef,
@@ -19,38 +18,24 @@ import {
 } from "nsh";
 import { Path, sectionPart } from "../components/Path";
 import { Input } from "nsh/base";
-import { landscape, seriesEpisodes } from "../library";
-import { describe, fixtures, server as serverAddress, username } from "../api/client";
+import { describe, server as serverAddress, username } from "../api/client";
 import { ListEnd, PageEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { overlayOpen } from "../components/Escape";
 import { CollectionState, MissingParts } from "../components/MissingParts";
 import { useMissingParts } from "../api/collections";
 import { CollectionPage } from "./Collection";
-import {
-  browse,
-  type BrowseQuery,
-  creditsOf,
-  find,
-  findPeople,
-  type SearchQuery,
-  type SearchView,
-  songs,
-  videos,
-} from "../api/catalog";
+import { browse, type BrowseQuery, type SearchQuery, type SearchView } from "../api/catalog";
 import { useBrowseList } from "../api/browseList";
 import { pageSize, useBrowseWindow } from "../api/browseWindow";
-import { loadFacets, sampleFacets } from "../api/facets";
+import { loadFacets } from "../api/facets";
 import { useLibrarySettings } from "../api/librarySettings";
 import {
-  applyQuery,
   browseOptions,
   defaultQuery,
   foldLetters,
   type Letter,
-  lettersOf,
   type LibraryQuery,
-  optionsOf,
   startsDescending,
   toParams,
 } from "../api/libraryQuery";
@@ -60,9 +45,6 @@ import {
   current,
   type Entry,
   expanded,
-  openAlbum,
-  openEpisode,
-  openPerson,
   openSection,
   openTitle,
   playVideo,
@@ -87,7 +69,6 @@ import { TitleCard } from "../components/Cards";
 import { Circle, Empty } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { FilterBar, scrollGuard } from "../components/Layout";
-import { PersonChip } from "../components/Details";
 import { LetterRail, railWidth } from "../components/LetterRail";
 import { LibraryToolbar } from "../components/LibraryToolbar";
 import { useEndKeys } from "../components/listKeys";
@@ -105,7 +86,6 @@ import { canSaveFilters, saveFilters, smartListArea, SmartListPage } from "./Sma
 import {
   byBestHit,
   found,
-  Hit,
   openSearchHit,
   searchCards,
   SearchHeading,
@@ -118,16 +98,6 @@ import {
 import { type Direction, focusTarget, moveFocus } from "../shell/focus";
 import { hitOf, loadRecents, type RecentHit, remember } from "./search/recent";
 import { SearchStart } from "./search/Start";
-
-const groups = ["All", "Movies", "TV", "Anime", "Music", "Books", "Audiobooks", "Podcasts"];
-const groupsByKind = {
-  movie: "Movies",
-  tv: "TV",
-  anime: "Anime",
-  artist: "Music",
-  book: "Books",
-  podcast: "Podcasts",
-};
 const sorts = [
   { id: "newest", label: "Year, newest" },
   { id: "oldest", label: "Year, oldest" },
@@ -137,39 +107,6 @@ const sorts = [
 ];
 /** The server puts the best match first, and the newest of equal ones. */
 const serverSorts = [{ id: "newest", label: "Best match" }, ...sorts.slice(1)];
-const imdb = (
-  t: Title,
-) => ("ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb")?.value ?? 0) : 0);
-const newest = (title: Title) =>
-  "year" in title ? title.year : title.kind === "artist" ? (title.albums[0]?.year ?? 0) : 0;
-// Episodes and songs match by their own titles and open directly, beside
-// the titles they belong to.
-const fold = (text: string) =>
-  text
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[\u0300-\u036f]/g, "");
-const hitLimit = 20;
-function Hits(p: { heading: string; count: number; flush?: boolean; children: JSX.Element }) {
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={[row, { gap: 10 }]}>
-        <Text style={[type.mono, { color: ink.accent }]}>{p.heading}</Text>
-        <Text style={[type.mono, { color: ink.muted }]}>{p.count}</Text>
-      </View>
-      <View style={{ marginHorizontal: -inset() }}>
-        <Scroll
-          {...scrollGuard()}
-          horizontal
-          scrollbar={false}
-          contentStyle={{ flexDirection: "row", gap: 8, paddingHorizontal: inset() }}
-        >
-          {p.children}
-        </Scroll>
-      </View>
-    </View>
-  );
-}
 const letterKeys = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** The server's `added_at` as "Dec 20, 2026". */
@@ -186,9 +123,8 @@ function playTitle(t: Title) {
 }
 
 /** A library's titles in one list as long as the library: posters, rows or
- * a table, with the first letters of a title order down the right edge. A
- * server library reads the pages in view; the sample library runs the same
- * query over its titles. */
+ * a table, with the first letters of a title order down the right edge. It
+ * reads the pages in view. */
 function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ordered?: boolean }) {
   const page = untracked(current);
   const tab = page.tab;
@@ -197,11 +133,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   const group = page.browse?.group ?? (tab.toLowerCase() === "all" ? undefined : tab.toLowerCase());
   const libraryId = page.browse?.library_id ??
     (page.area.startsWith("library:") ? page.area.slice(8) : undefined);
-  const library = untracked(() =>
-    fixtures()
-      ? "sample:" + tab + "/" + p.name
-      : JSON.stringify([serverAddress(), username(), libraryId, group])
-  );
+  const library = untracked(() => JSON.stringify([serverAddress(), username(), libraryId, group]));
   const settings = useLibrarySettings(page, library);
   const query = () => settings.query() ?? defaultQuery();
   const browseQuery = (q: LibraryQuery, limit: number): BrowseQuery => ({
@@ -216,22 +148,15 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     pick: (model) => model.titlesOn("results"),
     place: page,
   });
-  const local = computed(() => (p.ordered ? (p.items ?? []) : applyQuery(p.items ?? [], query())));
-  const options = computed(() =>
-    fixtures() ? optionsOf(p.items ?? []) : browseOptions(server.first()?.options)
-  );
-  const rows = (): ReadonlyListSource<Title | undefined> => (fixtures() ? local() : server.rows());
-  const total = () => (fixtures() ? local().length : (server.first()?.total ?? 0));
+  const options = computed(() => browseOptions(server.first()?.options));
+  const rows = (): ReadonlyListSource<Title | undefined> => server.rows();
+  const total = () => server.first()?.total ?? 0;
   const letters = computed((): readonly Letter[] =>
-    p.ordered || query().sort !== "title"
-      ? []
-      : fixtures()
-      ? lettersOf(local())
-      : foldLetters(server.first()?.letters ?? [])
+    p.ordered || query().sort !== "title" ? [] : foldLetters(server.first()?.letters ?? [])
   );
   // The list below stays mounted, at its place, while a refresh brings new
   // counts, letters and rows. Its branches read only these.
-  const waiting = computed(() => !fixtures() && !server.ready());
+  const waiting = computed(() => !server.ready());
   const filled = computed(() => total() > 0);
   const rail = computed(() => letters().length >= 2);
   const mode = computed(() => (p.ordered ? "posters" : settings.look().mode));
@@ -301,11 +226,6 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     if (first) playTitle(first);
   };
   const shuffle = () => {
-    if (fixtures()) {
-      const all = local();
-      if (all.length) playTitle(all[Math.floor(Math.random() * all.length)]);
-      return;
-    }
     const seed = Math.floor(Math.random() * 2 ** 31);
     void browse(browseQuery({ ...query(), sort: "random", seed }, 1))
       .then((model) => {
@@ -331,7 +251,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   // Under a whole movie collection: its films that are not in the library.
   const collection = computed(() => {
     const q = query();
-    return !fixtures() && group === "movies" && q.quick === "all" && !q.filters &&
+    return group === "movies" && q.quick === "all" && !q.filters &&
         q.field?.field === "collection"
       ? q.field.value
       : "";
@@ -363,11 +283,8 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
               look={settings.look}
               setLook={settings.setLook}
               options={options}
-              total={() => (fixtures() || server.first() ? total() : undefined)}
-              facets={(field, q, offset) =>
-                fixtures()
-                  ? sampleFacets(p.items ?? [], field, q, offset)
-                  : loadFacets(group, libraryId, field, q, offset)}
+              total={() => (server.first() ? total() : undefined)}
+              facets={(field, q, offset) => loadFacets(group, libraryId, field, q, offset)}
               saveFilters={() =>
                 canSaveFilters(group, query())
                   ? () => saveFilters(group, untracked(query))
@@ -431,7 +348,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                           : startsDescending(sort),
                       })}
                     press={openTitle}
-                    added={fixtures() ? undefined : addedOn}
+                    added={addedOn}
                     available={space()}
                   />
                 </View>
@@ -527,7 +444,7 @@ export function Library(
     const grid = () => (
       <LibraryGrid name={p.name} items={p.items} available={p.available} ordered={p.ordered} />
     );
-    const collection = untracked(fixtures) ? undefined : page.browse?.collection;
+    const collection = page.browse?.collection;
     return collection ? <CollectionPage id={collection} name={p.name} other={grid} /> : grid();
   }
   return <SearchPage />;
@@ -541,9 +458,8 @@ let kindCounts: { about: string; found: Record<string, string> } | undefined;
 
 function SearchPage() {
   const page = untracked(current);
-  const connected = !untracked(fixtures);
   const destination = searchDestination.get(page);
-  const all = connected ? "all" : "All";
+  const all = "all";
   const query = signal(page.query);
   const filter = () => page.filter || all;
   const sort = signal(page.sort);
@@ -590,7 +506,7 @@ function SearchPage() {
   };
   const hits = useBrowseList({
     query: (): SearchQuery | undefined =>
-      connected && term()
+      term()
         ? {
           view: "search",
           group: filter(),
@@ -608,7 +524,7 @@ function SearchPage() {
       return view?.group !== "all" && section ? searchHits(model, section) : [];
     },
     key: (hit) => hit.id,
-    place: connected ? page : undefined,
+    place: page,
     resetOnClear: true,
   });
   const searchView = computed(() => hits.first()?.page?.search);
@@ -657,67 +573,10 @@ function SearchPage() {
       searchDestination.set(place, next);
     });
   }
-  const result = computed(() => {
-    if (!fixtures()) return [];
-    const matches = find(query()).filter((t) =>
-      filter() === "All" || groupsByKind[t.kind] === filter()
-    );
-    switch (sort()) {
-      case "title":
-        return matches.sort((a, b) => a.title.localeCompare(b.title));
-      case "oldest":
-        return matches.sort((a, b) => newest(a) - newest(b));
-      case "added":
-        return matches.reverse();
-      case "rating":
-        return matches.sort((a, b) => imdb(b) - imdb(a));
-      default:
-        return matches.sort((a, b) => newest(b) - newest(a));
-    }
-  });
   const count = computed(() =>
     columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
   );
   const size = computed(() => tileWidth(width() - inset() * 2, count()));
-  const people = computed(() =>
-    fixtures() && filter() === "All"
-      ? findPeople(query()).map((p) => ({ ...p, titles: creditsOf(p.id).length }))
-      : []
-  );
-  const words = computed(() => fold(query()).split(/\s+/).filter(Boolean));
-  const matches = (text: string) => words().every((w) => fold(text).includes(w));
-  const episodes = computed(() =>
-    fixtures() && words().length
-      ? videos()
-        .flatMap((v) =>
-          v.kind !== "movie" && (filter() === "All" || groupsByKind[v.kind] === filter())
-            ? seriesEpisodes(v)
-              .filter(({ episode }) => matches(episode.title))
-              .map(({ season, episode }) => ({ series: v, season, episode }))
-            : []
-        )
-        .slice(0, hitLimit)
-      : []
-  );
-  const tracks = computed(() =>
-    fixtures() && words().length && (filter() === "All" || filter() === "Music")
-      ? songs()
-        .filter((s) => matches(s.title))
-        .slice(0, hitLimit)
-      : []
-  );
-  const grouped = computed(() =>
-    groups
-      .slice(1)
-      .map((name) => ({
-        name,
-        items: result().slice().filter((t) => groupsByKind[t.kind] === name),
-      }))
-      .filter((g) => g.items.length)
-  );
-  const showGrouped = () => !connected && !!term() && filter() === "All";
-  const counted = (one: string, many: string) =>
-    result().length + (result().length === 1 ? one : many);
   const searchCount = computed(() => {
     const view = searchView();
     if (!term() || !view) return "";
@@ -743,8 +602,7 @@ function SearchPage() {
   });
   const choose = (value: string) => selectFilter(value, all, true);
   function personHit(id: string): RecentHit | undefined {
-    const who = untracked(people).find((p) => p.id === id) ??
-      untracked(() => hits.first())?.page?.people?.find((p) => p.id === id);
+    const who = untracked(() => hits.first())?.page?.people?.find((p) => p.id === id);
     return who && {
       kind: "person",
       id,
@@ -778,64 +636,6 @@ function SearchPage() {
       input?.focus();
     }
   }
-  const peopleStrip = () => (
-    <View style={{ gap: 10 }}>
-      <View style={[row, { gap: 10 }]}>
-        <Text style={[type.mono, { color: ink.accent }]}>PEOPLE</Text>
-        <Text style={[type.mono, { color: ink.muted }]}>{people().length}</Text>
-      </View>
-      <View style={{ marginHorizontal: -inset() }}>
-        <Scroll
-          {...scrollGuard()}
-          horizontal
-          scrollbar={false}
-          contentStyle={{ flexDirection: "row", gap: 8, paddingHorizontal: inset() }}
-        >
-          <Each of={people()} key={(who) => who.id}>
-            {(who) => (
-              <PersonChip
-                id={who().id}
-                name={who().name}
-                photo={who().photo}
-                note={who().titles + (who().titles === 1 ? " title" : " titles")}
-                press={() => openPerson(who().id)}
-              />
-            )}
-          </Each>
-        </Scroll>
-      </View>
-    </View>
-  );
-  const episodesStrip = () => (
-    <Hits heading="EPISODES" count={episodes().length}>
-      <Each of={episodes()} key={(h) => h.episode.id}>
-        {(h) => (
-          <Hit
-            id={"episode-hit-" + h().episode.id}
-            title={h().episode.title}
-            note={h().series.title + "  ·  S" + h().season.number + " E" + h().episode.number}
-            art={h().episode.still ?? landscape(h().series)}
-            press={() => openEpisode(h().series, h().episode)}
-          />
-        )}
-      </Each>
-    </Hits>
-  );
-  const tracksStrip = () => (
-    <Hits heading="SONGS" count={tracks().length}>
-      <Each of={tracks()} key={(t) => t.id}>
-        {(t) => (
-          <Hit
-            id={"song-hit-" + t().id}
-            title={t().title}
-            note={t().artist!.title + "  ·  " + t().album!.title}
-            art={t().album!.cover}
-            press={() => openAlbum(t().artist!, t().album!)}
-          />
-        )}
-      </Each>
-    </Hits>
-  );
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View
@@ -899,14 +699,10 @@ function SearchPage() {
             submitBehavior="submit"
             onSubmit={() => {
               if (!untracked(term)) return;
-              if (connected) {
-                const top = best() ?? hits.rows().at(0) ??
-                  previews().find((preview) => preview.rows.length)?.rows[0];
-                if (top) openSearchHit(top);
-                return;
-              }
-              const top = result().at(0);
-              if (top) openTitle(top);
+              const top = best() ?? hits.rows().at(0) ??
+                previews().find((preview) => preview.rows.length)?.rows[0];
+              if (top) openSearchHit(top);
+              return;
             }}
             style={{
               flex: 1,
@@ -933,51 +729,28 @@ function SearchPage() {
               ? { width: "100%", marginHorizontal: -5 }
               : { flex: 1, minWidth: 0, marginLeft: -5 }}
           >
-            {connected
+            {term()
               ? (
-                term()
-                  ? (
-                    <FilterBar
-                      items={choices().map((f) => f.title)}
-                      keys={choices().map((f) => f.id)}
-                      counts={counts()}
-                      active={filter()}
-                      choose={choose}
-                    />
-                  )
-                  : null
+                <FilterBar
+                  items={choices().map((f) => f.title)}
+                  keys={choices().map((f) => f.id)}
+                  counts={counts()}
+                  active={filter()}
+                  choose={choose}
+                />
               )
-              : term()
-              ? <FilterBar items={groups} active={filter()} choose={choose} />
               : null}
           </View>
           <Text
-            testID={connected ? "search-count" : undefined}
-            accessible={connected ? !!searchCount() : undefined}
-            accessibilityLabel={connected ? searchCount() : undefined}
+            testID={"search-count"}
+            accessible={!!searchCount()}
+            accessibilityLabel={searchCount()}
             style={[type.mono, compact() ? { flexGrow: 1, minWidth: 200 } : {}]}
           >
-            {connected
-              ? searchCount() && (searchCount() + "  ·  “" + term() + "”").toUpperCase()
-              : query()
-              ? counted(" MATCH", " MATCHES") +
-                (people().length
-                  ? "  ·  " + people().length + (people().length === 1 ? " PERSON" : " PEOPLE")
-                  : "") +
-                (episodes().length
-                  ? "  ·  " + episodes().length +
-                    (episodes().length === 1 ? " EPISODE" : " EPISODES")
-                  : "") +
-                (tracks().length
-                  ? "  ·  " + tracks().length + (tracks().length === 1 ? " SONG" : " SONGS")
-                  : "") +
-                "  ·  “" +
-                query().toUpperCase() +
-                "”"
-              : counted(" TITLE", " TITLES")}
+            {searchCount() && (searchCount() + "  ·  “" + term() + "”").toUpperCase()}
           </Text>
           <SearchSort
-            options={connected ? serverSorts : sorts}
+            options={serverSorts}
             selected={sort()}
             choose={chooseSort}
           />
@@ -990,16 +763,13 @@ function SearchPage() {
             press={() => compactGrid.update((v) => !v)}
           />
         </View>
-        {connected && term() && searchView()?.close_only
+        {term() && searchView()?.close_only
           ? (
             <Text testID="close-matches" style={type.body}>
               No exact match for “{term()}”. These are the closest names.
             </Text>
           )
           : null}
-        {!showGrouped() && people().length ? peopleStrip() : null}
-        {!showGrouped() && episodes().length ? episodesStrip() : null}
-        {!showGrouped() && tracks().length ? tracksStrip() : null}
       </View>
       {starting()
         ? (
@@ -1022,140 +792,18 @@ function SearchPage() {
             />
           </Scroll>
         )
-        : connected
+        : !hits.ready()
+        ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
+        : !answered()
         ? (
-          !hits.ready()
-            ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
-            : !answered()
-            ? (
-              <Empty
-                title="No results"
-                text={"Nothing matched “" + term() + "”."}
-                action={filter() === all ? "Clear search" : "Clear filters"}
-                press={filter() === all ? clear : () => choose(all)}
-              />
-            )
-            : everyGroup()
-            ? (
-              <Scroll
-                testID="results"
-                style={{ flex: 1, minHeight: 0 }}
-                contentOffset={{ y: page.offsets.results ?? 0 }}
-                onScroll={(e) => {
-                  page.offsets.results = e.offset.y;
-                }}
-                scrollEventThrottle={64}
-                keyboardShouldPersistTaps="handled"
-                contentStyle={{
-                  paddingHorizontal: inset(),
-                  paddingTop: 10,
-                  paddingBottom: 46,
-                  gap: 26,
-                }}
-              >
-                <Each of={best() ? [best()!] : []} key={(hit) => hit.id}>
-                  {(hit) => <TopResult hit={hit()} />}
-                </Each>
-                <Each of={previews()} key={(preview) => preview.section.id}>
-                  {(preview) => (
-                    <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>
-                      <SearchHeading
-                        title={preview().section.title}
-                        total={found(preview().section)}
-                      >
-                        {preview().section.more
-                          ? (
-                            <SeeAll
-                              id={"search-more-" + preview().section.id}
-                              label={preview().section.title}
-                              press={() => showGroup(preview().section.more!)}
-                            />
-                          )
-                          : null}
-                      </SearchHeading>
-                      <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
-                      {searchCards(preview().section.layout)
-                        ? (
-                          <View
-                            style={[row, {
-                              flexWrap: "wrap",
-                              columnGap: gap(),
-                              rowGap: 26,
-                              alignItems: "flex-start",
-                            }]}
-                          >
-                            <Each
-                              of={preview().rows}
-                              key={(hit) => hit.id}
-                            >
-                              {(hit) => (
-                                <View style={{ width: size() }}>
-                                  <SearchResult hit={hit()} />
-                                </View>
-                              )}
-                            </Each>
-                          </View>
-                        )
-                        : (
-                          <View style={{ marginHorizontal: -inset() }}>
-                            <Scroll
-                              {...scrollGuard()}
-                              horizontal
-                              scrollbar={false}
-                              contentStyle={{
-                                flexDirection: "row",
-                                gap: 8,
-                                paddingHorizontal: inset(),
-                              }}
-                            >
-                              <Each
-                                of={preview().rows}
-                                key={(hit) => hit.id}
-                              >
-                                {(hit) => <SearchResult hit={hit()} />}
-                              </Each>
-                            </Scroll>
-                          </View>
-                        )}
-                    </View>
-                  )}
-                </Each>
-              </Scroll>
-            )
-            : (
-              <List
-                testID="results"
-                each={hits.rows()}
-                keyExtractor={(hit) => hit.id}
-                numColumns={searchGrid() ? count() : 1}
-                estimatedItemSize={searchRowHeight()}
-                style={{ flex: 1, minHeight: 0 }}
-                contentStyle={{
-                  paddingHorizontal: inset(),
-                  paddingTop: 10,
-                  paddingBottom: 46,
-                  columnGap: gap(),
-                  rowGap: searchGrid() ? 26 : 8,
-                }}
-                contentOffset={{ y: page.offsets.results ?? 0 }}
-                onScroll={(e) => {
-                  page.offsets.results = e.offset.y;
-                }}
-                keyboardShouldPersistTaps="handled"
-                onLoadMore={hits.loadMore}
-                footer={<ListEnd state={hits} />}
-                header={<SearchHeading title={section()!.title} total={found(section()!)} />}
-              >
-                {(hit) => (
-                  <View style={{ height: searchRowHeight() }}>
-                    <SearchResult hit={hit()} />
-                  </View>
-                )}
-              </List>
-            )
+          <Empty
+            title="No results"
+            text={"Nothing matched “" + term() + "”."}
+            action={filter() === all ? "Clear search" : "Clear filters"}
+            press={filter() === all ? clear : () => choose(all)}
+          />
         )
-        : showGrouped() &&
-            (result().length || people().length || episodes().length || tracks().length)
+        : everyGroup()
         ? (
           <Scroll
             testID="results"
@@ -1168,95 +816,110 @@ function SearchPage() {
             keyboardShouldPersistTaps="handled"
             contentStyle={{
               paddingHorizontal: inset(),
-              paddingTop: 18,
+              paddingTop: 10,
               paddingBottom: 46,
               gap: 26,
             }}
           >
-            {people().length ? peopleStrip() : null}
-            {episodes().length ? episodesStrip() : null}
-            {tracks().length ? tracksStrip() : null}
-            <Each of={grouped()} key={(g) => g.name}>
-              {(g) => (
-                <View style={{ gap: 14 }}>
-                  <View style={[row, { gap: 10 }]}>
-                    <Text
-                      role="header"
-                      style={[type.mono, {
-                        fontSize: 12.5,
-                        letterSpacing: 2.4,
-                        fontWeight: 650,
-                        color: ink.text,
-                      }]}
-                    >
-                      {g().name.toUpperCase()}
-                    </Text>
-                    <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>
-                      {g().items.length}
-                    </Text>
-                  </View>
-                  <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
-                  <View
-                    style={[row, {
-                      flexWrap: "wrap",
-                      columnGap: gap(),
-                      rowGap: 26,
-                      alignItems: "flex-start",
-                    }]}
+            <Each of={best() ? [best()!] : []} key={(hit) => hit.id}>
+              {(hit) => <TopResult hit={hit()} />}
+            </Each>
+            <Each of={previews()} key={(preview) => preview.section.id}>
+              {(preview) => (
+                <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>
+                  <SearchHeading
+                    title={preview().section.title}
+                    total={found(preview().section)}
                   >
-                    <Each
-                      of={g().items}
-                      key={(t) => t.id}
-                    >
-                      {(item) => (
-                        <View style={{ width: size() }}>
-                          <TitleCard item={item()} prefix="result" badge />
-                        </View>
-                      )}
-                    </Each>
-                  </View>
+                    {preview().section.more
+                      ? (
+                        <SeeAll
+                          id={"search-more-" + preview().section.id}
+                          label={preview().section.title}
+                          press={() => showGroup(preview().section.more!)}
+                        />
+                      )
+                      : null}
+                  </SearchHeading>
+                  <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
+                  {searchCards(preview().section.layout)
+                    ? (
+                      <View
+                        style={[row, {
+                          flexWrap: "wrap",
+                          columnGap: gap(),
+                          rowGap: 26,
+                          alignItems: "flex-start",
+                        }]}
+                      >
+                        <Each
+                          of={preview().rows}
+                          key={(hit) => hit.id}
+                        >
+                          {(hit) => (
+                            <View style={{ width: size() }}>
+                              <SearchResult hit={hit()} />
+                            </View>
+                          )}
+                        </Each>
+                      </View>
+                    )
+                    : (
+                      <View style={{ marginHorizontal: -inset() }}>
+                        <Scroll
+                          {...scrollGuard()}
+                          horizontal
+                          scrollbar={false}
+                          contentStyle={{
+                            flexDirection: "row",
+                            gap: 8,
+                            paddingHorizontal: inset(),
+                          }}
+                        >
+                          <Each
+                            of={preview().rows}
+                            key={(hit) => hit.id}
+                          >
+                            {(hit) => <SearchResult hit={hit()} />}
+                          </Each>
+                        </Scroll>
+                      </View>
+                    )}
                 </View>
               )}
             </Each>
           </Scroll>
         )
-        : result().length
-        ? (
+        : (
           <List
             testID="results"
-            each={result()}
-            keyExtractor={(t) => t.id}
-            numColumns={count()}
+            each={hits.rows()}
+            keyExtractor={(hit) => hit.id}
+            numColumns={searchGrid() ? count() : 1}
+            estimatedItemSize={searchRowHeight()}
             style={{ flex: 1, minHeight: 0 }}
-            estimatedItemSize={size()}
             contentStyle={{
               paddingHorizontal: inset(),
-              paddingTop: 21,
+              paddingTop: 10,
               paddingBottom: 46,
               columnGap: gap(),
-              rowGap: 26,
+              rowGap: searchGrid() ? 26 : 8,
             }}
             contentOffset={{ y: page.offsets.results ?? 0 }}
             onScroll={(e) => {
               page.offsets.results = e.offset.y;
             }}
+            keyboardShouldPersistTaps="handled"
+            onLoadMore={hits.loadMore}
+            footer={<ListEnd state={hits} />}
+            header={<SearchHeading title={section()!.title} total={found(section()!)} />}
           >
-            {(item) => <TitleCard item={item()} prefix="result" uniform badge />}
+            {(hit) => (
+              <View style={{ height: searchRowHeight() }}>
+                <SearchResult hit={hit()} />
+              </View>
+            )}
           </List>
-        )
-        : episodes().length || tracks().length || people().length
-        ? null
-        : (
-          <Empty
-            title="No results"
-            text={filter() !== "All" && query().trim()
-              ? "Nothing in " + filter() + " matched “" + query().trim() + "”."
-              : query().trim()
-              ? "Nothing matched “" + query().trim() + "”. Try another search or clear filters."
-              : "Try a different title or filter."}
-            action="Clear filters"
-            press={filter() !== "All" ? () => choose("All") : clear}
-          />
         )}
     </View>
   );

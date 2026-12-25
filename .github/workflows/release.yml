@@ -170,7 +170,6 @@ jobs:
           echo "RUSTC=$(rustup which rustc)" >>"$GITHUB_ENV"
       - name: Fetch generated inputs
         run: |
-          python scripts/fixture-art.py
           python ext/heya-presets/update.py fetch
       - name: Package and smoke test
         run: scripts/release/windows dist

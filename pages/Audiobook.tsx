@@ -1,13 +1,6 @@
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
-import {
-  audiobookChapter,
-  chapterQueue,
-  minutes,
-  nextAudiobookChapter,
-  type Playable,
-  time,
-} from "../library";
-import { describe, fixtures, sessionVersion } from "../api/client";
+import { audiobookChapter, minutes, nextAudiobookChapter, type Playable, time } from "../library";
+import { describe, sessionVersion } from "../api/client";
 import { audiobooks, latest, noteItem } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
 import {
@@ -25,8 +18,6 @@ import {
   audioBookmarks,
   chooseRate,
   current,
-  heard,
-  isPlayed,
   openLibrary,
   openSection,
   paused,
@@ -34,8 +25,6 @@ import {
   position,
   rate,
   removeAudioBookmark,
-  seek,
-  setPlayed,
   sleep,
   spokenRates,
   start,
@@ -66,7 +55,6 @@ import { SeeAll } from "../components/BrowseControls";
 import { ListButton } from "../components/ListButton";
 import { AudiobookCard, EpisodeRow } from "./podcasts/Cards";
 import { ListenFrame } from "./podcasts/Frame";
-import { started } from "./podcasts/play";
 import { Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
@@ -85,11 +73,8 @@ function setSleep(choice: string) {
 
 export function AudiobookPage(p: { book: Audiobook }) {
   const book = p.book.server ? p.book : audiobooks().find((b) => b.id === p.book.id) ?? p.book;
-  const remote = !!book.server;
   const scope = untracked(current).libraryScope;
-  const detail = useBrowseRecords(() =>
-    remote ? { view: "detail", id: book.id, library_id: scope } : undefined
-  );
+  const detail = useBrowseRecords(() => ({ view: "detail", id: book.id, library_id: scope }));
   const view = () => detail.model()?.page?.reading;
   const record = () =>
     latest(detail.model()?.spoken.find((b) => b.id === book.id)?.server ?? book.server);
@@ -140,36 +125,18 @@ export function AudiobookPage(p: { book: Audiobook }) {
       if (current()) shelf.set({ ...before, busy: false, error: describe(e), reload });
     }
   }
-  if (remote) {
-    effect(() => {
-      const revision = chapterRevision(book.id);
-      if (revision) untracked(detail.reload);
-      untracked(() => void load(true));
-    });
-  }
-  const samples = chapterQueue(book);
-  const chapters = computed(() =>
-    remote ? shelf().items.map((c) => audiobookChapter(book, record()!, c)) : samples
-  );
-  const count = () => remote ? record()?.total_count ?? shelf().total : samples.length;
-  const total = () =>
-    remote
-      ? (record()?.duration_ms ?? (record()?.runtime_minutes ?? 0) * 60000) / 1000
-      : samples.reduce((s, c) => s + c.duration, 0);
+  effect(() => {
+    const revision = chapterRevision(book.id);
+    if (revision) untracked(detail.reload);
+    untracked(() => void load(true));
+  });
+  const chapters = computed(() => shelf().items.map((c) => audiobookChapter(book, record()!, c)));
+  const count = () => record()?.total_count ?? shelf().total;
+  const total = () => (record()?.duration_ms ?? (record()?.runtime_minutes ?? 0) * 60000) / 1000;
   const here = () => playing()?.audiobook?.id === book.id;
   const serverNext = computed(() => nextAudiobookChapter(book, record()));
-  const next = computed(() => {
-    const going = samples.findIndex((c) => playing()?.id === c.id || started(c));
-    if (going >= 0) return { index: going, resume: heard(samples[going]) > 0 };
-    const fresh = samples.findIndex((c) => !isPlayed(c));
-    return { index: Math.max(0, fresh), resume: false };
-  });
-  const done = () =>
-    samples.reduce((s, c) => s + (isPlayed(c) ? c.duration : Math.min(c.duration, heard(c))), 0);
-  const fraction = () =>
-    remote ? record()?.progress_fraction : total() ? done() / total() : undefined;
+  const fraction = () => record()?.progress_fraction;
   const marks = () => audioBookmarks().filter((b) => b.parent === book.id);
-  const play = (index: number, fromStart = false) => start(chapters(), index, fromStart);
   const playChapter = (chapter: Playable, fromStart = false, seekTo?: number) => {
     const items = chapters().slice();
     const index = items.findIndex((item) => item.id === chapter.id);
@@ -179,68 +146,30 @@ export function AudiobookPage(p: { book: Audiobook }) {
       start(items, index, fromStart, { seek: seekTo });
     }
   };
-  const canPlay = () =>
-    remote
-      ? (!!serverNext() && (!view() || !!view()!.primary)) || (here() && !paused())
-      : samples.length > 0;
-  const canRestart = () => remote ? !!view()?.restart : next().resume || next().index > 0;
+  const canPlay = () => (!!serverNext() && (!view() || !!view()!.primary)) || (here() && !paused());
+  const canRestart = () => !!view()?.restart;
   const action = () => {
-    if (remote) {
-      if (here() && !paused()) return { label: "Pause", detail: "", icon: "pause" as const };
-      const chapter = serverNext()?.serverChapter;
-      if (!chapter) return { label: "Unavailable", detail: "", icon: "play" as const };
-      if (view()?.primary === "replay") {
-        return { label: "Replay", detail: "", icon: "play" as const };
-      }
-      // The position is known before the page's details arrive.
-      if (view()?.primary === "resume" || (!view() && chapter.resume_position > 0)) {
-        return {
-          label: "Resume chapter " + chapter.number,
-          detail: "AT " + time(chapter.resume_position / 1000),
-          icon: "play" as const,
-        };
-      }
-      return {
-        label: chapter.number > 1 ? "Play chapter " + chapter.number : "Start listening",
-        detail: "",
-        icon: "play" as const,
-      };
+    if (here() && !paused()) return { label: "Pause", detail: "", icon: "pause" as const };
+    const chapter = serverNext()?.serverChapter;
+    if (!chapter) return { label: "Unavailable", detail: "", icon: "play" as const };
+    if (view()?.primary === "replay") {
+      return { label: "Replay", detail: "", icon: "play" as const };
     }
-    if (!samples.length) return { label: "Unavailable", detail: "", icon: "play" as const };
-    const n = next();
-    const c = samples[n.index];
-    if (here() && !paused()) {
-      return { label: "Pause", detail: "CHAPTER " + (n.index + 1), icon: "pause" as const };
-    }
-    if (here()) {
+    // The position is known before the page's details arrive.
+    if (view()?.primary === "resume" || (!view() && chapter.resume_position > 0)) {
       return {
-        label: "Resume chapter " + (n.index + 1),
-        detail: "AT " + time(position()),
-        icon: "play" as const,
-      };
-    }
-    if (n.resume) {
-      return {
-        label: "Resume chapter " + (n.index + 1),
-        detail: "AT " + time(heard(c)),
-        icon: "play" as const,
-      };
-    }
-    if (n.index > 0) {
-      return {
-        label: "Play chapter " + (n.index + 1),
-        detail: minutes(Math.round(c.duration / 60)).toUpperCase(),
+        label: "Resume chapter " + chapter.number,
+        detail: "AT " + time(chapter.resume_position / 1000),
         icon: "play" as const,
       };
     }
     return {
-      label: "Start listening",
-      detail: minutes(Math.round(total() / 60)).toUpperCase(),
+      label: chapter.number > 1 ? "Play chapter " + chapter.number : "Start listening",
+      detail: "",
       icon: "play" as const,
     };
   };
   const primary = () => {
-    if (!remote) return here() ? togglePause() : play(next().index);
     if (here() && !paused()) return togglePause();
     const chapter = serverNext();
     if (chapter) playChapter(chapter);
@@ -316,20 +245,12 @@ export function AudiobookPage(p: { book: Audiobook }) {
     {
       label: "Chapters",
       value: count() == null ? "—" : String(count()),
-      note: (remote ? record()?.watched_count ?? 0 : samples.filter((c) => isPlayed(c)).length) +
+      note: (record()?.watched_count ?? 0) +
         " played",
     },
     ...(total()
       ? [
         { label: "Length", value: minutes(Math.round(total() / 60)) },
-        ...(!remote
-          ? [{
-            label: "Left",
-            value: minutes(Math.round((total() - done()) / 60 / rate())),
-            note: "at " + speedLabel(rate()),
-            color: ink.accent,
-          }]
-          : []),
       ]
       : []),
     ...(fraction() != null
@@ -340,27 +261,19 @@ export function AudiobookPage(p: { book: Audiobook }) {
   ];
   const section = () => view()?.sections[0];
   const others = computed(() =>
-    remote
-      ? (detail.model()?.homeItemsOn(section()?.shelf ?? "").flatMap((i) =>
-        i.kind === "audiobook" ? [i.book] : []
-      ) ?? [])
-      : audiobooks().filter((b) => b.id !== book.id)
+    detail.model()?.homeItemsOn(section()?.shelf ?? "").flatMap((i) =>
+      i.kind === "audiobook" ? [i.book] : []
+    ) ?? []
   );
   const moreCount = () => section()?.total ?? others().length;
   const moreBooks = () => {
     const destination = section()?.more;
     if (destination) openLibrary(destination);
-    else openSection(fixtures() ? "Podcasts" : "Books", "Audiobooks");
+    else openSection("Books", "Audiobooks");
   };
   const chapterNumber = (id: string) => chapters().find((c) => c.id === id)?.serverChapter?.number;
   const openMark = async (item: string, at: number) => {
     try {
-      if (!remote) {
-        const index = samples.findIndex((c) => c.id === item);
-        if (index < 0) return;
-        if (playing()?.id !== item) start(samples, index, true);
-        return seek(at);
-      }
       let chapter = chapters().find((c) => c.id === item)?.serverChapter;
       let offset = shelf().next;
       while (!chapter && offset !== null) {
@@ -485,14 +398,12 @@ export function AudiobookPage(p: { book: Audiobook }) {
                     label="Play from start"
                     disabled={marking()}
                     press={() => {
-                      if (remote) return void mark(false, undefined, true);
-                      setPlayed(samples, false);
-                      play(0, true);
+                      void mark(false, undefined, true);
                     }}
                   />
                 )
                 : null}
-              {remote && !!count() && !record()?.finished
+              {!!count() && !record()?.finished
                 ? (
                   <Button
                     id="audiobook-mark-played"
@@ -535,10 +446,10 @@ export function AudiobookPage(p: { book: Audiobook }) {
                 <Text style={type.mono}>SPEED</Text>
                 <View style={{ marginLeft: -5 }}>
                   <FilterBar
-                    items={spokenRates().map(speedLabel)}
+                    items={spokenRates.map(speedLabel)}
                     active={speedLabel(rate())}
                     choose={(label) =>
-                      chooseRate(spokenRates().find((r) => speedLabel(r) === label) ?? 1)}
+                      chooseRate(spokenRates.find((r) => speedLabel(r) === label) ?? 1)}
                   />
                 </View>
               </View>
@@ -582,7 +493,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                 />
               )
               : null}
-            {remote && chapters().length
+            {chapters().length
               ? (
                 <List
                   testID="audiobook-chapters"
@@ -604,24 +515,6 @@ export function AudiobookPage(p: { book: Audiobook }) {
                   )}
                 </List>
               )
-              : samples.length
-              ? (
-                <View>
-                  <Each of={samples} key={(c) => c.id}>
-                    {(c, i) => (
-                      <EpisodeRow
-                        item={c()}
-                        number={i() + 1}
-                        description={book.chapters[i()].reader &&
-                            book.chapters[i()].reader !== book.reader
-                          ? "Read by " + book.chapters[i()].reader
-                          : undefined}
-                        play={() => play(i())}
-                      />
-                    )}
-                  </Each>
-                </View>
-              )
               : shelf().busy || shelf().error
               ? null
               : (
@@ -629,7 +522,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                   title="No chapters available"
                   text="This audiobook has no playable chapter files yet."
                   action="Browse audiobooks"
-                  press={() => openSection(fixtures() ? "Podcasts" : "Books", "Audiobooks")}
+                  press={() => openSection("Books", "Audiobooks")}
                 />
               )}
             {shelf().error
@@ -649,7 +542,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
               )
               : shelf().busy
               ? <Text style={type.meta} accessibilityState={{ busy: true }}>Loading chapters…</Text>
-              : remote && shelf().next !== null
+              : shelf().next !== null
               ? (
                 <Button
                   id="audiobook-more-chapters"
@@ -689,12 +582,10 @@ export function AudiobookPage(p: { book: Audiobook }) {
                           <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>
                             {b().title}
                           </Text>
-                          {!remote || chapterNumber(b().item)
+                          {chapterNumber(b().item)
                             ? (
                               <Text style={type.mono}>
-                                CHAPTER {remote
-                                  ? chapterNumber(b().item)
-                                  : samples.findIndex((c) => c.id === b().item) + 1}
+                                CHAPTER {chapterNumber(b().item)}
                               </Text>
                             )
                             : null}

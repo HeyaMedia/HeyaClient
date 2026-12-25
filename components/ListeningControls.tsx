@@ -1,11 +1,10 @@
 import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "nsh";
 import { Menu } from "nsh/base";
 import { minutes, type Playable, time } from "../library";
-import { fixtures } from "../api/client";
 import { songOnAir } from "../api/onAir";
 import { isFavoriteStation, listenProblem, setFavoriteStation } from "../api/radio";
 import { latest } from "../api/catalog";
-import type { Chapter, Station } from "../model";
+import type { Station } from "../model";
 import {
   addAudioBookmark,
   chooseRate,
@@ -15,9 +14,7 @@ import {
   paused,
   playing,
   position,
-  radioStreams,
   rate,
-  seek,
   skipBy,
   spoken,
   spokenRates,
@@ -32,35 +29,10 @@ import { notify } from "./Toast";
 
 export const speedLabel = (r: number) => (Number.isInteger(r) ? r.toFixed(1) : String(r)) + "×";
 
-/** The chapter that contains `seconds`, with its position in the list. */
-export function chapterAt(chapters: Chapter[] | undefined, seconds: number) {
-  if (!chapters?.length) return undefined;
-  let index = 0;
-  chapters.forEach((c, i) => {
-    if (c.start <= seconds) index = i;
-  });
-  return { index, chapter: chapters[index] };
-}
-
-/** What a station's simulated transport reports after `seconds` on air. */
-export function onAir(station: Station, seconds: number) {
-  const list = station.playlist;
-  if (!list?.length) return undefined;
-  const total = list.reduce((sum, b) => sum + b.seconds, 0);
-  let at = Math.floor(seconds) % total;
-  for (let index = 0; index < list.length; index++) {
-    if (at < list[index].seconds) {
-      return { index, track: list[index], left: list[index].seconds - at };
-    }
-    at -= list[index].seconds;
-  }
-  return undefined;
-}
-
-/** The stream to open: the playing station's, while "Play radio streams" is on. A server's stations have no preview and always stream. */
+/** The stream to open: the playing station's. */
 const wanted = computed(() => {
   const p = playing();
-  return (radioStreams() || !fixtures()) && p?.live ? (p.station?.stream ?? "") : "";
+  return p?.live ? p.station?.stream ?? "" : "";
 });
 const report = signal({ src: "", state: "connecting" as "connecting" | "playing" | "failed" });
 const retryTick = signal(0);
@@ -72,17 +44,16 @@ export function retryStream() {
   report.set({ src: url, state: "connecting" });
   retryTick.update((n) => n + 1);
 }
-/** How a real stream is doing while "Play radio streams" is on. */
+/** How the playing station's stream is doing. */
 export const streamState = computed(() => {
   const url = wanted();
   if (!url) return "off";
   return report().src === url ? report().state : "connecting";
 });
 
-// Opens the station's public stream while the setting is on. A player
+// Opens the station's public stream. A player
 // belongs to the effect run that made it, so one run per stream frees it
-// when the stream changes. The simulated transport keeps time either way,
-// so a failed stream falls back to it without stopping playback.
+// when the stream changes.
 function useStream() {
   let player: AudioPlayer | undefined;
   const play = (url: string, current: AudioPlayer) =>
@@ -218,7 +189,7 @@ function SpeedMenu() {
         </View>
       }
     >
-      <Each of={spokenRates()}>
+      <Each of={spokenRates}>
         {(r) => (
           <MenuRow
             id={"speed-" + r()}
@@ -233,62 +204,11 @@ function SpeedMenu() {
   );
 }
 
-// Chapter markers inside an episode: the current one, and a menu to jump.
-function Chapters(p: { item: Playable }) {
-  const at = () => chapterAt(p.item.chapters, position());
-  const focus = menuRing();
-  return (
-    <Menu
-      accessibilityLabel={"Chapter " + ((at()?.index ?? 0) + 1) + ", " +
-        (at()?.chapter.title ?? "")}
-      placement="top"
-      popupMacos={popupGlass()}
-      popupStyle={menuSurface()}
-      onFocusIn={focus.focus}
-      onFocusOut={focus.blur}
-      style={{ flexShrink: 1, minWidth: 0 }}
-      trigger={
-        <View
-          testID="chapters"
-          style={[row, {
-            gap: 8,
-            minWidth: 0,
-            height: 30,
-            paddingHorizontal: 6,
-            borderRadius: radius.button,
-          }, focus.style()]}
-        >
-          <Text style={[type.mono, { color: ink.accent }]}>
-            CH {(at()?.index ?? 0) + 1}/{p.item.chapters!.length}
-          </Text>
-          <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>
-            {at()?.chapter.title}
-          </Text>
-        </View>
-      }
-    >
-      <Each of={p.item.chapters!}>
-        {(c, i) => (
-          <MenuRow
-            id={"chapter-menu-" + i()}
-            single
-            lead={time(c().start)}
-            label={c().title}
-            checked={at()?.index === i()}
-            run={() => seek(c().start)}
-          />
-        )}
-      </Each>
-    </Menu>
-  );
-}
-
-// Where the listener is: chapter markers, the audiobook chapter, or the
+// Where the listener is: the audiobook chapter, or the
 // time left at the chosen speed.
 function Place(p: { item: Playable }) {
   const left = () => Math.max(0, (p.item.duration - position()) / rate());
   const book = p.item.audiobook;
-  if (p.item.chapters?.length) return <Chapters item={p.item} />;
   if (book) {
     const chapter = p.item.serverChapter;
     const index = book.chapters.findIndex((c) => c.id === p.item.id);
@@ -335,7 +255,7 @@ function Place(p: { item: Playable }) {
 
 function SpokenControls(p: { item: Playable }) {
   effect(() => {
-    if (!fixtures() && rate() > 2) {
+    if (rate() > 2) {
       queueMicrotask(() => {
         if (rate() > 2) {
           rate.set(2);
@@ -371,25 +291,24 @@ function SpokenControls(p: { item: Playable }) {
   );
 }
 
-/** The song a playing station has on air now, when it says (reactive). */
 /** What stands below a station that names no song. */
 export const stationAbout = (s: Station) =>
   [s.genre === s.country ? "" : s.genre, s.country ?? "Live radio"].filter(Boolean)
     .join("  ·  ");
 
-export const stationSong = (station: Station) =>
-  onAir(station, position())?.track ?? songOnAir(station);
+/** The song a playing station has on air now, when it says (reactive). */
+export const stationSong = (station: Station) => songOnAir(station);
 
 function LiveControls(p: { item: Playable }) {
   const station = p.item.station;
   const liked = () => !!station && isFavoriteStation(station);
   const failed = () => streamState() === "failed";
-  const serverFailed = () => failed() && !fixtures();
+  const serverFailed = () => failed();
   const state = () =>
     streamState() === "connecting"
       ? "CONNECTING"
       : failed()
-      ? fixtures() ? "STREAM UNAVAILABLE · PREVIEW" : "Stream unavailable"
+      ? "Stream unavailable"
       : streamState() === "playing"
       ? "STREAMING"
       : "";

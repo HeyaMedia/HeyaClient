@@ -2,7 +2,7 @@
 // for one account on this device. What is sent is text and times: never an address.
 import { Discord, type DiscordActivity } from "heya-native";
 import { cleanup, computed, effect, signal, untracked } from "nsh";
-import { fixtures, signedIn, username } from "../api/client";
+import { signedIn, username } from "../api/client";
 import { maySharePlaying } from "../api/rights";
 import type { Playable } from "../library";
 import { length, parked, paused, playing, playingSpeed, position, spoken } from "../store";
@@ -11,7 +11,7 @@ import { nowLines } from "./MediaSession";
 /** The number of Heya's own Discord application, once there is one. */
 export const builtInApp = "";
 
-export const discordKinds = ["music", "video", "spoken", "radio"] as const;
+const discordKinds = ["music", "video", "spoken", "radio"] as const;
 export type DiscordKind = (typeof discordKinds)[number];
 export interface DiscordSettings {
   /** The account that turned it on. Another one on this device decides anew. */
@@ -24,12 +24,12 @@ export interface DiscordSettings {
 const unset: DiscordSettings = { account: "", hidden: false, app: "", off: [] };
 export const discord = signal<DiscordSettings>(unset);
 
-const account = () => fixtures() ? "fixtures" : signedIn() ? username() : "";
+const account = () => signedIn() ? username() : "";
 export const discordOn = computed(() =>
   Discord.available() && !!account() && discord().account === account() && maySharePlaying()
 );
 export const isAppId = (text: string) => /^\d{17,20}$/.test(text);
-export const discordApp = () => builtInApp || discord().app;
+const discordApp = () => builtInApp || discord().app;
 
 export const setDiscord = (change: Partial<DiscordSettings>) =>
   discord.set({ ...untracked(discord), ...change });
@@ -82,7 +82,7 @@ export function DiscordPresence() {
   const shown = computed(() => {
     const item = playing();
     const { hidden, off } = discord();
-    if (!discordOn() || fixtures() || hidden || !item || paused() || parked() === item) return;
+    if (!discordOn() || hidden || !item || paused() || parked() === item) return;
     const app = discordApp();
     if (!app || off.includes(kindOf(item))) return;
     const duration = item.live ? 0 : length();

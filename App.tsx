@@ -1,7 +1,7 @@
 import { cleanup, computed, effect, mount, platform, Text, untracked, View } from "nsh";
 import { currentWindow, isAvailable, Menu, Window } from "nsh/desktop";
 import { HistorySwipes } from "heya-native";
-import { fixtures, mode, onLibraryChange, signedIn } from "./api/client";
+import { onLibraryChange, restored, signedIn } from "./api/client";
 import { Connect } from "./pages/Connect";
 import * as catalog from "./api/catalog";
 import { alike } from "./api/alike";
@@ -53,7 +53,6 @@ import { KeepSongs } from "./api/songStore";
 import { StationSound, streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { NewEpisodes } from "./api/newEpisodes";
-import { MusicEngine } from "./player/audio";
 import { DiscordPresence } from "./player/Discord";
 import { MediaSession } from "./player/MediaSession";
 import { SongNotices } from "./player/SongNotices";
@@ -86,7 +85,7 @@ function Content(props: { route: Route }) {
   }
   return (
     <>
-      {!fixtures() && !signedIn()
+      {!signedIn()
         ? <Connect />
         : !catalog.ready()
         ? (
@@ -127,7 +126,7 @@ function CatalogRoute(props: { route: Route }) {
   const r = props.route;
   const id = recordId(r);
   // A server podcast is a listening source, not a library item.
-  if (!id || untracked(fixtures) || (r.page === "detail" && r.title.kind === "podcast")) {
+  if (!id || (r.page === "detail" && r.title.kind === "podcast")) {
     return <LibraryContent route={r} />;
   }
   const page = untracked(current);
@@ -279,7 +278,7 @@ function Shell() {
     effect(() => Menu.setApplicationMenu(appMenu(win, fullScreen())));
   }
   // A phone-width window keeps the main sections in a tab bar at the bottom.
-  const tabBar = () => phone() && !!mode() && !expanded() && (fixtures() || signedIn());
+  const tabBar = () => phone() && restored() && !expanded() && signedIn();
   // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
   const visualizing = computed(() =>
     audioActive() && current().views?.["now-playing"] === "visualizer"
@@ -306,12 +305,11 @@ function Shell() {
   followPages();
   let initial = true;
   effect(() => {
-    const source = mode();
     const connected = signedIn();
-    if (!source) return;
+    if (!restored()) return;
     if (initial) {
       initial = false;
-      if (source === "server") queueMicrotask(resetPreferencesForLibrary);
+      queueMicrotask(resetPreferencesForLibrary);
     }
     if (connected) queueMicrotask(() => void catalog.refresh());
   });
@@ -325,7 +323,7 @@ function Shell() {
       }}
       {...inputs}
     >
-      {!mode()
+      {!restored()
         ? null
         : expanded()
         ? <VideoPlayer />
@@ -425,7 +423,7 @@ function Shell() {
               ? <AudioBar />
               : remoteOpen()
               ? <RemoteBar />
-              : activeSection() === "Music" && (fixtures() || signedIn())
+              : activeSection() === "Music" && signedIn()
               ? <IdleBar shuffle={shuffleLibrary} />
               : null}
             {tabBar() ? <TabBar /> : null}
@@ -433,7 +431,7 @@ function Shell() {
         )}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
       <StationSound />
-      {fixtures() ? <MusicEngine /> : signedIn()
+      {signedIn()
         ? (
           <>
             <KeepRights />

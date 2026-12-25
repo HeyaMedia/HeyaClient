@@ -1,6 +1,5 @@
-import { Text, untracked, View } from "nsh";
-import { describe, fixtures } from "../api/client";
-import { albumQueue } from "../library";
+import { Text, View } from "nsh";
+import { describe } from "../api/client";
 import type { Album, Artist } from "../model";
 import { openAlbum, openTitle, start } from "../store";
 import { compact, headline, ink, inset, radius, row, type, width } from "../theme";
@@ -12,9 +11,12 @@ import { notify } from "./Toast";
 
 async function play(artist: Artist, album: Album) {
   try {
-    const songs = untracked(fixtures)
-      ? albumQueue(artist, album)
-      : await collectTracks({ view: "library", group: "songs", sort: "sequence", id: album.id });
+    const songs = await collectTracks({
+      view: "library",
+      group: "songs",
+      sort: "sequence",
+      id: album.id,
+    });
     if (!songs.length) return notify("This album has no songs to play.", { tone: "poor" });
     start(songs, 0, true, {
       album: album.id,

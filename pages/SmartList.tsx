@@ -31,7 +31,6 @@ import {
   type RuleSort,
 } from "../components/RuleEditor";
 import { notify } from "../components/Toast";
-import { fixtures } from "../api/client";
 import { current, openSection } from "../store";
 import { columns, compact, gap, ink, inset, row, tileWidth, type } from "../theme";
 import { ListFormModal, listPath, listRoom } from "./Lists";
@@ -348,7 +347,7 @@ function rulesFrom(group = "", q: LibraryQuery): RulePage | undefined {
 
 /** Whether what a library shows can become a smart list. */
 export const canSaveFilters = (group: string | undefined, q: LibraryQuery) =>
-  !fixtures() && !q.type && !!rulesFrom(group, q);
+  !q.type && !!rulesFrom(group, q);
 /** Opens a new smart list with what a library shows. */
 export function saveFilters(group: string | undefined, q: LibraryQuery) {
   const page = rulesFrom(group, q);
@@ -365,18 +364,7 @@ export function SmartListPage(p: { id: string }) {
   const ready = computed(() => !p.id || !!list()?.rules);
   return (
     <>
-      {fixtures()
-        ? (
-          <Empty
-            title="Smart lists need a server"
-            text="Sign in to a server to make one."
-            action="My lists"
-            press={() => openSection("My list", ":overview")}
-          />
-        )
-        : ready()
-        ? <Editor list={untracked(list)} />
-        : listsStatus().loaded
+      {ready() ? <Editor list={untracked(list)} /> : listsStatus().loaded
         ? (
           <Empty
             title="This list is no longer available"

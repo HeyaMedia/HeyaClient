@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-  <title>The Call of the Wild</title>
-  <path fill="#1b2a33" d="M0 0H240V240H0Z"/>
-  <circle cx="172" cy="70" r="30" fill="#eef3f5"/>
-  <path fill="#3e5c6b" d="M0 180L60 96L104 150L150 80L240 176V240H0Z"/>
-  <path fill="#6f8f9c" d="M0 206L48 160L94 196L140 140L196 192L240 170V240H0Z"/>
-  <path fill="#eef3f5" d="M60 96L72 112L62 108L52 116Z"/>
-  <path fill="#eef3f5" d="M150 80L164 100L152 95L140 104Z"/>
-</svg>

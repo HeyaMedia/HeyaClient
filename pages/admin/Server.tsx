@@ -1,7 +1,7 @@
 // Settings › Server: connect to a Heya server with an address and a sign-in,
 // see whether it answers, which libraries the session can read and which
 // devices are signed in, and sign out. Sample media stays in the offline
-// fixtures mode.
+// an account.
 import { Nearby, type NearbyServer } from "heya-native";
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
 import { center, ink, radius, row, type } from "../../theme";
@@ -11,12 +11,10 @@ import {
   createAdministrator,
   exposed,
   failure,
-  fixtures,
   forget,
   link,
   needsAdministrator,
   request,
-  selectMode,
   server,
   signIn,
   signOut,
@@ -306,24 +304,6 @@ export function SignInForm() {
             />
           )
           : null}
-      </View>
-      <View
-        style={[row, {
-          borderTopWidth: 1,
-          borderColor: ink.rule,
-          paddingTop: 16,
-          gap: 12,
-          flexWrap: "wrap",
-        }]}
-      >
-        <Button
-          id="use-sample"
-          icon="folder"
-          label="Use fixtures"
-          press={() => void selectMode("fixtures")}
-          disabled={busy()}
-        />
-        <Text style={type.meta}>Explore the sample library offline.</Text>
       </View>
     </View>
   );
@@ -633,10 +613,9 @@ function Devices(p: { leave: () => Promise<void> }) {
 function SignedIn() {
   const leaving = signal(false);
   const changing = signal(false);
-  async function leave(samples = false) {
+  async function leave() {
     leaving.set(true);
     const confirmed = await signOut();
-    if (samples) await selectMode("fixtures");
     leaving.set(false);
     if (!confirmed) {
       farewell.set(
@@ -698,14 +677,6 @@ function SignedIn() {
           disabled={leaving()}
           press={() => void leave()}
         />
-        <Button
-          id="sign-out-fixtures"
-          quiet
-          icon="folder"
-          label="Sign out and use fixtures"
-          disabled={leaving()}
-          press={() => void leave(true)}
-        />
       </View>
       {changing() ? <ChangePassword close={() => changing.set(false)} /> : null}
     </View>
@@ -719,7 +690,7 @@ export function ServerPanel() {
     <Panel>
       <View style={{ maxWidth: 760, width: "100%" }}>
         <View style={{ gap: 16 }}>
-          {!fixtures() && link() === "none"
+          {link() === "none"
             ? (
               <Text style={[type.body, { maxWidth: 640 }]}>
                 Sign in to browse the libraries shared with your account.
@@ -727,33 +698,7 @@ export function ServerPanel() {
             )
             : null}
           {farewell() ? <Notice id="sign-out-note" tone="fair" text={farewell()} /> : null}
-          {fixtures()
-            ? (
-              <View
-                style={{
-                  gap: 14,
-                  padding: 18,
-                  borderRadius: radius.card,
-                  backgroundColor: ink.surface,
-                  borderWidth: 1,
-                  borderColor: ink.rule,
-                  alignItems: "flex-start",
-                }}
-              >
-                <Text style={type.title}>The app shows the offline sample library.</Text>
-                <Text style={type.meta}>Use a server to sign in and play your own media.</Text>
-                <Button
-                  primary
-                  id="use-server"
-                  label="Use server"
-                  icon="server"
-                  press={() => void selectMode("server")}
-                />
-              </View>
-            )
-            : session()
-            ? <SignedIn />
-            : <SignInForm />}
+          {session() ? <SignedIn /> : <SignInForm />}
         </View>
       </View>
     </Panel>

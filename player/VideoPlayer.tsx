@@ -27,20 +27,16 @@ import { currentWindow, isAvailable } from "nsh/desktop";
 import { Video } from "heya-native";
 import { bitrate, type Playable, time } from "../library";
 import {
-  advance,
-  audioTrack,
   autoplay,
   endRevokedStream,
   paused,
   playing,
   position,
   queue,
-  queueIndex,
   seek,
   skipIntros,
   skipPreviews,
   stop,
-  tick,
   togglePause,
   upNextItem,
   videoTransport,
@@ -49,7 +45,6 @@ import {
 import { shownSubtitleStyle, subtitleSize, subtitleStyle } from "../preferences";
 import { subtitleStyles } from "../api/profile";
 import type { SkipMarker } from "../api/types";
-import { SubtitleText } from "./Captions";
 import {
   barHeight,
   center,
@@ -80,14 +75,11 @@ import { describe, type SourceState, sourceState } from "../api/client";
 import {
   chapterAt,
   followStore,
-  nativeQuality,
   nativeSession,
   NativeVideo,
   retry,
   seekNative,
   setNativeRendition,
-  trackName,
-  trackNote,
   VideoTimeline,
 } from "./NativeVideo";
 import { dynamicRangeLabel, Stats } from "./Stats";
@@ -102,21 +94,7 @@ import {
   versionLabel,
 } from "../api/play";
 import { mayFetchSubtitles } from "../api/rights";
-import { Play, quality, Skip, speedLabel, streamName, VolumeSlider } from "./controls";
-
-const audioOptions = () => playing()?.file?.audio ?? [];
-
-// The playing file's subtitle streams, or the sample languages for a
-// fixture without file details.
-const subtitleOptions = () => {
-  const file = playing()?.file;
-  return file ? ["Off", ...new Set(file.subtitles.map(streamName))] : languages;
-};
-
-const languages = ["Off", "English", "Danish"];
-
-/** The sample player's subtitles. A server playback lists and selects its own tracks. */
-const sampleSubtitle = signal("Off");
+import { Play, Skip, speedLabel, VolumeSlider } from "./controls";
 
 function Option(p: {
   id: string;
@@ -736,7 +714,7 @@ export function VideoPlayer() {
     if (win?.state()?.mode === "fullScreen") win.setMode("normal");
   });
   return (
-    <Each of={playing() ? [playing()] : []} key={(item) => item.id}>
+    <Each of={playing()?.serverVideo ? [playing()] : []} key={(item) => item.id}>
       {(item) => <VideoTitle item={item()} />}
     </Each>
   );
@@ -940,33 +918,25 @@ function followVideo(
 }
 
 function VideoTitle(p: { item: Playable }) {
-  const remote = p.item.serverVideo;
+  const remote = p.item.serverVideo!;
   const browser = platform.os === "web";
-  const web = browser && remote ? webSession(remote) : null;
+  const web = browser ? webSession(remote) : null;
   const native = browser ? null : nativeSession(remote);
   const rate = signal(1);
-  if (remote) {
-    remote.monitor(endRevokedStream);
-    cleanup(remote.close);
-    effect(() => {
-      if (!paused()) remote.resumeEpisode?.();
-    });
-  }
+  remote.monitor(endRevokedStream);
+  cleanup(remote.close);
+  effect(() => {
+    if (!paused()) remote.resumeEpisode?.();
+  });
   if (native) {
     followStore(native);
     effect(() => {
       if (!inParty()) Video.setSpeed(native.id, rate());
     });
-  } else if (!remote) {
-    effect(() => {
-      if (paused()) return;
-      const timer = setInterval(tick, 1000 / rate());
-      return () => clearInterval(timer);
-    });
   }
   const marker = computed(() => {
     const at = position() * 1000;
-    return remote?.source().playback.markers.find((m) => at >= m.start_ms && at < m.end_ms);
+    return remote.source().playback.markers.find((m) => at >= m.start_ms && at < m.end_ms);
   });
   const menu = signal<"audio" | "captions" | "speed" | "quality" | "version" | null>(null);
   const stats = signal(false);
@@ -979,7 +949,7 @@ function VideoTitle(p: { item: Playable }) {
   const opening = () => !!native?.opening();
   const buffering = native ? () => native.opening() || native.buffering() : web?.buffering;
   const error = native?.error ?? web?.error;
-  const reliability = remote && error && buffering
+  const reliability = error && buffering
     ? followVideo(
       remote,
       error,
@@ -992,9 +962,8 @@ function VideoTitle(p: { item: Playable }) {
   const full = () => win?.state()?.mode === "fullScreen";
   const toggleFull = () => win?.setMode(full() ? "normal" : "fullScreen");
   const length = () => native?.duration() ?? web?.duration() ?? p.item.duration;
-  const next = () => queue()[queueIndex() + 1];
   const upNext = computed(() => {
-    if (!remote || inParty()) return false;
+    if (inParty()) return false;
     const offer = remote.source().up_next;
     if (offer.action !== "next_episode") return false;
     if (remote.episodeEnded?.()) return true;
@@ -1002,12 +971,8 @@ function VideoTitle(p: { item: Playable }) {
     return (offer.show_at_ms != null && position() * 1000 >= offer.show_at_ms) ||
       (length() > 0 && position() >= length() - 0.5);
   });
-  const sampleUpNext = computed(() =>
-    !remote && !!p.item.episode && !!next()?.episode &&
-    paused() && length() > 0 && position() >= length()
-  );
   const showMarker = computed(() =>
-    !!(native || web) && !menu() && !remote?.busy() && !remote?.episodeEnded?.() && !!marker()
+    !!(native || web) && !menu() && !remote.busy() && !remote.episodeEnded?.() && !!marker()
   );
   // Only the renderer's end event commits a multipart transition. A slider
   // seek or late clock tick from the old part cannot advance the new one.
@@ -1020,8 +985,8 @@ function VideoTitle(p: { item: Playable }) {
       duration: length,
       rate,
       seek(seconds: number, near?: boolean) {
-        if (remote?.qualitySwitch?.()) return;
-        remote?.resumeEpisode?.();
+        if (remote.qualitySwitch?.()) return;
+        remote.resumeEpisode?.();
         seekRenderer(seconds, near);
       },
     };
@@ -1030,36 +995,21 @@ function VideoTitle(p: { item: Playable }) {
       if (untracked(videoTransport) === transport) videoTransport.set(null);
     });
   }
-  const audioTracks = () => native?.tracks().filter((t) => t.kind === "audio") ?? [];
-  const subtitleTracks = () => native?.tracks().filter((t) => t.kind === "sub") ?? [];
-  const audioCount = () =>
-    remote
-      ? remote.source().audio_tracks.length
-      : native
-      ? audioTracks().length
-      : web
-      ? 0
-      : audioOptions().length;
+  const audioCount = () => remote.source().audio_tracks.length;
   // Bitmap and styled subtitles bring their own look.
   const plainSubtitles = () => {
-    const codec = remote
-      ? remote.source().subtitle_tracks.find((t) => t.selected)?.codec
-      : subtitleTracks().find((t) => t.selected)?.codec;
+    const codec = remote.source().subtitle_tracks.find((t) => t.selected)?.codec;
     return !/pgs|dvd_sub|dvb|xsub|ass|ssa/.test(codec ?? "");
   };
   // Other versions of the playing part; a multipart work lists each part's own.
   const versions = () => {
-    const source = remote?.source();
+    const source = remote.source();
     return source ? source.versions.filter((v) => v.part_index === source.part_index) : [];
   };
   const captioned = () =>
-    remote
-      ? !!remote.source().playback.plan.burn_subtitle ||
-        remote.source().subtitle_tracks.some((t) => t.selected)
-      : native
-      ? subtitleTracks().some((t) => t.selected)
-      : sampleSubtitle() !== "Off";
-  const plan = () => remote?.source().playback.plan;
+    !!remote.source().playback.plan.burn_subtitle ||
+    remote.source().subtitle_tracks.some((t) => t.selected);
+  const plan = () => remote.source().playback.plan;
   const output = () => plan()?.output;
   const activeHeight = computed(() => {
     const current = plan();
@@ -1070,7 +1020,7 @@ function VideoTitle(p: { item: Playable }) {
   });
   const currentMode = () => plan()?.quality ?? "auto";
   const qualityOptions = () => plan()?.quality_options ?? [];
-  const switchingQuality = () => !!remote?.qualitySwitch?.();
+  const switchingQuality = () => !!remote.qualitySwitch?.();
   /** The best quality that needs clearly less than what plays now. */
   const lighter = () => {
     const now = plan()?.kbps ?? 0;
@@ -1114,17 +1064,14 @@ function VideoTitle(p: { item: Playable }) {
     });
   });
   const details = computed(() => {
-    if (remote) {
-      const stats = native?.liveStats();
-      const displayedRange = stats?.outputRange;
-      return [
-        stats?.videoFormat || output()?.video_codec,
-        stats?.audioCodecName || output()?.audio_codec,
-        displayedRange,
-      ]
-        .filter((value) => value && value !== "Unknown").join("  ·  ");
-    }
-    return native ? nativeQuality(native) : playing().file ? quality(playing().file!) : "";
+    const stats = native?.liveStats();
+    const displayedRange = stats?.outputRange;
+    return [
+      stats?.videoFormat || output()?.video_codec,
+      stats?.audioCodecName || output()?.audio_codec,
+      displayedRange,
+    ]
+      .filter((value) => value && value !== "Unknown").join("  ·  ");
   });
   // Skip each intro and recap once, so going back to watch one works.
   const skipped = signal<SkipMarker | null>(null);
@@ -1141,7 +1088,7 @@ function VideoTitle(p: { item: Playable }) {
     if (!m || !skips || !showMarker() || paused()) return;
     // The native renderer can lose a seek that arrives before the file opens.
     if (native?.buffering()) return;
-    const file = untracked(() => remote?.source().versions.find((v) => v.selected)?.file_id);
+    const file = untracked(() => remote.source().versions.find((v) => v.selected)?.file_id);
     const key = [file, m.kind, m.start_ms].join(":");
     if (passed.has(key)) return;
     passed.add(key);
@@ -1377,7 +1324,7 @@ function VideoTitle(p: { item: Playable }) {
       {!compact() && details()
         ? <Text style={[type.mono, { color: ink.secondary }]}>{details().toUpperCase()}</Text>
         : null}
-      {remote && (native || web) && qualityOptions().length > 0
+      {(native || web) && qualityOptions().length > 0
         ? (
           <VideoMenu
             label={"Video quality, " + qualityBadge()}
@@ -1394,7 +1341,7 @@ function VideoTitle(p: { item: Playable }) {
             }}
           />
         )
-        : native && remote && remote.source().renditions.length > 1
+        : native && remote.source().renditions.length > 1
         ? (
           <VideoMenu
             label="Video quality"
@@ -1419,7 +1366,7 @@ function VideoTitle(p: { item: Playable }) {
         )
         : (
           <Text style={type.eyebrow}>
-            {remote ? "HEYA SERVER" : native ? "SAMPLE VIDEO" : "PREVIEW"}
+            HEYA SERVER
           </Text>
         )}
     </View>
@@ -1479,7 +1426,7 @@ function VideoTitle(p: { item: Playable }) {
           )}
       </View>
       {/* A note about the server stays in the corner, clear of the picture. */}
-      {remote?.warning()
+      {remote.warning()
         ? (
           <View
             testID="video-warning"
@@ -1502,14 +1449,14 @@ function VideoTitle(p: { item: Playable }) {
         )
         : null}
       <View style={[center, { flex: 1 }]}>
-        {remote && !native && !web
+        {!native && !web
           ? (
             <Text style={type.body}>
               The native player could not start. Close the player and try again.
             </Text>
           )
           : null}
-        {(buffering?.() || native?.jumping() || remote?.busy()) && !error?.()
+        {(buffering?.() || native?.jumping() || remote.busy()) && !error?.()
           ? (
             <View style={{ pointerEvents: "none" }} accessibilityLiveRegion="polite">
               <Text
@@ -1600,7 +1547,7 @@ function VideoTitle(p: { item: Playable }) {
                   press={() => {
                     const option = lighter();
                     stage?.focus();
-                    if (option) void remote?.setQuality?.(option.id, position);
+                    if (option) void remote.setQuality?.(option.id, position);
                   }}
                 />
               )
@@ -1635,12 +1582,12 @@ function VideoTitle(p: { item: Playable }) {
                 stage?.focus();
                 // Credits before a preview lead to the preview, unless previews are skipped too.
                 const preview = !skipPreviews() &&
-                  remote?.source().playback.markers.some((other) =>
+                  remote.source().playback.markers.some((other) =>
                     other.kind === "preview" && other.start_ms >= m.end_ms - 1000
                   );
                 if (
                   (m.kind === "preview" || (m.kind === "credits" && !preview)) &&
-                  remote?.source().up_next.action === "next_episode"
+                  remote.source().up_next.action === "next_episode"
                 ) {
                   paused.set(true);
                   remote.update(length(), true);
@@ -1673,7 +1620,7 @@ function VideoTitle(p: { item: Playable }) {
           </View>
         )
         : null}
-      {remote && upNext()
+      {upNext()
         ? (
           <ServerUpNext
             remote={remote}
@@ -1683,40 +1630,8 @@ function VideoTitle(p: { item: Playable }) {
             restoreFocus={() => stage?.focus()}
           />
         )
-        : sampleUpNext()
-        ? (
-          <UpNext
-            title={next()?.subtitle ?? ""}
-            image={next()?.image}
-            counting={autoplay()}
-            waiting={false}
-            focus={nextFocus.set}
-            restoreFocus={() => stage?.focus()}
-            play={() => advance(1)}
-            cancel={() => {}}
-          />
-        )
         : null}
-      {!native && !remote && sampleSubtitle() !== "Off"
-        ? (
-          <View
-            style={[center, {
-              position: "absolute",
-              bottom: 22 + (chromeVisible() ? footerHeight() : 0),
-              left: 0,
-              right: 0,
-              pointerEvents: "none",
-            }]}
-          >
-            <SubtitleText
-              testID="subtitle-text"
-              text={sampleSubtitle().startsWith("Danish")
-                ? "Eksempel på undertekster"
-                : "Subtitle preview"}
-            />
-          </View>
-        )
-        : null}
+
       <View
         style={[chrome(), { paddingHorizontal: inset(), paddingBottom: 18 }]}
         // Clicks on the timeline and between the buttons must not reach the
@@ -1730,11 +1645,11 @@ function VideoTitle(p: { item: Playable }) {
         <View style={[row, { height: 44 }]}>
           <VideoTimeline
             session={native}
-            fileId={remote?.source().file_id}
+            fileId={remote.source().file_id}
             duration={length()}
             move={(seconds) => go(seconds, true)}
-            offset={remote?.source().offset}
-            total={remote?.source().total}
+            offset={remote.source().offset}
+            total={remote.source().total}
           />
         </View>
         <View
@@ -1745,7 +1660,7 @@ function VideoTitle(p: { item: Playable }) {
           }]}
         >
           <View style={[row, { gap: compact() ? 2 : 10 }]}>
-            {remote?.source().previous
+            {remote.source().previous
               ? (
                 <Circle
                   id="previous-episode"
@@ -1757,7 +1672,7 @@ function VideoTitle(p: { item: Playable }) {
               )
               : null}
             <Play />
-            {remote?.source().up_next.action === "next_episode"
+            {remote.source().up_next.action === "next_episode"
               ? (
                 <Circle
                   id="next-episode"
@@ -1823,7 +1738,7 @@ function VideoTitle(p: { item: Playable }) {
                 select={(id) => rate.set(Number(id))}
               />
             )}
-            {remote && !inParty() && versions().length > 1
+            {!inParty() && versions().length > 1
               ? (
                 <VideoMenu
                   id="video-version"
@@ -1900,9 +1815,7 @@ function VideoTitle(p: { item: Playable }) {
             rate={rate()}
             web={!!web}
             webDimensions={web?.dimensions()}
-            server={remote
-              ? { plan: remote.source().playback.plan, summary: remote.source().summary }
-              : undefined}
+            server={{ plan: remote.source().playback.plan, summary: remote.source().summary }}
             recovery={reliability?.recovery()}
             duration={length()}
             focus={statsFocus.set}
@@ -1921,43 +1834,7 @@ function VideoTitle(p: { item: Playable }) {
               contentStyle={{ gap: 4 }}
               keyboardShouldPersistTaps="handled"
             >
-              {remote
-                ? <ServerAudioTracks remote={remote} close={closeMenu} />
-                : native
-                ? (
-                  <Each of={audioTracks()} key={(t) => String(t.id)}>
-                    {(t, i) => (
-                      <Option
-                        id={"audio-" + i()}
-                        label={trackName(t())}
-                        note={trackNote(t())}
-                        selected={t().selected}
-                        focus={t().selected}
-                        press={() => {
-                          Video.setAudioTrack(native.id, t().id);
-                          closeMenu();
-                        }}
-                      />
-                    )}
-                  </Each>
-                )
-                : (
-                  <Each of={audioOptions()} key={(a) => streamName(a) + a.codec}>
-                    {(a, i) => (
-                      <Option
-                        id={"audio-" + i()}
-                        label={streamName(a())}
-                        note={[a().codec, a().channels].filter(Boolean).join(" ")}
-                        selected={i() === audioTrack()}
-                        focus={i() === audioTrack()}
-                        press={() => {
-                          audioTrack.set(i());
-                          closeMenu();
-                        }}
-                      />
-                    )}
-                  </Each>
-                )}
+              <ServerAudioTracks remote={remote} close={closeMenu} />
             </Scroll>
             {native
               ? (
@@ -1976,73 +1853,9 @@ function VideoTitle(p: { item: Playable }) {
       {menu() === "captions"
         ? (
           <TrackPanel title="Subtitles" anchor={captionButton} close={closeMenu}>
-            {remote
-              ? (
-                <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-                  <ServerSubtitleTracks remote={remote} close={closeMenu} />
-                </Scroll>
-              )
-              : native
-              ? (
-                <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-                  <View style={{ gap: 4 }}>
-                    <Option
-                      id="subtitle-Off"
-                      label="Off"
-                      selected={!captioned()}
-                      focus={!captioned()}
-                      press={() => {
-                        Video.setSubtitleTrack(native.id, null);
-                        closeMenu();
-                      }}
-                    />
-                    <Each
-                      of={subtitleTracks()}
-                      key={(t) => String(t.id)}
-                    >
-                      {(t) => (
-                        <Option
-                          id={"subtitle-" + trackName(t())}
-                          label={trackName(t())}
-                          note={trackNote(t())}
-                          selected={t().selected}
-                          focus={t().selected}
-                          press={() => {
-                            Video.setSubtitleTrack(native.id, t().id);
-                            closeMenu();
-                          }}
-                        />
-                      )}
-                    </Each>
-                  </View>
-                </Scroll>
-              )
-              : web
-              ? (
-                <Text style={type.body}>
-                  These subtitles are part of the current video stream.
-                </Text>
-              )
-              : (
-                <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-                  <View style={{ gap: 4 }}>
-                    <Each of={subtitleOptions()}>
-                      {(lang) => (
-                        <Option
-                          id={"subtitle-" + lang()}
-                          label={lang()}
-                          selected={lang() === sampleSubtitle()}
-                          focus={lang() === sampleSubtitle()}
-                          press={() => {
-                            sampleSubtitle.set(lang());
-                            closeMenu();
-                          }}
-                        />
-                      )}
-                    </Each>
-                  </View>
-                </Scroll>
-              )}
+            <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+              <ServerSubtitleTracks remote={remote} close={closeMenu} />
+            </Scroll>
             {/* Keep the menu open so the viewer can compare the choices. */}
             <SubtitleChoice
               name="size"

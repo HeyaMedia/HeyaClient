@@ -153,7 +153,7 @@ const change = (id: string, work: () => Promise<Sent>) =>
 
 let reading: Promise<void> | undefined;
 /** What this account is in and invited to, with the messages that are still missing. */
-export function readParty(): Promise<void> {
+function readParty(): Promise<void> {
   return reading ??= (async () => {
     const version = untracked(sessionVersion);
     const now = await request("GET", "/v1/rooms/current");
@@ -177,7 +177,7 @@ export function readParty(): Promise<void> {
   });
 }
 
-export function takeEvent(event: RoomEvent) {
+function takeEvent(event: RoomEvent) {
   switch (event.type) {
     case "room":
       // A party joined on another device of this account is this one's party too.

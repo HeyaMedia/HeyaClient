@@ -1,7 +1,6 @@
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
 import { creditsOf, person } from "../api/catalog";
 import { age, castIndex, cover, creditPerson, longDate } from "../library";
-import { fixtures } from "../api/client";
 import { useBrowseRecords } from "../api/browseList";
 import { usePersonDetails } from "../api/person";
 import { PageEnd } from "../components/BrowseControls";
@@ -34,7 +33,6 @@ import { BrowseLoadState } from "../components/BrowseLoadState";
 // A person's page joins their library credits with the metadata service's
 // biography when it has one. Credited titles supply the backdrop.
 export function PersonPage(p: { id: string }) {
-  if (untracked(fixtures)) return <Credits id={p.id} />;
   const page = untracked(current);
   // Credits arrive sixty titles at a time; the next ones load as the page nears its end.
   const remote = useBrowseRecords(

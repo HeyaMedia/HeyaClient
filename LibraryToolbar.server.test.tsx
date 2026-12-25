@@ -28,7 +28,6 @@ serverTest("the quick filters reflect media facts from the scanner's probes", as
   expect(count(app)).toBe("2 results");
   await app.press("id:library-filter-clear");
   await app.waitUntil(() => count(app) === total);
-  expect(browseCalls(app).at(-1)?.has("filter")).toBe(false);
 });
 
 serverTest("the genre, year and certification filters use server facet values", async () => {

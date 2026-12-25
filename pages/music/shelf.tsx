@@ -1,32 +1,13 @@
 // The playlists as every page shows them: loved songs, automatic lists and the listener's own.
 import { computed } from "nsh";
-import { songs as libraryTracks } from "../../api/catalog";
-import { fixtures } from "../../api/client";
 import { type Playlist, playlistArea, playlists } from "../../api/playlists";
-import {
-  autoArea,
-  type AutoList,
-  autoLists,
-  autoPreview,
-  sampleAuto,
-  smartPreview,
-} from "../../api/smart";
+import { autoArea, type AutoList, autoLists, autoPreview, smartPreview } from "../../api/smart";
 import { Card } from "../../components/Cards";
 import { LiquidArt, type LiquidMark } from "../../components/PlaylistArt";
 import { type Playable } from "../../library";
 import { type Art } from "../../model";
-import { isLoved, loved, lovedSection, openSection, trackId } from "../../store";
+import { loved, lovedSection, openSection } from "../../store";
 import { count } from "./Cards";
-
-export const lovedSongs = () => libraryTracks().filter((t) => isLoved(trackId(t)));
-
-const songById = computed(() => new Map(libraryTracks().map((s) => [s.id, s])));
-
-export const playlistItems = (p: Playlist) => p.tracks.flatMap((id) => songById().get(id) ?? []);
-
-// Sample playlists whose tracks are all outside this library stay hidden.
-// An emptied playlist stays listed.
-const ownPlaylists = () => playlists().filter((p) => !p.tracks.length || playlistItems(p).length);
 
 // A playlist page opens by the playlist's ID, so a rename keeps it open.
 // Loved songs keeps its name as its area.
@@ -83,12 +64,6 @@ const playlistCardSource = (p: ShelfPlaylist) => ({
   query: p.auto || p.smart
     ? { view: "smart" as const, list: p.auto?.id ?? p.area.slice("playlist/".length) }
     : undefined,
-  sample: () => {
-    if (p.auto) return sampleAuto(p.auto.id);
-    if (p.area === "Loved songs") return lovedSongs();
-    const playlist = playlistAt(p.area);
-    return playlist ? playlistItems(playlist) : [];
-  },
 });
 
 const smartCard = (p: Playlist): ShelfPlaylist => {
@@ -120,43 +95,20 @@ const serverCards = (): ShelfPlaylist[] =>
     })
   );
 
-export const shelfPlaylists = (): ShelfPlaylist[] =>
-  fixtures()
-    ? [
-      {
-        name: "Loved songs",
-        area: "Loved songs",
-        size: lovedSongs().length,
-        cover: lovedSongs()[0]?.image,
-        collage: lovedSongs().slice(0, 4).flatMap((song) => song.image ?? []),
-        mark: "heart" as const,
-      },
-      ...autoCards(),
-      ...ownPlaylists().map((p) => {
-        const items = playlistItems(p);
-        return {
-          name: p.name,
-          area: playlistArea(p.id),
-          size: items.length,
-          cover: items[0]?.image,
-          collage: items.slice(0, 4).flatMap((i) => i.image ?? []),
-        };
-      }),
-    ]
-    : [
-      ...serverCards().filter((p) => p.pinned),
-      // Until Loved songs arrives, its card has no count, as on its page.
-      {
-        name: "Loved songs",
-        area: "Loved songs",
-        size: lovedSection.ready() ? loved().length : undefined,
-        cover: undefined,
-        collage: coversOf(loved()),
-        mark: "heart" as const,
-      },
-      ...autoCards(),
-      ...serverCards().filter((p) => !p.pinned),
-    ];
+export const shelfPlaylists = (): ShelfPlaylist[] => [
+  ...serverCards().filter((p) => p.pinned),
+  // Until Loved songs arrives, its card has no count, as on its page.
+  {
+    name: "Loved songs",
+    area: "Loved songs",
+    size: lovedSection.ready() ? loved().length : undefined,
+    cover: undefined,
+    collage: coversOf(loved()),
+    mark: "heart" as const,
+  },
+  ...autoCards(),
+  ...serverCards().filter((p) => !p.pinned),
+];
 
 /** The ID that shapes a playlist's art, the same on its card and its page. */
 export const artId = (

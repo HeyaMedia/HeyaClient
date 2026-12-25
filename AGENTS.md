@@ -24,8 +24,8 @@ For a requested cleanup, follow `REFACTOR-CLEANUP.md` when available.
 - Extend the existing component for a new state. Extract a shared component when a second screen needs the pattern.
 - Build general controls on NSH primitives and `nsh/base`. Keep page imports, navigation decisions, and provider logic out of reusable controls.
 - Define colors, type, radii, spacing, and interaction states in the shared theme. Use semantic names. Keep raw colors out of screens.
-- Both modes use the same routes, screens and controls. Map server responses and bundled records to shared models in `api/catalog.ts`. Hide sections that have no data. Never fill gaps in a signed-in library with samples.
-- Separate fixture data from views. Use stable IDs for selection, progress, saved titles, and relationships. Never use titles as keys.
+- Map server responses to shared models in `api/catalog.ts`. Hide sections that have no data.
+- Keep test data in `fixtures/` and `testing/`, away from the app. Use stable IDs for selection, progress, saved titles, and relationships. Never use titles as keys.
 - Keep server credentials and signed URLs out of fixtures and logs. Keep the metadata service independent of the client build.
 - Read signals in the bindings that need them. Derive shared results with `computed`. Release timers and subscriptions with `cleanup`.
 - Use keyed `Each` for short changing collections. Use `List` with estimated sizes for large collections. Recycled cells cannot own item state.

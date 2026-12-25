@@ -7,7 +7,7 @@ if [[ $(uname -s) != Darwin ]]; then
     exit 1
 fi
 revision=$(git rev-parse --verify HEAD)
-if git ls-tree -r --name-only "$revision" | grep -Ei '(^|/)(sdk|sdks|models|secrets|\.data|fixtures/media)/|^fixtures/(music|screen)/art/.*\.webp$|(^|/)\.env($|\.)|\.(onnx|secret|pem|p12|key|token|dump)$' >/dev/null; then
+if git ls-tree -r --name-only "$revision" | grep -Ei '(^|/)(sdk|sdks|models|secrets|\.data|fixtures/media)/|(^|/)\.env($|\.)|\.(onnx|secret|pem|p12|key|token|dump)$' >/dev/null; then
     echo 'Remove private inputs from the release tree before packaging.' >&2
     exit 1
 fi
@@ -20,7 +20,6 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/source"
 git archive --format=tar "$revision" | tar -xf - -C "$work/source"
 cd "$work/source"
-python3 scripts/fixture-art.py
 HEYA_PRESETS_CACHE=$presets bash scripts/release/macos "$dist"
 cd "$dist"
 shasum -a 256 ./*.zip >SHA256SUMS

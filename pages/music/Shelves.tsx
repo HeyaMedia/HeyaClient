@@ -1,14 +1,7 @@
 import { cleanup, computed, List, type ListRef, signal, Storage, Text, untracked, View } from "nsh";
-import { albums, artists, type PageModel } from "../../api/catalog";
+import { type PageModel } from "../../api/catalog";
 import { pageSize, useBrowseWindow } from "../../api/browseWindow";
-import { fixtures } from "../../api/client";
-import {
-  applyQuery,
-  defaultQuery,
-  foldLetters,
-  type Letter,
-  lettersOf,
-} from "../../api/libraryQuery";
+import { foldLetters, type Letter } from "../../api/libraryQuery";
 import { BrowseLoadState } from "../../components/BrowseLoadState";
 import { PageEnd } from "../../components/BrowseControls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
@@ -21,7 +14,6 @@ import { AlbumCard, ArtistTile } from "./Cards";
 import { SearchSort } from "../SearchResults";
 
 export type MusicShelfGroup = "music" | "albums";
-type Release = { artist: Artist; album: Album };
 export type ShelfItem = { artist: Artist; album?: Album };
 
 export function musicShelf(
@@ -85,40 +77,12 @@ function useAlbumSort(page: Entry, initial?: string) {
   };
 }
 
-export function orderSampleAlbums(items: readonly Release[], sort: string) {
-  const title = (a: Release, b: Release) => a.album.title.localeCompare(b.album.title);
-  switch (sort) {
-    case "year":
-    case "latest_releases":
-      return [...items].sort((a, b) => b.album.year - a.album.year || title(a, b));
-    case "artist":
-      return [...items].sort((a, b) => a.artist.title.localeCompare(b.artist.title) || title(a, b));
-    case "title":
-      return [...items].sort(title);
-    default:
-      return items;
-  }
-}
-
 export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const page = untracked(current);
   const isAlbums = p.group === "albums";
   const initial = page.browse?.sort ?? (p.genre && isAlbums ? "year" : undefined);
   const albumSort = isAlbums ? useAlbumSort(page, initial ?? undefined) : undefined;
   const sort = () => isAlbums ? albumSort?.picked() : initial ?? "title";
-  const sampleArtists = computed(() => {
-    const selected = artists().filter((artist) => !p.genre || artist.genres.includes(p.genre));
-    return applyQuery(selected, { ...defaultQuery(), sort: "title", descending: false })
-      .filter((title): title is Artist => title.kind === "artist");
-  });
-  const local = computed<ShelfItem[]>(() => {
-    if (!fixtures()) return [];
-    if (!isAlbums) return sampleArtists().map((artist) => ({ artist }));
-    return [...orderSampleAlbums(
-      albums().filter(({ artist }) => !p.genre || artist.genres.includes(p.genre)),
-      sort() ?? defaultSort,
-    )];
-  });
   const state = useBrowseWindow<ShelfItem>({
     query: () => {
       const selected = sort();
@@ -138,13 +102,9 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
     pick: (model) => musicShelf(model, p.group),
     place: page,
   });
-  const ready = computed(() => fixtures() || !!state.first());
+  const ready = computed(() => !!state.first());
   const letters = computed((): readonly Letter[] =>
-    sort() !== "title" || isAlbums && fixtures()
-      ? []
-      : fixtures()
-      ? lettersOf(sampleArtists())
-      : foldLetters(state.first()?.letters ?? [])
+    sort() !== "title" ? [] : foldLetters(state.first()?.letters ?? [])
   );
   const shown = signal(0);
   // A jumped-to letter stays lit while its first item is on screen; a row
@@ -158,7 +118,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const columns = () => compact() ? 2 : Math.max(2, Math.round(available() / 190));
   const tile = () => Math.floor(tileWidth(available(), columns()));
   const height = () => tile() + (isAlbums ? 22 : 0);
-  const total = () => fixtures() ? local().length : state.first()?.total;
+  const total = () => state.first()?.total;
   const none = computed(() => total() === 0);
   const label = isAlbums ? "Albums" : "Artists";
   let list: ListRef | undefined;
@@ -230,7 +190,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                 <List
                   testID="shelf"
                   ref={(ref) => (list = ref)}
-                  each={fixtures() ? local() : state.rows()}
+                  each={state.rows()}
                   keyExtractor={(_, index) => String(index)}
                   numColumns={columns()}
                   estimatedItemSize={height()}

@@ -6,7 +6,6 @@ import {
   describe,
   editedLately,
   failure,
-  fixtures,
   onLibraryChange,
   passes,
   request,
@@ -34,14 +33,13 @@ import type {
   Episode,
   MediaFile,
   Movie,
-  Person,
   ScreenTitle,
   Season,
   Series,
   Title,
 } from "../model";
-import * as samples from "../library";
-import { type Domain, shelves } from "../fixtures/libraries";
+import * as library from "../library";
+import type { Domain } from "../model";
 
 /** The class of a picture. Wide films have fewer lines than their name says, so the width counts too. */
 const quality = (width = 0, height = 0) =>
@@ -80,7 +78,7 @@ function fileInfo(file: MediaSource): MediaFile {
       .filter((s) => s.codec_type === kind)
       .map((s) => ({
         codec: codecName(s.codec_name),
-        language: samples.languageName(s.tags?.language ?? ""),
+        language: library.languageName(s.tags?.language ?? ""),
         title: s.tags?.title,
         // FFmpeg writes "5.1(side)" for where the rear speakers stand.
         channels: s.channel_layout?.replace("(side)", "") ||
@@ -301,12 +299,12 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
   const byAlbum = new Map(albums.map((t) => [t.album.id, t]));
   const titlesOn = (key: string) => shelfIds(key).flatMap((id) => byTitle.get(id) ?? []);
   const albumsOn = (key: string) => shelfIds(key).flatMap((id) => byAlbum.get(id) ?? []);
-  const tracks = albums.flatMap(({ artist, album }) => samples.albumQueue(artist, album));
+  const tracks = albums.flatMap(({ artist, album }) => library.albumQueue(artist, album));
   const byTrack = new Map(tracks.map((t) => [t.serverAudio!.id, t]));
   const tracksOn = (key: string) => shelfIds(key).flatMap((id) => byTrack.get(id) ?? []);
   const byEpisode = new Map(
     tv.flatMap((series) =>
-      samples
+      library
         .seriesEpisodes(series)
         .map(({ season, episode }) => [episode.id, { series, season, episode }] as const)
     ),
@@ -500,31 +498,24 @@ onLibraryChange(() => {
   loaded.set(false);
   answered();
 });
-export const videos = () => (fixtures() ? samples.videos : data().screens);
-export const movies = () => (fixtures() ? samples.movies : data().films);
-export const shows = () => (fixtures() ? samples.shows : data().tv);
-export const artists = () => (fixtures() ? samples.artists : data().music);
-export const albums = () => (fixtures() ? samples.albums : data().albums);
-export const books = () => (fixtures() ? samples.books : data().reading);
-export const audiobooks = () => (fixtures() ? samples.audiobooks : data().spoken);
-export const podcasts = () => (fixtures() ? samples.podcasts : []);
-export const stations = () => (fixtures() ? samples.stations : []);
-export const titles = () => (fixtures() ? samples.titles : data().all);
+export const videos = () => data().screens;
+export const movies = () => data().films;
+export const shows = () => data().tv;
+export const artists = () => data().music;
+export const albums = () => data().albums;
+export const books = () => data().reading;
+export const audiobooks = () => data().spoken;
+export const titles = () => data().all;
 export const songs = computed(() =>
-  fixtures()
-    ? samples.songs()
-    : albums().flatMap(({ artist, album }) => samples.albumQueue(artist, album))
+  albums().flatMap(({ artist, album }) => library.albumQueue(artist, album))
 );
-/** The sample sections' libraries, collections and playlists, by name. A server's come with its dashboard. */
-export const libraries = (): LibraryMap => (fixtures() ? shelves : serverShelves);
+/** Each section's libraries, collections and playlists, by name. They come with the dashboard. */
+export const libraries = (): LibraryMap => serverShelves;
 export const shared = () => data().libs;
 export const home = () => data();
-export const total = (
-  kind: string,
-  fallback: number,
-) => (fixtures() ? fallback : (data().page?.totals[kind] ?? 0));
+export const total = (kind: string) => data().page?.totals[kind] ?? 0;
 export const status = () => ({
-  loading: !fixtures() && !loaded() && !error(),
+  loading: !loaded() && !error(),
   error: error(),
   trying: trying(),
   retry: () => {
@@ -532,18 +523,10 @@ export const status = () => ({
     void refresh();
   },
 });
-export const ready = () => fixtures() || loaded();
-export const find = (query: string) => (fixtures() ? samples.find(query) : []);
-const credits = computed(() => samples.castIndex(videos()));
-export const creditsOf = (
-  id: string,
-) => (fixtures() ? samples.creditsOf(id) : (credits().get(id) ?? []));
-export const person = (
-  id: string,
-) => (fixtures() ? samples.person(id) : samples.creditPerson(id, creditsOf(id)));
-export const findPeople = (
-  query: string,
-): Person[] => (fixtures() ? samples.findPeople(query) : []);
+export const ready = () => loaded();
+const credits = computed(() => library.castIndex(videos()));
+export const creditsOf = (id: string) => credits().get(id) ?? [];
+export const person = (id: string) => library.creditPerson(id, creditsOf(id));
 export async function refresh(discard = false) {
   if (!untracked(signedIn)) return;
   if (discard) {
@@ -928,7 +911,7 @@ export type BrowseQuery = Schema["Browse"];
 let reads = 0;
 const pageReads = new WeakMap<BrowsePage, { read: number; clock: BrowseClock }>();
 /** Compare a shelf read with the last request started when a write finished. */
-export const browseRead = (page?: BrowsePage) => page ? (pageReads.get(page)?.read ?? 0) : reads;
+export const browseRead = (page?: BrowsePage) => page ? pageReads.get(page)?.read ?? 0 : reads;
 /** A page's local revision for the requested scope, including account progress. */
 export function browseGeneration(page?: BrowsePage, query?: BrowseQuery) {
   const read = page && pageReads.get(page);
@@ -999,7 +982,7 @@ export function rememberedPage(query: BrowseQuery): { model: PageModel; old: boo
 }
 // A queue only carries the next page supplied by the server. Keep that
 // cursor with the last row so replacing the queue discards its continuation.
-const moreSongs = new WeakMap<samples.Playable, BrowseQuery>();
+const moreSongs = new WeakMap<library.Playable, BrowseQuery>();
 export function songPage(model: PageModel, query: BrowseQuery) {
   const songs = model.tracksOn("results");
   const offset = model.page?.next_offset;
@@ -1014,7 +997,7 @@ interface Gaps {
   before: MissingSong[];
   after: MissingSong[];
 }
-const gaps = new WeakMap<samples.Playable, Gaps>();
+const gaps = new WeakMap<library.Playable, Gaps>();
 /** A page of a playlist. The entries that have no song here stay with their neighbor. */
 export function playlistPage(model: PageModel, query: BrowseQuery) {
   const songs = songPage(model, query);
@@ -1033,12 +1016,12 @@ export function playlistPage(model: PageModel, query: BrowseQuery) {
   }
   return songs;
 }
-export const gapsAt = (song: samples.Playable) => gaps.get(song);
+export const gapsAt = (song: library.Playable) => gaps.get(song);
 
 export async function songQueue(query: BrowseQuery) {
   return songPage(await browse(query), query);
 }
-export const nextSongs = (last: samples.Playable) => moreSongs.get(last);
+export const nextSongs = (last: library.Playable) => moreSongs.get(last);
 
 /** The first hundred songs of a playlist, an artist or the library in random
  * order. The seed lets the server continue the same order in the queue. */
@@ -1078,20 +1061,20 @@ export async function hydrateAll(ids: readonly string[]) {
 }
 
 /** What the results of an answer play, in the server's order, with an entry per occurrence. */
-function entriesOf(model: PageModel): samples.Playable[] {
-  const entries: samples.Playable[] = [];
-  const playable = new Map<string, samples.Playable>();
+function entriesOf(model: PageModel): library.Playable[] {
+  const entries: library.Playable[] = [];
+  const playable = new Map<string, library.Playable>();
   for (const track of model.tracksOn("results")) playable.set(track.serverAudio!.id, track);
-  for (const film of model.films) playable.set(film.id, samples.movieItem(film));
+  for (const film of model.films) playable.set(film.id, library.movieItem(film));
   for (const { series, episode } of model.episodesOn("results")) {
     playable.set(episode.id, {
-      ...samples.movieItem(series, episode),
+      ...library.movieItem(series, episode),
       queueReference: episode.id,
     });
   }
   const books = new Map(model.spoken.map((book) => [book.id, book]));
   for (const book of books.values()) {
-    const chapter = samples.nextAudiobookChapter(book, latest(book.server));
+    const chapter = library.nextAudiobookChapter(book, latest(book.server));
     if (chapter) {
       playable.set(book.id, { ...chapter, queueReference: book.id, continueChapters: false });
     }
@@ -1101,7 +1084,7 @@ function entriesOf(model: PageModel): samples.Playable[] {
     const record = latest(book?.server);
     if (book && record) {
       playable.set(chapter.id, {
-        ...samples.audiobookChapter(book, record, chapterRecord(chapter)),
+        ...library.audiobookChapter(book, record, chapterRecord(chapter)),
         continueChapters: false,
       });
     }
@@ -1114,9 +1097,9 @@ function entriesOf(model: PageModel): samples.Playable[] {
 }
 
 /** Resolves the visible entries in the server's order, with a separate player entry per occurrence. */
-export async function resolveQueueEntries(ids: string[]): Promise<samples.Playable[]> {
+export async function resolveQueueEntries(ids: string[]): Promise<library.Playable[]> {
   const version = untracked(sessionVersion);
-  const entries: samples.Playable[] = [];
+  const entries: library.Playable[] = [];
   // A long queue is read three parts at a time.
   for (let offset = 0; offset < ids.length; offset += 300) {
     const parts = [offset, offset + 100, offset + 200].filter((at) => at < ids.length);
@@ -1128,7 +1111,7 @@ export async function resolveQueueEntries(ids: string[]): Promise<samples.Playab
 }
 
 /** The songs of a mix, in the order in which its queue plays them. */
-export async function mixSongs(id: string): Promise<samples.Playable[]> {
+export async function mixSongs(id: string): Promise<library.Playable[]> {
   const version = untracked(sessionVersion);
   const asked = answers;
   const mix = await request("GET", "/v1/music/mixes/{id}", { path: { id } });

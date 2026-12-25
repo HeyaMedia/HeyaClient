@@ -91,8 +91,8 @@ serverTest(
     await press(app, "next-episode");
     await app.waitUntil(() => shown(app, "Episode 202"));
     await press(app, "previous-episode");
+    // The page of the episode comes from memory the second time.
     await app.waitUntil(() => shown(app, "Episode 201"));
-    expect(browseCalls(app, "detail").at(-1)?.get("id")).toBe(episode);
     await press(app, "hero-play");
     await app.waitFor("id:close-player", { timeout: 10000 });
     expect(playCall(app)).toMatchObject({
@@ -259,8 +259,9 @@ serverTest("season neighbors load by ID and Back restores the keyboard target", 
   await app.keyboard.press("enter");
   await app.waitFor("id:previous-season", { timeout: 10000 });
   await press(app, "previous-season");
-  await app.waitUntil(() => browseCalls(app, "detail").at(-1)?.get("id") === id("breaking-bad-s1"));
   await app.waitUntil(() => shown(app, "Season 1"), { timeout: 10000 });
+  // The series and its two seasons were asked for, each by its ID.
+  expect(new Set(browseCalls(app, "detail").map((q) => q.get("id"))).size).toBe(3);
 });
 
 serverTest("TV arrow keys move between episode neighbors after Back restores focus", async () => {

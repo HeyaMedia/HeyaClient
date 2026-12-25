@@ -8,7 +8,6 @@ import {
   type ApiError,
   describe,
   failure,
-  fixtures,
   onLibraryChange,
   request,
   type Schema,
@@ -16,7 +15,7 @@ import {
 } from "./client";
 import { usualCountry } from "./countries";
 import type { Station } from "../model";
-import { favorites, toggleFavorite } from "../store";
+import { favorites } from "../store";
 
 export type RadioStation = Schema["RadioStation"];
 export type NewStation = Schema["StationInput"];
@@ -70,7 +69,7 @@ const state = signal<{ session: number; loading: boolean; loaded: boolean; error
 
 const host = (url: string) => /^https?:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? "";
 /** The station as the shared screens show it. Server stations have no playlist. */
-export function stationModel(s: RadioStation): Station {
+function stationModel(s: RadioStation): Station {
   return {
     id: s.id,
     title: s.title,
@@ -158,8 +157,7 @@ export const stationRecord = (id: string) => untracked(records).find((s) => s.id
 /** The account's record of a station, also when `s` comes from the public directory (reactive). */
 export const savedStation = (s: Station) =>
   records().find((r) => r.id === s.id || r.stream_url === s.stream);
-export const isFavoriteStation = (s: Station) =>
-  fixtures() ? favorites().includes(s.id) : !!savedStation(s)?.favorite;
+export const isFavoriteStation = (s: Station) => !!savedStation(s)?.favorite;
 /** Loading, loaded and the last failure of the station list for this session. */
 export const radioStatus = computed(() => {
   const s = state();
@@ -268,7 +266,6 @@ export const addDirectoryStation = (s: Station, favorite?: boolean) =>
 
 /** Adds or removes a favorite. A directory station is saved first. */
 export async function setFavoriteStation(s: Station, favorite: boolean) {
-  if (untracked(fixtures)) return toggleFavorite(s.id);
   const saved = untracked(() => savedStation(s));
   if (saved) await saveFavorite(saved.id, favorite);
   else if (favorite) await addDirectoryStation(s, true);

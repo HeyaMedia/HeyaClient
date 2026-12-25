@@ -61,7 +61,8 @@ async function playAll(app: App, list: Song[]) {
   await app.press("id:side-Songs");
   await app.waitFor("id:track-" + list[0].row, slow);
   await app.press("id:songs-play");
-  await app.waitUntil(() => ops(app, "replace").length === 1, slow);
+  // A Play before the first read of the queue is refused once and sent again.
+  await app.waitUntil(() => ops(app, "replace").length > 0, slow);
   await eventually(async () => (await queue(app)).count === list.length);
 }
 

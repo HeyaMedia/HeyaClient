@@ -17,7 +17,8 @@ serverTest(
     await app.type("id:query", "Two Voices");
     await app.waitFor("id:result-" + film, slow);
     await app.press("id:result-" + film);
-    await app.waitUntil(() => name("bar-audio").startsWith("Audio: English"), slow);
+    // The page draws once from the search result, and again from its full record.
+    await app.waitUntil(() => name("bar-audio") === "Audio: English, AAC · Stereo", slow);
     await app.press("id:bar-audio");
     await choose(app, "Danish");
     await app.waitUntil(() => name("bar-audio").startsWith("Audio: Danish"), slow);

@@ -1,7 +1,6 @@
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
-import { stations, time } from "../library";
+import { time } from "../library";
 import type { Station } from "../model";
-import { fixtures } from "../api/client";
 import {
   addressProblem,
   addStation,
@@ -22,22 +21,18 @@ import {
 import {
   back,
   current,
-  favorites,
   openSection,
   openStation,
   paused,
   playing,
   position,
-  radioStreams,
   selectFilter,
   stop,
   togglePause,
-  tunedIn,
   tuneIn,
 } from "../store";
 import {
   cardWidth,
-  center,
   compact,
   gap,
   headline,
@@ -50,7 +45,7 @@ import {
   within,
 } from "../theme";
 import { Card } from "../components/Cards";
-import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
@@ -68,7 +63,7 @@ import { NameDialog, StationMenu } from "./radio/Names";
 import { Icon, type SymbolName } from "../components/Icon";
 import { FilterBar, Page, Rail } from "../components/Layout";
 import { songOnAir } from "../api/onAir";
-import { onAir, retryStream, streamState } from "../components/ListeningControls";
+import { retryStream, streamState } from "../components/ListeningControls";
 import { Modal } from "../components/Modal";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { notify } from "../components/Toast";
@@ -89,29 +84,23 @@ const facets: {
   { name: "Countries", one: "Country", icon: "globe", of: (s) => s.country },
   { name: "Languages", one: "Language", icon: "captions", of: (s) => s.language },
 ];
-/** The stations of this mode: the samples, or the signed-in account's own, favorites first. */
-const all = () => (fixtures() ? stations : serverStations());
+/** The signed-in account's stations, favorites first. */
+const all = () => serverStations();
 const values = (of: (s: Station) => string | undefined) =>
   [...new Set(all().map(of).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
 const counted = (of: (s: Station) => string | undefined, value: string) =>
   all().filter((s) => of(s) === value).length;
 const stationIndex = computed(() => new Map(all().map((s) => [s.id, s])));
 const byId = (ids: string[]) => ids.flatMap((id) => stationIndex().get(id) ?? []);
-const recentlyPlayed = () => fixtures() ? byId(tunedIn()) : recentStations();
-/** Stations open their real stream: on a server always, in fixtures while the setting is on. */
-const streams = () => radioStreams() || !fixtures();
+const recentlyPlayed = () => recentStations();
 /** Facets with at least one value. The server groups the genres of its stations itself. */
-const shownFacets = () =>
-  facets.filter((f) => (fixtures() || f !== facets[0]) && values(f.of).length);
-const genres = () =>
-  fixtures() ? values((s) => s.genre) : (radioBrowse()?.genres ?? []).map((g) => g.title);
+const shownFacets = () => facets.filter((f) => (f !== facets[0]) && values(f.of).length);
+const genres = () => (radioBrowse()?.genres ?? []).map((g) => g.title);
 const genreStations = (name: string) =>
-  fixtures()
-    ? stations.filter((s) => s.genre === name)
-    : byId(radioBrowse()?.genres.find((g) => g.title === name)?.ids ?? []);
-const favoriteIds = () => fixtures() ? favorites() : radioBrowse()?.favorites ?? [];
-const stationCount = () => fixtures() ? stations.length : radioBrowse()?.total ?? 0;
-const available = (s: Station) => fixtures() || (stationAction(s.id)?.listen ?? !!s.stream);
+  byId(radioBrowse()?.genres.find((g) => g.title === name)?.ids ?? []);
+const favoriteIds = () => radioBrowse()?.favorites ?? [];
+const stationCount = () => radioBrowse()?.total ?? 0;
+const available = (s: Station) => stationAction(s.id)?.listen ?? !!s.stream;
 
 /** Adds or removes a favorite. A server saves it; a failure puts it back and offers a retry. */
 function favorite(s: Station) {
@@ -132,21 +121,14 @@ function groups(): SideGroup[] {
         { name: "Browse", icon: "home" },
         { name: "Favorites", icon: "heart", count: favoriteIds().length },
         { name: "Recently played", icon: "restart", count: recentlyPlayed().length },
-        ...(fixtures() ? [] : [{ name: "Discover", icon: "globe" as const }]),
+        { name: "Discover", icon: "globe" as const },
       ],
     },
-    // A server's sidebar leads into the public directory; samples only have their own.
-    ...(fixtures()
-      ? shownFacets().map((f) => ({
-        heading: f.name,
-        icon: f.icon,
-        links: values(f.of).map((v) => ({ name: v, id: "side-" + v, count: counted(f.of, v) })),
-      }))
-      : directoryGroups()),
+    ...(directoryGroups()),
   ];
 }
 
-export function RadioFrame(p: { active: string; art?: Station["cover"]; children: JSX.Element }) {
+function RadioFrame(p: { active: string; art?: Station["cover"]; children: JSX.Element }) {
   return (
     <Sidebar
       tab="Radio"
@@ -274,23 +256,19 @@ function AddStation(p: { close: () => void }) {
 function ServerStatus() {
   return (
     <>
-      {fixtures() ? null : (
-        <ListenStatus
-          noun="stations"
-          id="radio"
-          state={radioStatus()}
-          retry={() => void loadStations()}
-        />
-      )}
+      <ListenStatus
+        noun="stations"
+        id="radio"
+        state={radioStatus()}
+        retry={() => void loadStations()}
+      />
     </>
   );
 }
 
-/** What a station reports as on air: its rotation while it plays, else its last report. */
+/** What a station reports as on air. */
 function nowLine(s: Station) {
   if (playing()?.id === s.id) {
-    const now = onAir(s, position());
-    if (now) return now.track.title + "  ·  " + now.track.artist;
     const song = songOnAir(s);
     if (song) return [song.title, song.artist].filter(Boolean).join("  ·  ");
   }
@@ -398,17 +376,16 @@ function Heading(p: { eyebrow: string; title: string; action?: JSX.Element }) {
   );
 }
 /** The server's one way to add a station. */
-const addButton = () =>
-  fixtures() ? undefined : (
-    <Button
-      id="add-station"
-      primary
-      small={compact()}
-      icon="plus"
-      label="Add station"
-      press={() => adding.set(true)}
-    />
-  );
+const addButton = () => (
+  <Button
+    id="add-station"
+    primary
+    small={compact()}
+    icon="plus"
+    label="Add station"
+    press={() => adding.set(true)}
+  />
+);
 
 function Browse() {
   const page = untracked(current);
@@ -416,33 +393,15 @@ function Browse() {
   const matches = computed(() => filter() === "All" ? all() : genreStations(filter()));
   const loved = computed(() => byId(favoriteIds()));
   const recent = computed(recentlyPlayed);
-  const cells = (): Cell[] =>
-    fixtures()
-      ? [
-        {
-          label: "Stations",
-          value: String(stations.length),
-          note: stations.filter((s) => s.stream).length + " public streams",
-        },
-        { label: "Favorites", value: String(favoriteIds().length), color: ink.accent },
-        { label: "Genres", value: String(genres().length) },
-        { label: "Countries", value: String(values((s) => s.country).length) },
-        { label: "Languages", value: String(values((s) => s.language).length) },
-        {
-          label: "Streams",
-          value: radioStreams() ? "On" : "Off",
-          note: radioStreams() ? "Plays live audio" : "Sample audio",
-        },
-      ]
-      : [
-        { label: "Stations", value: String(stationCount()), note: "Saved to your account" },
-        { label: "Favorites", value: String(favoriteIds().length), color: ink.accent },
-        { label: "Genres", value: String(genres().length) },
-      ];
+  const cells = (): Cell[] => [
+    { label: "Stations", value: String(stationCount()), note: "Saved to your account" },
+    { label: "Favorites", value: String(favoriteIds().length), color: ink.accent },
+    { label: "Genres", value: String(genres().length) },
+  ];
   const tile = () => cardWidth(mainWidth(), true);
-  const none = () => !fixtures() && radioStatus().loaded && !stationCount();
+  const none = () => radioStatus().loaded && !stationCount();
   // The directory follows the account's own stations, so nothing above it moves later.
-  const suggest = computed(() => !fixtures() && radioStatus().loaded);
+  const suggest = computed(() => radioStatus().loaded);
   return (
     <Page flush>
       <Heading
@@ -570,33 +529,31 @@ function Browse() {
 
 export function Radio() {
   const page = untracked(current);
-  if (!untracked(fixtures)) ensureStations();
+  ensureStations();
   const active = page.area || "Browse";
   // These two are lists of their own. On a server, any other name is a genre.
   const kept = active === "Favorites" || active === "Recently played";
   const facet = kept ? undefined : facets.find((f) => values(f.of).includes(active)) ??
-    (fixtures() ? undefined : facets[0]);
+    facets[0];
   const list = active === "Favorites"
     ? () => byId(favoriteIds())
     : active === "Recently played"
     ? recentlyPlayed
     : () =>
-      !fixtures() && facet === facets[0]
-        ? genreStations(active)
-        : all().filter((s) => facet?.of(s) === active);
+      facet === facets[0] ? genreStations(active) : all().filter((s) => facet?.of(s) === active);
   const eyebrow = () =>
     (facet ? facet.one : "Radio").toUpperCase() +
     "  ·  " +
     list().length +
     (list().length === 1 ? " STATION" : " STATIONS");
-  const directory = untracked(fixtures) ? undefined : parseArea(active);
+  const directory = parseArea(active);
   return (
     <RadioFrame active={active} art={(list()[0] ?? all()[0])?.cover || undefined}>
       {directory
         ? <StationListPage by={directory.by} value={directory.value} />
         : active === "Browse"
         ? <Browse />
-        : active === "Discover" && !fixtures()
+        : active === "Discover"
         ? <DiscoverStations />
         : (
           <Page flush>
@@ -652,22 +609,16 @@ function LiveBadge() {
 function NowPlayingCard(p: { station: Station }) {
   const s = p.station;
   const on = () => playing()?.id === s.id;
-  const now = () => (on() ? onAir(s, position()) : undefined);
   const song = () => (on() ? songOnAir(s) : undefined);
   const status = () => {
     if (!on()) return "Tune in to hear what is on air.";
     if (paused()) return "Paused.";
     if (streamState() === "connecting") return "Connecting to the stream.";
     if (streamState() === "failed") {
-      return fixtures()
-        ? "The stream is unavailable. Playing the preview instead."
-        : "The stream is unavailable. Check the station's address or try again later.";
+      return "The stream is unavailable. Check the station's address or try again later.";
     }
     if (streamState() === "playing") return "Streaming live.";
-    if (!fixtures()) return "Connecting to the stream.";
-    return s.stream
-      ? "Preview. Turn on Play radio streams in Settings to hear the stream."
-      : "Sample station.";
+    return "Connecting to the stream.";
   };
   return (
     <View
@@ -690,34 +641,23 @@ function NowPlayingCard(p: { station: Station }) {
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
         <View style={[row, { gap: 10 }]}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            {on() ? "ON AIR" : s.playlist || fixtures() ? "LAST REPORTED" : "STREAM"}
+            {on() ? "ON AIR" : "STREAM"}
           </Text>
           {on() && !paused() ? <LiveBadge /> : null}
           {on() ? <Text style={[type.time, { color: ink.muted }]}>{time(position())}</Text> : null}
         </View>
         <Text style={[type.section, { numberOfLines: 2 }]}>
-          {now()?.track.title ?? song()?.title ?? s.now.split(" · ")[0]}
+          {song()?.title ?? s.now.split(" · ")[0]}
         </Text>
         <Text style={[type.title, { color: ink.secondary, numberOfLines: 1 }]}>
-          {now()?.track.artist ??
-            (s.playlist ? s.now.split(" · ")[1] ?? "" : song()?.artist || s.title)}
+          {song()?.artist || s.title}
         </Text>
-        {now()
-          ? (
-            <View style={[row, { gap: 10, maxWidth: 420 }]}>
-              <View style={{ flex: 1 }}>
-                <Progress fraction={1 - now()!.left / now()!.track.seconds} />
-              </View>
-              <Text style={[type.time, { color: ink.muted }]}>{time(now()!.left)} left</Text>
-            </View>
-          )
-          : null}
         <Text
           style={[type.meta, { color: streamState() === "failed" && on() ? ink.poor : ink.muted }]}
         >
           {status()}
         </Text>
-        {!fixtures() && on() && streamState() === "failed"
+        {on() && streamState() === "failed"
           ? (
             <View style={{ alignSelf: "flex-start" }}>
               <Button
@@ -730,7 +670,7 @@ function NowPlayingCard(p: { station: Station }) {
             </View>
           )
           : null}
-        {!s.playlist && on() && !song()
+        {on() && !song()
           ? <Text style={type.meta}>This station does not say which song is on.</Text>
           : null}
       </View>
@@ -740,40 +680,25 @@ function NowPlayingCard(p: { station: Station }) {
 
 export function StationPage(p: { station: Station }) {
   const s = p.station;
-  const server = !untracked(fixtures);
-  if (server) ensureStations();
-  const saved = () => (server ? savedStation(s) : undefined);
+  ensureStations();
+  const saved = () => savedStation(s);
   const on = () => playing()?.id === s.id;
   const liked = () => isFavoriteStation(s);
   const listen = () => (on() ? togglePause() : tuneIn(s));
   const label = () => (on() ? (paused() ? "Resume" : "Pause") : "Listen live");
   const format = s.codec
     ? s.codec + (s.bitrate ? "  ·  " + s.bitrate + " kbit/s" : "")
-    : server
-    ? "Live stream"
-    : "Sample";
-  const rotation = s.playlist ?? [];
-  const airing = () => (on() ? onAir(s, position())?.index : undefined);
-  const similar = () =>
-    server
-      ? byId(stationAction(saved()?.id ?? s.id)?.related ?? [])
-      : s.genre
-      ? stations.filter((x) => x.genre === s.genre && x.id !== s.id)
-      : [];
+    : "Live stream";
+  const similar = () => byId(stationAction(saved()?.id ?? s.id)?.related ?? []);
   const cells = (): Cell[] => [
-    ...(s.genre || !server ? [{ label: "Genre", value: s.genre || "None" }] : []),
-    ...(server
-      ? s.country ? [{ label: "Country", value: s.country }] : []
-      : [{ label: "Country", value: s.country ?? "Unknown" }, {
-        label: "Language",
-        value: s.language ?? "Unknown",
-      }]),
+    ...(s.genre ? [{ label: "Genre", value: s.genre || "None" }] : []),
+    ...(s.country ? [{ label: "Country", value: s.country }] : []),
     { label: "Format", value: format },
     {
       label: "Playback",
-      value: s.stream && streams() ? "Stream" : "Preview",
-      note: s.stream ? (streams() ? "Public stream" : "Streams are off") : "No stream",
-      color: s.stream && streams() ? ink.accent : undefined,
+      value: s.stream ? "Stream" : "Preview",
+      note: s.stream ? ("Public stream") : "No stream",
+      color: s.stream ? ink.accent : undefined,
     },
   ];
   // Removing confirms first; an Undo then adds the station again.
@@ -802,7 +727,7 @@ export function StationPage(p: { station: Station }) {
         });
       },
     });
-  const place = () => (server ? radioCountries().find((c) => c.name === s.country) : undefined);
+  const place = () => radioCountries().find((c) => c.name === s.country);
   const path = (): PathPart[] =>
     radioPath(
       ...(place()
@@ -815,7 +740,7 @@ export function StationPage(p: { station: Station }) {
       { id: "go-to-station", label: s.title },
     );
   return (
-    <RadioFrame active={saved() || !server ? "Browse" : "Discover"} art={s.cover || undefined}>
+    <RadioFrame active={saved() ? "Browse" : "Discover"} art={s.cover || undefined}>
       <CollapsingPage
         at={300}
         bar={
@@ -891,7 +816,7 @@ export function StationPage(p: { station: Station }) {
                 selected={liked()}
                 press={() => favorite(s)}
               />
-              {server && !saved()
+              {!saved()
                 ? (
                   <Button
                     id="station-add"
@@ -902,8 +827,7 @@ export function StationPage(p: { station: Station }) {
                     press={() => void keepStation(s)}
                   />
                 )
-                : server
-                ? (
+                : (
                   <Button
                     id="station-remove"
                     small={compact()}
@@ -912,8 +836,7 @@ export function StationPage(p: { station: Station }) {
                     label="Remove station"
                     press={remove}
                   />
-                )
-                : null}
+                )}
               <StationMenu directory={s.directory} title={s.title} />
             </View>
           </View>
@@ -930,81 +853,14 @@ export function StationPage(p: { station: Station }) {
           <Section title="Now playing">
             <NowPlayingCard station={s} />
           </Section>
-          {rotation.length
-            ? (
-              <Section title="Rotation" count={rotation.length}>
-                <View>
-                  <Each of={rotation} key={(b) => b.title}>
-                    {(b, i) => (
-                      <View
-                        accessible
-                        accessibilityLabel={b().title + " by " + b().artist +
-                          (airing() === i() ? ", on air" : "")}
-                        style={[
-                          row,
-                          {
-                            gap: 14,
-                            minHeight: 52,
-                            paddingHorizontal: 12,
-                            borderBottomWidth: 1,
-                            borderColor: ink.rule,
-                            backgroundColor: airing() === i() ? ink.selected : ink.clear,
-                            borderRadius: radius.button,
-                          },
-                        ]}
-                      >
-                        <View style={[center, { width: 24 }]}>
-                          {airing() === i()
-                            ? <Icon name="radio" size={16} color={ink.accent} />
-                            : <Text style={type.meta}>{i() + 1}</Text>}
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                          <Text
-                            style={[type.title, {
-                              numberOfLines: 1,
-                              color: airing() === i() ? ink.accent : ink.text,
-                            }]}
-                          >
-                            {b().title}
-                          </Text>
-                          <Text style={[type.meta, { numberOfLines: 1 }]}>{b().artist}</Text>
-                        </View>
-                        {airing() === i()
-                          ? <Text style={[type.mono, { color: ink.accent }]}>NOW</Text>
-                          : null}
-                        <Text
-                          style={[type.time, { color: ink.muted, width: 44, textAlign: "right" }]}
-                        >
-                          {time(b().seconds)}
-                        </Text>
-                      </View>
-                    )}
-                  </Each>
-                </View>
-              </Section>
-            )
-            : null}
           <Section title="About">
             <View style={{ gap: 18 }}>
               <Facts
-                rows={server
-                  ? [
-                    ["Genre", s.genre],
-                    ["Stream", s.stream ?? ""],
-                    ["Playback", "Opens the public stream directly, without your Heya session"],
-                  ]
-                  : [
-                    ["Genre", s.genre],
-                    ["Country", s.country ?? ""],
-                    ["Language", s.language ?? ""],
-                    ["Format", format],
-                    [
-                      "Stream",
-                      s.stream
-                        ? "Opens live stream when Play radio streams is on"
-                        : "Sample station without a stream",
-                    ],
-                  ]}
+                rows={[
+                  ["Genre", s.genre],
+                  ["Stream", s.stream ?? ""],
+                  ["Playback", "Opens the public stream directly, without your Heya session"],
+                ]}
               />
               {s.website
                 ? (

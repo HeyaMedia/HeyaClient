@@ -6,7 +6,7 @@ import {
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sized, useArt } from "../api/artwork";
 import { songOnAir } from "../api/onAir";
-import { onAir, stationAbout } from "../components/ListeningControls";
+import { stationAbout } from "../components/ListeningControls";
 import type { Playable } from "../library";
 import {
   advance,
@@ -18,7 +18,6 @@ import {
   position,
   queue,
   queueIndex,
-  radioStreams,
   repeat,
   seek,
   skipBy,
@@ -158,9 +157,6 @@ const artworkLimit = 1024 * 1024;
 
 const broadcast = computed(() => {
   const station = playing()?.station;
-  if (station?.playlist?.length && !(station.stream && radioStreams())) {
-    return onAir(station, position())?.track;
-  }
   return songOnAir(station);
 });
 /** The playing item's title and the two lines below it. */

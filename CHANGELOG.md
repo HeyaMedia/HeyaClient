@@ -9,10 +9,12 @@ The first public version of the new Heya client.
 
 ### Installing
 
+- The offline sample library is gone. The app needs a Heya server and an account on it.
 - Packages for macOS, Windows and Linux: Flatpak, AppImage, deb, rpm and tar.gz.
 
 ### Watching
 
+- The menus for sound, subtitles and version on a movie's page stay open when more facts about the file arrive.
 - The next episode starts even when the server restarted during the one before. The player could stay at the end of the finished episode.
 - A party takes up to 500 titles at once. It kept only the first 100 before and still said that all were added. What does not fit is named.
 - The subtitle search says when your own or the server's downloads of the day are used up, and gives the wait in minutes or hours.
@@ -169,6 +171,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Remove from loved songs takes an album or a whole playlist out at once.
 - A long episode description can be read in full: press the info button beside the episode.
 - Next plays the song you just set with Play next, also right after an album started. It was skipped before.
 - The top bar marks Music while Now playing shows a song, whatever page it covers.
@@ -262,7 +265,7 @@ The first public version of the new Heya client.
 - A collection has a header like a movie: a picture that slowly passes through its titles, the years, what is here and watched, and a line with a mark for each title. Play goes on with the next one, and Surprise me picks one. Collections without viewing orders show their missing movies in place.
 - The overview of collections has the poster size and the list view of a library, and remembers them.
 - The command palette (⌘K, or Ctrl+K) also finds playlists, lists and single settings, acts on the song that plays and the title that is open, and leads to every result on the search page. Both remember the same recent finds.
-- The search page opens on what you found last, with pictures, and in the sample library on tiles to browse by. The best result has its own color, Play and Radio, and an artist's popular songs beside it. The arrow keys walk through the page. Return in an empty field no longer opens a title.
+- The search page opens on what you found last, with pictures. The best result has its own color, Play and Radio, and an artist's popular songs beside it. The arrow keys walk through the page. Return in an empty field no longer opens a title.
 - A movie, series, artist or album opens at once with its picture and title, while the rest loads.
 - A light cover no longer turns the dark window background gray.
 
@@ -275,6 +278,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- A folder that another library already reads is refused with the name of that library. Libraries that share a folder from before say so.
 - The import of earlier plays counts double reports and plays without a readable title or time.
 - A library folder on a share can have a local path too. The folder says which of the two Heya reads, and why.
 - Sign in to Plex and choose your server from a list. Heya connects by itself, and nobody types an address or a token.

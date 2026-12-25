@@ -872,6 +872,27 @@ test("card menus ask the server for an album's or artist's songs", async () => {
   await app.waitUntil(() => browses("shuffle").some((q) => q.get("id") === "a1"));
 });
 
+test("a playlist's songs leave Loved songs in one request", async () => {
+  const { app } = await client(1440, {
+    lists: { p1: ["t1", "t2"] },
+    profile: {
+      loved: { t1: true, t2: true, elsewhere: true },
+      playlists: { p1: { name: "Drive", tracks: ["t1", "t2"] } },
+    },
+  });
+  await app.press("id:tab-Music");
+  await app.press("id:side-Playlists");
+  await app.waitFor("id:playlist-Drive");
+  await app.rightClick("id:playlist-Drive");
+  await app.press("id:action-Remove from loved songs");
+  const edits = () => app.requests().filter((r) => r.url.endsWith("/v1/profile/loved/ops"));
+  await app.waitUntil(() => edits().length > 0);
+  await app.wait(300);
+  expect(edits().map((r) => JSON.parse(r.body!))).toMatchObject([
+    { op: "remove", items: ["t1", "t2"] },
+  ]);
+}, 30000);
+
 test("an artist with more than a hundred releases loads the rest as its page nears the end", async () => {
   const releases = Array.from(
     { length: 105 },

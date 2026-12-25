@@ -1442,6 +1442,28 @@ function operationsPage(c: Catalog, section: string) {
 // The cursor stays on the server. Only has_more_songs reaches the client.
 const songPages = new WeakMap<Catalog, Schema["SongPage"]>();
 
+// Loved songs, with several added or removed at once.
+function lovedOperation(c: Catalog, op: { op: string; items?: string[]; item?: string | null }) {
+  const profile = (c.profile ??= {});
+  const revisions = (c.profileRevisions ??= {});
+  const named = op.items ?? (op.item ? [op.item] : []);
+  const rest = Object.keys(profile.loved ?? {}).filter((id) => !named.includes(id));
+  const ids = op.op === "add" ? [...named, ...rest] : rest;
+  profile.loved = Object.fromEntries(ids.map((id) => [id, true]));
+  revisions.loved = (revisions.loved ?? 0) + 1;
+  const state = operationsPage(c, "loved");
+  return {
+    body: {
+      section: "loved",
+      applied_revision: state.revision,
+      unchanged: false,
+      id: null,
+      entry: null,
+      state,
+    },
+  };
+}
+
 // The account's queue, with the operations' effects and none of their guards.
 function queueOperation(
   c: Catalog,
@@ -1638,10 +1660,11 @@ export function browseAnswer(
     if (section === "history") return { body: { entries: [], next: null } };
     // Lists, playlists, Loved songs and the queue: a read-only stand-in.
     // The feed answers with every section once and with no changes after.
-    // The queue takes its operations, so playback can start, and playlists
-    // take rules. The other operations are refused, as the real-server tests
-    // cover them.
+    // The queue and Loved songs take their operations, and playlists take
+    // rules. The other operations are refused, as the real-server tests cover
+    // them.
     if (section === "queue/ops") return queueOperation(c, JSON.parse(r.body ?? "{}"));
+    if (section === "loved/ops") return lovedOperation(c, JSON.parse(r.body ?? "{}"));
     if (section === "playlists/ops") {
       const saved = smartOperation(c, JSON.parse(r.body ?? "{}"));
       if (saved) return saved;

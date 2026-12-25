@@ -14,7 +14,7 @@ import {
 } from "../api/music";
 import { recordListen } from "../api/songStore";
 import type { Playable } from "../library";
-import { engineFormat, engineState } from "../player/audio";
+import { engineFormat, engineState } from "../player/engine";
 import { native, partyControls, position, showParty, volume } from "../store";
 import { loudnessMode, loudnessTarget, musicQuality } from "../preferences";
 import { Conductor, type Loaded, type Report } from "./conductor";

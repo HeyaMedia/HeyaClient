@@ -29,7 +29,7 @@ export interface SignalInput {
 }
 
 const khz = (hz: string | number) => Number(hz) / 1000 + " kHz";
-export function formatText(f: Schema["AudioFormat"]) {
+function formatText(f: Schema["AudioFormat"]) {
   const codec = f.codec.startsWith("pcm_") ? "PCM" : f.codec.toUpperCase();
   return [
     codec,

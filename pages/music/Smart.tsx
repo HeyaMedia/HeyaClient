@@ -24,12 +24,7 @@ import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import { PlaylistName } from "../../components/SongTools";
 import { openPlaylist, openSection, type QueueSource, start } from "../../store";
-import {
-  createPlaylist,
-  newPlaylistName,
-  type Playlist,
-  setPlaylistRules,
-} from "../../api/playlists";
+import { createPlaylist, type Playlist, setPlaylistRules } from "../../api/playlists";
 import { compact, inset, row, type } from "../../theme";
 import { shuffle } from "./play";
 
@@ -340,7 +335,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
           <PlaylistName
             title={naming() === "rules" ? "Save smart playlist" : "Copy these songs to a playlist"}
             action="Save playlist"
-            initial={untracked(newPlaylistName)}
+            initial=""
             close={() => naming.set("")}
             save={untracked(naming) === "rules" ? saveRules : save}
           />
