@@ -5,6 +5,7 @@ import { expect, open, test } from "nsh/test";
 import { decodeSocket } from "./api/events";
 import type { MediaSource, ServerItem } from "./api/library";
 import { arrivalText } from "./api/newEpisodes";
+import { noticesFor } from "./api/podcastNotices";
 import type { EpisodeRecord, PodcastDetail, PodcastShow } from "./api/podcasts";
 import type { RadioStation } from "./api/radio";
 import type { DeviceSession } from "./api/sessions";
@@ -360,6 +361,12 @@ test("server podcasts: the top bar counts the new episodes, and an arrival reads
   expect(event?.type === "podcasts" ? arrivalText(event.shows) : "").toBe(
     "New episode of Fieldnotes: Ice",
   );
+  // The system's notification skips a show that was turned off.
+  const shows = event?.type === "podcasts" ? event.shows : [];
+  expect(noticesFor(shows, [])).toEqual([
+    { id: "podcast:p-field", title: "Fieldnotes", body: "Ice" },
+  ]);
+  expect(noticesFor(shows, ["p-field"])).toEqual([]);
 });
 
 test("server podcasts: a category leads with the account's own shows", async () => {

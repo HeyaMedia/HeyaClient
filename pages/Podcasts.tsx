@@ -92,6 +92,7 @@ import {
 import { addNext, Card } from "../components/Cards";
 import { CategoryShows, DiscoverShows, SearchField, ShowSuggestions, Welcome } from "./Discover";
 import { EpisodeShelf } from "./podcasts/Shelf";
+import { ShowNotices } from "../components/ShowNotices";
 import { newCount, newFilter } from "../api/newEpisodes";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
@@ -1658,6 +1659,8 @@ function ShowLayout(p: {
   facts: () => [string, string][];
   website?: () => string | null | undefined;
   feed: () => string;
+  /** The followed show whose notifications can be turned off here. */
+  show?: string;
   episodes: JSX.Element;
 }) {
   const wide = computed(() => mainWidth() >= 860);
@@ -1681,6 +1684,7 @@ function ShowLayout(p: {
             )
             : null}
         </View>
+        {p.show ? <ShowNotices show={p.show} /> : null}
       </View>
     </Section>
   );
@@ -2256,6 +2260,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
               const record = summary() ?? showRecord(id);
               return showFacts(info(), record);
             }}
+            show={id}
             feed={() => (summary() ?? showRecord(id))?.feed_url ?? ""}
             website={() => (summary() ?? showRecord(id))?.website}
             episodes={episodes}

@@ -1,28 +1,10 @@
 // Home's row of the episodes that arrived in followed shows. A card opens its show.
-import { computed, untracked, View } from "nsh";
-import { newCount, newRows } from "../api/newEpisodes";
-import { serverShows } from "../api/podcasts";
-import { openSection, openTitle } from "../store";
+import { computed, View } from "nsh";
+import { newCount, newRows, openShow } from "../api/newEpisodes";
+import { openSection } from "../store";
 import { cardWidth, width } from "../theme";
 import { Card } from "./Cards";
 import { Rail } from "./Layout";
-
-type Row = ReturnType<typeof newRows>[number];
-
-function open(show: Row["podcast"]) {
-  openTitle(
-    untracked(serverShows).find((known) => known.id === show.id) ?? {
-      id: show.id,
-      kind: "podcast",
-      title: show.title,
-      publisher: "",
-      genres: [],
-      summary: "",
-      cover: show.image_url ?? "",
-      episodes: [],
-    },
-  );
-}
 
 export function NewEpisodesRow() {
   const any = computed(() => newRows().length > 0);
@@ -45,7 +27,7 @@ export function NewEpisodesRow() {
                 subtitle={row.podcast.title}
                 shape="square"
                 src={row.podcast.image_url ?? ""}
-                press={() => open(row.podcast)}
+                press={() => openShow(row.podcast)}
               />
             )}
           />

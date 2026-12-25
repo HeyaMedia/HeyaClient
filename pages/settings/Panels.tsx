@@ -86,6 +86,7 @@ import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes, plural } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
 import { allowSongNotices } from "../../player/SongNotices";
+import { podcastNotices } from "../../api/podcastNotices";
 import { notify } from "../../components/Toast";
 
 function Column(p: { children: import("nsh").JSX.Element }) {
@@ -941,6 +942,19 @@ function DevicePlayback() {
                 void allowSongNotices().then((problem) => {
                   if (problem) notify(problem, { tone: "fair" });
                   else songNotices.set(true);
+                });
+              }}
+            />
+            <SwitchChoice
+              id="podcast-notices"
+              name="New podcast episode"
+              description="For shows you follow, while another app is in front. A show's page can turn it off for that show."
+              checked={podcastNotices()}
+              change={(on) => {
+                if (!on) return podcastNotices.set(false);
+                void allowSongNotices().then((problem) => {
+                  if (problem) notify(problem, { tone: "fair" });
+                  else podcastNotices.set(true);
                 });
               }}
             />

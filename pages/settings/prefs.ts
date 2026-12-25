@@ -13,6 +13,7 @@ import {
 } from "nsh";
 import { Audio } from "heya-native";
 import { validCorrection } from "../../api/autoEq";
+import { podcastNotices, quietShows } from "../../api/podcastNotices";
 import { OutputDevice } from "../../components/OutputEqualizer";
 import {
   ambient,
@@ -224,6 +225,8 @@ export function resetSettings() {
     songsAhead.set(5);
     songSpace.set(5);
     songNotices.set(false);
+    podcastNotices.set(false);
+    quietShows.set([]);
     outputProfiles.set({});
     forgetChosenRates();
   });
@@ -290,6 +293,10 @@ export function SettingsKeeper() {
           musicQuality.set(saved.musicQuality);
         }
         if (saved?.songNotices === true) songNotices.set(true);
+        if (saved?.podcastNotices === true) podcastNotices.set(true);
+        if (Array.isArray(saved?.quietShows)) {
+          quietShows.set(saved.quietShows.filter((id: unknown) => typeof id === "string"));
+        }
         if (songsAheadChoices.includes(saved?.songsAhead)) songsAhead.set(saved.songsAhead);
         if (songSpaceChoices.includes(saved?.songSpace)) songSpace.set(saved.songSpace);
       } catch {}
@@ -304,6 +311,8 @@ export function SettingsKeeper() {
       ...(pictureLimit() ? { pictureLimit: pictureLimit() } : {}),
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
       ...(songNotices() ? { songNotices: true } : {}),
+      ...(podcastNotices() ? { podcastNotices: true } : {}),
+      ...(quietShows().length ? { quietShows: quietShows() } : {}),
       songsAhead: songsAhead(),
       songSpace: songSpace(),
     });

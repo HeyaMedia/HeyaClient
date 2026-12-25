@@ -1,11 +1,13 @@
 // The episodes that arrived in followed shows since they were followed: their
 // number, and a note when one arrives while the app is open.
-import { effect, signal, untracked } from "nsh";
+import { cleanup, effect, Notifications, signal, untracked } from "nsh";
+import { focusedWindow, isAvailable } from "nsh/desktop";
 import { fixtures, request, type Schema, sessionVersion, signedIn } from "./client";
 import { type ArrivedShow, podcastNews, podcastSync } from "./events";
-import { podcastBrowse } from "./podcasts";
+import { noticesFor, podcastNotices, quietShows } from "./podcastNotices";
+import { podcastBrowse, serverShows } from "./podcasts";
 import { notify } from "../components/Toast";
-import { openSection } from "../store";
+import { openSection, openTitle } from "../store";
 
 /** How many there are; undefined until the server answered, or when it cannot say. */
 export const newCount = signal<number | undefined>(undefined);
@@ -42,6 +44,22 @@ export function arrivalText(shows: ArrivedShow[]) {
     (shows.length === 1 ? first.title + "." : shows.length + " podcasts.");
 }
 
+/** Opens a followed show's page. */
+export function openShow(show: { id: string; title: string; image_url?: string | null }) {
+  openTitle(
+    untracked(serverShows).find((known) => known.id === show.id) ?? {
+      id: show.id,
+      kind: "podcast",
+      title: show.title,
+      publisher: "",
+      genres: [],
+      summary: "",
+      cover: show.image_url ?? "",
+      episodes: [],
+    },
+  );
+}
+
 /** Keeps the number current while the app is open; it shows nothing itself. */
 export function NewEpisodes() {
   let session = -1;
@@ -62,15 +80,28 @@ export function NewEpisodes() {
       void read();
     });
   });
+  // What a press on a system notification opens.
+  const sent = new Map<string, Parameters<typeof openShow>[0]>();
+  if (isAvailable) {
+    cleanup(Notifications.on("press", ({ id }) => {
+      const show = sent.get(id);
+      if (show) openShow(show);
+    }));
+  }
   effect(() => {
     const news = podcastNews();
     if (!news) return;
-    untracked(() => {
+    // A toast writes signals, so it is shown after this effect.
+    queueMicrotask(() => {
       const text = arrivalText(news.shows);
-      if (text) {
-        notify(text, {
-          action: { label: "Show", run: () => openSection("Podcasts", "New episodes") },
-        });
+      if (!text) return;
+      notify(text, {
+        action: { label: "Show", run: () => openSection("Podcasts", "New episodes") },
+      });
+      if (!isAvailable || !untracked(podcastNotices) || focusedWindow()) return;
+      for (const show of news.shows) sent.set("podcast:" + show.id, show);
+      for (const notice of noticesFor(news.shows, untracked(quietShows))) {
+        void Notifications.show(notice).catch(() => {});
       }
     });
   });
