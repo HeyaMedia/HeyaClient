@@ -22,6 +22,7 @@ import { fixtures, selectMode, signedIn, username } from "../api/client";
 import { scrollGuard } from "../components/Layout";
 import { appMenu, sidebarToggles } from "./menus";
 import { enterPage, topBar } from "./focus";
+import { PartyButton } from "../party/Menu";
 import { ServerActivity } from "./ServerActivity";
 import { NewBadge } from "../components/NewBadge";
 
@@ -323,6 +324,7 @@ export function Bar() {
             />
           )
           : null}
+        <PartyButton />
         {/* Native window controls take up the ends of the title bar at phone widths. */}
         {isAvailable && phone() ? null : <ServerActivity />}
         <Circle

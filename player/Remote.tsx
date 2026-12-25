@@ -216,15 +216,16 @@ export function Devices() {
           open={devicesOpen}
           width={300}
         >
-          <DeviceList />
+          <DeviceList close={() => devicesOpen.set(false)} />
         </BarPopover>
       )}
     </>
   );
 }
 
-function DeviceList() {
-  onEscape(() => devicesOpen.set(false));
+/** The account's devices. A press moves the queue to one of them. */
+export function DeviceList(p: { close: () => void }) {
+  onEscape(p.close);
   const here = () => !!playing();
   const rows = () => {
     const known = players().filter((player) => !player.this);
@@ -256,7 +257,7 @@ function DeviceList() {
             label={"Play on " + device().name}
             selected={chosen(device().id)}
             press={() => {
-              devicesOpen.set(false);
+              p.close();
               if (chosen(device().id)) return;
               if (device().id) moveTo(device().id);
               else moveTo(players().find((player) => player.this)?.id ?? "");

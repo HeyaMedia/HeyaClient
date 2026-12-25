@@ -116,6 +116,9 @@ import { hydrate, latest } from "../api/catalog";
 import { hasQueue, resumeQueue } from "../api/userState";
 import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../api/music";
 import { Modal } from "../components/Modal";
+import { FilmChat } from "../party/FilmChat";
+import { PartyButton } from "../party/Menu";
+import { inParty } from "../party/state";
 import { BarPopover } from "./BarPopover";
 import { Compare, SoundControls } from "../components/Sound";
 import { MenuButton, MenuRow, menuSurface } from "../components/Menu";
@@ -3058,7 +3061,10 @@ function VideoTitle(p: { item: Playable }) {
   const hasKeyboardFocus = () =>
     inputModality() === "keyboard" &&
     (topFocus() || bottomFocus() || statsFocus() || nextFocus() || markerFocus());
-  const held = () => paused() || !!menu() || hasKeyboardFocus() || !!error?.();
+  // The party's menu and its field for a message, both over the picture.
+  const partyOpen = signal(false);
+  const writing = signal(false);
+  const held = () => paused() || !!menu() || partyOpen() || hasKeyboardFocus() || !!error?.();
   // Pause, menu and keyboard focus changes start a fresh idle interval.
   const idle = linkedSignal(() => {
     held();
@@ -3230,6 +3236,9 @@ function VideoTitle(p: { item: Playable }) {
         stats.update((v) => !v);
       }),
       m: shortcut(toggleMute),
+      t: shortcut(() => {
+        if (inParty()) writing.set(true);
+      }),
       ...(win ? { f: shortcut(toggleFull) } : {}),
     },
     { when: "notEditing" },
@@ -3746,6 +3755,7 @@ function VideoTitle(p: { item: Playable }) {
               }}
               press={() => menu.set("captions")}
             />
+            <PartyButton place={() => position() * 1000} opened={partyOpen.set} />
             {win
               ? (
                 <Circle
@@ -3760,6 +3770,14 @@ function VideoTitle(p: { item: Playable }) {
           </View>
         </View>
       </View>
+      <FilmChat
+        place={() => position() * 1000}
+        controls={controls()}
+        lift={(chromeVisible() ? footerHeight() : 0) + (showMarker() || skipped() ? 58 : 0)}
+        writing={writing()}
+        write={writing.set}
+        back={() => stage?.focus()}
+      />
       {stats()
         ? (
           <Stats

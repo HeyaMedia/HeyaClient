@@ -59,6 +59,7 @@ import globe from "../assets/icons/globe.svg";
 import server from "../assets/icons/server.svg";
 import folder from "../assets/icons/folder.svg";
 import users from "../assets/icons/users.svg";
+import cast from "../assets/icons/cast.svg";
 import devices from "../assets/icons/devices.svg";
 import pin from "../assets/icons/pin.svg";
 import activity from "../assets/icons/activity.svg";
@@ -121,6 +122,7 @@ const icons = {
   folder,
   users,
   activity,
+  cast,
   devices,
   pin,
   more,
