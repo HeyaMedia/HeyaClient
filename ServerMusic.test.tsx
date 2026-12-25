@@ -586,6 +586,49 @@ test("shuffling a 250-song playlist fills the queue before the first song ends",
   expect(active.items).toEqual([...ids].reverse());
 });
 
+test("Play on a long playlist's card starts with its first songs, and the queue reads on", async () => {
+  const songs = Array.from(
+    { length: 250 },
+    (_, n) => track("p" + n, "al1", n + 1, "Recording " + n, 90, "Nightwish"),
+  );
+  const ids = songs.map((song) => song.id);
+  const { app, browses, queueOps } = await client(1440, {
+    items: [...rows, ...songs],
+    lists: { long: ids },
+    profile: { playlists: { long: { name: "Long drive", tracks: ids } } },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Long drive");
+  const read = () => browses("playlist").filter((q) => q.get("list") === "long");
+  await app.rightClick("id:playlist-Long drive");
+  await app.press("id:action-Play");
+  await app.waitFor("id:play-pause");
+  expect(read().filter((q) => Number(q.get("offset")) > 0)).toEqual([]);
+  const first = queueOps().find((op) => op.op === "replace");
+  expect(first.items).toEqual(ids.slice(0, 100));
+  expect(first.song_page).toMatchObject({ view: "playlist", list: "long", offset: 100 });
+  // The other actions take the whole list.
+  await app.rightClick("id:playlist-Long drive");
+  await app.press("id:action-Add to queue");
+  await app.waitUntil(() => read().some((q) => q.get("offset") === "200"));
+});
+
+test("a long saved queue keeps its order", async () => {
+  const songs = Array.from(
+    { length: 420 },
+    (_, n) => track("p" + n, "al1", n + 1, "Recording " + n, 90, "Nightwish"),
+  );
+  const ids = songs.map((song) => song.id);
+  const { app, resolved } = await client(1440, {
+    items: [...rows, ...songs],
+    profile: { queue: { active: { items: ids, index: 310, position_ms: 0 } } },
+  });
+  await app.waitUntil(() => resolved().length === 5);
+  expect(resolved().flat().sort()).toEqual([...ids].sort());
+  await app.press("id:tab-Music");
+  await app.waitFor("text:Recording 310");
+});
+
 test("mixes, radio and shuffles are queued by the server", async () => {
   const { app, shown, asked, browses, resolved } = await client(1440, {
     mixes: [

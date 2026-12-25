@@ -1012,10 +1012,12 @@ function entriesOf(model: PageModel): samples.Playable[] {
 export async function resolveQueueEntries(ids: string[]): Promise<samples.Playable[]> {
   const version = untracked(sessionVersion);
   const entries: samples.Playable[] = [];
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const model = await hydrate(ids.slice(offset, offset + 100));
+  // A long queue is read three parts at a time.
+  for (let offset = 0; offset < ids.length; offset += 300) {
+    const parts = [offset, offset + 100, offset + 200].filter((at) => at < ids.length);
+    const models = await Promise.all(parts.map((at) => hydrate(ids.slice(at, at + 100))));
     if (version !== untracked(sessionVersion)) return [];
-    entries.push(...entriesOf(model));
+    for (const model of models) entries.push(...entriesOf(model));
   }
   return entries;
 }

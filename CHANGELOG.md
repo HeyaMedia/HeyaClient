@@ -169,6 +169,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Play in the menu of a playlist or artist card starts with the first songs at once. The queue reads the rest by itself.
 - A radio station plays on when the window becomes narrow or wide.
 - In a party, Compare also turns crossfeed off, and a changed volume leveling reaches the song that plays.
 - Songs that the server has not measured yet are measured when they come up in your queue. The next song then starts at the right volume. A song that already plays keeps its volume to the end.

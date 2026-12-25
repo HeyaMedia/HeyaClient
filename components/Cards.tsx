@@ -21,7 +21,7 @@ import {
   namedLists,
   toggleListItem,
 } from "../api/lists";
-import { type BrowseQuery, latest } from "../api/catalog";
+import { type BrowseQuery, latest, songQueue } from "../api/catalog";
 import { describe, fixtures, sessionVersion } from "../api/client";
 import {
   albumQueue,
@@ -588,7 +588,13 @@ export function onPage(id: string) {
 
 type WithTracks = (run: (tracks: Playable[]) => void) => void;
 
-function SongActions(p: { songs: WithTracks; source: () => QueueSource; children?: JSX.Element }) {
+function SongActions(p: {
+  songs: WithTracks;
+  /** The first songs, where the queue reads the rest by itself. */
+  first?: WithTracks;
+  source: () => QueueSource;
+  children?: JSX.Element;
+}) {
   return (
     <>
       <Action
@@ -596,7 +602,7 @@ function SongActions(p: { songs: WithTracks; source: () => QueueSource; children
         label="Play"
         run={() => {
           const source = p.source();
-          p.songs((tracks) => start(tracks, 0, true, { source }));
+          (p.first ?? p.songs)((tracks) => start(tracks, 0, true, { source }));
         }}
       />
       {p.children}
@@ -644,7 +650,7 @@ export function ArtistActions(p: {
   refocus?: () => void;
   children?: JSX.Element;
 }) {
-  const songs: WithTracks = (run) => {
+  const read = (run: (tracks: Playable[]) => void, load: typeof collectTracks) => {
     if (p.songs) return p.songs(run);
     const artist = p.artist;
     if (fixtures()) {
@@ -652,12 +658,21 @@ export function ArtistActions(p: {
       if (tracks.length) run(tracks);
       return;
     }
-    void collectTracks({ view: "library", group: "songs", sort: "sequence", id: artist.id })
+    void load({
+      view: "library",
+      group: "songs",
+      sort: "sequence",
+      limit: 100,
+      offset: 0,
+      id: artist.id,
+    })
       .then((tracks) => {
         if (tracks.length) run(tracks);
       })
       .catch((error) => notify("Could not load the songs. " + describe(error), { tone: "poor" }));
   };
+  const songs: WithTracks = (run) => read(run, collectTracks);
+  const first: WithTracks = (run) => read(run, songQueue);
   const loved = () => isLovedArtist(p.artist.id);
   const source = () => {
     const artist = p.artist;
@@ -666,7 +681,7 @@ export function ArtistActions(p: {
   return (
     <Actions trigger={p.trigger} refocus={p.refocus}>
       {p.artist.albums.length || p.artist.server?.children
-        ? <SongActions songs={songs} source={source}>{p.children}</SongActions>
+        ? <SongActions songs={songs} first={first} source={source}>{p.children}</SongActions>
         : null}
       <Action
         icon={loved() ? "heartFilled" : "heart"}
@@ -716,14 +731,23 @@ function PlaylistCardActions(p: {
     ).finally(() => {
       request = undefined;
     });
-  const songs: WithTracks = (run) => {
-    void load().then((items) => {
+  const read = (run: (tracks: Playable[]) => void, from: Promise<Playable[]>) => {
+    void from.then((items) => {
       if (items.length) run(items);
       else notify("This playlist has no songs.");
     }).catch((error) =>
       notify("Could not load the playlist. " + describe(error), { tone: "poor" })
     );
   };
+  const songs: WithTracks = (run) => read(run, load());
+  // The queue cannot continue a list of rules, so that one plays from all of its songs.
+  const first: WithTracks = (run) =>
+    read(
+      run,
+      fixtures() || p.source.query
+        ? load()
+        : songQueue({ view: "playlist", group: "songs", list: p.source.id, limit: 100, offset: 0 }),
+    );
   const destinations = () => {
     problem.set("");
     void load().then((items) => tracks.set(items)).catch(() => {
@@ -751,7 +775,11 @@ function PlaylistCardActions(p: {
       {p.source.size !== 0
         ? (
           <>
-            <SongActions songs={songs} source={() => ({ name: p.name, open: p.open })} />
+            <SongActions
+              songs={songs}
+              first={first}
+              source={() => ({ name: p.name, open: p.open })}
+            />
             {p.source.id !== "loved"
               ? (
                 <Action
