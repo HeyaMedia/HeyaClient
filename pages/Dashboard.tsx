@@ -32,6 +32,7 @@ import { DisplayTools } from "../components/LibraryToolbar";
 import { collectionsLook, useLibrarySettings } from "../api/librarySettings";
 import type { Library as ServerLibrary } from "../api/types";
 import { createList, ensureLists, namedLists } from "../api/lists";
+import { rowsInTurn } from "../components/rowsInTurn";
 import { useBrowseList, useBrowseRecords } from "../api/browseList";
 import {
   compactGrid,
@@ -387,6 +388,7 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
   const dash = () => p.records.model()?.page?.dashboard;
   const loaded = computed(() => !!dash());
   const empty = computed(() => dash()?.empty ?? null);
+  const rows = rowsInTurn(() => dash()?.sections ?? []);
   // Movies and TV open straight on their rows; Books keeps its heading and summary.
   const books = p.tab === "Books";
   // Every title of the group or the chosen library, in the list's own order.
@@ -448,7 +450,7 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
           <Page flush>
             {books ? heading() : null}
             <View testID="dashboard-rows" style={{ marginTop: books ? 6 : 0 }}>
-              <Each of={dash()!.sections} key={(s) => s.id}>
+              <Each of={rows()} key={(s) => s.id}>
                 {(s, i) => (
                   <>
                     <DashboardRow tab={p.tab} section={s()} records={p.records} />

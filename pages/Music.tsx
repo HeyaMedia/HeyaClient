@@ -50,6 +50,7 @@ import { ColumnsButton } from "../components/Columns";
 import { PlexPlaylist } from "../components/PlexPlaylist";
 import { LibrarySongs } from "./music/Songs";
 import { collectTracks } from "../components/MusicTracks";
+import { rowsInTurn } from "../components/rowsInTurn";
 import { Rows, useBrowseList, useBrowsePart, useBrowseRecords } from "../api/browseList";
 import type { Album, Art, Artist } from "../model";
 import {
@@ -1788,6 +1789,7 @@ function MusicRow(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
 }
 
 function MusicShelves(p: { model?: PageModel }) {
+  const rows = rowsInTurn(() => p.model?.page?.music?.sections ?? [], 1);
   return (
     <>
       {fixtures()
@@ -1814,7 +1816,7 @@ function MusicShelves(p: { model?: PageModel }) {
           </>
         )
         : (
-          <Each of={p.model?.page?.music?.sections ?? []} key={(s) => s.shelf}>
+          <Each of={rows()} key={(s) => s.shelf}>
             {(s) => <MusicRow shelf={s()} model={p.model} />}
           </Each>
         )}

@@ -208,6 +208,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Home, Movies, TV, Books and Music show their first rows right after the click. The rows further down follow at once.
 - File sizes count as in Finder: 1 GB is 1,000,000,000 bytes, on every page.
 - Episodes read "S1 E2", bit rates "Mbit/s" or "kbit/s", and the mood "Melancholy" has one name everywhere.
 - A page that you open again shows at once, and Heya brings it up to date behind it. The front pages of Movies, TV and Music load ahead after the start.

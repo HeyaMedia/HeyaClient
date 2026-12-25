@@ -1,3 +1,4 @@
+import { rowsInTurn } from "../components/rowsInTurn";
 import { computed, signal, Text, untracked, View, windowSize } from "nsh";
 import { SeeAll } from "../components/BrowseControls";
 import { AlbumTile, RankedTile, ResumeTile, resumeWidth, SectionRail } from "./Sections";
@@ -352,11 +353,12 @@ export function Home() {
   untracked(() => near(current().offsets.page ?? 0));
   const empty = computed(() => (fixtures() ? null : home().home?.empty) ?? null);
   const failed = computed(() => !fixtures() && !!status().error && !home().home);
+  const rows = rowsInTurn(() => home().home?.sections ?? []);
   const body = () =>
     fixtures() ? <SampleRows /> : (
       <View style={{ marginTop: 6 }}>
         <NewEpisodesRow />
-        <Each of={home().home?.sections ?? []} key={(section) => section.id}>
+        <Each of={rows()} key={(section) => section.id}>
           {(section) => <HomeRow section={section()} />}
         </Each>
       </View>
