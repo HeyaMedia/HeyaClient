@@ -103,6 +103,7 @@ const messages: Record<string, string> = {
     "This device cannot play the file as it is, and this account may not have it converted. An administrator can change that (HTTP 403).",
   download_not_allowed: "This account may not keep files on a device (HTTP 403).",
   edit_not_allowed: "This account may not correct titles (HTTP 403).",
+  sign_in_required: "Sign in again with your password to change this (HTTP 403).",
   activity_not_allowed: "This account may not see what others play (HTTP 403).",
   age_excludes_editing:
     "An account with an age limit cannot correct titles, because an editor sees every title (HTTP 400).",

@@ -159,6 +159,7 @@ import {
   trackNote as serverTrackNote,
   versionLabel,
 } from "../api/play";
+import { mayFetchSubtitles } from "../api/rights";
 import { QueuePanel } from "./Queue";
 import { Devices } from "./Remote";
 import { VisualizerButton, WaveformSeek } from "./Visualizer";
@@ -2604,8 +2605,14 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
   };
   return (
     <View style={{ gap: 4 }}>
-      <FindSubtitles target={{ playback: source().playback.id }} select={choose} />
-      <View style={{ height: 1, marginVertical: 6, backgroundColor: ink.rule }} />
+      {mayFetchSubtitles()
+        ? (
+          <View style={{ gap: 4 }}>
+            <FindSubtitles target={{ playback: source().playback.id }} select={choose} />
+            <View style={{ height: 1, marginVertical: 6, backgroundColor: ink.rule }} />
+          </View>
+        )
+        : null}
       <Option
         id="subtitle-track-off"
         label="Off"

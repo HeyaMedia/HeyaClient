@@ -21,6 +21,13 @@ export const activity = (before?: Event["id"], limit = 50) =>
 
 export type SubtitleAccount = Schema["SubtitleAccount"];
 export const subtitleAccount = () => request("GET", "/v1/admin/subtitles/account");
+export const subtitleSettings = () => request("GET", "/v1/admin/subtitles");
+export const setSubtitleAccount = (
+  body: { api_key: string; username: string; password: string },
+) => request("PUT", "/v1/admin/subtitles", { body });
+export const limitSubtitles = (body: { downloads_per_account_and_day: number }) =>
+  request("PATCH", "/v1/admin/subtitles", { body });
+export const removeSubtitleAccount = () => request("DELETE", "/v1/admin/subtitles");
 
 export type Translation = Schema["TranslationSettings"];
 export const translation = () => request("GET", "/v1/admin/translation");

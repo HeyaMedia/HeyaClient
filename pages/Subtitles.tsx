@@ -6,6 +6,7 @@ import { deleteSubtitle, itemSubtitles } from "../api/subtitles";
 import { Button } from "../components/Controls";
 import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
+import { mayFetchSubtitles } from "../api/rights";
 import { FindSubtitles } from "../player/Tracks";
 import { ink, row, type } from "../theme";
 import { live } from "../api/live";
@@ -44,7 +45,7 @@ export function Subtitles(p: { id: string; file?: string; title: string; close: 
     >
       <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 14 }}>
         <Pending live={state} id="item-subtitles" what="the subtitles" />
-        {state.data()
+        {state.data() && mayFetchSubtitles()
           ? (
             <View style={{ paddingBottom: 8, borderBottomWidth: 1, borderColor: ink.rule }}>
               <FindSubtitles

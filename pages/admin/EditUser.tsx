@@ -53,6 +53,7 @@ export const usualRights = {
   may_edit_metadata: false,
   may_see_activity: false,
   may_translate: true,
+  may_fetch_subtitles: true,
 };
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
@@ -470,6 +471,13 @@ export function EditUser(p: {
                     description="Uses the translation services that you set up under Metadata."
                     on={rights().may_translate}
                     change={(may_translate) => right({ may_translate })}
+                  />
+                  <Switch
+                    id="right-subtitles"
+                    name="May download subtitles"
+                    description="Uses the OpenSubtitles account that you set up under Metadata."
+                    on={rights().may_fetch_subtitles}
+                    change={(may_fetch_subtitles) => right({ may_fetch_subtitles })}
                   />
                 </View>
               )}

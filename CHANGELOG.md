@@ -13,6 +13,7 @@ The first public version of the new Heya client.
 
 ### Watching
 
+- The subtitle search says when your own or the server's downloads of the day are used up, and gives the wait in minutes or hours.
 - When a film waits, the player asks the server after two seconds and says when the connection is lost. After a restart of the server the film goes on sooner.
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
 - A path such as TV › show › season stands above the title of movies, shows, seasons, episodes, artists and albums. Rest on a season or an album, or press its arrow, to go to another one. After scrolling, the path stays below the top bar with Play, watched, lists and more.
@@ -220,6 +221,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Administration › Metadata stores the OpenSubtitles account and sets how many subtitles each account may download in a day. Users has the right to download subtitles.
 - Administrators choose which accounts may have lyrics translated, and set up DeepL or Google Translate under **Metadata › Lyrics translation**.
 - A changed setting is saved by itself after the server was away. A setting that the server refuses no longer keeps the others from being saved.
 - The pages of Administration have a colored icon each in the side menu.

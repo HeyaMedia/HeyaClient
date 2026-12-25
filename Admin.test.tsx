@@ -683,6 +683,7 @@ test("an account gets the right to correct titles", async () => {
       may_edit_metadata: true,
       may_see_activity: false,
       may_translate: true,
+      may_fetch_subtitles: true,
     },
   }]);
 });
@@ -707,6 +708,7 @@ test("an age limit takes the right to correct titles", async () => {
       may_edit_metadata: false,
       may_see_activity: false,
       may_translate: true,
+      may_fetch_subtitles: true,
     },
     age: { max_age: 13, show_unrated: true },
   }]);
@@ -1115,6 +1117,66 @@ test("a song found by its sound shows why it needs a choice, and a refused key i
   await app.waitFor("id:choose-0");
   expect(shown(app, "97% sound match")).toBe(true);
   expect(shown(app, "Needs a check: version")).toBe(true);
+});
+
+test("the subtitle account is stored, checked, shared out and removed, and never shown", async () => {
+  const state = serverState();
+  const now = { configured: false, downloads_per_account_and_day: 20 };
+  const path = origin + "/v1/admin/subtitles";
+  const answer = () => ({ body: JSON.stringify(now) });
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: {
+      ["GET " + path + "/account"]: () => ({
+        body: JSON.stringify({ configured: true, working: true, downloads_left: 7 }),
+      }),
+      ["GET " + path]: answer,
+      ["PUT " + path]: () => {
+        now.configured = true;
+        return answer();
+      },
+      ["PATCH " + path]: (request) => {
+        Object.assign(now, JSON.parse(request.body ?? "{}"));
+        return answer();
+      },
+      ["DELETE " + path]: () => {
+        now.configured = false;
+        return { status: 204 };
+      },
+      // The first route that fits answers.
+      ...network(state),
+    },
+    storage: signedInStorage,
+  });
+  await settings(app, "Metadata");
+  await press(app, "fold-subtitles-fold");
+  await app.waitFor("id:subtitle-account-edit");
+  expect(app.texts()).toContain("No account");
+  expect(app.shows("id:check-subtitle-account")).toBe(false);
+  await app.press("id:subtitle-account-edit");
+  await app.type("id:subtitle-api-key", " secret-key ");
+  await app.type("id:subtitle-username", "viewer");
+  await app.press("id:subtitle-account-save");
+  expect(app.texts()).toContain("Enter the API key, the user name and the password.");
+  await app.type("id:subtitle-password", "secret-word");
+  await app.press("id:subtitle-account-save");
+  await app.waitUntil(() => app.texts().includes("Set up"));
+  expect(sent(app, "PUT", "/v1/admin/subtitles")).toEqual([
+    { api_key: "secret-key", username: "viewer", password: "secret-word" },
+  ]);
+  expect(shown(app, "secret-key")).toBe(false);
+
+  await app.press("id:check-subtitle-account");
+  await app.waitUntil(() => app.texts().includes("The account works. 7 downloads left."));
+  await app.clear("id:subtitle-day");
+  await app.type("id:subtitle-day", "5");
+  await app.press("id:subtitle-day-save");
+  await app.waitUntil(() => sent(app, "PATCH", "/v1/admin/subtitles").length === 1);
+  expect(sent(app, "PATCH", "/v1/admin/subtitles")).toEqual([{ downloads_per_account_and_day: 5 }]);
+
+  await app.press("id:subtitle-account-edit");
+  await app.press("id:subtitle-account-remove");
+  await app.waitUntil(() => app.texts().includes("No account"));
 });
 
 test("the translation of lyrics gets a key, an order and limits, and never shows a key", async () => {

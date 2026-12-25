@@ -11,16 +11,26 @@ import { Tap } from "../components/Controls";
 import { ink, radius, type } from "../theme";
 
 const explanations: Record<string, string> = {
+  // An administrator reads this too, and can go there.
   not_configured:
-    "Ask the server owner to connect Heya Metadata and enable an OpenSubtitles account for this server.",
+    "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.",
+  not_allowed: "Your account may not download subtitles. Ask the server owner.",
   credentials_rejected:
-    "Ask the server owner to update the OpenSubtitles account and API key in Heya Metadata.",
+    "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.",
   missing_identity:
     "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.",
   unavailable: "Subtitle lookup is unavailable. Try again later.",
   expired: "This choice expired. Search again to see current matches.",
   invalid_subtitle: "This subtitle could not be read. Search again and choose another release.",
   cache_full: "The server subtitle cache is full. Try again later.",
+};
+const wait = (seconds: number) => {
+  const minutes = Math.ceil(seconds / 60);
+  return seconds < 90
+    ? seconds + (seconds === 1 ? " second" : " seconds")
+    : minutes < 90
+    ? minutes + " minutes"
+    : Math.ceil(minutes / 60) + " hours";
 };
 const confidence = {
   file: "File fingerprint and title match",
@@ -122,14 +132,18 @@ export function FindSubtitles(
           }
           break;
         case "acquired":
-          message.set("Downloaded.");
+          message.set(
+            answer.remaining == null ? "This file had the subtitle already." : "Downloaded.",
+          );
           p.select(answer.track);
           break;
         case "limited":
           message.set(
-            `${
-              answer.quota ? "Download quota reached." : "Too many requests."
-            } Try again in ${answer.retry_seconds} seconds.`,
+            (answer.share
+              ? "You have used your downloads for today."
+              : answer.quota
+              ? "The server has used its downloads for today."
+              : "Too many requests.") + " Try again in " + wait(answer.retry_seconds) + ".",
           );
           break;
         case "disabled":

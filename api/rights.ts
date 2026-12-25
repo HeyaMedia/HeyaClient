@@ -18,6 +18,9 @@ export const rights = computed(() =>
 );
 /** False only once the server said so, so that nothing disappears for a moment. */
 export const mayDownload = computed(() => rights()?.may_download !== false);
+export const mayFetchSubtitles = computed(() =>
+  !!rights()?.admin || rights()?.may_fetch_subtitles !== false
+);
 /** These two are off for ordinary accounts, so they wait for the answer. */
 export const mayEdit = computed(() => !!rights()?.may_edit_metadata);
 /** Whether others may see what the account plays, as in Discord. An account with an age limit
@@ -50,6 +53,7 @@ export function KeepRights() {
             may_download: me.permissions?.may_download ?? true,
             may_edit_metadata: me.admin || !!me.permissions?.may_edit_metadata,
             may_translate: me.permissions?.may_translate ?? true,
+            may_fetch_subtitles: me.permissions?.may_fetch_subtitles ?? true,
             may_see_activity: me.admin || !!me.permissions?.may_see_activity,
           },
         });
