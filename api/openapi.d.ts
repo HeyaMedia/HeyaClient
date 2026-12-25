@@ -9044,7 +9044,7 @@ export interface components {
             /** Format: date-time */
             started_at: string;
         };
-        /** @description Counts of the last import since the server started. */
+        /** @description Counts of the last import. A restart of the server goes on with it. */
         ListenBrainzImport: {
             /**
              * Format: uint64
@@ -9056,7 +9056,10 @@ export interface components {
              * @description Listens of songs here whose play this server already had.
              */
             already_here: number;
-            /** @description `token_refused`, `not_connected` or `service_unavailable`. */
+            /**
+             * @description `token_refused`, `not_connected`, `account_disabled`, `interrupted` or
+             *     `service_unavailable`.
+             */
             error?: string | null;
             /**
              * Format: uint64
@@ -10376,6 +10379,8 @@ export interface components {
             activity: components["schemas"]["Event"][];
             counts: components["schemas"]["Counts"];
             database: components["schemas"]["Database"];
+            /** @description Imports of listening history that run now. */
+            imports: components["schemas"]["RunningImport"][];
             metadata: components["schemas"]["Synchronization"];
             /** Format: date-time */
             observed_at: string;
@@ -12716,6 +12721,22 @@ export interface components {
             started_at?: string | null;
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
+        };
+        RunningImport: {
+            /** Format: int64 */
+            added: number;
+            /** Format: int64 */
+            read: number;
+            /** @enum {string} */
+            source: "listenbrainz" | "lastfm" | "plex_lists" | "plex_plays";
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: int64
+             * @description Listens the service reports. Null until it answers.
+             */
+            total?: number | null;
+            username: string;
         };
         RuntimeLimit: {
             /** Format: uint64 */
