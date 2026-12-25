@@ -836,6 +836,32 @@ export function songPage(model: PageModel, query: BrowseQuery) {
   }
   return songs;
 }
+export type MissingSong = Schema["PlaylistMissingRow"];
+interface Gaps {
+  before: MissingSong[];
+  after: MissingSong[];
+}
+const gaps = new WeakMap<samples.Playable, Gaps>();
+/** A page of a playlist. The entries that have no song here stay with their neighbor. */
+export function playlistPage(model: PageModel, query: BrowseQuery) {
+  const songs = songPage(model, query);
+  const missing = model.page?.missing ?? [];
+  if (!missing.length || !songs.length) return songs;
+  const at = new Map<string, Gaps>();
+  for (const song of songs) {
+    const none: Gaps = { before: [], after: [] };
+    at.set(song.serverAudio?.id ?? song.id, none);
+    gaps.set(song, none);
+  }
+  for (const m of missing) {
+    const song = m.after_item_id ? at.get(m.after_item_id) : undefined;
+    if (song) song.after.push(m);
+    else gaps.get(songs[0])!.before.push(m);
+  }
+  return songs;
+}
+export const gapsAt = (song: samples.Playable) => gaps.get(song);
+
 export async function songQueue(query: BrowseQuery) {
   return songPage(await browse(query), query);
 }

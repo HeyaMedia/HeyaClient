@@ -10,7 +10,7 @@ import {
   type ViewRef,
 } from "nsh";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
-import { latest } from "../api/catalog";
+import { latest, type MissingSong } from "../api/catalog";
 import { fixtures } from "../api/client";
 import {
   current,
@@ -555,6 +555,46 @@ export function TrackRow(p: {
       <Actions trigger={line} refocus={() => main?.focus()}>{actions()}</Actions>
       {details() ? <TrackDetails item={p.item} close={() => details.set(false)} /> : null}
     </>
+  );
+}
+/** An entry of a playlist from elsewhere that has no song here. */
+export function MissingRow(p: { song: MissingSong }) {
+  const unsure = () => p.song.state === "unsure";
+  const says = () => unsure() ? "Not sure which song" : "Not in your library";
+  const about = () => [p.song.artist, p.song.album].filter(Boolean).join("  ·  ");
+  return (
+    <View
+      testID={"missing-song-" + p.song.position}
+      accessible
+      accessibilityLabel={[p.song.title, p.song.artist, says()].filter(Boolean).join(", ")}
+      style={[row, {
+        gap: between(),
+        minHeight: 52,
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+      }, edges()]}
+    >
+      {compact() ? null : <View style={{ width: 23 }} />}
+      <View
+        style={[center, {
+          width: 44,
+          height: 44,
+          borderRadius: 6,
+          borderWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
+        <Icon name="music" size={17} color={ink.muted} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+        <Text style={[type.title, { color: ink.muted, numberOfLines: 1 }]}>{p.song.title}</Text>
+        {about() ? <Text style={[type.meta, { numberOfLines: 1 }]}>{about()}</Text> : null}
+      </View>
+      <Text style={[type.meta, { maxWidth: compact() ? 84 : 200, textAlign: "right" }]}>
+        {says()}
+      </Text>
+    </View>
   );
 }
 /**

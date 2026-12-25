@@ -22,10 +22,12 @@ import {
   albums,
   artists,
   type BrowseQuery,
+  gapsAt,
   hydrate,
+  type MissingSong,
   type PageModel,
+  playlistPage,
   shuffledSongs,
-  songPage,
   songQueue,
   songs as libraryTracks,
   total,
@@ -127,6 +129,7 @@ import {
 import { Heading, Page, Rail } from "../components/Layout";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import {
+  MissingRow,
   TrackHeader,
   TrackRow,
   type TrackSort,
@@ -2063,6 +2066,17 @@ export function useSongSort(
   };
 }
 
+/** The entries of a playlist from elsewhere that have no song here, at their place. */
+function MissingRows(p: { songs: () => MissingSong[] }) {
+  return (
+    <View>
+      <Each of={p.songs()} key={(m) => String(m.position)}>
+        {(m) => <MissingRow song={m()} />}
+      </Each>
+    </View>
+  );
+}
+
 // A server page owns the sorted sequence, including the pages added on scroll.
 function ServerTracks(p: {
   title: string;
@@ -2097,7 +2111,7 @@ function ServerTracks(p: {
   };
   const state = useBrowseList({
     query: () => !sort || sort.picked() ? query() : undefined,
-    pick: songPage,
+    pick: playlistPage,
     key: (song) => song.id,
     place: page,
   });
@@ -2166,6 +2180,13 @@ function ServerTracks(p: {
     const first = state.first();
     if (first && !words()) whole = first.page?.duration_ms ?? undefined;
     return whole;
+  });
+  let gone = 0;
+  /** The entries without a song here, kept while a search shows part of the list. */
+  const missing = computed(() => {
+    const first = state.first();
+    if (first && !words()) gone = first.page?.missing_count ?? 0;
+    return gone;
   });
   let length: number | undefined;
   /** The songs in the whole list, kept while a search shows part of it. */
@@ -2240,6 +2261,9 @@ function ServerTracks(p: {
             facts={[
               { label: "SONGS", value: known() ? size().toLocaleString() : "…" },
               ...(runtime() ? [{ label: "RUNTIME", value: spoken(runtime()!) }] : []),
+              ...(missing()
+                ? [{ label: "NOT IN YOUR LIBRARY", value: missing().toLocaleString() }]
+                : []),
             ]}
             query={typed()}
             search={search}
@@ -2321,6 +2345,8 @@ function ServerTracks(p: {
         <View style={{ paddingHorizontal: inset() }}>
           {!ready()
             ? <PageStatus state={state} />
+            : !items().length && known() && !words() && missing()
+            ? <MissingRows songs={() => state.first()?.page?.missing ?? []} />
             : !items().length && known()
             ? (
               <Text style={[type.body, { paddingTop: 16 }]}>
@@ -2351,6 +2377,9 @@ function ServerTracks(p: {
     >
       {(item, index) => (
         <View style={{ paddingHorizontal: inset() }}>
+          {gapsAt(item())?.before.length
+            ? <MissingRows songs={() => gapsAt(item())?.before ?? []} />
+            : null}
           {mine() && !smart()
             ? (
               <PlaylistRow
@@ -2371,6 +2400,11 @@ function ServerTracks(p: {
                 press={() => play(index())}
               />
             )}
+          {gapsAt(item())?.after.length
+            ? (
+              <MissingRows songs={() => gapsAt(item())?.after ?? []} />
+            )
+            : null}
         </View>
       )}
     </List>

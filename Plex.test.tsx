@@ -1,6 +1,7 @@
 // Playlists from Plex, against an imitation of the server's routes.
 import { expect, open, test } from "nsh/test";
-import { browseNetwork } from "./fixtures/browse";
+import type { Schema } from "./api/client";
+import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { fixtureId, network, origin, serverState, signedInStorage } from "./fixtures/server";
 import { openArea } from "./testing/settings";
 
@@ -398,3 +399,82 @@ test("a Plex folder is matched to a library folder by hand, and removed again", 
   expect(sent()).toEqual([]);
   await says("30 files agree");
 }, 30000);
+
+test("a playlist shows the entries that have no song here at their place", async () => {
+  const id = uuid(50);
+  const list = "playlist-" + id;
+  const entry = (
+    n: number,
+    kind: "artist" | "album" | "track",
+    title: string,
+    parent?: number,
+  ): Catalog["items"][number] => ({
+    id: uuid(n),
+    title,
+    kind,
+    parent_id: parent ? uuid(parent) : undefined,
+    library_id: "records",
+    children: 0,
+    playable: kind === "track",
+  });
+  const network = browseNetwork({
+    libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+    items: [
+      entry(69, "artist", "Mira Holt"),
+      entry(70, "album", "Tides", 69),
+      entry(71, "track", "Harbor Lights", 70),
+      entry(72, "track", "Night Ferry", 70),
+    ],
+    lists: { [list]: [uuid(71), uuid(72)] },
+    profile: { playlists: { [list]: { name: "Road", tracks: [uuid(71), uuid(72)] } } },
+  });
+  const get = network["GET " + origin + "/*"];
+  const gone = (position: number, title: string, after: number | null, state = "missing") => ({
+    position,
+    title,
+    artist: "Mira Holt",
+    album: "Tides",
+    duration_ms: 200_000,
+    state,
+    after_item_id: after && uuid(after),
+  });
+  network["GET " + origin + "/*"] = (r) => {
+    const answer = get(r);
+    const q = new URL(r.url).searchParams;
+    if (q.get("view") !== "playlist" || q.has("q")) return answer;
+    const missing = [
+      gone(1, "First Tide", null),
+      gone(3, "Low Water", 71),
+      gone(4, "Slack Water", 71, "unsure"),
+      gone(6, "Last Tide", 72),
+    ];
+    return { body: { ...answer.body as Schema["BrowsePage"], missing, missing_count: 4 } };
+  };
+  const app = await open("./testing/PlexApp.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network,
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Road");
+  await app.press("Road >> nth=0");
+  await app.waitFor("id:missing-song-6");
+  const wanted = [
+    "First Tide",
+    "Harbor Lights",
+    "Low Water",
+    "Slack Water",
+    "Night Ferry",
+    "Last Tide",
+  ];
+  expect(app.texts().filter((t) => wanted.includes(t))).toEqual(wanted);
+  expect(app.accessibility("id:missing-song-4")?.label).toBe(
+    "Slack Water, Mira Holt, Not sure which song",
+  );
+  expect(app.texts()).toContain("NOT IN YOUR LIBRARY");
+  // A search shows only songs.
+  await app.type("id:playlist-search", "ferry");
+  await app.waitFor("id:missing-song-6", { state: "gone" });
+});
