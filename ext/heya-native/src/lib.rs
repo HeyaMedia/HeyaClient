@@ -17,6 +17,8 @@ mod songs;
 pub use songs::SongStore;
 mod nearby;
 pub use nearby::Nearby;
+mod discord;
+pub use discord::Discord;
 mod media_session;
 pub use media_session::{MediaSession, MediaSessionEvents};
 
@@ -26,6 +28,8 @@ fn native(registry: &mut Registry) {
     registry.module::<BookFile>();
     registry.module::<SongStore>();
     registry.module::<Nearby>();
+    registry.module::<Discord>();
+    registry.module::<Accessibility>();
     video::register(registry);
     audio::register(registry);
     media_session::register(registry);
@@ -56,6 +60,27 @@ pub fn HistorySwipes(
     #[cfg(not(target_os = "macos"))]
     let _ = cx;
     view()
+}
+
+/// The system's own choices for people who see or move differently.
+#[module]
+pub struct Accessibility;
+
+#[module]
+impl Accessibility {
+    /// Whether macOS's "Reduce transparency" is on. False elsewhere.
+    pub async fn reduces_transparency() -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            run_on_main_thread(mac::reduces_transparency)
+                .await
+                .unwrap_or(false)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
 }
 
 /// The trackpad's settings that decide how the app reads swipes.
@@ -102,6 +127,15 @@ mod mac {
 
     pub fn swipes_from_scrolls() -> bool {
         NSEvent::isSwipeTrackingFromScrollEventsEnabled()
+    }
+
+    pub fn reduces_transparency() -> bool {
+        // SAFETY: both messages take no arguments, and the shared workspace lives forever.
+        unsafe {
+            let workspace: *mut AnyObject =
+                objc2::msg_send![objc2::class!(NSWorkspace), sharedWorkspace];
+            objc2::msg_send![workspace, accessibilityDisplayShouldReduceTransparency]
+        }
     }
 
     /// Installs a local monitor for swipe gestures on the main thread and emits each on the

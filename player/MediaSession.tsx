@@ -7,6 +7,7 @@ import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sized, useArt } from "../api/artwork";
 import { songOnAir } from "../api/onAir";
 import { onAir, stationAbout } from "../components/ListeningControls";
+import type { Playable } from "../library";
 import {
   advance,
   audioRate,
@@ -157,6 +158,39 @@ function browserPublisher() {
 
 const artworkLimit = 1024 * 1024;
 
+const broadcast = computed(() => {
+  const station = playing()?.station;
+  if (station?.playlist?.length && !(station.stream && radioStreams())) {
+    return onAir(station, position())?.track;
+  }
+  return songOnAir(station);
+});
+/** The playing item's title and the two lines below it. */
+export function nowLines(item: Playable) {
+  const series = item.video?.kind !== "movie" ? item.video : undefined;
+  const season = series?.seasons.find((s) => s.episodes.some((e) => e.id === item.episode?.id));
+  const airing = broadcast();
+  // The line that the player bar shows below the title: a podcast's show, and for a station
+  // without a song what it is, so that its name does not stand twice.
+  const artist = series?.title ?? item.artist?.title ?? item.podcast?.title ??
+    item.audiobook?.author ??
+    (airing
+      ? airing.artist || (item.station?.title ?? "")
+      : item.station
+      ? stationAbout(item.station)
+      : "");
+  const album = item.album?.title ??
+    (season ? season.title || `Season ${season.number}` : undefined) ??
+    item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??
+    item.station?.title ?? "";
+  return {
+    title: item.episode?.title || airing?.title || item.title,
+    artist,
+    // A podcast's show is the line above already.
+    album: item.podcast && album === artist ? "" : album,
+  };
+}
+
 /** Publishes what the shared transport plays and receives system media keys. */
 export function MediaSession() {
   const os = platform.os;
@@ -207,20 +241,10 @@ export function MediaSession() {
     };
   });
 
-  const broadcast = computed(() => {
-    const station = playing()?.station;
-    if (station?.playlist?.length && !(station.stream && radioStreams())) {
-      return onAir(station, position())?.track;
-    }
-    return songOnAir(station);
-  });
   const snapshot = computed<Snapshot | null>(() => {
     const item = playing();
     if (!item) return null;
     const video = !!(item.video || item.serverVideo);
-    const series = item.video?.kind !== "movie" ? item.video : undefined;
-    const season = series?.seasons.find((s) => s.episodes.some((e) => e.id === item.episode?.id));
-    const airing = broadcast();
     const duration = item.live ? 0 : length();
     const canSeek = Number.isFinite(duration) && duration > 0;
     const items = queue();
@@ -233,25 +257,9 @@ export function MediaSession() {
       : item.live
       ? 1
       : audioRate();
-    // The line that the player bar shows below the title: a podcast's show, and for a station
-    // without a song what it is, so that its name does not stand twice.
-    const artist = series?.title ?? item.artist?.title ?? item.podcast?.title ??
-      item.audiobook?.author ??
-      (airing
-        ? airing.artist || (item.station?.title ?? "")
-        : item.station
-        ? stationAbout(item.station)
-        : "");
-    const album = item.album?.title ??
-      (season ? season.title || `Season ${season.number}` : undefined) ??
-      item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??
-      item.station?.title ?? "";
     return {
       id: item.id,
-      title: item.episode?.title || airing?.title || item.title,
-      artist,
-      // A podcast's show is the line above already.
-      album: item.podcast && album === artist ? "" : album,
+      ...nowLines(item),
       artwork: artwork(),
       duration: canSeek ? duration : undefined,
       rate: Number.isFinite(speed) && speed > 0 ? speed : 1,

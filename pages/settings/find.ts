@@ -68,6 +68,7 @@ const pages: Record<string, Entry[]> = {
     ["Automatic video quality", "bitrate resolution"],
     ["Music quality", "bitrate lossless"],
     ["New song", "notifications"],
+    ["Show in Discord", "rich presence status private mode share"],
     ["Space for music", "cache offline storage"],
     ["Songs to keep ready", "cache offline"],
     ["Reset settings", "defaults"],

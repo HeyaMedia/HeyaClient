@@ -4,6 +4,8 @@ import {
   batch,
   cleanup,
   effect,
+  lifecycle,
+  platform,
   setColorScheme,
   setFontScale,
   type Signal,
@@ -11,7 +13,7 @@ import {
   Storage,
   untracked,
 } from "nsh";
-import { Audio } from "heya-native";
+import { Accessibility, Audio } from "heya-native";
 import { validCorrection } from "../../api/autoEq";
 import { podcastNotices, quietShows } from "../../api/podcastNotices";
 import { OutputDevice } from "../../components/OutputEqualizer";
@@ -69,6 +71,7 @@ import {
 } from "../../components/reader/settings";
 import { mode, restore, sessionVersion, signedIn } from "../../api/client";
 import { homeBanners, isSubtitleStyle } from "../../api/profile";
+import { discord, readDiscord, turnDiscord } from "../../player/Discord";
 import { keepProfile, syncSection } from "../../api/userState";
 import {
   accent,
@@ -79,6 +82,7 @@ import {
   light,
   motion,
   surface,
+  systemSolid,
   transparency,
   tv,
   tvLayout,
@@ -231,6 +235,7 @@ export function resetSettings() {
     songNotices.set(false);
     podcastNotices.set(false);
     transparency.set(defaultTransparency);
+    turnDiscord(false);
     quietShows.set([]);
     outputProfiles.set({});
     forgetChosenRates();
@@ -299,6 +304,7 @@ export function SettingsKeeper() {
         }
         if (saved?.songNotices === true) songNotices.set(true);
         if (saved?.podcastNotices === true) podcastNotices.set(true);
+        if (saved?.discord) discord.set(readDiscord(saved.discord));
         if (saved?.transparency >= 0 && saved.transparency <= 100) {
           transparency.set(saved.transparency);
         }
@@ -320,6 +326,7 @@ export function SettingsKeeper() {
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
       ...(songNotices() ? { songNotices: true } : {}),
       ...(podcastNotices() ? { podcastNotices: true } : {}),
+      ...(discord().account || discord().app ? { discord: discord() } : {}),
       ...(transparency() === undefined ? {} : { transparency: transparency() }),
       ...(quietShows().length ? { quietShows: quietShows() } : {}),
       songsAhead: songsAhead(),
@@ -334,6 +341,12 @@ export function SettingsKeeper() {
     if (watching) outputProfiles.set(readOutputProfiles(text));
   }).catch(() => {}).finally(() => {
     if (watching) outputProfilesReady.set(true);
+  });
+  // "Reduce transparency" in macOS wins over the slider. Its change shows when the app comes back
+  // to the front.
+  effect(() => {
+    if (platform.os !== "macos" || lifecycle() !== "active") return;
+    void Accessibility.reducesTransparency().then((on) => systemSolid.set(on)).catch(() => {});
   });
   // The system's own blur and controls follow the app's theme, not the system's.
   effect(() => {

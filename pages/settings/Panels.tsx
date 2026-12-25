@@ -97,6 +97,7 @@ import {
   SwitchChoice,
   Value,
 } from "./controls";
+import { DiscordGroup } from "./DiscordSettings";
 import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes, plural } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
@@ -1072,6 +1073,7 @@ function DevicePlayback() {
           </Group>
         )
         : null}
+      <DiscordGroup />
     </>
   );
 }

@@ -53,6 +53,7 @@ import { streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { NewEpisodes } from "./api/newEpisodes";
 import { MusicEngine } from "./player/audio";
+import { DiscordPresence } from "./player/Discord";
 import { MediaSession } from "./player/MediaSession";
 import { SongNotices } from "./player/SongNotices";
 import { SettingsKeeper } from "./pages/settings/prefs";
@@ -433,6 +434,7 @@ function Shell() {
         )
         : null}
       <MediaSession />
+      <DiscordPresence />
       {isAvailable ? <SongNotices /> : null}
       <SettingsKeeper />
       <CommandPalette />

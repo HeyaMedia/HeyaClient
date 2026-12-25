@@ -197,6 +197,8 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- "Reduce transparency" in macOS makes Heya's panes solid as well.
+- Discord can show what you play: the song, the episode or the station, and the time left. It is off until you turn it on under This device, each kind has its own switch, and Private mode hides it at once. It needs an application ID from Discord.
 - Appearance has a Transparency slider for menus, dialogs and panes, from solid to clear. The default is a little clearer than before. It replaces Reduce transparency, and belongs to the device.
 - Menus, dialogs, panes and the path under the top bar let the page behind them show, softly blurred. Reduce transparency in Appearance makes them solid.
 - Light and dark themes with any accent color, a Home page to arrange, and a layout for the TV.

@@ -31,6 +31,7 @@ import {
   recents,
   remember,
 } from "../pages/search/recent";
+import { discord, discordOn, setDiscord } from "../player/Discord";
 import { showQueue } from "../player/Player";
 import { byBestHit, openSearchHit, searchHits, topHit } from "../pages/SearchResults";
 import {
@@ -255,6 +256,20 @@ function commands(): Entry[] {
     ),
     keywords: ["appearance light dark color"],
   });
+  if (discordOn()) {
+    const hidden = discord().hidden;
+    actions.push({
+      ...entry(
+        "Actions",
+        "discord-private",
+        hidden ? "Show in Discord again" : "Private mode for Discord",
+        () => setDiscord({ hidden: !hidden }),
+        undefined,
+        { icon: "user" },
+      ),
+      keywords: ["discord private hide status"],
+    });
+  }
   for (const tab of ["Movies", "TV"] as const) {
     actions.push(
       entry(
