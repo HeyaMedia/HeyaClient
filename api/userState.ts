@@ -4,7 +4,7 @@
  * and the queue change only through operations (api/profile.ts). */
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
 import { describe, failure, fixtures, sessionVersion, signedIn } from "./client";
-import { keepEvents, onRevision } from "./events";
+import { eventStreamLive, keepEvents, onRevision } from "./events";
 import { remotePlayer } from "./players";
 import {
   accountProfile,
@@ -253,6 +253,8 @@ type FeedState = {
   running?: Promise<void>;
 };
 export const feedInterval = 5000;
+/** While the event stream is open it tells of each change, so a check only catches what it missed. */
+const quietInterval = 60_000;
 const settle = 2000;
 
 async function pull(feed: FeedState) {
@@ -315,7 +317,7 @@ function followChanges() {
       if (!valid() || checking) return;
       checking = true;
       pending = false;
-      let delay = feedInterval;
+      let delay = untracked(eventStreamLive) ? quietInterval : feedInterval;
       const turn = (feed.running ?? Promise.resolve()).then(
         () => (valid() ? pull(feed) : undefined),
       );
@@ -338,6 +340,12 @@ function followChanges() {
     const wait = settle - (Date.now() - feed.last);
     if (wait > 0) timer = setTimeout(check, wait);
     else void check();
+    // Without the stream, the next check comes soon again. A new stream checks by itself.
+    effect(() => {
+      if (eventStreamLive() || timer === undefined || feed.failures) return;
+      clearTimeout(timer);
+      timer = setTimeout(check, feedInterval);
+    });
     return () => {
       unsubscribe();
       active = false;
