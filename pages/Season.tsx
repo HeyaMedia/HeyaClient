@@ -335,6 +335,8 @@ export function EpisodeRows(p: {
                 isStarted() ? minutesLeft(item()) : isWatched() ? "Watched" : "",
               ]
                 .filter(Boolean)
+                // A narrow row breaks between the facts, not inside "49 min".
+                .map((fact) => compact() ? fact.replaceAll(" ", "\u00a0") : fact)
                 .join("  ·  ")}
             </Text>
             {!compact() && ep().summary

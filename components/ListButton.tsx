@@ -3,7 +3,7 @@ import { computed, signal, Text } from "nsh";
 
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
 import { saved } from "../store";
-import { center, ink, radius, row, type } from "../theme";
+import { center, compact, ink, radius, row, type } from "../theme";
 import { NewListDialog, toggleList } from "./Cards";
 import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
@@ -59,7 +59,7 @@ export function ListButton(p: {
           size={19}
           color={listed() ? ink.accent : ink.text}
         />
-        {p.small ? null : (
+        {p.small || compact() ? null : (
           <Text
             style={[type.label, {
               fontSize: 15,
