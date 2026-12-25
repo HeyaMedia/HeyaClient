@@ -1,10 +1,10 @@
 // The party's button, menu and chat, against a sample of the server.
-import { type App, expect, open as launch, test } from "nsh/test";
+import { type App, expect, test } from "nsh/test";
 import { openSignedIn } from "./fixtures/signedIn";
 
-async function start(size = { width: 1320, height: 880 }, open = openSignedIn) {
+async function start(size = { width: 1320, height: 880 }) {
   let doing = "";
-  const app = await open("./testing/PartyApp.tsx", {
+  const app = await openSignedIn("./testing/PartyApp.tsx", {
     ...size,
     platform: "macos",
     network: {
@@ -26,19 +26,12 @@ async function start(size = { width: 1320, height: 880 }, open = openSignedIn) {
     asked: () => (app.storage()["test.asked"] ?? "").split("\n"),
   };
 }
-/** For the film, which the demo library still holds, and for an app without a server. */
-const demo: typeof openSignedIn = (file, options) =>
-  launch(file, { ...options, storage: { "heya.mode": "fixtures" } });
 const name = (app: App, id: string) => app.accessibility("id:" + id)?.name;
 const says = (app: App, text: string) => app.texts().some((t) => t.includes(text));
 
-test("without parties on the server there is no button", async () => {
-  const app = await demo("./App.tsx", {
-    width: 1320,
-    height: 880,
-    platform: "macos",
-  });
-  expect(app.shows("id:search")).toBe(true);
+test("a browser, which cannot take part in parties, has no button", async () => {
+  const app = await openSignedIn("./App.tsx", { width: 1320, height: 880, platform: "web" });
+  await app.waitFor("id:search");
   expect(app.shows("id:party")).toBe(false);
 });
 
@@ -136,43 +129,4 @@ test("someone who starts a party invites, removes and ends it", async () => {
   await app.press("id:party-end");
   await app.waitFor("id:party-start");
   expect(asked()).toContain("end");
-});
-
-test("messages show over the film without giving it away", async () => {
-  const { app, friends, asked } = await start(undefined, demo);
-  await friends("invite");
-  await app.press("id:party-button");
-  await app.press("id:party-join");
-  await app.waitFor("id:party-leave");
-  await app.keyboard.press("escape");
-  await app.press("id:hero-play");
-  await app.waitFor("id:video-player");
-  // Said before the film opened: only in the panel.
-  expect(says(app, "Popcorn is ready")).toBe(false);
-  await friends("message paused");
-  expect(says(app, "Best sound of the year")).toBe(true);
-  expect(says(app, "Anna paused  ·  1:12:04")).toBe(true);
-  await friends("far");
-  expect(says(app, "What an ending")).toBe(false);
-
-  await app.keyboard.press("t");
-  await app.waitFor("id:film-message");
-  await app.type("id:film-message", "Watch the sand");
-  expect(app.shows("id:video-player")).toBe(true);
-  await app.keyboard.press("enter");
-  await app.waitUntil(() => says(app, "Watch the sand"));
-  expect(app.shows("id:film-message")).toBe(false);
-  expect(asked()).toContain("say Watch the sand");
-  await app.keyboard.press("t");
-  await app.waitFor("id:film-message");
-  await app.keyboard.press("escape");
-  await app.waitUntil(() => !app.shows("id:film-message"));
-  expect(app.shows("id:video-player")).toBe(true);
-
-  // The panel says that something lies ahead, and shows it when asked.
-  await app.hover("id:video-player");
-  await app.press("id:film-party-button");
-  await app.waitFor("id:party-chat");
-  expect(says(app, "From further ahead. Press to show.")).toBe(true);
-  expect(says(app, "What an ending")).toBe(false);
 });

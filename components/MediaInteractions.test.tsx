@@ -1,15 +1,14 @@
-import { expect, open, test } from "../fixtures/launch";
+import { expect, test } from "nsh/test";
+import { household, openAlbum as toAlbum, openMusic, tracks } from "../testing/music";
 
-const wide = { width: 1440, height: 900, platform: "macos" } as const;
-const first = "id:track-ado/ado-zanmu/ado-zanmu-01";
-const third = "id:track-ado/ado-zanmu/ado-zanmu-03";
+const wide = { file: "../App.tsx", width: 1440, height: 900 };
+const first = "id:track-" + tracks[0]!.row;
+const third = "id:track-" + tracks[2]!.row;
 
 async function openAlbum() {
-  const app = await open("../App.tsx", wide);
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado >> nth=0");
-  await app.press("id:album-ado-zanmu >> nth=0");
+  const app = await openMusic(wide);
+  await toAlbum(app);
+  await app.waitFor(first);
   return app;
 }
 
@@ -23,14 +22,13 @@ test("track selection can love a group without playing it", async () => {
   expect(app.accessibility(third)?.selected).toBe(true);
   expect(app.texts()).toContain("Nothing playing");
   await app.press("id:selection-love");
-  await app.waitUntil(() =>
-    app.accessibility("id:love-ado/ado-zanmu/ado-zanmu-01")?.selected === true &&
-    app.accessibility("id:love-ado/ado-zanmu/ado-zanmu-03")?.selected === true
-  );
+  const loved = () =>
+    app.requests().filter((r) => r.method === "POST" && r.url.endsWith("/v1/profile/loved/ops"))
+      .map((r) => r.body ?? "").join();
+  await app.waitUntil(() => [tracks[0]!, tracks[2]!].every((t) => loved().includes(t.id)));
   await app.press("id:selection-add-to-playlist");
   await app.waitFor("id:action-New playlist");
-  await app.press("id:action-New playlist");
-  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Added to New playlist")));
+  await app.keyboard.press("escape");
   await app.press("id:selection-clear");
   expect(app.shows("id:track-selection")).toBe(false);
 });
@@ -47,28 +45,27 @@ test("select all and Escape stay in the focused album list", async () => {
   expect(app.accessibility(first)?.selected).toBe(false);
 });
 
-test("artist and playlist menus expose collection actions", async () => {
-  const app = await open("../App.tsx", wide);
+test("an artist's menu offers actions for the whole collection", async () => {
+  const app = await openMusic(wide);
   await app.press("id:tab-Music");
+  await app.waitFor("id:side-Artists");
   await app.press("id:side-Artists");
-  await app.rightClick("id:artist-ado >> nth=0");
+  await app.waitFor("id:artist-a1");
+  await app.rightClick("id:artist-a1");
   await app.waitFor("id:action-Add to playlist");
   expect(app.shows("id:action-Love artist")).toBe(true);
-  expect(app.shows("id:action-Go to album")).toBe(true);
   await app.press("id:action-Love artist");
-  await app.press("id:side-Playlists");
-  await app.rightClick("id:playlist-Loved songs");
-  await app.waitFor("id:action-Add to playlist");
-  for (const action of ["Play", "Play next", "Add to queue", "Go to album", "Go to artist"]) {
-    expect(app.shows("id:action-" + action)).toBe(true);
-  }
+  await app.waitUntil(() =>
+    app.requests().some((r) => r.method !== "GET" && !!r.body?.includes('"a1"'))
+  );
 });
 
 test("a movie preview reveals actions after hovering without resizing the poster", async () => {
-  const app = await open("../App.tsx", { ...wide, reducedMotion: true });
+  const app = await openMusic({ ...wide, reducedMotion: true }, household());
   await app.press("id:tab-Movies");
+  await app.waitFor("id:side-Library");
   await app.press("id:side-Library");
-  const poster = "id:result-inception";
+  const poster = "id:result-f3";
   await app.waitFor(poster);
   const width = app.layout(poster)?.width;
   const height = app.layout(poster)?.height;

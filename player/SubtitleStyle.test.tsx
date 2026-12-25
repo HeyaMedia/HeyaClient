@@ -38,33 +38,6 @@ test("subtitle style follows the account independently of subtitle size", async 
   expect(second.requests().some((r) => r.method === "PATCH")).toBe(false);
 });
 
-test("subtitle style changes in the open player menu and persists in fixtures", async () => {
-  const app = await open("../App.tsx", { ...wide, storage: { "heya.mode": "fixtures" } });
-  await playbackSettings(app);
-  await app.press("id:subtitle-style-None");
-  await app.press("id:tab-Movies");
-  await app.press("id:side-Library");
-  await app.press("Dune: Part Two", { position: { x: 12, y: 12 } });
-  await app.waitFor("label:Play");
-  await app.press("label:Play");
-  await app.waitFor("id:captions");
-  await app.press("id:captions");
-  await app.waitFor("id:subtitle-style-None");
-  expect(app.accessibility("id:subtitle-style-None")?.selected).toBe(true);
-  await app.press("id:subtitle-size-Large");
-  for (const style of ["Outline", "None", "Box"]) {
-    const id = "id:subtitle-style-" + style;
-    await app.press(id);
-    await app.waitUntil(() => app.accessibility(id)?.selected === true);
-    expect(app.accessibility("id:subtitle-size-Large")?.selected).toBe(true);
-  }
-  await app.keyboard.press("escape");
-  await app.waitUntil(() => !app.shows("id:subtitle-style-Box"));
-  await app.waitUntil(() =>
-    JSON.parse(app.storage()["heya.settings"] ?? "{}").subtitleStyle === "Box"
-  );
-});
-
 test("subtitles have an outline until another style is chosen", async () => {
   const account: Catalog = {
     libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],

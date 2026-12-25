@@ -120,6 +120,29 @@ serverTest(
     await says(false, 0);
     await inTime("the film starts for both", 700);
 
+    // What the friend writes shows over the film, and T answers without leaving it.
+    await friend("POST", at + "/messages", { text: "Best sound of the year" });
+    await app.waitUntil(
+      () => app.texts().some((text) => text.includes("Best sound of the year")),
+      slow,
+    );
+    await app.keyboard.press("t");
+    await app.waitFor("id:film-message", slow);
+    await app.type("id:film-message", "Watch the sand");
+    expect(app.shows("id:video-player")).toBe(true);
+    await app.keyboard.press("enter");
+    await app.waitFor("id:film-message", { state: "gone", ...slow });
+    const { messages } = await friend<{ messages: { text?: string | null }[] }>(
+      "GET",
+      at + "/messages",
+    );
+    expect(messages.some((message) => message.text === "Watch the sand")).toBe(true);
+    await app.keyboard.press("t");
+    await app.waitFor("id:film-message", slow);
+    await app.keyboard.press("escape");
+    await app.waitFor("id:film-message", { state: "gone", ...slow });
+    expect(app.shows("id:video-player")).toBe(true);
+
     // The friend's film stalls, and this one waits.
     here = await current();
     await says(true, 1000);

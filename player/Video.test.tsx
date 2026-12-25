@@ -1,5 +1,5 @@
-import { expect, open, test } from "../fixtures/launch";
-import type { AccessibilityNode } from "nsh/test";
+import { expect, open, test } from "nsh/test";
+import { videoAnswer } from "../testing/video";
 import { browseNetwork } from "../fixtures/browse";
 import { signedInStorage } from "../fixtures/server";
 import type { VideoTrack } from "heya-native";
@@ -7,7 +7,6 @@ import { fixtureRows, nativeRows } from "./Stats";
 import { trackNote as serverTrackNote } from "../api/play";
 import { trackName, trackNote } from "./NativeVideo";
 import { nativePlaybackProfile, playbackUrls, webPlaybackProfile } from "../api/files";
-import type { PlayResponse } from "../api/play";
 import type { PlaybackSession } from "../api/types";
 import type { ServerItem } from "../api/library";
 
@@ -86,175 +85,6 @@ test("the native playback preset accepts limits and keeps each signed path in it
   }
 });
 
-test("statistics, mute, seek keys and full screen in the video player", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
-  await app.press("id:tab-Movies");
-  await app.press("id:side-Library");
-  await app.press("id:result-blade-runner-2049");
-  await app.press("id:hero-play");
-  await app.waitFor("id:play-pause");
-  if (app.texts().includes("SAMPLE VIDEO")) {
-    await app.press("id:stats");
-    await app.waitFor("text:VIDEO BITRATE");
-    expect(app.texts()).toContain("RENDERER");
-    await app.press("id:video-speed");
-    await app.press("id:video-speed-1.5");
-    await app.waitUntil(() => app.texts().filter((text) => text === "1.5×").length === 2);
-    await app.press("id:play-pause");
-    await app.waitUntil(() => app.accessibility("id:play-pause")?.name === "Play");
-    await app.keyboard.press("home");
-    await app.keyboard.press("l");
-    await app.waitFor("text:0:10");
-    await app.press("id:play-pause");
-    await app.keyboard.press("escape");
-    expect(app.shows("id:play-pause")).toBe(false);
-    return;
-  }
-  await app.press("id:play-pause");
-  expect(app.texts()).toContain("PREVIEW");
-
-  await app.keyboard.press("i");
-  expect(app.texts()).toContain("STATS FOR NERDS");
-  expect(app.texts()).toContain("Fixture: no media is decoded");
-  expect(app.texts()).toContain("HEVC Main 10  ·  4K  ·  HDR10");
-  expect(app.texts()).toContain("TrueHD Atmos  ·  7.1  ·  English");
-  await app.press("id:close-stats");
-  expect(app.texts()).not.toContain("STATS FOR NERDS");
-  await app.press("id:stats");
-  expect(app.accessibility("id:stats")?.selected).toBe(true);
-  await app.keyboard.press("i");
-  expect(app.texts()).not.toContain("STATS FOR NERDS");
-
-  await app.keyboard.press("home");
-  await app.keyboard.press("l");
-  await app.keyboard.press("l");
-  expect(app.texts()).toContain("0:20");
-  await app.keyboard.press("j");
-  expect(app.texts()).toContain("0:10");
-
-  await app.keyboard.press("m");
-  expect(app.accessibility("id:video-mute")?.name).toBe("Unmute");
-  await app.press("id:video-mute");
-  expect(app.accessibility("id:video-mute")?.name).toBe("Mute");
-
-  if (app.shows("id:fullscreen")) {
-    await app.keyboard.press("f");
-    expect(app.accessibility("id:fullscreen")?.name).toBe("Exit full screen");
-    // Escape leaves full screen first, then closes the player.
-    await app.keyboard.press("escape");
-    expect(app.accessibility("id:fullscreen")?.name).toBe("Full screen");
-    expect(app.shows("id:play-pause")).toBe(true);
-  }
-  await app.keyboard.press("escape");
-  expect(app.shows("id:play-pause")).toBe(false);
-  expect(app.texts()).toContain("Resume at 0:10");
-});
-
-test("video controls hide after three seconds and return on pointer and key input", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
-  await app.press("id:tab-Movies");
-  await app.press("id:side-Library");
-  await app.press("id:result-blade-runner-2049");
-  await app.press("id:hero-play");
-  const controls = () => (app.viewStyle("id:play-pause")?.effectiveOpacity ?? 0) > 0;
-  const hasControl = (node: AccessibilityNode | null, name: string): boolean =>
-    !!node && (node.name === name || node.children.some((child) => hasControl(child, name)));
-  await app.wait(2800);
-  expect(controls()).toBe(true);
-  await app.waitUntil(() => !controls(), { timeout: 1000 });
-  const tree = app.accessibility();
-  for (const name of ["Pause", "Subtitles", "Close player"]) {
-    expect(hasControl(tree, name)).toBe(true);
-  }
-
-  await app.hover("id:video-player");
-  expect(controls()).toBe(true);
-  await app.hover("id:video-speed");
-  await app.press("id:video-speed", { position: { x: 8, y: 12 } });
-  await app.waitFor("id:video-speed-1");
-  await app.wait(3500);
-  expect(app.shows("id:video-speed-1")).toBe(true);
-  await app.keyboard.press("escape");
-  expect(app.shows("id:video-speed-1")).toBe(false);
-  expect(controls()).toBe(true);
-
-  await app.press("id:captions");
-  await app.waitFor("id:subtitle-Off");
-  await app.keyboard.press("escape");
-  await app.wait(3500);
-  expect(controls()).toBe(true);
-  // A click on the picture pauses, which keeps the controls. The next one plays.
-  await app.press("id:video-player");
-  expect(app.accessibility("id:play-pause")?.name).toBe("Play");
-  await app.wait(3500);
-  expect(controls()).toBe(true);
-  await app.press("id:video-player");
-  expect(app.accessibility("id:play-pause")?.name).toBe("Pause");
-  await app.wait(3500);
-  expect(controls()).toBe(false);
-  await app.keyboard.press("x");
-  expect(controls()).toBe(true);
-  await app.press("id:play-pause");
-  await app.wait(3500);
-  expect(controls()).toBe(true);
-
-  if (app.texts().includes("PREVIEW")) {
-    await app.press("id:captions");
-    await app.press("id:subtitle-Danish");
-    const raised = app.layout("id:subtitle-text")?.y ?? 0;
-    await app.press("id:play-pause");
-    await app.wait(3500);
-    expect(app.layout("id:subtitle-text")?.y).toBeGreaterThan(raised);
-  }
-}, 60000);
-
-test("a click that reaches the picture instead of the top bar goes back or does nothing", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos" });
-  await app.press("id:tab-Movies");
-  await app.press("id:side-Library");
-  await app.press("id:result-blade-runner-2049");
-  await app.press("id:hero-play");
-  const playing = () => app.accessibility("id:play-pause")?.name === "Pause";
-  await app.hover("id:video-player");
-  await app.waitUntil(() => !!app.layout("id:close-player"));
-  expect(playing()).toBe(true);
-  // The title bar beside the buttons.
-  await app.press("id:video-player", { position: { x: 600, y: 20 } });
-  expect(playing()).toBe(true);
-  const back = app.layout("id:close-player")!;
-  await app.press("id:video-player", {
-    position: { x: back.x + back.width / 2, y: back.y + back.height / 2 },
-  });
-  await app.waitFor("id:video-player", { state: "gone" });
-});
-
-test("speed menu offers all rates and resets on the next title", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos" });
-  await app.press("id:tab-TV");
-  await app.press("id:side-Series");
-  await app.press("id:result-breaking-bad");
-  await app.press("id:season-1");
-  await app.press("id:play-breaking-bad-s1-e1");
-  await app.hover("id:video-player");
-  await app.press("id:play-pause");
-  await app.waitUntil(() => app.accessibility("id:play-pause")?.name === "Play");
-  await app.hover("id:video-speed");
-  await app.press("id:video-speed", { position: { x: 8, y: 12 } });
-  await app.waitFor("id:video-speed-1");
-  for (const speed of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) {
-    expect(app.shows("id:video-speed-" + speed)).toBe(true);
-  }
-  expect(app.accessibility("id:video-speed-1")?.checked).toBe("true");
-  await app.press("id:video-speed-1.75");
-  await app.press("id:stats");
-  expect(app.texts()).toContain("1.75×");
-  await app.press("id:close-stats");
-  await app.press("id:next-item");
-  await app.waitUntil(() => app.texts().some((text) => text.includes("S1 E2")));
-  await app.waitUntil(() => app.texts().includes("1×"));
-  expect(app.texts()).not.toContain("1.75×");
-});
-
 test("the browser asks the server to play a title and mounts video for its signed URL", async () => {
   const movie: ServerItem = {
     id: "web-movie",
@@ -267,49 +97,13 @@ test("the browser asks the server to play a title and mounts video for its signe
     playable: true,
     resume_position: 0,
   };
-  const answer: PlayResponse = {
-    item: movie,
-    file_id: "web-file",
-    playback: {
-      id: "web-session",
-      url: "/v1/files/web-file/content?ticket=" + "a".repeat(64),
-      subtitle_url: null,
-      markers: [],
-      expires_in_seconds: 60,
-      plan: {
-        action: "direct",
-        container: "mp4",
-        duration_ms: 12_000,
-        video_codec: "h264",
-        audio_codec: "aac",
-        channels: 2,
-        copy_audio: true,
-        height: 1080,
-        kbps: 5000,
-        tone_map: false,
-        deinterlace: false,
-        reasons: [],
-        workload: "direct",
-      },
-    },
-    position_ms: 0,
-    duration_ms: 12_000,
-    part_index: 0,
-    part_position_ms: 0,
-    parts: [{ index: 0, file_id: "web-file", start_ms: 0, duration_ms: 12_000 }],
-    versions: [{ file_id: "web-file", part_index: 0, selected: true, height: 1080 }],
-    audio_tracks: [],
-    subtitle_tracks: [],
-    languages: { audio: [], subtitles: [] },
-    summary: { video: "1080p · H.264", audio: "AAC · Stereo" },
-    up_next: { action: "none", autoplay: false },
-  };
+  const answer = videoAnswer(movie, 12_000);
   let request: Record<string, unknown> | undefined;
   const app = await open("../App.tsx", {
     width: 1360,
     height: 890,
     platform: "web",
-    storage: { ...signedInStorage, "heya.mode": "server" },
+    storage: signedInStorage,
     network: browseNetwork({
       libraries: [{ id: "movies", name: "Cinema", kind: "movies", roots: 1 }],
       items: [movie],

@@ -185,3 +185,102 @@ serverTest(
   },
   45000,
 );
+
+async function opened(app: App, name: string) {
+  await openDetail(app, name);
+  await app.press("id:read");
+  await app.waitFor("id:reader-place", { timeout: 15000 });
+}
+const until = (app: App, text: string) =>
+  app.waitUntil(() => place(app).includes(text), { timeout: 10000 });
+
+serverTest("A comic turns single pages and spreads, left to right and right to left", async () => {
+  const app = await serverApp();
+  await opened(app, "reader-comic");
+  await until(app, "Page 1 of 8");
+  await app.press("id:zone-right");
+  await until(app, "Page 2 of 8");
+  await app.keyboard.press("left");
+  await until(app, "Page 1 of 8");
+  await app.keyboard.press("right");
+  await until(app, "Page 2 of 8");
+  await app.press("id:spread-double");
+  await until(app, "Pages 2–3 of 8");
+  await app.keyboard.press("space");
+  await until(app, "Pages 4–5 of 8");
+  await app.press("id:direction-toggle");
+  expect(app.accessibility("id:direction-toggle")?.selected).toBe(true);
+  await app.keyboard.press("right");
+  await until(app, "Pages 2–3 of 8");
+  await app.keyboard.press("left");
+  await until(app, "Pages 4–5 of 8");
+  await app.keyboard.press("end");
+  await until(app, "Page 8 of 8");
+  await app.keyboard.press("home");
+  await until(app, "Page 1 of 8");
+  await app.press("id:spread-single");
+  await app.press("id:strip-6");
+  await until(app, "Page 7 of 8");
+  await app.press("id:fit-width");
+  expect(app.accessibility("id:fit-width")?.selected).toBe(true);
+});
+
+serverTest(
+  "The EPUB reader keeps a bookmark, and its text follows the display choices",
+  async () => {
+    const app = await serverApp();
+    await opened(app, "reader-epub");
+    await app.press("id:reader-panel");
+    await app.press("id:toc-2");
+    await until(app, "Chapter 3  ·  page 1 of");
+    await app.keyboard.press("space");
+    await until(app, "page 2 of");
+    await app.keyboard.press("shift+space");
+    await until(app, "page 1 of");
+
+    await app.press("id:reader-bookmark");
+    expect(app.accessibility("id:reader-bookmark")?.name).toBe("Remove bookmark");
+    await app.press("id:panel-bookmarks");
+    expect(app.texts().some((text) => text.startsWith("Chapter 3 ·"))).toBe(true);
+
+    await app.press("id:panel-display");
+    await app.press("id:theme-sepia");
+    expect(app.accessibility("id:theme-sepia")?.selected).toBe(true);
+    const size = () =>
+      Number(app.texts().find((t) => t.startsWith("TEXT SIZE"))?.match(/\d+/)?.[0]);
+    const before = size();
+    await app.press("id:text-larger");
+    expect(size()).toBeGreaterThan(before);
+    await app.press("id:layout-scroll");
+    await until(app, "chapter 3 of 3");
+    await app.keyboard.press("left");
+    await until(app, "Chapter 2");
+  },
+);
+
+serverTest("A PDF jumps to a page, zooms and keeps a bookmark where PDFKit runs", async () => {
+  const app = await serverApp();
+  await openDetail(app, "reader-pdf");
+  await app.press("id:read");
+  await app.waitUntil(() => app.shows("id:reader-place") || app.shows("id:reader-notice"), {
+    timeout: 15000,
+  });
+  if (app.shows("id:reader-notice")) return;
+  // Another test may have read to the end.
+  await app.keyboard.press("home");
+  await until(app, "Page 1 of 5");
+  await app.keyboard.press("pagedown");
+  await until(app, "Page 2 of 5");
+  await app.clear("id:page-jump");
+  await app.type("id:page-jump", "4");
+  await app.submit("id:page-jump");
+  await until(app, "Page 4 of 5");
+  await app.press("id:zoom-in");
+  expect(app.texts()).toContain("125%");
+  await app.press("id:reader-panel");
+  await app.press("id:thumb-2");
+  await until(app, "Page 3 of 5");
+  await app.press("id:reader-bookmark");
+  await app.press("id:panel-bookmarks");
+  expect(app.texts()).toContain("Page 3");
+});
