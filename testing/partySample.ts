@@ -82,7 +82,8 @@ const make = (name: string, manager: Person, members: Member[]): Room => ({
   state: {
     entry: "e1",
     item: film,
-    locked: false,
+    locked: null,
+    edition: null,
     playing: true,
     place_ms: 4_324_000,
     at: Date.now(),
@@ -183,7 +184,11 @@ export const friends: Record<string, () => void> = {
   old: () => takeRoom({ ...held!, revision: 0, name: "An older state" }),
   loading: () => takeMember("r1", member(jonas, { ready: false })),
   lock: () => {
-    change({ state: { ...held!.state, item: null, locked: true } });
+    change({ state: { ...held!.state, item: null, locked: "rights" } });
+    takeRoom(held!);
+  },
+  cut: () => {
+    change({ state: { ...held!.state, locked: "edition", edition: "Extended" } });
     takeRoom(held!);
   },
   away: () => broken.set(true),

@@ -23,12 +23,15 @@ export interface Shown {
   art?: Art;
   duration_ms: number;
 }
+/** Why this account cannot play the entry. `rights` tells nothing about the title. */
+export type Lock = "rights" | "edition" | "streams" | "unavailable";
 export interface RoomState {
   /** The entry of the queue, not the title: a title can stand in it twice. */
   entry: string | null;
   item: Shown | null;
-  /** This account may not play it. */
-  locked: boolean;
+  locked: Lock | null;
+  /** The edition that the party plays. Only with `edition`. */
+  edition: string | null;
   playing: boolean;
   /** The place that holds at `at`. */
   place_ms: number;
@@ -97,6 +100,21 @@ export interface PartySource {
   link: (room: string) => Promise<string>;
   say: (room: string, said: Said) => Promise<RoomMessage>;
   unsay: (room: string, message: number) => Promise<void>;
+}
+
+/** What a member reads in place of a title that cannot play here. */
+export function lockText({ locked, edition }: Pick<RoomState, "locked" | "edition">) {
+  switch (locked) {
+    case "edition":
+      return "This party plays " + (edition ? "the " + edition + " edition" : "another edition") +
+        ", which your libraries do not have.";
+    case "streams":
+      return "Your account plays as many streams as it may. Stop one to join in.";
+    case "unavailable":
+      return "The server cannot read this file now. The party goes on with the next title.";
+    default:
+      return "";
+  }
 }
 
 export const partySource = signal<PartySource | undefined>();

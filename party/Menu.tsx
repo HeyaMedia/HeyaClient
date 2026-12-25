@@ -34,6 +34,7 @@ import {
   inParty,
   type Invitation,
   invitations,
+  lockText,
   manages,
   type Member,
   memberNote,
@@ -270,6 +271,7 @@ function Invite(p: { close: () => void }) {
 /** What plays for everyone. Anybody may stop it and let it go on. */
 function Now() {
   const state = () => room()!.state;
+  const locked = computed(() => lockText(state()));
   const tick = signal(source().now());
   effect(() => {
     if (!state().playing) return;
@@ -307,11 +309,15 @@ function Now() {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[type.label, { numberOfLines: 1 }]}>
-          {state().item?.title ?? "Something your account cannot play"}
+          {state().item?.title ??
+            (state().locked === "unavailable"
+              ? "A title that is not available now"
+              : "Something your account cannot play")}
         </Text>
-        <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-          {[state().item?.about, state().playing ? "Playing for everyone" : "Paused for everyone"]
-            .filter(Boolean).join("  ·  ")}
+        <Text style={[type.meta, { fontSize: 12, numberOfLines: locked() ? 3 : 1 }]}>
+          {locked() ||
+            [state().item?.about, state().playing ? "Playing for everyone" : "Paused for everyone"]
+              .filter(Boolean).join("  ·  ")}
         </Text>
         {length()
           ? (

@@ -74,6 +74,11 @@ test("an invitation, the party with its chat, and leaving", async () => {
   expect(says(app, "Waiting for Mira")).toBe(true);
   await app.press("id:party-go-on");
   await app.waitUntil(() => !app.shows("id:party-waiting"));
+  await friends("cut");
+  expect(says(app, "This party plays the Extended edition, which your libraries do not have."))
+    .toBe(
+      true,
+    );
   await friends("lock");
   expect(says(app, "Something your account cannot play")).toBe(true);
 
