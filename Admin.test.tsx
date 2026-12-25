@@ -728,6 +728,16 @@ test("the settings search finds a setting by another word and opens its page", a
   await app.waitFor("text:NOTHING FOUND");
 });
 
+test("Metadata counts the lookups of the whole server, not of the list below", async () => {
+  const { app } = await admin("Metadata");
+  await app.waitFor("text:1,180");
+  const texts = app.texts();
+  const at = (label: string) => texts[texts.indexOf(label) + 1];
+  expect(["MATCHED", "NEEDS A CHOICE", "NO MATCH", "FAILED"].map(at))
+    .toEqual(["1,180", "1", "0", "1"]);
+  app.dispose();
+});
+
 test("Metadata chooses the country of the age ratings", async () => {
   const { app } = await admin("Metadata");
   await press(app, "fold-age-ratings-fold");

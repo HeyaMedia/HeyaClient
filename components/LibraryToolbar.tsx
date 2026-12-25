@@ -725,7 +725,7 @@ export function LibraryToolbar(p: ToolbarProps) {
                   accessibilityLabel={count() + " results"}
                   style={[type.mono, { color: ink.secondary, letterSpacing: 0.2 }]}
                 >
-                  {String(count())}
+                  {count()!.toLocaleString()}
                 </Text>
               </View>
             )

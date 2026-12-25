@@ -1017,16 +1017,22 @@ export function MetadataPanel() {
       void first.refresh();
     }
   }
+  // The whole server's lookups; the list below holds one page of one state.
+  const overview = live(admin.overview, () => 60_000);
   const totals = () => {
-    const list = rows();
-    const choices = list.filter((x) => x.state === "needs_selection").length;
-    const failed = list.filter((x) => x.state === "failed").length;
-    const matched = list.filter((x) => x.state === "ready").length;
+    const counts = overview.data()?.metadata.lookup_counts;
+    const total = (...states: string[]) =>
+      states.reduce((n, state) => n + (counts?.[state] ?? 0), 0);
+    const cell = (label: string, n: number, color?: string) => ({
+      label,
+      value: counts ? count(n) : "–",
+      color: n ? color : undefined,
+    });
     return [
-      { label: "Loaded items", value: count(list.length) },
-      { label: "Needs a choice", value: count(choices), color: choices ? ink.fair : undefined },
-      { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
-      { label: "Matched", value: count(matched) },
+      cell("Matched", total("ready")),
+      cell("Needs a choice", total("needs_review", "needs_selection"), ink.fair),
+      cell("No match", total("no_match")),
+      cell("Failed", total("failed"), ink.poor),
     ];
   };
   return (

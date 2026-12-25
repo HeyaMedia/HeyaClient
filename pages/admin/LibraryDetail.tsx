@@ -738,7 +738,7 @@ export function SettingsTab(p: {
             <Switch
               id="library-markers"
               name="Find intros and credits"
-              description="Compares the episodes of each season, for the Skip intro button. Choose when it runs under Schedules."
+              description="Compares the episodes of each season, for the Skip intro button. Choose when it runs under Activity."
               on={markers()}
               change={(value) => markers.set(value)}
             />

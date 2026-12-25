@@ -1,6 +1,6 @@
 // Administration › Music analysis: sonic analysis coverage per music
 // library, the worker's measured inference providers, and a run per library.
-// The jobs themselves are in the "sonic" queue under Jobs.
+// The jobs themselves are in the "sonic" queue under Activity.
 import { signal, Text, untracked, View } from "nsh";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
@@ -362,8 +362,7 @@ export function SonicPanel() {
             )
             : null}
           <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-            Analysis jobs run in the Music analysis queue; pause, cancel or retry them under Jobs.
-            The schedule is under Schedules.
+            Pause the analysis, change when it runs or retry failed songs under Activity.
           </Text>
         </Part>
         <Analysis say={say} />
