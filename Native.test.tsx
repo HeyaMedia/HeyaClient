@@ -48,9 +48,9 @@ const tabs = (n: number) => Array<string>(n).fill("tab");
 // top bar, so recount them when it gains or loses a control.
 type Route = { headless: number; macos: number };
 const THIS_DEVICE = 2; // ⌘, (Appearance) › This device in the side list
-const RESET = 9; // This device › its three tabs, four groups of choices, notifications, Reset
+const RESET = 12; // This device › the path, its three tabs, the groups of choices, notifications, Reset
 const ACCOUNTS = 8; // ⌘, › Users in the side list
-const CREATE_USER = 8; // Users › the six Server pages, the tabs, Create account
+const CREATE_USER = 10; // Users › the six Server pages, the path (two), the tabs, Create account
 const RESUME_CARD: Route = { headless: 13, macos: 24 }; // Home › the first Continue watching card
 const TRACK_MORE: Route = { headless: 32, macos: 45 }; // Album › More actions for the first track
 const PREVIOUS: Route = { headless: 10, macos: 21 }; // Home › Previous featured title
@@ -141,11 +141,11 @@ test("keyboard only: Settings, This device, and Reset return the focus to the op
   expect(selected(app, "side-This device")).toBe(true);
   // A group of choices is one stop. The arrow keys choose inside it.
   const checked = (id: string) => app.accessibility("id:" + id)?.checked;
-  await keys(app, ...tabs(4), "right");
+  await keys(app, ...tabs(5), "right");
   expect(checked("picture-limit-1080p")).toBe("true");
   await keys(app, "left");
   expect(checked("picture-limit-1080p")).toBe("false");
-  await keys(app, ...tabs(RESET - 4), "enter");
+  await keys(app, ...tabs(RESET - 5), "enter");
   expect(app.shows("id:reset-settings-confirm")).toBe(true);
   // The primary action has the focus; Shift+Tab reaches Keep settings.
   await keys(app, "shift+tab", "enter");
