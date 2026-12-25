@@ -153,7 +153,7 @@ import { MusicStats } from "./Stats";
 import { mixLooks } from "../components/MixArt";
 import { LiquidArt, type LiquidMark, pickedSongs, PlaylistArt } from "../components/PlaylistArt";
 import { notify } from "../components/Toast";
-import { DropLine, PlaylistName } from "../player/Player";
+import { DropLine, PlaylistName } from "../components/SongActions";
 import { DragLabel } from "../components/Tracks";
 import { busy, mixQueue, playFrom, problem, seedRadio, working } from "../components/PlayFrom";
 import { BrowseLoadState, RailPart } from "../components/BrowseLoadState";

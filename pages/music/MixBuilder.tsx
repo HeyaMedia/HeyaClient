@@ -11,7 +11,7 @@ import { Icon } from "../../components/Icon";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import type { Playable } from "../../library";
-import { PlaylistName } from "../../player/Player";
+import { PlaylistName } from "../../components/SongActions";
 import { addToQueue, saveSongs } from "../../components/Cards";
 import { playing, type QueueSource, start, trackId } from "../../store";
 import { center, compact, ink, inset, radius, ring, row, type } from "../../theme";

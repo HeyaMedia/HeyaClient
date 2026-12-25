@@ -2,13 +2,24 @@
 import { computed, effect, fontScale, signal, Text, View } from "nsh";
 import { Slider } from "nsh/base";
 import { type Playable } from "../library";
-import { advance, audioTrack, canAdvance, paused, playing, togglePause, volume } from "../store";
+import {
+  advance,
+  audioTrack,
+  canAdvance,
+  openAlbum,
+  paused,
+  playing,
+  queueSource,
+  togglePause,
+  volume,
+} from "../store";
 import type { Stream } from "../model";
-import { center, compact, ink, reduceMotion, row, thumbRing, type, width } from "../theme";
+import { center, compact, ink, radius, reduceMotion, row, thumbRing, type, width } from "../theme";
 import { Circle, Tap } from "../components/Controls";
-import { Icon } from "../components/Icon";
+import { Icon, type SymbolName } from "../components/Icon";
 import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
 import { openingAudio } from "./ServerAudio";
+import { playbackSource } from "./SongInfo";
 
 /** True once a song has been opening for a moment, so a quick start shows nothing. */
 function slowOpening() {
@@ -205,3 +216,67 @@ export function Volume() {
 }
 
 export const speedLabel = (rate: number) => rate + "×";
+
+export function Toggle(
+  p: { id: string; label: string; icon: SymbolName; on: boolean; press: () => void },
+) {
+  return (
+    <Circle
+      id={p.id}
+      label={p.label}
+      icon={p.icon}
+      size={18}
+      selected={p.on}
+      color={p.on ? ink.accent : ink.secondary}
+      press={p.press}
+    />
+  );
+}
+
+export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: number }) {
+  const source = computed(() => {
+    const stored = queueSource();
+    if (stored) return stored;
+    const item = now();
+    const name = playbackSource(item);
+    if (!name) return null;
+    const { artist, album } = item;
+    return { name, open: artist && album ? () => openAlbum(artist, album) : undefined };
+  });
+  const linked = computed(() => !!source()?.open);
+  const shown = computed(() => !!source());
+  const label = () => "Playing from " + (source()?.name ?? "");
+  return (
+    <>
+      {linked()
+        ? (
+          <Tap
+            id={p.id}
+            label={label()}
+            press={() => {
+              const open = source()?.open;
+              p.close?.();
+              open?.();
+            }}
+            style={{
+              minWidth: 0,
+              maxWidth: p.maxWidth,
+              minHeight: 26,
+              flexShrink: 1,
+              justifyContent: "center",
+              borderRadius: radius.button,
+            }}
+          >
+            <Text style={[type.meta, { color: ink.accent, numberOfLines: 1 }]}>{label()}</Text>
+          </Tap>
+        )
+        : shown()
+        ? (
+          <Text testID={p.id} style={[type.meta, { color: ink.muted, numberOfLines: 1 }]}>
+            {label()}
+          </Text>
+        )
+        : null}
+    </>
+  );
+}

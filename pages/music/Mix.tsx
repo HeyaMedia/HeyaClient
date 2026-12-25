@@ -11,7 +11,7 @@ import { TrackHeader, TrackRow } from "../../components/Tracks";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
 import type { Playable } from "../../library";
 import type { Art } from "../../model";
-import { PlaylistName } from "../../player/Player";
+import { PlaylistName } from "../../components/SongActions";
 import { current, openSection, type QueueSource, start } from "../../store";
 import { compact, fill, ink, inset, mixPalettes, radius, type } from "../../theme";
 import { PlaylistHero, spoken } from "./PlaylistHero";
