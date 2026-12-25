@@ -79,3 +79,19 @@ test("a change of the queue is read at once, playback alone reads nothing", asyn
   await profile({ queue: 2, progress: 2, history: 2 });
   expect(asked(changes)).toBe(before + 1);
 });
+
+test("an open History reads itself again when a play was recorded", async () => {
+  const { app, asked, profile } = await launch();
+  const plays = "/v1/profile/plays";
+  await profile({ queue: 1, history: 1 });
+  await app.press("id:settings");
+  await app.press("id:side-History");
+  await app.clock!.runFor(3000);
+  const before = asked(plays);
+  expect(before).toBeGreaterThan(0);
+  await profile({ queue: 1, history: 2 });
+  await app.waitUntil(() => asked(plays) === before + 1);
+  // Another change leaves the page alone.
+  await profile({ queue: 2, history: 2 });
+  expect(asked(plays)).toBe(before + 1);
+});
