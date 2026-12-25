@@ -40,10 +40,12 @@ serverTest(
       await app.wheel("id:results", { y: 1e7 });
       await app.waitFor(lastTile);
       const bottom = app.layout(lastTile)!;
-      near(bottom.y + bottom.height, list.y + list.height - 46);
+      // The space under the last row, and the gap before the empty foot of the list.
+      const end = 46 + 26;
+      near(bottom.y + bottom.height, list.y + list.height - end);
       const columns = Math.round((list.width - 64) / (second.x - first.x));
       const rows = Math.ceil(600 / columns);
-      const content = 21 + rows * first.height + (rows - 1) * 26 + 46;
+      const content = 21 + rows * first.height + (rows - 1) * 26 + end;
       await app.wheel("id:results", { y: -(content - list.height - 100) });
       near(app.layout(firstTile)!.y, first.y - 100);
     } else {
@@ -109,8 +111,10 @@ serverTest("a server library keeps its own sort across a fresh app session", asy
   await app.waitUntil(() => pages(app).some((query) => query.get("sort") === "year"));
   expect(pages(app).at(-1)?.get("order")).toBe("desc");
   const stored = app.storage();
-  const library = pages(app)[0].get("library_id");
-  expect(JSON.parse(stored["heya.library:" + library]).query.sort).toBe("year");
+  // The name holds the server, the account, the library and its group.
+  const library = pages(app)[0].get("library_id")!;
+  const key = Object.keys(stored).find((k) => k.startsWith("heya.library:") && k.includes(library));
+  expect(JSON.parse(stored[key!]).query.sort).toBe("year");
   app.dispose();
 
   const again = await movieLibrary("Paging", { storage: stored });

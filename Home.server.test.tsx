@@ -27,8 +27,19 @@ const queries = (app: App, view: string) =>
 const heading = (section: HomeSection) => "id:" + section.id + "-heading";
 const hasText = (app: App, value: string) => app.texts().includes(value);
 
+/** Home reads a row when the page comes near it, so go down to it. */
+async function reach(app: App, selector: string) {
+  await app.waitFor("id:page", slow);
+  for (let i = 0; i < 40 && !app.shows(selector); i++) {
+    // The end of the page moves down while rows arrive.
+    await app.scroll("id:page", 500).catch(() => {});
+    await app.wait(150);
+  }
+  await app.waitFor(selector, slow);
+}
+
 async function assertOrder(app: App, sections: HomeSection[]) {
-  for (const section of sections) await app.waitFor(heading(section), slow);
+  for (const section of sections) await reach(app, heading(section));
   const positions = sections.map((section) => app.layout(heading(section))!.y);
   for (let i = 1; i < positions.length; i++) expect(positions[i - 1]).toBeLessThan(positions[i]);
 }
@@ -48,7 +59,7 @@ serverTest(
     expect(
       (await api(writer, "PUT", "/v1/items/" + episode + "/progress", {
         unit: "ms",
-        position: 12000,
+        position: 60_000,
         finished: false,
         observed_at: new Date().toISOString(),
       })).status,
@@ -160,7 +171,7 @@ serverTest("Home See all opens the server group with its sort", async () => {
   const { home } = await browse(app);
   for (const id of ["movies", "albums", "audiobooks"]) {
     const { group, sort } = home.sections.find((s) => s.id === id)!.more!;
-    await app.waitFor("id:see-all-" + id, slow);
+    await reach(app, "id:see-all-" + id);
     await app.press("id:see-all-" + id);
     await app.waitUntil(
       () => queries(app, "library").some((query) => query.get("group") === group),
