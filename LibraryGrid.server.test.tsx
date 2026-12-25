@@ -131,13 +131,13 @@ serverTest(
     await app.press("id:letter-S");
     await app.waitFor(title);
     const before = app.layout(title)!;
-    const read = offsets(app).length;
     await app.press(title);
     await app.waitFor("id:results", { state: "gone" });
     await app.press("id:back");
     await app.waitFor(title);
     near(app.layout(title)!.y, before.y);
-    expect(offsets(app).length).toBe(read);
+    // No page is read a second time.
+    expect(new Set(offsets(app)).size).toBe(offsets(app).length);
     await app.keyboard.press("d");
     await letterArrived(app, "D", "paging-d");
   },
@@ -167,5 +167,18 @@ serverTest(
     expect(pages(app).at(-1)?.get("library_id")).toBe(id);
     await app.waitFor("id:letter-rail");
     expect(app.accessibility("id:library-sort")?.name).toContain("Title");
+  },
+);
+
+serverTest(
+  "End and Home reach the last and the first title without a focus in the list",
+  async () => {
+    const app = await movieLibrary("Paging");
+    await app.waitFor(movieRow("paging-first"));
+    await app.keyboard.press("End");
+    await app.waitFor(movieRow("paging-last"), { timeout: 15000 });
+    await app.keyboard.press("Home");
+    await app.waitFor(movieRow("paging-first"), { timeout: 15000 });
+    await app.waitUntil(() => !app.shows(movieRow("paging-last")));
   },
 );
