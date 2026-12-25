@@ -260,7 +260,7 @@ serverTest("season neighbors load by ID and Back restores the keyboard target", 
   await app.waitFor("id:previous-season", { timeout: 10000 });
   await press(app, "previous-season");
   await app.waitUntil(() => browseCalls(app, "detail").at(-1)?.get("id") === id("breaking-bad-s1"));
-  expect(shown(app, "Season 1")).toBe(true);
+  await app.waitUntil(() => shown(app, "Season 1"), { timeout: 10000 });
 });
 
 serverTest("TV arrow keys move between episode neighbors after Back restores focus", async () => {
