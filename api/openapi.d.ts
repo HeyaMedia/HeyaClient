@@ -4881,7 +4881,7 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
-        AddServer: {
+        AddServiceServer: {
             name: string;
             service: components["schemas"]["ServiceName"];
             /** @description Such as `http://192.168.1.2:32400`. */
@@ -5689,27 +5689,10 @@ export interface components {
              */
             problems: number;
         };
-        Card2: {
-            connection?: components["schemas"]["ServiceConnection"] | null;
-            contents: components["schemas"]["Content"][];
-            name: string;
-            /** @description The newest run of this account that the server still knows. */
-            run?: components["schemas"]["ImportRun"] | null;
-            /**
-             * @description The servers that an account can choose. Empty until an administrator
-             *     adds one.
-             */
-            servers: components["schemas"]["ServerChoice"][];
-            service: string;
-            sign_in: string;
-        };
         Cards: {
             /** @description A disk that several libraries share appears once. */
             disks: components["schemas"]["Volume"][];
             libraries: components["schemas"]["Card"][];
-        };
-        Cards2: {
-            services: components["schemas"]["Card2"][];
         };
         /** @description What a move or its undo carried along. */
         Carried: {
@@ -5745,7 +5728,7 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        ChangeServer: {
+        ChangeServiceServer: {
             name?: string | null;
             url?: string | null;
         };
@@ -5794,19 +5777,6 @@ export interface components {
              * @description Null when no playable song has this title.
              */
             track_id?: string | null;
-        };
-        /** @description What a person chooses for one entry. */
-        Choice: {
-            /** @constant */
-            choice: "entity";
-            /** Format: uuid */
-            entity_id: string;
-        } | {
-            /** @constant */
-            choice: "left_out";
-        } | {
-            /** @constant */
-            choice: "automatic";
         };
         ChoiceResult: {
             /** Format: uuid */
@@ -5984,11 +5954,6 @@ export interface components {
         ConnectListenBrainz: {
             /** @description The user token from the ListenBrainz settings page. */
             token: string;
-        };
-        Content: {
-            /** @description `in` brings lists from the service here. */
-            directions: string[];
-            kind: string;
         };
         ContinueVisibility: {
             hidden: boolean;
@@ -6258,14 +6223,6 @@ export interface components {
             started_at?: string | null;
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
-        };
-        Decision: {
-            accept: boolean;
-            /**
-             * Format: uuid
-             * @description The token of the waiting state that was shown.
-             */
-            token: string;
         };
         DefaultReason: "only_file" | "best_quality";
         DeferredProbeOptions: {
@@ -6638,10 +6595,6 @@ export interface components {
             subject_name?: string | null;
             username?: string | null;
         };
-        Example: {
-            local: string;
-            remote: string;
-        };
         Exclude: {
             /** @default [] */
             albums?: string[];
@@ -6940,8 +6893,6 @@ export interface components {
             /** @description Case-insensitive title and creator search, including children. */
             q?: string | null;
         };
-        /** @enum {string} */
-        Filter2: "found" | "unsure" | "missing" | "left_out";
         FilterCount: {
             /** Format: int64 */
             count: number;
@@ -7064,20 +7015,6 @@ export interface components {
              */
             source?: "home" | "filesystem" | "volume" | "library" | "allowed" | null;
         };
-        Folder2: {
-            /**
-             * Format: int32
-             * @description How many entries agreed. 0 for a folder entered by hand.
-             */
-            agreed: number;
-            by_hand: boolean;
-            example?: components["schemas"]["Example"] | null;
-            library: string;
-            /** Format: uuid */
-            library_path_id: string;
-            path: string;
-            remote_root: string;
-        };
         FolderListing: {
             folders: components["schemas"]["Folder"][];
             /** @description Null at a filesystem root, a share root or an allowed root. */
@@ -7112,9 +7049,6 @@ export interface components {
             path?: string | null;
             /** @description A share on the server of `connection`. Omit it to list the shares. */
             share?: string | null;
-        };
-        Folders: {
-            roots: components["schemas"]["Folder2"][];
         };
         FontPath: {
             /** Format: uuid */
@@ -7188,13 +7122,13 @@ export interface components {
             /** @description The DJ to turn on, or null to turn it off. */
             dj?: components["schemas"]["GuestDj"] | null;
         };
-        HandFolder: {
+        HandServiceFolder: {
             /** Format: uuid */
             library_path_id: string;
             remote_root: string;
         };
-        HandFolders: {
-            roots: components["schemas"]["HandFolder"][];
+        HandServiceFolders: {
+            roots: components["schemas"]["HandServiceFolder"][];
         };
         Health: {
             status: string;
@@ -7338,6 +7272,21 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @description What a person chooses for one entry. */
+        ImportChoice: {
+            /** @constant */
+            choice: "entity";
+            /** Format: uuid */
+            entity_id: string;
+        } | {
+            /** @constant */
+            choice: "left_out";
+        } | {
+            /** @constant */
+            choice: "automatic";
+        };
+        /** @enum {string} */
+        ImportListState: "waiting" | "reading" | "matching" | "done" | "stopped" | "failed";
         ImportPlaylist: {
             /**
              * Format: uuid
@@ -7370,12 +7319,24 @@ export interface components {
              */
             title: string;
         };
+        /** @enum {string} */
+        ImportRowFilter: "found" | "unsure" | "missing" | "left_out";
         ImportRows: {
             items: components["schemas"]["ImportRow"][];
             /** Format: uint */
             offset: number;
             /** Format: uint */
             total: number;
+        };
+        ImportRowsQuery: {
+            filter?: components["schemas"]["ImportRowFilter"] | null;
+            /** Format: uint */
+            limit?: number | null;
+            /**
+             * Format: uint
+             * @default 0
+             */
+            offset?: number;
         };
         ImportRun: {
             /** Format: uuid */
@@ -7384,7 +7345,7 @@ export interface components {
             preview: boolean;
             /** Format: date-time */
             started_at: string;
-            state: components["schemas"]["RunState"];
+            state: components["schemas"]["ImportRunState"];
         };
         ImportRunList: {
             error?: string | null;
@@ -7402,7 +7363,7 @@ export interface components {
             /** Format: uint */
             read: number;
             remote_id: string;
-            state: components["schemas"]["ListState"];
+            state: components["schemas"]["ImportListState"];
             /** Format: uint */
             unsure: number;
         };
@@ -7422,6 +7383,19 @@ export interface components {
             /** Format: uuid */
             run: string;
         };
+        /** @enum {string} */
+        ImportRunState: "running" | "done" | "stopped" | "failed";
+        /** @description Where a run puts a list. */
+        ImportTarget: {
+            new: {
+                name?: string | null;
+                /** Format: uuid */
+                op_id: string;
+            };
+        } | {
+            /** Format: uuid */
+            list_id: string;
+        };
         ImportTitle: {
             album: string;
             artist: string;
@@ -7432,6 +7406,11 @@ export interface components {
             title: string;
             /** Format: int32 */
             year?: number | null;
+        };
+        ImportWanted: {
+            remote_id: string;
+            /** @description Where an import puts the list. A list that is linked needs none. */
+            target?: components["schemas"]["ImportTarget"] | null;
         };
         Imported: {
             /** Format: uint */
@@ -8295,6 +8274,14 @@ export interface components {
             unsure: number;
             waiting?: components["schemas"]["ListLinkWaiting"] | null;
         };
+        ListLinkDecision: {
+            accept: boolean;
+            /**
+             * Format: uuid
+             * @description The token of the waiting state that was shown.
+             */
+            token: string;
+        };
         ListLinkRowPath: {
             /** Format: uuid */
             id: string;
@@ -8320,8 +8307,6 @@ export interface components {
             /** Format: uuid */
             token: string;
         };
-        /** @enum {string} */
-        ListState: "waiting" | "reading" | "matching" | "done" | "stopped" | "failed";
         Listen: {
             /**
              * Format: uuid
@@ -9642,16 +9627,6 @@ export interface components {
             limit?: number | null;
             revision?: string | null;
         };
-        PageQuery2: {
-            filter?: components["schemas"]["Filter2"] | null;
-            /** Format: uint */
-            limit?: number | null;
-            /**
-             * Format: uint
-             * @default 0
-             */
-            offset?: number;
-        };
         Paging: {
             browse?: boolean | null;
             /** Format: int64 */
@@ -9752,6 +9727,8 @@ export interface components {
             links: components["schemas"]["PersonLink"][];
             name: string;
             photo?: string | null;
+            /** @description Whom to name beside `photo`, as a link. Null when nobody asks for it. */
+            photo_credit?: components["schemas"]["PhotoCredit"] | null;
             /** @description Paths of every photo of the person, the provider's best first. */
             photos: string[];
             state: components["schemas"]["PersonState"];
@@ -9796,6 +9773,11 @@ export interface components {
             tmdb_id: number;
         };
         PersonState: ("ready" | "unavailable") | "pending";
+        /** @description The source of a photo whose licence asks to be named. */
+        PhotoCredit: {
+            label: string;
+            url: string;
+        };
         PhotoPath: {
             /** Format: uuid */
             id: string;
@@ -11296,37 +11278,6 @@ export interface components {
             /** Format: uint32 */
             preparation: number;
         };
-        RemoteLink: {
-            direction: string;
-            error?: string | null;
-            /** Format: uuid */
-            list_id: string;
-            list_name: string;
-            /** Format: date-time */
-            synced_at?: string | null;
-            waiting?: string | null;
-        };
-        RemoteList: {
-            /** Format: date-time */
-            changed_at?: string | null;
-            /**
-             * Format: uint
-             * @description About how many entries it has: Plex also counts entries whose file is
-             *     gone. A run gives the exact number.
-             */
-            count: number;
-            /** @description `audio` or `video`. */
-            kind: string;
-            link?: components["schemas"]["RemoteLink"] | null;
-            name: string;
-            /** @description `too_long` or `empty` when it cannot be offered. */
-            reason?: string | null;
-            remote_id: string;
-            smart: boolean;
-        };
-        RemoteLists: {
-            lists: components["schemas"]["RemoteList"][];
-        };
         /** @description What a removal took from the video cache. */
         Removed: {
             /**
@@ -11717,8 +11668,6 @@ export interface components {
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
         };
-        /** @enum {string} */
-        RunState: "running" | "done" | "stopped" | "failed";
         RuntimeLimit: {
             /** Format: uint64 */
             default_seconds?: number | null;
@@ -12053,11 +12002,6 @@ export interface components {
             /** @description Seasons whose files follow another order than the saved list. */
             unavailable_seasons: number[];
         };
-        ServerChoice: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-        };
         ServerHistory: {
             /** @description Oldest first, at most 124. */
             points: components["schemas"]["Point"][];
@@ -12068,8 +12012,22 @@ export interface components {
              */
             step_seconds: number;
         };
-        Servers: {
-            servers: components["schemas"]["ServiceServer"][];
+        ServiceCard: {
+            connection?: components["schemas"]["ServiceConnection"] | null;
+            contents: components["schemas"]["ServiceContent"][];
+            name: string;
+            /** @description The newest run of this account that the server still knows. */
+            run?: components["schemas"]["ImportRun"] | null;
+            /**
+             * @description The servers that an account can choose. Empty until an administrator
+             *     adds one.
+             */
+            servers: components["schemas"]["ServiceServerChoice"][];
+            service: string;
+            sign_in: string;
+        };
+        ServiceCards: {
+            services: components["schemas"]["ServiceCard"][];
         };
         ServiceConnection: {
             /** Format: date-time */
@@ -12081,6 +12039,32 @@ export interface components {
             remote_name?: string | null;
             /** Format: uuid */
             server_id: string;
+        };
+        ServiceContent: {
+            /** @description `in` brings lists from the service here. */
+            directions: string[];
+            kind: string;
+        };
+        ServiceFolder: {
+            /**
+             * Format: int32
+             * @description How many entries agreed. 0 for a folder entered by hand.
+             */
+            agreed: number;
+            by_hand: boolean;
+            example?: components["schemas"]["ServiceFolderExample"] | null;
+            library: string;
+            /** Format: uuid */
+            library_path_id: string;
+            path: string;
+            remote_root: string;
+        };
+        ServiceFolderExample: {
+            local: string;
+            remote: string;
+        };
+        ServiceFolders: {
+            roots: components["schemas"]["ServiceFolder"][];
         };
         ServiceHealth: {
             /** Format: int64 */
@@ -12116,6 +12100,37 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        ServiceList: {
+            /** Format: date-time */
+            changed_at?: string | null;
+            /**
+             * Format: uint
+             * @description About how many entries it has: Plex also counts entries whose file is
+             *     gone. A run gives the exact number.
+             */
+            count: number;
+            /** @description `audio` or `video`. */
+            kind: string;
+            link?: components["schemas"]["ServiceListLink"] | null;
+            name: string;
+            /** @description `too_long` or `empty` when it cannot be offered. */
+            reason?: string | null;
+            remote_id: string;
+            smart: boolean;
+        };
+        ServiceListLink: {
+            direction: string;
+            error?: string | null;
+            /** Format: uuid */
+            list_id: string;
+            list_name: string;
+            /** Format: date-time */
+            synced_at?: string | null;
+            waiting?: string | null;
+        };
+        ServiceLists: {
+            lists: components["schemas"]["ServiceList"][];
+        };
         /** @enum {string} */
         ServiceName: "plex";
         ServiceServer: {
@@ -12131,6 +12146,14 @@ export interface components {
             service: string;
             url: string;
         };
+        ServiceServerChoice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ServiceServers: {
+            servers: components["schemas"]["ServiceServer"][];
+        };
         ServiceSignIn: {
             code: string;
             error?: string | null;
@@ -12138,10 +12161,12 @@ export interface components {
             expires_at: string;
             /** Format: uuid */
             id: string;
-            state: components["schemas"]["SignInState"];
+            state: components["schemas"]["ServiceSignInState"];
             /** @description The page where the person allows Heya. */
             url: string;
         };
+        /** @enum {string} */
+        ServiceSignInState: "waiting" | "done" | "expired" | "failed";
         SetCompatibleApps: {
             enabled: boolean;
         };
@@ -12290,8 +12315,6 @@ export interface components {
             /** Format: int64 */
             valid_tickets: number;
         };
-        /** @enum {string} */
-        SignInState: "waiting" | "done" | "expired" | "failed";
         SignIns: {
             /**
              * Format: uint64
@@ -12488,17 +12511,17 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
         };
-        StartRun: {
+        StartImportRun: {
             /**
              * Format: uuid
              * @description An earlier preview, whose choices made by hand the import takes over.
              * @default null
              */
             from_run?: string | null;
-            lists: components["schemas"]["Wanted"][];
+            lists: components["schemas"]["ImportWanted"][];
             preview: boolean;
         };
-        StartSignIn: {
+        StartServiceSignIn: {
             /** Format: uuid */
             server_id: string;
         };
@@ -12912,17 +12935,6 @@ export interface components {
              * @description A movie, series or album record from the file match search.
              */
             provider_id?: string | null;
-        };
-        /** @description Where a run puts a list. */
-        Target2: {
-            new: {
-                name?: string | null;
-                /** Format: uuid */
-                op_id: string;
-            };
-        } | {
-            /** Format: uuid */
-            list_id: string;
         };
         /** @description Tracks of one music library that search by description can find. */
         TextCoverage: {
@@ -13448,11 +13460,6 @@ export interface components {
              * @description Jobs that have not started, or wait for another attempt.
              */
             waiting: number;
-        };
-        Wanted: {
-            remote_id: string;
-            /** @description Where an import puts the list. A list that is linked needs none. */
-            target?: components["schemas"]["Target2"] | null;
         };
         WatchStatus: {
             /**
@@ -29940,7 +29947,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Cards2"];
+                    "application/json": components["schemas"]["ServiceCards"];
                 };
             };
             401: {
@@ -30022,7 +30029,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StartSignIn"];
+                "application/json": components["schemas"]["StartServiceSignIn"];
             };
         };
         responses: {
@@ -30159,7 +30166,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RemoteLists"];
+                    "application/json": components["schemas"]["ServiceLists"];
                 };
             };
             401: {
@@ -30207,7 +30214,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StartRun"];
+                "application/json": components["schemas"]["StartImportRun"];
             };
         };
         responses: {
@@ -30388,7 +30395,7 @@ export interface operations {
     listPlexPreviewItems: {
         parameters: {
             query?: {
-                filter?: components["schemas"]["Filter2"];
+                filter?: components["schemas"]["ImportRowFilter"];
                 limit?: number;
                 offset?: number;
             };
@@ -30460,7 +30467,7 @@ export interface operations {
         /** @description What a person chooses for one entry. */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice"];
+                "application/json": components["schemas"]["ImportChoice"];
             };
         };
         responses: {
@@ -30704,7 +30711,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Decision"];
+                "application/json": components["schemas"]["ListLinkDecision"];
             };
         };
         responses: {
@@ -30773,7 +30780,7 @@ export interface operations {
     listLinkItems: {
         parameters: {
             query?: {
-                filter?: components["schemas"]["Filter2"];
+                filter?: components["schemas"]["ImportRowFilter"];
                 limit?: number;
                 offset?: number;
             };
@@ -30843,7 +30850,7 @@ export interface operations {
         /** @description What a person chooses for one entry. */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Choice"];
+                "application/json": components["schemas"]["ImportChoice"];
             };
         };
         responses: {
@@ -30915,7 +30922,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Servers"];
+                    "application/json": components["schemas"]["ServiceServers"];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -30965,7 +30972,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddServer"];
+                "application/json": components["schemas"]["AddServiceServer"];
             };
         };
         responses: {
@@ -31100,7 +31107,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ChangeServer"];
+                "application/json": components["schemas"]["ChangeServiceServer"];
             };
         };
         responses: {
@@ -31184,7 +31191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Folders"];
+                    "application/json": components["schemas"]["ServiceFolders"];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -31236,7 +31243,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HandFolders"];
+                "application/json": components["schemas"]["HandServiceFolders"];
             };
         };
         responses: {
@@ -31245,7 +31252,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Folders"];
+                    "application/json": components["schemas"]["ServiceFolders"];
                 };
             };
             /** @description Problem codes include invalid_input. */

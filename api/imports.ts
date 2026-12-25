@@ -6,19 +6,19 @@ import { opId } from "./profile";
 /** Off until an import was tried against a real Plex server. The card says so meanwhile. */
 export const plexOpen = signal(false);
 
-export type PlexCard = Schema["Card2"];
+export type PlexCard = Schema["ServiceCard"];
 export type SignIn = Schema["ServiceSignIn"];
-export type RemoteList = Schema["RemoteList"];
+export type RemoteList = Schema["ServiceList"];
 export type RunList = Schema["ImportRunList"];
 export type Run = Schema["ImportRun"];
 export type ImportTitle = Schema["ImportTitle"];
 export type ImportRow = Schema["ImportRow"];
-export type RowFilter = Schema["Filter2"];
+export type RowFilter = Schema["ImportRowFilter"];
 export type RowPage = Schema["ImportRows"];
-export type RowChoice = Schema["Choice"];
+export type RowChoice = Schema["ImportChoice"];
 export type PlexLink = Schema["ListLink"];
 export type PlexServer = Schema["ServiceServer"];
-export type PlexRoot = Schema["Folder2"];
+export type PlexRoot = Schema["ServiceFolder"];
 /** Where the rows of a preview or of a linked list are read and decided. */
 export interface RowSource {
   read: (filter: RowFilter, offset: number) => Promise<RowPage>;
@@ -44,7 +44,7 @@ export const previewLists = (lists: string[]) =>
   request("POST", "/v1/services/plex/runs", {
     body: { preview: true, lists: lists.map((remote_id) => ({ remote_id })) },
   });
-export type Target = Schema["Target2"];
+export type Target = Schema["ImportTarget"];
 export const newTarget = (name: string): Target => ({ new: { op_id: opId(), name } });
 export const importLists = (from_run: string, lists: { remote_id: string; target: Target }[]) =>
   request("POST", "/v1/services/plex/runs", { body: { preview: false, from_run, lists } });

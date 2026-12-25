@@ -1,4 +1,4 @@
-import { computed, signal, Text, untracked, View } from "nsh";
+import { computed, openUrl, signal, Text, untracked, View } from "nsh";
 import { creditsOf, person } from "../api/catalog";
 import { age, castIndex, cover, creditPerson, longDate } from "../library";
 import { fixtures } from "../api/client";
@@ -98,6 +98,8 @@ function Credits(p: {
   const base = p.titles ? creditPerson(p.id, credits) : person(p.id);
   const more = () => p.details?.answer();
   const photo = computed(() => base.photo ?? more()?.photo ?? undefined);
+  /** Some sources ask to be named beside their photos. */
+  const credit = () => more()?.photo_credit;
   const bio = computed(() => more()?.biography || base.bio || "");
   const department = computed(() => more()?.department || base.department);
   const birthplace = computed(() => more()?.birthplace || base.birthplace);
@@ -159,24 +161,37 @@ function Credits(p: {
           gap: compact() ? 20 : 36,
         }}
       >
-        <View
-          style={[
-            center,
-            {
-              width: compact() ? 132 : 196,
-              aspectRatio: 2 / 3,
-              borderRadius: radius.card,
-              overflow: "hidden",
-            },
-          ]}
-        >
-          {photo()
-            ? <Enlarge src={photo()} name={base.name} position="50% 22%" />
-            : (
-              <View style={[fill, center, { backgroundColor: ink.raised }]}>
-                <Text style={[type.display, { color: ink.muted }]}>{initials(base.name)}</Text>
-              </View>
-            )}
+        <View style={{ gap: 8, alignItems: "flex-start" }}>
+          <View
+            style={[
+              center,
+              {
+                width: compact() ? 132 : 196,
+                aspectRatio: 2 / 3,
+                borderRadius: radius.card,
+                overflow: "hidden",
+              },
+            ]}
+          >
+            {photo()
+              ? <Enlarge src={photo()} name={base.name} position="50% 22%" />
+              : (
+                <View style={[fill, center, { backgroundColor: ink.raised }]}>
+                  <Text style={[type.display, { color: ink.muted }]}>{initials(base.name)}</Text>
+                </View>
+              )}
+          </View>
+          {photo() && credit()
+            ? (
+              <Tap
+                id="person-photo-credit"
+                label={"Open the source of the photo, " + credit()!.label}
+                press={() => void openUrl(credit()!.url)}
+              >
+                <Text style={[type.meta, { fontSize: 12 }]}>{"Photo: " + credit()!.label}</Text>
+              </Tap>
+            )
+            : null}
         </View>
         <View style={{ flex: 1, gap: 14, maxWidth: 720 }}>
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
