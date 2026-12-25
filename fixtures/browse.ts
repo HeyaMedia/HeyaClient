@@ -54,6 +54,8 @@ export interface Catalog {
   lists?: Record<string, string[]>;
   /** GET /v1/music/mixes. */
   mixes?: Schema["MixOption"][];
+  /** GET /v1/search/start. */
+  searchStart?: Schema["SearchStart"];
   /** Track IDs each mix queues; a radio's key is `radio:<seed id>`. */
   queues?: Record<string, string[]>;
   /** GET and PUT /v1/languages/rules. */
@@ -1577,6 +1579,10 @@ export function browseAnswer(
   const no = (status: number, code: string) => ({ status, body: { code } });
   const listening = listen(c, r, url);
   if (listening) return listening;
+  if (path === "/v1/search/start") {
+    if (c.status) return no(c.status, "server_error");
+    return { body: c.searchStart ?? { backdrop: null, tiles: [], rows: [] } };
+  }
   if (path === "/v1/music/mixes") {
     return c.status ? no(c.status, "server_error") : { body: c.mixes ?? [] };
   }

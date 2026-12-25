@@ -3,8 +3,9 @@
 import { signal, untracked } from "nsh";
 import { cover, landscape } from "../library";
 import type { Art, Title } from "../model";
-import { titles } from "./catalog";
-import { fixtures } from "./client";
+import { build, titles } from "./catalog";
+import { fixtures, request, type Schema, sessionVersion } from "./client";
+import type { ServerItem } from "./itemRecords";
 
 export type TileSection = "movie" | "tv" | "anime" | "music" | "book" | "podcast" | "radio";
 export interface SearchTile {
@@ -73,7 +74,50 @@ function sample(): SearchStart {
   };
 }
 
+const rowTitles: Record<string, string> = {
+  unwatched: "Not watched yet",
+  not_heard: "Not heard for a while",
+};
+/** The server's answer, with its items as the titles that cards show. */
+function received(answer: Schema["SearchStart"]): SearchStart {
+  return {
+    backdrop: answer.backdrop?.image_url as Art | undefined,
+    tiles: answer.tiles.map(({ image_url, ...tile }) => ({
+      ...tile as Omit<SearchTile, "image">,
+      label: tile.label.slice(0, 1).toUpperCase() + tile.label.slice(1),
+      // A country's picture is the logo of any one station, which says nothing about the country.
+      image: tile.kind === "country" ? undefined : (image_url ?? undefined) as Art | undefined,
+    })),
+    rows: answer.rows.map((row) => {
+      const found = new Map(build([], row.items as ServerItem[]).all.map((t) => [t.id, t]));
+      return {
+        id: row.id,
+        title: row.title_item
+          ? "More with " + row.title_item.title
+          : rowTitles[row.id] ?? "From your library",
+        items: row.items.flatMap((item) => found.get(item.id) ?? []),
+      };
+    }),
+  };
+}
+
 export const searchStart = signal<SearchStart | undefined>(undefined);
+/** What the server offers changes from day to day, so a short while keeps the last answer. */
+const fresh = 10 * 60_000;
+let read = { session: -1, at: 0 };
 export function loadSearchStart() {
-  if (untracked(fixtures)) searchStart.set(sample());
+  if (untracked(fixtures)) {
+    searchStart.set(sample());
+    return;
+  }
+  const session = untracked(sessionVersion);
+  if (read.session === session && Date.now() - read.at < fresh) return;
+  if (read.session !== session) searchStart.set(undefined);
+  const mine = read = { session, at: Date.now() };
+  // The page is an extra to the search field, so a failure leaves it empty until the next visit.
+  void request("GET", "/v1/search/start").then((answer) => {
+    if (read === mine && untracked(sessionVersion) === session) searchStart.set(received(answer));
+  }).catch(() => {
+    if (read === mine) read = { session, at: 0 };
+  });
 }

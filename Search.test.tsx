@@ -83,3 +83,42 @@ test("the search page starts with what was opened, and tiles to browse by", asyn
   await app.press("id:clear-recent-searches");
   await app.waitUntil(() => !app.shows("id:recent-searches"));
 });
+
+test("a server fills the search page before the first letter, asked once", async () => {
+  const items = [film("a", "Alien", 1979), film("b", "Brazil", 1985)];
+  const catalog = {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: items.map((item) => ({ ...item, genres: ["Drama"] })),
+    searchStart: {
+      backdrop: null,
+      tiles: [
+        { section: "movie", kind: "genre", value: "Drama", label: "Drama", count: 2 },
+        { section: "radio", kind: "country", value: "DE", label: "Germany", count: 7 },
+        { section: "movie", kind: "genre", value: "dance", label: "dance", count: 1 },
+      ],
+      rows: [
+        { id: "unwatched", items: [items[1], items[0]] },
+        { id: "person", title_item: { id: "p", title: "Ann Lee" }, items: [items[0]] },
+        { id: "not_heard", items: [] },
+      ],
+    },
+  } as unknown as Catalog;
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 1100,
+    storage: signedInStorage,
+    network: browseNetwork(catalog),
+  });
+  await app.waitFor("id:search");
+  await app.press("id:search");
+  await app.waitFor("id:tile-radio-DE");
+  for (const text of ["NOT WATCHED YET", "MORE WITH ANN LEE", "Brazil", "Dance"]) {
+    expect(app.texts()).toContain(text);
+  }
+  expect(app.texts()).not.toContain("NOT HEARD FOR A WHILE");
+  await app.press("id:tile-movie-Drama");
+  await app.waitUntil(() => !app.shows("id:query"));
+  await app.press("id:search");
+  await app.waitFor("id:tile-movie-Drama");
+  expect(app.requests().filter((r) => r.url.endsWith("/v1/search/start")).length).toBe(1);
+});
