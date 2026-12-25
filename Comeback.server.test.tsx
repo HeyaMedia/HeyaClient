@@ -13,7 +13,8 @@ const pages: [string, string[]][] = [
 
 serverTest("a page that failed while the server was away loads by itself", async () => {
   const app = await serverApp();
-  await app.waitFor("id:tab-Movies", { timeout: 15000 });
+  // The library has to be there once before the server goes away.
+  await app.waitFor("id:home-hero", { timeout: 15000 });
   const failed = () => app.texts().some((t) => /does not answer/.test(t));
   for (const [name, presses] of pages) {
     await setAway(true);
