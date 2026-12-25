@@ -101,6 +101,17 @@ serverTest(
     await app.press("id:tab-Movies");
     await app.press("id:side-Library");
     await app.waitFor("id:result-" + second, slow);
+    // The rules of a smart list decide what it holds, so the menu leaves it out.
+    await elsewhere(app, { op: "create", name: "By rule", rules: { media: "movies", rules: [] } });
+    await app.waitUntil(() => shows(app, "By rule"), slow);
+    await app.rightClick("id:result-" + first);
+    await (serverTarget()
+      ? app.press("id:action-Add to list…")
+      : app.hover("id:action-Add to list…"));
+    await app.waitFor("id:action-Weekend");
+    expect(app.shows("id:action-By rule")).toBe(false);
+    await app.keyboard.press("escape");
+    await app.keyboard.press("escape");
     await addFromCard(app, first, "Weekend");
     await app.waitUntil(() => shows(app, "to Weekend"), slow);
     await addFromCard(app, second, "Weekend");

@@ -322,7 +322,8 @@ function NamedListEntries(p: { titleId: string; titleName: string; onNew: () => 
   void ensureLists();
   return (
     <>
-      <Each of={namedLists()} key={(l) => l.id}>
+      {/* The rules of a smart list decide what it holds. */}
+      <Each of={namedLists().filter((l) => !l.rules)} key={(l) => l.id}>
         {(l) => (
           <Action
             icon={l().items.includes(p.titleId) ? "check" : "plus"}
