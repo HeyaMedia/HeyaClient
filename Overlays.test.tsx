@@ -1,10 +1,10 @@
-import { expect, open, test } from "./fixtures/launch";
-import { open as signedIn } from "nsh/test";
-import { network, serverState, signedInStorage } from "./fixtures/server";
+import { type App, expect, open, test } from "nsh/test";
+import { open as demo } from "./fixtures/launch";
+import { network, serverState } from "./fixtures/server";
+import { openSignedIn } from "./fixtures/signedIn";
 
 // Escape, backdrop presses, shortcuts, tooltips and toasts. The form modal
 // and the toast run on a test-only screen (fixtures/overlays.tsx).
-type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
 const selected = (app: App, id: string) => !!app.accessibility("id:" + id)?.selected;
 
@@ -16,7 +16,7 @@ async function resetModal(app: App) {
 }
 
 test("escape closes the modal and stays on the page; a second escape goes back", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openSignedIn("./App.tsx", wide);
   await resetModal(app);
   await app.keyboard.press("escape");
   expect(app.shows("id:reset-settings-confirm")).toBe(false);
@@ -28,7 +28,7 @@ test("escape closes the modal and stays on the page; a second escape goes back",
 });
 
 test("a backdrop press closes a modal without inputs", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openSignedIn("./App.tsx", wide);
   await resetModal(app);
   await app.press("id:close-reset-settings-backdrop", { position: { x: 8, y: 400 } });
   expect(app.shows("id:reset-settings-confirm")).toBe(false);
@@ -36,7 +36,7 @@ test("a backdrop press closes a modal without inputs", async () => {
 });
 
 test("a modal without fields focuses its primary action", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openSignedIn("./App.tsx", wide);
   await app.press("id:settings");
   await app.press("id:Ambient artwork");
   expect(selected(app, "Ambient artwork")).toBe(false);
@@ -75,10 +75,9 @@ test("a form modal ignores the backdrop, focuses its field, and asks before esca
 });
 
 test("an admin form focuses its first field and asks before escape discards it", async () => {
-  const app = await signedIn("./App.tsx", {
+  const app = await openSignedIn("./App.tsx", {
     ...wide,
     network: network(serverState()),
-    storage: signedInStorage,
   });
   await app.press("id:settings");
   await app.press("id:side-Accounts");
@@ -98,7 +97,7 @@ test("an admin form focuses its first field and asks before escape discards it",
 });
 
 test("escape closes now playing without leaving the album", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await demo("./App.tsx", wide);
   await app.press("id:tab-Music");
   await app.press("id:side-Artists");
   await app.press("id:artist-ado");
@@ -112,7 +111,7 @@ test("escape closes now playing without leaving the album", async () => {
 });
 
 test("shortcuts open Settings, Search and the keyboard reference, and wait while typing", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openSignedIn("./App.tsx", wide);
   // Only the web driver has a browser Forward command; at launch it cannot
   // move yet. Any other host that takes a picture is the macOS host.
   const browser = await app.forward().then(() => true, () => false);
@@ -142,7 +141,7 @@ test("shortcuts open Settings, Search and the keyboard reference, and wait while
 });
 
 test("space plays and pauses music while no control has the focus", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await demo("./App.tsx", { ...wide, clock: {} });
   await app.press("id:tab-Music");
   await app.press("id:side-Artists");
   await app.press("id:artist-ado");
@@ -161,7 +160,7 @@ test("space plays and pauses music while no control has the focus", async () => 
 });
 
 test("an icon button shows its name after a short hover", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openSignedIn("./App.tsx", { ...wide, clock: {} });
   expect(app.texts()).not.toContain("Settings");
   await app.hover("id:settings");
   await app.clock!.runFor(600);

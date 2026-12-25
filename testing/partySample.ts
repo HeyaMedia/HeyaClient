@@ -1,6 +1,6 @@
 // A party that lives in the test: it answers as notes/ROOMS-API.md says.
 import { ApiError } from "../api/client";
-import { signal, untracked } from "nsh";
+import { effect, signal, untracked } from "nsh";
 import poster from "../fixtures/screen/art/catalog/dune-2-poster.webp";
 import {
   dropMessage,
@@ -210,4 +210,8 @@ export const friends: Record<string, () => void> = {
   light: () => surface.set("light"),
   gone: () => untracked(room) && dropMessage(next - 1),
 };
-export const openParties = () => partySource.set(source);
+/** Puts the sample in place, also after the app has signed in and opened the server's parties. */
+export const openParties = () =>
+  effect(() => {
+    if (partySource() !== source) partySource.set(source);
+  });

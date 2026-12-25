@@ -1,24 +1,8 @@
-import { expect, open as launch, test } from "nsh/test";
-import { browseNetwork, type Catalog } from "./fixtures/browse";
-import { signedInStorage } from "./fixtures/server";
-
-/** A server with one movie, and what the account has chosen there. */
-const account = (preferences: Record<string, unknown> = {}): Catalog => ({
-  libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
-  items: [{ id: "m1", kind: "movie", library_id: "l", title: "Harbor Lights", year: 2024 }],
-  profile: { preferences },
-} as unknown as Catalog);
-
-function open(catalog: Catalog, options: Parameters<typeof launch>[1] = {}) {
-  return launch("./App.tsx", {
-    ...viewport,
-    storage: signedInStorage,
-    network: browseNetwork(catalog),
-    ...options,
-  });
-}
+import { expect, test } from "nsh/test";
+import { oneMovie as account, openSignedIn } from "./fixtures/signedIn";
 
 const viewport = { width: 1360, height: 980, platform: "macos" } as const;
+const open = (catalog: ReturnType<typeof account>) => openSignedIn("./App.tsx", viewport, catalog);
 const preview = "id:appearance-preview";
 const action = "id:appearance-preview-action";
 

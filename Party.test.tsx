@@ -1,12 +1,12 @@
 // The party's button, menu and chat, against a sample of the server.
-import { type App, expect, open, test } from "nsh/test";
+import { type App, expect, open as launch, test } from "nsh/test";
+import { openSignedIn } from "./fixtures/signedIn";
 
-async function start(size = { width: 1320, height: 880 }) {
+async function start(size = { width: 1320, height: 880 }, open = openSignedIn) {
   let doing = "";
   const app = await open("./testing/PartyApp.tsx", {
     ...size,
     platform: "macos",
-    storage: { "heya.mode": "fixtures" },
     network: {
       "http://friends.test/": () => {
         const body = doing;
@@ -26,15 +26,17 @@ async function start(size = { width: 1320, height: 880 }) {
     asked: () => (app.storage()["test.asked"] ?? "").split("\n"),
   };
 }
+/** For the film, which the demo library still holds, and for an app without a server. */
+const demo: typeof openSignedIn = (file, options) =>
+  launch(file, { ...options, storage: { "heya.mode": "fixtures" } });
 const name = (app: App, id: string) => app.accessibility("id:" + id)?.name;
 const says = (app: App, text: string) => app.texts().some((t) => t.includes(text));
 
 test("without parties on the server there is no button", async () => {
-  const app = await open("./App.tsx", {
+  const app = await demo("./App.tsx", {
     width: 1320,
     height: 880,
     platform: "macos",
-    storage: { "heya.mode": "fixtures" },
   });
   expect(app.shows("id:search")).toBe(true);
   expect(app.shows("id:party")).toBe(false);
@@ -137,7 +139,7 @@ test("someone who starts a party invites, removes and ends it", async () => {
 });
 
 test("messages show over the film without giving it away", async () => {
-  const { app, friends, asked } = await start();
+  const { app, friends, asked } = await start(undefined, demo);
   await friends("invite");
   await app.press("id:party-button");
   await app.press("id:party-join");
