@@ -4,7 +4,7 @@ import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
 import { ArtView, Tap } from "../components/Controls";
 import { PersonChip } from "../components/Details";
-import { Icon } from "../components/Icon";
+import { Icon, type SymbolName } from "../components/Icon";
 import { MenuRow, menuSurface } from "../components/Menu";
 import { cover, landscape } from "../library";
 import type { Art } from "../model";
@@ -16,7 +16,7 @@ import {
   openPerson,
   openTitle,
 } from "../store";
-import { ink, radius, ring, row, type } from "../theme";
+import { center, compact, fill, ink, radius, ring, row, type } from "../theme";
 import { AlbumCard } from "./Music";
 import { AudiobookCard } from "./Podcasts";
 
@@ -71,6 +71,159 @@ export function searchHits(model: PageModel, section: SearchSection): SearchHit[
     case "tracks":
       return model.tracksOn(shelf).map((item) => ({ kind: "track", id: item.id, item }));
   }
+}
+
+/** The result that fits the search best, when the server is sure of one. */
+export function topHit(model: PageModel): SearchHit | undefined {
+  const search = model.page?.search;
+  const top = search?.top;
+  const section = search?.sections.find((s) => s.id === top?.group);
+  if (!top || !section) return undefined;
+  const find = (from: SearchSection) =>
+    searchHits(model, from).find((hit) => hit.id === top.id || hit.id.endsWith("/" + top.id));
+  return find(section) ?? (section.shelf ? find({ ...section, shelf: "top" }) : undefined);
+}
+
+/** The groups of a search, the one with the best hit first. */
+export const byBestHit = (sections: SearchSection[]) =>
+  [...sections].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+
+const kinds = {
+  movie: "Movie",
+  tv: "Series",
+  anime: "Anime",
+  artist: "Artist",
+  book: "Book",
+  podcast: "Podcast",
+};
+
+function facts(hit: SearchHit): { kind: string; title: string; note?: string | number; art?: Art } {
+  switch (hit.kind) {
+    case "title": {
+      const t = hit.item;
+      return {
+        kind: kinds[t.kind],
+        title: t.title,
+        note: t.kind === "book" ? t.author : "year" in t ? Number(t.year) || undefined : undefined,
+        art: cover(t),
+      };
+    }
+    case "album":
+      return {
+        kind: "Album",
+        title: hit.item.album.title,
+        note: [hit.item.artist.title, hit.item.album.year].filter(Boolean).join("  ·  "),
+        art: hit.item.album.cover,
+      };
+    case "audiobook":
+      return {
+        kind: "Audiobook",
+        title: hit.book.title,
+        note: hit.book.author,
+        art: hit.book.cover,
+      };
+    case "person":
+      return {
+        kind: "Person",
+        title: hit.item.name,
+        note: roles(hit.item),
+        art: hit.item.photo ?? undefined,
+      };
+    case "collection":
+      return {
+        kind: "Collection",
+        title: hit.item.name,
+        note: hit.item.count + (hit.item.count === 1 ? " title" : " titles"),
+        art: hit.art,
+      };
+    case "episode":
+      return {
+        kind: "Episode",
+        title: hit.item.episode.title,
+        note: hit.item.series.title + "  ·  S" + hit.item.season.number + " E" +
+          hit.item.episode.number,
+        art: hit.item.episode.still ?? landscape(hit.item.series),
+      };
+    case "track":
+      return {
+        kind: "Song",
+        title: hit.item.title,
+        note: [hit.item.artist?.title, hit.item.album?.title].filter(Boolean).join("  ·  "),
+        art: hit.item.album?.cover,
+      };
+  }
+}
+
+/** Stands where the picture goes until it is there, or when there is none. */
+const symbols: Partial<Record<SearchHit["kind"], SymbolName>> = {
+  album: "music",
+  track: "music",
+  audiobook: "headphones",
+  person: "user",
+  collection: "folder",
+  episode: "tv",
+};
+
+/** The best result, larger than the others and above them. Return opens it. */
+export function TopResult(p: { hit: SearchHit }) {
+  const it = () => facts(p.hit);
+  const tall = () =>
+    p.hit.kind === "collection" || (p.hit.kind === "title" && p.hit.item.kind !== "artist" &&
+      p.hit.item.kind !== "podcast");
+  const round = () =>
+    p.hit.kind === "person" || (p.hit.kind === "title" && p.hit.item.kind === "artist");
+  return (
+    <View style={{ gap: 12 }}>
+      <Text
+        role="header"
+        style={[type.mono, { fontSize: 12.5, letterSpacing: 2.4, color: ink.text }]}
+      >
+        TOP RESULT
+      </Text>
+      <Tap
+        id="top-result"
+        label={it().title + ", " + [it().kind, it().note].filter(Boolean).join(", ")}
+        press={() => openSearchHit(p.hit)}
+        style={[row, {
+          gap: 20,
+          padding: 14,
+          paddingRight: 28,
+          alignSelf: "flex-start",
+          maxWidth: "100%",
+          minWidth: compact() ? "100%" : 440,
+          borderRadius: radius.card,
+          backgroundColor: ink.surface,
+        }]}
+        hover={{ backgroundColor: ink.raised }}
+      >
+        <View
+          style={{
+            height: 132,
+            aspectRatio: tall() ? 2 / 3 : p.hit.kind === "episode" ? 16 / 9 : 1,
+          }}
+        >
+          <View
+            style={[fill, center, {
+              borderRadius: round() ? 66 : radius.art,
+              backgroundColor: ink.raised,
+            }]}
+          >
+            <Icon name={symbols[p.hit.kind] ?? "movie"} size={30} color={ink.muted} />
+          </View>
+          <ArtView src={it().art} radius={round() ? 66 : radius.art} />
+        </View>
+        <View style={{ gap: 6, flexShrink: 1, minWidth: 0 }}>
+          <Text style={[type.mono, { color: ink.accent }]}>{it().kind.toUpperCase()}</Text>
+          <Text style={[type.page, { fontSize: 26, lineHeight: 31, numberOfLines: 2 }]}>
+            {it().title}
+          </Text>
+          {it().note
+            ? <Text style={[type.meta, { fontSize: 14, numberOfLines: 2 }]}>{it().note}</Text>
+            : null}
+        </View>
+      </Tap>
+    </View>
+  );
 }
 
 export const searchCards = (layout: SearchSection["layout"]) =>

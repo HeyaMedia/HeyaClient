@@ -106,6 +106,7 @@ import { notify } from "../components/Toast";
 import { ListsOverview, SavedPage } from "./Lists";
 import { canSaveFilters, saveFilters, smartListArea, SmartListPage } from "./SmartList";
 import {
+  byBestHit,
   Hit,
   openSearchHit,
   searchCards,
@@ -113,6 +114,8 @@ import {
   searchHits,
   SearchResult,
   SearchSort,
+  topHit,
+  TopResult,
 } from "./SearchResults";
 
 let recentKey = "heya.recentSearches";
@@ -756,7 +759,14 @@ function SearchPage() {
     const model = hits.first();
     const view = searchView();
     if (!model || view?.group !== "all") return [];
-    return view.sections.map((section) => ({ section, rows: searchHits(model, section) }));
+    return byBestHit(view.sections).map((section) => ({
+      section,
+      rows: searchHits(model, section),
+    }));
+  });
+  const best = computed(() => {
+    const model = hits.first();
+    return model && searchView()?.group === "all" ? topHit(model) : undefined;
   });
   function showGroup(next: SearchQuery) {
     rememberSearch(next.q);
@@ -1031,7 +1041,7 @@ function SearchPage() {
             onSubmit={() => {
               rememberSearch(query());
               if (connected) {
-                const top = hits.rows().at(0) ??
+                const top = best() ?? hits.rows().at(0) ??
                   previews().find((preview) => preview.rows.length)?.rows[0];
                 if (top) openSearchHit(top);
                 return;
@@ -1159,6 +1169,9 @@ function SearchPage() {
                   gap: 26,
                 }}
               >
+                <Each of={best() ? [best()!] : []} key={(hit) => hit.id}>
+                  {(hit) => <TopResult hit={hit()} />}
+                </Each>
                 <Each of={previews()} key={(preview) => preview.section.id}>
                   {(preview) => (
                     <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>

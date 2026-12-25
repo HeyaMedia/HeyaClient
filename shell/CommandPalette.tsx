@@ -7,7 +7,7 @@ import { onEscape } from "../components/Escape";
 import { Icon, type SymbolName } from "../components/Icon";
 import { cover } from "../library";
 import type { Art, Title } from "../model";
-import { openSearchHit, searchHits } from "../pages/SearchResults";
+import { byBestHit, openSearchHit, searchHits, topHit } from "../pages/SearchResults";
 import {
   advance,
   audioActive,
@@ -388,7 +388,7 @@ function samples(query: string): Entry[] {
 function PaletteDialog() {
   const query = signal("");
   const term = computed(() => query().trim());
-  const response = signal<{ query: string; items: Entry[]; failed?: boolean }>();
+  const response = signal<{ query: string; items: Entry[]; top?: Entry; failed?: boolean }>();
   const result = () => response()?.query === term() ? response() : undefined;
   const loading = computed(() => signedIn() && !!term() && !result());
   const local = computed(commands);
@@ -403,10 +403,11 @@ function PaletteDialog() {
       try {
         const page = await catalog.browse({ view: "search", group: "all", q, limit: 6 });
         if (!active) return;
-        const items = (page.page?.search?.sections ?? []).flatMap((section) =>
+        const items = byBestHit(page.page?.search?.sections ?? []).flatMap((section) =>
           searchHits(page, section).map((hit) => searchEntry(hit, section.title))
         );
-        response.set({ query: q, items });
+        const best = topHit(page);
+        response.set({ query: q, items, top: best && searchEntry(best, "Top result") });
       } catch {
         if (active) response.set({ query: q, items: [], failed: true });
       }
@@ -421,17 +422,20 @@ function PaletteDialog() {
     const q = term();
     const all = local();
     const available = new Map(all.map((item) => [item.id, item]));
-    const rows = q ? [...all.filter((item) => matches(item, q)), ...hits()] : [
-      ...recent().flatMap((item) => {
-        const fresh = available.get(item.id);
-        return fresh
-          ? [{ ...fresh, group: "Recent" }]
-          : item.group === "Actions" || item.group === "Libraries"
-          ? []
-          : [{ ...item, group: "Recent" }];
-      }),
-      ...all,
-    ];
+    const best = result()?.top;
+    const rows = q
+      ? [...best ? [best] : [], ...all.filter((item) => matches(item, q)), ...hits()]
+      : [
+        ...recent().flatMap((item) => {
+          const fresh = available.get(item.id);
+          return fresh
+            ? [{ ...fresh, group: "Recent" }]
+            : item.group === "Actions" || item.group === "Libraries"
+            ? []
+            : [{ ...item, group: "Recent" }];
+        }),
+        ...all,
+      ];
     const seen = new Set<string>();
     return rows.filter(({ id }) => {
       if (seen.has(id)) return false;

@@ -833,7 +833,26 @@ function search(c: Catalog, page: Page, q: URLSearchParams) {
       sections.push({ id, title, layout, shelf, total: count, more });
     }
   }
-  page.search = { group, total, sections, filters, collections: [], close_only: false };
+  // The one title whose whole name was asked for, as the server names it.
+  const best = all
+    ? scope.find((item) =>
+      exact(item.title) && sections.some((s) => page.shelves[s.shelf ?? ""]?.includes(item.id))
+    )
+    : undefined;
+  if (best) page.shelves.top = [best.id];
+  page.search = {
+    group,
+    total,
+    sections,
+    filters,
+    collections: [],
+    close_only: false,
+    top: best && {
+      id: best.id,
+      group: sections.find((s) => page.shelves[s.shelf ?? ""]?.includes(best.id))!.id,
+      score: 100,
+    },
+  };
   page.total = total;
   return true;
 }
