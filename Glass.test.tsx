@@ -40,7 +40,7 @@ const light = (rgb: number[]) =>
   rgb.map(linear).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
 const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 
-test("quiet text keeps 4.5:1 at every step, over a white page and over a black one", () => {
+test("quiet text keeps 4.5:1 up to the default and 3:1 beyond it, over a white page and over a black one", () => {
   for (const tone of ["dark", "midnight", "dim", "light"] as const) {
     surface.set(tone);
     const paper = tone === "light";
@@ -57,7 +57,9 @@ test("quiet text keeps 4.5:1 at every step, over a white page and over a black o
         const ground = channels(color).map((c) => c * tint + behind * (1 - tint));
         const [a, b] = [light(ground), light(channels(ink.muted))];
         const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        if (ratio < 4.45) throw new Error(`${tone} ${kind} at ${step}: ${ratio.toFixed(2)}`);
+        if (ratio < 4.45 - 1.5 * Math.max(0, step - 50) / 50) {
+          throw new Error(`${tone} ${kind} at ${step}: ${ratio.toFixed(2)}`);
+        }
       }
     }
   }

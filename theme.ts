@@ -235,7 +235,7 @@ const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i,
 /** Quieter text gains contrast as panes get clearer, so that it can still be read there. */
 function mutedOf(tone: { muted: string; secondary: string }) {
   const to = channels(tone.secondary);
-  const share = clearness() / 200;
+  const share = clearness() / 200 + Math.max(0, clearness() - defaultTransparency) / 125;
   return "#" +
     channels(tone.muted).map((from, i) =>
       Math.round(from + (to[i] - from) * share).toString(16).padStart(2, "0")
@@ -314,16 +314,16 @@ const palette = computed(() => {
 
 // Menus, dialogs and panes let the page behind them show, blurred. The blur also
 // narrows the page's range of brightness: its dark parts take about the pane's own
-// tone, and its bright ones stop where the quietest text still has 4.5:1. In the
-// light theme the dark parts stop there instead.
+// tone, and its bright ones stop where the quietest text still has 4.5:1, down to 3:1
+// at the clearest end. In the light theme the dark parts stop there instead.
 type Pane = "menu" | "panel" | "dialog" | "bar";
 const paneTone = { menu: "raised", panel: "raised", dialog: "surface", bar: "bar" } as const;
 /** How much of its own tone a pane keeps: by default, and at its clearest. */
 const paneTint: Record<Pane, { dark: [number, number]; paper: [number, number] }> = {
-  menu: { dark: [0.41, 0.14], paper: [0.56, 0.2] },
-  panel: { dark: [0.46, 0.18], paper: [0.6, 0.25] },
-  dialog: { dark: [0.46, 0.18], paper: [0.52, 0.22] },
-  bar: { dark: [0.46, 0.18], paper: [0.6, 0.25] },
+  menu: { dark: [0.41, 0.04], paper: [0.56, 0.06] },
+  panel: { dark: [0.46, 0.06], paper: [0.6, 0.08] },
+  dialog: { dark: [0.46, 0.06], paper: [0.52, 0.08] },
+  bar: { dark: [0.46, 0.06], paper: [0.6, 0.08] },
 };
 /** Only macOS and the browser blur what lies behind. Elsewhere a pane is solid. */
 const seesThrough = computed(() =>
@@ -343,9 +343,12 @@ export const paneGlass = computed(() => {
   const paper = light();
   const ground = palette();
   const quiet = luminance(ground.muted);
-  // The gray that the quietest text still stands on with 4.5:1.
-  const limit = gray(paper ? (quiet + 0.05) * 4.5 - 0.05 : (quiet + 0.05) / 4.5 - 0.05);
-  const blur = `blur(${Math.round(18 + Math.max(0, clear - 50) * 0.24)}px)`;
+  // Beyond the default someone chose to see more, and quiet text may go down to 3:1.
+  const beyond = Math.max(0, clear - defaultTransparency) / (100 - defaultTransparency);
+  const ratio = 4.5 - 1.5 * beyond;
+  // The gray that the quietest text still stands on.
+  const limit = gray(paper ? (quiet + 0.05) * ratio - 0.05 : (quiet + 0.05) / ratio - 0.05);
+  const blur = `blur(${Math.round(18 - 6 * beyond)}px)`;
   const of = (kind: Pane) => {
     const [normal, least] = paneTint[kind][paper ? "paper" : "dark"];
     const tint = clear <= 50
@@ -356,7 +359,9 @@ export const paneGlass = computed(() => {
     const behind = (limit - tone * tint) / (1 - tint);
     // What the page behind can be, from 0 to 1: under a dialog it is dimmed already.
     const [from, to] = paper ? [kind === "dialog" ? 0.6 : 0, 1] : [0, kind === "dialog" ? 0.43 : 1];
-    const low = paper ? Math.max(0.5, Math.min(0.96, behind / 255)) : tone * 0.65 / 255;
+    const low = paper
+      ? Math.max(0.5, Math.min(0.96, behind / 255))
+      : tone * (0.65 - 0.3 * beyond) / 255;
     const high = paper ? 1 : Math.max(low, Math.min(to, behind / 255));
     // `contrast` turns around the middle gray, and `brightness` puts the ends in place.
     const slope = (high - low) / (to - from);
