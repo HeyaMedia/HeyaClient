@@ -674,7 +674,8 @@ export function StatsPanel(p: { only?: StatsGroup }) {
           period.set(periods.length - 1);
           return;
         }
-        const ids = stats.top.map((t) => t.id);
+        // What is not in the library has no ID.
+        const ids = stats.top.map((t) => t.id).filter(Boolean);
         // The figures stand on their own when the titles cannot be read.
         const model = ids.length ? await hydrate(ids).catch(() => undefined) : undefined;
         show({ stats, model });

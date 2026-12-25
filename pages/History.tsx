@@ -68,6 +68,7 @@ const amount = (p: Play) =>
 
 async function open(p: Play) {
   const id = p.album_id ?? p.series_id ?? p.item_id;
+  if (!id) throw new Error("This song is not in your library.");
   const item = (await hydrate([id])).homeItem(id);
   if (item?.kind === "album") openAlbum(item.artist, item.album);
   else if (item?.kind === "audiobook") openAudiobook(item.book);

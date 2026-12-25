@@ -181,3 +181,16 @@ test("An empty year opens on all time, and a chosen empty year stays", async () 
   await app.press("id:filter-period-2");
   await app.waitFor("id:stats-quiet");
 });
+
+test("An entry that is not in the library leaves the others on the page", async () => {
+  const app = await shown(catalog({
+    stats: (query) => {
+      const all = stats(query);
+      const outside = { ...all.top[0]!, id: null as unknown as string };
+      return { ...all, top: [outside, ...all.top] };
+    },
+  }));
+  await app.press("id:tab-Music");
+  await app.press("id:side-My sound");
+  await app.waitFor("id:stats-artist-a1");
+});
