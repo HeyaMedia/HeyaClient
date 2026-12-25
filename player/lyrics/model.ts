@@ -15,7 +15,20 @@ export interface Line {
   /** Every second singer stands on the other side. */
   second: boolean;
   words: Word[];
-  background: { text: string; words: Word[] } | null;
+  /** The line in Latin letters, and in the listener's language, where there is one. */
+  romanized: Romanized | null;
+  translation: string;
+  background: Part | null;
+}
+export interface Romanized {
+  text: string;
+  words: Word[];
+}
+export interface Part {
+  text: string;
+  words: Word[];
+  romanized: Romanized | null;
+  translation: string;
 }
 export interface Credit {
   text: string;
@@ -26,6 +39,14 @@ export interface Sheet {
   instrumental: boolean;
   lines: Line[];
   credit: Credit[];
+  /** The language of the original, empty when the server is not sure. */
+  language: string;
+  /** Who translated the lines, for the credit beside them. */
+  translatedBy: string;
+  /** Whether the server can translate by itself. */
+  translates: boolean;
+  /** More is on its way: ask again. */
+  pending: boolean;
 }
 
 type Raw = Record<string, unknown>;
@@ -49,6 +70,13 @@ function words(value: unknown, until: number | null): Word[] {
   }));
 }
 
+function romanized(value: unknown, until: number | null): Romanized | null {
+  const found = raw(value);
+  const text = string(found.text);
+  // A kanji split over two timed parts can leave one of them empty.
+  return text ? { text, words: words(found.words, until).filter((w) => w.text) } : null;
+}
+
 /** Reads the server's answer: a list of lines, or a sheet with its lines and credit. */
 export function read(data: unknown): Sheet {
   const whole = raw(data);
@@ -62,7 +90,16 @@ export function read(data: unknown): Sheet {
       text: string(line.text),
       second: typeof line.singer === "number" && line.singer % 2 === 0,
       words: words(line.words, until),
-      background: back.text ? { text: string(back.text), words: words(back.words, until) } : null,
+      romanized: romanized(line.romanized, until),
+      translation: string(line.translation),
+      background: back.text
+        ? {
+          text: string(back.text),
+          words: words(back.words, until),
+          romanized: romanized(back.romanized, until),
+          translation: string(back.translation),
+        }
+        : null,
     };
   });
   const timed = lines.length > 0 && lines.every((line) => line.at_ms !== null);
@@ -74,6 +111,10 @@ export function read(data: unknown): Sheet {
       text: string(raw(item).text),
       url: /^https?:\/\//.test(string(raw(item).url)) ? string(raw(item).url) : "",
     })).filter((c) => c.text),
+    language: string(whole.language),
+    translatedBy: string(raw(whole.translation).name),
+    translates: list(whole.translators).length > 0,
+    pending: whole.pending === true,
   };
 }
 

@@ -1,6 +1,6 @@
 // The lyrics view with invented lyrics, moved by the player's clock.
 import { expect, open, test } from "nsh/test";
-import { lineSheet, plainSheet, wordSheet } from "../fixtures/lyrics";
+import { japaneseSheet, lineSheet, plainSheet, wordSheet } from "../fixtures/lyrics";
 import { origin, signedInStorage } from "../fixtures/server";
 
 async function view(sheet: object, width = 900) {
@@ -53,6 +53,28 @@ test("the offset moves in tenths and shifts which line is sung", async () => {
   expect(app.texts()).toContain("+0.2 s");
   await app.press("text:Reset");
   expect(app.texts()).toContain("IN SYNC");
+});
+
+test("Romaji and translation are off until chosen in the lyrics menu", async () => {
+  const app = await view(japaneseSheet);
+  await app.press("id:at-2");
+  expect(app.texts()).not.toContain("kami no");
+  expect(app.texts()).not.toContain("Setting a paper boat afloat");
+  await app.press("id:lyrics-options");
+  await app.press("text:Romaji");
+  // Romaji is the line that fills, with the original above it.
+  expect(app.texts().filter((t) => t === "kami no").length).toBe(2);
+  expect(app.texts()).toContain("紙の舟を浮かべて");
+  await app.press("id:lyrics-options");
+  await app.press("text:Translation");
+  expect(app.texts()).toContain("Setting a paper boat afloat");
+  expect(app.texts()).toContain("Translated by Sample translator");
+});
+
+test("a song in another script gets no Romaji and no menu without a language", async () => {
+  const app = await view(wordSheet);
+  await app.waitFor("id:lyric-0");
+  expect(app.shows("id:lyrics-options")).toBe(false);
 });
 
 test("plain text has no timing controls", async () => {

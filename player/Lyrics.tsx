@@ -3,16 +3,26 @@
 import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
 import { describe, request, sessionVersion } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
-import { position, seek } from "../store";
+import { lyricsRomaji, lyricsTranslation, position, seek } from "../store";
 import { center, ink, reduceMotion, row, type } from "../theme";
 import { LyricLine } from "./lyrics/Line";
 import { type Line, lineAt, read, type Sheet } from "./lyrics/model";
 import { offsetOf, shiftLyrics, step } from "./lyrics/offset";
+import { hasRomaji, hasTranslation, Options } from "./lyrics/Options";
 
 type Item = { line: Line } | { credit: Sheet["credit"] };
-const none: Sheet = { timing: "none", instrumental: false, lines: [], credit: [] };
+const none: Sheet = {
+  timing: "none",
+  instrumental: false,
+  lines: [],
+  credit: [],
+  language: "",
+  translatedBy: "",
+  translates: false,
+  pending: false,
+};
 
-export function Lyrics(p: { id: string; large?: boolean }) {
+export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
   const sheet = signal<Sheet>(none);
   const problem = signal("");
   const retry = signal(0);
@@ -55,9 +65,17 @@ export function Lyrics(p: { id: string; large?: boolean }) {
   // The song's clock, moved by the listener's correction.
   const time = computed(() => Math.round(position() * 1000) - offset());
   const current = computed(() => timed() ? lineAt(sheet().lines, time()) : -1);
+  const romaji = computed(() => lyricsRomaji() && hasRomaji(sheet()));
+  const translate = computed(() => lyricsTranslation() && hasTranslation(sheet()));
+  const credit = computed(() => [
+    ...sheet().credit,
+    ...(translate() && sheet().translatedBy
+      ? [{ text: "Translated by " + sheet().translatedBy, url: "" }]
+      : []),
+  ]);
   const items = computed((): Item[] => [
     ...sheet().lines.map((line) => ({ line })),
-    ...(sheet().credit.length ? [{ credit: sheet().credit }] : []),
+    ...(credit().length ? [{ credit: credit() }] : []),
   ]);
   const size = () => (p.large ? 30 : 20);
 
@@ -73,6 +91,9 @@ export function Lyrics(p: { id: string; large?: boolean }) {
     const index = current();
     if (index < 0 || !following()) return;
     const animated = !reduceMotion();
+    // Romaji and translation change the rows' heights.
+    romaji();
+    translate();
     ownScrollUntil = Date.now() + 900;
     const go = () => list?.scrollToIndex({ index, viewPosition: 0.35, animated });
     go();
@@ -93,48 +114,51 @@ export function Lyrics(p: { id: string; large?: boolean }) {
         : loaded()
         ? (
           <View style={{ flex: 1, minHeight: 0 }}>
-            {timed()
-              ? (
-                <View style={[row, { gap: 2, justifyContent: "flex-end", paddingBottom: 4 }]}>
-                  {offset()
-                    ? (
-                      <Button
-                        quiet
-                        small
-                        label="Reset"
-                        press={() => shiftLyrics(p.id, 0)}
-                      />
-                    )
-                    : null}
-                  <Circle
-                    id="lyrics-earlier"
-                    icon="left"
-                    size={14}
-                    label="Show the lyrics earlier"
-                    press={() => shiftLyrics(p.id, offset() - step)}
-                  />
-                  <Text
-                    style={[type.mono, {
-                      minWidth: 58,
-                      textAlign: "center",
-                      fontVariant: ["tabular-nums"],
-                      color: offset() ? ink.accent : ink.muted,
-                    }]}
-                  >
+            <View style={[row, { gap: 2, justifyContent: "flex-end", paddingBottom: 4 }]}>
+              {timed()
+                ? (
+                  <View style={[row, { gap: 2 }]}>
                     {offset()
-                      ? (offset() > 0 ? "+" : "−") + (Math.abs(offset()) / 1000).toFixed(1) + " s"
-                      : "IN SYNC"}
-                  </Text>
-                  <Circle
-                    id="lyrics-later"
-                    icon="right"
-                    size={14}
-                    label="Show the lyrics later"
-                    press={() => shiftLyrics(p.id, offset() + step)}
-                  />
-                </View>
-              )
-              : null}
+                      ? (
+                        <Button
+                          quiet
+                          small
+                          label="Reset"
+                          press={() => shiftLyrics(p.id, 0)}
+                        />
+                      )
+                      : null}
+                    <Circle
+                      id="lyrics-earlier"
+                      icon="left"
+                      size={14}
+                      label="Show the lyrics earlier"
+                      press={() => shiftLyrics(p.id, offset() - step)}
+                    />
+                    <Text
+                      style={[type.mono, {
+                        minWidth: 58,
+                        textAlign: "center",
+                        fontVariant: ["tabular-nums"],
+                        color: offset() ? ink.accent : ink.muted,
+                      }]}
+                    >
+                      {offset()
+                        ? (offset() > 0 ? "+" : "−") + (Math.abs(offset()) / 1000).toFixed(1) + " s"
+                        : "IN SYNC"}
+                    </Text>
+                    <Circle
+                      id="lyrics-later"
+                      icon="right"
+                      size={14}
+                      label="Show the lyrics later"
+                      press={() => shiftLyrics(p.id, offset() + step)}
+                    />
+                  </View>
+                )
+                : null}
+              <Options sheet={sheet()} />
+            </View>
             <View style={{ flex: 1, minHeight: 0 }} onWheel={readAhead}>
               <List
                 ref={(v) => {
@@ -158,7 +182,8 @@ export function Lyrics(p: { id: string; large?: boolean }) {
                           padding: 10,
                         }]}
                       >
-                        <Each of={entry.credit}>
+                        {/* A row is built once, so it reads the credit that changes itself. */}
+                        <Each of={credit()}>
                           {(c) =>
                             c().url
                               ? (
@@ -189,7 +214,8 @@ export function Lyrics(p: { id: string; large?: boolean }) {
                           paddingHorizontal: 10,
                         }]}
                       >
-                        {entry.line.text || " "}
+                        {(romaji() && entry.line.romanized?.text) || entry.line.text || " "}
+                        {translate() && entry.line.translation ? "\n" + entry.line.translation : ""}
                       </Text>
                     );
                   }
@@ -204,6 +230,9 @@ export function Lyrics(p: { id: string; large?: boolean }) {
                       size={size()}
                       past={index() < current()}
                       sung={{ time, active }}
+                      romaji={romaji()}
+                      bare={p.bare}
+                      translate={translate()}
                       press={() => {
                         following.set(true);
                         seek(Math.max(0, entry.line.at_ms! + offset()) / 1000);

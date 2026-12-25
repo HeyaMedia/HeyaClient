@@ -843,6 +843,9 @@ export const autoplay = signal(true);
 export const skipIntros = signal(false);
 /** Jump over the preview of the next episode. */
 export const skipPreviews = signal(false);
+/** Lyrics in Latin letters, and in the listener's language, where a song has them. */
+export const lyricsRomaji = signal(false);
+export const lyricsTranslation = signal(false);
 /** The chosen audio stream of the playing file, by position. */
 export const audioTrack = signal(0);
 export const audioActive = computed(() => !!playing() && !expanded());

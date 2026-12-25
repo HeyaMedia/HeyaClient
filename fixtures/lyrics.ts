@@ -60,6 +60,51 @@ export const wordSheet = {
   ],
 };
 
+/** A Japanese line: what is written, how it reads and what it means, timed part by part. */
+function japanese(
+  at_ms: number,
+  end_ms: number,
+  parts: [string, string][],
+  translation: string,
+) {
+  const written = sung(at_ms, end_ms, parts.map(([text]) => text));
+  const read = sung(at_ms, end_ms, parts.map(([, text]) => text));
+  return { ...written, romanized: { text: read.text, words: read.words }, translation };
+}
+
+export const japaneseSheet = {
+  ...wordSheet,
+  language: "ja",
+  translators: ["sample"],
+  translation: { language: "en", maker: "sample", name: "Sample translator" },
+  lines: [
+    japanese(
+      1000,
+      4000,
+      [["紙の", "kami no "], ["舟を", "fune o "], ["浮かべて", "ukabete"]],
+      "Setting a paper boat afloat",
+    ),
+    japanese(4000, 9000, [["窓の", "mado no "], ["外は", "soto wa "], ["静かな", "shizuka na "], [
+      "雨",
+      "ame",
+    ]], "Outside the window, a quiet rain"),
+    japanese(9000, 18000, [
+      ["長い", "nagai "],
+      ["午後が", "gogo ga "],
+      ["ゆっくりと", "yukkuri to "],
+      ["台所の", "daidokoro no "],
+      ["床を", "yuka o "],
+      ["流れて", "nagarete "],
+      ["いくのを", "iku no o "],
+      ["眺めてた", "nagameteta"],
+    ], "I watched the long afternoon drift slowly across the kitchen floor until it was gone"),
+    japanese(18000, 24000, [["また", "mata "], ["明日ね", "ashita ne, "], [
+      "小さな港",
+      "chiisana minato",
+    ]], "See you tomorrow, little harbor"),
+  ],
+};
+
 export const lineSheet = {
   ...wordSheet,
   timing: "line",

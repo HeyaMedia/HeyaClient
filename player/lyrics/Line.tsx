@@ -4,7 +4,7 @@ import { computed, createAnimatedValue, effect, signal, Text, type TextStyle, Vi
 import { Tap } from "../../components/Controls";
 import { audioRate, paused } from "../../store";
 import { ink, radius, reduceMotion, row, type } from "../../theme";
-import { type Line, rightToLeft, units, type Word } from "./model";
+import { type Line, type Part, rightToLeft, units, type Word } from "./model";
 
 /** What moves a line: the clock in the song's own milliseconds, and whether the line is sung. */
 export interface Sung {
@@ -114,11 +114,30 @@ export function LyricLine(
     /** Whether the line was sung already. */
     past: boolean;
     sung: Sung;
+    /** Latin letters as the sung line, with the original small above unless `bare`. */
+    romaji?: boolean;
+    bare?: boolean;
+    translate?: boolean;
     press: () => void;
   },
 ) {
-  const rtl = computed(() => rightToLeft(p.line.text));
+  const latin = computed(() => !!p.romaji && !!p.line.romanized);
+  const rtl = computed(() => rightToLeft(latin() ? p.line.romanized!.text : p.line.text));
   const align = () => (p.line.second !== rtl() ? "right" : "left");
+  /** The original above its Romaji, or the translation below. */
+  const beside = (text: string, size: number, color: string) => (
+    <Text
+      style={[type.body, {
+        fontSize: size,
+        lineHeight: Math.round(size * 1.35),
+        color,
+        textAlign: p.line.second ? "right" : "left",
+        writingDirection: rightToLeft(text) ? "rtl" : "ltr",
+      }]}
+    >
+      {text}
+    </Text>
+  );
   const plain = (text: string, size: number) => (
     <Text
       style={[type.section, {
@@ -144,6 +163,19 @@ export function LyricLine(
         />
       )
       : plain(text, size);
+  const part = (of: Part, size: number) => (
+    <View style={{ gap: 2 }}>
+      {latin() && of.romanized && !p.bare
+        ? beside(of.text, Math.round(size * 0.6), ink.secondary)
+        : null}
+      {latin() && of.romanized
+        ? shown(of.romanized.text, of.romanized.words, size)
+        : shown(of.text, of.words, size)}
+      {p.translate && of.translation
+        ? beside(of.translation, Math.round(size * 0.65), ink.secondary)
+        : null}
+    </View>
+  );
   return (
     <Tap
       id={"lyric-" + p.index}
@@ -164,10 +196,8 @@ export function LyricLine(
           transitionDuration: reduceMotion() ? 0 : 250,
         }}
       >
-        {shown(p.line.text, p.line.words, p.size)}
-        {p.line.background
-          ? shown(p.line.background.text, p.line.background.words, Math.round(p.size * 0.7))
-          : null}
+        {part(p.line, p.size)}
+        {p.line.background ? part(p.line.background, Math.round(p.size * 0.7)) : null}
       </View>
     </Tap>
   );

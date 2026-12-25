@@ -1,12 +1,12 @@
 // The lyrics view alone, with buttons that move the player's clock.
-import { mount, View } from "nsh";
+import { mount, Storage, View } from "nsh";
 import { restore } from "../api/client";
 import { Button } from "../components/Controls";
 import { Lyrics } from "../player/Lyrics";
 import { paused, position } from "../store";
 import { ink, row } from "../theme";
 
-function App() {
+function App(p: { bare: boolean }) {
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, padding: 16, gap: 8 }}>
       <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
@@ -20,9 +20,12 @@ function App() {
           />
         ))}
       </View>
-      <Lyrics id="song" large />
+      <Lyrics id="song" large bare={p.bare} />
     </View>
   );
 }
 
-void restore().then(() => mount(() => <App />));
+void restore().then(async () => {
+  const bare = !!await Storage.getItem("test.bare");
+  mount(() => <App bare={bare} />);
+});
