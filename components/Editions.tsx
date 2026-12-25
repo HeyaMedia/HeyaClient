@@ -1,11 +1,8 @@
-import { computed, signal, Text, View } from "nsh";
 import type { Schema } from "../api/client";
 import { resolveTracks } from "../api/people";
 import type { Playable } from "../library";
 import { trackId } from "../store";
-import { ink, radius, row, type } from "../theme";
-import { Button, Tap } from "./Controls";
-import { Section } from "./Details";
+import type { PlayCell } from "./PlayBar";
 
 export type AlbumEdition = Schema["AlbumEdition"];
 
@@ -20,7 +17,6 @@ export function editionQuality(q: AlbumEdition["quality"]) {
   ].filter(Boolean).join(" ");
 }
 
-const songs = (e: AlbumEdition) => e.track_count + (e.track_count === 1 ? " track" : " tracks");
 export const editionKey = (e: AlbumEdition) => e.release_id ?? e.album_id;
 
 /** The songs of an edition, each with the edition's own file. `known` saves reading them again. */
@@ -36,119 +32,59 @@ export async function editionTracks(edition: AlbumEdition, known: Playable[]) {
   });
 }
 
-/** More editions than this fold, so that they do not push the songs away. */
-const folded = 3;
+const count = (n: number) => n + (n === 1 ? " track" : " tracks");
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** The releases of this album on the server, best first. Choosing one shows and plays it. */
-export function Editions(p: {
+/** What tells an edition apart from the others of its album: "Deluxe", "CD" or its length. */
+export function editionName(e: AlbumEdition, album: string) {
+  const title = plain(e.title);
+  const same = title === plain(album);
+  // "Album (Deluxe Edition)" says "Deluxe Edition"; another title says all of it.
+  const added = !same && title.startsWith(plain(album) + " ")
+    ? e.title.slice(album.length).replace(/^[\s:([\-–—]+|[\s)\]]+$/g, "")
+    : same
+    ? ""
+    : e.title;
+  const media = e.media === "Digital Media" ? "Digital" : e.media ?? "";
+  return [added || media, count(e.track_count)].filter(Boolean).join(", ");
+}
+
+/** The choice of an edition in the bar below an album's header. Nothing for a single one. */
+export function editionCell(p: {
+  album: string;
   editions: AlbumEdition[];
   /** The key of the edition that shows. */
   shown: string;
   /** The songs of the whole album, when that is not one edition. */
-  whole?: number;
+  whole: number;
   /** Without an edition: the whole album. */
   choose: (edition?: AlbumEdition) => void;
-}) {
-  const several = computed(() => p.editions.length > 1);
-  const all = signal(false);
-  const listed = computed(() =>
-    all() ? p.editions : p.editions.filter((e, i) => i < folded || editionKey(e) === p.shown)
-  );
-  const more = computed(() => p.editions.length - listed().length);
-  return (
-    <>
-      {several()
-        ? (
-          <Section mono title="Editions" count={p.editions.length}>
-            <View testID="album-editions" style={{ gap: 8 }}>
-              {p.whole
-                ? (
-                  <Choice
-                    id="edition-all"
-                    on={!p.shown}
-                    press={() => p.choose()}
-                    title="Everything"
-                    note={"The songs of every edition  ·  " + p.whole +
-                      " tracks  ·  Plays by default"}
-                  />
-                )
-                : null}
-              <Each of={listed()} key={editionKey}>
-                {(e) => (
-                  <Choice
-                    id={"edition-" + editionKey(e())}
-                    on={p.shown === editionKey(e())}
-                    press={() => p.choose(e())}
-                    title={[e().title, e().year].filter(Boolean).join("  ·  ")}
-                    note={[
-                      e().media,
-                      e().label,
-                      songs(e()),
-                      e().preferred && !p.whole ? "Plays by default" : "",
-                    ].filter(Boolean).join("  ·  ")}
-                    quality={editionQuality(e().quality)}
-                    lossless={e().quality.lossless}
-                  />
-                )}
-              </Each>
-              {more()
-                ? (
-                  <View style={{ alignSelf: "flex-start" }}>
-                    <Button
-                      small
-                      id="editions-more"
-                      label={"Show " + more() + " more"}
-                      press={() => all.set(true)}
-                    />
-                  </View>
-                )
-                : null}
-            </View>
-          </Section>
-        )
-        : null}
-    </>
-  );
-}
-
-function Choice(p: {
-  id: string;
-  on: boolean;
-  press: () => void;
-  title: string;
-  note: string;
-  quality?: string;
-  lossless?: boolean;
-}) {
-  return (
-    <Tap
-      id={p.id}
-      label={[p.title, p.note, p.quality].filter(Boolean).join(", ")}
-      selected={p.on}
-      press={p.press}
-      hover={{ backgroundColor: ink.raised }}
-      style={[row, {
-        gap: 14,
-        minHeight: 62,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: radius.button,
-        borderWidth: 1,
-        borderColor: p.on ? ink.accent : ink.rule,
-        backgroundColor: p.on ? ink.selected : ink.surface,
-      }]}
-    >
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text style={[type.title, { numberOfLines: 1 }]}>{p.title}</Text>
-        <Text style={type.meta}>{p.note}</Text>
-      </View>
-      {p.quality
-        ? (
-          <Text style={[type.mono, { color: p.lossless ? ink.accent : ink.muted }]}>
-            {p.quality}
-          </Text>
-        )
-        : null}
-    </Tap>
-  );
+}): PlayCell | undefined {
+  if (p.editions.length < 2) return undefined;
+  const now = p.editions.find((e) => editionKey(e) === p.shown);
+  const usual = "Plays by default";
+  return {
+    id: "album-editions",
+    label: "Edition",
+    value: now ? editionName(now, p.album) : "All editions",
+    note: now ? editionQuality(now.quality) : count(p.whole),
+    items: [
+      ...(p.whole
+        ? [{
+          id: "all",
+          label: "All editions",
+          note: [count(p.whole), usual].join("  ·  "),
+          checked: !now,
+        }]
+        : []),
+      ...p.editions.map((e) => ({
+        id: editionKey(e),
+        label: editionName(e, p.album),
+        note: [e.year, e.label, editionQuality(e.quality), e.preferred && !p.whole ? usual : ""]
+          .filter(Boolean).join("  ·  "),
+        checked: e === now,
+      })),
+    ],
+    choose: (id) => p.choose(p.editions.find((e) => editionKey(e) === id)),
+  };
 }

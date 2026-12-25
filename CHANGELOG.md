@@ -44,6 +44,7 @@ The first public version of the new Heya client.
   both names.
 - Marking an episode in New episodes or In progress keeps the list where it was.
 - The system's media controls name a podcast's show below the episode, and name a station once.
+- With the large player open on lyrics, the side panel shows the queue instead of the same lyrics again.
 - Lyrics fill word by word where they are timed by words, with a second singer on the other side and background voices smaller. Follow brings them back after you scroll, the offset moves in steps of 0.1 s, and the source is credited below.
 - Settings has a page Import and export, with a card for ListenBrainz and one for Last.fm. They were on the Server page.
 - Importing earlier plays says how many are not in your libraries while it runs, and what it added before it failed.
@@ -161,6 +162,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- An album with several editions has an Edition choice in the bar under its header. It names each by what sets it apart, such as Digital or Deluxe, and the songs, length, quality and Play follow it.
 - An artist's albums, singles and EPs show as grids, and each can be folded. Similar artists is one row of artists in your library, mixed from the sound of their songs and from what listeners play, or one of the two. A popular song goes on with the artist's other songs.
 - The equalizer button opens one pane for the sound: the curve, your headphones, crossfeed, bass boost, crossfade and even volume. The curve shows your equalizer, the headphones and both together. Hold Compare to hear the original. Settings shows the same controls.
 - A song always starts at its beginning, from every button. Only the queue goes on where it was after you close and open the app.

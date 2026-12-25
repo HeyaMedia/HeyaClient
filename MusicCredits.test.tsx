@@ -1,11 +1,12 @@
 // An album's printed credits, its works and the people on single tracks.
 import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
-import { editionQuality } from "./components/Editions";
+import { editionName, editionQuality } from "./components/Editions";
 import { creditsByRole, ranges, trackNotes } from "./components/MusicCredits";
 import { printedNumbers } from "./components/Tracks";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
+import { choose } from "./testing/menu";
 
 type Contributor = Schema["Contributor"];
 let ordinal = 0;
@@ -161,19 +162,31 @@ test("an album page shows its works and credits", async () => {
   expect(app.shows("Ma mère l’Oye")).toBe(true);
   expect(app.shows("Pierre Boulez")).toBe(true);
   expect(app.shows("tracks 1, 2")).toBe(true);
-  expect(app.shows("FLAC 24/96")).toBe(true);
   // Choosing an edition leaves only its songs, and they play from its files.
-  await app.press("id:edition-cd");
+  expect(app.accessibility("id:album-editions")?.name).toBe("Edition: All editions, 3 tracks");
+  await app.press("id:album-editions");
+  expect(app.shows("2016  ·  Heya Classics  ·  FLAC 24/96")).toBe(true);
+  await choose(app, "CD, 1 track");
   await app.waitUntil(() => !app.shows("id:track-more-t1"));
   await app.press("id:album-play");
   await app.waitUntil(() => app.requests().some((r) => (r.body ?? "").includes('"replace"')));
   const sent = app.requests().find((r) => (r.body ?? "").includes('"replace"'))!;
   expect(sent.body).toContain('"files":["t3-cd"]');
-  await app.press("id:edition-all");
+  await app.press("id:album-editions");
+  await choose(app, "All editions");
   await app.press("id:track-more-a1/al1/t3");
   await app.press("Track details");
   await app.waitFor("Syrinx");
   await app.waitFor("1 of 1");
+});
+
+test("an edition's name leads with what tells it apart", () => {
+  const named = (more: Partial<Schema["AlbumEdition"]>) =>
+    editionName(edition("x", ["t1", "t2"], more), "Bone Born Bomb");
+  expect(named({ title: "BONE BORN BOMB", media: "Digital Media" })).toBe("Digital, 2 tracks");
+  expect(named({ title: "Bone Born Bomb", media: null })).toBe("2 tracks");
+  expect(named({ title: "Bone Born Bomb (Deluxe Edition)" })).toBe("Deluxe Edition, 2 tracks");
+  expect(named({ title: "Bones" })).toBe("Bones, 2 tracks");
 });
 
 test("an edition's quality names the depth only where it means something", () => {

@@ -30,7 +30,14 @@ import { compact, fill, headline, ink, inset, low, mainWidth, radius, row, type 
 import { ArtView, Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
-import { type AlbumEdition, editionKey, Editions, editionTracks } from "../components/Editions";
+import {
+  type AlbumEdition,
+  editionCell,
+  editionKey,
+  editionQuality,
+  editionTracks,
+} from "../components/Editions";
+import { PlayBar, type PlayCell } from "../components/PlayBar";
 import { FilterBar } from "../components/Layout";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
@@ -655,8 +662,13 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
   const linked = computed(() => !!album().sites?.length);
   const more = computed(() => others().length > 0);
   const several = computed(() => tracks().length > 1);
+  /** The quality of the edition that shows, or the best one of the whole album. */
+  const quality = () => {
+    const edition = editions().find((e) => editionKey(e) === chosen()?.key);
+    return edition ? editionQuality(edition.quality) : album().quality;
+  };
   const cells = () => {
-    const list: Cell[] = [];
+    const list: PlayCell[] = [];
     if (album().released || album().year) {
       list.push({
         label: "Released",
@@ -664,12 +676,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
       });
     }
     list.push({ label: "Tracks", value: String(tracks().length), note: runtime(tracks()) });
-    if (album().quality) {
+    if (quality()) {
       list.push({
         label: "Quality",
-        value: album().quality!,
+        value: quality()!,
         color: ink.accent,
-        note: "Best file",
+        note: chosen() ? undefined : "Best file",
       });
     }
     if (album().server?.play_count) {
@@ -687,6 +699,16 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
         note: "MusicBrainz  ·  " + album().rating!.votes + " votes",
       });
     }
+    const edition = editionCell({
+      album: album().title,
+      editions: editions(),
+      shown: shownEdition(),
+      whole: plain() ? 0 : own().length,
+      choose: (e) => void choose(e),
+    });
+    // At the right end; first where the bar is wider than the window.
+    if (edition && compact()) list.unshift(edition);
+    else if (edition) list.push(edition);
     return list;
   };
   /** Beside the cover, smaller buttons keep the row in one line. */
@@ -811,7 +833,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   album().year,
                   tracks().length + (tracks().length === 1 ? " track" : " tracks"),
                   runtime(tracks()),
-                  album().quality,
+                  quality(),
                 ]
                   .filter(Boolean)
                   .join("  ·  ")}
@@ -858,19 +880,8 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
             </View>
           </View>
         </View>
-        <Ledger cells={cells()} />
+        <PlayBar cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          {/* The edition decides which songs show, so it stands before them. */}
-          {credited()
-            ? (
-              <Editions
-                whole={plain() ? 0 : own().length}
-                editions={editions()}
-                shown={shownEdition()}
-                choose={(e) => void choose(e)}
-              />
-            )
-            : null}
           <Section mono title="Tracks" count={tracks().length}>
             <View>
               {
