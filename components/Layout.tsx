@@ -33,10 +33,13 @@ export function Page(p: {
   scrollValue?: AnimatedValue;
   onOffset?: (y: number) => void;
   restoreAfterLayout?: boolean;
+  /** Where the scroll place is kept, for a column that looks the same on several pages. */
+  places?: Record<string, number>;
 }) {
   const page = untracked(current);
   const id = p.id ?? "page";
-  const offset = page.offsets[id] ?? 0;
+  const places = p.places ?? page.offsets;
+  const offset = places[id] ?? 0;
   const padTop = p.flush ? 0 : 30;
   const padBottom = 46;
   const waitForContent = !!p.restoreAfterLayout && offset > 0;
@@ -81,11 +84,12 @@ export function Page(p: {
         : undefined}
       onScroll={(e) => {
         if (restoring && Math.abs(e.offset.y - offset) < 1) restoring = false;
-        if (!restoring) page.offsets[id] = e.offset.y;
+        if (!restoring) places[id] = e.offset.y;
         p.onOffset?.(e.offset.y);
         if (e.offset.y + e.size.height * 2 >= e.contentSize.height) ends.get(page)?.();
       }}
-      scrollEventThrottle={64}
+      // A column on several pages takes over the exact place, so it reads each step.
+      scrollEventThrottle={p.places ? 1 : 64}
       keyboardShouldPersistTaps="handled"
       contentStyle={{
         paddingHorizontal: p.flush ? 0 : inset(),

@@ -98,6 +98,25 @@ test("the music dock switches tabs, closes on navigation, and stays open when pi
   expect(again.shows("id:music-dock")).toBe(false);
 }, 60000);
 
+test("the pinned queue and the sidebar keep their place while the pages change", async () => {
+  const app = await open("./App.tsx", { ...wide, height: 520, clock: {} });
+  await playAlbum(app);
+  await app.press("id:open-queue");
+  await app.press("id:pin-music-dock");
+  await app.scroll("id:queue-list", 260);
+  await app.scroll("id:sidebar", 90);
+  const top = (id: string) => Math.round(app.layout(id)!.y);
+  const queue = top("id:queue-row-5");
+  const link = top("id:side-Artists");
+  for (const next of ["id:side-Albums", "id:side-Artists"]) {
+    await app.press(next);
+    expect(top("id:queue-row-5")).toBe(queue);
+    expect(top("id:side-Artists")).toBe(link);
+  }
+  await app.press("id:tab-Home");
+  expect(top("id:queue-row-5")).toBe(queue);
+}, 60000);
+
 test("a narrow desktop uses the existing queue dialog and shares track info", async () => {
   const app = await open("./App.tsx", { ...wide, clock: {} });
   await playAlbum(app);

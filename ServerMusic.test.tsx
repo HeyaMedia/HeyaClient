@@ -340,6 +340,29 @@ test("lyrics load only on demand and a timed line seeks within the current song"
   await app.press("id:close-now-playing");
 });
 
+test("the pinned panel and the bar live on while the pages change", async () => {
+  const { app, asked } = await client(1900, {
+    items: rows.map((row) => (row.id === "t1" ? { ...row, has_lyrics: true } : row)),
+  });
+  await app.press("id:tab-Music");
+  await app.press("id:releases >> id:album-al1");
+  await app.waitFor("id:album-play");
+  await app.press("id:album-play");
+  await app.waitFor("id:open-lyrics");
+  await app.press("id:open-lyrics");
+  await app.waitFor("id:lyric-1");
+  // Every new panel reads the lyrics once, so the reads count the panels.
+  expect(asked("/lyrics")).toBe(1);
+  await app.press("id:pin-music-dock");
+  for (const next of ["id:side-Artists", "id:tab-Home", "id:tab-Movies", "id:tab-Music"]) {
+    await app.press(next);
+    expect(app.shows("id:lyric-1")).toBe(true);
+  }
+  await app.press("id:pin-music-dock");
+  expect(app.shows("id:lyric-1")).toBe(true);
+  expect(asked("/lyrics")).toBe(1);
+});
+
 test("an artist and album without server details show only what they have", async () => {
   const { app, shown } = await client();
   await app.setViewport(400, 900);

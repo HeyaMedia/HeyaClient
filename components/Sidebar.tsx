@@ -56,6 +56,9 @@ export interface SideGroup {
 }
 // Expandable groups stay as the viewer left them for the session.
 const closed = signal<Record<string, boolean>>({});
+// Each page draws its own sidebar. A section's sidebars share one scroll place,
+// so the links stay where they are while the page beside them changes.
+const places: Partial<Record<Tab, Record<string, number>>> = {};
 /** The narrower column of a small window. */
 const slim = () => sideWidth() < 200;
 // The bar's sidebar button and View › Hide sidebar act on the page's sidebar.
@@ -180,7 +183,7 @@ export function Sidebar(p: {
         ? null
         : (
           <View testID="side-column" style={{ backgroundColor: ink.frame, width: sideWidth() }}>
-            <Page id="sidebar" flush>
+            <Page id="sidebar" flush places={places[p.tab] ??= {}}>
               <View style={{ padding: 13, gap: 18 }}>
                 {p.top ?? null}
                 {/* By position, so a field in a group keeps its focus while links change. */}

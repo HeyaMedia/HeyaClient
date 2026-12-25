@@ -1304,7 +1304,7 @@ const largeLyrics = computed(() =>
 );
 
 function PanelLyrics() {
-  const id = () => now().serverAudio?.id;
+  const id = computed(() => now().serverAudio?.id);
   return (
     <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 16, paddingTop: 12 }}>
       {id()
@@ -1316,11 +1316,15 @@ function PanelLyrics() {
 
 export function PlayerSidePanel() {
   // The panel holds the queue meanwhile; the saved tab comes back afterwards.
-  const tab = () => largeLyrics() ? "queue" : musicPanel().tab;
+  const tab = computed(() => largeLyrics() ? "queue" : musicPanel().tab);
+  // The panel lives on while the pages beside it change, so it hangs on a yes or no
+  // and never reads the page itself.
+  const forMusic = computed(music);
+  const docked = computed(() => musicDockFits() && panelOpen());
   return (
     <>
-      {music()
-        ? musicDockFits() && panelOpen()
+      {forMusic()
+        ? docked()
           ? (
             <View
               testID="music-dock"
