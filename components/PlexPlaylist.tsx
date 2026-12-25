@@ -8,6 +8,7 @@ import {
   linkReason,
   linkRows,
   type PlexLink,
+  plexWrites,
   previewOriginal,
   previewWrite,
   putOriginalBack,
@@ -359,6 +360,12 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
                   label: () => busy() === "write-stop" ? "Stopping…" : "Stop writing",
                   run: () => void run("write-stop", () => stopWriting(id)),
                 })
+                : !plexWrites()
+                ? (
+                  <Text style={type.meta}>
+                    Writing your changes back to Plex comes later.
+                  </Text>
+                )
                 : choice({
                   id: "plex-write-look",
                   about: () =>

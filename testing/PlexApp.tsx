@@ -1,5 +1,6 @@
-// The app with the import from Plex open, which waits for a real Plex server.
-import { plexOpen } from "../api/imports";
+// The app with the import from Plex and writing to it open.
+import { plexOpen, plexWrites } from "../api/imports";
 import "../App";
 
 plexOpen.set(true);
+plexWrites.set(true);

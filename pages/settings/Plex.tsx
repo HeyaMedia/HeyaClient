@@ -279,11 +279,39 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
   const twin = (l: RunList) =>
     songPlaylists().find((mine) => mine.name.toLowerCase() === l.name.trim().toLowerCase());
 
+  const all = computed(() => (lists.data() ?? []).filter(usable).map((l) => l.remote_id));
+  const full = computed(() => all().every((id) => picked().has(id)));
+  /** What was found in all playlists together. */
+  const total = () => {
+    const done = ready();
+    if (done.length < 2) return "";
+    const sum = (of: "found" | "unsure" | "missing" | "left_out") =>
+      done.reduce((n, l) => n + l[of], 0);
+    return "Together: " + progress({
+      ...done[0]!,
+      found: sum("found"),
+      unsure: sum("unsure"),
+      missing: sum("missing"),
+      left_out: sum("left_out"),
+    });
+  };
   const chooser = () => (
     <View style={{ gap: 12 }}>
       <Pending live={lists} id="plex-lists" what="your Plex playlists" />
       {lists.data()?.length === 0
         ? <Text style={type.body}>This Plex account has no playlists.</Text>
+        : null}
+      {all().length > 1
+        ? (
+          <View style={{ alignItems: "flex-start" }}>
+            <Button
+              small
+              id="plex-all"
+              label={full() ? "Choose none" : "Choose all " + count(all().length)}
+              press={() => picked.set(new Set(untracked(full) ? [] : untracked(all)))}
+            />
+          </View>
+        )
         : null}
       <View>
         <Each of={lists.data() ?? []} key={(l) => l.remote_id}>
@@ -467,6 +495,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
         {error() ? <Notice id="plex-import-error" tone="poor" text={error()} /> : null}
         {choosing() ? chooser() : (
           <View>
+            {total() ? <Text testID="plex-total" style={type.meta}>{total()}</Text> : null}
             <Each of={run()?.lists ?? []} key={(l) => l.remote_id}>{(l) => result(l)}</Each>
           </View>
         )}

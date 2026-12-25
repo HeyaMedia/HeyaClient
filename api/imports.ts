@@ -5,6 +5,8 @@ import { opId } from "./profile";
 
 /** Off until an import was tried against a real Plex server. The card says so meanwhile. */
 export const plexOpen = signal(false);
+/** Writing back to Plex, off until a first write was tried. */
+export const plexWrites = signal(false);
 
 export type PlexCard = Schema["ServiceCard"];
 export type SignIn = Schema["ServiceSignIn"];

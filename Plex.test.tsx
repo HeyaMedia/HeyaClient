@@ -134,6 +134,7 @@ function plex() {
           lists: [
             { ...base, remote_id: "7", name: "Road", count: 3 },
             { ...base, remote_id: "8", name: "All songs", count: 377000, reason: "too_long" },
+            { ...base, remote_id: "9", name: "Evening", count: 12 },
           ],
         },
       };
@@ -212,6 +213,10 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
   await says("This playlist is too long to import.");
   expect(app.accessibility("id:plex-list-8")?.disabled).toBe(true);
   expect(app.accessibility("id:plex-preview")?.disabled).toBe(true);
+  await app.press("id:plex-all");
+  await says("Look at 2 playlists");
+  await app.press("id:plex-all");
+  await says("Choose a playlist");
   await app.press("id:plex-list-7");
   await app.press("id:plex-preview");
   await says("Reading  ·  1 of 3");
@@ -330,7 +335,7 @@ test("a playlist says what Plex changed, and removes many songs only when told t
   };
   let stale = true;
   const list = "playlist-" + id;
-  const app = await open("./testing/PlexApp.tsx", {
+  const app = await open("./testing/PlexReadApp.tsx", {
     width: 1280,
     height: 800,
     platform: "macos",
@@ -371,6 +376,9 @@ test("a playlist says what Plex changed, and removes many songs only when told t
   await says("Plex now has 32 songs fewer.");
   await app.press("id:plex-link-accept");
   await app.waitUntil(() => !app.shows("id:plex-link-waits"));
+  // Writing back is a step of its own and still off.
+  await says("Writing your changes back to Plex comes later.");
+  expect(app.shows("id:plex-write-look")).toBe(false);
   expect(decided).toEqual([{ token: uuid(60), accept: true }, { token: uuid(61), accept: true }]);
 }, 30000);
 
