@@ -2,9 +2,10 @@ import { computed, type JSX, openUrl, Scroll, type ScrollRef, signal, Text, View
 import { unfolded } from "../store";
 import type { Art, Clip, Credit, Suggestion } from "../model";
 import { center, compact, fill, ink, inset, radius, reduceMotion, row, type } from "../theme";
-import { ArtView, Circle, Tap } from "./Controls";
+import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Heading, scrollGuard } from "./Layout";
+import { StripArrows, stripStop } from "./StripArrows";
 
 export interface Cell {
   label: string;
@@ -112,8 +113,7 @@ export function Fold<T>(p: {
   const step = () => p.slimWidth + 10;
   const max = computed(() => Math.max(0, p.items.length * step() - 10 - viewport()));
   function move(direction: number) {
-    const n = Math.max(1, Math.floor((viewport() + 10) / step()));
-    const next = Math.max(0, Math.min(max(), (Math.round(x() / step()) + direction * n) * step()));
+    const next = stripStop({ x: x(), max: max(), step: step(), room: viewport() + 10, direction });
     strip?.scrollTo({ x: next, animated: !reduceMotion() });
   }
   const toggle = (
@@ -152,24 +152,13 @@ export function Fold<T>(p: {
               {toggle}
               {max() > 1
                 ? (
-                  <View style={row}>
-                    <Circle
-                      id={"fold-" + p.kind + "-prev"}
-                      label={"Previous " + p.title}
-                      icon="left"
-                      disabled={x() < 2}
-                      press={() => move(-1)}
-                      size={18}
-                    />
-                    <Circle
-                      id={"fold-" + p.kind + "-next"}
-                      label={"More " + p.title}
-                      icon="right"
-                      disabled={x() >= max() - 2}
-                      press={() => move(1)}
-                      size={18}
-                    />
-                  </View>
+                  <StripArrows
+                    id={"fold-" + p.kind}
+                    title={p.title}
+                    x={x()}
+                    max={max()}
+                    move={move}
+                  />
                 )
                 : null}
             </View>
@@ -184,6 +173,7 @@ export function Fold<T>(p: {
               snapToInterval={step()}
               onLayout={(e) => viewport.set(e.bounds.size.width)}
               onScroll={(e) => x.set(e.offset.x)}
+              onScrollEnd={(e) => x.set(e.offset.x)}
               scrollEventThrottle={48}
               contentStyle={{ flexDirection: "row", gap: 10, paddingVertical: 2 }}
             >

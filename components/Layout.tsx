@@ -17,6 +17,7 @@ import { current, type Entry, horizontal } from "../store";
 import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
+import { StripArrows, stripStop } from "./StripArrows";
 
 // A screen that loads more as its page nears the end registers here.
 const ends = new WeakMap<Entry, () => void>();
@@ -212,8 +213,13 @@ export function Rail<T>(p: {
     if (p.onEnd && !closed() && (x() > 0 || !max()) && max() - x() < viewport()) untracked(p.onEnd);
   });
   function move(direction: number) {
-    const n = Math.max(1, Math.floor((viewport() - pad() * 2 + gap()) / step()));
-    const next = Math.max(0, Math.min(max(), (Math.round(x() / step()) + direction * n) * step()));
+    const next = stripStop({
+      x: x(),
+      max: max(),
+      step: step(),
+      room: viewport() - pad() * 2 + gap(),
+      direction,
+    });
     scroll?.scrollTo({ x: next, animated: !reduceMotion() });
   }
   return (
@@ -248,26 +254,7 @@ export function Rail<T>(p: {
         <View style={{ flex: 1 }} />
         {p.extra ?? null}
         {max() > 1 && !closed()
-          ? (
-            <View style={row}>
-              <Circle
-                id={p.id + "-prev"}
-                label={"Previous " + p.title}
-                icon="left"
-                disabled={x() < 2}
-                press={() => move(-1)}
-                size={18}
-              />
-              <Circle
-                id={p.id + "-next"}
-                label={"More " + p.title}
-                icon="right"
-                disabled={x() >= max() - 2}
-                press={() => move(1)}
-                size={18}
-              />
-            </View>
-          )
+          ? <StripArrows id={p.id} title={p.title} x={x()} max={max()} move={move} />
           : null}
         {p.foldable ? <FoldButton id={p.id} title={p.title} /> : null}
       </View>
