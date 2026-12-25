@@ -13,7 +13,10 @@ import { compact, fill, ink, inset, radius, reduceTransparency, row, type } from
 export const spoken = (ms: number) => {
   const minutes = Math.max(1, Math.round(ms / 60000));
   const hours = Math.floor(minutes / 60);
-  return [hours ? hours + " hr" : "", minutes % 60 || !hours ? (minutes % 60) + " min" : ""].filter(
+  return [
+    hours ? hours.toLocaleString() + " hr" : "",
+    minutes % 60 || !hours ? (minutes % 60) + " min" : "",
+  ].filter(
     Boolean,
   ).join(" ");
 };

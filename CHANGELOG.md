@@ -169,6 +169,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- My sound opens on the last year, or on all time when the year is empty. A long time line names its years.
 - Radio shows a station once under "Recently played", also when its stream address changed.
 - The sound part rests while nothing plays, and uses less battery.
 - Play in the menu of a playlist or artist card starts with the first songs at once. The queue reads the rest by itself.

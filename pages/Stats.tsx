@@ -56,7 +56,9 @@ const clock = (hour: number) => String(hour % 24).padStart(2, "0") + ":00";
 const sum = (values: number[]) => values.reduce((n, x) => n + x, 0);
 
 // The choice holds while the app runs.
-const period = signal(1);
+const period = signal(2);
+/** Until a period is chosen, one with nothing in it gives way to all time. */
+let picked = false;
 const chosen = signal<StatsGroup | "">("");
 
 /** "+12% on the 30 days before" */
@@ -162,6 +164,19 @@ function Timeline(p: { list: { date: Date; ms: number }[]; daily: boolean }) {
     if (at) return name(at.date) + "  ·  " + (at.ms ? spoken(at.ms) : "nothing");
     return best()?.ms ? "Most: " + name(best().date) + "  ·  " + spoken(best().ms) : "";
   };
+  /** Where each year begins, as far apart as their names need. */
+  const years = () => {
+    if (p.daily || p.list.length <= 36) return [];
+    const wide = mainWidth() - inset() * 2 - 34;
+    const step = Math.ceil(44 / (wide / p.list.length * 12));
+    return p.list.flatMap((x, i) => {
+      const year = x.date.getFullYear();
+      const at = wide * i / p.list.length;
+      return x.date.getMonth() === 0 && year % step === 0 && at < wide - 30
+        ? [{ name: String(year), at }]
+        : [];
+    });
+  };
   return (
     <Panel
       id="stats-timeline"
@@ -202,14 +217,33 @@ function Timeline(p: { list: { date: Date; ms: number }[]; daily: boolean }) {
           )}
         </Each>
       </View>
-      <View style={[row, { justifyContent: "space-between" }]}>
-        <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-          {p.list[0] ? name(p.list[0].date) : ""}
-        </Text>
-        <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-          {p.daily ? "Today" : "This month"}
-        </Text>
-      </View>
+      {years().length
+        ? (
+          <View style={{ height: 14 }}>
+            {years().map((x) => (
+              <Text
+                style={[type.time, {
+                  position: "absolute",
+                  left: x.at,
+                  fontSize: 11,
+                  color: ink.muted,
+                }]}
+              >
+                {x.name}
+              </Text>
+            ))}
+          </View>
+        )
+        : (
+          <View style={[row, { justifyContent: "space-between" }]}>
+            <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
+              {p.list[0] ? name(p.list[0].date) : ""}
+            </Text>
+            <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
+              {p.daily ? "Today" : "This month"}
+            </Text>
+          </View>
+        )}
     </Panel>
   );
 }
@@ -634,6 +668,12 @@ export function StatsPanel(p: { only?: StatsGroup }) {
           periods[untracked(period)].days,
           untracked(group),
         );
+        if (!live) return;
+        if (!picked && stats.since && !stats.totals.some((t) => t.plays)) {
+          picked = true;
+          period.set(periods.length - 1);
+          return;
+        }
         const ids = stats.top.map((t) => t.id);
         // The figures stand on their own when the titles cannot be read.
         const model = ids.length ? await hydrate(ids).catch(() => undefined) : undefined;
@@ -662,7 +702,10 @@ export function StatsPanel(p: { only?: StatsGroup }) {
           items={periods.map((x) => x.name)}
           keys={periods.map((_, i) => "period-" + i)}
           active={"period-" + period()}
-          choose={(id) => period.set(Number(id.slice("period-".length)))}
+          choose={(id) => {
+            picked = true;
+            period.set(Number(id.slice("period-".length)));
+          }}
         />
         {p.only ? null : (
           <FilterBar

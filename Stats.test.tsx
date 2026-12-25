@@ -131,7 +131,7 @@ test("Settings shows what the account played", async () => {
   await openArea(app, "Statistics");
   await app.waitFor("id:stats-timeline");
   expect(app.texts()).toContain("33 hr 50 min");
-  expect(app.texts()).toContain("+35% on the 30 days before");
+  expect(app.texts()).toContain("+35% on the year before");
   expect(app.accessibility("id:stats-artist-a1")?.name).toBe("Nightwish, 96 plays");
   // A movie nobody finished shows its time instead of plays.
   expect(app.accessibility("id:stats-movie-m1")?.name).toBe("Arrival, 1 hr 10 min");
@@ -156,7 +156,7 @@ test("A period without plays says so, and the choice changes the request", async
   await app.press("id:filter-period-0");
   await app.wait(100);
   expect(app.shows("id:stats-quiet")).toBe(true);
-  expect(asked).toEqual(["30/null", "30/music", "7/music"]);
+  expect(asked).toEqual(["365/null", "365/music", "7/music"]);
 });
 
 test("Music shows only music", async () => {
@@ -166,4 +166,18 @@ test("Music shows only music", async () => {
   await app.waitFor("id:stats-moods");
   expect(app.texts()).toContain("71%");
   expect(app.shows("id:stats-top-movie")).toBe(false);
+});
+
+test("An empty year opens on all time, and a chosen empty year stays", async () => {
+  const app = await shown(catalog({
+    stats: (query) => {
+      if (query.get("days") === "365") query.set("days", "7");
+      return stats(query);
+    },
+  }));
+  await app.press("id:tab-Music");
+  await app.press("id:side-My sound");
+  await app.waitFor("id:stats-timeline");
+  await app.press("id:filter-period-2");
+  await app.waitFor("id:stats-quiet");
 });
