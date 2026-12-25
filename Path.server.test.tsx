@@ -27,6 +27,8 @@ serverTest(
   "a season is chosen beside its name, from the path of an episode and by resting on it",
   async () => {
     const app = await season();
+    // The page names its show once, in the path.
+    expect(app.texts().filter((text) => text === "Breaking Bad")).toHaveLength(1);
     await app.waitFor("id:season-list", slow);
     await app.press("id:season-list");
     await choose(app, "Season 2");

@@ -3,7 +3,7 @@
 // renders them and writes the viewer's changes back.
 import { expect } from "nsh/test";
 import type { BrowsePage } from "./api/catalog";
-import { seededItem, serverApp, serverTest, setFaults } from "./testing/server";
+import { seededItem, serverApp, serverTarget, serverTest, setFaults } from "./testing/server";
 import { type App, device, shown, writes } from "./testing/progress";
 
 const card = (key: string) => "id:resume-" + seededItem(key);
@@ -162,6 +162,8 @@ serverTest("a failed removal puts the card back beside the server's error", asyn
     await app.press("id:action-Remove from Continue");
     await app.waitFor("label:Dismiss", { timeout: 10000 });
     expect(app.shows(card("zebra"))).toBe(true);
+    // The notice of the removal does not stay beside the error.
+    expect(shown(app, "Removed Zebra Crossing")).toBe(false);
   } finally {
     await setFaults();
   }
@@ -215,4 +217,154 @@ serverTest(
     }
   },
   60000,
+);
+
+serverTest(
+  "a movie's page and its card in the library clear it from Continue when it is watched",
+  async () => {
+    const phone = await device();
+    const id = seededItem("blade-runner");
+    const slow = { timeout: 15000 };
+    const result = "id:result-" + id;
+    await phone.progress(id, 1_800_000);
+    const other = seededItem("blade-runner-2049");
+    await phone.progress(other, 1_200_000);
+    const app = await serverApp();
+    await app.waitFor("id:tab-Movies", slow);
+    await app.press("id:tab-Movies");
+    await app.waitFor(card("blade-runner"), slow);
+    await app.press("id:side-Library");
+    await app.waitFor(result, slow);
+    // The poster shows how far through the movie the viewer is.
+    expect(app.accessibility(result)?.name).toMatch(/^Blade Runner, \d+ min left$/);
+    await app.press(result);
+    await app.waitFor("id:watched", slow);
+    await app.press("id:watched");
+    await app.waitUntil(() => app.accessibility("id:watched")?.selected === true, slow);
+    await app.press("id:back");
+    await app.waitFor(result, slow);
+    await app.press("id:side-Browse");
+    await app.waitFor("id:dashboard-rows", slow);
+    await app.waitFor(card("blade-runner"), { state: "gone", ...slow });
+
+    // Its card in the library does the same.
+    await app.waitFor(card("blade-runner-2049"), slow);
+    await app.press("id:side-Library");
+    await app.waitFor("id:result-" + other, slow);
+    await app.wait(500);
+    await app.rightClick("id:result-" + other);
+    await app.press("id:action-Mark as watched");
+    await app.press("id:side-Browse");
+    await app.waitFor("id:dashboard-rows", slow);
+    await app.waitFor(card("blade-runner-2049"), { state: "gone", ...slow });
+  },
+  60000,
+);
+
+serverTest("an open menu stays when the banner of Home arrives late", async () => {
+  const phone = await device();
+  await phone.watched(seededItem("severance"), false);
+  await phone.progress(seededItem("severance-s1e2"), 600_000);
+  await setFaults({ path: "/v1/browse", query: { view: "home", part: "banner" }, delay: 3000 });
+  try {
+    const app = await serverApp();
+    await app.waitFor(card("severance"), { timeout: 10000 });
+    await app.wait(700);
+    expect(app.shows("id:hero-play")).toBe(false);
+    await app.rightClick(card("severance"));
+    await app.waitFor("id:hero-play", { timeout: 10000 });
+    await app.wait(300);
+    expect(app.shows("id:action-Mark as watched")).toBe(true);
+  } finally {
+    await setFaults();
+  }
+});
+
+for (
+  const [platform, keys] of [
+    ["macos", ["shift+f10", "ctrl+enter"]],
+    ["windows", ["shift+f10"]],
+    ["linux", ["shift+f10"]],
+  ] as const
+) {
+  serverTest(
+    "on " + platform + ", " + keys.join(" and ") + " open a focused card's menu",
+    async () => {
+      // A drawn host runs one platform only.
+      if (serverTarget() !== null) return;
+      const phone = await device();
+      const slow = { timeout: 15000 };
+      await phone.progress(seededItem("blade-runner"), 1_800_000);
+      const app = await serverApp("./App.tsx", { platform });
+      await app.waitFor(card("blade-runner"), slow);
+      // Focus returns to the card after its page closes.
+      await app.press(card("blade-runner"));
+      await app.waitFor("id:back", slow);
+      await app.press("id:back");
+      await app.waitFor(card("blade-runner"), slow);
+      // Escape gives the focus back to the card, so each key works twice.
+      for (const key of [...keys, ...keys]) {
+        expect(app.shows("id:action-Remove from Continue")).toBe(false);
+        await app.keyboard.press(key);
+        expect(app.shows("id:action-Remove from Continue")).toBe(true);
+        await app.keyboard.press("escape");
+        expect(app.shows("id:action-Remove from Continue")).toBe(false);
+      }
+    },
+  );
+}
+
+serverTest(
+  "a Continue card opens its episode, only its play button resumes, and its menu leads on",
+  async () => {
+    const phone = await device();
+    await phone.watched(seededItem("severance"), false);
+    await phone.watched(seededItem("severance-s1e1"), true);
+    await phone.progress(seededItem("severance-s1e2"), 600_000);
+    await phone.progress(seededItem("blade-runner"), 1_800_000);
+    const slow = { timeout: 15000 };
+    const app = await serverApp("./App.tsx", { platform: "web" });
+    const play = "id:resume-play-" + seededItem("severance");
+    const opacity = () => app.viewStyle(play)?.effectiveOpacity;
+    await app.waitFor(card("severance"), slow);
+    expect(opacity()).toBe(0);
+    // The middle of the art holds the hidden play button, which lets the press through.
+    await app.press(card("severance"));
+    await app.waitUntil(
+      () => /^Resume at /.test(app.accessibility("id:hero-play")?.name ?? ""),
+      slow,
+    );
+    expect(app.shows("id:close-player")).toBe(false);
+    await app.press("id:back");
+    // Focus returns to the card, which shows its play button.
+    await app.waitUntil(() => opacity() === 1, slow);
+    expect(app.accessibility(play)?.name).toMatch(/^Resume Severance at \d+:\d\d$/);
+
+    // A movie opens its own page.
+    await app.press(card("blade-runner"));
+    await app.waitUntil(() => app.accessibility("id:hero-play")?.name === "Resume at 30:00", slow);
+    expect(app.shows("id:close-player")).toBe(false);
+    await app.press("id:back");
+
+    await app.waitFor(card("severance"), slow);
+    await app.rightClick(card("severance"));
+    for (const label of ["Play from start", "Open episode", "Mark as watched", "Clear progress"]) {
+      expect(app.shows("id:action-" + label)).toBe(true);
+    }
+    await app.press("id:action-Go to series");
+    await app.waitUntil(
+      () => app.accessibility("id:add-to-list")?.name === "Add Severance to a list",
+      slow,
+    );
+    await app.press("id:back");
+
+    await app.press("id:tab-Home");
+    await app.waitFor(card("severance"), slow);
+    await app.hover(card("severance"));
+    await app.waitUntil(() => opacity() === 1, slow);
+    await app.press(play);
+    await app.waitFor("id:close-player", slow);
+    await app.press("id:close-player");
+  },
+  60_000,
 );
