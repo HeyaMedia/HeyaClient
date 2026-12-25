@@ -648,13 +648,15 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   await app.waitUntil(() => started().length === 2);
   expect(started()[1]).toBe("t3");
   expect(app.shows("id:mix-page")).toBe(false);
-  expect(asked("/v1/music/queue?mix=daily&limit=50")).toBe(1);
-  expect(resolved()).toEqual([["t3", "t1"]]);
+  // One request brings the songs with their albums and artists.
+  expect(asked("/v1/music/mixes/daily")).toBe(1);
+  expect(asked("/v1/music/queue?mix=daily")).toBe(0);
+  expect(resolved()).toEqual([]);
 
   await app.press("id:my-radio");
   await app.waitUntil(() => asked("mix=radio&seed_id=t2") === 1);
-  await app.waitUntil(() => resolved().length === 2);
-  expect(resolved()[1]).toEqual(["t2", "t4"]);
+  await app.waitUntil(() => resolved().length === 1);
+  expect(resolved()[0]).toEqual(["t2", "t4"]);
 
   await app.press("id:shuffle-library");
   await app.waitUntil(() => browses("shuffle").length === 1);

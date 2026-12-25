@@ -1599,6 +1599,15 @@ export function browseAnswer(
   if (path === "/v1/music/mixes") {
     return c.status ? no(c.status, "server_error") : { body: c.mixes ?? [] };
   }
+  if (path.startsWith("/v1/music/mixes/")) {
+    const mix = c.mixes?.find((m) => m.id === decodeURIComponent(path.slice(16)));
+    const songs = mix && (c.queues?.[mix.id] ?? c.queues?.[mix.mix]);
+    if (c.status || !songs) return c.status ? no(c.status, "server_error") : no(404, "not_found");
+    const page = blank();
+    page.shelves.results = songs.slice(0, 50);
+    hydrate(c, page);
+    return { body: { ...mix, items: page.items, shelves: page.shelves, total: songs.length } };
+  }
   if (path === "/v1/queue/dj") {
     // The chosen DJ stays with the queue and brings the songs the test gave it.
     const { dj } = JSON.parse(r.body ?? "{}") as { dj: string | null };

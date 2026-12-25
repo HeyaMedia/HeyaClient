@@ -43,11 +43,6 @@ export const similar = (id: string) => request("GET", "/v1/items/{id}/similar", 
 
 export const musicMixes = () => request("GET", "/v1/music/mixes");
 /** The songs of a listed mix. One that the server made for this account goes by its ID. */
-export const listedMixQueue = (option: Schema["MixOption"], limit = 50) =>
-  request("GET", "/v1/music/queue", {
-    query: { mix: option.mix, mix_id: option.mix === "made" ? option.id : undefined, limit },
-  });
-
 export type LibraryStation = Schema["LibraryStation"];
 export const libraryStationQueue = (
   station: LibraryStation,

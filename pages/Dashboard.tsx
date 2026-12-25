@@ -57,6 +57,7 @@ import {
   tileWidth,
   type,
 } from "../theme";
+import { SearchSort } from "./SearchResults";
 import { Library } from "./Library";
 import { smartListArea } from "./SmartList";
 import { Roulette, type RouletteFilters, sampleMatches } from "./Roulette";
@@ -597,14 +598,29 @@ function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
   );
 }
 
-/** Every collection of Movies or TV, the largest first. */
+// A page starts with the sort "newest", so no order here has that name.
+const collectionOrders = [
+  { id: "count", label: "Most titles", sort: "count", order: "desc" },
+  { id: "title", label: "Name", sort: "title", order: "asc" },
+  { id: "added", label: "Recently added", sort: "added", order: "desc" },
+  { id: "latest", label: "Newest", sort: "year", order: "desc" },
+  { id: "oldest", label: "Oldest", sort: "year", order: "asc" },
+] as const;
+
+/** Every collection of Movies or TV, the largest first unless another order is chosen. */
 function CollectionsPage(p: { tab: Domain }) {
   const page = untracked(current);
+  const chosen = signal(page.sort);
+  const order = computed(() =>
+    collectionOrders.find((o) => o.id === chosen()) ?? collectionOrders[0]
+  );
   const state = useBrowseList({
     query: () => ({
       view: "dashboard",
       group: groups[p.tab],
       section: "collections",
+      sort: order().sort,
+      order: order().order,
       limit: 48,
     }),
     pick: (model) => (model.page?.collections ?? []).map((c) => withCover(model, c)),
@@ -636,12 +652,23 @@ function CollectionsPage(p: { tab: Domain }) {
             {total() == null ? "" : total() + (total() === 1 ? " COLLECTION" : " COLLECTIONS")}
           </Text>
         </View>
-        <DisplayTools
-          simple
-          look={settings.look}
-          setLook={settings.setLook}
-          narrow={mainWidth() < 560}
-        />
+        <View style={[row, { gap: 8 }]}>
+          <SearchSort
+            options={collectionOrders.map(({ id, label }) => ({ id, label }))}
+            selected={order().id}
+            choose={(id) => {
+              page.sort = id;
+              page.offsets.collections = 0;
+              chosen.set(id);
+            }}
+          />
+          <DisplayTools
+            simple
+            look={settings.look}
+            setLook={settings.setLook}
+            narrow={mainWidth() < 560}
+          />
+        </View>
       </View>
       {!state.ready()
         ? (

@@ -868,6 +868,42 @@ export async function hydrate(ids: string[]) {
   return build([], page.items, page);
 }
 
+/** What the results of an answer play, in the server's order, with an entry per occurrence. */
+function entriesOf(model: PageModel): samples.Playable[] {
+  const entries: samples.Playable[] = [];
+  const playable = new Map<string, samples.Playable>();
+  for (const track of model.tracksOn("results")) playable.set(track.serverAudio!.id, track);
+  for (const film of model.films) playable.set(film.id, samples.movieItem(film));
+  for (const { series, episode } of model.episodesOn("results")) {
+    playable.set(episode.id, {
+      ...samples.movieItem(series, episode),
+      queueReference: episode.id,
+    });
+  }
+  const books = new Map(model.spoken.map((book) => [book.id, book]));
+  for (const book of books.values()) {
+    const chapter = samples.nextAudiobookChapter(book, latest(book.server));
+    if (chapter) {
+      playable.set(book.id, { ...chapter, queueReference: book.id, continueChapters: false });
+    }
+  }
+  for (const chapter of model.page?.chapters ?? []) {
+    const book = books.get(chapter.parent_id);
+    const record = latest(book?.server);
+    if (book && record) {
+      playable.set(chapter.id, {
+        ...samples.audiobookChapter(book, record, chapterRecord(chapter)),
+        continueChapters: false,
+      });
+    }
+  }
+  for (const id of model.page?.shelves.results ?? []) {
+    const item = playable.get(id);
+    if (item) entries.push({ ...item });
+  }
+  return entries;
+}
+
 /** Resolves the visible entries in the server's order, with a separate player entry per occurrence. */
 export async function resolveQueueEntries(ids: string[]): Promise<samples.Playable[]> {
   const version = untracked(sessionVersion);
@@ -875,39 +911,30 @@ export async function resolveQueueEntries(ids: string[]): Promise<samples.Playab
   for (let offset = 0; offset < ids.length; offset += 100) {
     const model = await hydrate(ids.slice(offset, offset + 100));
     if (version !== untracked(sessionVersion)) return [];
-    const playable = new Map<string, samples.Playable>();
-    for (const track of model.tracksOn("results")) playable.set(track.serverAudio!.id, track);
-    for (const film of model.films) playable.set(film.id, samples.movieItem(film));
-    for (const { series, episode } of model.episodesOn("results")) {
-      playable.set(episode.id, {
-        ...samples.movieItem(series, episode),
-        queueReference: episode.id,
-      });
-    }
-    const books = new Map(model.spoken.map((book) => [book.id, book]));
-    for (const book of books.values()) {
-      const chapter = samples.nextAudiobookChapter(book, latest(book.server));
-      if (chapter) {
-        playable.set(book.id, { ...chapter, queueReference: book.id, continueChapters: false });
-      }
-    }
-    for (const chapter of model.page?.chapters ?? []) {
-      const book = books.get(chapter.parent_id);
-      const record = latest(book?.server);
-      if (book && record) {
-        playable.set(chapter.id, {
-          ...samples.audiobookChapter(book, record, chapterRecord(chapter)),
-          continueChapters: false,
-        });
-      }
-    }
-    for (const id of model.page?.shelves.results ?? []) {
-      const item = playable.get(id);
-      if (item) entries.push({ ...item });
-    }
+    entries.push(...entriesOf(model));
   }
   return entries;
 }
+
+/** The songs of a mix, in the order in which its queue plays them. */
+export async function mixSongs(id: string): Promise<samples.Playable[]> {
+  const version = untracked(sessionVersion);
+  const asked = answers;
+  const mix = await request("GET", "/v1/music/mixes/{id}", { path: { id } });
+  if (version !== untracked(sessionVersion)) return [];
+  const page = browsePage({
+    items: mix.items,
+    shelves: mix.shelves,
+    chapters: [],
+    genres: [],
+    libraries: [],
+    people: [],
+    totals: {},
+  });
+  settle(asked, page.items);
+  return entriesOf(build([], page.items, page));
+}
+
 /** Live events coalesce into one authoritative browse refresh. Poll while
  * disconnected so progress also catches up on older servers. `place` is the
  * open page and the record it shows. */

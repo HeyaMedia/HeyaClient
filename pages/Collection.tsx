@@ -62,6 +62,8 @@ type Item = OrderItem & { image?: string | null; upcoming?: boolean };
 interface Answer {
   name: string;
   overview?: string | null;
+  /** The collection's own picture. Without one, those of its titles stand there. */
+  backdrop?: string | null;
   orders: (Omit<CollectionOrders["orders"][number], "items"> & { items: Item[] })[];
 }
 
@@ -195,6 +197,7 @@ function useFilms(id: string, wanted: () => boolean) {
     return {
       name: "",
       overview: missing()?.overview,
+      backdrop: missing()?.backdrop,
       orders: [{ id: "", name: "Release order", items }],
     };
   });
@@ -336,7 +339,8 @@ function WatchOrder(
   const next = computed(() => ready().find((i) => !finished(i)));
   const pictures = computed(
     () => {
-      const found = new Set<Art>();
+      const own = p.answer()?.backdrop;
+      const found = new Set<Art>(own ? [own] : []);
       for (const item of here()) {
         const art = titleOf(item)?.backdrop;
         if (art) found.add(art);
@@ -354,10 +358,13 @@ function WatchOrder(
   // Only when every title here tells its length, so that it never says too little.
   const length = () => {
     const all = here().map((i) => {
+      if (i.duration_ms) return i.duration_ms / 60_000;
       const t = i.kind === "movie" ? titleOf(i) : undefined;
       return t?.kind === "movie" ? t.server?.runtime_minutes || t.minutes : 0;
     });
-    return all.length && all.every(Boolean) ? minutes(all.reduce((a, b) => a + b, 0)) : "";
+    return all.length && all.every(Boolean)
+      ? minutes(Math.round(all.reduce((a, b) => a + b, 0)))
+      : "";
   };
   const facts = () => {
     const watched = here().filter(finished).length;

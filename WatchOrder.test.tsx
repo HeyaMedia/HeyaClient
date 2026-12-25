@@ -160,6 +160,15 @@ test("a collection without orders shows its films by release, with the missing o
   expect(app.shows("id:order-pick")).toBe(false);
 });
 
+test("a collection tells its length once every title here has one", async () => {
+  const [release] = answer.orders;
+  const items = release.items.map((i) => i.item_id ? { ...i, duration_ms: 5_400_000 } : i);
+  const app = await collection({ ...answer, orders: [{ ...release, items }] });
+  await app.waitUntil(() =>
+    app.texts().includes("2010–2012  ·  3 of 4 in your library  ·  4h 30m  ·  1 watched")
+  );
+});
+
 test("a collection keeps the chosen kind of view", async () => {
   const app = await collection();
   await app.press("id:library-view");

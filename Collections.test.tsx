@@ -2,7 +2,7 @@
 import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
-import { signedInStorage } from "./fixtures/server";
+import { origin, signedInStorage } from "./fixtures/server";
 
 const film = (id: string, title: string, year: number): Catalog["items"][number] => ({
   id,
@@ -72,4 +72,51 @@ test("a collection shows its missing films once the server has read them", async
   );
   expect(app.texts()).toContain("2 OF 5");
   if (process.env.SHOT) await app.screenshot(process.env.SHOT);
+});
+
+test("the collections start with the largest, and take another order", async () => {
+  const asked: string[] = [];
+  const more = { view: "library", group: "movies", sort: "title", collection: "bond" } as const;
+  const bond = { id: "bond", name: "James Bond", count: 3, cover_item_id: "a", more };
+  const network = browseNetwork(catalog);
+  const get = network["GET " + origin + "/*"];
+  network["GET " + origin + "/*"] = (r) => {
+    const url = new URL(r.url);
+    const q = url.searchParams;
+    if (q.get("view") !== "dashboard") return get(r);
+    const listed = q.get("section") === "collections";
+    // The row on the start page asks without an order.
+    if (listed && q.has("sort")) asked.push(q.get("sort") + " " + q.get("order"));
+    q.delete("section");
+    q.delete("sort");
+    q.delete("order");
+    const answer = get({ ...r, url: url.href });
+    const body = answer.body as Schema["BrowsePage"];
+    if (listed) return { body: { ...body, collections: [bond], total: 1 } };
+    const section = {
+      id: "collections",
+      title: "Collections",
+      shelf: "collections",
+      total: 1,
+      more,
+    };
+    body.dashboard!.sections.push({ ...section, layout: "collections" });
+    return answer;
+  };
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network,
+  });
+  await app.press("id:tab-Movies");
+  await app.waitFor("id:side-Collections");
+  await app.press("id:side-Collections");
+  await app.waitFor("id:sort");
+  await app.press("id:sort");
+  await app.press("id:sort-title");
+  await app.waitUntil(() => asked.length === 2);
+  expect(asked).toEqual(["count desc", "title asc"]);
+  app.dispose();
 });

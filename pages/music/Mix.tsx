@@ -1,8 +1,7 @@
 // A mix: the card that opens it, and its page with the songs that Play plays.
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
-import { resolveQueueEntries } from "../../api/catalog";
+import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
-import { listedMixQueue } from "../../api/music";
 import { lift, motion } from "../../components/Cards";
 import { ColumnsButton } from "../../components/Columns";
 import { Button, Tap } from "../../components/Controls";
@@ -67,7 +66,7 @@ function songsOf(mix: Schema["MixOption"]) {
   const key = [untracked(sessionVersion), new Date().toDateString(), mix.id, mix.expires_at].join();
   let list = lists.get(key);
   if (!list) {
-    list = listedMixQueue(mix).then((ids) => ids.length ? resolveQueueEntries(ids) : []);
+    list = mix.available ? mixSongs(mix.id) : Promise.resolve([]);
     lists.set(key, list);
     list.catch(() => lists.delete(key));
   }
