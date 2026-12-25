@@ -48,6 +48,7 @@ import {
   nowOpen,
   openAlbum,
   openAudiobook,
+  openStation,
   openTitle,
   outputCorrection,
   outputTone,
@@ -141,7 +142,7 @@ import {
 } from "./NativeVideo";
 import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
-import { ListeningControls } from "../components/ListeningControls";
+import { ListeningControls, stationSong } from "../components/ListeningControls";
 import { openingAudio, playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { engineFormat, nativeActive } from "./audio";
@@ -699,6 +700,16 @@ export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: numb
 // library has the page.
 function NowPlaying() {
   const p = () => now();
+  // A station's song stands where a song's title does, with the station below it.
+  const song = () => p().station ? stationSong(p().station!) : undefined;
+  const stationLine = () => {
+    const s = p().station!;
+    const on = song();
+    return (on
+      ? [on.artist, s.title]
+      : [s.genre === s.country ? "" : s.genre, s.country ?? "Live radio"])
+      .filter(Boolean).join("  ·  ");
+  };
   return (
     <View style={[row, barSide, { gap: 12 }]}>
       <Tap
@@ -717,12 +728,14 @@ function NowPlaying() {
           },
         ]}
       >
-        {p().serverAudio && !p().image
-          ? <Icon name="music" size={28} color={ink.accent} />
-          : <ArtView src={p().image} radius={7} />}
+        <ArtView
+          src={p().image || undefined}
+          radius={7}
+          fallbackIcon={p().station ? "radio" : p().podcast ? "podcast" : "music"}
+        />
       </Tap>
       <View style={{ flexShrink: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[type.title, { numberOfLines: 1 }]}>{p().title}</Text>
+        <Text style={[type.title, { numberOfLines: 1 }]}>{song()?.title ?? p().title}</Text>
         <View style={[row, { gap: 5, minWidth: 0 }]}>
           {waitingAudio()
             ? (
@@ -733,6 +746,20 @@ function NowPlaying() {
               >
                 Waiting for the server
               </Text>
+            )
+            : p().station
+            ? (
+              <Tap
+                id="open-station"
+                label={"Open " + p().station!.title}
+                press={() => openStation(p().station!)}
+                hover={{ opacity: 0.75 }}
+                style={{ flexShrink: 1, minWidth: 0, minHeight: 24, justifyContent: "center" }}
+              >
+                <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
+                  {stationLine()}
+                </Text>
+              </Tap>
             )
             : p().artist
             ? (
@@ -775,7 +802,7 @@ function NowPlaying() {
             )
             : null}
         </View>
-        <PlayingFrom id="playing-source" />
+        <View>{p().station ? null : <PlayingFrom id="playing-source" />}</View>
       </View>
       {p().album && compact() ? <Love item={p()} /> : null}
       {p().album && !compact()

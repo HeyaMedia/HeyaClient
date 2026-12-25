@@ -11,7 +11,6 @@ import {
   chooseRate,
   length,
   openAudiobook,
-  openStation,
   openTitle,
   paused,
   playing,
@@ -352,9 +351,12 @@ function SpokenControls(p: { item: Playable }) {
   );
 }
 
+/** The song a playing station has on air now, when it says (reactive). */
+export const stationSong = (station: Station) =>
+  onAir(station, position())?.track ?? songOnAir(station);
+
 function LiveControls(p: { item: Playable }) {
   const station = p.item.station;
-  const now = () => station ? onAir(station, position())?.track ?? songOnAir(station) : undefined;
   const liked = () => !!station && isFavoriteStation(station);
   const failed = () => streamState() === "failed";
   const serverFailed = () => failed() && !fixtures();
@@ -400,28 +402,6 @@ function LiveControls(p: { item: Playable }) {
             )
         )
         : <Text style={[type.time, { color: ink.muted }]}>{time(position())}</Text>}
-      {!compact() && station
-        ? (
-          <Tap
-            id="open-station"
-            label={"Open " + station.title}
-            press={() => openStation(station)}
-            style={[row, {
-              gap: 8,
-              flexShrink: 1,
-              minWidth: 0,
-              height: 30,
-              paddingHorizontal: 6,
-              borderRadius: radius.button,
-            }]}
-          >
-            <Text style={[type.mono, { color: ink.accent }]}>NOW</Text>
-            <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, color: ink.secondary }]}>
-              {now() ? [now()!.title, now()!.artist].filter(Boolean).join("  ·  ") : station.now}
-            </Text>
-          </Tap>
-        )
-        : null}
       {state() && !compact()
         ? (
           serverFailed()

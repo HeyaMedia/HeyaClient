@@ -238,7 +238,7 @@ export function MediaSession() {
       title: item.episode?.title || airing?.title || item.title,
       artist: series?.title ?? item.artist?.title ?? item.podcast?.publisher ??
         item.audiobook?.author ??
-        (airing?.artist || (item.station ? item.subtitle : "")),
+        (airing?.artist || (item.station ? item.station.title : "")),
       album: item.album?.title ??
         (season ? season.title || `Season ${season.number}` : undefined) ??
         item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??

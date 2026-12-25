@@ -61,7 +61,10 @@ test("a playing station shows its song, and the directory counts it once", async
   await app.press("id:tab-Radio");
   await app.waitFor("id:popular-0");
   await app.press("id:popular-0");
-  await app.waitUntil(() => app.texts().includes("Low Tide  ·  The Harbor Trio"));
+  // The song is the title of the player bar, the station below it.
+  await app.waitUntil(() => app.texts().includes("The Harbor Trio  ·  Bluebird"));
+  expect(app.texts()).toContain("Low Tide");
+  expect(app.texts()).not.toContain("live.example.net");
   expect(app.requests().filter((r) => r.url.endsWith("/" + stationuuid + "/click")).length).toBe(1);
   expect(catalog.radioPlays?.map((p) => p.title)).toEqual(["Bluebird"]);
 });

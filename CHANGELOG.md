@@ -35,6 +35,8 @@ The first public version of the new Heya client.
   with a search and more pages.
 - A podcast that you do not follow shows all its episodes, not only the latest ones.
 - A podcast category shows your own shows of it above the most popular ones.
+- While a station plays, the player bar shows the song as its title and the station below it,
+  and the radio symbol when the station has no picture.
 - The Radio sidebar leads to stations by country, genre and language, with your country first and a search among countries. A list can be sorted by plays, votes or name.
 - A station that only has an http:// address can be added.
 - An administrator can give a station in the directory another name that a search finds, from the station's menu.
