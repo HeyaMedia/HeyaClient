@@ -3,12 +3,13 @@ import { expect, open, test } from "nsh/test";
 import { japaneseSheet, lineSheet, plainSheet, wordSheet } from "../fixtures/lyrics";
 import { origin, signedInStorage } from "../fixtures/server";
 
-async function view(sheet: object, width = 900) {
+async function view(sheet: object, width = 900, modules = {}) {
   const app = await open("../testing/LyricsApp.tsx", {
     width,
     height: 700,
     platform: "macos",
     storage: signedInStorage,
+    modules,
     network: { ["GET " + origin + "/v1/items/song/lyrics"]: () => ({ body: sheet }) },
   });
   await app.waitFor("id:at-0");
@@ -75,6 +76,52 @@ test("a song in another script gets no Romaji and no menu without a language", a
   const app = await view(wordSheet);
   await app.waitFor("id:lyric-0");
   expect(app.shows("id:lyrics-options")).toBe(false);
+});
+
+/** Japanese lyrics that came without a translation. */
+const untranslated = {
+  ...japaneseSheet,
+  translators: [],
+  translation: undefined,
+  lines: japaneseSheet.lines.map(({ translation: _, ...line }) => line),
+};
+
+test("this Mac translates lyrics that came without it, once the switch is on", async () => {
+  const asked: string[][] = [];
+  const app = await view(untranslated, 900, {
+    "heya-native": {
+      "Translator.status": () => "installed",
+      "Translator.translate": (_from: string, _to: string, lines: string[]) => {
+        asked.push(lines);
+        return lines.map((_, i) => "Meaning " + (i + 1));
+      },
+      "Translator.cancel": () => {},
+    },
+  });
+  await app.press("id:at-2");
+  expect(asked.length).toBe(0);
+  await app.press("id:lyrics-options");
+  await app.press("text:Translation");
+  await app.waitFor("text:Meaning 1");
+  expect(asked[0].length).toBe(4);
+  expect(app.texts()).toContain("Translated on this Mac");
+  // Off and on again asks nothing new.
+  await app.press("id:lyrics-options");
+  await app.press("text:Translation");
+  expect(app.texts()).not.toContain("Meaning 1");
+  await app.press("id:lyrics-options");
+  await app.press("text:Translation");
+  await app.waitFor("text:Meaning 1");
+  expect(asked.length).toBe(1);
+});
+
+test("a language that has to be downloaded is named in the menu, with no switch", async () => {
+  const app = await view(untranslated, 900, {
+    "heya-native": { "Translator.status": () => "supported" },
+  });
+  await app.press("id:lyrics-options");
+  expect(app.shows("text:Translation")).toBe(false);
+  expect(app.texts()).toContain("Add Japanese in Language & Region settings");
 });
 
 test("plain text has no timing controls", async () => {

@@ -19,6 +19,8 @@ mod nearby;
 pub use nearby::Nearby;
 mod discord;
 pub use discord::Discord;
+mod translate;
+pub use translate::Translator;
 mod media_session;
 pub use media_session::{MediaSession, MediaSessionEvents};
 
@@ -29,6 +31,7 @@ fn native(registry: &mut Registry) {
     registry.module::<SongStore>();
     registry.module::<Nearby>();
     registry.module::<Discord>();
+    registry.module::<Translator>();
     registry.module::<Accessibility>();
     video::register(registry);
     audio::register(registry);

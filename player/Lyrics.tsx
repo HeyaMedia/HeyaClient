@@ -9,6 +9,7 @@ import { LyricLine } from "./lyrics/Line";
 import { type Line, lineAt, read, type Sheet } from "./lyrics/model";
 import { offsetOf, shiftLyrics, step } from "./lyrics/offset";
 import { hasRomaji, hasTranslation, Options } from "./lyrics/Options";
+import { localTranslation } from "./lyrics/translate";
 
 type Item = { line: Line } | { credit: Sheet["credit"] };
 const none: Sheet = {
@@ -66,12 +67,14 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
   const time = computed(() => Math.round(position() * 1000) - offset());
   const current = computed(() => timed() ? lineAt(sheet().lines, time()) : -1);
   const romaji = computed(() => lyricsRomaji() && hasRomaji(sheet()));
-  const translate = computed(() => lyricsTranslation() && hasTranslation(sheet()));
+  const local = localTranslation(() => p.id, sheet);
+  const translate = computed(() => lyricsTranslation() && hasTranslation(sheet(), local.state()));
   const credit = computed(() => [
     ...sheet().credit,
     ...(translate() && sheet().translatedBy
       ? [{ text: "Translated by " + sheet().translatedBy, url: "" }]
       : []),
+    ...(translate() && local.lines() ? [{ text: "Translated on this Mac", url: "" }] : []),
   ]);
   const items = computed((): Item[] => [
     ...sheet().lines.map((line) => ({ line })),
@@ -157,7 +160,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                   </View>
                 )
                 : null}
-              <Options sheet={sheet()} />
+              <Options sheet={sheet()} local={local.state()} />
             </View>
             <View style={{ flex: 1, minHeight: 0 }} onWheel={readAhead}>
               <List
@@ -215,7 +218,9 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                         }]}
                       >
                         {(romaji() && entry.line.romanized?.text) || entry.line.text || " "}
-                        {translate() && entry.line.translation ? "\n" + entry.line.translation : ""}
+                        {translate() && (entry.line.translation || local.lines()?.[index()]?.line)
+                          ? "\n" + (entry.line.translation || local.lines()![index()].line)
+                          : ""}
                       </Text>
                     );
                   }
@@ -233,6 +238,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                       romaji={romaji()}
                       bare={p.bare}
                       translate={translate()}
+                      local={local.lines()?.[index()]}
                       press={() => {
                         following.set(true);
                         seek(Math.max(0, entry.line.at_ms! + offset()) / 1000);

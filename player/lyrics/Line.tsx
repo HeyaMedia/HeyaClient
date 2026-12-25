@@ -5,6 +5,7 @@ import { Tap } from "../../components/Controls";
 import { audioRate, paused } from "../../store";
 import { ink, radius, reduceMotion, row, type } from "../../theme";
 import { type Line, type Part, rightToLeft, units, type Word } from "./model";
+import type { Translated } from "./translate";
 
 /** What moves a line: the clock in the song's own milliseconds, and whether the line is sung. */
 export interface Sung {
@@ -118,6 +119,8 @@ export function LyricLine(
     romaji?: boolean;
     bare?: boolean;
     translate?: boolean;
+    /** This Mac's translation, for a line that came without one. */
+    local?: Translated;
     press: () => void;
   },
 ) {
@@ -163,7 +166,7 @@ export function LyricLine(
         />
       )
       : plain(text, size);
-  const part = (of: Part, size: number) => (
+  const part = (of: Part, size: number, local: () => string | undefined) => (
     <View style={{ gap: 2 }}>
       {latin() && of.romanized && !p.bare
         ? beside(of.text, Math.round(size * 0.6), ink.secondary)
@@ -171,8 +174,8 @@ export function LyricLine(
       {latin() && of.romanized
         ? shown(of.romanized.text, of.romanized.words, size)
         : shown(of.text, of.words, size)}
-      {p.translate && of.translation
-        ? beside(of.translation, Math.round(size * 0.65), ink.secondary)
+      {p.translate && (of.translation || local())
+        ? beside(of.translation || local()!, Math.round(size * 0.65), ink.secondary)
         : null}
     </View>
   );
@@ -196,8 +199,10 @@ export function LyricLine(
           transitionDuration: reduceMotion() ? 0 : 250,
         }}
       >
-        {part(p.line, p.size)}
-        {p.line.background ? part(p.line.background, Math.round(p.size * 0.7)) : null}
+        {part(p.line, p.size, () => p.local?.line)}
+        {p.line.background
+          ? part(p.line.background, Math.round(p.size * 0.7), () => p.local?.background)
+          : null}
       </View>
     </Tap>
   );
