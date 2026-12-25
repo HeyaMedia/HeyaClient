@@ -10,6 +10,9 @@ import { openSection } from "../store";
 /** How many there are; undefined until the server answered, or when it cannot say. */
 export const newCount = signal<number | undefined>(undefined);
 
+/** The newest of them, for Home. */
+export const newRows = signal<Schema["PodcastListedEpisode"][]>([]);
+
 /** The filter of the server's lists that holds exactly these episodes. */
 export const newFilter: Schema["EpisodeFilter"] = "new";
 
@@ -19,9 +22,11 @@ async function read() {
   const mine = ++turn;
   try {
     const page = await request("GET", "/v1/podcasts/episodes", {
-      query: { filter: newFilter, limit: 1 },
+      query: { filter: newFilter, limit: 12 },
     });
-    if (mine === turn && session === untracked(sessionVersion)) newCount.set(page.total ?? 0);
+    if (mine !== turn || session !== untracked(sessionVersion)) return;
+    newCount.set(page.total ?? 0);
+    newRows.set(page.items);
   } catch {
     // An older server has no such filter. The number then stays away.
   }
@@ -47,8 +52,12 @@ export function NewEpisodes() {
     podcastNews();
     podcastBrowse();
     if (fixtures() || !signedIn()) return;
-    untracked(() => {
-      if (now !== session) newCount.set(undefined);
+    // The read writes signals, so it runs after this effect.
+    queueMicrotask(() => {
+      if (now !== session) {
+        newCount.set(undefined);
+        newRows.set([]);
+      }
       session = now;
       void read();
     });

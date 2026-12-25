@@ -38,7 +38,7 @@ The first public version of the new Heya client.
 - A podcast that you do not follow shows all its episodes, not only the latest ones.
 - A podcast category shows your own shows of it above the most popular ones.
 - The number of new podcast episodes stands at Podcasts in the top bar, and a note in the app
-  says when one arrives.
+  says when one arrives. Home has a row of them.
 - A podcast's About column is as wide as a film's. It names the language and copies the feed
   address with a button. Only episodes of followed shows are marked new.
 - While a station plays, the player bar shows the song as its title and the station below it,

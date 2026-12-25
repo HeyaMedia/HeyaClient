@@ -344,6 +344,9 @@ test("server podcasts: the sidebar opens new episodes and the ones in progress",
 test("server podcasts: the top bar counts the new episodes, and an arrival reads as one line", async () => {
   const { app } = await client();
   await app.waitFor("id:new-episodes-badge");
+  // Home shows them, and a card opens its show.
+  await app.press("id:home-episode-p-field-0");
+  await app.waitFor("id:episode-p-field-0");
   const frame = JSON.stringify({
     type: "podcasts",
     shows: [{

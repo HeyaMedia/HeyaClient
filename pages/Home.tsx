@@ -33,6 +33,7 @@ import { Page, Rail } from "../components/Layout";
 import { TitleCard } from "../components/Cards";
 import { AlbumHero } from "../components/AlbumHero";
 import { BannerTrailer } from "../components/BannerTrailer";
+import { NewEpisodesRow } from "../components/NewEpisodesRow";
 import { Cinema, Hero } from "../components/Hero";
 import type { Album, Artist, Episode, ScreenTitle, Title } from "../model";
 
@@ -342,6 +343,7 @@ export function Home() {
   const body = () =>
     fixtures() ? <SampleRows /> : (
       <View style={{ marginTop: 6 }}>
+        <NewEpisodesRow />
         <Each of={home().home?.sections ?? []} key={(section) => section.id}>
           {(section) => <HomeRow section={section()} />}
         </Each>
@@ -351,9 +353,13 @@ export function Home() {
     <>
       {empty()
         ? (
-          <Empty
-            {...emptyMessages[empty()!]()}
-          />
+          // An account with no titles can still follow podcasts.
+          <View style={{ flex: 1 }}>
+            <NewEpisodesRow />
+            <Empty
+              {...emptyMessages[empty()!]()}
+            />
+          </View>
         )
         : failed()
         ? (
