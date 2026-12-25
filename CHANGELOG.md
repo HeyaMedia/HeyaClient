@@ -44,6 +44,7 @@ The first public version of the new Heya client.
   both names.
 - Marking an episode in New episodes or In progress keeps the list where it was.
 - The system's media controls name a podcast's show below the episode, and name a station once.
+- Importing earlier plays says how many are not in your libraries while it runs, and what it added before it failed.
 - A podcast's About column is as wide as a film's. It names the language and copies the feed
   address with a button. Only episodes of followed shows are marked new.
 - While a station plays, the player bar shows the song as its title and the station below it,
@@ -180,6 +181,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- The search page opens on what you found last, with pictures, and in the sample library on tiles to browse by. The best result has its own color, Play and Radio, and an artist's popular songs beside it. The arrow keys walk through the page. Return in an empty field no longer opens a title.
 - A movie, series, artist or album opens at once with its picture and title, while the rest loads.
 - A light cover no longer turns the dark window background gray.
 
