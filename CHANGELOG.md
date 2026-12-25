@@ -256,6 +256,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- In a browser, Administration › Metadata shows the matches that wait for a choice again.
 - Titles, years, descriptions and pictures are corrected in one place, the metadata editor. The review of a match offers "Edit the details", which opens it.
 - "Show more" under the files without a title also works past 200 files.
 - Next in the metadata editor also works when you press it quickly. Jobs, runs and missing files show their last state at once when you come back to them.

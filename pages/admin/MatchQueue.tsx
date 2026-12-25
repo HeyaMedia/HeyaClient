@@ -533,8 +533,6 @@ export function MatchQueue(p: {
 
   const waiting = computed(() => rows().filter((r) => !gone().has(r.id)));
   const left = () => Math.max(0, total() - gone().size);
-  /** A branch on the rows themselves would close the lists below with every refresh. */
-  const visible = computed(() => !p.all || waiting().length > 0 || !!state.error());
   const sifted = () => kind() !== "all" || group() !== "all";
   /** How many of a group or kind still wait. A choice counts at once. */
   const waits = (
@@ -672,6 +670,9 @@ export function MatchQueue(p: {
     return page;
   }
   const state = live(load);
+  // A branch on the rows themselves would close the lists below with every refresh.
+  // After `state`, since a browser computes this at once.
+  const visible = computed(() => !p.all || waiting().length > 0 || !!state.error());
   async function sift(change: () => void) {
     batch(() => {
       change();
