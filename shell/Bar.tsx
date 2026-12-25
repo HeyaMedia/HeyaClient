@@ -1,4 +1,4 @@
-import { Image, Scroll, Text, View } from "nsh";
+import { Image, Scroll, signal, Text, View } from "nsh";
 import { MenuBar, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
 import mark from "../assets/mark.svg";
@@ -40,7 +40,7 @@ const active = (tab: Tab) => activeSection() === tab;
 const go = (name: Tab | "Settings" | "Profile") => enterPage(() => openSection(name));
 function Links() {
   return (
-    <View style={[row, { gap: width() < 1300 ? 0 : 5 }]}>
+    <View style={[row, { gap: width() < 1480 ? 0 : 5 }]}>
       <Each of={fixtures() || signedIn() ? tabs : []}>
         {(tab) => (
           <Tap
@@ -56,9 +56,9 @@ function Links() {
                 flexDirection: width() < 650 ? "column" : "row",
                 paddingHorizontal: width() < 650
                   ? 4
-                  : width() < 1250
+                  : width() < 1320
                   ? 7
-                  : width() < 1300
+                  : width() < 1480
                   ? 10
                   : 14,
                 minWidth: width() < 650 ? 48 : 0,
@@ -214,15 +214,29 @@ function Menus() {
 
 export function Bar() {
   const adjustment = () => (isAvailable ? (titleBar().right - titleBar().left) / 2 : 0);
+  const edge = () => (width() > 630 ? 17 : 5);
+  // The tabs stand in the middle of the window. Where they would touch the buttons at the
+  // left, they move aside by just that much.
+  const room = signal(0);
+  const lead = signal(0);
+  const tabsWide = signal(0);
+  const aside = () => {
+    const start = (room() - tabsWide()) / 2 + adjustment();
+    return room() && tabsWide() ? Math.max(0, edge() + lead() + 10 - start) : 0;
+  };
   const content = (
     <View
+      onLayout={(e) => room.set(e.bounds.size.width)}
       style={[row, {
         flex: 1,
-        paddingHorizontal: width() > 630 ? 17 : 5,
+        paddingHorizontal: edge(),
         justifyContent: "space-between",
       }]}
     >
-      <View style={[row, { gap: width() > 650 ? 14 : 0 }]}>
+      <View
+        onLayout={(e) => lead.set(e.bounds.size.width)}
+        style={[row, { gap: width() > 650 ? 14 : 0 }]}
+      >
         <View style={[row, { gap: 5, paddingHorizontal: 6 }]}>
           <Image src={mark} style={{ width: 32, height: 32 }} />
           {width() > 500 && !crowded()
@@ -273,13 +287,15 @@ export function Bar() {
               center,
               {
                 position: "absolute",
-                left: adjustment(),
-                right: -adjustment(),
+                left: adjustment() + aside(),
+                right: -adjustment() - aside(),
                 pointerEvents: "box-none",
               },
             ]}
           >
-            <Links />
+            <View onLayout={(e) => tabsWide.set(e.bounds.size.width)}>
+              <Links />
+            </View>
           </View>
         )
         : null}
