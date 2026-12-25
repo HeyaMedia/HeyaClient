@@ -20,7 +20,7 @@ import { Action, MoreActions, tell } from "../../components/Cards";
 import { Circle } from "../../components/Controls";
 import { DescribePlaylist, SyncPlaylist } from "../../components/PlaylistDetails";
 import { PlexPlaylist } from "../../components/PlexPlaylist";
-import { DropLine, PlaylistName } from "../../components/SongActions";
+import { DropLine, PlaylistName } from "../../components/SongTools";
 import { notify } from "../../components/Toast";
 import { type TrackSelection } from "../../components/TrackSelection";
 import { DragLabel, TrackHeader, TrackRow, type TrackSortControls } from "../../components/Tracks";

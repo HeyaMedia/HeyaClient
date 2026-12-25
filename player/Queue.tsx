@@ -33,7 +33,7 @@ import {
 import { newPlaylistName } from "../api/playlists";
 import { center, compact, ink, radius, reduceMotion, row, type } from "../theme";
 import { DragLabel } from "../components/Tracks";
-import { DropLine, Love, PlaylistName } from "../components/SongActions";
+import { DropLine, Love, PlaylistName } from "../components/SongTools";
 import { PlayingFrom, Toggle } from "./controls";
 
 const isSong = (p: Playable) => !!p.album || p.serverAudio?.kind === "track";

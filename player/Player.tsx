@@ -110,7 +110,7 @@ import {
   Toggle,
   Volume,
 } from "./controls";
-import { AddToPlaylist, Love, playlistChoices, Reaction } from "../components/SongActions";
+import { AddToPlaylist, Love, playlistChoices, Reaction } from "../components/SongTools";
 
 // The fixture clock belongs to the mounted transport. A native video
 // session reports positions instead (NativeVideo.tsx).

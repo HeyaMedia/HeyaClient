@@ -21,7 +21,7 @@ import {
 import { collectTracks } from "../../components/MusicTracks";
 import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
-import { PlaylistName } from "../../components/SongActions";
+import { PlaylistName } from "../../components/SongTools";
 import { openPlaylist, openSection, type QueueSource, start } from "../../store";
 import {
   createPlaylist,
