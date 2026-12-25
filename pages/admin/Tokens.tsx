@@ -1,12 +1,12 @@
 // API tokens in Settings › Server: a script or another app signs in with one
 // in place of a password. The server shows the secret once, when it is made.
-import { Clipboard, signal, Text, untracked, View } from "nsh";
+import { signal, Text, untracked, View } from "nsh";
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
 import { type ApiToken, createToken, listTokens, revokeToken } from "../../api/sessions";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { notify } from "../../components/Toast";
+import { copyText, notify } from "../../components/Toast";
 import { longDate } from "../../library";
 import { ink, radius, row, type } from "../../theme";
 import { Group, Row, Segments } from "../settings/controls";
@@ -45,9 +45,9 @@ function Create(p: { close: (made?: ApiToken) => void }) {
     }
   }
   async function copy() {
-    const denied = await Clipboard.writeText(untracked(secret)).then(() => false, () => true);
-    if (denied) error.set("The clipboard refused the token. Select it and copy it by hand.");
-    else notify("The token is on the clipboard.", { tone: "good" });
+    if (!await copyText(untracked(secret), "The token is on the clipboard.")) {
+      error.set("The clipboard refused the token. Select it and copy it by hand.");
+    }
   }
   return (
     <Modal

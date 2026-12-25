@@ -1,12 +1,12 @@
 // Administration › Users: users with role, state, library grants and
 // sessions; new standard accounts; role, state, password and grant changes;
 // and every unexpired sign-in with a revoke action.
-import { Clipboard, computed, signal, Text, untracked, View } from "nsh";
+import { computed, signal, Text, untracked, View } from "nsh";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
-import { notify } from "../../components/Toast";
+import { copyText } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -58,10 +58,7 @@ function SuggestPassword(p: { choose: (password: string) => void }) {
         press={() => {
           const password = newPassword();
           p.choose(password);
-          void Clipboard.writeText(password).then(
-            () => notify("Copied the new password.", { tone: "good" }),
-            () => notify("Could not copy the password.", { tone: "poor" }),
-          );
+          void copyText(password, "Copied the new password.", "Could not copy the password.");
         }}
       />
     </View>

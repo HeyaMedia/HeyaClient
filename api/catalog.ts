@@ -523,7 +523,6 @@ export const total = (
   kind: string,
   fallback: number,
 ) => (fixtures() ? fallback : (data().page?.totals[kind] ?? 0));
-export const resolve = <T extends Title>(item: T): T => item;
 export const status = () => ({
   loading: !fixtures() && !loaded() && !error(),
   error: error(),

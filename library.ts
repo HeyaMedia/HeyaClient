@@ -97,6 +97,8 @@ export function age(born: string, died?: string | null) {
   const before = at.getMonth() + 1 < m || (at.getMonth() + 1 === m && at.getDate() < d);
   return at.getFullYear() - y - (before ? 1 : 0);
 }
+/** "Season 2", or "Specials" for season 0. */
+export const seasonName = (n: number) => (n ? "Season " + n : "Specials");
 export const count = (n: number) =>
   n >= 1e6
     ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
@@ -167,10 +169,47 @@ const languageNames: Record<string, string> = {
   lt: "Lithuanian",
   ca: "Catalan",
   zh: "Chinese",
+  por: "Portuguese",
+  dut: "Dutch",
+  nld: "Dutch",
+  pol: "Polish",
+  rus: "Russian",
+  ukr: "Ukrainian",
+  cze: "Czech",
+  ces: "Czech",
+  slo: "Slovak",
+  slk: "Slovak",
+  slv: "Slovenian",
+  hrv: "Croatian",
+  srp: "Serbian",
+  bul: "Bulgarian",
+  rum: "Romanian",
+  ron: "Romanian",
+  hun: "Hungarian",
+  gre: "Greek",
+  ell: "Greek",
+  tur: "Turkish",
+  ara: "Arabic",
+  heb: "Hebrew",
+  hin: "Hindi",
+  tam: "Tamil",
+  tel: "Telugu",
+  tha: "Thai",
+  vie: "Vietnamese",
+  ind: "Indonesian",
+  may: "Malay",
+  msa: "Malay",
+  ice: "Icelandic",
+  isl: "Icelandic",
+  est: "Estonian",
+  lav: "Latvian",
+  lit: "Lithuanian",
+  cat: "Catalan",
 };
+export const knownLanguage = (code: string): string | undefined =>
+  languageNames[code.toLowerCase().split(/[-_]/)[0]!];
 /** A language's name from its code; a region after the code, as in "da-DK", is left out. */
-export const languageName = (code: string) =>
-  languageNames[code.toLowerCase().split(/[-_]/)[0]!] ?? code.toUpperCase();
+export const languageName = (code: string) => knownLanguage(code) ?? code.toUpperCase();
 
 export function seriesEpisodes(title: Series) {
   return title.seasons.flatMap((season) => season.episodes.map((episode) => ({ season, episode })));

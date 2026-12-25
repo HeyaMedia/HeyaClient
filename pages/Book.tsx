@@ -1,6 +1,6 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
 import type { Book } from "../model";
-import { latest, resolve } from "../api/catalog";
+import { latest } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
 import { current, openLibrary, readBook, readingPlace } from "../store";
 import {
@@ -27,7 +27,7 @@ import { Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
 export function BookPage(p: { book: Book }) {
-  const book = p.book.server ? p.book : resolve(p.book);
+  const { book } = p;
   const scope = untracked(current).libraryScope;
   const detail = useBrowseRecords(() =>
     book.server ? { view: "detail", id: book.id, library_id: scope } : undefined

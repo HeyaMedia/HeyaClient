@@ -1,4 +1,4 @@
-import { Clipboard, computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
+import { computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
 import {
   chapterQueue,
   episodeQueue,
@@ -103,7 +103,7 @@ import { speedLabel } from "../components/ListeningControls";
 import { FilterBar, Page, Rail } from "../components/Layout";
 import { Modal } from "../components/Modal";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
-import { notify } from "../components/Toast";
+import { copyText, notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
 import { confirmation, Field, Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
@@ -1807,11 +1807,8 @@ const showFacts = (
   ] as [string, string][];
 };
 
-async function copyFeed(address: string) {
-  const copied = await Clipboard.writeText(address).catch(() => "failed");
-  if (copied === "failed") notify("Could not copy the feed address.", { tone: "poor" });
-  else notify("Feed address copied.", { tone: "good" });
-}
+const copyFeed = (address: string) =>
+  copyText(address, "Feed address copied.", "Could not copy the feed address.");
 
 /**
  * A saved show: its newest episodes a page at a time, loading the next

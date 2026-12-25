@@ -1,6 +1,6 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
 import type { Art, Episode, Season, Series } from "../model";
-import { landscape, longDate, type Playable, time } from "../library";
+import { landscape, longDate, type Playable, seasonName, time } from "../library";
 import {
   canPlay,
   current,
@@ -30,6 +30,7 @@ import {
   Divider,
   MoreActions,
   SeasonCard,
+  timeLeft,
   toggleSeasonWatched,
   watchedNotice,
 } from "../components/Cards";
@@ -103,17 +104,11 @@ function ToneProgress(p: { fraction: number; color?: string }) {
   );
 }
 
-const seasonName = (n: number) => (n ? "Season " + n : "Specials");
 const pad = (n: number) => String(n).padStart(2, "0");
 // A server episode shows its record's progress; a sample its position.
 const at = resumeAt;
 const watched = itemWatched;
 const started = (item: Playable) => resumeAt(item) > 0;
-// Without a known duration, the place itself says how far the viewer got.
-const minutesLeft = (item: Playable) =>
-  item.duration > at(item)
-    ? Math.ceil((item.duration - at(item)) / 60) + " min left"
-    : "At " + time(at(item));
 
 function toggleEpisodeWatched(item: Playable) {
   const on = !watched(item);
@@ -332,7 +327,7 @@ export function EpisodeRows(p: {
               {[
                 ep().aired ? longDate(ep().aired!) : "",
                 ep().minutes ? ep().minutes + " min" : "",
-                isStarted() ? minutesLeft(item()) : isWatched() ? "Watched" : "",
+                isStarted() ? timeLeft(item()) : isWatched() ? "Watched" : "",
               ]
                 .filter(Boolean)
                 // A narrow row breaks between the facts, not inside "49 min".
@@ -817,7 +812,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
       ? [{
         label: "Runtime",
         value: episode.minutes + " min",
-        note: started(item()) ? minutesLeft(item()) : undefined,
+        note: started(item()) ? timeLeft(item()) : undefined,
       }]
       : []),
     {

@@ -1,6 +1,5 @@
 // The one button for playing together and elsewhere, and its menu: with whom, and where.
 import {
-  Clipboard,
   computed,
   effect,
   platform,
@@ -19,7 +18,7 @@ import { otherPlayers } from "../api/players";
 import { ArtView, Button, Circle, iconTip, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
-import { notify } from "../components/Toast";
+import { copyText } from "../components/Toast";
 import { time } from "../library";
 import { DeviceList } from "../player/Remote";
 import { focusTarget } from "../shell/focus";
@@ -269,12 +268,10 @@ function Invite(p: { close: () => void }) {
   const copy = async () => {
     const link = await act(() => source().link(here().id), "Could not make a link.");
     if (!link) return;
-    const written = await Clipboard.writeText(link).catch(() => "failed");
-    notify(
-      written === "failed"
-        ? "Could not copy the link."
-        : "Link copied. It works for people with an account on this server.",
-      { tone: written === "failed" ? "poor" : undefined },
+    await copyText(
+      link,
+      "Link copied. It works for people with an account on this server.",
+      "Could not copy the link.",
     );
   };
   return (

@@ -3,7 +3,7 @@ import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
 import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
-import { artists, hydrate, resolve } from "../api/catalog";
+import { artists, hydrate } from "../api/catalog";
 import { describe, failure, fixtures, sessionVersion } from "../api/client";
 import {
   type ArtistCatalog,
@@ -311,7 +311,7 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
 
 export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   // The page stays while new copies of the artist arrive.
-  const artist = computed(() => resolve(p.artist));
+  const artist = computed(() => p.artist);
   const matched = useCatalog(untracked(artist).id);
   const owned = computed(() => tracksOf(artist()));
   // A server page holds one preview song per release: counts come from the
@@ -599,7 +599,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
 
 export function AlbumPage(p: { artist: Artist; album: Album }) {
   // The page stays while new copies of the album arrive.
-  const artist = computed(() => resolve(p.artist));
+  const artist = computed(() => p.artist);
   const album = computed(() => artist().albums.find((a) => a.id === p.album.id) ?? p.album);
   const own = computed(() => albumQueue(artist(), album()));
   const others = computed(() =>

@@ -12,7 +12,7 @@ import {
 import { Circle, iconTip, menuRing, Progress, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
-import { ago, count, span } from "../pages/admin/format";
+import { ago, count, named, span } from "../pages/admin/format";
 import { openSection } from "../store";
 import { center, ink, pane, popupGlass, radius, row, type, width } from "../theme";
 import { enterPage, focusTarget } from "./focus";
@@ -46,24 +46,6 @@ const nouns = new Map([
   ["sonic_analysis", "music analysis"],
   ["detect_markers", "skip markers"],
 ]);
-const kinds = new Map([
-  ["library_scan", "Library scan"],
-  ["library_process", "Library processing"],
-  ["library_probe", "Library inspection"],
-  ["library_identify", "Library identification"],
-  ["video_keyframes", "Keyframe indexing"],
-  ["video_trickplay", "Seek previews"],
-  ["track_loudness", "Loudness measurement"],
-  ["track_fingerprint", "Audio fingerprinting"],
-  ["artwork_warm", "Artwork preparation"],
-  ["probe", "Queue check"],
-  ["metadata_refresh", "Metadata refresh"],
-  ["metadata_matching", "Metadata"],
-  ["sonic_analysis", "Music analysis"],
-  ["detect_markers", "Skip markers"],
-  ["maintenance", "Maintenance"],
-  ["cleanup", "Cleanup"],
-]);
 // Workers report a phase. An unknown phase falls back to the job's verb.
 const phases: Partial<Record<string, string>> = {
   listing: "Scanning folders",
@@ -80,7 +62,7 @@ const phases: Partial<Record<string, string>> = {
 
 const libraryOf = (id?: string | null) =>
   id ? shared().find((library) => library.id === id) : undefined;
-const kindName = (entry: AdminActivity) => kinds.get(entry.kind) ?? "Background job";
+const kindName = (entry: AdminActivity) => named(entry.kind) || "Background job";
 
 function shortName(entry: AdminActivity) {
   const noun = nouns.get(entry.kind);

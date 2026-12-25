@@ -9,7 +9,7 @@ import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { ink, radius, row, type } from "../../theme";
 import { plural } from "./format";
-import { Badge, Choices, Field, More, Notice, outcome, Part, Pending } from "./parts";
+import { Badge, Choices, Field, More, Notice, outcome, Part, Pending, TickBox } from "./parts";
 
 const card = {
   borderRadius: radius.card,
@@ -347,19 +347,7 @@ function FileTick(p: { file: matching.LooseFile; on: boolean; press: () => void 
       press={p.press}
       style={[row, { gap: 12, minHeight: 44 }]}
     >
-      <View
-        style={[row, {
-          width: 18,
-          height: 18,
-          justifyContent: "center",
-          borderRadius: 5,
-          borderWidth: 1,
-          borderColor: ink.muted,
-          backgroundColor: p.on ? ink.primary : ink.clear,
-        }]}
-      >
-        {p.on ? <Icon name="check" size={12} color={ink.page} /> : null}
-      </View>
+      <TickBox on={p.on} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[type.body, { color: ink.text, numberOfLines: 1 }]}>
           {base(p.file.path)}

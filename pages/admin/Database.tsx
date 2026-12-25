@@ -8,9 +8,7 @@ import { live } from "../../api/live";
 import { Split } from "./charts";
 import { changes } from "./Engine";
 import { Card, Figure, Freshness, outcome, Part, Pending, Table } from "./parts";
-import { bytes, count, named, when } from "./format";
-
-const working = ["available", "pending", "scheduled", "retryable", "running"];
+import { bytes, count, named, when, working } from "./format";
 
 /** What each group of tables holds, and its color in the bar. */
 const groups: Record<string, [string, TintName]> = {

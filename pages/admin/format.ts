@@ -259,6 +259,8 @@ const kindNames: Record<string, string> = {
   video_keyframes: "Find keyframes",
   library_process: "Process library",
   library_probe: "Read media files",
+  library_identify: "Identify files",
+  metadata_matching: "Match metadata",
   library_purge: "Remove library",
   default: "Default",
   library: "Library",
@@ -354,9 +356,9 @@ const wrap = (n: number, size: number) => ((n % size) + size) % size;
 /** A time in milliseconds, in the unit that reads best. */
 export function elapsed(ms: number) {
   if (ms >= 60000) return (ms / 60000).toFixed(1) + " min";
-  if (ms >= 1000) return (ms / 1000).toFixed(2) + " s";
+  if (ms >= 1000) return (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + " s";
   if (ms > 0 && ms < 0.01) return "<0.01 ms";
-  return ms.toFixed(ms < 10 ? 2 : 1) + " ms";
+  return Number(ms.toFixed(ms < 1 ? 2 : ms < 10 ? 1 : 0)) + " ms";
 }
 
 /** Reads a UTC cron expression as local time. Undefined for one only cron can describe. */
@@ -427,3 +429,6 @@ export function cadence(expression: string, ahead = zone()) {
   if (t.every === "week") return "Every " + weekdays[t.weekday] + " at " + time;
   return "Day " + t.day + " of each month at " + time;
 }
+
+/** The states of a job that is not over. */
+export const working = ["available", "pending", "scheduled", "retryable", "running"];

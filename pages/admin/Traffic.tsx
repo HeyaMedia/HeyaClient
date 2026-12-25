@@ -9,7 +9,7 @@ import { ink, row, type } from "../../theme";
 import { Trend } from "./charts";
 import { Discovery } from "./Discovery";
 import { CompatibleApps } from "./CompatibleApps";
-import { ago, bytes, count, plural, stamp } from "./format";
+import { ago, bytes, count, elapsed, plural, stamp } from "./format";
 import {
   Card,
   Choices,
@@ -27,14 +27,7 @@ type Report = Schema["TrafficReport"];
 type Route = Schema["RouteTraffic"];
 type Refused = Schema["Refused"];
 
-const time = (ms?: number | null) =>
-  ms == null
-    ? "—"
-    : ms < 10
-    ? Math.round(ms * 10) / 10 + " ms"
-    : ms < 1000
-    ? Math.round(ms) + " ms"
-    : (ms / 1000).toFixed(ms < 10_000 ? 1 : 0) + " s";
+const time = (ms?: number | null) => ms == null ? "—" : elapsed(ms);
 const failures = (r: Route) => r.server_errors + r.client_errors;
 const nameOf = (r: Route) => r.route ? r.method + " " + r.route : "Unknown addresses";
 const slowTone = (ms?: number | null) =>

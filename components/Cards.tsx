@@ -29,6 +29,7 @@ import {
   cover,
   movieItem,
   type Playable,
+  seasonName,
   seriesEpisodes,
   time,
 } from "../library";
@@ -205,14 +206,14 @@ export function toggleWatched(t: ScreenTitle) {
   watchedNotice("Marked " + t.title + (on ? " as watched" : " as unwatched"), markWatched(t, on));
 }
 /** "Season 2", or the season's own name. */
-export const seasonName = (s: Season) => s.title ?? (s.number ? "Season " + s.number : "Specials");
+export const seasonTitle = (s: Season) => s.title ?? seasonName(s.number);
 const seasonIndex = (series: Series, season: Season) =>
   series.seasons.findIndex((s) => s.id === season.id);
 /** Marks a season watched or unwatched and says so, with Undo. */
 export function toggleSeasonWatched(series: Series, season: Season) {
   const on = !seasonWatched(series, season);
   watchedNotice(
-    "Marked " + seasonName(season) + (on ? " as watched" : " as unwatched"),
+    "Marked " + seasonTitle(season) + (on ? " as watched" : " as unwatched"),
     markSeasonWatched(series, seasonIndex(series, season), on),
   );
 }
@@ -250,7 +251,7 @@ const seasonPlayable = (s: Season) =>
     : !!s.episodes.length;
 const seasonPreview = (series: Series, season: Season): Preview => ({
   id: season.id,
-  name: series.title + " · " + seasonName(season),
+  name: series.title + " · " + seasonTitle(season),
   play: seasonPlayable(season) ? () => playSeason(series, season) : undefined,
   watched: seasonWatched(series, season),
   toggle: () => toggleSeasonWatched(series, season),
@@ -1612,16 +1613,17 @@ function removeFromContinue(entry: Resume, title: string) {
   });
 }
 
+/** How much of it is left. Without a known duration, the place says how far the viewer got. */
+export const timeLeft = (item: Playable) =>
+  item.duration > resumeAt(item)
+    ? Math.ceil((item.duration - resumeAt(item)) / 60) + " min left"
+    : "At " + time(resumeAt(item));
+
 /** An episode or movie in Continue, or the episode the server put next. */
 export function ResumeCard(p: { item: Playable }) {
   const at = computed(() => resumeAt(p.item));
   const series = () => (p.item.video!.kind === "movie" ? undefined : p.item.video);
-  const left = () =>
-    !at()
-      ? "Up next"
-      : p.item.duration > at()
-      ? Math.ceil((p.item.duration - at()) / 60) + " min left"
-      : "At " + time(at());
+  const left = () => at() ? timeLeft(p.item) : "Up next";
   const play = () => (at() ? "Resume at " + time(at()) : "Play");
   const open = () => {
     const show = series();

@@ -19,7 +19,7 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
-import { count, when } from "../admin/format";
+import { count, plural, when } from "../admin/format";
 import { confirmation, Field, Notice, Panel, Pending } from "../admin/parts";
 import { Group, Row, SwitchChoice } from "./controls";
 import { PlexPanel } from "./Plex";
@@ -180,7 +180,6 @@ const importErrors: Record<string, string> = {
   not_connected: "The service is not connected.",
   service_unavailable: "The service did not answer. Try again later.",
 };
-const plays = (n: number) => n.toLocaleString("en") + (n === 1 ? " play" : " plays");
 
 function ImportHistory(p: { service: Service }) {
   const service = untracked(() => p.service);
@@ -204,18 +203,18 @@ function ImportHistory(p: { service: Service }) {
         job.read
           ? "Read " + number(job.read) + (job.total ? " of " + number(job.total) : "")
           : "Starting…",
-        job.read ? "added " + plays(job.added) : "",
+        job.read ? "added " + plural(job.added, "play") : "",
         job.unmatched ? number(job.unmatched) + " not in your libraries" : "",
         lost ? "The server does not answer." : "",
       ].filter(Boolean).join(" · ");
     }
     if (job.state === "failed") {
       return (importErrors[job.error ?? ""] ?? "The import stopped. Try again.") +
-        (job.added ? " Added " + plays(job.added) + " before that." : "");
+        (job.added ? " Added " + plural(job.added, "play") + " before that." : "");
     }
     const here = job.already_here, other = job.unmatched;
     return [
-      "Added " + plays(job.added),
+      "Added " + plural(job.added, "play"),
       here ? number(here) + (here === 1 ? " was" : " were") + " here already" : "",
       other
         ? number(other) + (other === 1 ? " is of a song" : " are of songs") +
@@ -248,8 +247,6 @@ function ImportHistory(p: { service: Service }) {
   );
 }
 
-const lovedSongs = (n: number) => n.toLocaleString("en") + (n === 1 ? " song" : " songs");
-
 /** Sends the songs that were loved before the connection. */
 function EarlierLoves(p: { service: Service }) {
   const service = untracked(() => p.service);
@@ -265,11 +262,11 @@ function EarlierLoves(p: { service: Service }) {
       result.set(
         [
           waiting
-            ? lovedSongs(waiting) + (waiting === 1 ? " is" : " are") + " on the way to " + name
+            ? plural(waiting, "song") + (waiting === 1 ? " is" : " are") + " on the way to " + name
             : sent.skipped
             ? "Nothing to send"
             : "You have no loved songs yet",
-          sent.skipped ? lovedSongs(sent.skipped) + " can't be identified there" : "",
+          sent.skipped ? plural(sent.skipped, "song") + " can't be identified there" : "",
         ].filter(Boolean).join(" · "),
       );
     } catch (e) {

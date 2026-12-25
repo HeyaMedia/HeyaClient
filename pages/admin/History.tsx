@@ -7,7 +7,7 @@ import { live } from "../../api/live";
 import { openSection } from "../../store";
 import { ink, row, tint, type } from "../../theme";
 import { Columns, Trend } from "./charts";
-import { bytes, count, plural, stamp } from "./format";
+import { bytes, count, elapsed, plural, stamp } from "./format";
 import { Choices, Part, Pending } from "./parts";
 
 type Range = Schema["Range"];
@@ -27,7 +27,6 @@ const ranges: { id: Range; label: string }[] = [
   { id: "week", label: "Week" },
   { id: "month", label: "Month" },
 ];
-const milliseconds = (n: number) => n < 1000 ? Math.round(n) + " ms" : (n / 1000).toFixed(1) + " s";
 
 function Charts(p: { range: Range }) {
   const state = live(loads[p.range], () => 60_000);
@@ -91,7 +90,7 @@ function Charts(p: { range: Range }) {
           points={answers()}
           step={step()}
           basis={290}
-          say={milliseconds}
+          say={elapsed}
           note="95 of 100 are faster"
         />
         <Trend

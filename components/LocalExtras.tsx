@@ -22,7 +22,7 @@ import { useArt } from "../api/artwork";
 import { describe, request, server } from "../api/client";
 import type { Schema } from "../api/client";
 import { live } from "../api/live";
-import { time } from "../library";
+import { seasonName, time } from "../library";
 import { paused as mainPaused, volume } from "../store";
 import { center, fill, ink, radius, row, thumbRing, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
@@ -45,7 +45,6 @@ const names: Record<Extra["type"], string> = {
   other: "Extra",
 };
 
-const seasonName = (n: number) => (n === 0 ? "Specials" : "Season " + n);
 const note = (extra: Extra) =>
   [
     names[extra.type],

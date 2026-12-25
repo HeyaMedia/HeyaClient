@@ -1,10 +1,10 @@
-import { Clipboard, Scroll, Text, View } from "nsh";
+import { Scroll, Text, View } from "nsh";
 import type { VideoStats } from "heya-native";
 import { bitrate, bytes, time } from "../library";
 import { audioTrack, playing, position } from "../store";
 import { barHeight, compact, ink, inset, radius, row, type } from "../theme";
 import { Button, Circle } from "../components/Controls";
-import { notify } from "../components/Toast";
+import { copyText } from "../components/Toast";
 import type { MediaFile } from "../model";
 import type { PlaybackDynamicRange, PlaybackPlan } from "../api/types";
 import type { PlaySummary } from "../api/play";
@@ -256,9 +256,10 @@ export function Stats(p: {
             label="Copy"
             press={() => {
               const text = rows().filter((r) => r[1]).map((r) => r.join(": ")).join("\n");
-              void Clipboard.writeText(text).then(
-                () => notify("Copied the playback details.", { tone: "good" }),
-                () => notify("Could not copy the playback details.", { tone: "poor" }),
+              void copyText(
+                text,
+                "Copied the playback details.",
+                "Could not copy the playback details.",
               );
             }}
           />

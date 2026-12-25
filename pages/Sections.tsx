@@ -2,7 +2,7 @@
 // each layout maps to the same tiles, and an unknown one shows posters.
 import { computed, untracked } from "nsh";
 import { cardWidth, compact, inset, tileWidth, width } from "../theme";
-import { cover, score } from "../library";
+import { cover, score, seasonName } from "../library";
 import { Rail } from "../components/Layout";
 import {
   Card,
@@ -10,7 +10,7 @@ import {
   ReadingCard,
   ResumeCard,
   SeasonCard,
-  seasonName,
+  seasonTitle,
   TitleCard,
   titlePreview,
 } from "../components/Cards";
@@ -120,7 +120,7 @@ function arrival(title: Title) {
       open: () => openEpisode(title, episode),
     };
   }
-  const season = number ? "Season " + number : "Specials";
+  const season = seasonName(number);
   return {
     note: (added.kind === "season" ? "New" : count + " new") + "  ·  " + season,
     open: () =>
@@ -144,7 +144,7 @@ export function SeasonTile(
             series={{ ...p.item.series, seasons: [season()] }}
             season={season()}
             title={p.item.series.title}
-            subtitle={seasonName(season())}
+            subtitle={seasonTitle(season())}
           />
         )
         : (

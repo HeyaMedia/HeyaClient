@@ -1,9 +1,9 @@
 // Administration › Logs: the serving process's latest log lines, newest
 // first. It follows new lines until someone pauses it.
-import { Clipboard, computed, signal, Text, untracked, View } from "nsh";
+import { computed, signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
-import { notify } from "../../components/Toast";
+import { copyText, notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import type { LogLine } from "../../api/admin";
 import { describe } from "../../api/client";
@@ -328,14 +328,12 @@ export function LogsPanel() {
           small
           id="log-copy"
           label="Copy"
-          press={async () => {
-            const lines = [...untracked(all)].reverse().map(plain).join("\n");
-            const denied = await Clipboard.writeText(lines).then(() => false, () => true);
-            notify(
-              denied ? "Could not copy the log lines." : "Log lines copied.",
-              denied ? { tone: "poor" } : undefined,
-            );
-          }}
+          press={() =>
+            void copyText(
+              [...untracked(all)].reverse().map(plain).join("\n"),
+              "Log lines copied.",
+              "Could not copy the log lines.",
+            )}
         />
       </View>
       {written.data()

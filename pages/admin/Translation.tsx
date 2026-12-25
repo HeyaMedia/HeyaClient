@@ -8,7 +8,7 @@ import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
-import { type Tone } from "./format";
+import { plural, type Tone } from "./format";
 import { Badge, Choices, Field, Notice, Pending } from "./parts";
 
 type Settings = admin.Translation;
@@ -25,7 +25,6 @@ const pages: Record<string, string> = {
   deepl: "https://www.deepl.com/pro-api",
   google: "https://cloud.google.com/translate/docs/setup",
 };
-const characters = (n: number) => n.toLocaleString() + (n === 1 ? " character" : " characters");
 
 function Key(p: { of: Translator; close: () => void; done: () => void }) {
   const key = signal("");
@@ -216,7 +215,7 @@ export function Translation() {
                     <Row
                       id={"translator-" + t().name}
                       name={t().label}
-                      description={characters(t().characters_this_month) + " this month"}
+                      description={plural(t().characters_this_month, "character") + " this month"}
                     >
                       <View style={[row, { gap: 12 }]}>
                         <Badge label={said()[0]} tone={said()[1]} />

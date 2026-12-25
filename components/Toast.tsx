@@ -1,4 +1,4 @@
-import { effect, keymap, signal, Text, View, type ViewRef } from "nsh";
+import { Clipboard, effect, keymap, signal, Text, View, type ViewRef } from "nsh";
 import { center, ink, pane, radius, reduceMotion, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
@@ -31,6 +31,14 @@ let hovered = false;
 let focused = false;
 
 /** Shows `text` as a toast. */
+/** Puts text on the clipboard and says so. Tells whether it worked. */
+export async function copyText(text: string, done: string, failed?: string) {
+  const ok = await Clipboard.writeText(text).then(() => true, () => false);
+  if (ok) notify(done, { tone: "good" });
+  else if (failed) notify(failed, { tone: "poor" });
+  return ok;
+}
+
 export function notify(text: string, opts: NotifyOptions = {}): void {
   actionNode = undefined;
   note.set({ id: ++serial, text, ...opts });

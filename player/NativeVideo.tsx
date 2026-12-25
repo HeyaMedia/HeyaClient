@@ -523,18 +523,7 @@ export function chapterAt(s: NativeSession) {
 }
 
 // Matroska names languages with ISO 639-2 codes; the library with 639-1.
-const shortCodes: Record<string, string> = {
-  eng: "en",
-  dan: "da",
-  jpn: "ja",
-  kor: "ko",
-  fre: "fr",
-  fra: "fr",
-  ger: "de",
-  deu: "de",
-  spa: "es",
-};
-const trackLanguage = (code?: string | null) => code ? languageName(shortCodes[code] ?? code) : "";
+const trackLanguage = (code?: string | null) => code ? languageName(code) : "";
 
 /** A track's name for the audio and subtitle menu. */
 export function trackName(t: VideoTrack) {

@@ -1,12 +1,12 @@
 // Passwords for music apps in Settings › Server. The server makes them and
 // shows each one once. In the list of sign-ins an app is one more entry.
-import { Clipboard, signal, Text, untracked, View } from "nsh";
+import { signal, Text, untracked, View } from "nsh";
 import { failure, localOnly, server } from "../../api/client";
 import { createAppPassword, type DeviceSession } from "../../api/sessions";
 import type { Schema } from "../../api/client";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { notify } from "../../components/Toast";
+import { copyText } from "../../components/Toast";
 import { ink, radius, row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
 import { when } from "./format";
@@ -25,9 +25,9 @@ function refusal(e: unknown) {
 /** One thing to type into the app, with its own copy button. */
 function Detail(p: { id: string; label: string; value: string; error: (text: string) => void }) {
   async function copy() {
-    const denied = await Clipboard.writeText(p.value).then(() => false, () => true);
-    if (denied) p.error("The clipboard refused the text. Select it and copy it by hand.");
-    else notify(p.label + " copied.", { tone: "good" });
+    if (!await copyText(p.value, p.label + " copied.")) {
+      p.error("The clipboard refused the text. Select it and copy it by hand.");
+    }
   }
   return (
     <View

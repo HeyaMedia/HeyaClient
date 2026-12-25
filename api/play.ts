@@ -2,6 +2,7 @@
 // The server picks the file, the tracks, the start and what plays next; the
 // player renders its answer. This module keeps the contract's shapes and the
 // client's reading of them (errors, track names, languages) in one place.
+import { knownLanguage } from "../library";
 import { Video } from "heya-native";
 import { untracked } from "nsh";
 import { describe, failure, request, type Schema, sessionVersion } from "./client";
@@ -309,63 +310,10 @@ export function playProblem(e: unknown, web = false): { message: string; retry: 
   return { message: describe(e), retry: false };
 }
 
-const languageNames: Record<string, string> = {
-  eng: "English",
-  dan: "Danish",
-  jpn: "Japanese",
-  kor: "Korean",
-  fre: "French",
-  fra: "French",
-  ger: "German",
-  deu: "German",
-  spa: "Spanish",
-  ita: "Italian",
-  swe: "Swedish",
-  nor: "Norwegian",
-  fin: "Finnish",
-  chi: "Chinese",
-  zho: "Chinese",
-  por: "Portuguese",
-  dut: "Dutch",
-  nld: "Dutch",
-  pol: "Polish",
-  rus: "Russian",
-  ukr: "Ukrainian",
-  cze: "Czech",
-  ces: "Czech",
-  slo: "Slovak",
-  slk: "Slovak",
-  slv: "Slovenian",
-  hrv: "Croatian",
-  srp: "Serbian",
-  bul: "Bulgarian",
-  rum: "Romanian",
-  ron: "Romanian",
-  hun: "Hungarian",
-  gre: "Greek",
-  ell: "Greek",
-  tur: "Turkish",
-  ara: "Arabic",
-  heb: "Hebrew",
-  hin: "Hindi",
-  tam: "Tamil",
-  tel: "Telugu",
-  tha: "Thai",
-  vie: "Vietnamese",
-  ind: "Indonesian",
-  may: "Malay",
-  msa: "Malay",
-  ice: "Icelandic",
-  isl: "Icelandic",
-  est: "Estonian",
-  lav: "Latvian",
-  lit: "Lithuanian",
-  cat: "Catalan",
-};
 /** A track's name for the menus: its language and what its label adds, else its kind and number. */
 export function trackLabel(t: PlayTrack, kind: "audio" | "subtitles") {
   const code = t.language?.toLowerCase() ?? "";
-  const language = languageNames[code];
+  const language = knownLanguage(code);
   // A label such as "European" or "Commentary" does not say the language.
   if (t.label) {
     return language && !t.label.toLowerCase().includes(language.toLowerCase())

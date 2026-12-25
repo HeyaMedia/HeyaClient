@@ -7,9 +7,8 @@ import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { changes } from "./Engine";
 import { Badge, Freshness, outcome, Part, Pending, Table } from "./parts";
-import { bytes, when } from "./format";
+import { bytes, when, working } from "./format";
 
-const working = ["available", "pending", "scheduled", "retryable", "running"];
 const SHOWN = 12;
 
 export function Indexes() {
