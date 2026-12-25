@@ -346,7 +346,7 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
   const model = directoryStation(s);
   const saved = () => savedStation(model);
   const on = () => playing()?.station?.stream === s.stream_url;
-  const quality = [s.codec, s.bitrate_kbps ? s.bitrate_kbps + " kbps" : ""]
+  const quality = [s.codec, s.bitrate_kbps ? s.bitrate_kbps + " kbit/s" : ""]
     .filter(Boolean).join(" ");
   const add = () =>
     once(s.stream_url, s.title, async () => {

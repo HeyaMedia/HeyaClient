@@ -3,13 +3,11 @@ import { signal, Text, untracked, View } from "nsh";
 import { describe } from "../api/client";
 import { live } from "../api/live";
 import { chooseTrackFile, type TrackFile, trackFiles } from "../api/music";
-import { time } from "../library";
+import { bytes, time } from "../library";
 import { ink, radius, row, type } from "../theme";
 import { Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { notify } from "./Toast";
-
-const size = (bytes: number) => (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0) + " MB";
 
 export function SongFiles(p: { id: string }) {
   const id = untracked(() => p.id);
@@ -36,7 +34,7 @@ export function SongFiles(p: { id: string }) {
   const about = (f: TrackFile) =>
     [
       f.duration_ms ? time(f.duration_ms / 1000) : "",
-      size(f.size_bytes),
+      bytes(f.size_bytes),
       libraries() ? f.library_name : "",
       f.file_id === state.data()?.default_file_id
         ? f.format === files()[0]?.format ? "Best quality" : "Default. The others differ in length"

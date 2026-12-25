@@ -792,7 +792,7 @@ export function StationPage(p: { station: Station }) {
   const listen = () => (on() ? togglePause() : tuneIn(s));
   const label = () => (on() ? (paused() ? "Resume" : "Pause") : "Listen live");
   const format = s.codec
-    ? s.codec + (s.bitrate ? "  ·  " + s.bitrate + " kbps" : "")
+    ? s.codec + (s.bitrate ? "  ·  " + s.bitrate + " kbit/s" : "")
     : server
     ? "Live stream"
     : "Sample";

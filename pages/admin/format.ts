@@ -1,6 +1,7 @@
 // Display text for server figures, times and codes in the settings panels.
 import type { Attempt } from "../../api/admin";
 
+export { bytes } from "../../library";
 const pad = (n: number) => String(n).padStart(2, "0");
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -60,17 +61,6 @@ export function duration(start?: string | null, end?: string | null): string {
 export function count(n?: number | null) {
   if (n === undefined || n === null) return "—";
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-export function bytes(n?: number | null) {
-  if (n === undefined || n === null) return "—";
-  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
-  let v = n;
-  let i = 0;
-  while (v >= 1000 && i < units.length - 1) {
-    v /= 1000;
-    i++;
-  }
-  return (i === 0 ? String(v) : v.toFixed(v < 10 ? 1 : 0)) + " " + units[i];
 }
 export const plural = (n: number, one: string, many = one + "s") =>
   count(n) + " " + (n === 1 ? one : many);

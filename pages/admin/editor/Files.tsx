@@ -5,7 +5,7 @@ import { live } from "../../../api/live";
 import { channelName, codecName } from "../../../api/play";
 import { Button, Tap } from "../../../components/Controls";
 import { Facts } from "../../../components/Details";
-import { languageName, time } from "../../../library";
+import { bitrate, languageName, time } from "../../../library";
 import { ink, radius, row, type } from "../../../theme";
 import { bytes, plural } from "../format";
 import { ItemFiles } from "../Matching";
@@ -18,8 +18,6 @@ const hdrNames: Record<string, string> = {
   hlg: "HLG",
 };
 const join = (parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join("  ·  ");
-const rate = (n?: number | null) =>
-  !n ? "" : n >= 1e6 ? (n / 1e6).toFixed(1) + " Mbit/s" : Math.round(n / 1000) + " kbit/s";
 const language = (code?: string | null) =>
   code && code !== "und" ? languageName(code) : "Unknown language";
 const family = (kind: string) =>
@@ -38,7 +36,7 @@ function picture(v: NonNullable<editor.ItemFile["video"]>) {
       : "SDR",
     v.bit_depth ? v.bit_depth + " bit" : "",
     v.frame_rate ? Number(v.frame_rate.toFixed(3)) + " fps" : "",
-    rate(v.bit_rate),
+    bitrate(v.bit_rate),
   ]);
 }
 
@@ -52,7 +50,7 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
         language(a.language),
         a.atmos ? "Dolby Atmos" : codecName(a.codec ?? undefined),
         channelName(a.channels) || a.channel_layout,
-        rate(a.bit_rate),
+        bitrate(a.bit_rate),
         a.title,
         a.commentary && !/comment/i.test(a.title ?? "") && "Commentary",
         a.default && f().audio.length > 1 && "Default",
@@ -78,7 +76,7 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
       "Container",
       join([
         (/\.(\w{2,4})$/.exec(f().name)?.[1] ?? f().container ?? "").toUpperCase(),
-        rate(f().bit_rate),
+        bitrate(f().bit_rate),
         f().chapters ? plural(f().chapters, "chapter") : "",
       ]),
     ],
@@ -109,7 +107,7 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
             f().video?.hdr ? hdrNames[f().video!.hdr!] ?? "HDR" : "",
             f().edition,
             !f().video && f().audio[0] && codecName(f().audio[0].codec ?? undefined),
-            !f().video && rate(f().audio[0]?.bit_rate),
+            !f().video && bitrate(f().audio[0]?.bit_rate),
             // Every file is part 1 of something; only a title in several files says so.
             (f().part_number ?? 1) > 1 || p.parts ? "Part " + (f().part_number ?? 1) : "",
           ])}

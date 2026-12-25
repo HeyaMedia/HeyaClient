@@ -537,7 +537,7 @@ test("conversions, converted video and previews change from Streaming", async ()
   await press(app, "video-cache-clear");
   expect(shown(app, "Delete 3.1 GB of converted video")).toBe(true);
   await press(app, "confirm-action");
-  await app.waitUntil(() => shown(app, "Freed 3.0 GB") || shown(app, "Freed 3.1 GB"));
+  await app.waitUntil(() => shown(app, "Freed 3 GB") || shown(app, "Freed 3.1 GB"));
   await press(app, "preview-generation-all");
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);
   expect(sent(app, "PUT", "/v1/admin/previews")[0]).toEqual({ generation: "all" });

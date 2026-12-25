@@ -1,5 +1,6 @@
 // Who plays what now: a card for each stream with its artwork, its place in
 // the title and how the server delivers it. Dashboard and Streaming share it.
+import { bitrate } from "../../library";
 import { signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { ArtView, Button } from "../../components/Controls";
@@ -10,7 +11,7 @@ import type { Playback } from "../../api/admin";
 import { type Live } from "../../api/live";
 import type { SymbolName } from "../../components/Icon";
 import { Badge, confirmation, Field, Meter, narrow, Notice, type outcome } from "./parts";
-import { bytes, count, playbackAction, plural, problem, reason, when } from "./format";
+import { bytes, playbackAction, plural, problem, reason, when } from "./format";
 
 const icons: Record<string, SymbolName> = {
   movie: "movie",
@@ -25,7 +26,7 @@ const cover = (s: Playback) =>
     ? "/v1/items/" + s.art_id + "/artwork/" + (square(s) ? "cover" : "poster") + "?w=320"
     : undefined;
 
-/** The delivered format: "HLS · H264 1080p · AAC 2 ch · 6,000 kb/s". */
+/** The delivered format: "HLS · H264 1080p · AAC 2 ch · 6 Mbit/s". */
 export function describePlan(p: Playback) {
   const media = p.plan.output;
   if (!media && p.plan.action !== "direct") return "Waiting for output details";
@@ -34,7 +35,7 @@ export function describePlan(p: Playback) {
     container === "mpegts" ? "HLS" : container.toUpperCase(),
     video_codec ? video_codec.toUpperCase() + (height ? " " + height + "p" : "") : "",
     audio_codec ? audio_codec.toUpperCase() + (channels ? " " + channels + " ch" : "") : "",
-    kbps ? count(kbps) + " kb/s" : "",
+    kbps ? bitrate(kbps * 1000) : "",
     p.plan.tone_map ? "tone mapped" : "",
     p.plan.action === "transcode" && p.plan.deinterlace ? "deinterlaced" : "",
   ].filter(Boolean).join(" · ");
@@ -132,7 +133,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
           <Text style={[type.meta, { fontSize: 12 }]}>
             {[
               bytes(p.s.delivered_bytes) + " sent",
-              p.s.last_segment_kbps != null ? count(p.s.last_segment_kbps) + " kb/s now" : "",
+              p.s.last_segment_kbps != null ? bitrate(p.s.last_segment_kbps * 1000) + " now" : "",
               p.s.seeks ? plural(p.s.seeks, "seek") : "",
               [p.s.decoder, p.s.encoder].filter(Boolean).join(" → "),
             ].filter(Boolean).join(" · ")}

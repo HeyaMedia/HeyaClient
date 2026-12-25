@@ -1,6 +1,7 @@
 import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
 import {
+  bytes,
   count,
   languageName,
   longDate,
@@ -362,11 +363,7 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
                   "Format",
                   [
                     f.container,
-                    f.gigabytes
-                      ? f.gigabytes < 0.1
-                        ? Math.max(1, Math.round(f.gigabytes * 1024)) + " MB"
-                        : f.gigabytes.toFixed(1) + " GB"
-                      : "",
+                    f.gigabytes ? bytes(f.gigabytes * 1e9) : "",
                   ]
                     .filter(Boolean)
                     .join("  ·  "),

@@ -36,7 +36,7 @@ export function formatText(f: Schema["AudioFormat"]) {
     f.bit_depth && f.bit_depth + "-bit",
     f.sample_rate && khz(f.sample_rate),
     f.channel_layout || (f.channels && f.channels + " channels"),
-    f.bit_rate && Math.round(f.bit_rate / 1000) + " kbps",
+    f.bit_rate && Math.round(f.bit_rate / 1000) + " kbit/s",
   ].filter(Boolean).join(" · ");
 }
 const sources: Record<string, string> = {

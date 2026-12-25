@@ -1,5 +1,6 @@
 // Edit one account: the libraries it opens, its role and its sign-in. One Save
 // sends every change together.
+import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
 import * as admin from "../../api/admin";
 import type { AdminLibrary } from "../../api/admin";
@@ -60,14 +61,14 @@ type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
 const same = (a: Limits, b: Limits) =>
   limitNames.every((key) => (a[key] ?? unlimited[key]) === (b[key] ?? unlimited[key]));
-const mbps = (kbps: number) => (kbps / 1000).toLocaleString() + " Mbps";
+const mbps = (kbps: number) => bitrate(kbps * 1000);
 
-/** "No limits", or the limits in short, such as "1080p, 8 Mbps, 2 streams". */
+/** "No limits", or the limits in short, such as "1080p, 8 Mbit/s, 2 streams". */
 export function limitsText(limits: Limits) {
   return [
     limits.max_video_height ? limits.max_video_height + "p" : "",
     limits.max_video_kbps ? mbps(limits.max_video_kbps) : "",
-    limits.max_music_kbps ? "music " + limits.max_music_kbps + " kbps" : "",
+    limits.max_music_kbps ? "music " + limits.max_music_kbps + " kbit/s" : "",
     limits.max_streams ? plural(limits.max_streams, "stream") : "",
     limits.may_convert_video === false ? "no conversion" : "",
   ].filter(Boolean).join(", ") || "No limits";
@@ -402,7 +403,7 @@ export function EditUser(p: {
                   none="Original"
                   values={[320, 256, 192, 128]}
                   value={limits().max_music_kbps}
-                  say={(n) => n + " kbps"}
+                  say={(n) => n + " kbit/s"}
                   change={(max_music_kbps) => limit({ max_music_kbps })}
                 />
                 <Limit

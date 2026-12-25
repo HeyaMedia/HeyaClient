@@ -27,7 +27,7 @@ import {
 import { Dialog, Menu, Popover, Slider, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Video } from "heya-native";
-import { longDate, type Playable, time, trackQuality } from "../library";
+import { bitrate, longDate, type Playable, time, trackQuality } from "../library";
 import {
   advance,
   audioOutput,
@@ -144,7 +144,7 @@ import {
   trackNote,
   VideoTimeline,
 } from "./NativeVideo";
-import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
+import { dynamicRangeLabel, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
 import { ListeningControls, stationAbout, stationSong } from "../components/ListeningControls";
 import { openingAudio, playsAlone, waitingAudio } from "./ServerAudio";
@@ -3031,13 +3031,13 @@ function VideoTitle(p: { item: Playable }) {
   // Snapshot the bitrate on opening. Live measurements belong in Stats and
   // must not rebuild a menu while the pointer or keyboard is moving over it.
   const qualityItems = computed(() => {
-    const bitrate = menu() === "quality" && native
-      ? formatBitrate(untracked(native.liveStats)?.videoBitrate)
+    const live = menu() === "quality" && native
+      ? bitrate(untracked(native.liveStats)?.videoBitrate)
       : "";
     return qualityOptions().map((option) => {
       const checked = option.id === currentMode();
-      const measured = checked ? bitrate : "";
-      const planned = option.max_kbps ? formatBitrate(option.max_kbps * 1000) + " cap" : "";
+      const measured = checked ? live : "";
+      const planned = option.max_kbps ? bitrate(option.max_kbps * 1000) + " cap" : "";
       return {
         id: option.id,
         label: option.label,
@@ -3349,7 +3349,7 @@ function VideoTitle(p: { item: Playable }) {
               { id: "auto", label: "Automatic", checked: native.rendition() === null },
               ...remote.source().renditions.map((r, i) => ({
                 id: String(i),
-                label: r.height + "p · " + (r.kbps / 1000).toFixed(1) + " Mbps",
+                label: r.height + "p · " + bitrate(r.kbps * 1000),
                 checked: native.rendition() === i,
               })),
             ]}

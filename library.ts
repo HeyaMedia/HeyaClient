@@ -406,3 +406,24 @@ export function findPeople(query: string) {
     .sort((a, b) => creditsOf(b.id).length - creditsOf(a.id).length)
     .slice(0, 12);
 }
+
+/** A size as Finder writes it: 1 GB is 1,000,000,000 bytes. */
+export function bytes(n?: number | null) {
+  if (n === undefined || n === null) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let v = n;
+  let i = 0;
+  while (v >= 1000 && i < units.length - 1) {
+    v /= 1000;
+    i++;
+  }
+  const digits = i > 0 && (v < 10 || (i > 2 && v < 100)) ? 1 : 0;
+  return Number(v.toFixed(digits)) + " " + units[i];
+}
+/** "8 Mbit/s" or "320 kbit/s", from bits per second. */
+export const bitrate = (bits?: number | null) =>
+  !bits || !Number.isFinite(bits) || bits < 0
+    ? ""
+    : bits >= 1e6
+    ? Number((bits / 1e6).toFixed(1)) + " Mbit/s"
+    : Math.round(bits / 1000) + " kbit/s";

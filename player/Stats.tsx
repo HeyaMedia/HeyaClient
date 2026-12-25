@@ -1,6 +1,6 @@
 import { Clipboard, Scroll, Text, View } from "nsh";
 import type { VideoStats } from "heya-native";
-import { time } from "../library";
+import { bitrate, bytes, time } from "../library";
 import { audioTrack, playing, position } from "../store";
 import { barHeight, compact, ink, inset, radius, row, type } from "../theme";
 import { Button, Circle } from "../components/Controls";
@@ -23,13 +23,6 @@ export type RendererStats = VideoStats & {
 
 const fixed = (n: number | null | undefined, digits = 0, unit = "") =>
   n == null || !Number.isFinite(n) ? "" : n.toFixed(digits) + unit;
-const rate = (bits: number | null | undefined) =>
-  bits == null || !Number.isFinite(bits) || bits <= 0
-    ? ""
-    : bits >= 1e6
-    ? (bits / 1e6).toFixed(2) + " Mb/s"
-    : Math.round(bits / 1e3) + " kb/s";
-export { rate as formatBitrate };
 
 export const dynamicRangeLabel = (range: PlaybackDynamicRange | null | undefined) =>
   range
@@ -54,7 +47,7 @@ function range(gamma: string | null | undefined, peak: number | null | undefined
 }
 
 function averageBitrate(bytes: number, duration: number) {
-  const average = rate(8 * bytes / duration);
+  const average = bitrate(8 * bytes / duration);
   return average ? average + " (file average)" : "";
 }
 
@@ -66,8 +59,8 @@ export function nativeRows(
   speed = s.speed ?? 1,
 ): Rows {
   const output: RendererStats = s;
-  const bitrate = rate(s.videoBitrate) ||
-    averageBitrate(s.fileSize ?? (file?.gigabytes ?? 0) * 1024 ** 3, s.duration || duration);
+  const measured = bitrate(s.videoBitrate) ||
+    averageBitrate(s.fileSize ?? (file?.gigabytes ?? 0) * 1e9, s.duration || duration);
   return [
     ["Container", s.fileFormat ?? ""],
     ["Video", join(upper(s.videoFormat), s.videoCodec)],
@@ -102,11 +95,11 @@ export function nativeRows(
         fixed(s.delayedFrameCount ?? 0, 0, " late"),
       ),
     ],
-    ["Video bitrate", bitrate],
-    ["Transfer", rate(s.transferBps)],
+    ["Video bitrate", measured],
+    ["Transfer", bitrate(s.transferBps)],
     [
       "Adaptive quality",
-      join(s.qualityDecision, s.targetKbps ? rate(s.targetKbps * 1000) + " target" : ""),
+      join(s.qualityDecision, s.targetKbps ? bitrate(s.targetKbps * 1000) + " target" : ""),
     ],
     ["Color", join(s.colorMatrix, s.primaries, s.gamma, s.colorLevels)],
     ["Range", range(s.gamma, s.signalPeak)],
@@ -121,7 +114,7 @@ export function nativeRows(
         s.audioChannels,
         fixed(s.audioSampleRate, 0, " Hz"),
         s.audioFormat,
-        rate(s.audioBitrate),
+        bitrate(s.audioBitrate),
       ),
     ],
     ["Cache", fixed(s.cacheSeconds, 1, " s ahead")],
@@ -158,7 +151,7 @@ export function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
     ],
     ["Delivered audio", upper(output?.audio_codec)],
     ["Delivered range", dynamicRangeLabel(output?.dynamic_range) || (plan.tone_map ? "SDR" : "")],
-    ["Planned bitrate", output?.kbps ? rate(output.kbps * 1000) : ""],
+    ["Planned bitrate", output?.kbps ? bitrate(output.kbps * 1000) : ""],
     ["Server tone map", plan.tone_map ? "HDR to SDR" : ""],
     ["Subtitles", plan.burn_subtitle ? "Server overlay" : ""],
   ];
@@ -175,7 +168,7 @@ export function fixtureRows(
   const stream = file?.audio[audio] ?? file?.audio[0];
   return [
     ["Source", "Fixture: no media is decoded"],
-    ["Container", file ? join(file.container, file.gigabytes + " GB", file.edition) : ""],
+    ["Container", file ? join(file.container, bytes(file.gigabytes * 1e9), file.edition) : ""],
     ["Video", file ? join(file.video, file.resolution, file.hdr) : ""],
     ["Audio", stream ? join(stream.codec, stream.channels, stream.language) : ""],
     ["Subtitles", file ? file.subtitles.map((s) => s.language).join(", ") : ""],
@@ -212,7 +205,7 @@ export function Stats(p: {
         .map(([label, value]): [string, string] => {
           if (label === "Range") return ["Decoded range", value];
           if (p.server && label === "Video bitrate") {
-            return [label, rate(s.videoBitrate) || "Unavailable"];
+            return [label, bitrate(s.videoBitrate) || "Unavailable"];
           }
           return [label, value];
         });

@@ -404,7 +404,7 @@ test("statistics rows format libmpv's figures and the fixture's details", () => 
   expect(rows["Decoder"]).toBe("videotoolbox (hardware)");
   expect(rows["Range"]).toBe("HDR10 (PQ)");
   expect(rows["A/V sync"]).toBe("2.1 ms");
-  expect(rows["Video bitrate"]).toBe("4.25 Mb/s");
+  expect(rows["Video bitrate"]).toBe("4.3 Mbit/s");
   expect(rows["Position"]).toBe("0:12 / 1:00");
   const fixture = Object.fromEntries(fixtureRows(undefined, 75, 600, 0));
   expect(fixture["Position"]).toBe("1:15 / 10:00");
@@ -417,13 +417,13 @@ test("video bitrate falls back to the file average when the packet rate is missi
       nativeRows({ videoBitrate: 0, fileSize: 50_000_000, duration: 100 }),
     )["Video bitrate"],
   )
-    .toBe("4.00 Mb/s (file average)");
+    .toBe("4 Mbit/s (file average)");
   expect(
     Object.fromEntries(
       nativeRows({ videoBitrate: 5_000_000, fileSize: 50_000_000, duration: 100 }),
     )["Video bitrate"],
   )
-    .toBe("5.00 Mb/s");
+    .toBe("5 Mbit/s");
   expect(Object.fromEntries(nativeRows({ fileSize: 50_000_000, duration: 0 }))["Video bitrate"])
     .toBe("");
 });

@@ -42,7 +42,7 @@ const tops: { kind: Top["kind"]; title: string; icon: SymbolName }[] = [
 ];
 const moods: Record<string, string> = {
   mood_happy: "Happy",
-  mood_sad: "Sad",
+  mood_sad: "Melancholy",
   mood_aggressive: "Aggressive",
   mood_relaxed: "Relaxed",
   mood_party: "Party",

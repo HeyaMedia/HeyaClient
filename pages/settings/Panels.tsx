@@ -577,7 +577,7 @@ const editions = [
 ].sort();
 const musicQualities: [string, number][] = [
   ["Original", 0],
-  ...[320, 256, 192, 128].map((k): [string, number] => [k + " kbps", k]),
+  ...[320, 256, 192, 128].map((k): [string, number] => [k + " kbit/s", k]),
 ];
 const subtitleKinds: Record<SubtitleKind, string> = {
   text: "Plain text",
@@ -1083,7 +1083,7 @@ function DevicePlayback() {
 
 function StoredMusic() {
   const space = signal(SongStore.space());
-  const timer = setInterval(() => space.set(SongStore.space()), 2000);
+  const timer = setInterval(() => space.set(SongStore.space()), 10_000);
   cleanup(() => clearInterval(timer));
   const gigabytes = (value: number) => value ? value + " GB" : "Off";
   const used = () =>

@@ -56,7 +56,7 @@ test("every change along the way is named", () => {
     "Crossfade",
     "Output",
   ]);
-  expect(text(steps, "Server")).toBe("Converts to OPUS · 48 kHz · 192 kbps");
+  expect(text(steps, "Server")).toBe("Converts to OPUS · 48 kHz · 192 kbit/s");
   expect(text(steps, "Volume leveling")).toBe(
     "−6.2 dB · for the album · from ReplayGain tags · held back at the peak",
   );

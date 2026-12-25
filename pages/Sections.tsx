@@ -41,9 +41,7 @@ export interface SectionShape {
 }
 
 const episodeCode = (season: number, episode: number) =>
-  episode
-    ? "S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0")
-    : undefined;
+  episode ? "S" + season + " E" + episode : undefined;
 
 const sampleRating = (t: Title) =>
   "ratings" in t ? (t.ratings?.find((r) => r.source === "IMDb") ?? t.ratings?.[0]) : undefined;

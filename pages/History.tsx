@@ -49,7 +49,7 @@ const timeOf = (time: string) => {
   return pad(d.getHours()) + ":" + pad(d.getMinutes());
 };
 const episodeOf = (p: Play) =>
-  p.season == null || p.number == null ? "" : "S" + pad(p.season) + "E" + pad(p.number);
+  p.season == null || p.number == null ? "" : "S" + p.season + " E" + p.number;
 const context = (p: Play) =>
   (p.series_title
     ? [p.series_title, episodeOf(p)]
