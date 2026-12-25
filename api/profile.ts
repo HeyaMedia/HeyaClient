@@ -387,6 +387,8 @@ export interface QueueEntry {
   items: string[];
   index: number;
   count: number;
+  /** Where the current song waits, in milliseconds. A song keeps no place of its own. */
+  position_ms?: number;
   purpose?: string;
 }
 export interface OwnedEntries {
@@ -426,6 +428,7 @@ function isOwnedEntries<S extends OwnedSection>(
       return (entry.dj === undefined || isString(entry.dj)) &&
         (entry.dj_songs === undefined || strings(entry.dj_songs)) &&
         (purpose === undefined || isString(purpose)) &&
+        (entry.position_ms === undefined || isNumber(entry.position_ms)) &&
         [entry.shuffled, entry.can_extend_music, entry.has_more_songs].every((v) =>
           v === undefined || isBoolean(v)
         ) &&

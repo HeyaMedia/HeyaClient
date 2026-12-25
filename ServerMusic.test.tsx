@@ -824,7 +824,7 @@ test("automatic lists fill themselves, and a smart playlist keeps its rules", as
 
 test("a saved queue waits paused in Music and plays from its place", async () => {
   const { app, resolved } = await client(1440, {
-    profile: { queue: { active: { items: ["t1", "t3", "t4"], index: 1 } } },
+    profile: { queue: { active: { items: ["t1", "t3", "t4"], index: 1, position_ms: 61000 } } },
   });
   const played = () =>
     app.requests()
@@ -836,6 +836,7 @@ test("a saved queue waits paused in Music and plays from its place", async () =>
   await app.press("id:tab-Music");
   await app.waitFor("label:Open Amaranth");
   expect(app.accessibility("id:play-pause")?.name).toBe("Play");
+  expect(app.shows("1:01")).toBe(true);
   expect(played()).toEqual([]);
   await app.press("id:play-pause");
   await app.waitUntil(() => played().length === 1);

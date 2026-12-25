@@ -1800,10 +1800,15 @@ const moved = <T>(list: T[], from: number, to: number) => {
 // replaces the local order. A video, an episode or radio plays here only.
 /** The account's queue on the server, while it has songs. */
 export const serverQueue = signal<QueueEntry | undefined>(undefined);
+/** Where the server's current song waits, in milliseconds. */
+let queuedAt = 0;
 export const queueSection = ownedSection(
   "queue",
   (state) => {
-    const entry = state.entries.active;
+    const entry = state.entries.active && { ...state.entries.active };
+    // A new place alone is not a changed queue.
+    queuedAt = entry?.position_ms ?? 0;
+    delete entry?.position_ms;
     const next = entry?.items.length ? entry : undefined;
     const changed = JSON.stringify(next) !== JSON.stringify(untracked(serverQueue));
     if (changed) serverQueue.set(next);
@@ -1991,6 +1996,7 @@ export async function parkServerQueue() {
     beginPlayback(items, index, false, undefined, null);
     paused.set(true);
     parked.set(items[index]);
+    if (alwaysBegins(items[index])) position.set(queuedAt / 1000);
     parkedAt = untracked(position);
   });
 }
