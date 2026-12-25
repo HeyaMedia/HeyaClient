@@ -80,7 +80,7 @@ import { Modal } from "../components/Modal";
 import { confirmation, Notice } from "./admin/parts";
 import { Group, Value } from "./settings/controls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
-import { AudiobookCard } from "./Podcasts";
+import { AudiobookCard } from "./podcasts/Cards";
 import { Retry } from "../components/Retry";
 
 /** Asks before a list goes. `done` runs after it did, `now` gives the list as it is by then. */

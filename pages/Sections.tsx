@@ -29,7 +29,7 @@ import {
 import type { BrowsePage, BrowseQuery, HomeItem } from "../api/catalog";
 import { useSectionPages } from "../api/sectionPages";
 import type { Album, Artist, Title } from "../model";
-import { AudiobookCard } from "./Podcasts";
+import { AudiobookCard } from "./podcasts/Cards";
 import { SeeAll } from "../components/BrowseControls";
 
 /** What a section row needs from a Home or dashboard section. */

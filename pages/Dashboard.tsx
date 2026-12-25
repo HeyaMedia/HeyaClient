@@ -63,7 +63,7 @@ import { Library } from "./Library";
 import { smartListArea } from "./SmartList";
 import { Roulette, type RouletteFilters, sampleMatches } from "./Roulette";
 import { ListFormModal, openList } from "./Lists";
-import { AudiobookCard } from "./Podcasts";
+import { AudiobookCard } from "./podcasts/Cards";
 import { SectionRail } from "./Sections";
 import { ComingRail, Upcoming } from "./Upcoming";
 
