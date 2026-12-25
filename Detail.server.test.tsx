@@ -188,11 +188,10 @@ serverTest(
     expect(app.shows("id:credit-" + pagingCredit)).toBe(false);
     await app.keyboard.press("escape");
     await press(app, "see-all-collection");
-    await app.waitFor("id:result-" + sequel, { timeout: 10000 });
-    const collection = browseCalls(app, "library").at(-1);
-    expect(collection?.get("collection")).toBe("tmdb:collection:422837");
-    expect(collection?.get("library_id")).toBe(cinema);
-    expect(collection?.get("order")).toBe("asc");
+    // The collection has a page of its own, in the order of release.
+    await app.waitFor("id:order-2", { timeout: 10000 });
+    expect(app.accessibility("id:order-1")?.label).toBe("1, Blade Runner");
+    expect(app.accessibility("id:order-2")?.label).toBe("2, Blade Runner 2049");
   },
 );
 
@@ -215,7 +214,7 @@ serverTest(
   },
 );
 
-serverTest("a scoped anime opens the season listed by the server", async () => {
+serverTest("a scoped anime with one season lists its episodes in the server's order", async () => {
   const phone = await device("admin");
   const libraries = await phone.call<{ id: string; name: string }[]>("GET", "/v1/libraries");
   const library = libraries.find((l) => l.name === "Anime")!.id;
@@ -239,13 +238,12 @@ serverTest("a scoped anime opens the season listed by the server", async () => {
   await press(app, "tab-TV");
   await press(app, "side-" + library);
   await press(app, "result-" + series.id);
-  await press(app, "season-" + season.id);
   await app.waitFor("id:episode-" + episodes[0], { timeout: 10000 });
   expect(app.layout("id:episode-" + episodes[0])!.y).toBeLessThan(
     app.layout("id:episode-" + episodes[1])!.y,
   );
   expect(browseCalls(app, "detail").map((query) => [query.get("id"), query.get("library_id")]))
-    .toEqual([[series.id, library], [season.id, library]]);
+    .toContainEqual([series.id, library]);
 });
 
 serverTest("season neighbors load by ID and Back restores the keyboard target", async () => {

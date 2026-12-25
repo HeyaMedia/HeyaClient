@@ -49,7 +49,7 @@ serverTest(
     const phone = await device();
     const episode = seededItem("severance-s1e1");
     await phone.watched(seededItem("severance"), false);
-    await phone.progress(episode, 24_000);
+    await phone.progress(episode, 240_000);
     const app = await serverApp();
     await app.waitFor(card("severance"), { timeout: 10000 });
     expect(name(app, "severance")).toMatch(
@@ -69,7 +69,7 @@ serverTest(
     ]);
     expect(sent[0].body).toEqual({ finished: false });
     expect(sent[1].body.undo).toMatch(/^[0-9a-f-]{36}$/);
-    expect((await phone.item(episode)).resume_position).toBe(24_000);
+    expect((await phone.item(episode)).resume_position).toBe(240_000);
   },
 );
 
@@ -150,11 +150,11 @@ serverTest(
 
 serverTest("a failed removal puts the card back beside the server's error", async () => {
   const phone = await device();
-  await phone.progress(seededItem("hdr-crossing"), 500);
+  await phone.progress(seededItem("hdr-crossing"), 10);
   await phone.progress(seededItem("zebra"), 50_000);
   const app = await serverApp();
   await app.waitFor(card("zebra"), { timeout: 10000 });
-  // Below one second, the server does not count a movie as started.
+  // Below 30 seconds, or 5% of a short movie, the server does not count it as started.
   expect(app.shows(card("hdr-crossing"))).toBe(false);
   await setFaults({ method: "PUT", path: path(seededItem("zebra"), "continue"), status: 500 });
   try {
