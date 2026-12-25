@@ -38,6 +38,8 @@ export interface MixEntry {
   available: boolean;
   /** The leading artist. */
   picture?: Art;
+  /** The same artist, wide, behind the head of the page. */
+  backdrop?: Art;
   covers: readonly Art[];
   songs: () => Promise<Playable[]>;
 }
@@ -83,6 +85,7 @@ export function serverMix(mix: Schema["MixOption"]): MixEntry {
     about: mix.description || undefined,
     available: mix.available,
     picture: artist ? path(artist.item_id, artist.role, 640) : undefined,
+    backdrop: artist ? path(artist.item_id, "backdrop", 1920) : undefined,
     covers: (mix.covers ?? []).map(({ id, role }) => path(id, role, 320)),
     songs: () => songsOf(mix),
   };
@@ -292,7 +295,7 @@ export function MixPage(p: {
               title={p.mix.title}
               eyebrow={"MIX  ·  " + p.mix.eyebrow.toUpperCase()}
               about={p.mix.about}
-              backdrop={all().slice(0, 12).find((song) => song.artist?.backdrop)?.artist?.backdrop}
+              backdrop={p.mix.backdrop}
               cover={p.mix.picture ?? p.mix.covers[0]}
               art={
                 <View
@@ -318,7 +321,7 @@ export function MixPage(p: {
                 { label: "SONGS", value: songs() ? all().length.toLocaleString() : "…" },
                 ...(length() ? [{ label: "RUNTIME", value: spoken(length()) }] : []),
               ]}
-              kind="mix"
+              kind="this mix"
               query={typed()}
               search={(text) => typed.set(text)}
               actions={

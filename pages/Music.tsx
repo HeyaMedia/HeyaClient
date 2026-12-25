@@ -294,6 +294,7 @@ const mixEntries = computed((): MixEntry[] =>
       about: mix.members.map((a) => a.title).join(", "),
       available: true,
       picture: mix.members[0].portrait,
+      backdrop: mix.members[0].backdrop,
       covers: mix.members.flatMap((artist) =>
         artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
       ),

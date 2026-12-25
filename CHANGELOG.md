@@ -165,6 +165,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Mix covers show their picture at once. Some stayed without it until the pointer was over them.
 - A press on a mix opens it, with its songs, their length, Shuffle and Save as playlist. The round play button on the card plays it.
 - Play on an artist starts with the popular songs right away, in the server's order, also for artists with many songs.
 - The covers of mixes are made from the picture of the leading artist, in one of four styles and the mix's own colors. They move when the pointer rests on them.

@@ -1,5 +1,15 @@
 // The cover of a mix: the picture of its leading artist, reworked on the GPU in the mix's own colors.
-import { computed, Image, lifecycle, ShaderEffect, shadersAvailable, signal, View } from "nsh";
+import {
+  computed,
+  effect,
+  Image,
+  lifecycle,
+  ShaderEffect,
+  shadersAvailable,
+  signal,
+  untracked,
+  View,
+} from "nsh";
 import { useArt } from "../api/artwork";
 import type { Art } from "../model";
 import { fill, mixPalettes, reduceMotion } from "../theme";
@@ -154,9 +164,23 @@ export function MixArt(p: {
 }) {
   const missed = signal<string | undefined>(undefined);
   const picture = useArt(() => p.picture, (path) => missed.set(path));
-  const drawn = computed(() => shadersAvailable() && !!p.picture && missed() !== p.picture);
   const here = computed(() => !!picture());
+  // A picture that failed at first can still arrive.
+  const drawn = computed(() =>
+    shadersAvailable() && !!p.picture && (here() || missed() !== p.picture)
+  );
   const colors = () => mixPalettes[p.look.palette];
+  // The picture can be decoded after the shader's first frame. At rest the
+  // shader draws no other frame, so it runs until the picture is in one.
+  const loaded = signal<Art | undefined>(undefined);
+  const settled = signal<Art | undefined>(undefined);
+  effect(() => {
+    const src = loaded();
+    if (!src || src === settled() || lifecycle() === "background") return;
+    const timer = setTimeout(() => settled.set(src), 300);
+    return () => clearTimeout(timer);
+  });
+  const resting = () => (p.still || reduceMotion()) && settled() === picture();
   return (
     <View style={fill}>
       {!drawn()
@@ -165,7 +189,7 @@ export function MixArt(p: {
         ? (
           <ShaderEffect
             source={mixShader}
-            paused={p.still || reduceMotion() || lifecycle() === "background"}
+            paused={resting() || lifecycle() === "background"}
             uniforms={{
               deep: channels(colors().deep),
               main: channels(colors().main),
@@ -178,6 +202,7 @@ export function MixArt(p: {
             <View style={[fill, { overflow: "hidden" }]}>
               <Image
                 src={picture()}
+                onLoadEnd={() => loaded.set(untracked(picture))}
                 style={[fill, { objectFit: "cover", objectPosition: "50% 22%" }]}
               />
             </View>
