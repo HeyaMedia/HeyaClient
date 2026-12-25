@@ -88,9 +88,9 @@ const groups: SideGroup[] = [
       { name: "Dashboard", icon: "gauge", tint: "matching" },
       { name: "Activity", icon: "queue", tint: "scans" },
       { name: "Libraries", icon: "folder", tint: "books" },
-      { name: "Metadata", icon: "globe" },
+      { name: "Metadata", icon: "globe", tint: "previews" },
       { name: "Music analysis", icon: "equalizer", tint: "analysis" },
-      { name: "Users", key: "Accounts", id: "side-Accounts", icon: "users" },
+      { name: "Users", key: "Accounts", id: "side-Accounts", icon: "users", tint: "artwork" },
     ],
   },
   {
@@ -98,10 +98,10 @@ const groups: SideGroup[] = [
     links: [
       { name: "System", icon: "gauge", tint: "processor" },
       { name: "Streaming", icon: "broadcast", tint: "streams" },
-      { name: "Storage", icon: "server" },
-      { name: "Network", key: "Traffic", id: "side-Traffic", icon: "globe" },
-      { name: "Logs", icon: "libraryList" },
-      { name: "Diagnostics", icon: "activity" },
+      { name: "Storage", icon: "server", tint: "reading" },
+      { name: "Network", key: "Traffic", id: "side-Traffic", icon: "globe", tint: "network" },
+      { name: "Logs", icon: "libraryList", tint: "files" },
+      { name: "Diagnostics", icon: "activity", tint: "markers" },
     ],
   },
 ];

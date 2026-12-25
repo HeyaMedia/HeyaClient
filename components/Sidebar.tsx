@@ -10,14 +10,13 @@ import {
   row,
   sidebarHidden,
   sideWidth,
-  tint,
   type TintName,
   tv,
   type,
 } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { LiquidArt, type LiquidMark } from "./PlaylistArt";
-import { Icon, type SymbolName } from "./Icon";
+import { Icon, KindIcon, type SymbolName } from "./Icon";
 import { FilterBar, Page } from "./Layout";
 import { enterPage } from "../shell/focus";
 
@@ -341,6 +340,21 @@ export function Sidebar(p: {
                                     )
                                     : group().icon
                                     ? null
+                                    : link().tint
+                                    ? (
+                                      <View
+                                        style={{
+                                          marginHorizontal: -4,
+                                          opacity: link().disabled ? 0.45 : 1,
+                                        }}
+                                      >
+                                        <KindIcon
+                                          name={link().icon!}
+                                          tint={link().tint!}
+                                          size={27}
+                                        />
+                                      </View>
+                                    )
                                     : link().icon
                                     ? (
                                       <Icon
@@ -349,8 +363,6 @@ export function Sidebar(p: {
                                           ? ink.accent
                                           : link().disabled
                                           ? ink.muted
-                                          : link().tint
-                                          ? tint(link().tint!)
                                           : ink.secondary}
                                       />
                                     )
