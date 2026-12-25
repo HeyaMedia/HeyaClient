@@ -44,6 +44,7 @@ The first public version of the new Heya client.
   both names.
 - Marking an episode in New episodes or In progress keeps the list where it was.
 - The system's media controls name a podcast's show below the episode, and name a station once.
+- Lyrics fill word by word where they are timed by words, with a second singer on the other side and background voices smaller. Follow brings them back after you scroll, the offset moves in steps of 0.1 s, and the source is credited below.
 - Settings has a page Import and export, with a card for ListenBrainz and one for Last.fm. They were on the Server page.
 - Importing earlier plays says how many are not in your libraries while it runs, and what it added before it failed.
 - A podcast's About column is as wide as a film's. It names the language and copies the feed

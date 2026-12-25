@@ -1,40 +1,19 @@
-import {
-  cleanup,
-  computed,
-  effect,
-  List,
-  type ListRef,
-  signal,
-  Storage,
-  Text,
-  untracked,
-  View,
-} from "nsh";
-import { describe, request, type Schema, sessionVersion } from "../api/client";
+// The lyrics of the song that plays, in the side panel and the full-screen player.
+// They follow the song until the listener scrolls. Only they scroll, never the page.
+import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
+import { describe, request, sessionVersion } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
 import { position, seek } from "../store";
-import { center, ink, radius, reduceMotion, row, type } from "../theme";
+import { center, ink, reduceMotion, row, type } from "../theme";
+import { LyricLine } from "./lyrics/Line";
+import { type Line, lineAt, read, type Sheet } from "./lyrics/model";
+import { offsetOf, shiftLyrics, step } from "./lyrics/offset";
 
-// Corrections to lyrics that run early or late, by song, on this device.
-const step = 250;
-const key = "heya.lyrics-offsets";
-const offsets = signal<Record<string, number>>({});
-void Storage.getItem(key).then((saved) => {
-  if (saved) offsets.set({ ...JSON.parse(saved), ...untracked(offsets) });
-}).catch(() => {});
-function shiftLyrics(id: string, ms: number) {
-  const { [id]: _, ...rest } = untracked(offsets);
-  const kept = Object.entries(rest).slice(-499);
-  const next = Object.fromEntries(
-    ms ? [...kept, [id, Math.max(-30000, Math.min(30000, ms))]] : kept,
-  );
-  offsets.set(next);
-  void Storage.setItem(key, JSON.stringify(next)).catch(() => {});
-}
+type Item = { line: Line } | { credit: Sheet["credit"] };
+const none: Sheet = { timing: "none", instrumental: false, lines: [], credit: [] };
 
-// The server parses and orders the lines. Only the playhead moves here.
-export function Lyrics(p: { id: string }) {
-  const lines = signal<Schema["LyricLine"][]>([]);
+export function Lyrics(p: { id: string; large?: boolean }) {
+  const sheet = signal<Sheet>(none);
   const problem = signal("");
   const retry = signal(0);
   let list: ListRef | undefined;
@@ -45,14 +24,21 @@ export function Lyrics(p: { id: string }) {
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
-      lines.set([]);
+      sheet.set(none);
       problem.set("");
     });
     void request("GET", "/v1/items/{id}/lyrics", { path: { id } }).then(
       (data) => {
         if (!active) return;
-        lines.set(data);
-        if (!data.length) problem.set("No lyrics are available for this track.");
+        const found = read(data);
+        sheet.set(found);
+        if (!found.lines.length) {
+          problem.set(
+            found.instrumental
+              ? "This song is instrumental."
+              : "No lyrics are available for this track.",
+          );
+        }
       },
       (error) => {
         if (active) problem.set(describe(error));
@@ -62,43 +48,39 @@ export function Lyrics(p: { id: string }) {
       active = false;
     };
   });
-  const offset = () => offsets()[p.id] ?? 0;
-  const timed = () => lines()[0]?.at_ms != null;
-  const current = computed(() => {
-    const data = lines();
-    if (data[0]?.at_ms == null) return -1;
-    const time = Math.round(position() * 1000) - offset();
-    let low = 0;
-    let high = data.length;
-    while (low < high) {
-      const mid = (low + high) >>> 1;
-      if (data[mid].at_ms! <= time) low = mid + 1;
-      else high = mid;
-    }
-    return low - 1;
-  });
-  // The lines follow the song until the listener scrolls to read ahead; they
-  // pick up again after a few quiet seconds, or at once from the button.
+
+  const offset = () => offsetOf(p.id);
+  const loaded = computed(() => sheet().lines.length > 0);
+  const timed = computed(() => sheet().timing !== "none");
+  // The song's clock, moved by the listener's correction.
+  const time = computed(() => Math.round(position() * 1000) - offset());
+  const current = computed(() => timed() ? lineAt(sheet().lines, time()) : -1);
+  const items = computed((): Item[] => [
+    ...sheet().lines.map((line) => ({ line })),
+    ...(sheet().credit.length ? [{ credit: sheet().credit }] : []),
+  ]);
+  const size = () => (p.large ? 30 : 20);
+
   const following = signal(true);
   let ownScrollUntil = 0;
-  let resume: ReturnType<typeof setTimeout> | undefined;
-  const follow = () => {
-    clearTimeout(resume);
-    following.set(true);
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(settle));
+  const readAhead = () => following.set(false);
+  const scrolled = () => {
+    if (Date.now() > ownScrollUntil) readAhead();
   };
-  const readAhead = () => {
-    if (Date.now() < ownScrollUntil) return;
-    following.set(false);
-    clearTimeout(resume);
-    resume = setTimeout(follow, 5000);
-  };
-  cleanup(() => clearTimeout(resume));
   effect(() => {
     const index = current();
     if (index < 0 || !following()) return;
-    ownScrollUntil = Date.now() + 800;
-    list?.scrollToIndex({ index, viewPosition: 0.4, animated: !reduceMotion() });
+    const animated = !reduceMotion();
+    ownScrollUntil = Date.now() + 900;
+    const go = () => list?.scrollToIndex({ index, viewPosition: 0.35, animated });
+    go();
+    // The first time, the rows may not have their sizes yet.
+    clearTimeout(settle);
+    if (!animated) settle = setTimeout(go, 50);
   });
+
   return (
     <View style={{ flex: 1, minHeight: 0, alignSelf: "stretch" }}>
       {problem()
@@ -108,7 +90,7 @@ export function Lyrics(p: { id: string }) {
             <Button small label="Retry" press={() => retry.update((n) => n + 1)} />
           </View>
         )
-        : lines().length
+        : loaded()
         ? (
           <View style={{ flex: 1, minHeight: 0 }}>
             {timed()
@@ -140,7 +122,7 @@ export function Lyrics(p: { id: string }) {
                     }]}
                   >
                     {offset()
-                      ? (offset() > 0 ? "+" : "−") + (Math.abs(offset()) / 1000).toFixed(2) + " s"
+                      ? (offset() > 0 ? "+" : "−") + (Math.abs(offset()) / 1000).toFixed(1) + " s"
                       : "IN SYNC"}
                   </Text>
                   <Circle
@@ -153,50 +135,84 @@ export function Lyrics(p: { id: string }) {
                 </View>
               )
               : null}
-            <List
-              ref={(v) => {
-                list = v;
-              }}
-              each={lines()}
-              style={{ flex: 1 }}
-              estimatedItemSize={54}
-              keyExtractor={(_, index) => p.id + "-" + index}
-              onScroll={readAhead}
-            >
-              {(line, index) =>
-                line().at_ms == null
-                  ? (
-                    <Text style={[type.body, { fontSize: 18, lineHeight: 28, paddingVertical: 5 }]}>
-                      {line().text}
-                    </Text>
-                  )
-                  : (
-                    <Tap
-                      id={"lyric-" + index()}
-                      label={"Play from " + line().text}
-                      press={() => seek(Math.max(0, line().at_ms! + offset()) / 1000)}
-                      selected={current() === index()}
-                      hover={{ backgroundColor: ink.raised }}
-                      style={{
-                        borderRadius: radius.card,
-                        paddingHorizontal: 10,
-                        paddingVertical: 12,
-                      }}
-                    >
-                      {/* Sung lines fade back so the current one stands out. */}
-                      <Text
-                        style={[type.section, {
-                          color: current() === index() ? ink.accent : ink.secondary,
-                          opacity: current() === index() ? 1 : index() < current() ? 0.45 : 0.8,
-                          transitionProperty: "opacity",
-                          transitionDuration: reduceMotion() ? 0 : 300,
+            <View style={{ flex: 1, minHeight: 0 }} onWheel={readAhead}>
+              <List
+                ref={(v) => {
+                  list = v;
+                }}
+                each={items()}
+                style={{ flex: 1 }}
+                estimatedItemSize={p.large ? 64 : 48}
+                keyExtractor={(_, index) => p.id + "-" + index}
+                onScroll={scrolled}
+              >
+                {(item, index) => {
+                  const entry = item();
+                  if ("credit" in entry) {
+                    return (
+                      <View
+                        style={[row, {
+                          flexWrap: "wrap",
+                          columnGap: 12,
+                          rowGap: 4,
+                          padding: 10,
                         }]}
                       >
-                        {line().text}
+                        <Each of={entry.credit}>
+                          {(c) =>
+                            c().url
+                              ? (
+                                <Tap
+                                  label={c().text}
+                                  press={() => void openUrl(c().url)}
+                                  style={{ cursor: "pointer" }}
+                                >
+                                  <Text
+                                    style={[type.meta, { textDecorationLine: "underline" }]}
+                                  >
+                                    {c().text}
+                                  </Text>
+                                </Tap>
+                              )
+                              : <Text style={type.meta}>{c().text}</Text>}
+                        </Each>
+                      </View>
+                    );
+                  }
+                  if (entry.line.at_ms === null) {
+                    return (
+                      <Text
+                        style={[type.body, {
+                          fontSize: p.large ? 22 : 17,
+                          lineHeight: p.large ? 34 : 27,
+                          paddingVertical: 4,
+                          paddingHorizontal: 10,
+                        }]}
+                      >
+                        {entry.line.text || " "}
                       </Text>
-                    </Tap>
-                  )}
-            </List>
+                    );
+                  }
+                  const active = computed(() =>
+                    index() === current() ||
+                    index() < current() && (entry.line.end_ms ?? 0) > time()
+                  );
+                  return (
+                    <LyricLine
+                      line={entry.line}
+                      index={index()}
+                      size={size()}
+                      past={index() < current()}
+                      sung={{ time, active }}
+                      press={() => {
+                        following.set(true);
+                        seek(Math.max(0, entry.line.at_ms! + offset()) / 1000);
+                      }}
+                    />
+                  );
+                }}
+              </List>
+            </View>
             {!following() && current() >= 0
               ? (
                 <View
@@ -211,8 +227,8 @@ export function Lyrics(p: { id: string }) {
                   <Button
                     id="lyrics-follow"
                     small
-                    label="Back to the current line"
-                    press={follow}
+                    label="Follow"
+                    press={() => following.set(true)}
                   />
                 </View>
               )

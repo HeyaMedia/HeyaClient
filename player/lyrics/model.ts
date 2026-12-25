@@ -1,0 +1,115 @@
+// The lyrics of a song as the view reads them: lines, and where the server has them,
+// the times of their words. Nothing here is guessed: a line without word times stays whole.
+
+export interface Word {
+  at_ms: number;
+  end_ms: number;
+  /** A syllable joins the next one; a word ends in its space. */
+  text: string;
+}
+export interface Line {
+  /** Null for plain text. */
+  at_ms: number | null;
+  end_ms: number | null;
+  text: string;
+  /** Every second singer stands on the other side. */
+  second: boolean;
+  words: Word[];
+  background: { text: string; words: Word[] } | null;
+}
+export interface Credit {
+  text: string;
+  url: string;
+}
+export interface Sheet {
+  timing: "word" | "line" | "none";
+  instrumental: boolean;
+  lines: Line[];
+  credit: Credit[];
+}
+
+type Raw = Record<string, unknown>;
+const raw = (value: unknown) => (value && typeof value === "object" ? value : {}) as Raw;
+const list = (value: unknown) => (Array.isArray(value) ? value : []);
+const ms = (value: unknown) => (typeof value === "number" && value >= 0 ? value : null);
+const string = (value: unknown) => (typeof value === "string" ? value : "");
+
+/** A word without an end lasts to the next word, and the last one to `until`. */
+function words(value: unknown, until: number | null): Word[] {
+  const found = list(value).map((item) => {
+    const word = raw(item);
+    return { at_ms: ms(word.at_ms), end_ms: ms(word.end_ms), text: string(word.text) };
+  });
+  // One word without a time, and the line is shown whole.
+  if (!found.every((w) => w.at_ms !== null)) return [];
+  return found.map((w, i) => ({
+    at_ms: w.at_ms!,
+    end_ms: w.end_ms ?? found[i + 1]?.at_ms ?? until ?? w.at_ms! + 1000,
+    text: w.text,
+  }));
+}
+
+/** Reads the server's answer: a list of lines, or a sheet with its lines and credit. */
+export function read(data: unknown): Sheet {
+  const whole = raw(data);
+  const given = list(Array.isArray(data) ? data : whole.lines).map(raw);
+  const lines = given.map((line, index): Line => {
+    const back = raw(line.background);
+    const until = ms(line.end_ms) ?? ms(given[index + 1]?.at_ms);
+    return {
+      at_ms: ms(line.at_ms),
+      end_ms: ms(line.end_ms),
+      text: string(line.text),
+      second: typeof line.singer === "number" && line.singer % 2 === 0,
+      words: words(line.words, until),
+      background: back.text ? { text: string(back.text), words: words(back.words, until) } : null,
+    };
+  });
+  const timed = lines.length > 0 && lines.every((line) => line.at_ms !== null);
+  return {
+    timing: !timed ? "none" : lines.some((line) => line.words.length) ? "word" : "line",
+    instrumental: whole.timing === "instrumental",
+    lines: timed ? lines : lines.map((line) => ({ ...line, at_ms: null, words: [] })),
+    credit: list(whole.credit).map((item) => ({
+      text: string(raw(item).text),
+      url: /^https?:\/\//.test(string(raw(item).url)) ? string(raw(item).url) : "",
+    })).filter((c) => c.text),
+  };
+}
+
+/** The last line that has started at `time`, or -1. */
+export function lineAt(lines: Line[], time: number) {
+  let low = 0;
+  let high = lines.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (lines[mid].at_ms! <= time) low = mid + 1;
+    else high = mid;
+  }
+  return low - 1;
+}
+
+// Scripts that are written without spaces, so a line may break after any of their words.
+const unspaced = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\u0e00-\u0e7f]$/;
+
+/** The words that stay together when a line wraps: the syllables of one word. */
+export function units(all: Word[]) {
+  const found: { words: Word[]; space: boolean }[] = [];
+  let open: Word[] = [];
+  for (const word of all) {
+    open.push(word);
+    const space = /\s$/.test(word.text);
+    if (space || unspaced.test(word.text)) {
+      found.push({ words: open, space });
+      open = [];
+    }
+  }
+  if (open.length) found.push({ words: open, space: false });
+  return found;
+}
+
+/** Whether a line reads from the right, by its first letter. */
+export function rightToLeft(text: string) {
+  const first = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]|\p{L}/u.exec(text)?.[0];
+  return !!first && /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(first);
+}

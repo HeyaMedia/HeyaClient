@@ -1902,7 +1902,7 @@ export function NowPlayingView() {
                 {lyrics() ? lyricTab() : null}
               </View>
               {tab() === "lyrics" && lyrics()
-                ? <Lyrics id={p().serverAudio!.id} />
+                ? <Lyrics id={p().serverAudio!.id} large />
                 : tab() === "next"
                 ? (
                   <List
