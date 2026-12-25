@@ -257,3 +257,52 @@ test("a second conflict keeps the draft and waits for another user edit", async 
   expect(attempts).toBe(3);
   app.dispose();
 });
+
+test("settings outlast a server restart, and a refused one does not hold back the others", async () => {
+  const shared = catalog();
+  let away = true;
+  let attempts = 0;
+  const network = browseNetwork(shared);
+  const patch = network["PATCH " + origin + "/*"];
+  network["PATCH " + origin + "/*"] = (r) => {
+    if (r.url.endsWith("/profile/preferences")) {
+      attempts++;
+      if (away) return { status: 503, body: { code: "unavailable" } };
+      if (r.body!.includes('"ambient"')) return { status: 400, body: { code: "invalid" } };
+    }
+    return patch(r);
+  };
+  const app = await open("./App.tsx", {
+    width: 1400,
+    height: 920,
+    storage: signedInStorage,
+    network,
+    platform: "macos",
+    clock: {},
+  });
+  // Second by second, so that each answer arrives before the next timer.
+  const pass = async (seconds: number) => {
+    for (let i = 0; i < seconds; i++) await app.clock!.runFor(1000);
+  };
+  const says = (text: string) => app.texts().some((t) => t.includes(text));
+  await app.waitFor("id:settings");
+  await app.press("id:settings");
+  await app.press("id:side-Appearance");
+  await app.press("id:Compact grid");
+  await app.clock!.runFor(1000);
+  await app.waitUntil(() => attempts > 0);
+  await pass(20);
+  expect(attempts).toBeGreaterThan(3);
+  expect(says("Could not save")).toBe(false);
+  await pass(80);
+  expect(says("Heya keeps trying")).toBe(true);
+  // Back again: the change arrives by itself, and the message goes.
+  away = false;
+  await app.press("id:Ambient artwork");
+  await pass(40);
+  await app.waitUntil(() => shared.profile?.preferences?.compactGrid === true);
+  await app.waitUntil(() => says("The others are saved"));
+  expect(says("Heya keeps trying")).toBe(false);
+  expect(shared.profile?.preferences?.ambient).toBe(undefined);
+  app.dispose();
+});

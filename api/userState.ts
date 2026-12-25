@@ -3,7 +3,7 @@
  * One loop follows the account's change feed; lists, playlists, Loved songs
  * and the queue change only through operations (api/profile.ts). */
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
-import { describe, failure, fixtures, sessionVersion, signedIn } from "./client";
+import { describe, failure, fixtures, passes, sessionVersion, signedIn } from "./client";
 import { eventStreamLive, keepEvents, onRevision } from "./events";
 import { remotePlayer } from "./players";
 import {
@@ -67,6 +67,12 @@ const applyChanges = (base: Values, delta: ReturnType<typeof changes>) => {
   for (const k of delta.remove) delete result[k];
   return result;
 };
+/** How long saving may fail, as while the server restarts, before the listener hears of it. */
+const patience = 60_000;
+const unsaved = {
+  settings: "Could not save your settings yet. Heya keeps trying.",
+  profile: "Could not save your profile yet. Heya keeps trying.",
+};
 const dirty = (delta: ReturnType<typeof changes>) =>
   !!(Object.keys(delta.set).length || delta.remove.length);
 
@@ -96,6 +102,27 @@ export function syncSection<K extends ProfileSection>(
     let base: Values;
     let rejected: string | undefined;
     let acknowledgedHomeRows: string | undefined;
+    /** Failures in a row that can pass, and when the first came. */
+    let failures = 0;
+    let since = 0;
+    /** Values that the server refuses, by setting. They stay here and hold nothing else back. */
+    const refused = new Map<string, string | undefined>();
+    /** After a refusal each setting goes by itself, to find the one that is refused. */
+    let single = false;
+    const unsent = (value: Values) => {
+      const delta = changes(base, value);
+      const fresh = (k: string) => !refused.has(k) || refused.get(k) !== JSON.stringify(value[k]);
+      return {
+        set: Object.fromEntries(Object.entries(delta.set).filter(([k]) => fresh(k))),
+        remove: delta.remove.filter(fresh),
+      };
+    };
+    const first = (delta: ReturnType<typeof changes>) => {
+      const [entry] = Object.entries(delta.set);
+      return entry
+        ? { set: Object.fromEntries([entry]), remove: [] }
+        : { set: {}, remove: delta.remove.slice(0, 1) };
+    };
 
     // Apply the server's normalized values and keep edits made while the
     // request was running. Only a successful read or write moves the base.
@@ -128,7 +155,8 @@ export function syncSection<K extends ProfileSection>(
       rejected = undefined;
       clearTimeout(timer);
       timer = undefined;
-      if (dirty(changes(base, value))) timer = setTimeout(save, preferences ? 150 : 20);
+      const wait = failures ? Math.min(30_000, 1000 * 2 ** (failures - 1)) : preferences ? 150 : 20;
+      if (dirty(unsent(value))) timer = setTimeout(save, wait);
     }
 
     const needsPage = (page: SectionPage) =>
@@ -171,18 +199,43 @@ export function syncSection<K extends ProfileSection>(
       try {
         for (let attempt = 0;; attempt++) {
           const value = untracked(read);
-          const delta = changes(base, value);
-          if (!dirty(delta)) return;
+          const all = unsent(value);
+          if (!dirty(all)) return;
+          const delta = single ? first(all) : all;
           try {
             const result = await sync.change(key, {
               revision,
               set: delta.set as ProfileEntries<K>,
               remove: delta.remove,
             });
-            if (valid()) accept(result, value);
+            if (!valid()) return;
+            accept(result, applyChanges(base, delta));
+            failures = 0;
+            if (single) single = dirty(unsent(untracked(read)));
+            const notice = preferences ? unsaved.settings : unsaved.profile;
+            if (untracked(playbackError) === notice) playbackError.set("");
             return;
           } catch (e) {
             if (!valid()) return;
+            if (passes(e) || (preferences && failure(e).status >= 500)) {
+              failures += 1;
+              if (failures === 1) since = Date.now();
+              else if (Date.now() - since >= patience) {
+                playbackError.set(preferences ? unsaved.settings : unsaved.profile);
+              }
+              return;
+            }
+            if (preferences && failure(e).kind === "invalid") {
+              failures = 0;
+              const keys = [...Object.keys(delta.set), ...delta.remove];
+              single = true;
+              if (keys.length > 1) return;
+              refused.set(keys[0], JSON.stringify((value as Values)[keys[0]]));
+              playbackError.set(
+                "The server does not take one of your settings. The others are saved.",
+              );
+              return;
+            }
             const changed = failure(e).status === 409;
             if (changed || !preferences) {
               const latest = await sync.read(key).catch(() => undefined);
