@@ -127,6 +127,18 @@ const surfaces = {
 };
 
 /** On paper, the accent colors go deeper, so text in them stays easy to read. */
+/** Dark, middle and light tone of a mix's cover. The same in every theme, as artwork is. */
+export const mixPalettes = [
+  { deep: "#1b0b3a", main: "#ff4f7b", light: "#ffe3b0" },
+  { deep: "#04203a", main: "#1fb8c9", light: "#eafff2" },
+  { deep: "#2a0c12", main: "#ff7a2f", light: "#fff0c9" },
+  { deep: "#0c1445", main: "#6a5cff", light: "#ffd1ec" },
+  { deep: "#08261c", main: "#2fc27a", light: "#f3ffb8" },
+  { deep: "#2b0a33", main: "#d549d8", light: "#ffe1f7" },
+  { deep: "#241404", main: "#eeb01f", light: "#fff7dc" },
+  { deep: "#101820", main: "#5f8fb4", light: "#f1f6fa" },
+];
+
 const lightAccents: Record<keyof typeof accentPresets, { accent: string; primary: string }> = {
   violet: { accent: "#6240c8", primary: "#7650e0" },
   blue: { accent: "#1c62ae", primary: "#2674cb" },

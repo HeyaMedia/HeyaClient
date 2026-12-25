@@ -123,7 +123,6 @@ import {
   tell,
 } from "../components/Cards";
 import { Heading, Page, Rail } from "../components/Layout";
-import { Icon } from "../components/Icon";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import {
   TrackHeader,
@@ -142,6 +141,7 @@ import { TileSkeleton } from "../components/LibraryViews";
 import { sectionPage, useSectionPages } from "../api/sectionPages";
 import { PlaylistHero, spoken } from "./music/PlaylistHero";
 import { MusicStats } from "./Stats";
+import { mixLooks } from "../components/MixArt";
 import { LiquidArt, type LiquidMark, pickedSongs, PlaylistArt } from "../components/PlaylistArt";
 import { notify } from "../components/Toast";
 import { DropLine, PlaylistName } from "../player/Player";
@@ -158,7 +158,7 @@ import { LibraryHub, YourLibraryHub } from "./music/Hubs";
 import { MixBuilder } from "./music/MixBuilder";
 import { smartArea, SmartPlaylists, startSmart } from "./music/Smart";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
-import { BuildMix, LibraryStations, MixCard } from "./music/Stations";
+import { BuildMix, LibraryStations, MixCard, mixCard, MixFace } from "./music/Stations";
 import { Retry } from "../components/Retry";
 
 const count = (n: number, noun: string) => digits(n) + " " + noun + (n === 1 ? "" : "s");
@@ -1480,6 +1480,7 @@ function ServerMixes() {
   return <>{shown() ? <MixRail /> : null}</>;
 }
 function MixRail() {
+  const looks = computed(() => mixLooks(serverMixes().map((m) => m.id)));
   return (
     <Rail
       foldable
@@ -1502,11 +1503,12 @@ function MixRail() {
       }
       more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}
-      cell={(mix) => <MixCard mix={mix} />}
+      cell={(mix) => <MixCard mix={mix} look={looks().get(mix.id) ?? { style: 0, palette: 0 }} />}
     />
   );
 }
 function SampleMixes() {
+  const looks = computed(() => mixLooks(mixes().map((m) => m.name)));
   return (
     <Rail
       foldable
@@ -1524,80 +1526,18 @@ function SampleMixes() {
           id={"mix-" + mix.name}
           press={() => start(mix.items, 0, true, { source: queueSourceForPage(mix.name) })}
           hover={lift()}
-          style={[
-            motion,
-            {
-              aspectRatio: 1,
-              width: "100%",
-              overflow: "hidden",
-              borderRadius: radius.card,
-              backgroundColor: ink.raised,
-            },
-          ]}
+          style={[motion, mixCard()]}
         >
-          <LiquidArt
+          <MixFace
             id={"mix-" + mix.name}
+            title={mix.name}
+            eyebrow={mix.members.map((a) => a.title).join(", ")}
+            look={looks().get(mix.name) ?? { style: 0, palette: 0 }}
+            picture={mix.members[0].portrait}
             covers={mix.members.flatMap((artist) =>
               artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
             )}
-            collage={mix.members.flatMap((artist) =>
-              artist.albums.slice(0, 2).flatMap((album) => album.cover ?? [])
-            )}
           />
-          <View
-            style={[fill, {
-              backgroundImage: ink.mix,
-              padding: 15,
-              justifyContent: "space-between",
-            }]}
-          >
-            <View
-              style={[
-                center,
-                {
-                  alignSelf: "flex-end",
-                  width: 32,
-                  height: 32,
-                  borderRadius: 18,
-                  backgroundColor: ink.artPill,
-                },
-              ]}
-            >
-              <Icon name="play" size={14} color={ink.onArt} />
-            </View>
-            <Text
-              style={{
-                fontWeight: 800,
-                fontSize: compact() ? 24 : 29,
-                letterSpacing: -1,
-                color: ink.onArt,
-                numberOfLines: 2,
-              }}
-            >
-              {mix.name}
-            </Text>
-            <View style={[row, { gap: 4, flexWrap: "wrap" }]}>
-              <Each of={mix.members}>
-                {(a) => (
-                  <Text
-                    style={[
-                      type.time,
-                      {
-                        fontSize: 11,
-                        paddingVertical: 4,
-                        paddingHorizontal: 7,
-                        color: ink.onArt,
-                        backgroundColor: ink.artPill,
-                        borderRadius: 6,
-                      },
-                    ]}
-                  >
-                    {a().title}
-                  </Text>
-                )}
-              </Each>
-            </View>
-          </View>
         </Tap>
       )}
     />
