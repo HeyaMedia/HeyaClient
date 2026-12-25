@@ -7,7 +7,7 @@ export type PersonDetails = Schema["Person"];
 export type KnownForTitle = PersonDetails["known_for"][number];
 
 /** Waits before asking again while the metadata service reads a person. */
-const waits = [1000, 2000, 3000, 5000, 8000, 15000];
+const waits = [250, 500, 1000, 1000, 2000, 3000, 5000, 8000, 15000];
 
 /** Reads a person's details, with what is known so far while more is on its way. A failure
  * leaves them out: the page still has the credits. */
