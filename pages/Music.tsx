@@ -53,7 +53,7 @@ import { TrackSelectionBar, useTrackSelection } from "../components/TrackSelecti
 import { TrackRow, type TrackSort } from "../components/Tracks";
 import { noLibrary } from "../components/noLibrary";
 import { rowsInTurn } from "../components/rowsInTurn";
-import { type Playable } from "../library";
+import { hoursOf, type Playable } from "../library";
 import { type Art, type Artist } from "../model";
 import {
   audioActive,
@@ -91,7 +91,7 @@ import {
 import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
 import { playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./music/PlaylistEdit";
-import { PlaylistHero, spoken } from "./music/PlaylistHero";
+import { PlaylistHero } from "./music/PlaylistHero";
 import { MusicSearch } from "./music/Search";
 import { ProfileProblem, ServerTracks, useSongSort } from "./music/ServerTracks";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
@@ -1263,7 +1263,7 @@ function SampleMusic(p: { active: string; genre?: string }) {
                           ...(songs().length
                             ? [{
                               label: "RUNTIME",
-                              value: spoken(songs().reduce((t, x) => t + x.duration, 0) * 1000),
+                              value: hoursOf(songs().reduce((t, x) => t + x.duration, 0) * 1000),
                             }]
                             : []),
                         ]}

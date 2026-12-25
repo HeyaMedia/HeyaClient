@@ -456,6 +456,16 @@ export function findPeople(query: string) {
     .slice(0, 12);
 }
 
+/** "2 hr 5 min", from milliseconds. */
+export const hoursOf = (ms: number) => {
+  const all = Math.max(1, Math.round(ms / 60000));
+  const hours = Math.floor(all / 60);
+  return [
+    hours ? hours.toLocaleString() + " hr" : "",
+    all % 60 || !hours ? (all % 60) + " min" : "",
+  ].filter(Boolean).join(" ");
+};
+
 /** A size as Finder writes it: 1 GB is 1,000,000,000 bytes. */
 export function bytes(n?: number | null) {
   if (n === undefined || n === null) return "—";

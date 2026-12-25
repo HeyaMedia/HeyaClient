@@ -920,10 +920,12 @@ export function Pick(
     value: string;
     items: { id: string; label: string }[];
     choose: (id: string) => void;
+    /** It takes the room of its row, and leaves out its name. */
+    fill?: boolean;
   },
 ) {
   const page = untracked(current);
-  const chosen = () => p.items.find((i) => i.id === p.value)?.label ?? p.value;
+  const chosen = () => p.items.find((i) => i.id === p.value)?.label ?? (p.value || p.label);
   return (
     <MenuButton
       testID={p.id}
@@ -934,6 +936,7 @@ export function Pick(
         rememberFocus(p.id);
         p.choose(e.id);
       }}
+      boxStyle={p.fill ? { flex: 1, minWidth: 0 } : undefined}
       style={[row, {
         gap: 8,
         height: 36,
@@ -943,8 +946,10 @@ export function Pick(
       }]}
       hoverStyle={{ backgroundColor: ink.raised }}
     >
-      <Text style={[type.mono, { fontSize: 10 }]}>{p.label.toUpperCase()}</Text>
-      <Text style={[type.label, { fontSize: 13 }]}>{chosen()}</Text>
+      {p.fill ? null : <Text style={[type.mono, { fontSize: 10 }]}>{p.label.toUpperCase()}</Text>}
+      <Text style={[type.label, { fontSize: 13, numberOfLines: 1 }, p.fill ? { flex: 1 } : null]}>
+        {chosen()}
+      </Text>
       <Icon name="sort" size={13} color={ink.muted} />
     </MenuButton>
   );

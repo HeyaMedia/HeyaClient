@@ -14,7 +14,7 @@ import { openAlbum, openAudiobook, openSection, openTitle, start } from "../stor
 import { compact, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { Split } from "./admin/charts";
 import { count } from "./admin/format";
-import { spoken } from "./music/PlaylistHero";
+import { hoursOf } from "../library";
 import { Retry } from "../components/Retry";
 
 type Top = PlayStats["top"][number];
@@ -173,8 +173,8 @@ function Timeline(
   const best = () => p.list.reduce((a, b) => (b.ms > a.ms ? b : a), p.list[0]);
   const read = () => {
     const at = over() === null ? undefined : p.list[over()!];
-    if (at) return name(at.date) + "  ·  " + (at.ms ? spoken(at.ms) : "nothing");
-    return best()?.ms ? "Most: " + name(best().date) + "  ·  " + spoken(best().ms) : "";
+    if (at) return name(at.date) + "  ·  " + (at.ms ? hoursOf(at.ms) : "nothing");
+    return best()?.ms ? "Most: " + name(best().date) + "  ·  " + hoursOf(best().ms) : "";
   };
   /** Where each year begins, as far apart as their names need. */
   const years = () => {
@@ -274,7 +274,7 @@ function Week(p: { hours: PlayStats["hours"] }) {
     const key = over() ?? (best() ? best().weekday + ":" + best().hour : "");
     if (!key) return "";
     const ms = cells().get(key);
-    return words(key) + "  ·  " + (ms ? spoken(ms) : "nothing");
+    return words(key) + "  ·  " + (ms ? hoursOf(ms) : "nothing");
   };
   const hours = Array.from({ length: 24 }, (_, i) => i);
   return (
@@ -460,7 +460,7 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
             const figures = () =>
               e().row.plays
                 ? count(e().row.plays) + (e().row.plays === 1 ? " play" : " plays")
-                : spoken(e().row.played_ms);
+                : hoursOf(e().row.played_ms);
             const line = [row, {
               gap: 12,
               padding: 8,
@@ -503,7 +503,7 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
                   {e().row.plays
                     ? (
                       <Text style={[type.meta, { fontSize: 11.5 }]}>
-                        {spoken(e().row.played_ms)}
+                        {hoursOf(e().row.played_ms)}
                       </Text>
                     )
                     : null}
@@ -565,7 +565,7 @@ function SoundBars(p: { all: Label[] }) {
           <Section title="Your sound" note="FROM THE MUSIC ANALYSIS">
             <View style={[cells, { alignItems: "flex-start" }]}>
               {styles.length
-                ? <Bars id="stats-styles" title="Styles" rows={styles} say={spoken} />
+                ? <Bars id="stats-styles" title="Styles" rows={styles} say={hoursOf} />
                 : null}
               {mood.length
                 ? (
@@ -579,7 +579,7 @@ function SoundBars(p: { all: Label[] }) {
                 )
                 : null}
               {tempos.length
-                ? <Bars id="stats-tempo" title="Tempo" rows={tempos} say={spoken} />
+                ? <Bars id="stats-tempo" title="Tempo" rows={tempos} say={hoursOf} />
                 : null}
             </View>
           </Section>
@@ -589,7 +589,7 @@ function SoundBars(p: { all: Label[] }) {
         ? (
           <Section title="Movie and TV genres">
             <View style={cells}>
-              <Bars id="stats-genres" title="Genres" rows={genres} say={spoken} />
+              <Bars id="stats-genres" title="Genres" rows={genres} say={hoursOf} />
             </View>
           </Section>
         )
@@ -623,7 +623,7 @@ function Report(
     <View style={{ gap: 28 }}>
       <Ledger
         cells={[
-          { label: "Time", value: spoken(time), note: change(time, earlier, than) },
+          { label: "Time", value: hoursOf(time), note: change(time, earlier, than) },
           {
             label: "Plays",
             value: count(plays),
@@ -658,7 +658,7 @@ function Report(
           {parts.length > 1
             ? (
               <Panel id="stats-kinds" title="What you play">
-                <Split label="Time by kind" slices={parts} total={time} say={spoken} />
+                <Split label="Time by kind" slices={parts} total={time} say={hoursOf} />
               </Panel>
             )
             : null}
@@ -668,7 +668,7 @@ function Report(
                 id="stats-devices"
                 title="Where you play"
                 rows={devices}
-                say={spoken}
+                say={hoursOf}
               />
             )
             : null}

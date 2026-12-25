@@ -1,5 +1,6 @@
 // The mix builder: up to ten songs, artists, albums or genres on top, the
 // songs that the server picks from them below.
+import { hoursOf } from "../../library";
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { resolveQueueEntries } from "../../api/catalog";
@@ -15,7 +16,7 @@ import { PlaylistName } from "../../components/SongTools";
 import { addToQueue, saveSongs } from "../../components/Cards";
 import { playing, type QueueSource, start, trackId } from "../../store";
 import { center, compact, ink, inset, radius, ring, row, type } from "../../theme";
-import { spoken } from "./PlaylistHero";
+
 import { findSeeds } from "./Stations";
 
 const most = 10;
@@ -297,7 +298,7 @@ export function MixBuilder() {
     if (!m) return "";
     return [
       m.songs.length + (m.songs.length === 1 ? " song" : " songs"),
-      spoken(m.preview.duration_ms),
+      hoursOf(m.preview.duration_ms),
       m.preview.complete ? "" : "Your library has no more that fit",
     ].filter(Boolean).join("  ·  ");
   };

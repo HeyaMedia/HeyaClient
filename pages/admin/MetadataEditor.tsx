@@ -6,8 +6,6 @@ import * as editor from "../../api/editor";
 import type * as review from "../../api/libraryReview";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
-import { Icon } from "../../components/Icon";
-import { MenuButton } from "../../components/Menu";
 import { Retry } from "../../components/Retry";
 import { count } from "../../library";
 import { compact, ink, inset, radius, row, type } from "../../theme";
@@ -17,7 +15,7 @@ import { wanted } from "./editor/open";
 import { rowName, useTree } from "./editor/tree";
 import { Found, TreeView } from "./editor/TreeView";
 import { findMatch, MatchDialogs } from "./FixMatch";
-import { Field, Notice, Pending } from "./parts";
+import { Field, Notice, Pending, Pick } from "./parts";
 
 const filters = [
   { id: "all", label: "Everything" },
@@ -158,6 +156,7 @@ function Workspace(p: {
       <View style={{ padding: 12, gap: 10 }}>
         <View style={[row, { gap: 8 }]}>
           <Pick
+            fill
             id="editor-library"
             label="Library"
             items={p.libraries}
@@ -165,6 +164,7 @@ function Workspace(p: {
             choose={(id) => last.set(id)}
           />
           <Pick
+            fill
             id="editor-filter"
             label="Show"
             items={filters}
@@ -306,35 +306,5 @@ function Workspace(p: {
         : null}
       <MatchDialogs library={library} open={match} />
     </View>
-  );
-}
-
-function Pick(p: {
-  id: string;
-  label: string;
-  items: { id: string; label: string }[];
-  value: string;
-  choose: (id: string) => void;
-}) {
-  const now = () => p.items.find((i) => i.id === p.value)?.label ?? p.label;
-  return (
-    <MenuButton
-      testID={p.id}
-      accessibilityLabel={p.label + ": " + now()}
-      items={p.items.map((i) => ({ ...i, checked: i.id === p.value }))}
-      onSelect={(e) => p.choose(e.id)}
-      boxStyle={{ flex: 1, minWidth: 0 }}
-      style={[row, {
-        gap: 8,
-        height: 36,
-        paddingHorizontal: 12,
-        borderRadius: radius.button,
-        backgroundColor: ink.glass,
-      }]}
-      hoverStyle={{ backgroundColor: ink.raised }}
-    >
-      <Text style={[type.label, { fontSize: 13, flex: 1, numberOfLines: 1 }]}>{now()}</Text>
-      <Icon name="sort" size={13} color={ink.muted} />
-    </MenuButton>
   );
 }

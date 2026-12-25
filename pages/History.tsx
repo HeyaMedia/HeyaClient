@@ -19,7 +19,7 @@ import { openAlbum, openAudiobook, openSeason, openSection, openTitle } from "..
 import { compact, ink, inset, radius, row, type } from "../theme";
 import { count } from "./admin/format";
 import { Choices, confirmation, Field, More, outcome } from "./admin/parts";
-import { spoken } from "./music/PlaylistHero";
+import { hoursOf } from "../library";
 
 const kinds: { id: PlayKind; name: string }[] = [
   { id: "all", name: "Everything" },
@@ -83,7 +83,7 @@ const amount = (p: Play) =>
     ? "Finished"
     : p.played_ms < 60_000
     ? "Under a minute"
-    : spoken(p.played_ms) + (p.duration_ms ? " of " + spoken(p.duration_ms) : "");
+    : hoursOf(p.played_ms) + (p.duration_ms ? " of " + hoursOf(p.duration_ms) : "");
 
 async function open(p: Play) {
   const id = p.album_id ?? p.series_id ?? p.item_id;

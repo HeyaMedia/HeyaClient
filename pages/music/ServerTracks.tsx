@@ -1,4 +1,5 @@
 // The list of songs of a playlist, a genre or the library, with its search and its order.
+import { hoursOf } from "../../library";
 import { cleanup, computed, effect, List, signal, Storage, Text, untracked, View } from "nsh";
 import { Rows, useBrowseList } from "../../api/browseList";
 import {
@@ -37,7 +38,7 @@ import {
 import { compact, inset, type } from "../../theme";
 import { Notice } from "../admin/parts";
 import { playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./PlaylistEdit";
-import { PlaylistHero, spoken } from "./PlaylistHero";
+import { PlaylistHero } from "./PlaylistHero";
 import { smartArea, startSmart } from "./Smart";
 import { playlistRadio, shuffle } from "./play";
 import { coversOf, trackCover } from "./shelf";
@@ -304,7 +305,7 @@ export function ServerTracks(p: {
             }
             facts={[
               { label: "SONGS", value: known() ? size().toLocaleString() : "…" },
-              ...(runtime() ? [{ label: "RUNTIME", value: spoken(runtime()!) }] : []),
+              ...(runtime() ? [{ label: "RUNTIME", value: hoursOf(runtime()!) }] : []),
               ...(missing()
                 ? [{ label: "NOT IN YOUR LIBRARY", value: missing().toLocaleString() }]
                 : []),

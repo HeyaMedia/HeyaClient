@@ -1,4 +1,5 @@
 // A mix: the card that opens it, and its page with the songs that Play plays.
+import { hoursOf } from "../../library";
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
 import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
@@ -14,7 +15,7 @@ import type { Art } from "../../model";
 import { PlaylistName } from "../../components/SongTools";
 import { current, openSection, type QueueSource, start } from "../../store";
 import { compact, fill, ink, inset, mixPalettes, radius, type } from "../../theme";
-import { PlaylistHero, spoken } from "./PlaylistHero";
+import { PlaylistHero } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
 
 /** A mix as its card and its page show it, from the server or the sample library. */
@@ -300,7 +301,7 @@ export function MixPage(p: {
               }
               facts={[
                 { label: "SONGS", value: songs() ? all().length.toLocaleString() : "…" },
-                ...(length() ? [{ label: "RUNTIME", value: spoken(length()) }] : []),
+                ...(length() ? [{ label: "RUNTIME", value: hoursOf(length()) }] : []),
               ]}
               kind="this mix"
               query={typed()}

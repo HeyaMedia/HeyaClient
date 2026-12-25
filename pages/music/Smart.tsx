@@ -1,4 +1,5 @@
 // The smart playlist page: rules on top, the songs they pick now below.
+import { hoursOf } from "../../library";
 import { saveSongs } from "../../components/Cards";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
@@ -31,7 +32,6 @@ import {
 } from "../../api/playlists";
 import { compact, inset, row, type } from "../../theme";
 import { shuffle } from "./play";
-import { spoken } from "./PlaylistHero";
 
 /** The moods that music analysis finds. */
 const moods = [
@@ -190,7 +190,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
     const first = query() ? state.first() : undefined;
     if (!first?.total) return "";
     const length = first.page?.duration_ms;
-    return [first.total + (first.total === 1 ? " song" : " songs"), length ? spoken(length) : ""]
+    return [first.total + (first.total === 1 ? " song" : " songs"), length ? hoursOf(length) : ""]
       .filter(Boolean).join("  ·  ");
   };
   /** The rules on the page, once each has its value. */

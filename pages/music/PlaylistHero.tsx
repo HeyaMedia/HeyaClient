@@ -9,18 +9,6 @@ import type { Art } from "../../model";
 import { ambient } from "../../store";
 import { compact, fill, ink, inset, radius, reduceTransparency, row, type } from "../../theme";
 
-/** "6 hr 53 min" */
-export const spoken = (ms: number) => {
-  const minutes = Math.max(1, Math.round(ms / 60000));
-  const hours = Math.floor(minutes / 60);
-  return [
-    hours ? hours.toLocaleString() + " hr" : "",
-    minutes % 60 || !hours ? (minutes % 60) + " min" : "",
-  ].filter(
-    Boolean,
-  ).join(" ");
-};
-
 // The picture fades into the page's own backdrop.
 const faded = "linear-gradient(to bottom, #000000 0%, #000000d9 45%, #00000000 100%)";
 
