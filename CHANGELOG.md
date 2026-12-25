@@ -214,6 +214,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- The desktop app opens with Home, Movies, TV and Music as you left them, and brings them up to date in the background. Signing out removes these pages.
 - The dots of the banner no longer cover its buttons beside a pinned queue.
 - A sidebar and a page come back at the exact place where a fast scroll ended.
 - On a phone, a row's title keeps its width: the arrow beside it is gone where "See all" stands. All four tabs of a library fit.

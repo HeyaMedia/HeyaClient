@@ -11,8 +11,8 @@
     "network": { "hosts": ["*"] },
     "homeDir": true,
     "fs": {
-      "read": ["${cacheDir}/artwork", "${homeDir}/Downloads"],
-      "write": ["${cacheDir}/artwork", "${homeDir}/Downloads"]
+      "read": ["${cacheDir}/artwork", "${cacheDir}/pages", "${homeDir}/Downloads"],
+      "write": ["${cacheDir}/artwork", "${cacheDir}/pages", "${homeDir}/Downloads"]
     },
     "application": true,
     "windows": true,

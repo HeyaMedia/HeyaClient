@@ -1,6 +1,7 @@
 // The front pages of the last launch: kept per account, and shown only when the server
 // confirms the account's grants or does not answer at all.
 import { expect, open, type StubRequest, type StubResponse, test } from "nsh/test";
+import config from "./nsh.json";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage, testToken } from "./fixtures/server";
 import { cacheDir, type Disk, disk } from "./testing/disk";
@@ -114,4 +115,11 @@ test("signing out removes the pages", async () => {
   await app.press("id:profile");
   await app.press("id:sign-out");
   await app.waitUntil(() => pages(files).length === 0);
+});
+
+// The disk here is a stand-in, so only this sees whether the real app may use the folder.
+test("the app may read and write the folder of the kept pages", () => {
+  const { read, write } = config.capabilities.fs;
+  expect(read).toContain("${cacheDir}/pages");
+  expect(write).toContain("${cacheDir}/pages");
 });
