@@ -424,22 +424,33 @@ function open(name: string) {
 // links stay until then, so an administrator never sees them appear late.
 const plain = () => rights()?.admin === false;
 
+/** The links that this account has. */
+const ownGroups = (): SideGroup[] =>
+  fixtures()
+    ? groups.slice(0, 2).map((group) => ({
+      ...group,
+      links: group.links.filter((link) =>
+        link.name !== "History" && link.name !== "Import and export"
+      ),
+    }))
+    : plain()
+    ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
+    : groups;
+/** The same with every page of a link that opens several. */
+const everyPage = (): SideGroup[] =>
+  ownGroups().map((group) => ({
+    ...group,
+    links: group.links.flatMap((link) => {
+      const tabs = tabsOf(link.name);
+      return tabs.length ? tabs : [link];
+    }),
+  }));
+/** The pages of the account and of this app. */
+export const settingsPages = (): SideLink[] =>
+  everyPage().filter((group) => !forAdministrators.includes(group.heading ?? ""))
+    .flatMap((group) => group.links);
 /** The settings that match, on the pages that this account has. */
-export function settingsFor(query: string): SideLink[] {
-  const admin = !fixtures() && !plain();
-  return findSettings(
-    query,
-    groups.filter((group) => admin || !forAdministrators.includes(group.heading ?? ""))
-      .map((group) => ({
-        ...group,
-        links: group.links.flatMap((link) => {
-          if (fixtures() && /^(History|Import and export)$/.test(link.name)) return [];
-          const tabs = tabsOf(link.name);
-          return tabs.length ? tabs : [link];
-        }),
-      })),
-  );
-}
+export const settingsFor = (query: string): SideLink[] => findSettings(query, everyPage());
 
 export function Preferences(p: { profile: boolean }) {
   const page = untracked(current);
@@ -456,27 +467,9 @@ export function Preferences(p: { profile: boolean }) {
       <PathBar parts={[...path, { id: "settings-here", label: titles[active] ?? active }]} />
     ),
   });
-  const shown = () =>
-    fixtures()
-      ? groups.slice(0, 2).map((group) => ({
-        ...group,
-        links: group.links.filter((link) =>
-          link.name !== "History" && link.name !== "Import and export"
-        ),
-      }))
-      : plain()
-      ? groups.filter((group) => !forAdministrators.includes(group.heading ?? ""))
-      : groups;
   const listed = (): SideGroup[] => {
-    if (!sought().trim()) return shown();
-    const every = shown().map((group) => ({
-      ...group,
-      links: group.links.flatMap((link) => {
-        const tabs = tabsOf(link.name);
-        return tabs.length ? tabs : [link];
-      }),
-    }));
-    const links = findSettings(sought(), every);
+    if (!sought().trim()) return ownGroups();
+    const links = settingsFor(sought());
     return [{ heading: links.length ? "Found" : "Nothing found", links }];
   };
   const body = () =>

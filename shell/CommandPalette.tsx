@@ -21,8 +21,8 @@ import { namedLists } from "../api/lists";
 import { albumQueue, cover } from "../library";
 import type { Art, Title } from "../model";
 import { openList } from "../pages/Lists";
-import { artistQueue, artistSongs, shelfPlaylists } from "../pages/Music";
-import { settingsFor } from "../pages/Preferences";
+import { artistQueue, artistSongs, sections, shelfPlaylists } from "../pages/Music";
+import { settingsFor, settingsPages } from "../pages/Preferences";
 import {
   hitOf,
   loadRecents,
@@ -194,17 +194,6 @@ const libraryIcons: Record<string, SymbolName> = {
   audiobooks: "headphones",
   podcasts: "podcast",
 };
-const settings = [
-  "Appearance",
-  "Playback",
-  "Home",
-  "Reading",
-  "Keyboard",
-  "This device",
-  "Server",
-  "About",
-];
-
 function commands(): Entry[] {
   const actions: Entry[] = [];
   const item = playing();
@@ -356,16 +345,17 @@ function commands(): Entry[] {
       icon: "user",
     }),
     ...libraries,
-    ...settings.map((area) => ({
+    // Profile stands among the pages.
+    ...settingsPages().filter((link) => link.name !== "Profile").map(({ name, icon }) => ({
       ...entry(
         "Settings",
-        "settings:" + area,
-        area,
-        navigate(() => openSection("Settings", area)),
+        "settings:" + name,
+        name,
+        navigate(() => openSection("Settings", name)),
         undefined,
-        { icon: "settings" },
+        { icon: icon ?? "settings" },
       ),
-      keywords: ["settings " + area],
+      keywords: ["settings " + name],
     })),
   ];
 }
@@ -442,7 +432,10 @@ function here(): Entry[] {
 /** Playlists, lists and single settings. There can be many, so they wait for a word. */
 function named(query: string): Entry[] {
   const q = query.toLowerCase();
-  const areas = ["Artists", "Albums", "Songs", "Genres", "Playlists", "Stations", "Loved albums"];
+  // The sidebar's links. The other lists of the palette hold the rest.
+  const areas = sections().filter((group) => group.heading !== "Playlists")
+    .flatMap((group) => group.links.map((link) => link.name))
+    .filter((name) => !["Home", "Search", "Loved songs", "Create playlist"].includes(name));
   return [
     ...areas.map((area) =>
       entry("Pages", "music:" + area, area, navigate(() => openSection("Music", area)), "Music", {

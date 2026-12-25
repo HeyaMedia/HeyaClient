@@ -421,6 +421,8 @@ test("the command palette finds playlists and settings, acts on the open title, 
   };
   await run("late drive", "Late drive");
   await app.waitFor("id:playlist-search");
+  await run("loved artists", "Loved artists");
+  await app.waitUntil(() => app.accessibility("id:side-Loved artists")?.selected === true);
   await run("crossfade", "Crossfade");
   await app.waitFor("id:settings-crossfade-6");
   await run("dune", "Dune");
