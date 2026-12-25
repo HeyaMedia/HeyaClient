@@ -218,11 +218,14 @@ test("somebody skips, and the title that was loaded ahead plays", async () => {
   const s = stage();
   s.conductor.step();
   await s.pass(1000);
-  const next = { entry: "b", item: s.item, locked: null, file_id: null, at: null };
-  s.set({ playing: true, at: s.now() + 500, next });
+  const at = s.now() + 500;
+  const next = { entry: "b", item: s.item, locked: null, file_id: null, at: at + long };
+  s.set({ playing: true, at, next });
   await s.pass(5000);
   s.set({ entry: "b", place_ms: 0, at: s.now() + 500, next: null });
-  await s.pass(3000);
+  // The old one does not go on until its end.
+  expect(s.player.id).toBe("t-b");
+  await s.pass(1000);
   expect(s.player.id).toBe("t-b");
   expect(Math.abs(s.off()) < 60).toBe(true);
   expect(s.log.filter((l) => l.includes("load"))).toEqual(["load a"]);

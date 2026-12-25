@@ -71,6 +71,8 @@ export class Conductor<T extends Loaded> {
   private jumped = -Infinity;
   private failed: string | null = null;
   private failedAt = -Infinity;
+  /** When the server goes to the next entry by itself. */
+  private ends: number | null = null;
   private turn = 0;
   private told = "";
   private toldAt = -Infinity;
@@ -88,6 +90,7 @@ export class Conductor<T extends Loaded> {
     const want = wanted(state, now);
     if (want.do === "none") return this.empty(state);
     if (this.entry !== state.entry && !this.change(state, now)) return;
+    this.ends = state.next?.at ?? null;
     this.lookAhead(state);
     const heard = deck.state();
     if (!this.title) return this.tell(state, now, false, false, 0);
@@ -169,8 +172,12 @@ export class Conductor<T extends Loaded> {
     if (this.failed === state.entry && now - this.failedAt < again) return false;
     const ready = this.next?.entry === state.entry ? this.next : undefined;
     const sounds = this.mode === "running" && !!this.stage.deck.follow;
+    // Somebody who skips wants the next one now, not at the end of this one.
+    const byItself = this.ends !== null && Math.abs(state.at - this.ends) < 250;
     // It is on the deck already and follows by itself, without a gap.
-    if (ready?.title && sounds && state.playing && now - state.at < grace) return false;
+    if (ready?.title && sounds && byItself && state.playing && now - state.at < grace) {
+      return false;
+    }
     const old = this.title;
     this.stage.deck.pause();
     this.reset();

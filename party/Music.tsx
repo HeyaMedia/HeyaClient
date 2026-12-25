@@ -118,6 +118,8 @@ export function PartyMusic(p: { report: (report: Report) => void }) {
       },
       put: (song, place) => {
         Audio.play(track(song), place / 1000);
+        // The engine may have started just now, at full volume.
+        Audio.setVolume(untracked(volume) ** 3);
         Audio.pause();
       },
       follow: (song) => Audio.queueNext(song ? track(song) : null),
