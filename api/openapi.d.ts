@@ -8235,116 +8235,6 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
-        Item2: {
-            /**
-             * Format: int32
-             * @description An episode's position across all regular seasons, where one is known.
-             */
-            absolute_number?: number | null;
-            /** Format: date-time */
-            added_at?: string | null;
-            /** @description Use album gain and keep track boundaries in this album sequence. */
-            album_playback: boolean;
-            artwork: {
-                [key: string]: string;
-            };
-            atmos: boolean;
-            /** Format: int64 */
-            children: number;
-            content_rating?: string | null;
-            /** @description The country that the rating is from. Absent for one set by hand. */
-            content_rating_country?: string | null;
-            continue_hidden: boolean;
-            creator?: string | null;
-            details: unknown;
-            /** Format: int32 */
-            disc?: number | null;
-            dolby_vision: boolean;
-            /**
-             * Format: int64
-             * @description Length of the first usable source or the known runtime.
-             */
-            duration_ms?: number | null;
-            files: unknown[];
-            finished?: boolean | null;
-            genres: string[];
-            has_lyrics: boolean;
-            hdr: boolean;
-            hdr10_plus: boolean;
-            /** Format: uuid */
-            id: string;
-            kind: string;
-            /** Format: date-time */
-            last_played_at?: string | null;
-            /** Format: uuid */
-            library_id: string;
-            locator?: components["schemas"]["Locator"] | null;
-            metadata_state?: string | null;
-            next?: components["schemas"]["NextItem"] | null;
-            /** Format: uuid */
-            next_id?: string | null;
-            /** Format: int32 */
-            number?: number | null;
-            original_title?: string | null;
-            overview?: string | null;
-            /** Format: int64 */
-            pages?: number | null;
-            /** Format: uuid */
-            parent_id?: string | null;
-            parent_title?: string | null;
-            /** Format: int64 */
-            play_count?: number | null;
-            /** @description Whether a media item has a non-retired, successfully inspected source. */
-            playable?: boolean | null;
-            /** Format: int64 */
-            position?: number | null;
-            /** Format: uuid */
-            previous_id?: string | null;
-            /** Format: date-time */
-            progress_at?: string | null;
-            /** Format: double */
-            progress_fraction?: number | null;
-            /** @description Highest available source quality. PCM and lossless codecs use bit depth and kHz. */
-            quality?: string | null;
-            /** Format: double */
-            rating?: number | null;
-            ratings: components["schemas"]["DisplayRating"][];
-            /** @description The installed native readers can open this source directly. */
-            reader?: components["schemas"]["Reader"] | null;
-            /** @description What is new in a show on a recently added shelf. */
-            recently_added?: components["schemas"]["RecentlyAdded"] | null;
-            release_date?: string | null;
-            release_type?: string | null;
-            resolution?: string | null;
-            /** Format: int64 */
-            resume_position?: number | null;
-            /** Format: int64 */
-            runtime_minutes?: number | null;
-            /** Format: int32 */
-            season?: number | null;
-            series_title?: string | null;
-            /** Format: int64 */
-            started_count?: number | null;
-            tagline?: string | null;
-            title: string;
-            /** Format: int64 */
-            total_count?: number | null;
-            /**
-             * @description The local trailer of a Home banner title, null without one. Absent on
-             *     every other row.
-             */
-            trailer?: components["schemas"]["Trailer"] | null;
-            unit?: string | null;
-            /** @description Playable alternatives for the first part of this movie or episode. */
-            video_versions: components["schemas"]["BrowseVideoVersion"][];
-            /** Format: date-time */
-            viewed_at?: string | null;
-            watch_state?: string | null;
-            /** Format: int64 */
-            watched_count?: number | null;
-            /** Format: int32 */
-            year?: number | null;
-        };
         ItemArtwork: {
             /**
              * @description The pictures that the saved metadata record lists for these slots, per
@@ -8591,8 +8481,6 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
-        /** @enum {string} */
-        Kind2: "text" | "reaction";
         /** @enum {string} */
         KnownForKind: "movie" | "series";
         /** @enum {string} */
@@ -10202,7 +10090,7 @@ export interface components {
             entry: string;
             /** Format: uuid */
             file_id?: string | null;
-            item?: components["schemas"]["Item2"] | null;
+            item?: components["schemas"]["Item"] | null;
             locked?: components["schemas"]["Locked"] | null;
         };
         NextChapter: {
@@ -10393,18 +10281,6 @@ export interface components {
             /** Format: uint32 */
             lines: number;
             name: string;
-        };
-        Part2: {
-            /**
-             * Format: uint32
-             * @description At most 100, which is also the default.
-             */
-            limit?: number | null;
-            /**
-             * Format: uint32
-             * @default 0
-             */
-            offset?: number;
         };
         PasswordChange: {
             current_password: string;
@@ -12413,6 +12289,18 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        RoomEntriesPage: {
+            /**
+             * Format: uint32
+             * @description At most 100, which is also the default.
+             */
+            limit?: number | null;
+            /**
+             * Format: uint32
+             * @default 0
+             */
+            offset?: number;
+        };
         RoomEntry: {
             /** Format: uuid */
             added_by?: string | null;
@@ -12429,7 +12317,7 @@ export interface components {
              */
             id: string;
             /** @description Null when the account may not open the title, or when it is gone from its library now. */
-            item?: components["schemas"]["Item2"] | null;
+            item?: components["schemas"]["Item"] | null;
             locked?: components["schemas"]["Locked"] | null;
         };
         RoomInvitation: {
@@ -12489,8 +12377,18 @@ export interface components {
             /** @description Text, the name of the reaction, or the code of what somebody did. */
             text: string;
         };
+        /** @enum {string} */
+        RoomMessageKind: "text" | "reaction";
         RoomMessages: {
             messages: components["schemas"]["RoomMessage"][];
+        };
+        RoomMessagesAfter: {
+            /**
+             * Format: int64
+             * @description The last message that the app has.
+             * @default 0
+             */
+            after?: number;
         };
         RoomOutput: {
             /** @description The member paused for themselves. False comes back to the common time. */
@@ -12528,6 +12426,18 @@ export interface components {
             next_offset?: number | null;
             /** @description At most 50. */
             people: components["schemas"]["RoomPerson"][];
+        };
+        RoomPeopleSearch: {
+            /**
+             * Format: uint32
+             * @default 0
+             */
+            offset?: number;
+            /**
+             * @description Part of a name.
+             * @default
+             */
+            q?: string;
         };
         RoomPerson: {
             /** Format: uuid */
@@ -12574,7 +12484,7 @@ export interface components {
             entry?: string | null;
             /** Format: uuid */
             file_id?: string | null;
-            item?: components["schemas"]["Item2"] | null;
+            item?: components["schemas"]["Item"] | null;
             locked?: components["schemas"]["Locked"] | null;
             next?: components["schemas"]["Next"] | null;
             /** Format: int64 */
@@ -12773,18 +12683,6 @@ export interface components {
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
         };
-        Search2: {
-            /**
-             * Format: uint32
-             * @default 0
-             */
-            offset?: number;
-            /**
-             * @description Part of a name.
-             * @default
-             */
-            q?: string;
-        };
         SearchDestination: {
             genre?: string | null;
             group: string;
@@ -12964,7 +12862,7 @@ export interface components {
         SendToRoom: {
             /** Format: uuid */
             entry?: string | null;
-            kind: components["schemas"]["Kind2"];
+            kind: components["schemas"]["RoomMessageKind"];
             /** Format: int64 */
             place_ms?: number | null;
             /** @description Up to 500 characters, or one of `heart`, `laugh`, `wow`, `sad`, `clap` and `fire`. */
@@ -13339,14 +13237,6 @@ export interface components {
         Since: {
             /** Format: uuid */
             since?: string | null;
-        };
-        Since2: {
-            /**
-             * Format: int64
-             * @description The last message that the app has.
-             * @default 0
-             */
-            after?: number;
         };
         Skipped: {
             /** Format: uuid */
