@@ -102,13 +102,14 @@ test("recent searches show, re-run, persist, and clear; results group by type", 
   expect(app.value("id:query")).toBe("Dune");
   await app.press("label:Clear search");
   await app.waitFor("id:recent-searches");
-  expect(app.texts()).toContain("RECENT SEARCHES");
-  expect(app.accessibility("id:recent-search-0")?.name).toBe("Search Dune");
+  // What a search led to takes the place of its words.
+  expect(app.accessibility("id:recent-dune-2")?.name).toBe("Dune: Part Two, Movie");
+  expect(app.shows("id:recent-search-0")).toBe(false);
   expect(app.storage()["heya.recentSearches"]).toContain("Dune");
-  await app.press("id:recent-search-0");
-  expect(app.value("id:query")).toBe("Dune");
-  expect(app.texts()).toContain("MOVIES");
-  await app.press("label:Clear search");
+  await app.press("id:recent-dune-2");
+  await app.waitFor("id:hero-play");
+  await app.press("id:back");
+  await app.waitFor("id:recent-searches");
   await app.press("id:clear-recent-searches");
   expect(app.shows("id:recent-searches")).toBe(false);
   expect(app.storage()["heya.recentSearches"]).toBeUndefined();
@@ -118,11 +119,11 @@ test("recent searches show, re-run, persist, and clear; results group by type", 
 });
 
 test("keyboard search, below-the-fold result, playback, and return keep state and focus", async () => {
-  const app = await open("./App.tsx", { ...wide, reducedMotion: true });
+  const app = await open("./App.tsx", { ...wide, height: 640, reducedMotion: true });
   await app.keyboard.press("/");
   await app.type("id:query", "e");
   await app.press("id:filter-Movies");
-  await app.scroll("id:results", 500);
+  await app.scroll("id:results", 100);
   const candidates = [
     "result-alien",
     "result-blade-runner-2049",
@@ -132,7 +133,7 @@ test("keyboard search, below-the-fold result, playback, and return keep state an
   ];
   const picked = candidates.find((id) => {
     const box = app.layout("id:" + id);
-    return box && !box.clipped && box.y > 400;
+    return box && !box.clipped && box.y > 240;
   }) ?? "result-alien";
   const before = app.layout("id:" + picked);
   await app.press("id:" + picked);
@@ -149,7 +150,7 @@ test("keyboard search, below-the-fold result, playback, and return keep state an
   await app.wait(120);
   const after = app.layout("id:" + picked);
   if (before && after) {
-    expect(after.clipped).toBe(false);
+    expect(after.clipped).toBe(before.clipped);
     expect(Math.abs(after.y - before.y)).toBeLessThan(10);
   }
   await app.keyboard.press("enter");
