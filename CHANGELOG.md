@@ -219,6 +219,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Titles in your own lists have the same card as elsewhere, with the resume bar and the full menu.
 - The command palette knows every page of Settings and Music, such as History, Statistics, Moods and My sound.
 - The desktop app opens with Home, Movies, TV and Music as you left them, and brings them up to date in the background. Signing out removes these pages.
 - The dots of the banner no longer cover its buttons beside a pinned queue.

@@ -5,7 +5,6 @@ import { plural } from "./admin/format";
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { Path, type PathPart, sectionPart } from "../components/Path";
 
-import { caption, cover } from "../library";
 import { ApiError, fixtures } from "../api/client";
 import type { BrowseQuery } from "../api/catalog";
 import { type Rows, useBrowseList } from "../api/browseList";
@@ -36,14 +35,8 @@ import {
   compactGrid,
   current,
   type Entry,
-  isWatched,
   listSection,
-  markWatched,
-  nextItem,
   openSection,
-  openTitle,
-  playVideo,
-  resumeAt,
   saved,
   selectFilter,
 } from "../store";
@@ -460,87 +453,6 @@ export function ListsOverview() {
   );
 }
 
-function ListTitleTile(p: { listId: string; listName: string; item: Title; badge?: boolean }) {
-  const screen = () =>
-    p.item.kind === "movie" || p.item.kind === "tv" || p.item.kind === "anime" ? p.item : undefined;
-  const next = () => nextItem(screen()!);
-  const started = () => resumeAt(next()) > 0;
-  const remove = () => void removeFromList(p.listId, p.item.id, p.item.title);
-  return (
-    <View style={{ gap: 4 }}>
-      <Actions
-        trigger={
-          <Card
-            id={"result-" + p.item.id}
-            title={p.item.title}
-            subtitle={caption(p.item)}
-            shape="square"
-            saved={saved().includes(p.item.id)}
-            watched={!!screen() && isWatched(screen()!)}
-            src={cover(p.item)}
-            icon={p.item.kind === "artist" ? "user" : p.item.kind}
-            badge={p.badge && "files" in p.item ? p.item.files?.[0]?.resolution : undefined}
-            press={() => openTitle(p.item)}
-          />
-        }
-      >
-        {screen()
-          ? (
-            <>
-              <Action
-                icon="play"
-                label={started() ? "Resume" : "Play"}
-                run={() => playVideo(screen()!)}
-              />
-              {started()
-                ? (
-                  <Action
-                    icon="restart"
-                    label="Play from start"
-                    run={() => playVideo(screen()!, next(), true)}
-                  />
-                )
-                : null}
-              <Divider />
-            </>
-          )
-          : null}
-        <Action icon="info" label="Open" run={() => openTitle(p.item)} />
-        {screen()
-          ? (
-            <Action
-              icon="check"
-              label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
-              run={() => markWatched(screen()!, !isWatched(screen()!))}
-            />
-          )
-          : null}
-        <Divider />
-        <Action icon="close" label="Remove from list" run={remove} />
-      </Actions>
-      <Tap
-        id={"remove-item-" + p.item.id}
-        label={"Remove " + p.item.title + " from " + p.listName}
-        press={remove}
-        style={[
-          row,
-          center,
-          {
-            gap: 6,
-            minHeight: 36,
-            paddingHorizontal: 10,
-            borderRadius: radius.button,
-            alignSelf: "flex-start",
-          },
-        ]}
-      >
-        <Icon name="close" size={13} color={ink.muted} />
-        <Text style={[type.meta, { fontSize: 12 }]}>Remove</Text>
-      </Tap>
-    </View>
-  );
-}
-
 function SavedTile(p: { row: SavedRow; list?: NamedList; posters?: boolean }) {
   const remove = () => {
     if (p.list) void removeFromList(p.list.id, p.row.id, savedName(p.row));
@@ -548,45 +460,44 @@ function SavedTile(p: { row: SavedRow; list?: NamedList; posters?: boolean }) {
   // A new copy of the row keeps its tile.
   const kind = computed(() => p.row.kind);
   const listed = computed(() => !!p.list);
-  const title = () => (p.row as Extract<SavedRow, { kind: "title" }>).title;
   return (
-    <>
+    <View style={{ gap: 4 }}>
       {kind() === "title"
         ? (
-          listed()
-            ? <ListTitleTile listId={p.list!.id} listName={p.list!.name} item={title()} badge />
-            : <TitleCard item={title()} prefix="result" uniform={!p.posters} badge />
+          <TitleCard
+            item={(p.row as Extract<SavedRow, { kind: "title" }>).title}
+            prefix="result"
+            uniform={!p.posters}
+            badge
+          />
+        )
+        : kind() === "audiobook"
+        ? (
+          <AudiobookCard
+            book={(p.row as Extract<SavedRow, { kind: "audiobook" }>).book}
+            prefix="result"
+          />
         )
         : (
-          <View style={{ gap: 4 }}>
-            {kind() === "audiobook"
-              ? (
-                <AudiobookCard
-                  book={(p.row as Extract<SavedRow, { kind: "audiobook" }>).book}
-                  prefix="result"
-                />
-              )
-              : (
-                <SeasonTile
-                  id={"result-" + p.row.id}
-                  item={p.row as Extract<SavedRow, { kind: "season" | "episode" }>}
-                />
-              )}
-            {listed()
-              ? (
-                <Button
-                  small
-                  quiet
-                  icon="close"
-                  label="Remove"
-                  id={"remove-item-" + p.row.id}
-                  press={remove}
-                />
-              )
-              : null}
-          </View>
+          <SeasonTile
+            id={"result-" + p.row.id}
+            item={p.row as Extract<SavedRow, { kind: "season" | "episode" }>}
+          />
         )}
-    </>
+      {listed()
+        ? (
+          <Button
+            small
+            quiet
+            icon="close"
+            label="Remove"
+            about={savedName(p.row)}
+            id={"remove-item-" + p.row.id}
+            press={remove}
+          />
+        )
+        : null}
+    </View>
   );
 }
 
