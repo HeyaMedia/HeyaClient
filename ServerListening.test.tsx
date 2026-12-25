@@ -907,9 +907,12 @@ test("server radio: an administrator gives a station another name", async () => 
   expect(app.texts()).toContain("Enter a name.");
   await app.type("id:station-name", " Aalborg Nærradio ");
   await app.press("id:station-name-save");
-  await app.waitUntil(() => !app.shows("id:station-name"));
+  await app.waitFor("id:station-name-remove-0");
+  expect(app.texts()).toContain("Aalborg Nærradio");
   const sent = app.requests().filter((r) => r.method === "POST" && r.url.endsWith("/names"));
   expect(sent.map((r) => JSON.parse(r.body ?? "null"))).toEqual([{ name: "Aalborg Nærradio" }]);
+  await app.press("id:station-name-remove-0");
+  await app.waitFor("text:No other names yet.");
 });
 
 test("server radio: an ordinary account has no menu to name a station", async () => {

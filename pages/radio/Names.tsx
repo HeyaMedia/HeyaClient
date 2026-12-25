@@ -1,15 +1,15 @@
-// An administrator's menu of a station in the public directory: another name that a
-// search then finds it by, for every account.
-import { computed, signal, untracked, View } from "nsh";
+// An administrator's menu of a station in the public directory: the other names that a
+// search finds it by, for every account.
+import { computed, signal, Text, untracked, View } from "nsh";
 import { request } from "../../api/client";
 import { listenProblem } from "../../api/radio";
 import { rights } from "../../api/rights";
-import { Button } from "../../components/Controls";
+import { Button, Circle } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { MenuButton } from "../../components/Menu";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
-import { center, ink, radius, row } from "../../theme";
+import { center, ink, radius, row, type } from "../../theme";
 import { Field, Notice } from "../admin/parts";
 
 const naming = signal<{ id: string; title: string } | undefined>(undefined);
@@ -44,6 +44,31 @@ function Form() {
   const busy = signal(false);
   const error = signal("");
   const close = () => naming.set(undefined);
+  const names = signal<string[] | undefined>(undefined);
+  const unread = signal("");
+  async function read() {
+    unread.set("");
+    try {
+      names.set(
+        await request("GET", "/v1/radio/directory/{id}/names", { path: { id: station.id } }),
+      );
+    } catch (e) {
+      unread.set("Could not read the names. " + listenProblem(e));
+    }
+  }
+  void read();
+  async function remove(other: string) {
+    error.set("");
+    try {
+      await request("DELETE", "/v1/radio/directory/{id}/names", {
+        path: { id: station.id },
+        query: { name: other },
+      });
+      names.update((all) => all?.filter((n) => n !== other));
+    } catch (e) {
+      error.set("Could not remove the name. " + listenProblem(e));
+    }
+  }
   async function save() {
     const also = untracked(name).trim();
     if (untracked(busy)) return;
@@ -58,8 +83,9 @@ function Form() {
         path: { id: station.id },
         body: { name: also },
       });
-      close();
+      name.set("");
       notify("A search for “" + also + "” now finds " + station.title + ".", { tone: "good" });
+      await read();
     } catch (e) {
       error.set("Could not add the name. " + listenProblem(e));
     } finally {
@@ -87,8 +113,42 @@ function Form() {
           submit={() => void save()}
         />
         {error() ? <Notice id="station-name-error" tone="poor" text={error()} /> : null}
+        <View style={{ gap: 2 }}>
+          <Text style={type.mono}>OTHER NAMES</Text>
+          {unread()
+            ? (
+              <Notice
+                id="station-names-error"
+                tone="fair"
+                text={unread()}
+                action={<Button small label="Retry" press={() => void read()} />}
+              />
+            )
+            : !names()
+            ? <Text style={type.meta}>Loading…</Text>
+            : !names()!.length
+            ? <Text style={type.meta}>No other names yet.</Text>
+            : null}
+          <View>
+            <Each of={names() ?? []} key={(n) => n}>
+              {(n, i) => (
+                <View style={[row, { gap: 10, minHeight: 44 }]}>
+                  <Text style={[type.body, { flex: 1, minWidth: 0 }]}>{n()}</Text>
+                  <Circle
+                    id={"station-name-remove-" + i()}
+                    label={"Remove the name " + n()}
+                    icon="close"
+                    size={16}
+                    color={ink.secondary}
+                    press={() => void remove(n())}
+                  />
+                </View>
+              )}
+            </Each>
+          </View>
+        </View>
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={close} />
+          <Button quiet label="Done" press={close} />
           <Button
             id="station-name-save"
             primary
