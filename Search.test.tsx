@@ -1,6 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
+import { tileGround } from "./pages/search/Start";
 
 const film = (id: string, title: string, year: number) => ({
   id,
@@ -121,4 +122,17 @@ test("a server fills the search page before the first letter, asked once", async
   await app.press("id:search");
   await app.waitFor("id:tile-movie-Drama");
   expect(app.requests().filter((r) => r.url.endsWith("/v1/search/start")).length).toBe(1);
+});
+
+test("a tile's ground is a clear color, dark enough for white text", () => {
+  const light = (color: string) =>
+    [1, 3, 5].reduce((sum, at, i) =>
+      sum + [0.2126, 0.7152, 0.0722][i] *
+        Math.pow(parseInt(color.slice(at, at + 2), 16) / 255, 2.2), 0);
+  // A gray picture says nothing, so the name chooses.
+  expect(tileGround(["#cfcfcf", "#101010"], "pop")).toBe(tileGround([], "pop"));
+  expect(tileGround(["#cfcfcf", "#b01020"], "pop")).toBe("#b01020");
+  for (const color of ["#ffe000", "#00ffff", "#ff4f7b"]) {
+    expect(light(tileGround([color], "x"))).toBeLessThan(0.184);
+  }
 });

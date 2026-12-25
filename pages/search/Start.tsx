@@ -13,6 +13,7 @@ import { TitleCard } from "../../components/Cards";
 import { ArtView, Circle, Tap } from "../../components/Controls";
 import { FilterBar, Heading, Rail } from "../../components/Layout";
 import { Icon, type SymbolName } from "../../components/Icon";
+import { hash } from "../../components/PlaylistArt";
 import { notify } from "../../components/Toast";
 import { useBackdrop } from "../../components/Backdrop";
 import { current, openLibrary, openSection } from "../../store";
@@ -25,25 +26,24 @@ import {
   gap,
   ink,
   inset,
+  mixPalettes,
   radius,
   row,
   tileWidth,
-  tint,
-  type TintName,
   type,
   width,
 } from "../../theme";
 import { listArea } from "../radio/Lists";
 import { forget, forgetAll, openRecent, type Recent, recents } from "./recent";
 
-const sections: { id: TileSection; title: string; tint: TintName; icon: SymbolName }[] = [
-  { id: "movie", title: "Movies", tint: "movies", icon: "movie" },
-  { id: "tv", title: "TV", tint: "tv", icon: "tv" },
-  { id: "anime", title: "Anime", tint: "anime", icon: "anime" },
-  { id: "music", title: "Music", tint: "music", icon: "music" },
-  { id: "book", title: "Books", tint: "books", icon: "book" },
-  { id: "podcast", title: "Podcasts", tint: "audiobooks", icon: "podcast" },
-  { id: "radio", title: "Radio", tint: "scans", icon: "radio" },
+const sections: { id: TileSection; title: string; icon: SymbolName }[] = [
+  { id: "movie", title: "Movies", icon: "movie" },
+  { id: "tv", title: "TV", icon: "tv" },
+  { id: "anime", title: "Anime", icon: "anime" },
+  { id: "music", title: "Music", icon: "music" },
+  { id: "book", title: "Books", icon: "book" },
+  { id: "podcast", title: "Podcasts", icon: "podcast" },
+  { id: "radio", title: "Radio", icon: "radio" },
 ];
 const sectionOf = (tile: SearchTile) => sections.find((s) => s.id === tile.section)!;
 
@@ -236,14 +236,31 @@ function RecentCard(p: { recent: Recent }) {
   );
 }
 
+const rgb = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+/** The ground of a tile: the first clear color of its picture, or one that stays with its
+ * name where the picture has none. It is dark enough for white text. */
+export function tileGround(colors: readonly string[], name: string) {
+  const clear = colors.find((color) => {
+    const parts = rgb(color), top = Math.max(...parts);
+    return top > 60 && (top - Math.min(...parts)) / top > 0.35;
+  });
+  const parts = rgb(clear ?? mixPalettes[hash(name) % mixPalettes.length].main);
+  const linear = (part: number) => Math.pow(part / 255, 2.2);
+  const light = 0.2126 * linear(parts[0]) + 0.7152 * linear(parts[1]) + 0.0722 * linear(parts[2]);
+  // White text has a contrast of 4.5 to 1 up to this lightness.
+  const scale = light > 0.18 ? Math.pow(0.18 / light, 1 / 2.2) : 1;
+  return "#" +
+    parts.map((part) => Math.floor(part * scale).toString(16).padStart(2, "0")).join("");
+}
+
 function Tile(p: { tile: SearchTile; named: boolean }) {
   const over = signal(false);
-  const found = signal<string | undefined>(undefined);
+  const found = signal<string[]>([]);
   effect(() => {
     const { color, image } = p.tile;
-    if (!color) void artPalette(image).then((colors) => found.set(colors[0]));
+    if (!color) void artPalette(image).then((colors) => found.set(colors));
   });
-  const color = () => p.tile.color ?? found() ?? tint(sectionOf(p.tile).tint);
+  const color = () => tileGround(p.tile.color ? [p.tile.color] : found(), p.tile.value);
   const round = () => p.tile.section === "music" && p.tile.kind === "genre";
   const note = () =>
     p.named ? sectionOf(p.tile).title : p.tile.count ? p.tile.count.toLocaleString() : "";
