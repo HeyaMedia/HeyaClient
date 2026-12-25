@@ -1280,7 +1280,7 @@ export interface paths {
         };
         /**
          * Open the read-only authenticated WebSocket event stream
-         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, players, command or admin-only activity). Refresh authorized resources on connect and resync.
+         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended or admin-only activity). Refresh authorized resources on connect and resync.
          */
         get: operations["liveEvents"];
         put?: never;
@@ -4321,6 +4321,419 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the server's clock */
+        get: operations["serverTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read whether others may invite the account */
+        get: operations["roomSettings"];
+        /** Set whether others may invite the account */
+        put: operations["setRoomSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the room that the account is in, and its invitations */
+        get: operations["currentRoom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a room
+         * @description The account leaves the room it is in. Queue and messages exist as long as the room: they are deleted with it, ten minutes after the last member left. Administrators do not see the messages of a room that they are not in.
+         */
+        post: operations["startRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a room by its link */
+        post: operations["joinRoomByLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End a room for all
+         * @description Only for `manager_id`.
+         */
+        delete: operations["endRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept an invitation, or come back */
+        post: operations["joinRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline an invitation */
+        post: operations["declineRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a room */
+        post: operations["leaveRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Play the present entry for all
+         * @description Succeeds when it plays already. A request that means another entry answers 409 `room_changed`.
+         */
+        post: operations["playRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause for all */
+        post: operations["pauseRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/seek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Go to another place for all */
+        post: operations["seekRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Play another entry for all */
+        post: operations["selectInRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Go on without those who are not ready */
+        post: operations["continueRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a part of the queue */
+        get: operations["roomItems"];
+        put?: never;
+        /** Add titles to the queue */
+        post: operations["addToRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/items/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move an entry of the queue */
+        put: operations["moveInRoom"];
+        post?: never;
+        /** Take an entry out of the queue */
+        delete: operations["removeFromRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts that can be invited */
+        get: operations["roomPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite accounts */
+        post: operations["inviteToRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/members/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member or an invitation
+         * @description Only for `manager_id`. Somebody removed comes back only by a new invitation.
+         */
+        delete: operations["removeFromRoomMembers"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new link
+         * @description Only for `manager_id`. The old link ends. The link is shown once, needs a sign-in of this server, and ends with the room.
+         */
+        post: operations["newRoomLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the messages since the last one */
+        get: operations["roomMessages"];
+        put?: never;
+        /** Send a message or a reaction */
+        post: operations["sendToRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/messages/{message}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a message */
+        delete: operations["deleteRoomMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/output": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report whether the app is ready and where it is
+         * @description On a change, and every ten seconds while something plays.
+         */
+        put: operations["reportToRoom"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio": {
         parameters: {
             query?: never;
@@ -4955,6 +5368,23 @@ export interface components {
             service: components["schemas"]["ServiceName"];
             /** @description Such as `http://192.168.1.2:32400`. */
             url: string;
+        };
+        AddToRoom: {
+            /**
+             * Format: uuid
+             * @description The entry that they follow. Without it they go to the end.
+             */
+            after?: string | null;
+            /** @description Films, episodes and songs. At most 100. */
+            item_ids: string[];
+        };
+        AddedToRoom: {
+            /**
+             * Format: uint
+             * @description How many members cannot play some of it.
+             */
+            closed_for: number;
+            room: components["schemas"]["Room"];
         };
         AdminDatabase: {
             /**
@@ -6134,6 +6564,10 @@ export interface components {
         /** @enum {string} */
         CreditSource: "local" | "provider" | "user";
         Current: string | null;
+        CurrentRoom: {
+            invitations: components["schemas"]["RoomInvitation"][];
+            room?: components["schemas"]["Room"] | null;
+        };
         DailyWindow: {
             /**
              * @description Server local time as `HH:MM`. No work starts from this time. An earlier
@@ -6605,6 +7039,12 @@ export interface components {
         };
         /** @enum {string} */
         Engine: "software" | "video_toolbox" | "nvidia" | "vaapi" | "quick_sync" | "amf";
+        EntryPath: {
+            /** Format: uuid */
+            entry: string;
+            /** Format: uuid */
+            id: string;
+        };
         Episode: {
             /** Format: int64 */
             duration_ms?: number | null;
@@ -7615,6 +8055,9 @@ export interface components {
             /** @constant */
             op: "unshuffle_upcoming";
         });
+        InviteToRoom: {
+            account_ids: string[];
+        };
         Issue: {
             /** @enum {string} */
             class: "primary" | "extra" | "sidecar" | "artwork";
@@ -7640,6 +8083,116 @@ export interface components {
             scope?: string | null;
         };
         Item: {
+            /**
+             * Format: int32
+             * @description An episode's position across all regular seasons, where one is known.
+             */
+            absolute_number?: number | null;
+            /** Format: date-time */
+            added_at?: string | null;
+            /** @description Use album gain and keep track boundaries in this album sequence. */
+            album_playback: boolean;
+            artwork: {
+                [key: string]: string;
+            };
+            atmos: boolean;
+            /** Format: int64 */
+            children: number;
+            content_rating?: string | null;
+            /** @description The country that the rating is from. Absent for one set by hand. */
+            content_rating_country?: string | null;
+            continue_hidden: boolean;
+            creator?: string | null;
+            details: unknown;
+            /** Format: int32 */
+            disc?: number | null;
+            dolby_vision: boolean;
+            /**
+             * Format: int64
+             * @description Length of the first usable source or the known runtime.
+             */
+            duration_ms?: number | null;
+            files: unknown[];
+            finished?: boolean | null;
+            genres: string[];
+            has_lyrics: boolean;
+            hdr: boolean;
+            hdr10_plus: boolean;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: date-time */
+            last_played_at?: string | null;
+            /** Format: uuid */
+            library_id: string;
+            locator?: components["schemas"]["Locator"] | null;
+            metadata_state?: string | null;
+            next?: components["schemas"]["NextItem"] | null;
+            /** Format: uuid */
+            next_id?: string | null;
+            /** Format: int32 */
+            number?: number | null;
+            original_title?: string | null;
+            overview?: string | null;
+            /** Format: int64 */
+            pages?: number | null;
+            /** Format: uuid */
+            parent_id?: string | null;
+            parent_title?: string | null;
+            /** Format: int64 */
+            play_count?: number | null;
+            /** @description Whether a media item has a non-retired, successfully inspected source. */
+            playable?: boolean | null;
+            /** Format: int64 */
+            position?: number | null;
+            /** Format: uuid */
+            previous_id?: string | null;
+            /** Format: date-time */
+            progress_at?: string | null;
+            /** Format: double */
+            progress_fraction?: number | null;
+            /** @description Highest available source quality. PCM and lossless codecs use bit depth and kHz. */
+            quality?: string | null;
+            /** Format: double */
+            rating?: number | null;
+            ratings: components["schemas"]["DisplayRating"][];
+            /** @description The installed native readers can open this source directly. */
+            reader?: components["schemas"]["Reader"] | null;
+            /** @description What is new in a show on a recently added shelf. */
+            recently_added?: components["schemas"]["RecentlyAdded"] | null;
+            release_date?: string | null;
+            release_type?: string | null;
+            resolution?: string | null;
+            /** Format: int64 */
+            resume_position?: number | null;
+            /** Format: int64 */
+            runtime_minutes?: number | null;
+            /** Format: int32 */
+            season?: number | null;
+            series_title?: string | null;
+            /** Format: int64 */
+            started_count?: number | null;
+            tagline?: string | null;
+            title: string;
+            /** Format: int64 */
+            total_count?: number | null;
+            /**
+             * @description The local trailer of a Home banner title, null without one. Absent on
+             *     every other row.
+             */
+            trailer?: components["schemas"]["Trailer"] | null;
+            unit?: string | null;
+            /** @description Playable alternatives for the first part of this movie or episode. */
+            video_versions: components["schemas"]["BrowseVideoVersion"][];
+            /** Format: date-time */
+            viewed_at?: string | null;
+            watch_state?: string | null;
+            /** Format: int64 */
+            watched_count?: number | null;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        Item2: {
             /**
              * Format: int32
              * @description An episode's position across all regular seasons, where one is known.
@@ -7995,6 +8548,8 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
+        /** @enum {string} */
+        Kind2: "text" | "reaction";
         /** @enum {string} */
         KnownForKind: "movie" | "series";
         /** @enum {string} */
@@ -8592,6 +9147,7 @@ export interface components {
             /** Format: double */
             progression: number;
         };
+        Locked: "rights" | "edition" | "streams" | "unavailable";
         LogFilter: {
             level?: components["schemas"]["Severity"] | null;
             part?: string | null;
@@ -8983,6 +9539,18 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        MemberPath: {
+            /** Format: uuid */
+            account: string;
+            /** Format: uuid */
+            id: string;
+        };
+        MessagePath: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            message: number;
+        };
         MetadataPath: {
             /** Format: uuid */
             library_id: string;
@@ -9283,6 +9851,15 @@ export interface components {
             dry_run?: boolean;
             files: components["schemas"]["FileMove"][];
         };
+        MoveInRoom: {
+            /**
+             * Format: uuid
+             * @description The entry that it follows. Null is the start.
+             */
+            after?: string | null;
+            /** Format: int64 */
+            revision: number;
+        };
         Moved: {
             carried: components["schemas"]["Carried"];
             dry_run: boolean;
@@ -9569,6 +10146,19 @@ export interface components {
             password: string;
             username: string;
         };
+        Next: {
+            /**
+             * Format: int64
+             * @description When it starts, in milliseconds since the epoch. Null while paused, or when the room waits first.
+             */
+            at?: number | null;
+            /** Format: uuid */
+            entry: string;
+            /** Format: uuid */
+            file_id?: string | null;
+            item?: components["schemas"]["Item2"] | null;
+            locked?: components["schemas"]["Locked"] | null;
+        };
         NextChapter: {
             /** Format: int64 */
             duration_ms?: number | null;
@@ -9757,6 +10347,18 @@ export interface components {
             /** Format: uint32 */
             lines: number;
             name: string;
+        };
+        Part2: {
+            /**
+             * Format: uint32
+             * @description At most 100, which is also the default.
+             */
+            limit?: number | null;
+            /**
+             * Format: uint32
+             * @default 0
+             */
+            offset?: number;
         };
         PasswordChange: {
             current_password: string;
@@ -10873,6 +11475,7 @@ export interface components {
         PreparedSongs: {
             items: components["schemas"]["PreparedSong"][];
         };
+        Presence: ("invited" | "here" | "away") | "apart";
         /** @enum {string} */
         Preset: "portable" | "native";
         Preview: {
@@ -11726,6 +12329,214 @@ export interface components {
         };
         /** @enum {string} */
         Role: "poster" | "backdrop" | "logo" | "still" | "cover" | "portrait";
+        Room: {
+            /**
+             * Format: uuid
+             * @description Who started it. Null when the account was deleted.
+             */
+            host_id?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            item_count: number;
+            /**
+             * Format: uuid
+             * @description Who may remove people, renew the link and end the room now.
+             */
+            manager_id?: string | null;
+            members: components["schemas"]["RoomMember"][];
+            name: string;
+            /**
+             * Format: int64
+             * @description Grows with every change of state or queue.
+             */
+            revision: number;
+            state: components["schemas"]["RoomState"];
+        };
+        /** @description A change that was refused, with the room as it is now. */
+        RoomChanged: {
+            /** @description `room_changed`, `room_full`, `queue_full`, `length_unknown` or `in_another_room`. */
+            code: string;
+            /** @description Only with `room_changed`. */
+            room?: components["schemas"]["Room"] | null;
+        };
+        RoomEntries: {
+            items: components["schemas"]["RoomEntry"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            total: number;
+        };
+        RoomEntry: {
+            /** Format: uuid */
+            added_by?: string | null;
+            /** @description The edition that the room plays. Only with `locked` set to `edition`. */
+            edition?: string | null;
+            /**
+             * Format: uuid
+             * @description The file to play. Null when each file of the title is the right edition.
+             */
+            file_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The ID of the entry, not of the title.
+             */
+            id: string;
+            /** @description Null when the account may not open the title, or when it is gone from its library now. */
+            item?: components["schemas"]["Item2"] | null;
+            locked?: components["schemas"]["Locked"] | null;
+        };
+        RoomInvitation: {
+            by?: components["schemas"]["RoomPerson"] | null;
+            name: string;
+            /** @description Who is in the room. */
+            people: components["schemas"]["RoomPerson"][];
+            /** Format: uuid */
+            room_id: string;
+        };
+        RoomLink: {
+            /** @description The secret of the link. */
+            link: string;
+        };
+        RoomMember: {
+            /** Format: int64 */
+            behind_ms: number;
+            /**
+             * @description The room waited for them twice within five minutes, and does not again for now.
+             *     They catch up by themselves.
+             */
+            catching_up: boolean;
+            /**
+             * Format: uuid
+             * @description The account.
+             */
+            id: string;
+            image_url?: string | null;
+            name: string;
+            /** @description Has the current entry loaded. */
+            ready: boolean;
+            state: components["schemas"]["Presence"];
+            you: boolean;
+        };
+        RoomMessage: {
+            /** Format: uuid */
+            account_id: string;
+            /**
+             * Format: uuid
+             * @description The queue entry that played. Null with a title that the account may not open.
+             */
+            entry?: string | null;
+            /**
+             * Format: int64
+             * @description Rises with each message.
+             */
+            id: number;
+            /** @description `text`, `reaction` or `action`. */
+            kind: string;
+            /** Format: int64 */
+            place_ms?: number | null;
+            /**
+             * Format: int64
+             * @description Milliseconds since the epoch.
+             */
+            sent_at: number;
+            /** @description Text, the name of the reaction, or the code of what somebody did. */
+            text: string;
+        };
+        RoomMessages: {
+            messages: components["schemas"]["RoomMessage"][];
+        };
+        RoomOutput: {
+            /** @description The member paused for themselves. False comes back to the common time. */
+            apart?: boolean | null;
+            /**
+             * Format: int64
+             * @description Milliseconds since the epoch, by the server's clock.
+             */
+            at: number;
+            /**
+             * Format: int32
+             * @description The delay of the output, which the person can set.
+             * @default 0
+             */
+            delay_ms?: number;
+            /** @description Names the app or the device it plays on. The same each time. */
+            device_id: string;
+            /** Format: uuid */
+            entry: string;
+            /**
+             * Format: int64
+             * @description The place that is heard or seen at `at`.
+             */
+            place_ms: number;
+            /** @description Has the entry loaded and can start at once. */
+            ready: boolean;
+            /**
+             * @description Had to stop, as it waits for data.
+             * @default false
+             */
+            stalled?: boolean;
+        };
+        RoomPeople: {
+            /** Format: uint32 */
+            next_offset?: number | null;
+            /** @description At most 50. */
+            people: components["schemas"]["RoomPerson"][];
+        };
+        RoomPerson: {
+            /** Format: uuid */
+            id: string;
+            image_url?: string | null;
+            name: string;
+        };
+        RoomPlay: {
+            /**
+             * Format: uuid
+             * @description The entry that the request means.
+             */
+            entry: string;
+        };
+        RoomSeek: {
+            /** Format: uuid */
+            entry: string;
+            /** Format: int64 */
+            place_ms: number;
+            /** Format: int64 */
+            revision: number;
+        };
+        RoomSelect: {
+            /** Format: uuid */
+            entry: string;
+            /** Format: int64 */
+            revision: number;
+        };
+        RoomSettings: {
+            /** @description Whether others may invite the account. A link works either way. */
+            invitations: boolean;
+        };
+        RoomState: {
+            /**
+             * Format: int64
+             * @description When that place holds, in milliseconds since the epoch. It can lie ahead.
+             */
+            at: number;
+            edition?: string | null;
+            /**
+             * Format: uuid
+             * @description The ID of the queue entry, not of the title.
+             */
+            entry?: string | null;
+            /** Format: uuid */
+            file_id?: string | null;
+            item?: components["schemas"]["Item2"] | null;
+            locked?: components["schemas"]["Locked"] | null;
+            next?: components["schemas"]["Next"] | null;
+            /** Format: int64 */
+            place_ms: number;
+            /** @description Stays true while the room waits. The place stands still then. */
+            playing: boolean;
+            waiting?: components["schemas"]["Waiting"] | null;
+        };
         Roulette: {
             filter: string;
             group: components["schemas"]["DashboardGroup"];
@@ -11916,6 +12727,18 @@ export interface components {
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
         };
+        Search2: {
+            /**
+             * Format: uint32
+             * @default 0
+             */
+            offset?: number;
+            /**
+             * @description Part of a name.
+             * @default
+             */
+            q?: string;
+        };
         SearchDestination: {
             genre?: string | null;
             group: string;
@@ -12092,6 +12915,15 @@ export interface components {
              */
             undo: string;
         };
+        SendToRoom: {
+            /** Format: uuid */
+            entry?: string | null;
+            kind: components["schemas"]["Kind2"];
+            /** Format: int64 */
+            place_ms?: number | null;
+            /** @description Up to 500 characters, or one of `heart`, `laugh`, `wow`, `sad`, `clap` and `fire`. */
+            text: string;
+        };
         SeriesMissingEpisodes: {
             /** @description Aired seasons without an episode on the server and without a saved list. */
             absent_seasons: number[];
@@ -12115,6 +12947,13 @@ export interface components {
              *     server running.
              */
             step_seconds: number;
+        };
+        ServerTime: {
+            /**
+             * Format: double
+             * @description Milliseconds since the epoch, with a fraction.
+             */
+            now: number;
         };
         ServiceCard: {
             connection?: components["schemas"]["ServiceConnection"] | null;
@@ -12455,6 +13294,14 @@ export interface components {
             /** Format: uuid */
             since?: string | null;
         };
+        Since2: {
+            /**
+             * Format: int64
+             * @description The last message that the app has.
+             * @default 0
+             */
+            after?: number;
+        };
         Skipped: {
             /** Format: uuid */
             id: string;
@@ -12624,6 +13471,20 @@ export interface components {
             from_run?: string | null;
             lists: components["schemas"]["ImportWanted"][];
             preview: boolean;
+        };
+        StartRoom: {
+            /**
+             * @description What plays now, and what follows.
+             * @default []
+             */
+            item_ids?: string[];
+            /**
+             * Format: int64
+             * @default 0
+             */
+            place_ms?: number;
+            /** @default false */
+            playing?: boolean;
         };
         StartServiceSignIn: {
             /** Format: uuid */
@@ -13556,6 +14417,15 @@ export interface components {
             network: boolean;
             /** Format: uint64 */
             total_bytes: number;
+        };
+        Waiting: {
+            /** @description The members who are not ready. */
+            for: string[];
+            /**
+             * Format: int64
+             * @description Milliseconds since the epoch.
+             */
+            until: number;
         };
         WaitingJobs: {
             comeback: components["schemas"]["Comeback"];
@@ -33078,6 +33948,1713 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serverTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerTime"];
+                };
+            };
+        };
+    };
+    roomSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomSettings"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setRoomSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomSettings"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    currentRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentRoom"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRoom"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    joinRoomByLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomLink"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    endRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    joinRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    declineRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    leaveRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    playRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomPlay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pauseRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomPlay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    seekRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomSeek"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    selectInRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomSelect"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    continueRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomPlay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    roomItems: {
+        parameters: {
+            query?: {
+                /** @description At most 100, which is also the default. */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomEntries"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addToRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToRoom"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedToRoom"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    moveInRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveInRoom"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeFromRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    roomPeople: {
+        parameters: {
+            query?: {
+                offset?: number;
+                /** @description Part of a name. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomPeople"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    inviteToRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteToRoom"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeFromRoomMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A change that was refused, with the room as it is now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomChanged"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    newRoomLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomLink"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    roomMessages: {
+        parameters: {
+            query?: {
+                /** @description The last message that the app has. */
+                after?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMessages"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sendToRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendToRoom"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMessage"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteRoomMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                message: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportToRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomOutput"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
