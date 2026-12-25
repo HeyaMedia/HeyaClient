@@ -1,6 +1,5 @@
 // Settings › Import and export: the services outside Heya that an account connects.
-// Each service has a card with its own connection, state and results. Plex is to be the
-// first card, once the server has routes for it.
+// Each service has a card with its own connection, state and results. Plex comes first.
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
 import { failure, type Schema } from "../../api/client";
 import { type Live, live } from "../../api/live";
@@ -23,6 +22,7 @@ import { row, type } from "../../theme";
 import { count, when } from "../admin/format";
 import { confirmation, Field, Notice, Panel, Pending } from "../admin/parts";
 import { Group, Row, SwitchChoice } from "./controls";
+import { PlexPanel } from "./Plex";
 
 type Connection = NonNullable<
   Schema["Scrobbling"]["listenbrainz"] | Schema["Scrobbling"]["lastfm"]
@@ -408,6 +408,7 @@ export function ServicesPanel() {
   return (
     <Panel>
       <View style={{ maxWidth: 760, width: "100%", gap: 24 }}>
+        <PlexPanel />
         <Pending live={state} id="scrobbling" what="outside services" />
         {loaded()
           ? (

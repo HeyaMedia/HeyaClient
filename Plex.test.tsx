@@ -1,0 +1,324 @@
+// Playlists from Plex, against an imitation of the server's routes.
+import { expect, open, test } from "nsh/test";
+import { browseNetwork } from "./fixtures/browse";
+import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+import { openArea } from "./testing/settings";
+
+const uuid = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+type Answer = { status?: number; body?: any } | undefined;
+type Asked = { method: string; url: string; body?: string | null };
+
+function plex() {
+  const title = (n: number, album: string) => ({
+    id: uuid(n),
+    title: "Harbor",
+    artist: "A singer",
+    album,
+    year: 2001,
+    duration_ms: 215000,
+  });
+  const song = (position: number, state: string, name: string) => ({
+    position,
+    state,
+    proof: state === "found" ? "path" : null as string | null,
+    kind: "track",
+    title: name,
+    artist: "A singer",
+    album: "An album",
+    season_number: null,
+    episode_number: null,
+    duration_ms: 215000,
+    match: null as unknown,
+    candidates: state === "unsure" ? [title(1, "First"), title(2, "Second")] : [],
+  });
+  const songs = [
+    song(0, "found", "Road song"),
+    song(1, "unsure", "Harbor"),
+    song(2, "missing", "Lost song"),
+  ];
+  const s = {
+    servers: [{ id: uuid(10), name: "Home" }],
+    connection: null as null | Record<string, unknown>,
+    signIn: "waiting",
+    run: null as null | { id: string; preview: boolean; state: string; lists: object[] },
+    asked: [] as { method: string; path: string; body: any }[],
+  };
+  const list = (state: string, more = {}) => {
+    const n = (of: string) => songs.filter((r) => r.state === of).length;
+    return {
+      remote_id: "7",
+      name: "Road",
+      state,
+      read: state === "reading" ? 1 : 3,
+      of: 3,
+      found: n("found"),
+      unsure: n("unsure"),
+      missing: n("missing"),
+      left_out: n("left_out"),
+      list_id: null,
+      error: null,
+      ...more,
+    };
+  };
+  const signIn = () => ({
+    id: uuid(20),
+    code: "WXYZ",
+    url: "https://app.plex.tv/auth#?code=WXYZ",
+    expires_at: "2027-01-01T00:00:00Z",
+    state: s.signIn,
+    error: null,
+  });
+  const answer = (method: string, path: string, query: URLSearchParams, body: any): Answer => {
+    if (path === "/v1/admin/service-servers") {
+      if (method === "GET") {
+        const url = "http://192.168.1.2:32400";
+        return { body: { servers: s.servers.map((x) => ({ ...x, url, accounts: 1 })) } };
+      }
+      if (body.url.includes("wrong")) return { status: 400, body: { code: "not_plex" } };
+      s.servers.push({ id: uuid(11), name: body.name });
+      return { status: 201, body: s.servers.at(-1) };
+    }
+    if (path.startsWith("/v1/admin/service-servers/") && method === "DELETE") {
+      s.servers = s.servers.filter((x) => !path.endsWith(x.id));
+      return { status: 204 };
+    }
+    if (path === "/v1/services") {
+      return {
+        body: {
+          services: [{ service: "plex", servers: s.servers, connection: s.connection, run: s.run }],
+        },
+      };
+    }
+    if (path === "/v1/services/plex/sign-in") return { body: signIn() };
+    if (path.startsWith("/v1/services/plex/sign-in/")) {
+      if (s.signIn === "done") {
+        s.connection = {
+          server_id: uuid(10),
+          remote_name: "listener",
+          connected_at: "2026-12-25T00:00:00Z",
+          checked_at: null,
+          error: null,
+        };
+      }
+      return { body: signIn() };
+    }
+    if (path === "/v1/services/plex/lists") {
+      const base = { kind: "audio", smart: false, changed_at: null, reason: null, link: null };
+      return {
+        body: {
+          lists: [
+            { ...base, remote_id: "7", name: "Road", count: 3 },
+            { ...base, remote_id: "8", name: "All songs", count: 377000, reason: "too_long" },
+          ],
+        },
+      };
+    }
+    if (path === "/v1/services/plex/runs") {
+      s.run = {
+        id: uuid(body.preview ? 30 : 31),
+        preview: body.preview,
+        state: "running",
+        lists: [list("reading")],
+      };
+      return { status: 202, body: s.run };
+    }
+    if (/\/items$/.test(path)) {
+      const items = songs.filter((r) => r.state === query.get("filter"));
+      return { body: { total: items.length, offset: 0, items } };
+    }
+    if (/\/items\/1$/.test(path) && method === "PUT") {
+      songs[1] = { ...songs[1]!, state: "found", proof: "hand", candidates: [] };
+      if (s.run) s.run.lists = [list("done")];
+      return { body: songs[1] };
+    }
+    if (/\/runs\/[^/]+$/.test(path)) return s.run ? { body: s.run } : { status: 404 };
+  };
+  const finish = () => {
+    s.run = { ...s.run!, state: "done", lists: [list("done")] };
+  };
+  return { s, answer, finish };
+}
+
+async function start(
+  from: ReturnType<typeof plex>,
+  area = "Import and export",
+  entry = "./testing/PlexApp.tsx",
+) {
+  const state = serverState();
+  const normal = network(state);
+  const app = await open(entry, {
+    width: 1100,
+    height: 760,
+    platform: "macos",
+    storage: signedInStorage,
+    network: Object.fromEntries(
+      Object.entries(normal).map(([key, route]) => [key, (r: Asked): any => {
+        const url = new URL(r.url);
+        if (
+          r.url.startsWith(origin) && /^\/v1\/(admin\/service-servers|services)/.test(url.pathname)
+        ) {
+          const body = r.body ? JSON.parse(r.body) : undefined;
+          from.s.asked.push({ method: r.method, path: url.pathname, body });
+          return from.answer(r.method, url.pathname, url.searchParams, body) ??
+            { status: 404, body: { code: "not_found" } };
+        }
+        return route(r as never);
+      }]),
+    ),
+  });
+  const says = (part: string) =>
+    app.waitUntil(() => app.texts().some((line) => line.includes(part)), { timeout: 8000 });
+  await app.press("id:settings");
+  await openArea(app, area);
+  return { app, says };
+}
+
+test("a playlist from Plex is looked at, decided and imported", async () => {
+  const from = plex();
+  const { app, says } = await start(from);
+  await app.waitFor("id:plex-connect");
+  await app.press("id:plex-connect");
+  await app.press("id:plex-continue");
+  await says("WXYZ");
+  from.s.signIn = "done";
+  await says("Connected as listener");
+
+  await app.press("id:plex-import-open");
+  await says("This playlist is too long to import.");
+  expect(app.accessibility("id:plex-list-8")?.disabled).toBe(true);
+  expect(app.accessibility("id:plex-preview")?.disabled).toBe(true);
+  await app.press("id:plex-list-7");
+  await app.press("id:plex-preview");
+  await says("Reading  ·  1 of 3");
+  expect(from.s.asked.at(-1)!.path).toBe("/v1/services/plex/runs");
+  expect(from.s.asked.at(-1)!.body).toEqual({ preview: true, lists: [{ remote_id: "7" }] });
+  from.finish();
+  await says("1 found  ·  1 unsure  ·  1 missing");
+
+  // The unsure songs come first, each with what it could be.
+  await app.press("id:plex-songs-7");
+  await app.waitFor("id:import-choose-1-" + uuid(2));
+  await app.press("id:import-choose-1-" + uuid(2));
+  await says("2 found  ·  1 missing");
+  expect(from.s.asked.find((a) => a.method === "PUT")!.body)
+    .toEqual({ choice: "entity", entity_id: uuid(2) });
+  await app.waitFor("id:import-back-1");
+
+  await app.press("id:plex-import");
+  await says("Importing…");
+  const sent = from.s.asked.filter((a) => a.path.endsWith("/runs")).at(-1)!.body;
+  expect(sent.preview).toBe(false);
+  expect(sent.from_run).toBe(uuid(30));
+  expect(sent.lists[0].target.new.name).toBe("Road");
+  from.finish();
+  await says("The playlists are here.");
+  await app.waitFor("id:plex-show");
+}, 40000);
+
+test("a server restart in the middle of an import leads back to the choice", async () => {
+  const from = plex();
+  from.s.connection = { server_id: uuid(10), remote_name: "listener", error: null };
+  const { app, says } = await start(from);
+  await app.waitFor("id:plex-import-open");
+  await app.press("id:plex-import-open");
+  await app.waitFor("id:plex-list-7");
+  await app.press("id:plex-list-7");
+  await app.press("id:plex-preview");
+  await says("Reading");
+  from.s.run = null;
+  await says("The server restarted and lost this import.");
+  await app.waitFor("id:plex-list-7");
+}, 30000);
+
+test("Plex stays closed until it was tried for real", async () => {
+  const from = plex();
+  const { app, says } = await start(from, undefined, "./App.tsx");
+  await says("not yet tried with a real Plex server");
+  expect(app.shows("id:plex-connect")).toBe(false);
+  expect(from.s.asked.length).toBe(0);
+}, 20000);
+
+test("an administrator adds and removes a Plex server", async () => {
+  const from = plex();
+  const { app, says } = await start(from, "Accounts");
+  await app.waitFor("id:plex-server-add");
+  await app.press("id:plex-server-add");
+  await app.type("id:plex-server-name", "Cabin");
+  await app.type("id:plex-server-url", "192.168.1.9");
+  await app.press("id:plex-server-save");
+  await says("Enter the address with http://");
+  expect(from.s.asked.some((a) => a.method === "POST")).toBe(false);
+  await app.clear("id:plex-server-url");
+  await app.type("id:plex-server-url", "http://wrong.test");
+  await app.press("id:plex-server-save");
+  await says("No Plex server answers at this address.");
+  await app.clear("id:plex-server-url");
+  await app.type("id:plex-server-url", "http://192.168.1.9:32400");
+  await app.press("id:plex-server-save");
+  await app.waitFor("id:plex-server-" + uuid(11));
+  await app.press("id:plex-server-remove-" + uuid(11));
+  await says("no longer take changes from Plex");
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => !app.shows("id:plex-server-" + uuid(11)));
+}, 30000);
+
+test("a playlist says what Plex changed, and removes many songs only when told to", async () => {
+  const id = uuid(50);
+  const decided: unknown[] = [];
+  const link: Record<string, any> = {
+    service: "plex",
+    remote_name: "Road",
+    generated: false,
+    synced_at: "2026-12-25T00:00:00Z",
+    error: null,
+    found: 60,
+    unsure: 0,
+    missing: 1,
+    left_out: 0,
+    waiting: { reason: "large_removal", token: uuid(60), added: 0, removed: 31, entries: 60 },
+  };
+  let stale = true;
+  const list = "playlist-" + id;
+  const app = await open("./testing/PlexApp.tsx", {
+    width: 1280,
+    height: 800,
+    platform: "macos",
+    storage: signedInStorage,
+    network: browseNetwork({
+      libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+      items: [],
+      lists: { [list]: [] },
+      profile: { playlists: { [list]: { name: "Road", tracks: [] } } },
+    }, (r) => {
+      const path = new URL(r.url).pathname;
+      if (path === "/v1/lists/" + id + "/link") return { body: { link } };
+      if (path.endsWith("/link/items")) return { body: { total: 0, offset: 0, items: [] } };
+      if (path.endsWith("/link/decision")) {
+        decided.push(JSON.parse(r.body!));
+        if (stale) {
+          stale = false;
+          link.waiting = { ...link.waiting, token: uuid(61), removed: 32 };
+          return { status: 409, body: { code: "changed" } };
+        }
+        link.waiting = null;
+        return { body: { link } };
+      }
+    }),
+  });
+  const says = (part: string) =>
+    app.waitUntil(() => app.texts().some((line) => line.includes(part)), { timeout: 8000 });
+  await app.press("id:tab-Music");
+  await app.waitFor("Road");
+  await app.press("Road >> nth=0");
+  await app.waitFor("id:playlist-actions");
+  await app.wait(300);
+  await app.press("id:playlist-actions");
+  await app.press("id:action-Changes from Plex");
+  await says("Plex now has 31 songs fewer. Remove them here too? The playlist has 60 songs.");
+  await app.press("id:plex-link-accept");
+  await says("Look at the new numbers.");
+  await says("Plex now has 32 songs fewer.");
+  await app.press("id:plex-link-accept");
+  await app.waitUntil(() => !app.shows("id:plex-link-waits"));
+  expect(decided).toEqual([{ token: uuid(60), accept: true }, { token: uuid(61), accept: true }]);
+}, 30000);

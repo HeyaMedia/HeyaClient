@@ -222,6 +222,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Import playlists from Plex: prepared in Settings › Import and export, and closed until it was tried with a real Plex server.
 - Administration › Metadata stores the OpenSubtitles account and sets how many subtitles each account may download in a day. Users has the right to download subtitles.
 - Administrators choose which accounts may have lyrics translated, and set up DeepL or Google Translate under **Metadata › Lyrics translation**.
 - A changed setting is saved by itself after the server was away. A setting that the server refuses no longer keeps the others from being saved.

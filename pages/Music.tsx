@@ -14,6 +14,8 @@ import {
 import { Input } from "nsh/base";
 import { albumQueue, type Playable } from "../library";
 import { chooseCover, exportPlaylist, importPlaylist, removeCover } from "./music/Files";
+import { plexOpen, readLink } from "../api/imports";
+import { live } from "../api/live";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music";
 import { describe, failure, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
@@ -43,6 +45,7 @@ import {
   type SoundList,
 } from "../api/smart";
 import { ColumnsButton } from "../components/Columns";
+import { PlexPlaylist } from "../components/PlexPlaylist";
 import { LibrarySongs } from "./music/Songs";
 import { collectTracks } from "../components/MusicTracks";
 import { Rows, useBrowseList, useBrowsePart, useBrowseRecords } from "../api/browseList";
@@ -616,7 +619,11 @@ export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
 // returns to the previous page, and offers Undo.
 function PlaylistMenu(p: { list: () => Playlist }) {
   const renaming = signal(false);
-  const editing = signal<"" | "details" | "sync">("");
+  const editing = signal<"" | "details" | "sync" | "plex">("");
+  const link = untracked(plexOpen) && !untracked(fixtures)
+    ? live(() => readLink(untracked(p.list).id))
+    : undefined;
+  const fromPlex = computed(() => link?.data()?.service === "plex");
   const confirm = confirmation();
   const rename = async (name: string) => {
     const { id, name: before } = untracked(p.list);
@@ -663,7 +670,10 @@ function PlaylistMenu(p: { list: () => Playlist }) {
               label="Description and tags"
               run={() => editing.set("details")}
             />
-            {p.list().rules ? null : (
+            {fromPlex()
+              ? <Action icon="restart" label="Changes from Plex" run={() => editing.set("plex")} />
+              : null}
+            {p.list().rules || fromPlex() ? null : (
               <Action
                 icon="restart"
                 label="Sync with ListenBrainz"
@@ -730,6 +740,17 @@ function PlaylistMenu(p: { list: () => Playlist }) {
         : null}
       {editing() === "sync"
         ? <SyncPlaylist list={untracked(p.list)} close={() => editing.set("")} />
+        : null}
+      {editing() === "plex"
+        ? (
+          <PlexPlaylist
+            list={untracked(p.list)}
+            close={() => {
+              editing.set("");
+              void link?.refresh();
+            }}
+          />
+        )
         : null}
       {confirm.view()}
     </>
