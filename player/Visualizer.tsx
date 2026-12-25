@@ -39,7 +39,19 @@ import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
-import { center, compact, fill, ink, inset, radius, reduceMotion, ring, row, type } from "../theme";
+import {
+  center,
+  compact,
+  fill,
+  ink,
+  inset,
+  radius,
+  reduceMotion,
+  ring,
+  row,
+  thumbRing,
+  type,
+} from "../theme";
 import { waveform } from "../api/music";
 import { isMusic, nativeActive, sampleFor } from "./audio";
 import {
@@ -462,6 +474,7 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
             backgroundColor: ink.text,
             borderRadius: 2,
           }}
+          thumbClass={thumbRing()}
         />
       </View>
       <Text style={type.time}>{time(length())}</Text>
@@ -532,6 +545,7 @@ function StarfieldSlider(p: {
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
         thumbStyle={{ width: 14, height: 14, borderRadius: 7, backgroundColor: ink.text }}
+        thumbClass={thumbRing()}
       />
     </View>
   );

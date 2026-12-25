@@ -24,7 +24,7 @@ import type { Schema } from "../api/client";
 import { live } from "../api/live";
 import { time } from "../library";
 import { paused as mainPaused, volume } from "../store";
-import { center, fill, ink, radius, row, type, width } from "../theme";
+import { center, fill, ink, radius, row, thumbRing, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Rail } from "./Layout";
@@ -226,6 +226,7 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
             indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
             rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
             thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
+            thumbClass={thumbRing()}
           />
           <Text style={type.time}>{time(length())}</Text>
         </View>

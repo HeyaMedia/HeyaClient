@@ -201,6 +201,8 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Sliders, such as the volume, show when the keyboard controls them.
+- A person's page names the source of the photo when that source asks for it.
 - Collections can be sorted by size, name, date added or year. A collection shows its own picture and how long its titles take together.
 - A search with very many results shows "500+", because the server stops counting there to answer sooner.
 - Menu buttons show the focus ring when you reach them with the keyboard. The hint of the "…" button is short and no longer runs off the window.

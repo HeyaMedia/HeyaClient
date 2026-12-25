@@ -71,6 +71,7 @@ import {
   row,
   surface,
   systemSolid,
+  thumbRing,
   transparency,
   tvLayout,
   type,
@@ -230,6 +231,7 @@ function HuePicker() {
           borderColor: "#ffffff",
           backgroundColor: ink.primary,
         }}
+        thumbClass={thumbRing()}
       />
     </View>
   );
@@ -288,6 +290,7 @@ function TransparencyPicker() {
           indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
           rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
           thumbStyle={{ width: 18, height: 18, borderRadius: 9, backgroundColor: ink.text }}
+          thumbClass={thumbRing()}
         />
         <View style={[row, { maxWidth: 460, justifyContent: "space-between" }]}>
           <Each of={transparencySteps}>

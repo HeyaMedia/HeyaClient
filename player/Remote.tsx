@@ -45,7 +45,7 @@ import {
   volume,
 } from "../store";
 import { showServerMessage } from "./ServerMessage";
-import { compact, ink, radius, row, type } from "../theme";
+import { compact, ink, radius, row, thumbRing, type } from "../theme";
 
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 /** The server's ID of what plays here. Radio, podcasts and samples have none. */
@@ -393,6 +393,7 @@ export function RemoteBar() {
                 send(player(), { command: "volume", level });
               }}
               {...slider({ rangeStyle: { backgroundColor: ink.secondary, borderRadius: 2 } })}
+              thumbClass={thumbRing()}
             />
             <Devices />
             <Button
@@ -436,6 +437,7 @@ export function RemoteBar() {
                 send(player(), { command: "seek", position_ms });
               }}
               {...slider({ rangeStyle: { backgroundColor: ink.accent, borderRadius: 2 } })}
+              thumbClass={thumbRing()}
             />
             <Text style={type.time}>{time(total())}</Text>
           </View>

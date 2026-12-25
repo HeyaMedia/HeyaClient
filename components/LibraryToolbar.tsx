@@ -28,7 +28,7 @@ import {
   startsDescending,
   type ViewMode,
 } from "../api/libraryQuery";
-import { center, ink, popupGlass, radius, ring, row, type, width } from "../theme";
+import { center, ink, popupGlass, radius, ring, row, thumbRing, type, width } from "../theme";
 import { Circle, menuRing, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { FilterChips, LibraryFilters, type LoadValues } from "./LibraryFilters";
@@ -480,7 +480,7 @@ function PosterSize(p: { size: number; narrow: boolean; change: (size: number) =
           borderRadius: radius.round,
           backgroundColor: ink.text,
         }}
-        thumbClass="focus-visible:ring-2"
+        thumbClass={thumbRing()}
       />
     );
 }

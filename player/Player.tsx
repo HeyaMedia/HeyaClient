@@ -104,6 +104,7 @@ import {
   reduceMotion,
   ring,
   row,
+  thumbRing,
   tv,
   type,
   width,
@@ -263,6 +264,7 @@ function Timeline() {
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
         thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
+        thumbClass={thumbRing()}
       />
       <Text style={type.time}>{time(length())}</Text>
     </View>
@@ -615,6 +617,7 @@ function VolumeSlider(p: { value: number; width: number; change: (value: number)
       indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
       rangeStyle={{ backgroundColor: ink.secondary, borderRadius: 2 }}
       thumbStyle={{ width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 }}
+      thumbClass={thumbRing()}
     />
   );
 }

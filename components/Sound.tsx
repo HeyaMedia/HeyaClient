@@ -25,7 +25,7 @@ import {
   setOutputToneBand,
   toneShaped,
 } from "../store";
-import { center, compact, fill, ink, radius, ring, row, type } from "../theme";
+import { center, compact, fill, ink, radius, ring, row, thumbRing, type } from "../theme";
 import { Knob, Segments } from "../pages/settings/controls";
 import { Button, Tap, Tip } from "./Controls";
 import { chooseHeadphones } from "./OutputEqualizer";
@@ -182,6 +182,7 @@ function Curve() {
                   borderRadius: 6,
                   backgroundColor: outputTone().on ? ink.accent : ink.muted,
                 }}
+                thumbClass={thumbRing()}
               />
             )}
           </Each>

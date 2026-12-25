@@ -543,6 +543,8 @@ export const ring = computed<ViewStyle>(() => ({
   outlineOffset: 2,
   outlineStyle: "solid",
 }));
+/** The keyboard focus of a slider, on its thumb. */
+export const thumbRing = () => "focus-visible:ring-3 focus-visible:ring-[" + ink.accent + "]";
 export const width = () => windowSize().width;
 /** A width in points that grows with enlarged text. */
 const scaled = (points: number) => points * Math.max(1, fontScale());
