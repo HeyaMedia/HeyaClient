@@ -19,7 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TrySendError, bounded, unbounded};
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, bounded, unbounded};
 
 use super::callback::{AudioCallbackState, SharedAtomics};
 use super::crossfade::CrossfadeSettings;
@@ -27,7 +27,7 @@ use super::decode::{self, DecoderSetup, StereoDownmix};
 use super::device_eq::DeviceEq;
 use super::dsp::NUM_BANDS;
 use super::loudness;
-use super::output::{self, Output};
+use super::output::{self, Output, Wake};
 use super::remote::Wait;
 use super::resample::StreamingResampler;
 use super::spectrum::{self, Visualizer};
@@ -39,6 +39,8 @@ use super::{AudioDeviceEq, AudioOutputDevice, AudioToneEq};
 
 /// How far a decoder runs ahead of its deck's play position.
 const AHEAD_SECONDS: u64 = 20;
+/// How long a decoder rests before it looks whether more is wanted.
+const DECODER_REST: Duration = Duration::from_millis(100);
 /// How often listeners hear the position while it changes.
 const TIME_INTERVAL: Duration = Duration::from_millis(250);
 
@@ -186,10 +188,30 @@ enum Control {
     Shutdown,
 }
 
+/// The way to the callback. Each command wakes a resting output.
+#[derive(Clone)]
+struct Commands {
+    tx: Sender<AudioCommand>,
+    wake: Wake,
+}
+
+impl Commands {
+    fn send(&self, command: AudioCommand) {
+        let _ = self.tx.send(command);
+        self.wake.ring();
+    }
+
+    /// Drops the command when the callback stalled; a later one supersedes it.
+    fn try_send(&self, command: AudioCommand) {
+        let _ = self.tx.try_send(command);
+        self.wake.ring();
+    }
+}
+
 /// The audio engine. One plays at a time.
 pub struct Engine {
     control: Sender<Control>,
-    commands: Sender<AudioCommand>,
+    commands: Commands,
     atomics: Arc<SharedAtomics>,
     shared: Arc<Shared>,
     visualizer: Mutex<Visualizer>,
@@ -214,6 +236,7 @@ impl Engine {
             engine.state.clone(),
             engine.atomics.clone(),
             rate,
+            engine.commands.wake.clone(),
             move |device| {
                 let mut eq = lock(&eq);
                 let changed = eq.output != device;
@@ -242,6 +265,10 @@ impl Engine {
     fn build(rate: u32) -> Result<Arc<Self>, String> {
         let atomics = Arc::new(SharedAtomics::new());
         let (cmd_tx, cmd_rx) = bounded(1024);
+        let commands = Commands {
+            tx: cmd_tx,
+            wake: Wake::new(),
+        };
         let (event_tx, event_rx) = bounded(512);
         let (vis_tx, vis_rx) = spectrum::channel();
         let state = AudioCallbackState::new(cmd_rx, event_tx, vis_tx, atomics.clone(), rate);
@@ -259,7 +286,7 @@ impl Engine {
         let worker = Worker {
             atomics: atomics.clone(),
             shared: shared.clone(),
-            commands: cmd_tx.clone(),
+            commands: commands.clone(),
             gain_jobs: gain_tx,
             rate,
         };
@@ -281,7 +308,7 @@ impl Engine {
             )?);
         }
         {
-            let (shared, commands) = (shared.clone(), cmd_tx.clone());
+            let (shared, commands) = (shared.clone(), commands.clone());
             threads.push(spawn(
                 "heya-audio-loudness",
                 Box::new(move || measure(gain_rx, shared, commands)),
@@ -289,7 +316,7 @@ impl Engine {
         }
         Ok(Arc::new(Self {
             control: control_tx,
-            commands: cmd_tx,
+            commands,
             atomics,
             shared,
             visualizer: Mutex::new(Visualizer::new(vis_rx, 2, rate)),
@@ -302,9 +329,7 @@ impl Engine {
     }
 
     fn command(&self, command: AudioCommand) {
-        if let Err(TrySendError::Full(_)) = self.commands.try_send(command) {
-            // The callback stalled; a later control supersedes this one.
-        }
+        self.commands.try_send(command);
     }
 
     /// Plays `track` from `start` seconds, replacing what plays (a short
@@ -635,7 +660,7 @@ impl Drop for Engine {
 struct Worker {
     atomics: Arc<SharedAtomics>,
     shared: Arc<Shared>,
-    commands: Sender<AudioCommand>,
+    commands: Commands,
     gain_jobs: Sender<(PathBuf, u64)>,
     rate: u32,
 }
@@ -697,8 +722,7 @@ impl Worker {
                 }
                 let key = prepared.meta.key;
                 self.load(deck, prepared, load_id, generation, start_ms, None);
-                let _ = self
-                    .commands
+                self.commands
                     .send(AudioCommand::TransitionToActive { user_skip: true });
                 // The next queued track needs the swapped decks.
                 let deadline = Instant::now() + Duration::from_secs(1);
@@ -711,7 +735,7 @@ impl Worker {
             }
             Err(message) => {
                 if self.epoch_is(epoch) {
-                    let _ = self.commands.send(AudioCommand::FailPlay {
+                    self.commands.send(AudioCommand::FailPlay {
                         message,
                         epoch,
                         id: Some(track.id),
@@ -763,7 +787,7 @@ impl Worker {
         preload_revision: Option<u64>,
     ) {
         p.meta.preload_revision = preload_revision;
-        let _ = self.commands.send(AudioCommand::LoadDeck {
+        self.commands.send(AudioCommand::LoadDeck {
             deck,
             sample_rate: self.rate,
             channels: 2,
@@ -934,11 +958,20 @@ impl Decoder {
             if !self.current() {
                 return Err(());
             }
-            match self.tx.send_timeout(batch, Duration::from_millis(10)) {
+            match self.tx.send_timeout(batch, DECODER_REST) {
                 Ok(()) => return Ok(()),
                 Err(crossbeam_channel::SendTimeoutError::Timeout(returned)) => batch = returned,
                 Err(crossbeam_channel::SendTimeoutError::Disconnected(_)) => return Err(()),
             }
+        }
+    }
+
+    /// Rests while enough is decoded. A seek ends the rest at once.
+    fn rest(&self) -> Result<Option<SeekRequest>, ()> {
+        match self.seek_rx.recv_timeout(DECODER_REST) {
+            Ok(seek) => Ok(Some(seek)),
+            Err(crossbeam_channel::RecvTimeoutError::Timeout) => Ok(None),
+            Err(crossbeam_channel::RecvTimeoutError::Disconnected) => Err(()),
         }
     }
 
@@ -956,11 +989,11 @@ impl Decoder {
         let ahead = u64::from(self.rate) * AHEAD_SECONDS;
         let size = batch_size(&self.decoder);
         let mut finished_reported = false;
+        let mut latest = None;
         loop {
             if !self.current() {
                 return;
             }
-            let mut latest = None;
             loop {
                 match self.seek_rx.try_recv() {
                     Ok(seek) => latest = Some(seek),
@@ -968,7 +1001,7 @@ impl Decoder {
                     Err(crossbeam_channel::TryRecvError::Disconnected) => return,
                 }
             }
-            if let Some(seek) = latest {
+            if let Some(seek) = latest.take() {
                 self.generation = seek.generation;
                 self.produced = seek.position_ms * u64::from(self.rate) / 1000;
                 // A container that cannot seek there (the last page of an
@@ -1010,12 +1043,18 @@ impl Decoder {
                     }
                 }
                 // Stay available for a seek back.
-                std::thread::sleep(Duration::from_millis(10));
+                match self.rest() {
+                    Ok(seek) => latest = seek,
+                    Err(()) => return,
+                }
                 continue;
             }
             let playhead = self.atomics.playhead(self.deck).load(Ordering::Acquire);
             if self.produced > playhead.saturating_add(ahead) {
-                std::thread::sleep(Duration::from_millis(10));
+                match self.rest() {
+                    Ok(seek) => latest = seek,
+                    Err(()) => return,
+                }
                 continue;
             }
             let interrupt = (
@@ -1071,7 +1110,7 @@ impl Decoder {
 // ---------------------------------------------------------------------------
 
 /// Measures files without ReplayGain tags, one at a time, newest first.
-fn measure(jobs: Receiver<(PathBuf, u64)>, shared: Arc<Shared>, commands: Sender<AudioCommand>) {
+fn measure(jobs: Receiver<(PathBuf, u64)>, shared: Arc<Shared>, commands: Commands) {
     while let Ok(mut job) = jobs.recv() {
         // Only the newest request matters; older ones are for tracks gone by.
         let mut queued = Vec::new();
@@ -1089,7 +1128,7 @@ fn measure(jobs: Receiver<(PathBuf, u64)>, shared: Arc<Shared>, commands: Sender
             };
             if let Some(gain_db) = gain {
                 lock(&shared.gains).insert(path, gain_db);
-                let _ = commands.try_send(AudioCommand::SetTrackGain { key, gain_db });
+                commands.try_send(AudioCommand::SetTrackGain { key, gain_db });
             }
         }
     }

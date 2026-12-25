@@ -1037,6 +1037,8 @@ fn a_level_that_arrives_while_the_song_plays_fades_in() {
     rig.playing();
     let window = RATE as usize / 20;
     let gain = || rms(&rig.render(window)) / (amplitude / 2.0_f32.sqrt());
+    // Rendering runs ahead of real time: a decoder that is late sounds like a step.
+    std::thread::sleep(Duration::from_millis(300));
     rig.render(RATE as usize / 4);
     assert!((gain() - 1.0).abs() < 0.01);
     rig.engine.set_track_gain("a", -12.0);

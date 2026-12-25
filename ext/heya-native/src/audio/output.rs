@@ -9,15 +9,40 @@ use std::sync::{Arc, Mutex};
 use super::AudioOutputDevice;
 use super::callback::{AudioCallbackState, SharedAtomics};
 
+/// Wakes the output thread, which rests while nothing plays.
+#[derive(Clone)]
+pub struct Wake(
+    crossbeam_channel::Sender<()>,
+    crossbeam_channel::Receiver<()>,
+);
+
+impl Wake {
+    pub fn new() -> Self {
+        let (ring, bell) = crossbeam_channel::bounded(1);
+        Self(ring, bell)
+    }
+
+    pub fn ring(&self) {
+        let _ = self.0.try_send(());
+    }
+
+    /// Waits for a ring, at most `rest`. Says whether one came.
+    fn wait(&self, rest: std::time::Duration) -> bool {
+        self.1.recv_timeout(rest).is_ok()
+    }
+}
+
 /// The running output. Dropping it stops the stream and its thread.
 pub struct Output {
     stop: Arc<std::sync::atomic::AtomicBool>,
+    wake: Wake,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Drop for Output {
     fn drop(&mut self) {
         self.stop.store(true, std::sync::atomic::Ordering::Release);
+        self.wake.ring();
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
@@ -47,6 +72,12 @@ mod device {
     const CHUNK_FRAMES: usize = 2048;
     /// How long the output stays open with nothing to play.
     const IDLE_PAUSE: Duration = Duration::from_secs(2);
+    /// How often the thread looks while something plays or was just asked for.
+    const BUSY: Duration = Duration::from_millis(20);
+    /// How often it looks at rest. A command wakes it at once.
+    const REST: Duration = Duration::from_millis(250);
+    /// How long after a command it stays busy.
+    const SETTLE: Duration = Duration::from_secs(1);
     const DEVICE_POLL: Duration = Duration::from_millis(750);
     const STREAMING: u8 = 0;
     const FADING_OUT: u8 = 1;
@@ -281,6 +312,7 @@ mod device {
         atomics: Arc<SharedAtomics>,
         rate: u32,
         stop: Arc<AtomicBool>,
+        wake: super::Wake,
         route: impl Fn(Option<AudioOutputDevice>),
     ) {
         let poll = |disconnected| {
@@ -339,8 +371,17 @@ mod device {
             let mut can_pause = true;
             let mut idle_since: Option<Instant> = None;
             let mut next_device_poll = Instant::now() + DEVICE_POLL;
+            let mut busy_until = Instant::now();
             while !stop.load(Ordering::Acquire) && signal.load(Ordering::Acquire) != FAILED {
-                std::thread::sleep(Duration::from_millis(20));
+                if running {
+                    std::thread::sleep(BUSY);
+                } else if wake.wait(if Instant::now() < busy_until {
+                    BUSY
+                } else {
+                    REST
+                }) {
+                    busy_until = Instant::now() + SETTLE;
+                }
                 if Instant::now() >= next_device_poll {
                     next_device_poll = Instant::now() + DEVICE_POLL;
                     let host = cpal::default_host();
@@ -437,24 +478,27 @@ pub fn start(
     state: Arc<Mutex<AudioCallbackState>>,
     atomics: Arc<SharedAtomics>,
     rate: u32,
+    wake: Wake,
     route: impl Fn(Option<AudioOutputDevice>) + Send + 'static,
 ) -> Result<Output, String> {
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     {
         let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let flag = stop.clone();
+        let bell = wake.clone();
         let thread = std::thread::Builder::new()
             .name("heya-audio-output".into())
-            .spawn(move || device::run(state, atomics, rate, flag, route))
+            .spawn(move || device::run(state, atomics, rate, flag, bell, route))
             .map_err(|e| format!("audio output thread: {e}"))?;
         Ok(Output {
             stop,
+            wake,
             thread: Some(thread),
         })
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
-        let _ = (state, atomics, rate, route);
+        let _ = (state, atomics, rate, wake, route);
         Err("native audio output is built for macOS, Windows, and Linux".into())
     }
 }
