@@ -63,6 +63,8 @@ export function ComicReader(
   const view = signal({ width: 0, height: 0 });
   const { tab, choose } = readerPanel();
   const images = pageImages(file);
+  // Small copies of their own. Full pages in the strip would push each other out of memory.
+  const thumbs = pageImages(file);
   let scroll: ScrollRef | undefined;
   let strip: ListRef | undefined;
 
@@ -272,8 +274,13 @@ export function ComicReader(
                     backgroundColor: ink.surface,
                   }}
                 >
-                  {images.url(i())
-                    ? <Image src={images.url(i())} style={{ width: "100%", height: "100%" }} />
+                  {thumbs.url(i(), STRIP * 2)
+                    ? (
+                      <Image
+                        src={thumbs.url(i(), STRIP * 2)}
+                        style={{ width: "100%", height: "100%" }}
+                      />
+                    )
                     : null}
                 </View>
                 <Text

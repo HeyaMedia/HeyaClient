@@ -94,7 +94,7 @@ const imagesKept = 40;
  * The page images of an open comic or PDF as `blob:` URLs, made once per page and
  * width when first asked for, and released with the component that made them or
  * when they take too much memory. A released page is made again when asked for.
- * `width` is in pixels for PDF pages; comics ignore it.
+ * `width` is in pixels. A comic's page comes as it is in the archive at 0.
  */
 export function pageImages(file: OpenedBook) {
   const urls = signal<Record<string, string>>({});

@@ -209,6 +209,7 @@ The first public version of the new Heya client.
 
 ### Reading
 
+- A comic with large pages turns them at once. Before, its page strip read every page at full size, and each turn could take seconds. On Windows and Linux the strip shows pictures for light pages only.
 - Large comics open sooner. Long PDFs no longer take more and more memory while you turn pages and zoom.
 - After you close a book, its page offers "Continue reading" at once. It kept saying "Read" until you opened the page again.
 - Books, comics and audiobooks.

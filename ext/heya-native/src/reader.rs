@@ -15,6 +15,8 @@ mod comic;
 mod epub;
 #[cfg(target_os = "macos")]
 mod pdf;
+#[cfg(target_os = "macos")]
+mod thumb;
 mod zip;
 
 enum Doc {
@@ -146,6 +148,27 @@ impl Doc {
     }
 }
 
+/// The page about `width` pixels wide, for the strip.
+fn small_page(comic: &comic::Comic, index: usize, width: u32) -> Result<Vec<u8>, String> {
+    let bytes = comic.page(index)?;
+    #[cfg(target_os = "macos")]
+    {
+        let longest = match comic.pages[index] {
+            (_, w, h) if w > 0 && h > w => (u64::from(width) * u64::from(h) / u64::from(w)) as u32,
+            _ => width,
+        };
+        thumb::small(&bytes, longest)
+    }
+    // Elsewhere nothing scales it, so only a light page is worth its memory in a strip.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = width;
+        (bytes.len() <= 400_000)
+            .then_some(bytes)
+            .ok_or_else(|| "The page is too large for the strip.".into())
+    }
+}
+
 fn file(id: u32) -> Result<Arc<Doc>, String> {
     FILES
         .lock()
@@ -200,12 +223,13 @@ impl BookFile {
         .await
     }
 
-    /// Page `index` of an open comic or PDF as image bytes: a comic's image as the
-    /// archive holds it; a PDF page drawn `width` pixels wide as PNG.
+    /// Page `index` of an open comic or PDF as image bytes. A comic's image is as the
+    /// archive holds it at `width` 0, and otherwise a small copy `width` pixels wide.
+    /// A PDF page is drawn `width` pixels wide as PNG.
     pub async fn page(id: u32, index: u32, width: u32) -> Result<Vec<u8>, String> {
         let doc = file(id)?;
-        let _ = width;
         work(move || match &*doc {
+            Doc::Comic(comic) if width > 0 => small_page(comic, index as usize, width),
             Doc::Comic(comic) => comic.page(index as usize),
             #[cfg(target_os = "macos")]
             Doc::Pdf(bytes) => pdf::render(bytes, index as usize, width),
@@ -283,6 +307,13 @@ mod tests {
         );
         let Doc::Comic(comic) = doc else { panic!() };
         assert!(comic.page(0).unwrap().starts_with(&[0xff, 0xd8]));
+        #[cfg(target_os = "macos")]
+        {
+            let small = small_page(&comic, 0, 120).unwrap();
+            let (w, h) = comic::dimensions(&small).unwrap();
+            assert!((118..=122).contains(&w) && h > w, "{w}x{h}");
+            assert!(small_page(&comic, 8, 120).is_err());
+        }
     }
 
     #[cfg(target_os = "macos")]
