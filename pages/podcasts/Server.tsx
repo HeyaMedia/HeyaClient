@@ -14,14 +14,13 @@ import {
   serverShows,
   subscribedShows,
 } from "../../api/podcasts";
-import { listenProblem } from "../../api/radio";
 import { SeeAll } from "../../components/BrowseControls";
 import { Card } from "../../components/Cards";
 import { Button, Empty } from "../../components/Controls";
 import { type Cell, Ledger, Section } from "../../components/Details";
 import { Page, Rail } from "../../components/Layout";
 import { speedLabel } from "../../components/ListeningControls";
-import { Retry } from "../../components/Retry";
+import { ListenStatus } from "../../components/ListenStatus";
 import { type Podcast } from "../../model";
 import {
   current,
@@ -35,55 +34,20 @@ import {
 } from "../../store";
 import { cardWidth, compact, ink, inset, mainWidth, row, type } from "../../theme";
 import { CategoryShows, DiscoverShows, SearchField, ShowSuggestions, Welcome } from "../Discover";
-import { Notice } from "../admin/parts";
 import { EpisodeRow, Grid, ListenCard } from "./Cards";
 import { addPodcast, categoryArea, ListenFrame } from "./Frame";
 import { EpisodeShelf } from "./Shelf";
 import { resume } from "./play";
 
 /** The show list while it loads or after it failed, with a retry. */
-function ShowStatus() {
-  return (
-    <>
-      {podcastStatus().error
-        ? (
-          <View style={{ paddingHorizontal: inset(), paddingBottom: 18 }}>
-            <Notice
-              id="podcasts-error"
-              tone={podcastStatus().loaded ? "fair" : "poor"}
-              text={(podcastStatus().loaded
-                ? "Could not refresh your podcasts. "
-                : "Could not load your podcasts. ") +
-                listenProblem(podcastStatus().error)}
-              action={
-                <Retry
-                  small
-                  id="podcasts-retry"
-                  icon="restart"
-                  label="Retry"
-                  press={() => void loadShows()}
-                />
-              }
-            />
-          </View>
-        )
-        : !podcastStatus().loaded
-        ? (
-          <Text
-            accessibilityState={{ busy: true }}
-            style={[type.mono, {
-              color: ink.accent,
-              paddingHorizontal: inset(),
-              paddingBottom: 18,
-            }]}
-          >
-            LOADING PODCASTS…
-          </Text>
-        )
-        : null}
-    </>
-  );
-}
+const ShowStatus = () => (
+  <ListenStatus
+    noun="podcasts"
+    id="podcasts"
+    state={podcastStatus()}
+    retry={() => void loadShows()}
+  />
+);
 
 function ServerShowCard(p: { show: Podcast; prefix: string }) {
   return (

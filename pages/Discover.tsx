@@ -24,6 +24,7 @@ import {
   stationTags,
 } from "../api/directory";
 import { isSubscribed, previewId, savedShowId, showModel, showRecord } from "../api/podcasts";
+import type { Station } from "../model";
 import { addDirectoryStation, directoryStation, listenProblem, savedStation } from "../api/radio";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { SeeAll } from "../components/BrowseControls";
@@ -341,6 +342,14 @@ async function once(key: string, title: string, run: () => Promise<unknown>) {
   }
 }
 
+/** Saves a station of the directory, from its card or its page. */
+export const keepStation = (s: Station) =>
+  once(s.stream ?? "", s.title, async () => {
+    await addDirectoryStation(s);
+    notify("Added " + s.title + " to your stations.", { tone: "good" });
+  });
+export const keeping = (s: Station) => adding().includes(s.stream ?? "");
+
 export function StationTile(p: { station: DirectoryStation; id: string }) {
   const s = p.station;
   const model = directoryStation(s);
@@ -348,11 +357,6 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
   const on = () => playing()?.station?.stream === s.stream_url;
   const quality = [s.codec, s.bitrate_kbps ? s.bitrate_kbps + " kbit/s" : ""]
     .filter(Boolean).join(" ");
-  const add = () =>
-    once(s.stream_url, s.title, async () => {
-      await addDirectoryStation(model);
-      notify("Added " + s.title + " to your stations.", { tone: "good" });
-    });
   return (
     <View style={{ gap: 4 }}>
       <Card
@@ -395,9 +399,9 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
           icon={saved() ? "check" : "plus"}
           size={16}
           selected={!!saved()}
-          disabled={adding().includes(s.stream_url)}
+          disabled={keeping(model)}
           color={saved() ? ink.accent : ink.secondary}
-          press={() => (saved() ? openStation(model) : void add())}
+          press={() => (saved() ? openStation(model) : void keepStation(model))}
         />
       </View>
     </View>

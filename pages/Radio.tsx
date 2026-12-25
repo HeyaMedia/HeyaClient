@@ -3,7 +3,6 @@ import { stations, time } from "../library";
 import type { Station } from "../model";
 import { fixtures } from "../api/client";
 import {
-  addDirectoryStation,
   addressProblem,
   addStation,
   ensureStations,
@@ -75,8 +74,8 @@ import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { notify } from "../components/Toast";
 import { SeeAll } from "../components/BrowseControls";
 import { confirmation, Field, Notice } from "./admin/parts";
-import { DiscoverStations, StationSuggestions, Welcome } from "./Discover";
-import { Retry } from "../components/Retry";
+import { DiscoverStations, keeping, keepStation, StationSuggestions, Welcome } from "./Discover";
+import { ListenStatus } from "../components/ListenStatus";
 
 // Stations browse by three facets. Each value is a sidebar link and an
 // area of the Radio tab.
@@ -275,44 +274,14 @@ function AddStation(p: { close: () => void }) {
 function ServerStatus() {
   return (
     <>
-      {fixtures()
-        ? null
-        : radioStatus().error
-        ? (
-          <View style={{ paddingHorizontal: inset(), paddingBottom: 18 }}>
-            <Notice
-              id="radio-error"
-              tone={radioStatus().loaded ? "fair" : "poor"}
-              text={(radioStatus().loaded
-                ? "Could not refresh your stations. "
-                : "Could not load your stations. ") +
-                listenProblem(radioStatus().error)}
-              action={
-                <Retry
-                  small
-                  id="radio-retry"
-                  icon="restart"
-                  label="Retry"
-                  press={() => void loadStations()}
-                />
-              }
-            />
-          </View>
-        )
-        : !radioStatus().loaded
-        ? (
-          <Text
-            accessibilityState={{ busy: true }}
-            style={[type.mono, {
-              color: ink.accent,
-              paddingHorizontal: inset(),
-              paddingBottom: 18,
-            }]}
-          >
-            LOADING STATIONS…
-          </Text>
-        )
-        : null}
+      {fixtures() ? null : (
+        <ListenStatus
+          noun="stations"
+          id="radio"
+          state={radioStatus()}
+          retry={() => void loadStations()}
+        />
+      )}
     </>
   );
 }
@@ -774,19 +743,6 @@ export function StationPage(p: { station: Station }) {
   const server = !untracked(fixtures);
   if (server) ensureStations();
   const saved = () => (server ? savedStation(s) : undefined);
-  const adding = signal(false);
-  async function add() {
-    if (untracked(adding)) return;
-    adding.set(true);
-    try {
-      await addDirectoryStation(s);
-      notify("Added " + s.title + " to your stations.", { tone: "good" });
-    } catch (e) {
-      notify("Could not add " + s.title + ". " + listenProblem(e), { tone: "poor" });
-    } finally {
-      adding.set(false);
-    }
-  }
   const on = () => playing()?.id === s.id;
   const liked = () => isFavoriteStation(s);
   const listen = () => (on() ? togglePause() : tuneIn(s));
@@ -941,9 +897,9 @@ export function StationPage(p: { station: Station }) {
                     id="station-add"
                     small={compact()}
                     icon="plus"
-                    label={adding() ? "Adding…" : "Add to your stations"}
-                    disabled={adding()}
-                    press={() => void add()}
+                    label={keeping(s) ? "Adding…" : "Add to your stations"}
+                    disabled={keeping(s)}
+                    press={() => void keepStation(s)}
                   />
                 )
                 : server
