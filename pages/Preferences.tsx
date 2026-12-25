@@ -418,6 +418,23 @@ function open(name: string) {
 // links stay until then, so an administrator never sees them appear late.
 const plain = () => rights()?.admin === false;
 
+/** The settings that match, on the pages that this account has. */
+export function settingsFor(query: string): SideLink[] {
+  const admin = !fixtures() && !plain();
+  return findSettings(
+    query,
+    groups.filter((group) => admin || !forAdministrators.includes(group.heading ?? ""))
+      .map((group) => ({
+        ...group,
+        links: group.links.flatMap((link) => {
+          if (fixtures() && /^(History|Import and export)$/.test(link.name)) return [];
+          const tabs = tabsOf(link.name);
+          return tabs.length ? tabs : [link];
+        }),
+      })),
+  );
+}
+
 export function Preferences(p: { profile: boolean }) {
   const page = untracked(current);
   const active = p.profile ? "Profile" : page.area || "Appearance";

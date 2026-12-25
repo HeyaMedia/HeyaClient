@@ -1,20 +1,49 @@
-import { computed, effect, linkedSignal, signal, Text, untracked, View, windowSize } from "nsh";
+import {
+  batch,
+  computed,
+  effect,
+  linkedSignal,
+  signal,
+  Text,
+  untracked,
+  View,
+  windowSize,
+} from "nsh";
 import { Command, type CommandItem, Dialog } from "nsh/base";
 import * as catalog from "../api/catalog";
 import { fixtures, sessionVersion, signedIn } from "../api/client";
 import { ArtView } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon, type SymbolName } from "../components/Icon";
-import { cover } from "../library";
+import { playFrom, seedRadio } from "../components/PlayFrom";
+import { toggleList, toggleWatched } from "../components/Cards";
+import { namedLists } from "../api/lists";
+import { albumQueue, cover } from "../library";
 import type { Art, Title } from "../model";
+import { openList } from "../pages/Lists";
+import { artistQueue, artistSongs, shelfPlaylists } from "../pages/Music";
+import { settingsFor } from "../pages/Preferences";
+import {
+  hitOf,
+  loadRecents,
+  openRecent,
+  type RecentHit,
+  recents,
+  remember,
+} from "../pages/search/recent";
+import { showQueue } from "../player/Player";
 import { byBestHit, openSearchHit, searchHits, topHit } from "../pages/SearchResults";
 import {
   advance,
   audioActive,
   back,
   canAdvance,
+  canPlay,
   current,
   expanded,
+  isLoved,
+  isWatched,
+  nextItem,
   openAlbum,
   openAudiobook,
   openLibrary,
@@ -23,10 +52,16 @@ import {
   openTitle,
   paused,
   playing,
+  playVideo,
+  queueSourceForPage,
+  saved,
   selectView,
+  start,
   stop,
   tabs,
+  toggleLoved,
   togglePause,
+  trackId,
 } from "../store";
 import {
   appearanceChoices,
@@ -256,6 +291,7 @@ function commands(): Entry[] {
       )
     );
   return [
+    ...here(),
     ...actions,
     ...tabs.map((tab) => ({
       ...entry("Pages", "page:" + tab, tab, navigate(() => openSection(tab)), undefined, {
@@ -318,6 +354,131 @@ function commands(): Entry[] {
     })),
   ];
 }
+
+/** What the song in the bar and the page on the screen can do. */
+function here(): Entry[] {
+  const rows: Entry[] = [];
+  const add = (id: string, label: string, icon: SymbolName, run: () => void, about = "") =>
+    rows.push(entry("Here", "here:" + id, label, run, about, { icon }));
+  const song = playing();
+  if (song && (song.serverAudio?.kind === "track" || song.album)) {
+    const id = trackId(song);
+    const on = isLoved(id);
+    add("love", on ? "Remove from Loved songs" : "Love this song", "heart", () => {
+      toggleLoved(id);
+    }, song.title);
+    if (song.serverAudio) {
+      add("song-radio", "Radio from this song", "radio", () => seedRadio(id), song.title);
+    }
+    add("queue", "Show the queue", "queue", showQueue);
+  }
+  const route = current().route;
+  if (route.page === "album") {
+    const { artist, album } = route;
+    const source = queueSourceForPage(album.title);
+    add(
+      "play",
+      "Play this album",
+      "play",
+      () =>
+        album.server
+          ? void playFrom("palette", () => artistSongs(album.id), source)
+          : start(albumQueue(artist, album), 0, true, { source }),
+      album.title,
+    );
+    if (album.server) {
+      add("radio", "Radio from this album", "radio", () => seedRadio(album.id), album.title);
+    }
+  }
+  if (route.page !== "detail") return rows;
+  const title = route.title;
+  if (title.kind === "artist" && title.server) {
+    const source = queueSourceForPage(title.title);
+    add("play", "Play this artist", "play", () => {
+      void playFrom("palette", () => artistQueue(title.id), source);
+    }, title.title);
+    add("radio", "Radio from this artist", "radio", () => seedRadio(title.id), title.title);
+  }
+  if (title.kind === "movie" || title.kind === "tv" || title.kind === "anime") {
+    const next = nextItem(title);
+    if (canPlay(title, next)) {
+      add("play", "Play", "play", () => playVideo(title, next), title.title);
+    }
+    add(
+      "watched",
+      isWatched(title) ? "Mark as unwatched" : "Mark as watched",
+      "check",
+      () => toggleWatched(title),
+      title.title,
+    );
+    if (fixtures() || title.server) {
+      add(
+        "save",
+        saved().includes(title.id) ? "Remove from My list" : "Add to My list",
+        "bookmark",
+        () => toggleList(title.id),
+        title.title,
+      );
+    }
+  }
+  return rows;
+}
+
+/** Playlists, lists and single settings. There can be many, so they wait for a word. */
+function named(query: string): Entry[] {
+  const q = query.toLowerCase();
+  const areas = ["Artists", "Albums", "Songs", "Genres", "Playlists", "Stations", "Loved albums"];
+  return [
+    ...areas.map((area) =>
+      entry("Pages", "music:" + area, area, navigate(() => openSection("Music", area)), "Music", {
+        icon: "music",
+      })
+    ),
+    ...shelfPlaylists().map((p) =>
+      entry(
+        "Playlists",
+        "playlist:" + p.area,
+        p.name,
+        navigate(() => openSection("Music", p.area)),
+        "Playlist",
+        { art: p.picture ?? p.cover, icon: "queue" },
+      )
+    ),
+    ...namedLists().map((list) =>
+      entry("Lists", "list:" + list.id, list.name, navigate(() => openList(list.id)), "List", {
+        icon: "bookmark",
+      })
+    ),
+  ].filter((item) => matches(item, q)).concat(
+    settingsFor(query).map((link) =>
+      entry(
+        "Settings",
+        "setting:" + link.id,
+        link.name,
+        navigate(() => openSection("Settings", link.key)),
+        link.note,
+        { icon: link.icon ?? "settings" },
+      )
+    ),
+  );
+}
+
+/** The same search on the page for it, with every result. */
+const everything = (query: string) =>
+  entry(
+    "Search",
+    "search:page",
+    "Search everything for “" + query + "”",
+    navigate(() => {
+      // A page of its own, also when another search is open.
+      batch(() => {
+        openSection("Search", "from:" + untracked(current).key);
+        current().query = query;
+      });
+    }),
+    undefined,
+    { icon: "search" },
+  );
 
 function matches(item: Entry, query: string) {
   const text = [item.label, item.detail, item.group, ...(item.keywords ?? [])].join(" ")
@@ -386,7 +547,15 @@ function samples(query: string): Entry[] {
   ];
 }
 
+const recentEntry = (hit: RecentHit) =>
+  entry("Recent", "found:" + hit.id, hit.title, navigate(() => void openRecent(hit)), hit.note, {
+    art: hit.image,
+    icon: hit.round ? "user" : "movie",
+    round: hit.round,
+  });
+
 function PaletteDialog() {
+  untracked(loadRecents);
   const query = signal("");
   const term = computed(() => query().trim());
   const response = signal<{ query: string; items: Entry[]; top?: Entry; failed?: boolean }>();
@@ -425,7 +594,13 @@ function PaletteDialog() {
     const available = new Map(all.map((item) => [item.id, item]));
     const best = result()?.top;
     const rows = q
-      ? [...best ? [best] : [], ...all.filter((item) => matches(item, q)), ...hits()]
+      ? [
+        ...best ? [best] : [],
+        ...all.filter((item) => matches(item, q)),
+        ...named(q),
+        ...hits(),
+        everything(q),
+      ]
       : [
         ...recent().flatMap((item) => {
           const fresh = available.get(item.id);
@@ -435,6 +610,7 @@ function PaletteDialog() {
             ? []
             : [{ ...item, group: "Recent" }];
         }),
+        ...recents().flatMap(({ hit }) => hit ? [recentEntry(hit)] : []).slice(0, 5),
         ...all,
       ];
     const seen = new Set<string>();
@@ -475,7 +651,21 @@ function PaletteDialog() {
           if (!item) return;
           const remembered = untracked(local).find((candidate) => candidate.id === id) ??
             untracked(recent).find((candidate) => candidate.id === id) ?? item;
-          recent.update((rows) => [remembered, ...rows.filter((row) => row.id !== id)].slice(0, 6));
+          const words = untracked(term);
+          // What the words led to goes to the same memory as on the search page.
+          if (untracked(hits).some((hit) => hit.id === id) || result()?.top?.id === id) {
+            queueMicrotask(() => {
+              item.run();
+              const found = hitOf(untracked(current).route);
+              if (found) remember(words, found);
+            });
+            return close();
+          }
+          if (/^(here|found|search):/.test(id) === false) {
+            recent.update((rows) =>
+              [remembered, ...rows.filter((row) => row.id !== id)].slice(0, 6)
+            );
+          }
           close();
           queueMicrotask(item.run);
         }}

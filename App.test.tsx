@@ -409,6 +409,32 @@ test("the command palette opens from search and remembers a keyboard selection",
   expect(app.shows("text:Play the next episode")).toBe(true);
 });
 
+test("the command palette finds playlists and settings, acts on the open title, and leads to the search page", async () => {
+  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
+  const run = async (words: string, row: string) => {
+    await app.keyboard.press("mod+k");
+    await app.waitFor("id:command-palette");
+    await app.type("label:Search Heya", words);
+    await app.waitFor("text:" + row);
+    await app.press("text:" + row + " >> nth=0");
+    await app.waitFor("id:command-palette", { state: "gone" });
+  };
+  await run("late drive", "Late drive");
+  await app.waitFor("id:playlist-search");
+  await run("crossfade", "Crossfade");
+  await app.waitFor("id:settings-crossfade-6");
+  await run("dune", "Dune");
+  await app.waitFor("id:add-to-list");
+  await run("add to my", "Add to My list");
+  await app.waitUntil(() => app.accessibility("id:add-to-list")?.name === "Dune is in My list");
+  await run("blade", "Search everything for “blade”");
+  await app.waitFor("id:query");
+  expect(app.value("id:query")).toBe("blade");
+  // What the palette opened stands among the recent finds.
+  await app.clear("id:query");
+  await app.waitFor("id:recent-dune");
+});
+
 test("search finds people by name without accents and returns to the query", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
   await app.keyboard.press("/");
