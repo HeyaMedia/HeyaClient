@@ -269,6 +269,13 @@ export const serverParties = (opening: () => Opening | undefined): PartySource =
       id,
       () => request("POST", "/v1/rooms/{id}/select", { ...at(id), body: { revision, entry } }),
     ),
+  mayInvite: () => asks("", async () => (await request("GET", "/v1/account/rooms")).invitations),
+  letInvite: (invitations) =>
+    asks(
+      "",
+      async () =>
+        (await request("PUT", "/v1/account/rooms", { body: { invitations } })).invitations,
+    ),
   add: (id, item_ids, after) =>
     change(id, async () => {
       const added = await request("POST", "/v1/rooms/{id}/items", {

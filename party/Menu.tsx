@@ -14,7 +14,7 @@ import {
   type ViewStyle,
   windowSize,
 } from "nsh";
-import { Popover } from "nsh/base";
+import { Input, Popover } from "nsh/base";
 import { otherPlayers } from "../api/players";
 import { ArtView, Button, Circle, iconTip, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
@@ -113,6 +113,55 @@ function Invited(p: { to: Invitation }) {
   );
 }
 
+/** Joins with a link that somebody sent. */
+function ByLink() {
+  const text = signal("");
+  const busy = signal(false);
+  const ready = computed(() => !!text().trim() && !busy());
+  const join = async () => {
+    const link = untracked(text);
+    if (!link.trim() || untracked(busy)) return;
+    busy.set(true);
+    const next = await act(() => source().joinLink(link), "Could not join.");
+    busy.set(false);
+    if (next) takeRoom(next);
+  };
+  return (
+    <View
+      style={[row, {
+        gap: 4,
+        minHeight: 44,
+        paddingLeft: 14,
+        paddingRight: 4,
+        borderRadius: radius.round,
+        borderWidth: 1,
+        borderColor: ink.rule,
+        backgroundColor: ink.ghost,
+      }]}
+    >
+      <Input
+        testID="party-link-field"
+        accessibilityLabel="Link to a party"
+        placeholder="Paste a link to join"
+        value={text()}
+        onChange={(e) => text.set(e.value.slice(0, 500))}
+        onSubmit={() => void join()}
+        style={{
+          flex: 1,
+          height: 38,
+          fontSize: 14,
+          color: ink.text,
+          caretColor: ink.accent,
+          placeholderColor: ink.muted,
+        }}
+      />
+      {ready()
+        ? <Button small quiet id="party-link-join" label="Join" press={() => void join()} />
+        : null}
+    </View>
+  );
+}
+
 function Start() {
   const busy = signal(false);
   const asked = computed(() => invitations().length > 0);
@@ -143,6 +192,7 @@ function Start() {
           press={() => void start()}
         />
       </View>
+      <ByLink />
     </View>
   );
 }

@@ -1,4 +1,5 @@
 // A party that lives in the test: it answers as notes/ROOMS-API.md says.
+import { ApiError } from "../api/client";
 import { signal, untracked } from "nsh";
 import poster from "../fixtures/screen/art/catalog/dune-2-poster.webp";
 import {
@@ -112,7 +113,12 @@ const source: PartySource = {
       setTimeout(() => takeMessage("r1", line(anna, "text", "Popcorn is ready", 1000)));
       return held;
     }),
-  joinLink: () => source.join("r1"),
+  joinLink: (link) =>
+    link.includes("/party/")
+      ? source.join("r1")
+      : Promise.reject(new ApiError("invalid", 0, "party_link")),
+  mayInvite: () => Promise.resolve(true),
+  letInvite: (on) => answer("letInvite " + on, () => on),
   seek: (_, place) =>
     answer("seek", () => change({ state: { ...held!.state, place_ms: place, at: Date.now() } })),
   select: () => answer("select", () => change({})),

@@ -40,6 +40,7 @@ import { Group } from "./settings/controls";
 import { findSettings } from "./settings/find";
 import { ServicesPanel } from "./settings/Services";
 import { ProfileLists } from "./Lists";
+import { PartySettings } from "../party/Settings";
 import { StatsPanel } from "./Stats";
 import { HistoryPanel } from "./History";
 import { enterPage } from "../shell/focus";
@@ -534,6 +535,7 @@ export function Preferences(p: { profile: boolean }) {
                         <ProfileLists />
                       </View>
                     </View>
+                    <PartySettings />
                     <ServerPanel />
                   </View>
                 )

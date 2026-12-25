@@ -87,6 +87,19 @@ test("an invitation, the party with its chat, and leaving", async () => {
   expect(asked()).toContain("leave");
 });
 
+test("a link that somebody sent leads into the party", async () => {
+  const { app } = await start();
+  await app.press("id:party-button");
+  expect(app.shows("id:party-link-join")).toBe(false);
+  await app.type("id:party-link-field", "not a link");
+  await app.press("id:party-link-join");
+  await app.waitUntil(() => says(app, "Could not join."));
+  expect(app.shows("id:party-leave")).toBe(false);
+  await app.type("id:party-link-field", "https://heya.test/party/" + "a".repeat(64));
+  await app.press("id:party-link-join");
+  await app.waitFor("id:party-leave");
+});
+
 test("someone who starts a party invites, removes and ends it", async () => {
   const { app, friends, asked } = await start();
   await app.press("id:party-button");
