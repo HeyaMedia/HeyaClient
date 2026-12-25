@@ -83,7 +83,10 @@ function Links() {
             >
               {tab()}
             </Text>
-            <View>{tab() === "Podcasts" ? <NewBadge /> : null}</View>
+            {/* In a narrow window the number sits over the icon, so the label stays in line. */}
+            <View style={width() < 650 ? { position: "absolute", top: -2, right: 0 } : undefined}>
+              {tab() === "Podcasts" ? <NewBadge /> : null}
+            </View>
             {active(tab())
               ? (
                 <View

@@ -26,6 +26,7 @@ export function NewEpisodesRow() {
                 title={row.title}
                 subtitle={row.podcast.title}
                 shape="square"
+                icon="podcast"
                 src={row.podcast.image_url ?? ""}
                 press={() => openShow(row.podcast)}
               />
