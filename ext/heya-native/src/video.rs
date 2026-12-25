@@ -48,6 +48,8 @@ pub(crate) mod software;
 #[cfg(target_os = "macos")]
 pub(crate) mod surface;
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+mod timed;
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 pub(crate) mod view;
 
 /// Registers the module, the events component, the headless stand-in and,
@@ -91,6 +93,7 @@ mod session {
     }
     pub fn load(_: u64, _: String, _: Option<f64>, _: Option<VideoLoad>, _: bool) {}
     pub fn pause(_: u64, _: bool) {}
+    pub fn start_at(_: u64, _: std::time::Instant) {}
     pub fn seek(_: u64, _: f64) {}
     pub fn seek_near(_: u64, _: f64) {}
     pub fn volume(_: u64, _: f64) {}
@@ -396,6 +399,32 @@ impl Video {
     /// Pauses.
     pub fn pause(session: f64) {
         session::pause(session as u64, true);
+    }
+
+    /// Plays from the position so that it is heard from a clock time on, in milliseconds
+    /// as `Date.now()` counts. When the time is too close or passed, it starts at once and
+    /// makes up less than about half a second. Play, pause and another load cancel it.
+    pub fn start_at(session: f64, time: f64) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+            // A day is more than any party waits, and keeps nonsense out.
+            let wait = (time - now).clamp(-86_400_000.0, 86_400_000.0);
+            if wait.is_finite() {
+                let here = std::time::Instant::now();
+                let distance = std::time::Duration::from_secs_f64(wait.abs() / 1000.0);
+                let at = if wait < 0.0 {
+                    here.checked_sub(distance).unwrap_or(here)
+                } else {
+                    here + distance
+                };
+                session::start_at(session as u64, at);
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = (session, time);
     }
 
     /// Moves to `seconds` exactly.

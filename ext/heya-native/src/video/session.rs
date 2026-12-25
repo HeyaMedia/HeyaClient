@@ -24,6 +24,7 @@ use super::{
     captions,
     mpv::{self, Api, Handle, Value},
     software::{self, Pixels},
+    timed::Timed,
     view::Source,
 };
 
@@ -36,6 +37,8 @@ enum Command {
         near: bool,
     },
     Pause(bool),
+    /// Unpause so that the film is heard from this time on.
+    StartAt(Instant),
     Seek(f64),
     /// A jump that may land a few seconds early when that is much quicker.
     SeekNear(f64),
@@ -302,6 +305,12 @@ pub fn pause(id: u64, paused: bool) {
     }
 }
 
+pub fn start_at(id: u64, at: Instant) {
+    if let Some(s) = session(id) {
+        s.send(Command::StartAt(at));
+    }
+}
+
 pub fn seek_near(id: u64, seconds: f64) {
     if let Some(s) = session(id) {
         s.send(Command::SeekNear(seconds));
@@ -439,6 +448,9 @@ struct Player {
     start_near: bool,
     /// The pause state TSX asked for last (libmpv starts paused).
     wanted_pause: bool,
+    /// The speed TSX asked for.
+    speed: f64,
+    timed: Timed,
     /// The last buffering report: whether it waited, and when.
     last_buffer: Option<(bool, Instant)>,
     ended: bool,
@@ -488,6 +500,8 @@ impl Player {
             near_start: None,
             start_near: false,
             wanted_pause: true,
+            speed: 1.0,
+            timed: Timed::default(),
             last_buffer: None,
             ended: false,
             subtitle_position: 100,
@@ -536,6 +550,7 @@ impl Player {
             player.update_output();
             player.refresh_stats();
             player.adapt();
+            player.keep_time();
             let timeout = if player.stats_until.is_some() || player.adaptive.is_some() {
                 0.5
             } else {
@@ -554,6 +569,10 @@ impl Player {
             } else {
                 timeout
             };
+            let timeout = player
+                .timed
+                .next(Instant::now())
+                .map_or(timeout, |due| due.as_secs_f64().min(timeout));
             // SAFETY: the handle is live until `close` below.
             let mut event = unsafe { (api.wait_event)(handle, timeout) };
             while !event.is_null() {
@@ -683,19 +702,15 @@ impl Player {
                 self.start_near = near;
             }
             Command::Pause(paused) => {
-                self.wanted_pause = paused;
-                if paused {
-                    self.transfer = Transfer::default();
-                    if let Some(a) = &mut self.adaptive {
-                        a.reset(Instant::now());
-                    }
+                self.forget_time();
+                if !paused {
+                    self.timed.played();
                 }
-                if !paused && self.ended {
-                    // Playing again after the end starts over.
-                    self.ended = false;
-                    self.run_command(&["seek", "0", "absolute", "exact"]);
-                }
-                self.set_flag(c"pause", paused);
+                self.pause(paused);
+            }
+            Command::StartAt(at) => {
+                self.forget_time();
+                self.timed.wait_for(at);
             }
             Command::Seek(seconds) => {
                 self.drag = None;
@@ -719,7 +734,11 @@ impl Player {
                 self.set_number(c"volume", (volume * 100.0).clamp(0.0, 100.0))
             }
             Command::Mute(muted) => self.set_flag(c"mute", muted),
-            Command::Speed(speed) => self.set_number(c"speed", speed.clamp(0.25, 4.0)),
+            Command::Speed(speed) => {
+                self.timed.cancel();
+                self.speed = speed.clamp(0.25, 4.0);
+                self.set_number(c"speed", self.speed);
+            }
             Command::SubtitlePosition(position) => {
                 if self.subtitle_position != position {
                     self.subtitle_position = position;
@@ -820,6 +839,8 @@ impl Player {
     fn open_path(&mut self, path: &str, start: Option<f64>) {
         self.opened = false;
         self.ready_pending = false;
+        self.forget_time();
+        self.timed.opened();
         self.transfer = Transfer::default();
         self.transfer_at = None;
         self.last_buffer = None;
@@ -919,7 +940,54 @@ impl Player {
                 .is_none_or(|decoder| decoder == "no")
     }
 
+    fn pause(&mut self, paused: bool) {
+        self.wanted_pause = paused;
+        if paused {
+            self.transfer = Transfer::default();
+            if let Some(a) = &mut self.adaptive {
+                a.reset(Instant::now());
+            }
+        }
+        if !paused && self.ended {
+            // Playing again after the end starts over.
+            self.ended = false;
+            self.run_command(&["seek", "0", "absolute", "exact"]);
+        }
+        self.set_flag(c"pause", paused);
+    }
+
+    /// Starts at the time that was asked for, then checks that the film keeps it.
+    fn keep_time(&mut self) {
+        let now = Instant::now();
+        if self.timed.starts(now, self.time) {
+            self.pause(false);
+        }
+        if self.timed.checks(now) {
+            let time = self.get(c"time-pos").and_then(|v| v.number());
+            match time.and_then(|time| self.timed.measured(Instant::now(), time, self.speed)) {
+                Some(nudge) => self.set_number(c"speed", self.speed * nudge.factor),
+                None => {
+                    self.timed.keep();
+                }
+            }
+        }
+        if self.timed.settled(now) {
+            self.set_number(c"speed", self.speed);
+        }
+    }
+
+    /// Drops a start that waits, and the change of speed that followed the last one.
+    fn forget_time(&mut self) {
+        if self.timed.cancel() {
+            self.set_number(c"speed", self.speed);
+        }
+    }
+
     fn seek(&mut self, seconds: f64, precision: &str) {
+        // A start that waits still comes. One that came can no longer be measured.
+        if self.timed.keep() {
+            self.set_number(c"speed", self.speed);
+        }
         self.ended = false;
         self.near_start = None;
         self.start_near = false;
@@ -1107,6 +1175,9 @@ impl Player {
             {
                 self.ready_pending = true;
                 self.opened = true;
+                if !self.wanted_pause {
+                    self.timed.played();
+                }
                 // `keep-open` pauses where a stream broke off, and pauses again
                 // while that one is still loaded, so ask once more here.
                 self.set_flag(c"pause", self.wanted_pause);
@@ -1800,6 +1871,56 @@ mod tests {
                 .map(|(k, v)| ((*k).to_owned(), v.clone()))
                 .collect(),
         )
+    }
+
+    /// Plays the sample file, muted: `cargo test timed_start -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs libmpv, an audio device and fixtures/media/heya-sample.mkv"]
+    fn a_timed_start_is_heard_on_time() {
+        let api = mpv::api().unwrap();
+        // SAFETY: the test sets it before any other thread reads it.
+        unsafe { std::env::set_var("HEYA_VIDEO_RENDERER", "software") };
+        let id = create().unwrap();
+        mute(id, true);
+        let sample = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/media/heya-sample.mkv");
+        load(id, sample.to_string_lossy().into(), Some(1.0), None, false);
+        let sleep = |ms| std::thread::sleep(Duration::from_millis(ms));
+        sleep(2000);
+        let handle = session(id).unwrap().handle.get().unwrap().0;
+        let time = || {
+            let mut time = 0.0_f64;
+            // SAFETY: a live handle, and room for the double that is asked for.
+            unsafe {
+                (api.get_property)(
+                    handle,
+                    c"time-pos".as_ptr(),
+                    mpv::FORMAT_DOUBLE,
+                    (&mut time as *mut f64).cast(),
+                )
+            };
+            time
+        };
+        for round in 0..3 {
+            let from = time();
+            let at = Instant::now() + Duration::from_millis(1200);
+            start_at(id, at);
+            let late: Vec<f64> = [1800, 1500, 1700, 1500]
+                .into_iter()
+                .map(|ms| {
+                    sleep(ms);
+                    let late = at.elapsed().as_secs_f64() - (time() - from);
+                    (late * 10_000.0).round() / 10.0
+                })
+                .collect();
+            eprintln!("start {round}: late by {late:?} ms");
+            assert!(late[3].abs() < 40.0);
+            pause(id, true);
+            sleep(500);
+            seek(id, 1.0);
+            sleep(500);
+        }
+        dispose(id);
     }
 
     #[test]
