@@ -1,5 +1,5 @@
 // The one list button of a page: My list and every named list in one menu.
-import { computed, signal, Text } from "nsh";
+import { cleanup, computed, signal, Text, untracked } from "nsh";
 
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
 import { saved } from "../store";
@@ -7,6 +7,9 @@ import { center, compact, ink, radius, row, type } from "../theme";
 import { NewListDialog, toggleList } from "./Cards";
 import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
+
+/** Whether someone picks or names a list. A page that is still opening waits with its swap. */
+export const pickingList = signal(false);
 
 export function ListButton(p: {
   titleId: string;
@@ -16,6 +19,7 @@ export function ListButton(p: {
 }) {
   void ensureLists();
   const creating = signal(false);
+  cleanup(() => pickingList.set(false));
   const holding = computed(() => [
     ...(saved().includes(p.titleId) ? ["My list"] : []),
     ...namedLists().filter((l) => l.items.includes(p.titleId)).map((l) => l.name),
@@ -40,6 +44,9 @@ export function ListButton(p: {
           : "Add " + p.titleName + " to a list"}
         items={items()}
         several
+        opened={() => pickingList.set(true)}
+        // "New list…" closes the menu and then opens its dialog.
+        closed={() => setTimeout(() => pickingList.set(untracked(creating)), 0)}
         onSelect={(e) => {
           if (e.id === "saved") toggleList(p.titleId);
           else if (e.id === "new-list") creating.set(true);
@@ -81,7 +88,10 @@ export function ListButton(p: {
           <NewListDialog
             titleId={p.titleId}
             titleName={p.titleName}
-            close={() => creating.set(false)}
+            close={() => {
+              creating.set(false);
+              pickingList.set(false);
+            }}
           />
         )
         : null}

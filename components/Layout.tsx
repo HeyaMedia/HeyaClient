@@ -162,6 +162,8 @@ export function Rail<T>(p: {
   itemWidth: number;
   cell: (t: T) => JSX.Element;
   keyOf: (t: T) => string;
+  /** Fields of an item that its card does not show. A change there keeps the card. */
+  unseen?: readonly string[];
   more?: () => void;
   /** Sit inside a padded column instead of spanning the page. */
   flush?: boolean;
@@ -202,7 +204,7 @@ export function Rail<T>(p: {
   const drawn = computed(() => {
     const items = (long() ? p.items.slice(from(), to()) : p.items).map((item) => {
       const before = cards.get(p.keyOf(item));
-      return before !== undefined && sameCard(before, item) ? before : item;
+      return before !== undefined && sameCard(before, item, p.unseen) ? before : item;
     });
     cards = new Map(items.map((item) => [p.keyOf(item), item]));
     return items;

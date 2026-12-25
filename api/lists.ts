@@ -501,12 +501,12 @@ const STORAGE_KEY = "heya.fixture.lists";
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const fixture = { loaded: false, touched: false };
 
-/** Why a sample list cannot have this name, or "". A server checks names itself. */
-export function fixtureNameProblem(raw: string, excludeId?: string): string {
-  if (!untracked(fixtures)) return "";
+/** Why a list cannot have this name, or "". A server knows the names in use and checks them itself. */
+export function listNameProblem(raw: string, excludeId?: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "Enter a list name.";
   if ([...trimmed].length > 80) return "Use 80 characters or fewer.";
+  if (!untracked(fixtures)) return "";
   if (/[\x00-\x1f\x7f]/.test(trimmed)) return "Remove control characters from the list name.";
   if (trimmed.toLowerCase() === "my list") return "“My list” is reserved for your default list.";
   const lower = trimmed.toLowerCase();
@@ -572,7 +572,7 @@ function fixtureSave(next: Record<string, ListEntry>) {
 const sample = (items: string[], name: string): ListEntry => ({ name, items, count: items.length });
 
 function fixtureCreate(rawName: string, initialItems: string[], itemTitle?: string): ListResult {
-  const error = fixtureNameProblem(rawName);
+  const error = listNameProblem(rawName);
   if (error) return { ok: false, error };
   const name = rawName.trim();
   const items = [...new Set(initialItems.filter(Boolean))].slice(0, 500);
@@ -589,7 +589,7 @@ function fixtureCreate(rawName: string, initialItems: string[], itemTitle?: stri
 function fixtureRename(id: string, rawName: string, opts?: { quiet?: boolean }): ListResult {
   const existing = untracked(entries)[id];
   if (!existing) return { ok: false, error: "This list no longer exists." };
-  const error = fixtureNameProblem(rawName, id);
+  const error = listNameProblem(rawName, id);
   if (error) return { ok: false, error };
   const name = rawName.trim();
   if (name !== existing.name) {

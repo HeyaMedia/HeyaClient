@@ -8,6 +8,7 @@ import { alike } from "./api/alike";
 import type { Artist } from "./model";
 import { clearArtwork } from "./api/artwork";
 import { rereadProfile } from "./api/userState";
+import { pickingList } from "./components/ListButton";
 import { Button, Tap } from "./components/Controls";
 import { Backdrop } from "./components/Backdrop";
 import { pageStart } from "./components/Sidebar";
@@ -176,8 +177,9 @@ function CatalogRoute(props: { route: Route }) {
   });
   // The page stays while new copies of its record arrive. The book pages read
   // their record once, so they start again when it changed.
-  const found = computed(() => !!fresh());
-  const answered = computed(() => !!context());
+  // An open list menu or dialog on the opening page is not swept away by the swap.
+  const found = computed<boolean>((before) => !!fresh() && (!!before || !pickingList()));
+  const answered = computed(() => !!context() && !fresh());
   const failed = computed(() => !!remote.problem());
   const once = r.page === "audiobook" || (r.page === "detail" && r.title.kind === "book");
   const shown = computed<Route | undefined>((before) => {

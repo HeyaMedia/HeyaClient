@@ -1,4 +1,4 @@
-import { Image, Scroll, signal, Text, View } from "nsh";
+import { computed, Image, Scroll, signal, Text, View } from "nsh";
 import { MenuBar, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
 import mark from "../assets/mark.svg";
@@ -16,7 +16,17 @@ import {
   type,
   width,
 } from "../theme";
-import { activeSection, back, forward, nav, openSection, type Tab, tabs } from "../store";
+import {
+  activeSection,
+  back,
+  forward,
+  nav,
+  nowOpen,
+  openSection,
+  playing,
+  type Tab,
+  tabs,
+} from "../store";
 import { Circle, Tap } from "../components/Controls";
 import { fixtures, selectMode, signedIn, username } from "../api/client";
 import { scrollGuard } from "../components/Layout";
@@ -36,7 +46,13 @@ const symbols: Record<Tab, SymbolName> = {
   Podcasts: "podcast",
   Radio: "radio",
 };
-const active = (tab: Tab) => activeSection() === tab;
+// Now playing covers the page it was opened from, so what plays names the section.
+const shownSection = computed(() => {
+  if (!nowOpen()) return activeSection();
+  const item = playing();
+  return item?.station ? "Radio" : item?.podcast ? "Podcasts" : item?.audiobook ? "Books" : "Music";
+});
+const active = (tab: Tab) => shownSection() === tab;
 // Search focuses its own field; the other sections take the focus into their page.
 const go = (name: Tab | "Settings" | "Profile") => enterPage(() => openSection(name));
 function Links() {
@@ -319,7 +335,7 @@ export function Bar() {
               id="search"
               icon="search"
               label="Search"
-              selected={activeSection() === "Search"}
+              selected={shownSection() === "Search"}
               press={() => openSection("Search")}
             />
           )
@@ -331,7 +347,7 @@ export function Bar() {
           id="settings"
           icon="settings"
           label="Settings"
-          selected={activeSection() === "Settings"}
+          selected={shownSection() === "Settings"}
           press={() => go("Settings")}
         />
         {signedIn() || fixtures()
@@ -339,7 +355,7 @@ export function Bar() {
             <Tap
               id="profile"
               label="Profile"
-              selected={activeSection() === "Profile"}
+              selected={shownSection() === "Profile"}
               press={() => go("Profile")}
               tip
               style={[
@@ -348,7 +364,7 @@ export function Bar() {
                   width: 44,
                   height: 44,
                   borderRadius: radius.round,
-                  backgroundColor: activeSection() === "Profile" ? ink.selected : ink.clear,
+                  backgroundColor: shownSection() === "Profile" ? ink.selected : ink.clear,
                 },
               ]}
             >

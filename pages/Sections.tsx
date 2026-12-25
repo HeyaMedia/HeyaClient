@@ -101,6 +101,10 @@ export function AlbumTile(p: { artist: Artist; album: Album; square?: boolean })
 const arrivals = (id: string) =>
   id === "series" || id === "anime" || id === "recent" || id.startsWith("library-");
 
+// Only the banner of Home shows a trailer.
+const unseen = ["trailer"];
+const unseenOutsideArrivals = [...unseen, "recently_added"];
+
 /** What is new in a show, and where that opens. Nothing for a new show or another title. */
 function arrival(title: Title) {
   if (title.kind !== "tv" && title.kind !== "anime") return;
@@ -262,6 +266,7 @@ export function SectionRail(p: {
       note={suggestions(s().id) ? undefined : s().total.toLocaleString()}
       items={cards()}
       keyOf={(item) => item.id}
+      unseen={arrivals(s().id) ? unseen : unseenOutsideArrivals}
       itemWidth={tile()}
       more={p.more}
       extra={p.more

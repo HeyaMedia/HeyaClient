@@ -17,7 +17,7 @@ import { ContextMenu, Input, Menu, Submenu } from "nsh/base";
 import {
   createList,
   ensureLists,
-  fixtureNameProblem,
+  listNameProblem,
   type ListResult,
   namedLists,
   toggleListItem,
@@ -186,8 +186,8 @@ export function addNext(items: Playable[]) {
   if (!quiet) notify("Queued to play next");
 }
 /** Names a watched change. Its Undo puts back what the change replaced, once the server has answered. */
-export function watchedNotice(text: string, change: Promise<WatchedUndo | undefined>) {
-  notify(text, {
+export function watchedNotice(text: string, change: Promise<WatchedUndo | undefined | null>) {
+  const withdraw = notify(text, {
     action: {
       label: "Undo",
       run: () =>
@@ -202,6 +202,10 @@ export function watchedNotice(text: string, change: Promise<WatchedUndo | undefi
           }
         }),
     },
+  });
+  // The app shows the error of a change that failed.
+  void change.then((undo) => {
+    if (undo === null) withdraw();
   });
 }
 /** Marks a title watched or unwatched and says so, with Undo. */
@@ -423,14 +427,14 @@ export function NewListDialog(p: { titleId: string; titleName: string; close: ()
   const checked = signal(false);
   const busy = signal(false);
   const serverError = signal("");
-  const error = computed(() => serverError() || (checked() ? fixtureNameProblem(name()) : ""));
+  const error = computed(() => serverError() || (checked() ? listNameProblem(name()) : ""));
   // An unconfirmed create is sent again unchanged while the name stays the same.
   let unsure: { name: string; again: () => Promise<ListResult> } | undefined;
   async function save() {
     if (untracked(busy)) return;
     checked.set(true);
     serverError.set("");
-    if (fixtureNameProblem(untracked(name))) return;
+    if (listNameProblem(untracked(name))) return;
     busy.set(true);
     try {
       const typed = untracked(name);
@@ -1628,10 +1632,10 @@ function ContinueTile(p: {
 }
 // Removing keeps the progress, unlike Clear progress; Undo shows the title again.
 function removeFromContinue(entry: Resume, title: string) {
-  setContinueHidden(entry, true);
-  notify("Removed " + title + " from Continue", {
+  const withdraw = notify("Removed " + title + " from Continue", {
     action: { label: "Undo", run: () => setContinueHidden(entry, false) },
   });
+  setContinueHidden(entry, true, withdraw);
 }
 
 /** How much of it is left. Without a known duration, the place says how far the viewer got. */

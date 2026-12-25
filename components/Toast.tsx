@@ -1,4 +1,4 @@
-import { Clipboard, effect, keymap, signal, Text, View, type ViewRef } from "nsh";
+import { Clipboard, effect, keymap, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { center, ink, pane, radius, reduceMotion, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
@@ -30,7 +30,6 @@ let since = 0;
 let hovered = false;
 let focused = false;
 
-/** Shows `text` as a toast. */
 /** Puts text on the clipboard and says so. Tells whether it worked. */
 export async function copyText(text: string, done: string, failed?: string) {
   const ok = await Clipboard.writeText(text).then(() => true, () => false);
@@ -39,12 +38,17 @@ export async function copyText(text: string, done: string, failed?: string) {
   return ok;
 }
 
-export function notify(text: string, opts: NotifyOptions = {}): void {
+/** Shows `text` as a toast. The answer takes it back, for when the change failed after all. */
+export function notify(text: string, opts: NotifyOptions = {}): () => void {
   actionNode = undefined;
-  note.set({ id: ++serial, text, ...opts });
+  const id = ++serial;
+  note.set({ id, text, ...opts });
   left = opts.action ? actionLife : life;
   stop();
   settle();
+  return () => {
+    if (untracked(note)?.id === id) dismiss();
+  };
 }
 
 /** Closes the toast that shows. */

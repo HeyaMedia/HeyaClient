@@ -224,6 +224,7 @@ export interface MenuButtonProps {
   onSelect: (e: { id: string }) => void;
   /** Each time the menu opens, for choices that may have changed since. */
   opened?: () => void;
+  closed?: () => void;
   placement?: MenuProps["placement"];
   align?: MenuProps["align"];
   style?: StyleProp<ViewStyle>;
@@ -263,6 +264,7 @@ export function MenuButton(p: MenuButtonProps) {
     open.set(false);
     query.set("");
     searching.set(false);
+    p.closed?.();
   };
   /** Return in the search field takes the row under the pointer, else the first one found. */
   const take = () => {

@@ -619,7 +619,7 @@ function writePosition<T>(
     if (changes.get(id) === pending) changes.delete(id);
   });
 }
-/** Puts back what a watched change replaced. Resolves with the number of episodes kept because they played since. */
+/** Puts back what a watched change replaced. In its place, null says that the change failed. Resolves with the number of episodes kept because they played since. */
 export type WatchedUndo = () => Promise<number>;
 // The server keeps the replaced positions behind a token for ten minutes.
 function serverUndo(item: ServerItem, token: string, parts: string[]): WatchedUndo {
@@ -652,7 +652,7 @@ function markServerWatched(id: string, on: boolean, parts: string[] = []) {
     resume_position: 0,
     position: 0,
   };
-  return new Promise<WatchedUndo | undefined>((resolve) => {
+  return new Promise<WatchedUndo | undefined | null>((resolve) => {
     const rollback = catalog.hold(Object.fromEntries([id, ...parts].map((key) => [key, state])));
     writePosition(
       id,
@@ -664,7 +664,7 @@ function markServerWatched(id: string, on: boolean, parts: string[] = []) {
         }),
       () => {
         rollback();
-        resolve(undefined);
+        resolve(null);
       },
       (change) => {
         if (!change) {
@@ -1254,6 +1254,15 @@ export function advance(by: number) {
     audioMoves = moves;
     moves.done = moves.done.then(async () => {
       if (moves.turn !== audioTurn || playStored(by)) return;
+      // A song that was just queued to play next counts. A server that does not
+      // answer holds this up for a moment only.
+      if (queueSection.busy()) {
+        await Promise.race([
+          queueSection.settled(),
+          new Promise((done) => setTimeout(done, 3000)),
+        ]);
+        if (moves.turn !== audioTurn) return;
+      }
       const waiting = untracked(parked);
       if (!waiting && untracked(link) === "offline") {
         return announce(
@@ -1269,7 +1278,7 @@ export function advance(by: number) {
       const audio = untracked(activeAudio)
         ? await refreshAudioOrder()
         : command
-        ? await readAudioOrder({ ...command.intent, repeat: untracked(repeat) })
+        ? await readAudioOrder({ ...orderIntent(command), repeat: untracked(repeat) })
         : null;
       if (moves.turn !== audioTurn || !audio) return;
       const member = by > 0 ? audio.next_id : audio.previous_id;
@@ -1819,6 +1828,15 @@ function queueIntent(item: Playable, intent: AudioIntent["intent"]): AudioIntent
 export function currentAudioOrder(audio: ActiveAudio) {
   return !localPodcastQueue() && audio.repeat === repeat() &&
     (audio.queueRevision == null || audio.queueRevision === queueSection.revision());
+}
+
+/** What to ask for the neighbors of a song that still opens. An edited queue decides, not its album. */
+function orderIntent(command: { intent: AudioIntent; queueRevision?: string }): AudioIntent {
+  const item = untracked(playing);
+  return item?.serverAudio && command.queueRevision != null &&
+      command.queueRevision !== queueSection.revision()
+    ? queueIntent(item, "start")
+    : command.intent;
 }
 
 let pendingAudioOrder: { key: string; done: Promise<ActiveAudio | null> } | undefined;
@@ -2570,7 +2588,7 @@ export const continueReading = computed(() =>
     .map((book) => ({ book, place: readingPlace(book) }))
 );
 /** Takes a title out of Continue, or puts it back. Its progress stays either way. */
-export function setContinueHidden(entry: Resume, hidden: boolean) {
+export function setContinueHidden(entry: Resume, hidden: boolean, failed?: () => void) {
   const id = continueId(entry);
   if (untracked(fixtures)) {
     batch(() => {
@@ -2594,12 +2612,14 @@ export function setContinueHidden(entry: Resume, hidden: boolean) {
   writePosition(
     id,
     () => request("PUT", "/v1/items/{id}/continue", { path: { id }, body: { hidden } }),
-    () =>
+    () => {
       continueEdits.update((all) => {
         const next = new Map(all);
         next.delete(id);
         return next;
-      }),
+      });
+      failed?.();
+    },
     () => {
       if (untracked(continueEdits).get(id) === edit) {
         continueEdits.update((all) =>

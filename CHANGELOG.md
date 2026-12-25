@@ -169,6 +169,8 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Next plays the song you just set with Play next, also right after an album started. It was skipped before.
+- The top bar marks Music while Now playing shows a song, whatever page it covers.
 - Adding a station from its page offers Retry when it fails.
 - My sound can show a single year, opens faster over all time, and lists what you heard that is not in your library.
 - Selecting all songs of a large list, and adding a large playlist to another, takes less time when the server has to look the songs up first.
@@ -219,6 +221,10 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Home keeps its cards while its last rows arrive. An open menu stays open, the keyboard focus stays, and pictures do not load twice.
+- The list menu and the New list window stay open while a movie's or a show's page is still loading.
+- A failed Remove from Continue shows only the error, not also that the title was removed.
+- An empty or too long list name is answered at once.
 - The Collections page of Movies and TV starts by name. Heya keeps another order that you choose there.
 - Titles in your own lists have the same card as elsewhere, with the resume bar and the full menu.
 - The command palette knows every page of Settings and Music, such as History, Statistics, Moods and My sound.

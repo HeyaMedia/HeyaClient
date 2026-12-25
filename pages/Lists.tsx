@@ -13,7 +13,7 @@ import {
   deleteList,
   ensureLists,
   findList,
-  fixtureNameProblem,
+  listNameProblem,
   type ListResult,
   listsSection,
   listsStatus,
@@ -156,7 +156,7 @@ export function ListFormModal(p: {
   const checked = signal(false);
   const busy = signal(false);
   const serverError = signal("");
-  const validation = computed(() => fixtureNameProblem(name(), p.excludeId));
+  const validation = computed(() => listNameProblem(name(), p.excludeId));
   // An unconfirmed save is sent again unchanged while the name stays the same.
   let unsure: { name: string; again: () => Promise<ListResult> } | undefined;
 

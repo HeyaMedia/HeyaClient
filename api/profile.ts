@@ -759,6 +759,12 @@ export function ownedSection<S extends OwnedSection>(
   let pending = 0;
   let restore: (() => void) | undefined;
   let reading: Promise<void> | undefined;
+  let waiting: (() => void)[] = [];
+  const rest = () => {
+    const done = waiting;
+    waiting = [];
+    for (const go of done) go();
+  };
   function fresh() {
     const now = currentScope();
     if (scope === now) return;
@@ -767,6 +773,7 @@ export function ownedSection<S extends OwnedSection>(
     pending = 0;
     restore = undefined;
     reading = undefined;
+    rest();
   }
   // Invalidate pending edits as soon as the account switches.
   onLibraryChange(fresh);
@@ -873,6 +880,11 @@ export function ownedSection<S extends OwnedSection>(
       fresh();
       return pending > 0;
     },
+    /** Resolves once no edit is on its way. */
+    settled: () => {
+      fresh();
+      return pending ? new Promise<void>((done) => waiting.push(done)) : Promise.resolve();
+    },
     /** Sends `op`. `optimistic` shows the edit at once; the server's answer
      * replaces it. After a conflict, `retry` reviews the new state and
      * returns a revised operation, or nothing to give up. An unconfirmed
@@ -928,6 +940,7 @@ export function ownedSection<S extends OwnedSection>(
           if (latest && !unread) show(latest);
           else if (!latest) restore?.();
           restore = undefined;
+          rest();
         }
       }
     },

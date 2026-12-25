@@ -206,7 +206,9 @@ export function Volume() {
         : null}
       {showsPercent()
         ? (
-          <Text style={[type.mono, { width: 46, textAlign: "right", fontSize: 10 }]}>
+          <Text
+            style={[type.mono, { width: 36, marginRight: 10, textAlign: "right", fontSize: 10 }]}
+          >
             {Math.round(volume() * 100)}%
           </Text>
         )

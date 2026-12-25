@@ -617,7 +617,17 @@ const homePart = (part: string) => browse({ view: "home", part });
 
 /** Home with one part added. A row without titles leaves the page. */
 function withPart(page: BrowsePage, part: string, answer: BrowsePage): BrowsePage {
-  const items = new Map([...page.items, ...answer.items].map((item) => [item.id, item]));
+  const items = new Map(page.items.map((item) => [item.id, item]));
+  for (const item of answer.items) {
+    // Only the banner names a trailer, and only some rows say what is new in a
+    // show. Another part with the same title does not take that away.
+    const { trailer, recently_added } = items.get(item.id) ?? {};
+    items.set(item.id, {
+      ...item,
+      trailer: item.trailer ?? trailer,
+      recently_added: item.recently_added ?? recently_added,
+    });
+  }
   const joined: BrowsePage = { ...page, items: [...items.values()] };
   if (part === "banner") {
     joined.home = page.home && { ...page.home, hero: answer.home?.hero ?? [] };
