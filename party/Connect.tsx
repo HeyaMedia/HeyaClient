@@ -17,7 +17,7 @@ function opening(): Opening | undefined {
     const item_ids = film ? [film] : songs[0] ? songs.filter((id) => id !== undefined) : [];
     if (!item_ids.length) return;
     return {
-      item_ids: item_ids.slice(0, 100),
+      item_ids,
       place_ms: Math.max(0, Math.round(position() * 1000)),
       playing: !paused() && !parked(),
     };

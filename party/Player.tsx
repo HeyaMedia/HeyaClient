@@ -67,7 +67,9 @@ async function previous(here: Room) {
 async function add(here: Room, ids: string[], now: boolean) {
   const source = untracked(partySource)!;
   const entry = here.state.entry;
-  const next = await source.add(here.id, ids.slice(0, 100), now ? entry ?? undefined : undefined);
+  const next = await source.add(here, ids, now ? entry ?? undefined : undefined);
+  const missing = here.item_count + ids.length - next.item_count;
+  if (missing > 0) notify("The party is full. " + missing + " did not fit.", { tone: "fair" });
   if (!now) return next;
   const { items } = await source.entries(here.id);
   const at = entry ? items.findIndex((e) => e.id === entry) + 1 : here.item_count;
@@ -82,8 +84,10 @@ const controls = {
         "A party plays songs, movies and episodes. Leave it to play this for yourself.",
       );
     }
+    const before = untracked(room)?.item_count ?? 0;
     void change((here) => add(here, ids, now), "Could not add it to the party.").then((done) => {
-      if (done && !now) notify("Added to the party");
+      const all = (untracked(room)?.item_count ?? 0) >= before + ids.length;
+      if (done && !now && all) notify("Added to the party");
     });
   },
   toggle: () => {

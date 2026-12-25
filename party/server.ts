@@ -240,12 +240,46 @@ async function readEntries(id: string) {
   }
 }
 
+/** The server takes this many titles at once, and this many in one party. */
+const PART = 100;
+const MOST = 500;
+/** The requests that bring titles into a party that holds `held` of them. What
+ * does not fit stays out. */
+export function inParts(ids: string[], held: number, behind: boolean) {
+  const fit = ids.slice(0, Math.max(1, MOST - held));
+  const parts: string[][] = [];
+  for (let n = 0; n < fit.length; n += PART) parts.push(fit.slice(n, n + PART));
+  // Every part goes right behind the same title, so the last one goes in first.
+  return behind ? parts.reverse() : parts;
+}
+async function addTitles(id: string, held: number, ids: string[], after?: string) {
+  let room: Schema["Room"] | undefined;
+  for (const item_ids of inParts(ids, held, !!after)) {
+    const added = await request("POST", "/v1/rooms/{id}/items", {
+      ...at(id),
+      body: { item_ids, after },
+    });
+    room = added.room;
+  }
+  return room!;
+}
+
 /** What a party starts with: what plays now and what follows it. */
 export type Opening = { item_ids: string[]; place_ms: number; playing: boolean };
 export const serverParties = (opening: () => Opening | undefined): PartySource => ({
   now: serverNow,
   start: () =>
-    asks("", async () => roomFrom(await request("POST", "/v1/rooms", { body: opening() ?? {} }))),
+    asks("", async () => {
+      const wanted = opening();
+      const item_ids = wanted?.item_ids.slice(0, PART);
+      const room = await request("POST", "/v1/rooms", {
+        body: wanted ? { ...wanted, item_ids } : {},
+      });
+      const rest = wanted?.item_ids.slice(PART) ?? [];
+      if (!rest.length) return roomFrom(room);
+      // The party stands without them too.
+      return roomFrom(await addTitles(room.id, room.item_count, rest).catch(() => room));
+    }),
   join: (id) => change(id, () => request("POST", "/v1/rooms/{id}/join", at(id))),
   joinLink: (text) => {
     const link = linkSecret(text);
@@ -280,14 +314,7 @@ export const serverParties = (opening: () => Opening | undefined): PartySource =
       async () =>
         (await request("PUT", "/v1/account/rooms", { body: { invitations } })).invitations,
     ),
-  add: (id, item_ids, after) =>
-    change(id, async () => {
-      const added = await request("POST", "/v1/rooms/{id}/items", {
-        ...at(id),
-        body: { item_ids, after },
-      });
-      return added.room;
-    }),
+  add: ({ id, item_count }, ids, after) => change(id, () => addTitles(id, item_count, ids, after)),
   entries: (id) => asks(id, () => readEntries(id)),
   output: (id, output) =>
     asks(

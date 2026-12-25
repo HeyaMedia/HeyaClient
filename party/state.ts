@@ -135,7 +135,8 @@ export interface PartySource {
   mayInvite: () => Promise<boolean>;
   letInvite: (on: boolean) => Promise<boolean>;
   /** Adds titles at the end, or after an entry. */
-  add: (room: string, item_ids: string[], after?: string) => Promise<Room>;
+  /** Titles that do not fit stay out. The answer counts what is there. */
+  add: (room: Room, item_ids: string[], after?: string) => Promise<Room>;
   entries: (room: string) => Promise<{ revision: number; total: number; items: Entry[] }>;
   /** Says whether this device is ready, and where it is. */
   output: (room: string, output: Output) => Promise<void>;

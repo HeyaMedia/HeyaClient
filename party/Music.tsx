@@ -40,13 +40,15 @@ interface Song extends Loaded {
 }
 
 let sequence = 0;
+const gainOf = (song: Song) =>
+  untracked(() => loudnessGain(song.session.resolved.loudness, loudnessMode(), loudnessTarget()));
 const track = (song: Song): AudioTrack => ({
   id: song.id,
   path: song.session.url,
   ...song.session.trim,
   ...audioContext(
     song.session.resolved.item,
-    untracked(() => loudnessGain(song.session.resolved.loudness, loudnessMode(), loudnessTarget())),
+    gainOf(song),
   ),
 });
 
@@ -172,7 +174,16 @@ export function PartyMusic(p: { report: (report: Report) => void }) {
     if (loaded()) Audio.setNormalization(normalize());
   });
   effect(() => {
-    if (loaded()) Audio.setCrossfeed(crossfeed());
+    if (loaded()) Audio.setCrossfeed(!comparing() && crossfeed());
+  });
+  // A changed volume leveling also reaches the loaded songs. Zero is unity.
+  effect(() => {
+    loudnessMode();
+    loudnessTarget();
+    if (!loaded()) return;
+    for (const song of [current, ahead]) {
+      if (song) Audio.setTrackGain(song.id, gainOf(song) ?? 0);
+    }
   });
   effect(() => {
     // One song ends where the next one begins, for everybody at the same time.

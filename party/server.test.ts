@@ -1,6 +1,6 @@
 import { expect, test } from "nsh/test";
 import { decodeSocket } from "../api/events";
-import { linkSecret, measureClock, roomFrom } from "./server";
+import { inParts, linkSecret, measureClock, roomFrom } from "./server";
 import { memberNote } from "./state";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -80,4 +80,13 @@ test("a link is taken whole or by its last part", () => {
   expect(linkSecret(" http://192.168.1.5:3070/party/" + secret + " ")).toBe(secret);
   expect(linkSecret(secret)).toBe(secret);
   expect(linkSecret("http://192.168.1.5:3070/party/short")).toBeUndefined();
+});
+
+test("many titles go into a party in parts, in their order, up to what it holds", () => {
+  const ids = Array.from({ length: 250 }, (_, n) => "t" + n);
+  const sizes = (parts: string[][]) => parts.map((part) => part[0] + "+" + part.length);
+  expect(sizes(inParts(ids, 0, false))).toEqual(["t0+100", "t100+100", "t200+50"]);
+  // Behind the title that plays, the last part goes in first.
+  expect(sizes(inParts(ids, 10, true))).toEqual(["t200+50", "t100+100", "t0+100"]);
+  expect(sizes(inParts(ids, 380, true))).toEqual(["t100+20", "t0+100"]);
 });
