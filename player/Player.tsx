@@ -30,13 +30,14 @@ import { Video } from "heya-native";
 import { longDate, type Playable, time, trackQuality } from "../library";
 import {
   advance,
+  audioOutput,
   audioRate,
   audioTrack,
   autoplay,
   back,
-  bands,
   canAdvance,
   closeNowPlaying,
+  crossfade,
   current,
   cycleRepeat,
   type EditFailure,
@@ -50,13 +51,10 @@ import {
   openAudiobook,
   openStation,
   openTitle,
-  outputCorrection,
-  outputTone,
   paused,
   playing,
   playlistNameProblem,
   position,
-  presets,
   queue,
   queueIndex,
   queueOpen,
@@ -66,8 +64,6 @@ import {
   repeat,
   seek,
   selectView,
-  setOutputTone,
-  setOutputToneBand,
   shownSubtitleStyle,
   shuffled,
   skipIntros,
@@ -83,6 +79,7 @@ import {
   toggleNowPlaying,
   togglePause,
   toggleShuffle,
+  toneShaped,
   trackId,
   upNextItem,
   videoTransport,
@@ -117,7 +114,7 @@ import { hasQueue, resumeQueue } from "../api/userState";
 import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../api/music";
 import { Modal } from "../components/Modal";
 import { BarPopover } from "./BarPopover";
-import { HeadphonePicker, OutputEqualizer } from "../components/OutputEqualizer";
+import { Compare, SoundControls } from "../components/Sound";
 import { MenuButton, MenuRow, menuSurface } from "../components/Menu";
 import { Icon, type SymbolName } from "../components/Icon";
 import { TrackFacts } from "../components/TrackDetails";
@@ -978,183 +975,47 @@ export function DropLine(p: { below: boolean }) {
   );
 }
 
-// Ten bands with presets; turning a band switches the preset to Custom.
+// The sound pane: a popover over the bar, or a dialog where the bar is narrow.
 const eqOpen = signal(false);
-const bandHeight = 130;
+const soundControls = () => (
+  <SoundControls
+    prefix=""
+    choosing={() => eqOpen.set(false)}
+    chosen={() => eqOpen.set(true)}
+  />
+);
 
-/** One band: its gain above, its frequency below, filled from the 0 dB line. */
-function ToneBand(p: { band: string; index: number }) {
-  const gain = () => outputTone().gains[p.index];
-  return (
-    <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 6 }}>
-      <Text
-        style={[type.time, {
-          fontSize: 10,
-          color: gain() ? ink.accent : ink.muted,
-          numberOfLines: 1,
-        }]}
-      >
-        {(gain() > 0 ? "+" : "") + gain() + (compact() ? "" : " dB")}
-      </Text>
-      <View style={{ width: "100%", height: bandHeight, alignItems: "center" }}>
-        <View
-          style={{
-            position: "absolute",
-            width: 6,
-            top: 0,
-            bottom: 0,
-            borderRadius: 3,
-            backgroundColor: ink.track,
-          }}
-        />
-        <View
-          style={{
-            position: "absolute",
-            width: 16,
-            height: 1,
-            top: bandHeight / 2,
-            backgroundColor: ink.muted,
-          }}
-        />
-        <View
-          style={{
-            position: "absolute",
-            width: 6,
-            top: bandHeight / 2 - Math.max(0, gain()) / 12 * (bandHeight / 2 - 6),
-            height: Math.abs(gain()) / 12 * (bandHeight / 2 - 6),
-            borderRadius: 3,
-            backgroundColor: ink.accent,
-          }}
-        />
-        <Slider
-          axis="vertical"
-          accessibilityLabel={p.band + " hertz"}
-          style={{ width: "100%", height: bandHeight }}
-          min={-12}
-          max={12}
-          step={1}
-          value={gain()}
-          onChange={(e) => {
-            if (typeof e.value === "number") setOutputToneBand(p.index, e.value);
-          }}
-          trackStyle={{ height: bandHeight, alignItems: "center" }}
-          indicatorStyle={{ width: 6, backgroundColor: ink.clear }}
-          rangeStyle={{ backgroundColor: ink.clear }}
-          thumbStyle={{ width: 16, height: 12, backgroundColor: ink.accent, borderRadius: 4 }}
-        />
-      </View>
-      <Text style={[type.mono, { fontSize: 9.5 }]}>{p.band}</Text>
-    </View>
-  );
-}
-
-/** The tone controls, in a popover over the bar or in a dialog on small windows. */
-function EqualizerPanel() {
-  return (
-    <View style={{ gap: 14 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          justifyContent: "flex-start",
-          columnGap: "2%",
-          rowGap: 6,
-        }}
-      >
-        <Each of={Object.keys(presets)}>
-          {(name) => (
-            <Tap
-              id={"preset-" + name()}
-              label={name()}
-              selected={outputTone().preset === name()}
-              press={() => setOutputTone({ on: true, preset: name(), gains: presets[name()] })}
-              hover={{ backgroundColor: ink.hover }}
-              style={[center, {
-                width: "32%",
-                minHeight: 32,
-                borderRadius: radius.button,
-                borderWidth: 1,
-                borderColor: outputTone().preset === name() ? ink.accent : ink.rule,
-                backgroundColor: outputTone().preset === name() ? ink.selected : ink.clear,
-              }]}
-            >
-              <Text
-                style={[type.label, {
-                  fontSize: 12,
-                  numberOfLines: 1,
-                  color: outputTone().preset === name() ? ink.accent : ink.text,
-                }]}
-              >
-                {name()}
-              </Text>
-            </Tap>
-          )}
-        </Each>
-      </View>
-      <View style={[row, { opacity: outputTone().on ? 1 : 0.5 }]}>
-        <Each of={bands}>{(band, i) => <ToneBand band={band()} index={i()} />}</Each>
-      </View>
-      <View style={{ gap: 10, paddingTop: 14, borderTopWidth: 1, borderColor: ink.rule }}>
-        <Text style={[type.mono, { fontSize: 10 }]}>DEVICE PROFILE</Text>
-        <OutputEqualizer id="player-eq" choosing={() => eqOpen.set(false)} />
-      </View>
-    </View>
-  );
-}
-
-function EqualizerPopover() {
+function SoundPopover() {
   onEscape(() => eqOpen.set(false));
   return (
     <View testID="equalizer-panel">
       <View
         style={[row, {
           gap: 8,
-          paddingLeft: 16,
-          paddingRight: 10,
-          paddingVertical: 8,
+          paddingLeft: 18,
+          paddingRight: 12,
+          paddingVertical: 9,
           borderBottomWidth: 1,
           borderColor: ink.rule,
         }]}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text role="header" style={type.label}>Equalizer</Text>
+          <Text role="header" style={type.label}>Sound</Text>
           <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-            {outputTone().on ? outputTone().preset : "Off"}
+            {audioOutput()?.name ?? "No output detected"}
           </Text>
         </View>
-        <EqualizerActions />
+        <Compare />
       </View>
-      <Scroll style={{ maxHeight: Math.min(480, windowSize().height - 190) }}>
-        <View style={{ padding: 14 }}>
-          <EqualizerPanel />
-        </View>
+      <Scroll style={{ maxHeight: Math.max(240, windowSize().height - 190) }}>
+        <View style={{ padding: 12 }}>{soundControls()}</View>
       </Scroll>
     </View>
   );
 }
 
-const EqualizerActions = () => (
-  <View style={row}>
-    <Button
-      small
-      quiet
-      id="equalizer-reset"
-      label="Reset"
-      disabled={outputTone().gains.every((gain) => !gain)}
-      press={() => setOutputTone({ ...outputTone(), preset: "Flat", gains: presets.Flat })}
-    />
-    <Button
-      small
-      id="equalizer-power"
-      selected={outputTone().on}
-      label={outputTone().on ? "EQ on" : "EQ off"}
-      press={() => setOutputTone({ ...outputTone(), on: !outputTone().on })}
-    />
-  </View>
-);
-
 function Equalizer() {
-  const on = () => outputTone().on || !!outputCorrection()?.enabled;
+  const on = () => toneShaped() || crossfade() > 0;
   const dialog = computed(() => eqOpen() && !showsEqualizer());
   return (
     <>
@@ -1162,33 +1023,33 @@ function Equalizer() {
         ? (
           <BarPopover
             id="equalizer"
-            label="Equalizer"
+            label="Equalizer and sound"
             icon="equalizer"
             on={on()}
             open={eqOpen}
-            width={380}
+            width={720}
           >
-            <EqualizerPopover />
+            <SoundPopover />
           </BarPopover>
         )
         : null}
       {dialog()
         ? (
           <Modal
-            label="Equalizer"
-            title="Equalizer"
-            eyebrow={outputTone().on ? outputTone().preset : "Tone EQ off"}
+            label="Sound"
+            title="Sound"
+            eyebrow={audioOutput()?.name}
             closeId="close-equalizer"
             close={() => eqOpen.set(false)}
-            actions={<EqualizerActions />}
+            width={720}
+            actions={<Compare />}
           >
-            <Scroll style={{ maxHeight: Math.max(200, windowSize().height - 150) }}>
-              <EqualizerPanel />
+            <Scroll style={{ maxHeight: Math.max(200, windowSize().height - 130) }}>
+              <View style={{ padding: 12 }}>{soundControls()}</View>
             </Scroll>
           </Modal>
         )
         : null}
-      <HeadphonePicker />
     </>
   );
 }
@@ -1327,7 +1188,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
         ...(music() && !showsVisualizer()
           ? [{ id: "visualizer", label: "Visualizer", checked: showingVisualizer() }]
           : []),
-        ...(!showsEqualizer() ? [{ id: "equalizer", label: "Equalizer…" }] : []),
+        ...(!showsEqualizer() ? [{ id: "equalizer", label: "Equalizer and sound…" }] : []),
         ...(!showsSleep()
           ? [
             {

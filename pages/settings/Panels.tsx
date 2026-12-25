@@ -12,31 +12,17 @@ import {
   ambientStrengths,
   audioLanguage,
   autoplay,
-  bands,
   bannerHeight,
   bannerHeights,
   bannerTrailer,
-  bass,
   choosePlaybackLanguage,
   compactGrid,
-  crossfade,
-  crossfeed,
   homeBanner,
   homeRows,
-  type LoudnessMode,
-  loudnessMode,
-  loudnessTarget,
   musicQuality,
-  normalize,
-  outputTone,
   pictureLimit,
   preferredEdition,
-  presets,
   radioStreams,
-  setLoudness,
-  setLoudnessTarget,
-  setOutputTone,
-  setOutputToneBand,
   shownSubtitleStyle,
   skipIntros,
   skipPreviews,
@@ -88,7 +74,7 @@ import {
 } from "../../theme";
 import { ArtView, Button, Circle, Progress } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { HeadphonePicker, OutputEqualizer } from "../../components/OutputEqualizer";
+import { Compare, SoundControls } from "../../components/Sound";
 import { fixtures, server } from "../../api/client";
 import { preferenceCode } from "../../api/play";
 import previewPoster from "../../fixtures/screen/art/catalog/dune-2-poster.webp";
@@ -477,75 +463,6 @@ const musicQualities: [string, number][] = [
   ["Original", 0],
   ...[320, 256, 192, 128].map((k): [string, number] => [k + " kbps", k]),
 ];
-const loudnessModes: [string, LoudnessMode | "off"][] = [
-  ["Off", "off"],
-  ["Track", "track"],
-  ["Album", "album"],
-  ["Automatic", "auto"],
-];
-const loudnessTargets = [-23, -18, -16, -14, -11];
-
-const bassLevels: [string, number][] = [
-  ["Off", 0],
-  ["Light", 0.33],
-  ["Medium", 0.66],
-  ["Strong", 1],
-];
-
-function Equalizer() {
-  return (
-    <Choice
-      id="eq-preset"
-      name="Equalizer"
-      description={outputTone().on
-        ? "Ten bands from 31 Hz to 16 kHz. Moving a band switches to Custom."
-        : "Tone EQ is off. Choose a preset to turn it on."}
-      options={[
-        "Off",
-        ...Object.keys(presets),
-        ...(outputTone().preset === "Custom" ? ["Custom"] : []),
-      ]}
-      value={outputTone().on ? outputTone().preset : "Off"}
-      choose={(v) =>
-        setOutputTone(
-          v === "Off" || v === "Custom"
-            ? { ...outputTone(), on: v === "Custom" }
-            : { on: true, preset: v, gains: presets[v] },
-        )}
-    >
-      <OutputEqualizer id="settings-eq" />
-      <HeadphonePicker />
-      <View style={{ gap: 2, opacity: outputTone().on ? 1 : 0.5, paddingTop: 4 }}>
-        <Each of={bands}>
-          {(band, i) => (
-            <View style={[row, { gap: 12 }]}>
-              <Text style={[type.mono, { width: 34, textAlign: "right" }]}>{band()}</Text>
-              <Slider
-                accessibilityLabel={band() + " hertz"}
-                style={{ flex: 1, height: 28 }}
-                min={-12}
-                max={12}
-                step={1}
-                value={outputTone().gains[i()]}
-                onChange={(e) => {
-                  if (typeof e.value === "number") setOutputToneBand(i(), e.value);
-                }}
-                trackStyle={{ height: 28, justifyContent: "center" }}
-                indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
-                rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
-                thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
-              />
-              <Text style={[type.time, { width: 48, textAlign: "right", color: ink.secondary }]}>
-                {(outputTone().gains[i()] > 0 ? "+" : "") + outputTone().gains[i()] + " dB"}
-              </Text>
-            </View>
-          )}
-        </Each>
-      </View>
-    </Choice>
-  );
-}
-
 const subtitleKinds: Record<SubtitleKind, string> = {
   text: "Plain text",
   styled: "Styled",
@@ -706,50 +623,15 @@ export function PlaybackSettings() {
           ? sentence(engine) + ". These settings apply where the app plays music natively."
           : undefined}
       >
-        <Choice
-          name="Crossfade"
-          description="Overlap the end of a song with the start of the next, without the silence or faint fade between them. Off plays songs without gaps."
-          options={["Off", "2 s", "4 s", "6 s", "8 s", "12 s"]}
-          value={crossfade() ? crossfade() + " s" : "Off"}
-          choose={(v) => crossfade.set(v === "Off" ? 0 : parseFloat(v))}
-        />
-        <Choice
-          id="loudness"
-          name="Loudness normalization"
-          description="Play songs at a similar volume, from ReplayGain tags or a measurement. Automatic keeps an album's own balance while you play it in order."
-          options={loudnessModes.map((m) => m[0])}
-          value={loudnessModes.find((m) => m[1] === (normalize() ? loudnessMode() : "off"))![0]}
-          choose={(v) => setLoudness(loudnessModes.find((m) => m[0] === v)?.[1] ?? "auto")}
-        />
-        {normalize()
-          ? (
-            <Choice
-              id="loudness-target"
-              name="Target level"
-              description="A louder level is closer to the unadjusted sound. Quiet songs are raised only as far as their peaks allow."
-              options={loudnessTargets.map((t) => t + " LUFS")}
-              value={loudnessTarget() + " LUFS"}
-              choose={(v) => setLoudnessTarget(parseFloat(v))}
-            />
-          )
-          : null}
-        <Setting
-          name="Headphone crossfeed"
-          description="Soften hard left and right separation, as speakers do."
-          state={crossfeed}
-        />
-        <Choice
-          id="bass"
-          name="Bass boost"
-          description="Reinforce deep bass without lifting vocals."
-          options={bassLevels.map((b) => b[0])}
-          value={bassLevels.reduce((
-            best,
-            b,
-          ) => (Math.abs(b[1] - bass()) < Math.abs(best[1] - bass()) ? b : best))[0]}
-          choose={(v) => bass.set(bassLevels.find((b) => b[0] === v)?.[1] ?? 0)}
-        />
-        <Equalizer />
+        <View style={{ padding: 12, gap: 10 }}>
+          <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
+            <Text style={[type.meta, { flex: 1, minWidth: 200 }]}>
+              The player's sound button opens the same controls while you listen.
+            </Text>
+            <Compare />
+          </View>
+          <SoundControls prefix="settings-" />
+        </View>
       </Group>
       <ShortcutGroup title="Playback shortcuts" rows={playbackShortcuts} />
       {fixtures()

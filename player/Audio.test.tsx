@@ -179,6 +179,6 @@ test("crossfade is a playback setting", async () => {
   await app.press("id:settings");
   await app.press("id:side-Playback");
   expect(app.texts()).toContain("Crossfade");
-  await app.press("id:filter-4 s");
-  expect(app.accessibility("id:filter-4 s")?.selected).toBe(true);
+  await app.press("id:settings-crossfade-4");
+  expect(app.accessibility("id:settings-crossfade-4")?.selected).toBe(true);
 });

@@ -2855,6 +2855,12 @@ export const songSpace = signal(5);
 export const songNotices = signal(false);
 /** The bass enhancer, from 0 (off) to 1. */
 export const bass = signal(0);
+/** While someone holds Compare, the music plays without what shapes its tone. */
+export const comparing = signal(false);
+/** Whether something shapes the tone: what Compare leaves out. */
+export const toneShaped = computed(() =>
+  outputTone().on || !!outputCorrection()?.enabled || bass() > 0 || crossfeed()
+);
 /** Subtitle text size in the player. */
 export const subtitleSize = signal<"Small" | "Medium" | "Large">("Medium");
 /** The style that was chosen, or nothing: only a choice is saved with the account. */

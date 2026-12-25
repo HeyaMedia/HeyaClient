@@ -2,26 +2,30 @@ import { cleanup, computed, effect, openUrl, Scroll, signal, Text, untracked, Vi
 import { Input } from "nsh/base";
 import { Audio, AudioEvents } from "heya-native";
 import { autoEqLicense, type AutoEqResult, loadAutoEq, searchAutoEq } from "../api/autoEq";
-import {
-  audioOutput,
-  outputCorrection,
-  outputTone,
-  outputToneSaved,
-  profileOutputId,
-  setOutputProfile,
-} from "../store";
+import { audioOutput, profileOutputId, setOutputProfile } from "../store";
 import { ink, radius, row, type } from "../theme";
 import { Button, Tap } from "./Controls";
 import { Modal, modalScope } from "./Modal";
 
-export function OutputDeviceEvents() {
-  return <AudioEvents onOutput={(event) => audioOutput.set(event.device ?? null)} />;
+/** Follows the system's output, and holds the dialog for headphones: the app has one of each. */
+export function OutputDevice() {
+  return (
+    <>
+      <AudioEvents onOutput={(event) => audioOutput.set(event.device ?? null)} />
+      <HeadphonePicker />
+    </>
+  );
 }
 
 // The search for headphones is a dialog. It stands outside the equalizer, which
 // can close under it.
 const picker = signal<string | null>(null);
-/** The dialog that OutputEqualizer opens. A view that shows one renders this beside it. */
+let finished: (() => void) | undefined;
+/** Asks for the headphones on the present output. `after` runs once the dialog closed. */
+export function chooseHeadphones(after?: () => void) {
+  finished = after;
+  picker.set(untracked(profileOutputId));
+}
 export function HeadphonePicker() {
   effect(() => {
     const id = profileOutputId();
@@ -35,96 +39,17 @@ export function HeadphonePicker() {
   const pickerOpen = computed(() => !!picker() && picker() === profileOutputId());
   cleanup(() => picker.set(null));
   return (
-    <>
-      {pickerOpen() ? <CorrectionPicker id={picker()!} close={() => picker.set(null)} /> : null}
-    </>
-  );
-}
-
-export function OutputEqualizer(p: { id: string; choosing?: () => void }) {
-  const headline = computed(() => {
-    const device = audioOutput();
-    if (!device) return "No native output detected";
-    return [device.name, device.transport].filter(Boolean).join(" · ");
-  });
-  const toneState = computed(() =>
-    outputToneSaved() ? "EQ saved to this output" : "Using default EQ"
-  );
-  const correctionLabel = computed(() => {
-    const correction = outputCorrection();
-    return correction ? `${correction.name} · ${correction.target}` : "Off";
-  });
-  const hasCorrection = computed(() => !!outputCorrection());
-  return (
-    <View style={{ gap: 8 }}>
-      <View style={[row, { flexWrap: "wrap", gap: 8, justifyContent: "space-between" }]}>
-        <View style={{ minWidth: 160, flex: 1, gap: 3 }}>
-          <Text testID={p.id + "-output"} style={type.label}>{headline()}</Text>
-          <Text style={[type.meta, { color: ink.secondary }]}>{toneState()}</Text>
-        </View>
-        {profileOutputId()
-          ? (
-            <Button
-              small
-              id={p.id + "-save"}
-              label={outputToneSaved() ? "Use default EQ" : "Save to this output"}
-              press={() => {
-                const id = profileOutputId();
-                if (id) {
-                  setOutputProfile(id, {
-                    tone: outputToneSaved() ? undefined : outputTone(),
-                  });
-                }
-              }}
-            />
-          )
-          : null}
-      </View>
-      {profileOutputId()
+    <View style={{ position: "absolute" }}>
+      {pickerOpen()
         ? (
-          <View style={[row, { flexWrap: "wrap", gap: 8, justifyContent: "space-between" }]}>
-            <View style={{ minWidth: 160, flex: 1, gap: 3 }}>
-              <Text style={type.label}>Headphone correction</Text>
-              <Text testID={p.id + "-correction"} style={[type.meta, { color: ink.secondary }]}>
-                {correctionLabel()}
-                {hasCorrection() && !outputCorrection()?.enabled ? " · Off" : ""}
-              </Text>
-            </View>
-            {hasCorrection()
-              ? (
-                <Button
-                  small
-                  quiet
-                  id={p.id + "-toggle"}
-                  label={outputCorrection()?.enabled ? "Turn off" : "Turn on"}
-                  press={() => {
-                    const id = profileOutputId();
-                    const correction = outputCorrection();
-                    if (id && correction) {
-                      setOutputProfile(id, {
-                        correction: { ...correction, enabled: !correction.enabled },
-                      });
-                    }
-                  }}
-                />
-              )
-              : null}
-            <Button
-              small
-              id={p.id + "-choose"}
-              label={hasCorrection() ? "Change model" : "Find headphones"}
-              press={() => {
-                picker.set(profileOutputId());
-                p.choosing?.();
-              }}
-            />
-          </View>
-        )
-        : audioOutput() && !audioOutput()?.stable
-        ? (
-          <Text style={[type.meta, { color: ink.secondary }]}>
-            The system does not identify hardware on this output.
-          </Text>
+          <CorrectionPicker
+            id={picker()!}
+            close={() => {
+              picker.set(null);
+              finished?.();
+              finished = undefined;
+            }}
+          />
         )
         : null}
     </View>
@@ -134,8 +59,8 @@ export function OutputEqualizer(p: { id: string; choosing?: () => void }) {
 function CorrectionPicker(p: { id: string; close: () => void }) {
   return (
     <Modal
-      title="Find headphones"
-      label="Find headphones"
+      title="Choose your headphones"
+      label="Choose your headphones"
       closeId="close-autoeq"
       close={p.close}
       width={600}

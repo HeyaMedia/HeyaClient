@@ -6,6 +6,7 @@ import {
   advance,
   audioRate,
   bass,
+  comparing,
   crossfade,
   crossfeed,
   equalizer,
@@ -159,7 +160,7 @@ export function MusicEngine() {
   });
   effect(() => {
     const e = equalizer();
-    if (started()) Audio.setEqualizer(e.gains, e.on);
+    if (started()) Audio.setEqualizer(e.gains, e.on && !comparing());
   });
   effect(() => {
     if (started()) Audio.setCrossfade(crossfade());
@@ -168,10 +169,10 @@ export function MusicEngine() {
     if (started()) Audio.setNormalization(normalize());
   });
   effect(() => {
-    if (started()) Audio.setCrossfeed(crossfeed());
+    if (started()) Audio.setCrossfeed(!comparing() && crossfeed());
   });
   effect(() => {
-    if (started()) Audio.setBass(bass());
+    if (started()) Audio.setBass(comparing() ? 0 : bass());
   });
   cleanup(() => {
     if (untracked(native)) Audio.stop();

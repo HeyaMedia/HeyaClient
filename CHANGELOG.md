@@ -153,6 +153,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- The equalizer button opens one pane for the sound: the curve, your headphones, crossfeed, bass boost, crossfade and even volume. The curve shows your equalizer, the headphones and both together. Hold Compare to hear the original. Settings shows the same controls.
 - A song always starts at its beginning, from every button. Only the queue goes on where it was after you close and open the app.
 - Play on an artist starts with the popular songs and goes on with the others in the order of their release.
 - Music pages, a shared queue, playlists, smart lists, mixes, stations and journeys.

@@ -3,7 +3,7 @@
 import { batch, cleanup, effect, setFontScale, type Signal, signal, Storage, untracked } from "nsh";
 import { Audio } from "heya-native";
 import { validCorrection } from "../../api/autoEq";
-import { OutputDeviceEvents } from "../../components/OutputEqualizer";
+import { OutputDevice } from "../../components/OutputEqualizer";
 import {
   ambient,
   ambientStrength,
@@ -17,6 +17,7 @@ import {
   bannerTrailer,
   bass,
   compactGrid,
+  comparing,
   crossfade,
   crossfeed,
   equalizer,
@@ -313,11 +314,12 @@ export function SettingsKeeper() {
   });
   effect(() => {
     if (!outputProfilesReady()) return;
-    const tone = equalizer();
+    const shaped = !comparing();
+    const tone = { ...equalizer(), on: equalizer().on && shaped };
     const profiles = Object.entries(outputProfiles()).map(([id, profile]) => ({
       id,
-      tone: profile.tone ?? null,
-      correction: profile.correction?.enabled ? profile.correction.profile : null,
+      tone: profile.tone ? { ...profile.tone, on: profile.tone.on && shaped } : null,
+      correction: shaped && profile.correction?.enabled ? profile.correction.profile : null,
     }));
     audioOutput(); // Try again when an output opens after startup.
     if (Audio.available()) Audio.setDeviceEqualizers(tone, profiles);
@@ -342,5 +344,5 @@ export function SettingsKeeper() {
     outputProfilesReady.set(false);
     clearTimeout(timer);
   });
-  return OutputDeviceEvents();
+  return OutputDevice();
 }

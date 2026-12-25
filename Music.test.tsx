@@ -107,6 +107,6 @@ test("narrower windows fold the bar's extras into the More menu", async () => {
   await app.press("id:more");
   await app.waitFor("id:choice-More like this");
   expect(isOn(app, "More like this")).toBe(true);
-  await choose(app, "Equalizer…");
+  await choose(app, "Equalizer and sound…");
   await app.waitFor("id:close-equalizer");
 });

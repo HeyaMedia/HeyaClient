@@ -31,6 +31,7 @@ import {
   audioStart,
   bass,
   canAdvance,
+  comparing,
   crossfade,
   crossfeed,
   currentAudioOrder,
@@ -748,10 +749,10 @@ export function ServerAudio() {
     if (active()) Audio.setVolume(volume() ** 3);
   });
   effect(() => {
-    if (active()) Audio.setEqualizer(equalizer().gains, equalizer().on);
+    if (active()) Audio.setEqualizer(equalizer().gains, equalizer().on && !comparing());
   });
   effect(() => {
-    if (active()) Audio.setBass(bass());
+    if (active()) Audio.setBass(comparing() ? 0 : bass());
   });
   effect(() => {
     if (active()) Audio.setNormalization(normalize());
@@ -766,7 +767,7 @@ export function ServerAudio() {
     }
   });
   effect(() => {
-    if (active()) Audio.setCrossfeed(crossfeed());
+    if (active()) Audio.setCrossfeed(!comparing() && crossfeed());
   });
   effect(() => {
     if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0);
