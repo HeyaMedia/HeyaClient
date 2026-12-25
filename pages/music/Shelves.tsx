@@ -17,7 +17,7 @@ import { useEndKeys } from "../../components/listKeys";
 import type { Album, Artist } from "../../model";
 import { current, type Entry } from "../../store";
 import { compact, gap, inset, mainWidth, row, tileWidth, type } from "../../theme";
-import { AlbumCard, ArtistTile } from "../Music";
+import { AlbumCard, ArtistTile } from "./Cards";
 import { SearchSort } from "../SearchResults";
 
 export type MusicShelfGroup = "music" | "albums";

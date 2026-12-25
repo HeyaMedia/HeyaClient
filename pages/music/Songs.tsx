@@ -17,7 +17,8 @@ import { useEndKeys } from "../../components/listKeys";
 import type { Playable } from "../../library";
 import { current, queueSourceForPage, start } from "../../store";
 import { inset, row, type } from "../../theme";
-import { PlaylistHeader, type SongListKind, useSongSort } from "../Music";
+import { PlaylistHeader } from "./PlaylistEdit";
+import { type SongListKind, useSongSort } from "./ServerTracks";
 
 const rowHeight = 61;
 

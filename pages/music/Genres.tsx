@@ -12,7 +12,7 @@ import { current, openSection } from "../../store";
 import { cardWidth, ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { Notice } from "../admin/parts";
 import { SearchField } from "../Discover";
-import { AlbumCard, ArtistTile } from "../Music";
+import { AlbumCard, ArtistTile } from "./Cards";
 import { musicShelf, type MusicShelfGroup } from "./Shelves";
 import { Retry } from "../../components/Retry";
 

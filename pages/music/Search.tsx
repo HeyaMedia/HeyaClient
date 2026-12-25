@@ -43,7 +43,7 @@ import {
 } from "../../store";
 import { playlistArea, playlists } from "../../api/playlists";
 import { cardWidth, gap, ink, inset, mainWidth, radius, row, tileWidth, type } from "../../theme";
-import { AlbumCard, ArtistTile } from "../Music";
+import { AlbumCard, ArtistTile } from "./Cards";
 import { GenreLinks } from "./Genres";
 
 const groups = ["songs", "albums", "music", "playlists"] as const;

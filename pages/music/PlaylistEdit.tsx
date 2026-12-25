@@ -1,0 +1,295 @@
+// Editing one of the listener's playlists: its rows, their order, its header and its menu.
+import { computed, signal, untracked, View } from "nsh";
+import { fixtures } from "../../api/client";
+import { plexOpen, readLink } from "../../api/imports";
+import { live } from "../../api/live";
+import {
+  deletePlaylist,
+  followingTrack,
+  insertIntoPlaylist,
+  moveInPlaylist,
+  pinPlaylist,
+  type Playlist,
+  playlists,
+  removeFromPlaylist,
+  renamePlaylist,
+  restorePlaylist,
+  unpinPlaylist,
+} from "../../api/playlists";
+import { Action, MoreActions, tell } from "../../components/Cards";
+import { Circle } from "../../components/Controls";
+import { DescribePlaylist, SyncPlaylist } from "../../components/PlaylistDetails";
+import { PlexPlaylist } from "../../components/PlexPlaylist";
+import { DropLine, PlaylistName } from "../../components/SongActions";
+import { notify } from "../../components/Toast";
+import { type TrackSelection } from "../../components/TrackSelection";
+import { DragLabel, TrackHeader, TrackRow, type TrackSortControls } from "../../components/Tracks";
+import { type Playable } from "../../library";
+import { nav, openSection, trackId } from "../../store";
+import { center, ink, inset, row } from "../../theme";
+import { confirmation } from "../admin/parts";
+import { count } from "./Cards";
+import { chooseCover, exportPlaylist, removeCover } from "./Files";
+
+export const listed = (value: unknown) =>
+  typeof value === "object" && value !== null && "listed" in value;
+
+// Moves and removals in one of the listener's playlists, by the songs the
+// page shows. Each names its place by the song that follows it, in the
+// playlist's own order. The page shows an edit at once and says so once the
+// server applied it. Removal offers Undo, which puts the song back there.
+export function playlistEditor(list: () => Playlist | undefined, songs: () => readonly Playable[]) {
+  const over = signal<{ at: number; below: boolean } | null>(null);
+  const from = (value: unknown) =>
+    listed(value) ? songs().findIndex((s) => s.id === (value as { listed: string }).listed) : -1;
+  // The song shown at `index` takes the place of the one shown at `to`.
+  const move = (index: number, to: number, said?: string) => {
+    const l = list();
+    const all = songs();
+    if (!l || index === to || !all[index] || !all[to]) return;
+    const target = trackId(all[to]);
+    const before = to > index ? (l.tracks[l.tracks.indexOf(target) + 1] ?? null) : target;
+    void moveInPlaylist(l.id, trackId(all[index]), before).then((failed) =>
+      tell(failed, "", () => said && notify(said))
+    );
+  };
+  const remove = (song: Playable) => {
+    const l = list();
+    const track = trackId(song);
+    if (!l || !l.tracks.includes(track)) return;
+    const before = followingTrack(l.id, track);
+    const removed = () =>
+      notify("Removed " + song.title + " from " + l.name, {
+        action: {
+          label: "Undo",
+          run: () => void insertIntoPlaylist(l.id, track, before).then((f) => tell(f)),
+        },
+      });
+    void removeFromPlaylist(l.id, track).then((failed) => tell(failed, "", removed));
+  };
+  return { list, songs, over, from, move, remove };
+}
+
+type PlaylistEditor = ReturnType<typeof playlistEditor>;
+
+// A song in one of the listener's playlists. It moves by drag, or with Move
+// up and Move down in its menu, and leaves with the button beside it.
+export function PlaylistRow(
+  p: {
+    edit: PlaylistEditor;
+    song: Playable;
+    index: number;
+    press: () => void;
+    selection: TrackSelection;
+  },
+) {
+  const edit = p.edit;
+  const step = (by: number) =>
+    edit.move(p.index, p.index + by, "Moved " + p.song.title + (by < 0 ? " up" : " down"));
+  return (
+    <View
+      testID={"listed-" + p.song.id}
+      dragValue={{ listed: p.song.id, songs: [trackId(p.song)] }}
+      dragPreview={<DragLabel text={p.song.title} />}
+      canDrop={listed}
+      onDragOver={(e) => edit.over.set({ at: p.index, below: edit.from(e.value) < p.index })}
+      onDragLeave={() => {
+        if (edit.over()?.at === p.index) edit.over.set(null);
+      }}
+      onDrop={(e) => {
+        edit.over.set(null);
+        const from = edit.from(e.value);
+        if (from >= 0) edit.move(from, p.index);
+      }}
+      style={row}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <TrackRow
+          number={p.index + 1}
+          item={p.song}
+          showArt
+          columns
+          press={p.press}
+          selection={p.selection}
+          fixed
+          more={() => (
+            <>
+              {p.index > 0 ? <Action icon="sort" label="Move up" run={() => step(-1)} /> : null}
+              {p.index < edit.songs().length - 1
+                ? <Action icon="sort" label="Move down" run={() => step(1)} />
+                : null}
+              <Action icon="close" label="Remove from playlist" run={() => edit.remove(p.song)} />
+            </>
+          )}
+        />
+      </View>
+      <View style={[center, { alignSelf: "stretch", borderBottomWidth: 1, borderColor: ink.rule }]}>
+        <Circle
+          id={"playlist-remove-" + p.song.id}
+          label={"Remove " + p.song.title + " from this playlist"}
+          icon="close"
+          size={15}
+          color={ink.muted}
+          press={() => edit.remove(p.song)}
+        />
+      </View>
+      {edit.over()?.at === p.index ? <DropLine below={edit.over()!.below} /> : null}
+    </View>
+  );
+}
+
+// Column labels above a playlist's rows, with room for the remove buttons.
+export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
+  return (
+    <View style={[row, { paddingHorizontal: inset() }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <TrackHeader showArt columns sort={p.sort} />
+      </View>
+      {p.own
+        ? <View style={{ width: 44, height: 36, borderBottomWidth: 1, borderColor: ink.rule }} />
+        : null}
+    </View>
+  );
+}
+
+// Rename and Delete for one of the listener's playlists. Delete asks first,
+// returns to the previous page, and offers Undo.
+export function PlaylistMenu(p: { list: () => Playlist }) {
+  const renaming = signal(false);
+  const editing = signal<"" | "details" | "sync" | "plex">("");
+  const link = untracked(plexOpen) && !untracked(fixtures)
+    ? live(() => readLink(untracked(p.list).id))
+    : undefined;
+  const fromPlex = computed(() => link?.data()?.service === "plex");
+  const confirm = confirmation();
+  const rename = async (name: string) => {
+    const { id, name: before } = untracked(p.list);
+    if (name.trim() === before) return null;
+    const failed = await renamePlaylist(id, name);
+    if (failed) return failed;
+    const after = untracked(playlists).find((l) => l.id === id)?.name ?? name.trim();
+    notify("Renamed " + before + " to " + after, {
+      action: { label: "Undo", run: () => void renamePlaylist(id, before).then((f) => tell(f)) },
+    });
+    return null;
+  };
+  const change = async (run: (id: string) => ReturnType<typeof renamePlaylist>) =>
+    tell(await run(untracked(p.list).id));
+  const remove = () => {
+    const { id, name, count: songs, rules } = untracked(p.list);
+    confirm.ask({
+      title: "Delete playlist",
+      text: "Delete " + name + (rules ? "" : " (" + count(songs, "song") + ")") +
+        "? The songs stay in your library.",
+      action: "Delete playlist",
+      run: async () => {
+        if (nav.canBack()) nav.back();
+        else openSection("Music");
+        const gone = await deletePlaylist(id);
+        if ("text" in gone) return tell(gone, "Could not delete " + name + ". ");
+        notify("Deleted " + name, {
+          action: {
+            label: "Undo",
+            run: () => void restorePlaylist(gone.list, gone.index).then((f) => tell(f)),
+          },
+        });
+      },
+    });
+  };
+  return (
+    <>
+      <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
+        <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
+        {fixtures() ? null : (
+          <>
+            <Action
+              icon="edit"
+              label="Description and tags"
+              run={() => editing.set("details")}
+            />
+            {fromPlex()
+              ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
+              : null}
+            {p.list().rules || fromPlex() ? null : (
+              <Action
+                icon="restart"
+                label="Sync with ListenBrainz"
+                run={() => editing.set("sync")}
+              />
+            )}
+            <Action
+              icon="pin"
+              label={p.list().pinned === undefined ? "Pin" : "Unpin"}
+              run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
+            />
+            {p.list().pinned
+              ? (
+                <Action
+                  icon="sort"
+                  label="Move up"
+                  run={() => {
+                    const { id, pinned } = untracked(p.list);
+                    const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
+                    void change(() => pinPlaylist(id, above));
+                  }}
+                />
+              )
+              : null}
+            <Action
+              icon="grid"
+              label={p.list().cover ? "Change cover" : "Add a cover"}
+              run={() => void chooseCover(untracked(p.list))}
+            />
+            {p.list().cover
+              ? (
+                <Action
+                  icon="close"
+                  label="Remove cover"
+                  run={() => void removeCover(untracked(p.list))}
+                />
+              )
+              : null}
+          </>
+        )}
+        {fixtures() ? null : (
+          <Action
+            icon="right"
+            label="Export as M3U8"
+            run={() => void exportPlaylist(untracked(p.list))}
+          />
+        )}
+        <Action danger icon="close" label="Delete playlist" run={remove} />
+      </MoreActions>
+      {renaming()
+        ? (
+          <PlaylistName
+            title="Rename playlist"
+            action="Rename"
+            initial={untracked(() => p.list().name)}
+            except={untracked(p.list).id}
+            close={() => renaming.set(false)}
+            save={rename}
+          />
+        )
+        : null}
+      {editing() === "details"
+        ? <DescribePlaylist list={untracked(p.list)} close={() => editing.set("")} />
+        : null}
+      {editing() === "sync"
+        ? <SyncPlaylist list={untracked(p.list)} close={() => editing.set("")} />
+        : null}
+      {editing() === "plex"
+        ? (
+          <PlexPlaylist
+            list={untracked(p.list)}
+            close={() => {
+              editing.set("");
+              void link?.refresh();
+            }}
+          />
+        )
+        : null}
+      {confirm.view()}
+    </>
+  );
+}

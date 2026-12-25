@@ -57,7 +57,7 @@ import { DiscordPresence } from "./player/Discord";
 import { MediaSession } from "./player/MediaSession";
 import { SongNotices } from "./player/SongNotices";
 import { SettingsKeeper } from "./pages/settings/prefs";
-import { shuffleLibrary } from "./pages/Music";
+import { shuffleLibrary } from "./pages/music/play";
 import {
   activeSection,
   audioActive,

@@ -21,7 +21,9 @@ import { namedLists } from "../api/lists";
 import { albumQueue, cover } from "../library";
 import type { Art, Title } from "../model";
 import { openList } from "../pages/Lists";
-import { artistQueue, artistSongs, sections, shelfPlaylists } from "../pages/Music";
+import { artistQueue, artistSongs } from "../pages/music/play";
+import { sections } from "../pages/Music";
+import { shelfPlaylists } from "../pages/music/shelf";
 import { settingsFor, settingsPages } from "../pages/Preferences";
 import {
   hitOf,

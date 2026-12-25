@@ -56,13 +56,13 @@ import {
 import {
   artistQueue,
   artistSongs,
-  Frame,
-  ReleaseRail,
   releasesOf,
   serverShuffle,
   shuffle,
   tracksIn,
-} from "./Music";
+} from "./music/play";
+import { Frame } from "./Music";
+import { ReleaseRail } from "./music/Cards";
 import { Band, MusicVideos, Rate } from "./ArtistExtras";
 import { ReleaseGrid, SimilarArtists } from "./music/ArtistShelves";
 import { Retry } from "../components/Retry";

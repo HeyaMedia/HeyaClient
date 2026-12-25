@@ -21,7 +21,7 @@ import {
   tileWidth,
   type,
 } from "../../theme";
-import { AlbumCard } from "../Music";
+import { AlbumCard } from "./Cards";
 
 const firstRows = 3;
 const batch = 40;

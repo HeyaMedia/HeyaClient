@@ -25,7 +25,8 @@ import {
   start,
 } from "../store";
 import { compact, fill, ink, popupGlass, radius, row, type } from "../theme";
-import { AlbumCard, artistQueue, artistSongs } from "./Music";
+import { AlbumCard } from "./music/Cards";
+import { artistQueue, artistSongs } from "./music/play";
 import { AudiobookCard } from "./Podcasts";
 
 type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = ReturnType<

@@ -30,7 +30,7 @@ import {
   setPlaylistRules,
 } from "../../api/playlists";
 import { compact, inset, row, type } from "../../theme";
-import { shuffle } from "../Music";
+import { shuffle } from "./play";
 import { spoken } from "./PlaylistHero";
 
 /** The moods that music analysis finds. */

@@ -39,7 +39,8 @@ import {
 import { cardWidth, center, compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { Notice, Pick } from "../admin/parts";
 import { SearchField } from "../Discover";
-import { AlbumCard, shuffle } from "../Music";
+import { AlbumCard } from "./Cards";
+import { shuffle } from "./play";
 import { Retry } from "../../components/Retry";
 
 export const workArea = (key: string) => "work/" + encodeURIComponent(key);

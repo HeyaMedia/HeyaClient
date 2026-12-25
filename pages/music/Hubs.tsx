@@ -41,17 +41,9 @@ import {
   tileWidth,
   type,
 } from "../../theme";
-import {
-  AlbumCard,
-  ArtistTile,
-  lovedSongs,
-  newPlaylist,
-  PlaylistCard,
-  sections,
-  shelfPlaylists,
-  useLovedAlbums,
-  useLovedArtists,
-} from "../Music";
+import { AlbumCard, ArtistTile } from "./Cards";
+import { lovedSongs, PlaylistCard, shelfPlaylists } from "./shelf";
+import { newPlaylist, sections, useLovedAlbums, useLovedArtists } from "../Music";
 import { FactStrip } from "./PlaylistHero";
 import { GenreLinks } from "./Genres";
 import { musicShelf } from "./Shelves";
