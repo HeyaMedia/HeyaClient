@@ -154,6 +154,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- An artist's albums, singles and EPs show as grids, and each can be folded. Similar artists is one row of artists in your library, mixed from the sound of their songs and from what listeners play, or one of the two. A popular song goes on with the artist's other songs.
 - The equalizer button opens one pane for the sound: the curve, your headphones, crossfeed, bass boost, crossfade and even volume. The curve shows your equalizer, the headphones and both together. Hold Compare to hear the original. Settings shows the same controls.
 - A song always starts at its beginning, from every button. Only the queue goes on where it was after you close and open the app.
 - Play on an artist starts with the popular songs and goes on with the others in the order of their release.

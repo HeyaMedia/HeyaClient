@@ -218,6 +218,15 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
       if (pathname === "/v1/items/t1/sonic") {
         return { body: { bpm: 144, key: "D minor", waveform: [], inference: { styles: [] } } };
       }
+      if (pathname === "/v1/items/a1/similar") {
+        return {
+          body: [{ id: "a5", title: "Epica", score: 0.9 }, {
+            id: "a7",
+            title: "Delain",
+            score: 0.8,
+          }],
+        };
+      }
       if (pathname === "/v1/items/t1/similar") {
         return {
           body: [
@@ -613,6 +622,49 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   expect(browses("shuffle")[1].get("id")).toBe("a1");
 });
 
+test("similar artists come from sound and listeners, mixed or one at a time", async () => {
+  const like = (id: string, title: string) => item(id, "records", "artist", title, { children: 1 });
+  const known = (id: string, name: string, owned?: string) => ({ id: "s-" + id, name, owned });
+  const items = [
+    ...rows.map((r) =>
+      r.id === "a1"
+        ? {
+          ...r,
+          details: {
+            similar: [
+              known("x", "Epica", "a5"),
+              known("y", "Not owned"),
+              known("z", "Xandria", "a6"),
+            ],
+          },
+        }
+        : r
+    ),
+    like("a5", "Epica"),
+    like("a6", "Xandria"),
+    like("a7", "Delain"),
+  ] as ServerItem[];
+  const { app } = await client(1440, { items });
+  const order = () =>
+    ["Epica", "Delain", "Xandria"].filter((name) => app.shows("label:" + name))
+      .sort((a, b) => app.layout("label:" + a)!.x - app.layout("label:" + b)!.x);
+  await app.press("id:tab-Music");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-a1");
+  await app.waitFor("text:SIMILAR ARTISTS");
+  // Both sources name Epica, so it comes first.
+  await app.waitUntil(() => order().length === 3);
+  expect(order()).toEqual(["Epica", "Delain", "Xandria"]);
+  expect(app.shows("Not owned")).toBe(false);
+  expect(app.texts().includes("DISCOGRAPHY")).toBe(false);
+  await app.press("By sound");
+  await app.waitUntil(() => order().length === 2);
+  expect(order()).toEqual(["Epica", "Delain"]);
+  await app.press("By listeners");
+  await app.waitUntil(() => order().includes("Xandria"));
+  expect(order()).toEqual(["Epica", "Xandria"]);
+});
+
 test("songs start at their beginning, and an artist's popular songs come first", async () => {
   const left = rows.map((r) => r.kind === "track" ? { ...r, position: 90_000 } : r);
   const { app } = await client(1440, { items: left });
@@ -674,10 +726,9 @@ test("an artist with more than a hundred releases loads the rest as its page nea
     ["a9", "100"],
   ]);
   await app.waitUntil(() => app.texts().includes("105"));
-  // The rail mounts only the cards near its visible range.
-  for (let n = 0; n < 25 && !app.shows("id:album-r0"); n++) {
-    await app.press("id:releases-next");
-  }
+  // Three rows show at first, and the rest on request.
+  expect(app.shows("id:album-r0")).toBe(false);
+  await app.press("id:releases-all");
   await app.waitFor("id:album-r0");
   expect(app.texts().includes("Release 0")).toBe(true);
   expect(app.shows("id:next-page")).toBe(false);

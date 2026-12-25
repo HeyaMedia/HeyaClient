@@ -1,17 +1,8 @@
 import { playFrom, seedRadio, working } from "../components/PlayFrom";
-import { count as digits } from "./admin/format";
 import { ItemMenu } from "./admin/ItemMenu";
-import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
-import {
-  albumQueue,
-  count,
-  longDate,
-  minutes,
-  type Playable,
-  shortDate,
-  trackQuality,
-} from "../library";
-import type { Album, Artist, ArtistRef, Rating } from "../model";
+import { computed, signal, Text, untracked, View } from "nsh";
+import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
+import type { Album, Artist, Rating } from "../model";
 import { artists, hydrate, resolve } from "../api/catalog";
 import { describe, failure, fixtures, sessionVersion } from "../api/client";
 import {
@@ -23,7 +14,6 @@ import {
   type SonicMatch,
 } from "../api/music";
 import {
-  current,
   isLovedAlbum,
   isLovedArtist,
   openAlbum,
@@ -31,32 +21,17 @@ import {
   openTitle,
   queueSourceForPage,
   saved,
-  selectFilter,
   start,
   toggleLovedAlbum,
   toggleLovedArtist,
   trackId,
 } from "../store";
-import {
-  cardWidth,
-  center,
-  compact,
-  fill,
-  gap,
-  headline,
-  ink,
-  inset,
-  low,
-  mainWidth,
-  radius,
-  row,
-  type,
-} from "../theme";
-import { ArtView, Button, Circle, Tap } from "../components/Controls";
+import { compact, fill, headline, ink, inset, low, mainWidth, radius, row, type } from "../theme";
+import { ArtView, Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
-import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
+import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
 import { type AlbumEdition, editionKey, Editions, editionTracks } from "../components/Editions";
-import { FilterBar, Rail } from "../components/Layout";
+import { FilterBar } from "../components/Layout";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
@@ -67,9 +42,6 @@ import {
   addNext,
   addSongs,
   addToQueue,
-  ArtistActions,
-  lift,
-  motion,
   PlaylistActions,
   tell,
   toggleList,
@@ -85,6 +57,7 @@ import {
   tracksIn,
 } from "./Music";
 import { Band, MusicVideos, Rate } from "./ArtistExtras";
+import { ReleaseGrid, SimilarArtists } from "./music/ArtistShelves";
 import { Retry } from "../components/Retry";
 
 const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
@@ -112,7 +85,6 @@ function popularFirst(a: Artist) {
 function useCatalog(id: string) {
   const catalog = signal<ArtistCatalog | null>(null);
   const songs = signal(new Map<string, Playable>());
-  const albums = signal(new Map<string, { artist: Artist; album: Album }>());
   async function load() {
     const version = sessionVersion();
     const page = await artistCatalog(id);
@@ -120,8 +92,7 @@ function useCatalog(id: string) {
       ...page.top_tracks.flatMap((t) => t.track_id ?? []),
       ...page.played.map((t) => t.track_id),
     ];
-    const releases = page.discography.flatMap((g) => g.items.flatMap((r) => r.album_id ?? []));
-    const ids = [...new Set([...tracks, ...releases])];
+    const ids = [...new Set(tracks)];
     for (let at = 0; at < ids.length; at += 100) {
       const model = await hydrate(ids.slice(at, at + 100));
       if (version !== sessionVersion()) return;
@@ -130,9 +101,6 @@ function useCatalog(id: string) {
           ...m,
           ...model.tracksOn("results").map((t) => [t.serverAudio!.id, t] as const),
         ])
-      );
-      albums.update((m) =>
-        new Map([...m, ...model.albumsOn("results").map((a) => [a.album.id, a] as const)])
       );
     }
     if (version === sessionVersion()) catalog.set(page);
@@ -143,7 +111,7 @@ function useCatalog(id: string) {
     [...new Set(ids)].flatMap((id) => (id ? songs().get(id) : undefined) ?? []);
   const chart = computed(() => known((catalog()?.top_tracks ?? []).map((t) => t.track_id)));
   const played = computed(() => known((catalog()?.played ?? []).map((t) => t.track_id)));
-  return { catalog, songs, albums, chart, played };
+  return { catalog, chart, played };
 }
 
 const songViews = ["Popular", "Your most played"];
@@ -159,6 +127,15 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
   const songs = () => view() === songViews[1] ? played() : chart();
   const shown = () => songs().slice(0, all() ? 20 : 5);
   const some = computed(() => views().length > 0);
+  // A popular song goes on with the next ones, then with the artist's others.
+  const play = (song: Playable, index: number) => {
+    const source = queueSourceForPage(p.artist.title);
+    if (view() === songViews[1]) return start(songs(), index, true, { source });
+    void playFrom("artist-song", () => artistQueue(p.artist.id, untracked(chart)), (items) => {
+      const at = items.findIndex((item) => trackId(item) === trackId(song));
+      start(items, Math.max(0, at), true, { source });
+    });
+  };
   return (
     <>
       {some()
@@ -189,10 +166,7 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
                         ? count(plays(t().serverAudio?.id)) +
                           (plays(t().serverAudio?.id) === 1 ? " play" : " plays")
                         : undefined}
-                      press={() =>
-                        start(songs(), i(), true, {
-                          source: queueSourceForPage(p.artist.title),
-                        })}
+                      press={() => play(t(), i())}
                     />
                   )}
                 </Each>
@@ -218,71 +192,10 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
   );
 }
 
-function Similar(p: { item: ArtistRef; library?: Artist[] }) {
-  const owned = p.item.owned
-    ? (p.library ?? artists()).find((a) => a.id === p.item.owned)
-    : undefined;
-  const face = (
-    <View style={{ gap: 10, alignItems: "center" }}>
-      <View
-        style={[center, { width: "100%", aspectRatio: 1, borderRadius: 500, overflow: "hidden" }]}
-      >
-        {(owned?.portrait ?? p.item.photo)
-          ? <ArtView src={owned?.portrait ?? p.item.photo} />
-          : (
-            <View style={[fill, center, { backgroundColor: ink.raised }]}>
-              <Text style={[type.section, { color: ink.muted }]}>{initials(p.item.name)}</Text>
-            </View>
-          )}
-      </View>
-      <View style={{ gap: 3, alignItems: "center" }}>
-        <Text style={[type.title, { fontSize: 14, numberOfLines: 1, textAlign: "center" }]}>
-          {p.item.name}
-        </Text>
-        <Text style={[type.meta, { fontSize: 12 }]}>
-          {owned ? "In your library" : "Not in library"}
-        </Text>
-      </View>
-    </View>
-  );
-  let main: ViewRef | undefined;
-  return owned
-    ? (
-      <ArtistActions
-        artist={owned}
-        refocus={() => main?.focus()}
-        trigger={
-          <Tap
-            id={"similar-" + p.item.id}
-            label={p.item.name}
-            press={() => openTitle(owned)}
-            node={(node) => {
-              main = node;
-            }}
-            hover={lift()}
-            style={motion}
-          >
-            {face}
-          </Tap>
-        }
-      />
-    )
-    : (
-      <View
-        accessible
-        accessibilityLabel={p.item.name + ", not in your library"}
-        style={{ opacity: 0.62 }}
-      >
-        {face}
-      </View>
-    );
-}
-
 // Catalog credits and sampled sound are independent evidence. A missing
 // analysis must not hide guests on an album or make names into links.
 function Connections(p: { id: string; name?: string; album?: boolean }) {
   const credits = signal<ArtistCredit[]>([]);
-  const neighbors = signal<SonicMatch[]>([]);
   // An album's sound neighbours are albums; their cards come from the catalog.
   const albums = signal<{ artist: Artist; album: Album }[]>([]);
   const owned = signal<Artist[]>([]);
@@ -300,13 +213,14 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
           if (current()) problem.set(describe(e));
           return [] as ArtistCredit[];
         }),
-        similar(id).catch((e) => {
+        // SimilarArtists reads an artist's own neighbours.
+        !p.album ? [] : similar(id).catch((e) => {
           if (current() && failure(e).status !== 404) problem.set(describe(e));
           return [] as SonicMatch[];
         }),
       ]);
       if (!current()) return;
-      const ids = [...new Set([...people, ...(p.album ? [] : sound)].map((item) => item.id))];
+      const ids = [...new Set(people.map((item) => item.id))];
       const artists = ids.length
         ? (await hydrate(ids)).titlesOn("results").filter((t): t is Artist => t.kind === "artist")
         : [];
@@ -319,7 +233,6 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
           artists.some((a) => a.id === item.id) && item.title.toLowerCase() !== self
         ),
       );
-      neighbors.set(sound.slice(0, 12));
       if (p.album && sound.length) {
         const found = (await hydrate(sound.slice(0, 12).map((item) => item.id))).albumsOn(
           "results",
@@ -375,30 +288,6 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
           </View>
         )
         : null}
-      {!p.album && neighbors().length > 0
-        ? (
-          <View style={{ marginTop: -20 }}>
-            <Rail
-              mono
-              id="similar-sound"
-              title="Artists with a similar sound"
-              note="by sound"
-              items={neighbors()}
-              keyOf={(n) => n.id}
-              itemWidth={compact() ? 112 : 136}
-              cell={(n) => {
-                const artist = owned().find((a) => a.id === n.id);
-                return (
-                  <Similar
-                    item={{ id: n.id, name: n.title, owned: artist?.id, photo: artist?.portrait }}
-                    library={owned()}
-                  />
-                );
-              }}
-            />
-          </View>
-        )
-        : null}
       {loading() || problem()
         ? (
           <View style={[row, { paddingHorizontal: inset(), gap: 8 }]}>
@@ -410,100 +299,6 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
         )
         : null}
     </>
-  );
-}
-
-function Discography(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
-  const page = untracked(current);
-  // The matched list names a release once; the catalogue can have one per store.
-  const matched = (name: string) =>
-    p.from.catalog()?.discography.find((g) => g.type === name)?.items;
-  const groups = (p.artist.discography ?? []).filter((g) => g.items.length);
-  const mine = (id: string) => {
-    for (const g of p.from.catalog()?.discography ?? []) {
-      const album = g.items.find((r) => r.id === id)?.album_id;
-      if (album) return p.from.albums().get(album);
-    }
-  };
-  const have = () => releases().filter((r) => mine(r.id)).length;
-  const names = groups.map((g) => g.type);
-  const chosen = () => names.includes(page.filter) ? page.filter : names[0];
-  const group = () => groups.find((g) => g.type === chosen())!;
-  const releases = computed(() =>
-    (matched(chosen()) ?? group().items).map((r) => ({ ...r, cover: r.cover ?? undefined }))
-  );
-  const total = (p.artist.discography ?? []).reduce((s, g) => s + g.total, 0);
-  const size = () => cardWidth(mainWidth(), true);
-  return (
-    <Section mono title="Discography" count={total} note="from the catalogue">
-      <View style={{ marginHorizontal: -5 }}>
-        <FilterBar
-          items={names}
-          active={chosen()}
-          choose={(name) => {
-            if (name !== chosen()) selectFilter(name, names[0]);
-          }}
-        />
-      </View>
-      <Text style={type.meta}>
-        {group().total} {(group().type === "Album" ? "album" : group().type) +
-          (group().total === 1 ? "" : "s")}
-        {" in the catalogue. " +
-          (have()
-            ? "You have " + have() + " of the " + releases().length + " newest."
-            : "None of the newest are in your library.")}
-      </Text>
-      <View style={[row, { flexWrap: "wrap", gap: gap(), rowGap: 22, alignItems: "flex-start" }]}>
-        <Each of={releases()} key={(r) => r.id}>
-          {(r) => {
-            const owned = computed(() => mine(r().id));
-            const isOwned = computed(() => !!owned());
-            const face = () => (
-              <>
-                <View style={{ width: "100%", aspectRatio: 1 }}>
-                  <ArtView src={r().cover} radius={radius.art} fallback={r().title} />
-                </View>
-                <View style={{ gap: 3 }}>
-                  <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{r().title}</Text>
-                  <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-                    {isOwned() ? r().date.slice(0, 4) + " · In your library" : shortDate(r().date)}
-                  </Text>
-                </View>
-              </>
-            );
-            return (
-              <View style={{ width: size() }}>
-                {isOwned()
-                  ? (
-                    <Tap
-                      id={"release-" + r().id}
-                      label={r().title + ", " + r().date.slice(0, 4) + ", in your library"}
-                      press={() => {
-                        const found = owned();
-                        if (found) openAlbum(found.artist, found.album);
-                      }}
-                      hover={lift()}
-                      style={[motion, { gap: 9 }]}
-                    >
-                      {face()}
-                    </Tap>
-                  )
-                  : (
-                    <View
-                      accessible
-                      accessibilityLabel={r().title + ", " + r().date.slice(0, 4) +
-                        ", not in your library"}
-                      style={{ gap: 9, opacity: 0.6 }}
-                    >
-                      {face()}
-                    </View>
-                  )}
-              </View>
-            );
-          }}
-        </Each>
-      </View>
-    </Section>
   );
 }
 
@@ -547,7 +342,6 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   );
   const cells = computed(() => {
     const cells: Cell[] = [];
-    const releases = (artist().discography ?? []).reduce((s, g) => s + g.total, 0);
     if (artist().fans) cells.push({ label: "Deezer fans", value: count(artist().fans!) });
     if (artist().listeners) {
       cells.push({
@@ -571,13 +365,6 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         ? owned().length + " tracks  ·  " + runtime(owned())
         : songCount() + (songCount() === 1 ? " track" : " tracks"),
     });
-    if (releases) {
-      cells.push({
-        label: "Discography",
-        value: digits(releases) + " releases",
-        note: "MusicBrainz",
-      });
-    }
     if (artist().area) {
       cells.push({ label: "From", value: artist().area!, note: artist().category });
     }
@@ -604,8 +391,6 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   const playable = computed(() => songCount() > 0);
   const hasAlbums = computed(() => albums().length > 0);
   const hasSingles = computed(() => singles().length > 0);
-  const discography = computed(() => !!artist().discography?.some((g) => g.items.length));
-  const related = computed(() => !!artist().similar?.length);
   const linked = computed(() => !!artist().sites?.length);
   const parts = (): PathPart[] => [
     { id: "go-to-music", label: "Music", open: () => openSection("Music") },
@@ -780,48 +565,14 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
             )
             : null}
           {!sample ? <TopSongs artist={artist()} from={matched} /> : null}
-          <View style={{ marginTop: -20 }}>
-            {hasAlbums()
-              ? (
-                <ReleaseRail
-                  name="Albums"
-                  note={String(albums().length)}
-                  items={albums()}
-                  available={mainWidth()}
-                />
-              )
-              : null}
-            {hasSingles()
-              ? (
-                <ReleaseRail
-                  id="singles"
-                  name="Singles and EPs"
-                  note={String(singles().length)}
-                  items={singles()}
-                  available={mainWidth()}
-                />
-              )
-              : null}
-          </View>
+          {hasAlbums() ? <ReleaseGrid id="releases" title="Albums" items={albums()} /> : null}
+          {hasSingles()
+            ? <ReleaseGrid id="singles" title="Singles and EPs" items={singles()} />
+            : null}
           <MusicVideos id={artist().id} />
           <Band id={artist().id} />
           {!sample ? <Connections id={artist().id} name={artist().title} /> : null}
-          {discography() ? <Discography artist={artist()} from={matched} /> : null}
-          {related()
-            ? (
-              <View style={{ marginTop: -20 }}>
-                <Rail
-                  mono
-                  id="similar"
-                  title="Similar artists"
-                  items={artist().similar ?? []}
-                  itemWidth={compact() ? 112 : 136}
-                  keyOf={(a) => a.id}
-                  cell={(a) => <Similar item={a} library={p.library} />}
-                />
-              </View>
-            )
-            : null}
+          <SimilarArtists artist={artist()} library={p.library ?? artists()} />
           {linked()
             ? (
               <Section mono title="Listen elsewhere">

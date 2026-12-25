@@ -127,6 +127,23 @@ function fold(id: string) {
   void Storage.setItem(foldedKey, JSON.stringify(untracked(folded))).catch(() => {});
 }
 
+/** Whether the listener folded this rail or grid down to its heading. */
+export const isFolded = (id: string) => folded().includes(id);
+export function FoldButton(p: { id: string; title: string }) {
+  const closed = () => isFolded(p.id);
+  return (
+    <View style={{ transform: [{ rotate: closed() ? "0deg" : "90deg" }] }}>
+      <Circle
+        id={p.id + "-fold"}
+        label={(closed() ? "Show " : "Hide ") + p.title}
+        icon="right"
+        press={() => fold(p.id)}
+        size={18}
+      />
+    </View>
+  );
+}
+
 // A rail longer than this draws only the cells near the view.
 const drawnAll = 48;
 export function Rail<T>(p: {
@@ -153,7 +170,7 @@ export function Rail<T>(p: {
   /** Offer a button that folds the rail down to its heading. */
   foldable?: boolean;
 }) {
-  const closed = computed(() => !!p.foldable && folded().includes(p.id));
+  const closed = computed(() => !!p.foldable && isFolded(p.id));
   const mono = p.mono ?? true;
   const page = untracked(current);
   const guard = scrollGuard();
@@ -243,19 +260,7 @@ export function Rail<T>(p: {
             </View>
           )
           : null}
-        {p.foldable
-          ? (
-            <View style={{ transform: [{ rotate: closed() ? "0deg" : "90deg" }] }}>
-              <Circle
-                id={p.id + "-fold"}
-                label={(closed() ? "Show " : "Hide ") + p.title}
-                icon="right"
-                press={() => fold(p.id)}
-                size={18}
-              />
-            </View>
-          )
-          : null}
+        {p.foldable ? <FoldButton id={p.id} title={p.title} /> : null}
       </View>
       {mono
         ? (
