@@ -86,7 +86,8 @@ export function search<Q extends { q: string }, T>(
   let turn = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  async function run(offset = 0) {
+  /** Reads from `offset`; `want` reads on until that many rows are here again. */
+  async function run(offset = 0, want = 0) {
     clearTimeout(timer);
     const mine = ++turn;
     batch(() => {
@@ -94,12 +95,17 @@ export function search<Q extends { q: string }, T>(
       error.set(undefined);
     });
     try {
-      const page = await load(untracked(query), offset);
+      let page = await load(untracked(query), offset);
+      const rows = [...page.items];
+      while (mine === turn && page.next !== undefined && rows.length < want) {
+        page = await load(untracked(query), page.next);
+        rows.push(...page.items);
+      }
       if (mine !== turn) return;
       batch(() => {
         const old = offset ? untracked(items) : [];
         const seen = new Set(old.map(keyOf));
-        items.set([...old, ...page.items.filter((item) => !seen.has(keyOf(item)))]);
+        items.set([...old, ...rows.filter((item) => !seen.has(keyOf(item)))]);
         next.set(page.next);
         total.set(page.total);
         loaded.set(true);
@@ -140,6 +146,8 @@ export function search<Q extends { q: string }, T>(
       else void run();
     },
     submit: () => void run(),
+    /** Reads the loaded pages again, so that a list keeps its length and its place. */
+    reload: () => void run(0, untracked(items).length),
     reset: () => {
       clearTimeout(timer);
       turn++;

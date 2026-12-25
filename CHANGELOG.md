@@ -42,6 +42,7 @@ The first public version of the new Heya client.
   and a show's page can turn it off for that show.
 - Radio names countries the usual way, such as United States and Russia. Find a country takes
   both names.
+- Marking an episode in New episodes or In progress keeps the list where it was.
 - A podcast's About column is as wide as a film's. It names the language and copies the feed
   address with a button. Only episodes of followed shows are marked new.
 - While a station plays, the player bar shows the song as its title and the station below it,

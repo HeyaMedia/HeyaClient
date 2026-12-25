@@ -1487,7 +1487,7 @@ function ShelfPage(p: { shelf: "latest" | "continuing" }) {
   let known = untracked(podcastBrowse);
   effect(() => {
     const now = podcastBrowse();
-    if (known && now && now !== known) untracked(list.submit);
+    if (known && now && now !== known) untracked(list.reload);
     known = now ?? known;
   });
   const change = (q: string) => {

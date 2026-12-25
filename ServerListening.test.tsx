@@ -441,6 +441,12 @@ test("server podcasts: the server searches a show and all new episodes", async (
   await app.waitFor("text:No episodes match your search.");
   await app.press("text:Clear search");
   await app.waitFor("id:shelf-more");
+  // Marking one reads the loaded pages again, so the list keeps its length.
+  await app.press("id:shelf-more");
+  await app.waitUntil(() => !app.shows("id:shelf-more"));
+  await app.press("id:played-p-field-0");
+  await app.waitFor("text:43 EPISODES");
+  expect(app.shows("id:shelf-more")).toBe(false);
 });
 
 test("server podcasts: subscribe saves the subscription", async () => {
