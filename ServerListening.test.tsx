@@ -2,6 +2,7 @@
 // Radio, Podcasts and Settings › Server screens as the sample library.
 // fixtures/browse.ts answers as backend/docs/listen.md describes.
 import { expect, open, test } from "nsh/test";
+import { officialCountry, usualCountry } from "./api/countries";
 import { decodeSocket } from "./api/events";
 import type { MediaSource, ServerItem } from "./api/library";
 import { arrivalText } from "./api/newEpisodes";
@@ -340,6 +341,13 @@ test("server podcasts: the sidebar opens new episodes and the ones in progress",
   await app.waitFor("id:episode-p-field-0");
   await app.press("id:side-My podcasts");
   await app.waitFor("id:show-p-quiet");
+});
+
+test("radio: a country has its usual name, by code or by the official name", () => {
+  expect(usualCountry("Russian Federation", "RU")).toBe("Russia");
+  expect(usualCountry("United States of America")).toBe("United States");
+  expect(usualCountry("Denmark", "DK")).toBe("Denmark");
+  expect(officialCountry("GB")).toContain("Great Britain");
 });
 
 test("server podcasts: the top bar counts the new episodes, and an arrival reads as one line", async () => {

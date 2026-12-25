@@ -11,6 +11,7 @@ import {
   stationList,
   type StationOrder,
 } from "../../api/directory";
+import { officialCountry } from "../../api/countries";
 import type { PathPart } from "../../components/Path";
 import type { SideGroup, SideLink } from "../../components/Sidebar";
 import { openSection } from "../../store";
@@ -59,12 +60,15 @@ const link = (by: StationFacet, value: string, name: string, count: number) => (
 
 function countryLinks(): SideLink[] {
   const own = homeCountry();
-  const rows = [...radioCountries()]
-    .sort((a, b) => Number(b.code === own) - Number(a.code === own) || b.stations - a.stations)
-    .map((c) => link("country", c.code, c.name, c.stations));
+  const sorted = [...radioCountries()]
+    .sort((a, b) => Number(b.code === own) - Number(a.code === own) || b.stations - a.stations);
+  const row = (c: (typeof sorted)[number]) => link("country", c.code, c.name, c.stations);
   const words = countrySearch().trim().toLowerCase();
-  if (!words) return cut("Countries", rows, 12);
-  return rows.filter((r) => r.name.toLowerCase().includes(words)).slice(0, 40);
+  if (!words) return cut("Countries", sorted.map(row), 12);
+  // The usual name and the official one both find a country.
+  return sorted.filter((c) =>
+    (c.name + " " + officialCountry(c.code)).toLowerCase().includes(words)
+  ).slice(0, 40).map(row);
 }
 
 const CountrySearch = () => (

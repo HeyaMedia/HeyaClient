@@ -14,6 +14,7 @@ import {
   type Schema,
   sessionVersion,
 } from "./client";
+import { usualCountry } from "./countries";
 import type { Station } from "../model";
 import { favorites, toggleFavorite } from "../store";
 
@@ -75,7 +76,7 @@ export function stationModel(s: RadioStation): Station {
     title: s.title,
     genre: s.genre?.trim() ?? "",
     cover: s.image_url ?? "",
-    country: s.country ?? undefined,
+    country: s.country ? usualCountry(s.country) : undefined,
     now: s.description?.trim().split("\n")[0] || host(s.stream_url),
     description: s.description?.trim() || undefined,
     stream: s.stream_url,
@@ -86,7 +87,7 @@ export const directoryStation = (s: Schema["DirectoryStation"]): Station => ({
   id: "directory:" + s.stream_url,
   title: s.title,
   genre: s.genre ?? "",
-  country: s.country ?? undefined,
+  country: s.country ? usualCountry(s.country, s.country_code) : undefined,
   language: s.language ?? undefined,
   cover: s.image_url ?? "",
   now: host(s.stream_url),

@@ -4,6 +4,7 @@
 // session, and going back to the page shows it again.
 import { batch, computed, locale, signal, untracked } from "nsh";
 import { type ApiError, failure, onLibraryChange, request, type Schema } from "./client";
+import { usualCountry } from "./countries";
 
 export type DirectoryStation = Schema["DirectoryStation"];
 export type DirectoryPodcast = Schema["DirectoryPodcast"];
@@ -296,7 +297,8 @@ export async function ensureCountries() {
   if (countriesAsked) return;
   countriesAsked = true;
   try {
-    radioCountries.set(await request("GET", "/v1/radio/directory/countries"));
+    const list = await request("GET", "/v1/radio/directory/countries");
+    radioCountries.set(list.map((c) => ({ ...c, name: usualCountry(c.name, c.code) })));
   } catch {
     // The list only narrows a search. The next visit asks again.
     countriesAsked = false;

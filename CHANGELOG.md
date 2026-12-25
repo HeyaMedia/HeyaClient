@@ -40,6 +40,8 @@ The first public version of the new Heya client.
 - The number of new podcast episodes stands at Podcasts in the top bar, and a note in the app
   says when one arrives. Home has a row of them. Settings can turn on a system notification,
   and a show's page can turn it off for that show.
+- Radio names countries the usual way, such as United States and Russia. Find a country takes
+  both names.
 - A podcast's About column is as wide as a film's. It names the language and copies the feed
   address with a button. Only episodes of followed shows are marked new.
 - While a station plays, the player bar shows the song as its title and the station below it,

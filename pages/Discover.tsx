@@ -358,7 +358,8 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
       <Card
         id={p.id}
         title={s.title}
-        subtitle={[s.genre === s.country ? "" : s.genre, s.country].filter(Boolean).join("  ·  ")}
+        subtitle={[s.genre === s.country ? "" : s.genre, model.country].filter(Boolean)
+          .join("  ·  ")}
         label={(on() && !paused() ? "Pause " : "Play ") + s.title}
         shape="square"
         icon="radio"
