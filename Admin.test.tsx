@@ -666,6 +666,40 @@ test("the jobs are there at once on a second visit, while the server still answe
   expect(app.shows("id:job-table")).toBe(true);
 });
 
+test("the Last.fm account of the server is saved whole, then removed", async () => {
+  let configured = false;
+  const saved: unknown[] = [];
+  const answers = network(serverState());
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: Object.fromEntries(
+      Object.entries(answers).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
+        if (new URL(r.url).pathname !== "/v1/admin/lastfm") return answer(r);
+        if (r.method === "PUT") saved.push(JSON.parse(r.body ?? "null"));
+        if (r.method !== "GET") configured = r.method === "PUT";
+        return { body: { configured } };
+      }]),
+    ),
+    storage: signedInStorage,
+  });
+  await settings(app, "Accounts");
+  await app.waitFor("id:lastfm-keys-edit");
+  await press(app, "lastfm-keys-edit");
+  expect(app.shows("id:lastfm-keys-remove")).toBe(false);
+  await app.type("id:lastfm-key", " key ");
+  await press(app, "lastfm-keys-save");
+  expect(app.texts()).toContain("Fill in both the API key and the shared secret.");
+  expect(saved).toEqual([]);
+  await app.type("id:lastfm-secret", "secret");
+  await press(app, "lastfm-keys-save");
+  await app.waitFor("id:lastfm-secret", { state: "gone" });
+  expect(saved).toEqual([{ api_key: "key", secret: "secret" }]);
+  await app.waitUntil(() => app.texts().includes("Change"));
+  await press(app, "lastfm-keys-edit");
+  await press(app, "lastfm-keys-remove");
+  await app.waitUntil(() => app.texts().includes("Set up"));
+});
+
 test("older jobs come a page at a time, and a failure can be tried again", async () => {
   let broken = true;
   const answers = network(serverState());

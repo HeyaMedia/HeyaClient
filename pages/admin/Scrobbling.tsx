@@ -1,101 +1,34 @@
 // In Administration › Users: what the server needs before accounts can connect Last.fm.
 // Accounts connect their own profile in Settings › Import and export.
-import { openUrl, signal, Text, untracked, View } from "nsh";
-import { failure } from "../../api/client";
+import { signal } from "nsh";
 import { live } from "../../api/live";
 import { readLastFmKeys, removeLastFmKeys, setLastFmKeys } from "../../api/sessions";
 import { Button } from "../../components/Controls";
-import { Modal } from "../../components/Modal";
-import { notify } from "../../components/Toast";
-import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
-import { Field, Notice, Pending } from "./parts";
+import { SecretDialog } from "./SecretDialog";
+import { Pending } from "./parts";
 
 /** The server's Last.fm application. Everyone's connections go through it. */
 function LastFmKeys(p: { set: boolean; close: () => void; done: () => void }) {
-  const key = signal("");
-  const secret = signal("");
-  const busy = signal(false);
-  const error = signal("");
-  async function run(work: () => Promise<unknown>, said: string) {
-    if (untracked(busy)) return;
-    busy.set(true);
-    error.set("");
-    try {
-      await work();
-      notify(said, { tone: "good" });
-      p.done();
-      p.close();
-    } catch (e) {
-      error.set(failure(e).message);
-    } finally {
-      busy.set(false);
-    }
-  }
-  function save() {
-    const api_key = untracked(key).trim();
-    const shared = untracked(secret).trim();
-    if (!api_key || !shared) return error.set("Fill in both the API key and the shared secret.");
-    void run(() => setLastFmKeys({ api_key, secret: shared }), "Last.fm is ready to connect.");
-  }
   return (
-    <Modal
-      form
+    <SecretDialog
+      id="lastfm-keys"
       label="Last.fm API account"
       title="Last.fm API account"
-      closeId="close-lastfm-keys"
+      about="Last.fm wants every server to have its own API account. It is free: create one on their site, then copy the API key and the shared secret here. The server stores both encrypted."
+      fields={[
+        { key: "api_key", id: "lastfm-key", label: "API key" },
+        { key: "secret", id: "lastfm-secret", label: "Shared secret" },
+      ]}
+      missing="Fill in both the API key and the shared secret."
+      save={setLastFmKeys}
+      saved="Last.fm is ready to connect."
+      remove={p.set ? removeLastFmKeys : undefined}
+      removed="The Last.fm API account is removed."
+      get={{ label: "Create an API account", url: "https://www.last.fm/api/account/create" }}
       close={p.close}
-    >
-      <View style={{ gap: 16 }}>
-        <Text style={type.body}>
-          Last.fm wants every server to have its own API account. It is free: create one on their
-          site, then copy the API key and the shared secret here. The server stores both encrypted.
-        </Text>
-        <Field
-          id="lastfm-key"
-          label="API key"
-          masked
-          autoComplete="off"
-          value={key()}
-          change={(v) => key.set(v)}
-        />
-        <Field
-          id="lastfm-secret"
-          label="Shared secret"
-          masked
-          autoComplete="off"
-          value={secret()}
-          change={(v) => secret.set(v)}
-          submit={save}
-        />
-        {error() ? <Notice id="lastfm-keys-error" tone="poor" text={error()} /> : null}
-        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          {p.set
-            ? (
-              <Button
-                quiet
-                id="lastfm-keys-remove"
-                label="Remove"
-                disabled={busy()}
-                press={() => void run(removeLastFmKeys, "The Last.fm API account is removed.")}
-              />
-            )
-            : null}
-          <Button
-            quiet
-            label="Create an API account"
-            press={() => void openUrl("https://www.last.fm/api/account/create")}
-          />
-          <Button
-            id="lastfm-keys-save"
-            primary
-            label={busy() ? "Saving…" : "Save"}
-            disabled={busy()}
-            press={save}
-          />
-        </View>
-      </View>
-    </Modal>
+      done={p.done}
+    />
   );
 }
 

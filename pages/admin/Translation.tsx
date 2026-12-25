@@ -1,14 +1,14 @@
 // Administration › Metadata: the services that translate lyrics, their keys and limits.
-import { computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { computed, signal, Text, untracked, View } from "nsh";
 import * as admin from "../../api/admin";
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
-import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
 import { plural, type Tone } from "./format";
+import { SecretDialog } from "./SecretDialog";
 import { Badge, Choices, Field, Notice, Pending } from "./parts";
 
 type Settings = admin.Translation;
@@ -27,82 +27,23 @@ const pages: Record<string, string> = {
 };
 
 function Key(p: { of: Translator; close: () => void; done: () => void }) {
-  const key = signal("");
-  const busy = signal(false);
-  const error = signal("");
-  async function run(work: () => Promise<unknown>, said: string) {
-    if (untracked(busy)) return;
-    busy.set(true);
-    error.set("");
-    try {
-      await work();
-      notify(said, { tone: "good" });
-      p.done();
-      p.close();
-    } catch (e) {
-      error.set(failure(e).message);
-    } finally {
-      busy.set(false);
-    }
-  }
-  function save() {
-    const next = untracked(key).trim();
-    if (!next) return error.set("Enter the API key.");
-    void run(
-      () => admin.setTranslationKey(p.of.name, next),
-      "Saved the key of " + p.of.label + ".",
-    );
-  }
+  const page = pages[p.of.name];
   return (
-    <Modal
-      form
+    <SecretDialog
+      id="translation-key"
       label={"API key of " + p.of.label}
       title={p.of.label}
-      closeId="close-translation-key"
+      about="The server stores the key encrypted and sends it to this service only. The service gets the lines of a song and nothing about who listens. It can charge for what it translates."
+      fields={[{ key: "key", id: "translation-key", label: "API key" }]}
+      missing="Enter the API key."
+      save={({ key }) => admin.setTranslationKey(p.of.name, key)}
+      saved={"Saved the key of " + p.of.label + "."}
+      remove={p.of.state === "no_key" ? undefined : () => admin.removeTranslationKey(p.of.name)}
+      removed={"Removed the key of " + p.of.label + "."}
+      get={page ? { label: "Get a key", url: page } : undefined}
       close={p.close}
-    >
-      <View style={{ gap: 16 }}>
-        <Text style={type.body}>
-          The server stores the key encrypted and sends it to this service only. The service gets
-          the lines of a song and nothing about who listens. It can charge for what it translates.
-        </Text>
-        <Field
-          id="translation-key"
-          label="API key"
-          masked
-          autoComplete="off"
-          value={key()}
-          change={(v) => key.set(v)}
-          submit={save}
-        />
-        {error() ? <Notice id="translation-key-error" tone="poor" text={error()} /> : null}
-        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          {p.of.state === "no_key" ? null : (
-            <Button
-              quiet
-              id="translation-key-remove"
-              label="Remove"
-              disabled={busy()}
-              press={() =>
-                void run(
-                  () => admin.removeTranslationKey(p.of.name),
-                  "Removed the key of " + p.of.label + ".",
-                )}
-            />
-          )}
-          {pages[p.of.name]
-            ? <Button quiet label="Get a key" press={() => void openUrl(pages[p.of.name])} />
-            : null}
-          <Button
-            id="translation-key-save"
-            primary
-            label={busy() ? "Saving…" : "Save"}
-            disabled={busy()}
-            press={save}
-          />
-        </View>
-      </View>
-    </Modal>
+      done={p.done}
+    />
   );
 }
 

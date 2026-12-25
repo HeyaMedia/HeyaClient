@@ -1,14 +1,14 @@
 // Administration › Metadata: the OpenSubtitles account, whether it answers, and how much each person may get.
-import { computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { computed, signal, Text, untracked, View } from "nsh";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
-import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
 import { plural, span, type Tone } from "./format";
+import { SecretDialog } from "./SecretDialog";
 import { Badge, Field, Notice, Pending } from "./parts";
 
 const problems: Record<string, string> = {
@@ -36,105 +36,26 @@ function answer(account: admin.SubtitleAccount): [string, Tone] {
 }
 
 function Account(p: { configured: boolean; close: () => void; done: () => void }) {
-  const api_key = signal("");
-  const username = signal("");
-  const password = signal("");
-  const busy = signal(false);
-  const error = signal("");
-  async function run(work: () => Promise<unknown>, said: string) {
-    if (untracked(busy)) return;
-    busy.set(true);
-    error.set("");
-    try {
-      await work();
-      notify(said, { tone: "good" });
-      p.done();
-      p.close();
-    } catch (e) {
-      error.set(failure(e).message);
-    } finally {
-      busy.set(false);
-    }
-  }
-  function save() {
-    const body = {
-      api_key: untracked(api_key).trim(),
-      username: untracked(username).trim(),
-      password: untracked(password),
-    };
-    if (!body.api_key || !body.username || !body.password) {
-      return error.set("Enter the API key, the user name and the password.");
-    }
-    void run(() => admin.setSubtitleAccount(body), "Saved the OpenSubtitles account.");
-  }
   return (
-    <Modal
-      form
+    <SecretDialog
+      id="subtitle-account"
       label="OpenSubtitles account"
       title="OpenSubtitles"
-      closeId="close-subtitle-account"
+      about="The server stores the three encrypted and does not show them again. To change one, enter all three."
+      fields={[
+        { key: "api_key", id: "subtitle-api-key", label: "API key" },
+        { key: "username", id: "subtitle-username", label: "User name", plain: true },
+        { key: "password", id: "subtitle-password", label: "Password", exact: true },
+      ]}
+      missing="Enter the API key, the user name and the password."
+      save={admin.setSubtitleAccount}
+      saved="Saved the OpenSubtitles account."
+      remove={p.configured ? admin.removeSubtitleAccount : undefined}
+      removed="Removed the OpenSubtitles account."
+      get={{ label: "Get a key", url: "https://www.opensubtitles.com/consumers" }}
       close={p.close}
-    >
-      <View style={{ gap: 16 }}>
-        <Text style={type.body}>
-          The server stores the three encrypted and does not show them again. To change one, enter
-          all three.
-        </Text>
-        <Field
-          id="subtitle-api-key"
-          label="API key"
-          masked
-          autoComplete="off"
-          value={api_key()}
-          change={(v) => api_key.set(v)}
-          submit={save}
-        />
-        <Field
-          id="subtitle-username"
-          label="User name"
-          autoComplete="off"
-          value={username()}
-          change={(v) => username.set(v)}
-          submit={save}
-        />
-        <Field
-          id="subtitle-password"
-          label="Password"
-          masked
-          autoComplete="off"
-          value={password()}
-          change={(v) => password.set(v)}
-          submit={save}
-        />
-        {error() ? <Notice id="subtitle-account-error" tone="poor" text={error()} /> : null}
-        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          {p.configured
-            ? (
-              <Button
-                quiet
-                id="subtitle-account-remove"
-                label="Remove"
-                disabled={busy()}
-                press={() =>
-                  void run(admin.removeSubtitleAccount, "Removed the OpenSubtitles account.")}
-              />
-            )
-            : null}
-          <Button
-            quiet
-            label="Get a key"
-            press={() => void openUrl("https://www.opensubtitles.com/consumers")}
-          />
-          <Button
-            id="subtitle-account-save"
-            primary
-            label={busy() ? "Saving…" : "Save"}
-            disabled={busy()}
-            press={save}
-          />
-        </View>
-      </View>
-    </Modal>
+      done={p.done}
+    />
   );
 }
 
