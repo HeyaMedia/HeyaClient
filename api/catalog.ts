@@ -5,6 +5,7 @@ import {
   ApiError,
   describe,
   editedLately,
+  failure,
   fixtures,
   onLibraryChange,
   passes,
@@ -12,6 +13,7 @@ import {
   sessionVersion,
   signedIn,
 } from "./client";
+import { keepPage, keptPage, keptPages, mayKeep, type Revision, wipePages } from "./pageDisk";
 import { codecName } from "./play";
 import {
   advanceBrowseClock,
@@ -491,6 +493,7 @@ onLibraryChange(() => {
   browseClock = emptyBrowseClock;
   held = [];
   heldAll = false;
+  fromDisk = false;
   visibleClock.set(browseClock);
   written.set({});
   data.set(build([], []));
@@ -546,6 +549,7 @@ export async function refresh(discard = false) {
   if (!untracked(signedIn)) return;
   if (discard) {
     grantGeneration++;
+    void wipePages();
     homeRead = undefined;
     batch(() => {
       loaded.set(false);
@@ -742,6 +746,62 @@ function grown(before: BrowsePage, page: BrowsePage) {
   return build(page.libraries, page.items, page);
 }
 
+const homeKey = "home";
+// Home as the last launch left it is on the screen, and its first answer is still to come.
+let fromDisk = false;
+let diskReadFor = -1;
+/** Shows the pages that the last launch kept, once the server confirms the account's grants.
+ * A server that does not answer cannot, and then the last pages are better than none. */
+async function showKept(current: () => boolean) {
+  const session = untracked(sessionVersion);
+  if (diskReadFor === session || untracked(loaded)) return;
+  diskReadFor = session;
+  const kept = await keptPage<BrowsePage>(homeKey);
+  if (!kept || !current()) return;
+  let now: Revision | undefined;
+  try {
+    now = await request("GET", "/v1/browse/revision", { timeout: 5000 });
+  } catch (e) {
+    if (!["offline", "timeout"].includes(failure(e).kind)) return;
+  }
+  const scope = grantGeneration;
+  const live = () => session === untracked(sessionVersion) && scope === grantGeneration;
+  if (!live()) return;
+  const fits = (page: BrowsePage) => !now || mayKeep(now) && page.revision?.grants === now.grants;
+  if (!fits(kept)) return void wipePages();
+  const model = (page: BrowsePage) => {
+    pageReads.set(page, { read: 0, clock: browseClock });
+    return build(page.libraries, page.items, page);
+  };
+  if (current() && !untracked(loaded)) {
+    try {
+      const shown = model(kept);
+      fromDisk = true;
+      batch(() => {
+        data.set(shown);
+        loaded.set(true);
+      });
+    } catch {
+      // An older version of the app wrote it.
+      return void wipePages();
+    }
+  }
+  for (const { key, page } of await keptPages<BrowsePage>(homeKey)) {
+    if (!live()) return;
+    if (!fits(page) || rememberedPages.has(key)) continue;
+    // Each is built when its page opens.
+    let built: PageModel | undefined;
+    rememberedPages.set(key, {
+      get model() {
+        return built ??= model(page);
+      },
+      at: 0,
+      session,
+      scope,
+    });
+  }
+}
+
 async function loadHome() {
   let seen = browseClock;
   const version = untracked(sessionVersion);
@@ -750,6 +810,7 @@ async function loadHome() {
   clearTimeout(again);
   rowsComing.clear();
   homeLater = false;
+  const kept = showKept(current).catch(() => {});
   try {
     let next = await homePart("outline");
     if (!current()) return;
@@ -775,7 +836,7 @@ async function loadHome() {
     const previous = untracked(data).page?.revision?.content;
     const content = next.page?.revision?.content;
     if (
-      previous && content && previous !== content && seen === browseClock &&
+      !fromDisk && previous && content && previous !== content && seen === browseClock &&
       seen.catalog === untracked(visibleClock).catalog
     ) {
       // A manual read can discover a catalog change before any notice does.
@@ -787,6 +848,8 @@ async function loadHome() {
         if (read) pageReads.set(page, { ...read, clock: seen });
       }
     }
+    fromDisk = false;
+    if (next.page) keepPage(homeKey, next.page);
     batch(() => {
       data.set(next);
       visibleClock.set(seen);
@@ -797,13 +860,14 @@ async function loadHome() {
     });
     readAhead();
   } catch (e) {
+    await kept;
     if (!current()) return;
     homeLater = true;
-    const wait = !untracked(loaded) && passes(e);
+    const wait = (!untracked(loaded) || fromDisk) && passes(e);
     batch(() => {
       bannerComes.set(false);
       error.set(describe(e));
-      trying.set(wait);
+      trying.set(wait && !untracked(loaded));
     });
     if (wait) again = setTimeout(() => void refresh(), Math.min(15_000, 2000 * 2 ** tries++));
   }
@@ -830,7 +894,7 @@ function readAhead() {
   setTimeout(async () => {
     for (let query = wanted.shift(); query; query = wanted.shift()) {
       if (session !== untracked(sessionVersion)) return;
-      if (rememberedPage(query)) continue;
+      if (rememberedPage(query)?.old === false) continue;
       try {
         const { page } = await browse(query);
         // The rows of Music are requests of their own. These are the ones in sight.
@@ -879,6 +943,7 @@ export async function browse(query: BrowseQuery, signal?: AbortSignal): Promise<
   // Home keeps its own rows.
   if (!query.offset && query.view !== "home") {
     rememberPage(query, { model, at: Date.now(), session, scope });
+    if (isFrontPage(query)) keepPage(pageKey(query), page);
   }
   return model;
 }
@@ -898,6 +963,12 @@ const pageKey = (query: BrowseQuery) =>
     Object.entries(query).filter(([name, value]) => value != null && name !== "offset")
       .sort(([a], [b]) => a < b ? -1 : 1),
   );
+/** A page behind a tab, as it opens. A library, a filter or a later page is not one. */
+const isFrontPage = (query: BrowseQuery) =>
+  (query.view === "dashboard" || query.view === "music") &&
+  Object.entries(query).every(([name, value]) =>
+    value == null || ["view", "group", "part"].includes(name) || name === "offset" && !value
+  );
 function rememberPage(query: BrowseQuery, page: Remembered) {
   const key = pageKey(query);
   rememberedPages.delete(key);
@@ -910,7 +981,12 @@ function rememberPage(query: BrowseQuery, page: Remembered) {
 export function rememberedPage(query: BrowseQuery): { model: PageModel; old: boolean } | undefined {
   const page = rememberedPages.get(pageKey(query));
   if (!page || page.session !== untracked(sessionVersion) || page.scope !== grantGeneration) return;
-  return { model: page.model, old: Date.now() - page.at > 10_000 };
+  try {
+    return { model: page.model, old: Date.now() - page.at > 10_000 };
+  } catch {
+    // A kept page that an older version of the app wrote.
+    rememberedPages.delete(pageKey(query));
+  }
 }
 // A queue only carries the next page supplied by the server. Keep that
 // cursor with the last row so replacing the queue discards its continuation.

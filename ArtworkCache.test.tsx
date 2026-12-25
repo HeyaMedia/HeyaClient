@@ -1,48 +1,17 @@
 import { expect, open, type StubResponse, test } from "nsh/test";
 import { origin, signedInStorage, testToken } from "./fixtures/server";
+import { cacheDir, type Disk, disk } from "./testing/disk";
 
 // A stand-in cache directory, as a desktop host gives the app. Bytes cross
 // the stub as plain number lists. A versioned picture is saved there and read
 // back on the next launch; an unversioned one and the token never reach it.
 type App = Awaited<ReturnType<typeof open>>;
-type Disk = Map<string, number[]>;
-const cacheDir = "/caches/media.heya.client";
 const folder = /^\/caches\/media\.heya\.client\/artwork\/[a-f0-9]{16}\//;
 const saved = [
   "items-7b1d1c1e-0000-4000-8000-0000000000a1-poster-320-0123456789ab",
   "people-7b1d1c1e-0000-4000-8000-0000000000a3-portrait-320-0123456789ab",
   "pictures-cover-480-4f2a8e8eb2d1-4f2a8e8eb2d1",
 ];
-
-function disk(files: Disk) {
-  const missing = (): never => {
-    throw new Error("ENOENT");
-  };
-  const children = (dir: string) => [
-    ...new Set(
-      [...files.keys()].filter((p) => p.startsWith(dir + "/")).map((p) =>
-        p.slice(dir.length + 1).split("/")[0]
-      ),
-    ),
-  ];
-  return {
-    "default.mkdir": () => undefined,
-    "default.readdir": children,
-    "default.readFile": (path: string) => files.get(path) ?? missing(),
-    "default.writeFile": (path: string, data: Record<string, number>) =>
-      void files.set(path, Object.values(data)),
-    "default.rename": (from: string, to: string) => {
-      files.set(to, files.get(from) ?? missing());
-      files.delete(from);
-    },
-    "default.stat": (path: string) => ({
-      size: (files.get(path) ?? missing()).length,
-      mtimeMs: Date.now(),
-    }),
-    "default.unlink": (path: string) => void files.delete(path),
-    "default.rmdir": () => undefined,
-  };
-}
 
 const launch = (files: Disk, art: StubResponse) =>
   open("./fixtures/artwork.tsx", {
