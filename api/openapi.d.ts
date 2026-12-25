@@ -5500,6 +5500,11 @@ export interface components {
             /** Format: date-time */
             scanned_at?: string | null;
             scheduled: boolean;
+            /**
+             * @description Other libraries that read a folder of this one too, from before a folder
+             *     could be in one library only. Empty for most.
+             */
+            shares_folders_with: string[];
             /** @description Read NFO files and pictures beside the media. On unless turned off. */
             use_local_data: boolean;
             /** @description Scan soon after files change in a local folder. */
@@ -8800,6 +8805,12 @@ export interface components {
              * @description Files with preview pictures.
              */
             ready: number;
+            /**
+             * Format: uint64
+             * @description Files that are not looked at yet, after a start or a change. They are in
+             *     none of the other numbers.
+             */
+            uncounted: number;
         };
         LibrarySettings: {
             /** @description Add newly matched titles to provider collections. */
@@ -11611,6 +11622,8 @@ export interface components {
         };
         Problem: {
             code: string;
+            /** @description With `folder_in_use`: the library that has the folder. */
+            library?: string | null;
         };
         Process: {
             cron: boolean;
@@ -24628,7 +24641,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include already_exists, library_path_exists. */
+            /** @description Problem codes include already_exists, library_path_exists, folder_in_use. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24952,7 +24965,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include scan_active, library_path_exists, library_path_in_use, library_last_path. */
+            /** @description Problem codes include scan_active, library_path_exists, library_path_in_use, library_last_path, folder_in_use. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25112,7 +25125,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include scan_active, library_path_exists, library_path_in_use, library_last_path. */
+            /** @description Problem codes include scan_active, library_path_exists, library_path_in_use, library_last_path, folder_in_use. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25191,7 +25204,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include scan_active, library_path_exists, library_path_in_use, library_last_path. */
+            /** @description Problem codes include scan_active, library_path_exists, library_path_in_use, library_last_path, folder_in_use. */
             409: {
                 headers: {
                     [name: string]: unknown;
