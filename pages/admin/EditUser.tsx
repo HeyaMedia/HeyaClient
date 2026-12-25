@@ -52,6 +52,7 @@ export const usualRights = {
   may_download: true,
   may_edit_metadata: false,
   may_see_activity: false,
+  may_translate: true,
 };
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
@@ -462,6 +463,13 @@ export function EditUser(p: {
                     description="Can see activity on the server and find titles that nobody has started."
                     on={rights().may_see_activity}
                     change={(may_see_activity) => right({ may_see_activity })}
+                  />
+                  <Switch
+                    id="right-translate"
+                    name="May have lyrics translated"
+                    description="Uses the translation services that you set up under Metadata."
+                    on={rights().may_translate}
+                    change={(may_translate) => right({ may_translate })}
                   />
                 </View>
               )}

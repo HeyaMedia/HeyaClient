@@ -46,6 +46,8 @@ export interface Sheet {
   translatedBy: string;
   /** Whether the server can translate by itself. */
   translates: boolean;
+  /** Why the server did not translate although it was asked, such as "limit". */
+  untranslated: string;
   /** More is on its way: ask again. */
   pending: boolean;
   /** Where these come from, and what else the server has for the song. */
@@ -130,6 +132,7 @@ export function read(data: unknown): Sheet {
     language: string(whole.language),
     translatedBy: string(raw(whole.translation).name),
     translates: list(whole.translators).length > 0,
+    untranslated: string(whole.untranslated),
     pending: whole.pending === true,
     source: whole.source ? raw(whole.source) as Sheet["source"] : null,
     others: list(whole.others) as Sheet["others"],

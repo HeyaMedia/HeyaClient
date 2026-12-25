@@ -22,6 +22,15 @@ export const activity = (before?: Event["id"], limit = 50) =>
 export type SubtitleAccount = Schema["SubtitleAccount"];
 export const subtitleAccount = () => request("GET", "/v1/admin/subtitles/account");
 
+export type Translation = Schema["TranslationSettings"];
+export const translation = () => request("GET", "/v1/admin/translation");
+export const setTranslation = (body: Schema["TranslationChange"]) =>
+  request("PUT", "/v1/admin/translation", { body });
+export const setTranslationKey = (translator: string, key: string) =>
+  request("PUT", "/v1/admin/translation/{translator}/key", { path: { translator }, body: { key } });
+export const removeTranslationKey = (translator: string) =>
+  request("DELETE", "/v1/admin/translation/{translator}/key", { path: { translator } });
+
 /** How many jobs of each queue run at once. Null returns a queue to its default. */
 export const setWorkers = (queues: Schema["SetWorkers"]["queues"]) =>
   request("PATCH", "/v1/admin/workers", { body: { queues } });

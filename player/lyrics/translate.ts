@@ -99,7 +99,9 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
   );
   const key = computed(() => [id(), pair().from, pair().to, ...rows()].join("\n"));
   const wanted = computed(() =>
-    lyricsTranslation() && state() === "installed" && rows().some((row) => row.trim())
+    lyricsTranslation() && state() === "installed" && rows().some((row) => row.trim()) &&
+    // The server goes first: it may have a person's translation or a better service.
+    !(sheet().pending && sheet().translates) && sheet().untranslated !== "same_language"
   );
 
   effect(() => {

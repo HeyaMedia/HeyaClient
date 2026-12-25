@@ -49,6 +49,7 @@ export function KeepRights() {
               ?.may_share_playing,
             may_download: me.permissions?.may_download ?? true,
             may_edit_metadata: me.admin || !!me.permissions?.may_edit_metadata,
+            may_translate: me.permissions?.may_translate ?? true,
             may_see_activity: me.admin || !!me.permissions?.may_see_activity,
           },
         });

@@ -36,7 +36,7 @@ export function lyricsSheet(id: () => string) {
     const query = {
       ...(deep() === song ? { others: true } : {}),
       ...(lyricsRomaji() ? { romanize: true } : {}),
-      // Not on the server yet: it passes over this until it can translate.
+      // A new song can cost characters, so only while the switch is on.
       ...(lyricsTranslation() ? { translate: listenerLanguage() } : {}),
     };
     const changed = key !== shown;

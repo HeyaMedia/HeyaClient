@@ -15,6 +15,7 @@ import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
 import { AgeRatings } from "./AgeRatings";
 import { SubtitleAccount } from "./SubtitleAccount";
+import { Translation } from "./Translation";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -1135,6 +1136,13 @@ export function MetadataPanel() {
               about="The OpenSubtitles account that downloads subtitles."
             >
               <SubtitleAccount />
+            </Fold>
+            <Fold
+              id="fold-translation"
+              title="Lyrics translation"
+              about="The services that translate lyrics, their keys and limits."
+            >
+              <Translation />
             </Fold>
           </>
         )}

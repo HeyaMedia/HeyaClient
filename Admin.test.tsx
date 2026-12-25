@@ -678,7 +678,12 @@ test("an account gets the right to correct titles", async () => {
   const id = state.users.find((u) => u.username === "viewer")!.id;
   await app.waitUntil(() => sent(app, "PATCH", "/v1/admin/users/" + id).length === 1);
   expect(sent(app, "PATCH", "/v1/admin/users/" + id)).toEqual([{
-    permissions: { may_download: true, may_edit_metadata: true, may_see_activity: false },
+    permissions: {
+      may_download: true,
+      may_edit_metadata: true,
+      may_see_activity: false,
+      may_translate: true,
+    },
   }]);
 });
 
@@ -697,7 +702,12 @@ test("an age limit takes the right to correct titles", async () => {
   await press(app, "user-save");
   await app.waitFor("id:user-save", { state: "gone" });
   expect(sent(app, "PATCH", "/v1/admin/users/" + viewer.id)).toEqual([{
-    permissions: { may_download: true, may_edit_metadata: false, may_see_activity: false },
+    permissions: {
+      may_download: true,
+      may_edit_metadata: false,
+      may_see_activity: false,
+      may_translate: true,
+    },
     age: { max_age: 13, show_unrated: true },
   }]);
   await app.waitUntil(() => app.texts().some((t) => t.endsWith(", up to age 13")));

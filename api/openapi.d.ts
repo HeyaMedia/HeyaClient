@@ -3458,6 +3458,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read which services translate lyrics and how much they were used */
+        get: operations["adminTranslation"];
+        /** Choose the order and limits of the translators */
+        put: operations["adminSetTranslation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/translation/{translator}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store the API key of a translator */
+        put: operations["adminSetTranslationKey"];
+        post?: never;
+        /** Remove the API key of a translator */
+        delete: operations["adminRemoveTranslationKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/stations/queue": {
         parameters: {
             query?: never;
@@ -7986,6 +8022,7 @@ export interface components {
         LyricBackground: {
             romanized?: components["schemas"]["LyricRomanized"] | null;
             text: string;
+            translation?: string | null;
             words: components["schemas"]["LyricWord"][];
         };
         LyricLine: {
@@ -8005,6 +8042,8 @@ export interface components {
              */
             singer?: number | null;
             text: string;
+            /** @description The line in the language that was asked for. */
+            translation?: string | null;
             /**
              * @description Words, or parts of them, when each has a time. Together they are the
              *     text of the line.
@@ -8100,8 +8139,8 @@ export interface components {
             /** @description What else can be chosen. */
             others: components["schemas"]["LyricsOther"][];
             /**
-             * @description The services are still being asked, or the dictionary for Latin letters
-             *     is on its way. More can be there soon.
+             * @description The services are still being asked, the dictionary for Latin letters is
+             *     on its way, or a translation is being made. More can be there soon.
              */
             pending: boolean;
             /**
@@ -8112,6 +8151,24 @@ export interface components {
             source?: components["schemas"]["LyricsOrigin"] | null;
             /** @description `word`, `line`, `plain`, `instrumental` or `missing`. */
             timing: string;
+            /** @description Present when lines have a translation. */
+            translation?: components["schemas"]["LyricsTranslation"] | null;
+            /** @description The translators that this account can use here, the preferred one first. */
+            translators: string[];
+            /**
+             * @description Why there is no translation although it was asked for: `same_language`,
+             *     `limit` when the characters of the account or the month are used up,
+             *     `not_allowed` or `unavailable`.
+             */
+            untranslated?: string | null;
+        };
+        /** @description Where the translated lines come from. */
+        LyricsTranslation: {
+            language: string;
+            /** @description `source` when they came with the lyrics, else `deepl` or `google`. */
+            maker: string;
+            /** @description Name it where the translated lines are shown. */
+            name: string;
         };
         LyricsWish: {
             /**
@@ -8124,6 +8181,11 @@ export interface components {
              * @default false
              */
             romanize?: boolean;
+            /**
+             * @description Give each line in this language too, such as `en`. What is not there yet
+             *     is asked from a translator, which gets the lines and nothing else.
+             */
+            translate?: string | null;
         };
         Marker: {
             /** Format: int64 */
@@ -9023,6 +9085,8 @@ export interface components {
             may_edit_metadata: boolean;
             /** @description See what others play and have started. */
             may_see_activity: boolean;
+            /** @description Have lyrics translated by the services that the server is set up for. */
+            may_translate: boolean;
         };
         Person: {
             also_known_as: string[];
@@ -12244,6 +12308,51 @@ export interface components {
         };
         /** @enum {string} */
         Transition: "none" | "next_part" | "next_episode";
+        TranslationChange: {
+            /** Format: int64 */
+            characters_per_account_and_day: number;
+            /** Format: int64 */
+            characters_per_month: number;
+            /** @description Empty turns translation off. What was translated before still shows. */
+            order: string[];
+        };
+        TranslationKey: {
+            /** @description It is stored encrypted and sent to its own service only. */
+            key: string;
+        };
+        TranslationSettings: {
+            /**
+             * Format: int64
+             * @description The most characters that one account can use in a day.
+             */
+            characters_per_account_and_day: number;
+            /**
+             * Format: int64
+             * @description The most characters that each translator gets in a month.
+             */
+            characters_per_month: number;
+            /**
+             * @description The translators to use, the preferred one first. One without a key is
+             *     passed over.
+             */
+            order: string[];
+            translators: components["schemas"]["Translator"][];
+        };
+        Translator: {
+            /**
+             * Format: int64
+             * @description What it got in this month (UTC).
+             */
+            characters_this_month: number;
+            label: string;
+            /** @description `deepl` or `google`. */
+            name: string;
+            /**
+             * @description `no_key`, `ready`, `key_refused`, `limit_reached` or `waiting`. The key
+             *     itself is never returned.
+             */
+            state: string;
+        };
         /** @description The numbers that an item has. Each kind has its own. */
         TreeNumber: {
             /** Format: int32 */
@@ -12665,6 +12774,10 @@ export interface components {
             peaks: number[];
             /** @description False while the server still reads the song. Ask again shortly. */
             ready: boolean;
+        };
+        Which: {
+            /** @description `deepl` or `google`. */
+            translator: string;
         };
         Window: {
             /** Format: date */
@@ -14794,6 +14907,11 @@ export interface operations {
                 others?: boolean;
                 /** @description Give Japanese lines in Latin letters too. */
                 romanize?: boolean;
+                /**
+                 * @description Give each line in this language too, such as `en`. What is not there yet
+                 *     is asked from a translator, which gets the lines and nothing else.
+                 */
+                translate?: string;
             };
             header?: never;
             path: {
@@ -14862,6 +14980,11 @@ export interface operations {
                 others?: boolean;
                 /** @description Give Japanese lines in Latin letters too. */
                 romanize?: boolean;
+                /**
+                 * @description Give each line in this language too, such as `en`. What is not there yet
+                 *     is asked from a translator, which gets the lines and nothing else.
+                 */
+                translate?: string;
             };
             header?: never;
             path: {
@@ -28452,6 +28575,257 @@ export interface operations {
         responses: {
             /** @description no content */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetTranslationKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `deepl` or `google`. */
+                translator: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationKey"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveTranslationKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `deepl` or `google`. */
+                translator: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

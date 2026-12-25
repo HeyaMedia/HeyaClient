@@ -217,6 +217,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Administrators choose which accounts may have lyrics translated, and set up DeepL or Google Translate under **Metadata › Lyrics translation**.
 - A changed setting is saved by itself after the server was away. A setting that the server refuses no longer keeps the others from being saved.
 - The pages of Administration have a colored icon each in the side menu.
 - "Reduce transparency" in macOS makes Heya's panes solid as well.
