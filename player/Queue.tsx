@@ -547,10 +547,14 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
     );
   };
   function content(entry: () => Row) {
-    // A row's kind is part of its key, so it never changes in place.
-    const { kind } = untracked(entry);
-    // A row reads its song once more while the list removes it: keep the last one.
-    let last = (untracked(entry) as { item: Playable }).item;
+    // A row reads its entry once more while the list removes it: keep the last one.
+    let last = untracked(entry);
+    // The list can reuse a row for another kind, as when the playing song becomes the next one.
+    const kind = computed(() => (last = (entry() as Row | undefined) ?? last).kind);
+    return <View>{drawn(kind(), entry)}</View>;
+  }
+  function drawn(kind: Row["kind"], entry: () => Row) {
+    let last = (untracked(entry) as { item: Playable } | undefined)?.item as Playable;
     const item = () => last = (entry() as { item: Playable } | undefined)?.item ?? last;
     const slot = () => (entry() as { slot: number } | undefined)?.slot ?? -1;
     switch (kind) {
