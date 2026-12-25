@@ -1,0 +1,12 @@
+#!/bin/sh
+# Make a running `nsh dev` take every saved change of the client.
+#
+# After a rebuild, nsh 0.10.1 listens only to the files that changed in that
+# rebuild. A save in any other file is lost without a message. One heard file
+# brings in all lost changes, so this touches every source file. Contents stay
+# as they are.
+cd "${1:-$(dirname "$0")/..}" || exit 1
+git -C "$(dirname "$0")/.." ls-files '*.ts' '*.tsx' | while IFS= read -r file; do
+    case "$file" in *.test.ts|*.test.tsx|*.d.ts) continue ;; esac
+    [ ! -f "$file" ] || printf '%s\0' "$file"
+done | xargs -0 touch -c
