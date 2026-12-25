@@ -202,6 +202,7 @@ The first public version of the new Heya client.
 
 ### Reading
 
+- After you close a book, its page offers "Continue reading" at once. It kept saying "Read" until you opened the page again.
 - Books, comics and audiobooks.
 
 ### Browsing

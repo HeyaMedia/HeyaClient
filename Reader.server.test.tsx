@@ -68,7 +68,12 @@ serverTest("The EPUB reader saves its chapter resource and reopens at the same p
   expect(observation.locator!.progression).toBeLessThan(1);
   expect(Number.isFinite(Date.parse(observation.observed_at))).toBe(true);
   expect("finished" in observation).toBe(false);
-  const saved = await detail(path, app);
+  // The app's request may still be on its way.
+  let saved = await detail(path, app);
+  for (let i = 0; i < 40 && saved.position !== 2; i++) {
+    await app.wait(100);
+    saved = await detail(path, app);
+  }
   expect(saved).toMatchObject({
     position: 2,
     unit: "chapter",
@@ -83,7 +88,8 @@ serverTest("The EPUB reader saves its chapter resource and reopens at the same p
 
   await app.waitFor("id:read");
   await app.waitFor("text:CHAPTER 3");
-  expect(app.accessibility("id:read")?.name).toContain("Continue reading");
+  // The place shows at once. The button follows with the server's next answer.
+  await app.waitUntil(() => !!app.accessibility("id:read")?.name?.includes("Continue reading"));
   await app.press("id:read");
   await app.waitUntil(() => place(app) === at);
   expect(app.shows("text:" + Math.round(saved.progress_fraction! * 100) + "%")).toBe(true);

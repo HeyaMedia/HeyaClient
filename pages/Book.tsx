@@ -1,6 +1,6 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
 import type { Book } from "../model";
-import { resolve } from "../api/catalog";
+import { latest, resolve } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
 import { current, openLibrary, readBook, readingPlace } from "../store";
 import {
@@ -36,7 +36,14 @@ export function BookPage(p: { book: Book }) {
   const selected = computed(() => detail.model()?.reading.find((b) => b.id === book.id) ?? book);
   const place = () => readingPlace(selected());
   const readable = () => book.server ? !!view()?.primary && !!selected().serverFile : !!book.file;
-  const resume = () => book.server ? view()?.primary === "continue" : !!place().label;
+  // The reader's own place counts at once, before the server's next answer.
+  const reading = () => latest(selected().server)?.watch_state;
+  const resume = () =>
+    !book.server
+      ? !!place().label
+      : reading()
+      ? reading() === "in_progress"
+      : view()?.primary === "continue";
   const readLabel = () => readable() ? (resume() ? "Continue reading" : "Read") : "Read excerpt";
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
   const bar = collapseBar({
