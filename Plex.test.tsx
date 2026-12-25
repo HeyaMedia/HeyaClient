@@ -234,15 +234,26 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
     .toEqual({ choice: "entity", entity_id: uuid(2) });
   await app.waitFor("id:import-back-1");
 
-  await app.press("id:plex-import");
+  // Closing imports nothing, and the card offers the same preview again.
+  await says("Nothing is imported yet");
+  await app.press("id:close-plex-import");
+  await says("1 playlist looked at: 2 found, 1 missing.");
+  expect(from.s.asked.some((a) => a.body?.preview === false)).toBe(false);
+  expect(app.accessibility("id:plex-import-open")?.name).toContain("Import 1 playlist");
+  await app.press("id:plex-import-open");
+  await app.waitFor("id:plex-waits");
+
+  await app.press("id:plex-import-now");
   await says("Importing…");
   const sent = from.s.asked.filter((a) => a.path.endsWith("/runs")).at(-1)!.body;
   expect(sent.preview).toBe(false);
   expect(sent.from_run).toBe(uuid(30));
   expect(sent.lists[0].target.new.name).toBe("Road");
   from.finish();
-  await says("The playlists are here.");
+  await says("1 playlist with 2 songs is here. 1 song was not found. They stay linked to Plex.");
   await app.waitFor("id:plex-show");
+  await app.press("id:close-plex-import");
+  await says("Choose playlists");
 }, 40000);
 
 test("a playlist that fails says why, and the import does not claim it", async () => {
