@@ -214,6 +214,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- On a phone, a row's title keeps its width: the arrow beside it is gone where "See all" stands. All four tabs of a library fit.
 - History shows a new play by itself. While the server tells what changed, the app asks it far less often.
 - The app opens with the last Home, Movies, TV, Music and Books, and swaps in what is new. Needs a server that names age limits. Signing out removes these pages.
 - TV opens with "Coming up" in its place, so the rows below no longer move. Music opens with its mixes.

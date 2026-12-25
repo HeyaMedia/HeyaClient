@@ -1,5 +1,5 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
-import { ink, radius, row, type } from "../../theme";
+import { compact, ink, radius, row, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
 import { settingsPath } from "../settings/path";
@@ -1144,7 +1144,8 @@ export function LibraryDetail(p: {
                     press={() => choose(item().id)}
                     style={[row, {
                       minHeight: 44,
-                      paddingHorizontal: 14,
+                      // All four fit a phone's width.
+                      paddingHorizontal: compact() ? 9 : 14,
                       borderRadius: radius.button,
                       backgroundColor: tab === item().id ? ink.selected : ink.page,
                     }]}

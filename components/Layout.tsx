@@ -232,7 +232,8 @@ export function Rail<T>(p: {
               hover={{ opacity: 0.8 }}
             >
               <Heading title={p.title} mono={mono} note={p.note} />
-              <Icon name="right" color={ink.muted} size={16} />
+              {/* In a narrow row "See all" says it already, and the title needs the room. */}
+              {p.extra && compact() ? null : <Icon name="right" color={ink.muted} size={16} />}
             </Tap>
           )
           : (
