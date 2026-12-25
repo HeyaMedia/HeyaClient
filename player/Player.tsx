@@ -67,6 +67,7 @@ import {
   selectView,
   setOutputTone,
   setOutputToneBand,
+  shownSubtitleStyle,
   shuffled,
   skipIntros,
   skipPreviews,
@@ -3215,7 +3216,7 @@ function VideoTitle(p: { item: Playable }) {
         { Small: 17 / 22, Medium: 1, Large: 30 / 22 }[subtitleSize()],
       );
     });
-    effect(() => Video.setSubtitleStyle(native.id, subtitleStyle() ?? "Outline"));
+    effect(() => Video.setSubtitleStyle(native.id, shownSubtitleStyle()));
     effect(() => Video.setSubtitleDelay(native.id, subtitleDelay()));
     effect(() => Video.setAudioDelay(native.id, audioDelay()));
   }
@@ -4000,7 +4001,7 @@ function VideoTitle(p: { item: Playable }) {
                 <SubtitleChoice
                   name="style"
                   choices={subtitleStyles}
-                  value={subtitleStyle() ?? (native ? "Outline" : "Box")}
+                  value={shownSubtitleStyle()}
                   choose={subtitleStyle.set}
                 />
               )

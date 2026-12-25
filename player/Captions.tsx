@@ -1,5 +1,5 @@
 import { type Accessor, computed, effect, linkedSignal, Text, type TextStyle, View } from "nsh";
-import { subtitleSize, subtitleStyle } from "../store";
+import { shownSubtitleStyle, subtitleSize } from "../store";
 import { ink, type } from "../theme";
 
 // NSH draws only one text shadow. Offset copies give each glyph an even outline.
@@ -11,7 +11,7 @@ export function SubtitleText(p: { text: string; height?: number; testID?: string
       { Small: 17, Medium: 22, Large: 30 }[subtitleSize()] *
         Math.max(0.65, (p.height || 720) / 720),
     );
-  const style = () => subtitleStyle() ?? "Box";
+  const style = shownSubtitleStyle;
   const stroke = () => Math.max(1, size() / 20);
   const font = (): TextStyle => ({
     fontSize: size(),

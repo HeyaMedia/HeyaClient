@@ -64,3 +64,22 @@ test("subtitle style changes in the open player menu and persists in fixtures", 
     JSON.parse(app.storage()["heya.settings"] ?? "{}").subtitleStyle === "Box"
   );
 });
+
+test("subtitles have an outline until another style is chosen", async () => {
+  const account: Catalog = {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: [],
+    profile: { preferences: { subtitleSize: "Large" } },
+  };
+  const app = await open("../App.tsx", {
+    ...wide,
+    storage: signedInStorage,
+    network: browseNetwork(account),
+  });
+  await playbackSettings(app);
+  await app.waitUntil(() => app.accessibility("id:subtitle-size-Large")?.selected === true);
+  expect(app.accessibility("id:subtitle-style-Outline")?.selected).toBe(true);
+  // The default is not a choice, so nothing of it goes to the account.
+  expect(account.profile?.preferences?.subtitleStyle).toBe(undefined);
+  expect(app.requests().some((r) => r.method === "PATCH")).toBe(false);
+});

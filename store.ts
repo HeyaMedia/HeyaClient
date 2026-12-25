@@ -2849,8 +2849,10 @@ export const songNotices = signal(false);
 export const bass = signal(0);
 /** Subtitle text size in the player. */
 export const subtitleSize = signal<"Small" | "Medium" | "Large">("Medium");
-/** Until a style is chosen, keep libmpv's outline and the client caption box. */
+/** The style that was chosen, or nothing: only a choice is saved with the account. */
 export const subtitleStyle = signal<SubtitleStyle | undefined>(undefined);
+/** The style that shows. The outline reads well over almost every picture. */
+export const shownSubtitleStyle = (): SubtitleStyle => subtitleStyle() ?? "Outline";
 /** The edition a title opens with when it has several, such as "Director's Cut"; "" for the first. */
 export const preferredEdition = signal("");
 /** The tallest picture Automatic picks on this device; 0 has no limit. */

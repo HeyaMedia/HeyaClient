@@ -37,6 +37,7 @@ import {
   setLoudnessTarget,
   setOutputTone,
   setOutputToneBand,
+  shownSubtitleStyle,
   skipIntros,
   skipPreviews,
   songNotices,
@@ -600,8 +601,6 @@ function OwnLanguages() {
 
 export function PlaybackSettings() {
   const engine = Audio.unavailableReason();
-  const nativeVideo = platform.os !== "web" && Video.available() &&
-    (!fixtures() || Video.samplePath());
   const languageList = useLanguageChoices();
   return (
     <Column>
@@ -666,7 +665,7 @@ export function PlaybackSettings() {
           name="Subtitle style"
           description="Choose plain text, a dark outline or a translucent box. Image subtitles (PGS and VobSub) and styled ASS subtitles keep their appearance."
           options={[...subtitleStyles]}
-          value={subtitleStyle() ?? (nativeVideo ? "Outline" : "Box")}
+          value={shownSubtitleStyle()}
           choose={(v) => {
             if (isSubtitleStyle(v)) subtitleStyle.set(v);
           }}
