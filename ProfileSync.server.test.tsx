@@ -2,7 +2,7 @@
 // session current, recovers from failures and stale cursors, stops at
 // sign-out, and never crosses accounts.
 import { expect } from "nsh/test";
-import { opId } from "./api/profile";
+import { type Feed, opId } from "./api/profile";
 import {
   accounts,
   seededItem,
@@ -232,20 +232,25 @@ serverTest("accounts keep their own lists, cursors and operation IDs", async () 
   expect(shows(admin, "Viewer only")).toBe(false);
   expect(shows(admin, "1 LIST")).toBe(true);
 
-  // Another account's cursor is stale here; its operation ID is free here.
-  expect((await api(admin, "GET", "/v1/profile/changes?since=" + cursor(viewer))).status).toBe(410);
-  const reused = await api(admin, "POST", "/v1/profile/lists/ops", {
-    op_id: id,
-    op: "create",
-    name: "Admin only",
-  });
-  expect(reused.status).toBe(200);
+  // Another account's cursor means nothing here: the answer holds this account's own sections.
+  const foreign = await api<Feed>(admin, "GET", "/v1/profile/changes?since=" + cursor(viewer));
+  expect(foreign.status).toBe(200);
+  expect(Object.keys(foreign.data.sections)).toContain("lists");
+  expect(JSON.stringify(foreign.data)).not.toContain("Viewer only");
+  // A list takes its ID from the operation, so another account's list cannot be taken over.
+  const create = (op_id: string) =>
+    api(admin, "POST", "/v1/profile/lists/ops", { op_id, op: "create", name: "Admin only" });
+  expect((await create(id)).status).toBe(404);
+  expect((await create(opId())).status).toBe(200);
   const again = await api(viewer, "POST", "/v1/profile/lists/ops", {
     op_id: id,
     op: "create",
     name: "Other",
   });
-  expect([again.status, (again.data as { code?: string }).code]).toEqual([409, "op_id_reused"]);
+  // The same ID finds the first list again and makes no other.
+  expect(again.status).toBe(200);
+  expect(JSON.stringify(again.data)).toContain("Viewer only");
+  expect(JSON.stringify(again.data)).not.toContain("Other");
   await admin.waitUntil(() => shows(admin, "Admin only"), slow);
   await viewer.press("id:profile");
   await viewer.waitUntil(() => shows(viewer, "Viewer only"), slow);
@@ -480,7 +485,10 @@ serverTest("a grant change keeps Loved songs and playlists on screen", async () 
       library_ids: viewer.library_ids.filter((id) => id !== shelf),
     });
     expect(grant.status).toBe(204);
-    expect((await api(app, "GET", "/v1/profile/changes?since=" + oldCursor)).status).toBe(410);
+    // The old cursor brings every section again.
+    const again = await api<Feed>(app, "GET", "/v1/profile/changes?since=" + oldCursor);
+    expect(again.status).toBe(200);
+    expect(Object.keys(again.data.sections)).toContain("playlists");
     // The catalog check (every 30 seconds) clears the profile and reloads Home.
     await app.waitUntil(() => homes() > before, { timeout: 45000 });
     await app.waitUntil(
