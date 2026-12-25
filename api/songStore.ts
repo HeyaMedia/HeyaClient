@@ -109,38 +109,71 @@ export function KeepSongs() {
     }
     queueMicrotask(selectAgain);
   });
+  /** What the server said about the songs, by ID. */
+  let known = new Map<string, StoredSong[]>();
+  effect(() => {
+    // Another account, another quality, or a server that was away: ask again.
+    sessionVersion();
+    musicQuality();
+    link();
+    known = new Map();
+  });
   const wanted = computed(() => keepsSongs() ? upcoming().join() : "");
   effect(() => {
-    const ids = wanted();
+    const ids = wanted().split(",").filter(Boolean);
     const kbps = musicQuality();
-    if (!ids || link() === "offline") return;
-    let timer: ReturnType<typeof setTimeout>;
+    if (!ids.length || link() === "offline") return;
+    known = new Map([...known].filter(([id]) => ids.includes(id)));
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let gone = false;
+    let busy = false;
+    /** Songs that the server still makes a copy of. */
+    const later = new Set<string>();
+    /** Songs to ask for again, since the server has measured them. */
+    const measured = new Set<string>();
+    /** One song after the other, the next to play first, so that it never waits for the rest. */
     const prepare = async () => {
-      let again = COPY_PAUSE * 3;
-      try {
-        const answer = await request("POST", "/v1/play/audio/prepare", {
-          body: {
-            items: ids.split(",").map((item_id) => ({ item_id })),
-            profile: songProfile(kbps),
-          },
-        });
-        if (gone) return;
-        SongStore.want(answer.items.flatMap((song) => stored(song, kbps)));
-        if (!answer.items.some((song) => song.status === "preparing")) return;
-        again = COPY_PAUSE;
-      } catch {
-        // The songs play from the server meanwhile.
+      if (busy) return;
+      busy = true;
+      let again = 0;
+      for (
+        let id;
+        !gone && (id = ids.find((one) => measured.has(one) || !known.has(one) && !later.has(one)));
+      ) {
+        measured.delete(id);
+        try {
+          const { items: [song] } = await request("POST", "/v1/play/audio/prepare", {
+            body: { items: [{ item_id: id }], profile: songProfile(kbps) },
+          });
+          if (gone) return;
+          if (song?.status === "preparing") {
+            later.add(id);
+            again ||= COPY_PAUSE;
+          } else known.set(id, song ? stored(song, kbps) : []);
+          SongStore.want(ids.flatMap((one) => known.get(one) ?? []));
+        } catch {
+          // The songs play from the server meanwhile.
+          again = COPY_PAUSE * 3;
+          break;
+        }
       }
-      if (!gone) timer = setTimeout(() => void prepare(), again);
+      later.clear();
+      busy = false;
+      if (!gone && again) wait(again);
+    };
+    const wait = (ms: number) => {
+      // A pass that runs takes what is new along.
+      if (busy) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void prepare(), ms);
     };
     // Skipping through a queue asks once, for the song that stays.
-    timer = setTimeout(() => void prepare(), 1500);
+    wait(1500);
     // The copy on disk knows its volume too, for a start without the server.
     const stop = onSongMeasured((item) => {
       if (!ids.includes(item)) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => void prepare(), 1500);
+      measured.add(item);
+      wait(1500);
     });
     return () => {
       gone = true;
