@@ -137,6 +137,7 @@ export function Cinema(
     picture?: JSX.Element;
     /** Tells whether scrolling has hidden the artwork. */
     onHidden?: (hidden: boolean) => void;
+    onOffset?: (offset: number) => void;
     children: JSX.Element;
   },
 ) {
@@ -174,6 +175,7 @@ export function Cinema(
         onOffset={(offset) => {
           bar?.onOffset(offset);
           p.onHidden?.(offset >= GONE);
+          p.onOffset?.(offset);
         }}
       >
         {p.children}

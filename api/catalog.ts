@@ -565,7 +565,10 @@ export async function refresh(discard = false) {
   try {
     await read;
   } finally {
-    if (homeRead === read) homeRead = undefined;
+    if (homeRead === read) {
+      homeRead = undefined;
+      readWantedRows();
+    }
   }
 }
 
@@ -657,7 +660,8 @@ async function homeParts(
   const before = untracked(data).page;
   let page = outline;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const parts = ["banner", ...(outline.home?.sections ?? []).map((row) => row.id), "shell"];
+  const rows = (outline.home?.sections ?? []).slice(0, rowsWanted).map((row) => row.id);
+  const parts = ["banner", ...rows, "shell"];
   const next = async () => {
     for (let part = parts.shift(); part && current(); part = parts.shift()) {
       try {
@@ -679,14 +683,42 @@ async function homeParts(
   return page;
 }
 
-/** Reads one row of Home again after a failure. */
+/** Rows of Home that were on the screen or near it. The ones below keep their
+ * place and are read when the page comes close to them. */
+let rowsWanted = 6;
+const rowsComing = new Set<string>();
+export function wantHomeRows(count: number) {
+  if (count <= rowsWanted) return;
+  rowsWanted = count;
+  readWantedRows();
+}
+function readWantedRows() {
+  // A read of the whole page takes the wanted rows along, or asks here again at its end.
+  if (homeRead) return;
+  for (const row of (untracked(data).page?.home?.sections ?? []).slice(0, rowsWanted)) {
+    const { id, pending } = row as HomeSection;
+    if (!pending || rowsComing.has(id)) continue;
+    rowsComing.add(id);
+    void retryHomeRow(id).then(() => {
+      const rows = untracked(data).page?.home?.sections ?? [];
+      // An answer without the row leaves it waiting for the next read of the page.
+      if (rows.some((row) => row.id === id && (row as HomeSection).pending)) return;
+      rowsComing.delete(id);
+      // A row without titles leaves the page, and the next one moves up.
+      readWantedRows();
+    });
+  }
+}
+
+/** Reads one row of Home, also again after a failure. */
 export async function retryHomeRow(id: string) {
   const version = untracked(sessionVersion);
   const show = (change: (page: BrowsePage) => BrowsePage) => {
     const before = untracked(data).page;
     if (before && version === untracked(sessionVersion)) data.set(grown(before, change(before)));
   };
-  show((page) => withProblem(page, id));
+  const row = untracked(data).page?.home?.sections.find((section) => section.id === id);
+  if (!(row as HomeSection | undefined)?.pending) show((page) => withProblem(page, id));
   try {
     const answer = (await homePart(id)).page;
     if (answer) show((page) => withPart(page, id, answer));
@@ -708,6 +740,7 @@ async function loadHome() {
   const mine = ++serial;
   const current = () => mine === serial && version === untracked(sessionVersion);
   clearTimeout(again);
+  rowsComing.clear();
   homeLater = false;
   try {
     let next = await homePart("outline");

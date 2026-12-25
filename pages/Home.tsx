@@ -1,4 +1,4 @@
-import { computed, signal, Text, untracked, View } from "nsh";
+import { computed, signal, Text, untracked, View, windowSize } from "nsh";
 import { SeeAll } from "../components/BrowseControls";
 import { AlbumTile, RankedTile, ResumeTile, resumeWidth, SectionRail } from "./Sections";
 import { Button, Empty } from "../components/Controls";
@@ -14,6 +14,7 @@ import {
   shows,
   status,
   videos,
+  wantHomeRows,
 } from "../api/catalog";
 import { fixtures } from "../api/client";
 import { Section } from "../components/Details";
@@ -338,6 +339,10 @@ export function Home() {
     return episode?.server ?? title?.server;
   };
   const away = signal((untracked(current).offsets.page ?? 0) >= 300);
+  // A row takes about 300 points and the banner more, so this counts a window ahead.
+  const near = (offset: number) =>
+    wantHomeRows(Math.ceil((offset + windowSize().height * 2 - 300) / 300));
+  untracked(() => near(current().offsets.page ?? 0));
   const empty = computed(() => (fixtures() ? null : home().home?.empty) ?? null);
   const failed = computed(() => !fixtures() && !!status().error && !home().home);
   const body = () =>
@@ -378,6 +383,7 @@ export function Home() {
             glow={hero().title ? undefined : (hero() as { album: Album }).album.cover}
             picture={<BannerTrailer trailer={record()?.trailer} hidden={away()} />}
             onHidden={(hidden) => away.set(hidden)}
+            onOffset={near}
           >
             <View testID="home-hero">
               <Each of={[hero()]} key={(h) => h.title ? "title" : "album"}>
@@ -390,7 +396,7 @@ export function Home() {
           </Cinema>
         )
         : (
-          <Page flush>
+          <Page flush onOffset={near}>
             <View style={{ height: 18 }} />
             {body()}
           </Page>
