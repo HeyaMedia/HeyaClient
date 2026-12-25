@@ -593,7 +593,7 @@ test("a schedule takes a local time and models and the database have their upkee
   await press(app, "close-work");
   await app.press("id:side-Music analysis");
   await press(app, "tracks-at-once-2");
-  await app.waitFor("text:Each worker analyzes up to 2 tracks at once.");
+  await app.waitFor("text:Each worker analyzes up to 2 songs at once.");
   await press(app, "models-download");
   await app.waitUntil(() => shown(app, "is queued. Follow it in Activity."));
   await app.press("id:side-Diagnostics");

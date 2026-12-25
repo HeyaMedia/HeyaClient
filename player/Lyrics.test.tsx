@@ -224,7 +224,7 @@ test("a song whose lyrics were all hidden can have them back", async () => {
   const empty = { timing: "missing", lines: [], hidden: 1 };
   const kept = choices(empty);
   const app = await view(empty, 900, {}, kept.network);
-  await app.waitFor("text:No lyrics are available for this track.");
+  await app.waitFor("text:No lyrics are available for this song.");
   await app.press("id:lyrics-options");
   await app.press("text:Show hidden lyrics again");
   await app.wait(300);

@@ -127,7 +127,7 @@ function PersonLine(p: { person: PersonSummary }) {
       round
       id={"person-" + person.key}
       title={person.name}
-      note={amount(person.albums, "album") + "  ·  " + amount(person.tracks, "track")}
+      note={amount(person.albums, "album") + "  ·  " + amount(person.tracks, "song")}
       mark={initials(person.name)}
       press={() => openSection("Music", personArea(person.key))}
     />
@@ -258,7 +258,7 @@ export function People() {
                     value={sort()}
                     items={[{ id: "name", label: "Name (A–Z)" }, {
                       id: "tracks",
-                      label: "Most tracks",
+                      label: "Most songs",
                     }]}
                     choose={(id) => picked.set(kept.sort = id as PeopleSort)}
                   />
@@ -421,7 +421,7 @@ export function PersonPage(p: { person: string }) {
               title={person()!.name}
               note={[
                 albums().length ? amount(albums().length, "album") : "",
-                tracks() ? amount(tracks(), "track") : "",
+                tracks() ? amount(tracks(), "song") : "",
               ].filter(Boolean).join("  ·  ")}
               mark={initials(person()!.name)}
             >
@@ -484,7 +484,7 @@ export function PersonPage(p: { person: string }) {
             <View style={{ paddingTop: 26, gap: 14 }}>
               {songs.rows().length
                 ? (
-                  <Section mono title="Tracks">
+                  <Section mono title="Songs">
                     <View>
                       <Tracks showArt items={songs.rows()} />
                     </View>
@@ -500,7 +500,7 @@ export function PersonPage(p: { person: string }) {
                     />
                   )
                   : songs.loading()
-                  ? <Text style={type.meta}>Loading tracks…</Text>
+                  ? <Text style={type.meta}>Loading songs…</Text>
                   : songs.more()
                   ? <Button small label="Show more" press={songs.load} />
                   : null}

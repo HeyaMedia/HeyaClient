@@ -1257,7 +1257,7 @@ export function AlbumCard(p: { artist: Artist; album: Album; credits?: boolean }
             >
               {p.credits
                 ? p.artist.title
-                : [p.album.year, count(tracksIn(p.album), "track")].filter(Boolean).join("  ·  ")}
+                : [p.album.year, count(tracksIn(p.album), "song")].filter(Boolean).join("  ·  ")}
             </Text>
             {p.credits && p.album.year
               ? (
@@ -1592,7 +1592,7 @@ export function ArtistTile(p: { artist: Artist; played?: boolean }) {
         <Text style={[type.meta, { fontSize: 12, color: ink.onArtSoft, numberOfLines: 1 }]}>
           {fixtures()
             ? count(p.artist.albums.length, "release") + " · " +
-              count(artistTracks(p.artist).length, "track")
+              count(artistTracks(p.artist).length, "song")
             : p.played
             ? count(p.artist.server?.play_count ?? 0, "play")
             : releasesOf(p.artist)
@@ -2642,7 +2642,7 @@ function SampleMusic(p: { active: string; genre?: string }) {
                           <Text role="header" style={type.page}>{title()}</Text>
                           <Text style={type.mono}>
                             {songs().length}
-                            {" TRACKS · "}
+                            {" SONGS · "}
                             {Math.round(songs().reduce((t, x) => t + x.duration, 0) / 60)} MIN
                           </Text>
                         </View>

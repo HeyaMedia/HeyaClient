@@ -459,7 +459,7 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
           <>
             <Figure
               value={eligible() ? Math.floor((analyzed() / eligible()) * 100) + "%" : "—"}
-              note={count(analyzed()) + " of " + count(eligible()) + " tracks"}
+              note={count(analyzed()) + " of " + count(eligible()) + " songs"}
             />
             <Pairs
               rows={[

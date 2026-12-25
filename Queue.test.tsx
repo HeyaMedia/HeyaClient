@@ -70,7 +70,7 @@ test("the music dock switches tabs, closes on navigation, and stays open when pi
   expect(app.shows("id:queue-love-0")).toBe(true);
   await app.press("id:open-lyrics");
   expect(app.accessibility("id:music-dock-lyrics")?.selected).toBe(true);
-  expect(app.texts()).toContain("No lyrics are available for this track.");
+  expect(app.texts()).toContain("No lyrics are available for this song.");
   await app.press("id:open-lyrics");
   expect(app.shows("id:music-dock")).toBe(false);
 

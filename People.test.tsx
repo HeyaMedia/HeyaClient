@@ -126,7 +126,7 @@ test("credits browse people by role and works by their recordings", async () => 
   await app.press("label:Music");
   await app.press("id:side-Credits");
   await app.waitFor("Maurice Ravel");
-  expect(app.shows("2 albums  ·  3 tracks")).toBe(true);
+  expect(app.shows("2 albums  ·  3 songs")).toBe(true);
   // Only the roles the library has.
   expect(app.shows("Conductors")).toBe(true);
   expect(app.shows("Lyricists")).toBe(false);
@@ -145,7 +145,7 @@ test("credits browse people by role and works by their recordings", async () => 
   await app.waitFor("id:person-play");
   await app.waitFor("Ravel: Orchestral Works");
   expect(app.shows("Ma mère l’Oye: Petit Poucet")).toBe(false);
-  expect(app.shows("2 albums  ·  3 tracks")).toBe(true);
+  expect(app.shows("2 albums  ·  3 songs")).toBe(true);
   await app.press("label:Show more");
   await app.waitFor("Ma mère l’Oye: Petit Poucet");
   await app.press("label:Back");

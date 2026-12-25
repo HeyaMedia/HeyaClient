@@ -16,7 +16,7 @@ import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSele
 import { useEndKeys } from "../../components/listKeys";
 import type { Playable } from "../../library";
 import { current, queueSourceForPage, start } from "../../store";
-import { ink, inset, row, type } from "../../theme";
+import { inset, row, type } from "../../theme";
 import { PlaylistHeader, type SongListKind, useSongSort } from "../Music";
 
 const rowHeight = 61;
@@ -95,18 +95,11 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
         {total() != null
           ? (
             <Text style={type.mono}>
-              {total()!.toLocaleString("en-US")} {total() === 1 ? "TRACK" : "TRACKS"}
+              {total()!.toLocaleString("en-US")} {total() === 1 ? "SONG" : "SONGS"}
             </Text>
           )
-          : state.problem()
-          ? null
-          : state.problem()
-          ? null
-          : (
-            <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-              LOADING…
-            </Text>
-          )}
+          // The page below says that it loads; this line only keeps its height.
+          : <Text style={type.mono}>{" "}</Text>}
         {state.filled()
           ? (
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

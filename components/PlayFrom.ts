@@ -44,7 +44,7 @@ export function seedRadio(id: string, source?: QueueSource) {
     "radio",
     () => mixQueue("radio", id),
     source ?? {
-      name: "Track radio",
+      name: "Song radio",
       open: () => openSection("Music", "Stations"),
     },
   );

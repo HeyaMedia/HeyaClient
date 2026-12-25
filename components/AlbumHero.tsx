@@ -21,7 +21,7 @@ async function play(artist: Artist, album: Album) {
       source: { name: album.title, open: () => openAlbum(artist, album) },
     });
   } catch (e) {
-    notify("Could not load tracks. " + describe(e), { tone: "poor" });
+    notify("Could not load the songs. " + describe(e), { tone: "poor" });
   }
 }
 

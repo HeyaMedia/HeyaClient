@@ -373,7 +373,7 @@ export function ReviewEditor(p: {
     } catch (e) {
       const issue = failure(e);
       if (issue.code === "fingerprint_unavailable") {
-        error.set("This track needs a current audio analysis before AcoustID can identify it.");
+        error.set("This song needs a current audio analysis before AcoustID can identify it.");
         return;
       }
       if (issue.kind === "conflict" || issue.kind === "missing") {

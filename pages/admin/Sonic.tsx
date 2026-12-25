@@ -52,7 +52,7 @@ export function AnalyzeMusic(
         queued
           ? "Queued " + plural(queued, "analysis", "analyses") + " for " + p.library.name +
             ". The worker adds the rest as slots open."
-          : "Every track of " + p.library.name + " is analyzed or queued already.",
+          : "Every song of " + p.library.name + " is analyzed or queued already.",
       );
       p.close();
     } catch (e) {
@@ -77,7 +77,7 @@ export function AnalyzeMusic(
     >
       <View style={{ gap: 12 }}>
         <Text style={type.body}>
-          The worker analyzes tracks without a profile on this server: loudness, tempo, key, styles
+          The worker analyzes songs without a profile on this server: loudness, tempo, key, styles
           and similarity. Audio stays on the server.
         </Text>
         <Choices
@@ -100,7 +100,7 @@ export function AnalyzeMusic(
         />
         <Switch
           id="sonic-retry"
-          name="Retry failed and cancelled tracks"
+          name="Retry failed and cancelled songs"
           description="Resolve the reported problem first. Silent audio fails again."
           on={retry()}
           change={(v) => retry.set(v)}
@@ -148,17 +148,17 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
             <Part id="analysis-speed" title="Speed">
               <Choices
                 id="tracks-at-once"
-                label="Tracks at once"
+                label="Songs at once"
                 items={[1, 2, 3, 4, 6, 8].map((n) => ({ id: String(n), label: String(n) }))}
                 value={String(s().tracks_at_once)}
                 choose={(n) =>
                   void change.run("tracks", async () => {
                     await admin.setMusicAnalysis(Number(n));
-                    return "Each worker analyzes up to " + plural(Number(n), "track") + " at once.";
+                    return "Each worker analyzes up to " + plural(Number(n), "song") + " at once.";
                   })}
               />
               <Text style={[type.meta, { lineHeight: 19 }]}>
-                More tracks at once finish a library sooner and use more processor and memory. The
+                More songs at once finish a library sooner and use more processor and memory. The
                 models themselves take turns, so doubling this does not halve the time.
               </Text>
             </Part>
@@ -255,7 +255,7 @@ export function SonicPanel() {
     const failed = list.reduce((n, l) => n + l.failed, 0);
     return [
       { label: "Music libraries", value: count(list.length) },
-      { label: "Analyzed tracks", value: count(list.reduce((n, l) => n + l.analyzed, 0)) },
+      { label: "Analyzed songs", value: count(list.reduce((n, l) => n + l.analyzed, 0)) },
       { label: "Queued", value: count(list.reduce((n, l) => n + l.queued, 0)) },
       { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
     ];
@@ -291,7 +291,7 @@ export function SonicPanel() {
                 id="sonic-table"
                 rows={status.data()!}
                 keyOf={(l) => l.library_id}
-                empty="No music libraries registered. Add a music library in Libraries to analyze tracks."
+                empty="No music libraries registered. Add a music library in Libraries to analyze songs."
                 actionsWidth={110}
                 columns={[
                   {
@@ -324,7 +324,7 @@ export function SonicPanel() {
                     cell: (l) => (
                       <View style={{ gap: 6, width: "100%" }}>
                         <Text style={[type.time, { fontSize: 13 }]}>
-                          {count(l.analyzed) + " of " + count(l.eligible) + " tracks"}
+                          {count(l.analyzed) + " of " + count(l.eligible) + " songs"}
                         </Text>
                         <Meter
                           label={l.name + " analysis coverage"}
@@ -336,7 +336,7 @@ export function SonicPanel() {
                   { label: "Queued", flex: 0.6, figure: true, text: (l) => count(l.queued) },
                   { label: "Failed", flex: 0.6, figure: true, text: (l) => count(l.failed) },
                   {
-                    label: "Per track",
+                    label: "Per song",
                     flex: 0.7,
                     figure: true,
                     text: (l) => (l.mean_ms != null ? (l.mean_ms / 1000).toFixed(1) + " s" : "—"),

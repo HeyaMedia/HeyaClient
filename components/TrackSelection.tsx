@@ -192,7 +192,7 @@ export function useTrackSelection(
       all.set(items);
       applyAll(items);
     } catch (error) {
-      if (active()) notify("Could not select all tracks. " + describe(error), { tone: "poor" });
+      if (active()) notify("Could not select all songs. " + describe(error), { tone: "poor" });
     } finally {
       if (active()) pending.set(false);
     }
@@ -265,7 +265,7 @@ export function TrackSelectionBar(
                     label="Play"
                     press={() =>
                       start(selectedQueue(), 0, true, {
-                        source: queueSourceForPage("Selected tracks"),
+                        source: queueSourceForPage("Selected songs"),
                       })}
                   />
                   <Button
@@ -307,12 +307,12 @@ export function TrackSelectionBar(
                   small
                   quiet
                   icon={selection.mode() ? "close" : undefined}
-                  label={selection.mode() ? "Cancel selection" : "Select tracks"}
+                  label={selection.mode() ? "Cancel selection" : "Select songs"}
                   press={selection.toggleMode}
                 />
               )}
             {selection.pending()
-              ? <Text role="status" style={type.meta}>Selecting tracks…</Text>
+              ? <Text role="status" style={type.meta}>Selecting songs…</Text>
               : null}
             {p.extra && !hasSelection()
               ? (

@@ -400,7 +400,7 @@ serverTest(
       await allSongs(app, a);
       await pressSoon(app, "id:side-Loved songs");
       await app.waitFor("id:music-profile-error", slow);
-      expect(app.texts().some((t) => t.startsWith("0 TRACK"))).toBe(false);
+      expect(app.texts().some((t) => t.startsWith("0 SONG"))).toBe(false);
       expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("…");
       expect(app.accessibility("id:music-profile-error")?.role).toBe("alert");
     } finally {

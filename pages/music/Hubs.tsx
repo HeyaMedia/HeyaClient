@@ -76,10 +76,10 @@ const railPage = 24;
 const about: Record<string, string> = {
   Artists: "Everyone in the library",
   Albums: "Albums, singles and EPs",
-  Songs: "Every track there is",
+  Songs: "Every song there is",
   Genres: "Browse by style",
   Playlists: "Collections for every mood",
-  "Loved songs": "The tracks you gave a heart",
+  "Loved songs": "The songs you gave a heart",
   "Loved albums": "Releases to keep close",
   "Loved artists": "The artists you return to",
 };
@@ -291,7 +291,7 @@ function SongCard(p: { song: Playable; all: () => readonly Playable[]; name: str
       <Action icon="queue" label="Add to queue" run={() => addToQueue([p.song])} />
       <PlaylistActions add={(list) => void addSongs(list, [trackId(p.song)])} />
       {!fixtures()
-        ? <Action icon="radio" label="Track radio" run={() => seedRadio(trackId(p.song))} />
+        ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.song))} />
         : null}
       <Action
         icon={loved() ? "heartFilled" : "heart"}

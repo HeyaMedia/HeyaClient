@@ -154,7 +154,7 @@ test("album tracks are visible and the audio queue follows navigation", async ()
   await app.press("id:side-Artists");
   await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
-  expect(app.texts().some((t) => t.includes("16 tracks"))).toBe(true);
+  expect(app.texts().some((t) => t.includes("16 songs"))).toBe(true);
   await app.press("id:track-ado/ado-zanmu/ado-zanmu-01");
   await app.press("id:open-queue");
   await app.waitFor("id:close-queue");

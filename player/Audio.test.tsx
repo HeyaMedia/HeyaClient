@@ -119,7 +119,7 @@ test("the music bar opens track info and makes the visualizer available at narro
   await app.press("id:artist-ado");
   await app.press("id:album-ado-zanmu");
   await app.press("id:album-play");
-  expect(app.accessibility("id:track-info")?.name).toBe("Track info, FLAC 24/96");
+  expect(app.accessibility("id:track-info")?.name).toBe("Song info, FLAC 24/96");
   expect(app.shows("id:waveform-timeline")).toBe(true);
   expect(app.shows("id:playing-source")).toBe(true);
   // Track information pops up over the format chip instead of opening a dialog.
@@ -141,7 +141,7 @@ test("the music bar opens track info and makes the visualizer available at narro
   expect(app.shows("id:track-info")).toBe(true);
   expect(app.shows("id:waveform-timeline")).toBe(true);
   await app.press("id:more");
-  await app.chooseMenuItem("Visualizer");
+  await app.press("id:choice-Visualizer");
   expect(app.shows("id:close-visualizer")).toBe(true);
   await app.press("id:close-visualizer");
 });

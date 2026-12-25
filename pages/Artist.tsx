@@ -369,8 +369,8 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
       label: "In library",
       value: releasesOf(artist()) + (releasesOf(artist()) === 1 ? " release" : " releases"),
       note: sample
-        ? owned().length + " tracks  ·  " + runtime(owned())
-        : songCount() + (songCount() === 1 ? " track" : " tracks"),
+        ? owned().length + " songs  ·  " + runtime(owned())
+        : songCount() + (songCount() === 1 ? " song" : " songs"),
     });
     if (artist().area) {
       cells.push({ label: "From", value: artist().area!, note: artist().category });
@@ -517,7 +517,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       icon="play"
                       id="play-artist"
                       label={working("artist") ? "Starting…" : "Play"}
-                      detail={songCount() + " TRACKS"}
+                      detail={songCount() + " SONGS"}
                       press={play}
                     />
                     <Button
@@ -675,7 +675,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
         value: album().released ? longDate(album().released!) : String(album().year),
       });
     }
-    list.push({ label: "Tracks", value: String(tracks().length), note: runtime(tracks()) });
+    list.push({ label: "Songs", value: String(tracks().length), note: runtime(tracks()) });
     if (quality()) {
       list.push({
         label: "Quality",
@@ -831,7 +831,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               <Text style={type.meta}>
                 {[
                   album().year,
-                  tracks().length + (tracks().length === 1 ? " track" : " tracks"),
+                  tracks().length + (tracks().length === 1 ? " song" : " songs"),
                   runtime(tracks()),
                   quality(),
                 ]
@@ -842,7 +842,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 <Button
                   id="album-play"
                   label="Play"
-                  detail={tracks().length + (tracks().length === 1 ? " TRACK" : " TRACKS")}
+                  detail={tracks().length + (tracks().length === 1 ? " SONG" : " SONGS")}
                   primary
                   small={tight()}
                   icon="play"
@@ -882,7 +882,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
         </View>
         <PlayBar cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <Section mono title="Tracks" count={tracks().length}>
+          <Section mono title="Songs" count={tracks().length}>
             <View>
               {
                 /* The header and Quality cell already give one quality; rows name

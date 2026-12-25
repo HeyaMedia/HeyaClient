@@ -104,7 +104,7 @@ export function LibraryStations() {
 const seedKinds = [
   { id: "artist", title: "Artist" },
   { id: "album", title: "Album" },
-  { id: "track", title: "Track" },
+  { id: "track", title: "Song" },
   { id: "journey", title: "Sonic journey" },
   { id: "genre", title: "Genre" },
   { id: "mood", title: "Mood" },

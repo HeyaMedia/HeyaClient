@@ -657,7 +657,7 @@ export function ArtistActions(p: {
       .then((tracks) => {
         if (tracks.length) run(tracks);
       })
-      .catch((error) => notify("Could not load tracks. " + describe(error), { tone: "poor" }));
+      .catch((error) => notify("Could not load the songs. " + describe(error), { tone: "poor" }));
   };
   const loved = () => isLovedArtist(p.artist.id);
   const source = () => {
@@ -720,7 +720,7 @@ function PlaylistCardActions(p: {
   const songs: WithTracks = (run) => {
     void load().then((items) => {
       if (items.length) run(items);
-      else notify("This playlist has no tracks.");
+      else notify("This playlist has no songs.");
     }).catch((error) =>
       notify("Could not load the playlist. " + describe(error), { tone: "poor" })
     );

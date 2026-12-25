@@ -102,7 +102,7 @@ test("narrower windows fold the bar's extras into the More menu", async () => {
   expect(app.shows("id:thumb-up")).toBe(false);
   await app.press("id:more");
   await app.press("id:choice-Sleep timer");
-  await app.waitFor("id:choice-End of track");
+  await app.waitFor("id:choice-End of song");
   await choose(app, "More like this");
   await app.press("id:more");
   await app.waitFor("id:choice-More like this");

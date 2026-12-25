@@ -1060,7 +1060,7 @@ const sleepItems = () => [
   ...[15, 30, 45, 60].map((m) => ({ id: String(m), label: m + " minutes", checked: false })),
   {
     id: "track",
-    label: now().audiobook ? "End of chapter" : now().episode ? "End of episode" : "End of track",
+    label: now().audiobook ? "End of chapter" : now().episode ? "End of episode" : "End of song",
     checked: sleep()?.kind === "track",
   },
 ];
@@ -1078,7 +1078,7 @@ function SleepTimer() {
     const t = sleep();
     if (!t) return "";
     if (t.kind === "track") {
-      return now().audiobook ? "END OF CHAPTER" : now().episode ? "END OF EPISODE" : "END OF TRACK";
+      return now().audiobook ? "END OF CHAPTER" : now().episode ? "END OF EPISODE" : "END OF SONG";
     }
     return Math.floor(t.left / 60) + ":" + String(t.left % 60).padStart(2, "0");
   };
@@ -1167,7 +1167,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           ]
           : []),
         ...(!fixtures() && now().serverAudio?.kind === "track"
-          ? [{ id: "radio", label: "Track radio" }]
+          ? [{ id: "radio", label: "Song radio" }]
           : []),
         ...(music()
           ? [
@@ -1309,7 +1309,7 @@ function PanelLyrics() {
     <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 16, paddingTop: 12 }}>
       {id()
         ? <Lyrics id={id()!} />
-        : <Text style={type.meta}>No lyrics are available for this track.</Text>}
+        : <Text style={type.meta}>No lyrics are available for this song.</Text>}
     </View>
   );
 }
@@ -1634,7 +1634,7 @@ function AudioInfo() {
   const label = () => {
     const quality = resolvedAudio(now())?.quality;
     const source = quality && !quality.original_audio ? "source " + quality.source.label : "";
-    return ["Track info", format(), source].filter(Boolean).join(", ");
+    return ["Song info", format(), source].filter(Boolean).join(", ");
   };
   return (
     <Popover
@@ -1727,17 +1727,17 @@ export function TrackInfo(p: { close: () => void }) {
           borderColor: ink.rule,
         }]}
       >
-        <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>Track information</Text>
+        <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>Song information</Text>
         <Circle
           id="track-info-close"
-          label="Close track information"
+          label="Close song information"
           icon="close"
           size={17}
           press={p.close}
         />
       </View>
       <View style={[row, { gap: 4, paddingHorizontal: 12, paddingTop: 10 }]}>
-        {choice("track", "Track")}
+        {choice("track", "Song")}
         {choice("playback", "Playback")}
       </View>
       <Scroll

@@ -126,8 +126,8 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
 export function TrackDetails(p: { item: Playable; close: () => void }) {
   return (
     <Modal
-      title="Track details"
-      label={"Track details for " + p.item.title}
+      title="Song details"
+      label={"Song details for " + p.item.title}
       closeId="track-details-close"
       close={p.close}
       width={560}

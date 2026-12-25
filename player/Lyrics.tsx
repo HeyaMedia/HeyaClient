@@ -86,7 +86,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
       ? "This song is instrumental."
       : source.busy()
       ? "Looking for lyrics…"
-      : "No lyrics are available for this track.";
+      : "No lyrics are available for this song.";
   const message = (text: () => string) => (
     <View style={[center, { gap: 12, flex: 1 }]}>
       <Text style={type.body}>{text()}</Text>

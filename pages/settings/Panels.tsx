@@ -897,7 +897,7 @@ const mod = platform.os === "macos" || platform.os === "ios" ? "⌘" : "Ctrl";
 const playbackShortcuts: [string, string][] = [
   ["Space", "Play or pause music and spoken audio"],
   ["← / →", "Seek back or forward 10 seconds"],
-  [mod + " ← / " + mod + " →", "Previous or next track"],
+  [mod + " ← / " + mod + " →", "Previous or next song"],
   ["↑ / ↓", "Volume up or down"],
   ["L", "Toggle love for the playing song"],
   ["Q", "Open the queue"],

@@ -296,7 +296,7 @@ export function TrackRow(p: {
       <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
       <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
       {song() && !fixtures()
-        ? <Action icon="radio" label="Track radio" run={() => seedRadio(trackId(p.item))} />
+        ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.item))} />
         : null}
       {song()
         ? (
@@ -337,7 +337,7 @@ export function TrackRow(p: {
       {p.item.artist && !onPage(p.item.artist.id)
         ? <Action icon="user" label="Go to artist" run={() => openTitle(p.item.artist!)} />
         : null}
-      {song() ? <Action icon="info" label="Track details" run={() => details.set(true)} /> : null}
+      {song() ? <Action icon="info" label="Song details" run={() => details.set(true)} /> : null}
       {p.more
         ? (
           <>

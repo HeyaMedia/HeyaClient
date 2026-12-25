@@ -187,7 +187,7 @@ test("an album page shows its works and credits", async () => {
   await app.press("id:album-editions");
   await choose(app, "All editions");
   await app.press("id:track-more-a1/al1/t3");
-  await app.press("Track details");
+  await app.press("Song details");
   await app.waitFor("Syrinx");
   await app.waitFor("1 of 1");
 });

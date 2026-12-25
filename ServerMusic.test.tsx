@@ -667,7 +667,7 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   await app.press("id:artist-a1");
   await app.waitFor("id:play-artist");
   // Counts come from the server's track counts, not the preview songs.
-  expect(shown("3 tracks")).toBe(true);
+  expect(shown("3 songs")).toBe(true);
   await app.press("id:play-artist");
   await app.waitUntil(() => browses("library").some((q) => q.get("sort") === "popular"));
   const artist = browses("library").find((q) => q.get("sort") === "popular")!;

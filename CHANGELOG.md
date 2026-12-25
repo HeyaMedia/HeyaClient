@@ -165,6 +165,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Songs are called songs everywhere: in counts, menus and messages. “Track” stays for the number on an album and for audio and subtitle tracks.
 - Album pages name a work only above its movements, not above each song.
 - Lyrics translate on the Mac whichever kind of English, Portuguese or Chinese macOS has downloaded.
 - Mix covers show their picture at once. Some stayed without it until the pointer was over them.
