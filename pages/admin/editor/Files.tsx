@@ -43,7 +43,7 @@ function picture(v: NonNullable<editor.ItemFile["video"]>) {
 }
 
 /** Everything known about one file. A press on its name shows or hides the rest. */
-function FileCard(p: { file: editor.ItemFile; open: boolean }) {
+function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) {
   const f = () => p.file;
   const open = signal(untracked(() => p.open));
   const sounds = () =>
@@ -77,7 +77,7 @@ function FileCard(p: { file: editor.ItemFile; open: boolean }) {
     [
       "Container",
       join([
-        f().container?.toUpperCase(),
+        (/\.(\w{2,4})$/.exec(f().name)?.[1] ?? f().container ?? "").toUpperCase(),
         rate(f().bit_rate),
         f().chapters ? plural(f().chapters, "chapter") : "",
       ]),
@@ -108,7 +108,10 @@ function FileCard(p: { file: editor.ItemFile; open: boolean }) {
             f().video?.height ? f().video!.height + "p" : "",
             f().video?.hdr ? hdrNames[f().video!.hdr!] ?? "HDR" : "",
             f().edition,
-            f().part_number ? "Part " + f().part_number : "",
+            !f().video && f().audio[0] && codecName(f().audio[0].codec ?? undefined),
+            !f().video && rate(f().audio[0]?.bit_rate),
+            // Every file is part 1 of something; only a title in several files says so.
+            (f().part_number ?? 1) > 1 || p.parts ? "Part " + (f().part_number ?? 1) : "",
           ])}
         </Text>
       </Tap>
@@ -157,6 +160,9 @@ export function Files(p: {
   const episodes = computed(() => pages().flatMap((x) => x.episodes));
   const files = computed(() => pages().flatMap((x) => x.files));
   const total = () => data.data()?.total ?? 0;
+  /** Whether a title is spread over several files. */
+  const inParts = (item: string) =>
+    files().some((x) => x.item_id === item && (x.part_number ?? 1) > 1);
   const shown = () => episodes().length || files().length;
   async function more() {
     if (untracked(reading)) return;
@@ -229,13 +235,13 @@ export function Files(p: {
                   note={e().files.length ? undefined : "No file"}
                 >
                   <Each of={e().files} key={(f) => f.file_id}>
-                    {(f) => <FileCard file={f()} open={false} />}
+                    {(f) => <FileCard parts={inParts(f().item_id)} file={f()} open={false} />}
                   </Each>
                 </Group>
               )}
             </Each>
             <Each of={files()} key={(f) => f.file_id}>
-              {(f) => <FileCard file={f()} open={total() < 4} />}
+              {(f) => <FileCard parts={inParts(f().item_id)} file={f()} open={total() < 4} />}
             </Each>
             {data.data() && !seasons().length && !shown()
               ? <Text style={type.meta}>There is no file for this item.</Text>

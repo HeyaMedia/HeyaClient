@@ -31,6 +31,8 @@ export function rowName(row: Pick<editor.TreeRow, "kind" | "name" | "number">) {
 export function useTree(library: () => string, top?: editor.TreeRow) {
   const branches = signal<Record<string, Branch>>({});
   const open = signal<string[]>([]);
+  // The title that was found far down the list stands on top until its page is here.
+  const pinned = signal<editor.TreeRow | undefined>(undefined);
   // One title is the whole tree of its own window.
   if (top) {
     branches.set({ [TOP]: { rows: [top], loading: false, error: "" } });
@@ -71,21 +73,25 @@ export function useTree(library: () => string, top?: editor.TreeRow) {
   function reset() {
     branches.set({});
     open.set([]);
+    pinned.set(undefined);
   }
 
   const lines = computed(() => {
     const all = branches(), shown = open(), out: Line[] = [];
+    const add = (row: editor.TreeRow, depth: number, under?: string) => {
+      out.push({ key: row.id, depth, row, under });
+      if (shown.includes(row.id)) walk(row.id, depth + 1);
+    };
     const walk = (id: string, depth: number) => {
       const branch = all[id];
       if (!branch) return;
-      for (const row of branch.rows) {
-        out.push({ key: row.id, depth, row, under: id || undefined });
-        if (shown.includes(row.id)) walk(row.id, depth + 1);
-      }
+      for (const row of branch.rows) add(row, depth, id || undefined);
       if (branch.next || branch.loading || branch.error) {
         out.push({ key: "more-" + id, depth, more: id, branch });
       }
     };
+    const far = pinned();
+    if (far && all[TOP] && !all[TOP].rows.some((r) => r.id === far.id)) add(far, 0);
     walk(TOP, 0);
     return out;
   });
@@ -104,6 +110,7 @@ export function useTree(library: () => string, top?: editor.TreeRow) {
           ]),
         )
       );
+      if (untracked(pinned)?.id === id) pinned.set(row);
       return row;
     } catch {
       // The row keeps its old signs until the branch loads again.
@@ -130,6 +137,6 @@ export function useTree(library: () => string, top?: editor.TreeRow) {
     return untracked(branches)[parent.id]?.rows[0];
   }
 
-  return { lines, open, load, unfold, fold, reset, redraw, after };
+  return { lines, open, pin: pinned.set, load, unfold, fold, reset, redraw, after };
 }
 export type Tree = ReturnType<typeof useTree>;

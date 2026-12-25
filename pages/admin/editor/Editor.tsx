@@ -217,6 +217,16 @@ export function useChoice(tree: Tree) {
   /** Opens the branches down to an item and chooses it. */
   async function find(id: string) {
     const { path, row } = await editor.itemPath(id);
+    const top = path[0];
+    if (top) {
+      // The way to an item only names its parents. Their signs come with their own row.
+      tree.pin(
+        top.id === row.id
+          ? row
+          : { ...top, has_children: true, edited: false, missing_picture: false, state: "" },
+      );
+      if (top.id !== row.id) void tree.redraw(top.id);
+    }
     for (const step of path.slice(0, -1)) await tree.unfold(step.id);
     under.set(path.slice(0, -1).map(rowName).join(" › "));
     chosen.set(row);
