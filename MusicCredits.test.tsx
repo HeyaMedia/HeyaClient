@@ -1,8 +1,9 @@
 // An album's printed credits, its works and the people on single tracks.
+import { ranges } from "./library";
 import { expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
 import { editionName, editionQuality } from "./components/Editions";
-import { creditsByRole, ranges, trackNotes } from "./components/MusicCredits";
+import { creditsByRole, trackNotes } from "./components/MusicCredits";
 import { printedNumbers } from "./components/Tracks";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";

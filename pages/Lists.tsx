@@ -1,6 +1,7 @@
 // Named lists ("All lists"): overview, list detail page with virtualized grid
 // and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
+import { plural } from "./admin/format";
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { Path, type PathPart, sectionPart } from "../components/Path";
 
@@ -82,7 +83,27 @@ import { BrowseLoadState } from "../components/BrowseLoadState";
 import { AudiobookCard } from "./Podcasts";
 import { Retry } from "../components/Retry";
 
-const plural = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
+/** Asks before a list goes. `done` runs after it did, `now` gives the list as it is by then. */
+const deletion = (
+  ask: ReturnType<typeof confirmation>,
+  list: NamedList,
+  now: () => NamedList | undefined,
+  done?: () => void,
+): void =>
+  ask.ask({
+    title: "Delete “" + list.name + "”",
+    text: "Delete the list “" + list.name + "” (" + plural(list.count, "title") +
+      ")? The titles stay in your library.",
+    action: "Delete list",
+    run: async () => {
+      const res = await deleteList(list.id);
+      if (res.ok) return done?.();
+      // After another device's change, the question names the list as it is now.
+      const next = untracked(now);
+      if (next) deletion(ask, next, now, done);
+      throw refusal(res.error || "Could not delete the list.");
+    },
+  });
 
 const groups = ["All", "Movies", "TV", "Anime", "Music", "Books", "Audiobooks", "Podcasts"];
 const groupsByKind: Record<Title["kind"], string> = {
@@ -251,24 +272,20 @@ export function ListsOverview() {
   const size = computed(() => tileWidth(room() - inset() * 2, count()));
   const totalLists = cards.count;
 
-  const confirmDelete = (list: NamedList): void =>
-    ask.ask({
-      title: "Delete “" + list.name + "”",
-      text: "Delete the list “" +
-        list.name +
-        "” (" +
-        plural(list.count, "title") +
-        ")? The titles stay in your library.",
-      action: "Delete list",
-      run: async () => {
-        const res = await deleteList(list.id);
-        if (res.ok) return;
-        // After another device's change, the question names the list as it is now.
-        const now = untracked(() => findList(list.id));
-        if (now) confirmDelete(now);
-        throw refusal(res.error || "Could not delete the list.");
-      },
-    });
+  const confirmDelete = (list: NamedList) => deletion(ask, list, () => findList(list.id));
+  const entries = (l: () => NamedList) => (
+    <>
+      <Action
+        icon="info"
+        label="Open"
+        run={() => openList(l().id, cards.destination(l().id))}
+      />
+      <ListActions list={l()} />
+      <Divider />
+      <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
+      <Action danger icon="close" label="Delete…" run={() => confirmDelete(l())} />
+    </>
+  );
 
   return (
     <Page flush>
@@ -392,27 +409,11 @@ export function ListsOverview() {
                     />
                   }
                 >
-                  <Action
-                    icon="info"
-                    label="Open"
-                    run={() => openList(l().id, cards.destination(l().id))}
-                  />
-                  <ListActions list={l()} />
-                  <Divider />
-                  <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
-                  <Action danger icon="close" label="Delete…" run={() => confirmDelete(l())} />
+                  {entries(l)}
                 </Actions>
                 <View style={[row, { justifyContent: "flex-end", minHeight: 44 }]}>
                   <MoreActions id={"list-more-" + l().id} label={"Actions for " + l().name}>
-                    <Action
-                      icon="info"
-                      label="Open"
-                      run={() => openList(l().id, cards.destination(l().id))}
-                    />
-                    <ListActions list={l()} />
-                    <Divider />
-                    <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
-                    <Action danger icon="close" label="Delete…" run={() => confirmDelete(l())} />
+                    {entries(l)}
                   </MoreActions>
                 </View>
               </View>
@@ -729,25 +730,9 @@ export function SavedPage(p: { listKey?: string }) {
     });
   }
 
-  const confirmDelete = (): void => {
+  const confirmDelete = () => {
     const l = untracked(list);
-    if (!l) return;
-    ask.ask({
-      title: "Delete “" + l.name + "”",
-      text: "Delete the list “" +
-        l.name +
-        "” (" +
-        plural(l.count, "title") +
-        ")? The titles stay in your library.",
-      action: "Delete list",
-      run: async () => {
-        const res = await deleteList(l.id);
-        if (res.ok) return openList(":overview");
-        // After another device's change, the question names the list as it is now.
-        if (untracked(list)) confirmDelete();
-        throw refusal(res.error || "Could not delete the list.");
-      },
-    });
+    if (l) deletion(ask, l, list, () => openList(":overview"));
   };
 
   const backLink = <Path parts={listPath(page)} accent={ink.accent} />;

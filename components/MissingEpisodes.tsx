@@ -2,7 +2,7 @@
 import { computed, signal, Text, untracked, View } from "nsh";
 import { request, type Schema } from "../api/client";
 import { live } from "../api/live";
-import { longDate } from "../library";
+import { longDate, ranges } from "../library";
 import { compact, ink, radius, row, type } from "../theme";
 import { Tap } from "./Controls";
 import { Section } from "./Details";
@@ -14,17 +14,6 @@ export interface Line {
   season: number;
   title: string;
   note: string;
-}
-
-/** "3, 5–8" for 3, 5, 6, 7 and 8. */
-function ranges(numbers: number[]) {
-  const runs: [number, number][] = [];
-  for (const n of [...numbers].sort((a, b) => a - b)) {
-    const last = runs.at(-1);
-    if (last && last[1] === n - 1) last[1] = n;
-    else runs.push([n, n]);
-  }
-  return runs.map(([a, b]) => (a === b ? String(a) : a + "–" + b)).join(", ");
 }
 
 /** One line per episode, or one for a season that misses more than four. */

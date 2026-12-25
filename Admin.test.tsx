@@ -559,7 +559,7 @@ test("jobs retry and clear in bulk, and scans start and stop together", async ()
   await press(app, "scan-all");
   await app.waitFor("text:Queued 4 library scans.");
   await press(app, "cancel-scans");
-  await app.waitUntil(() => shown(app, "Cancelled 1 waiting scan."));
+  await app.waitUntil(() => shown(app, "Stopped 2 scans. The running one ends at the next file."));
 });
 
 test("a library watches its folders and drops the records of missing files", async () => {

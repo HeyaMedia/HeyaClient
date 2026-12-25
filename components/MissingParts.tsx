@@ -1,8 +1,7 @@
 // The films of a collection that are not in the library, under its grid.
+import { openById } from "./KnownFor";
 import { computed, Text, View } from "nsh";
-import { hydrate } from "../api/catalog";
 import type { MissingPart, MissingParts as MissingPartsAnswer } from "../api/collections";
-import { openTitle } from "../store";
 import { compact, ink, radius, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
@@ -59,13 +58,7 @@ export function CollectionState(p: { answer: () => MissingPartsAnswer | undefine
                 <Tap
                   id="collection-next"
                   label={"Next: " + next()!.title}
-                  press={() => {
-                    const id = next()!.item_id;
-                    void hydrate([id]).then((model) => {
-                      const title = model.titlesOn("results")[0];
-                      if (title) openTitle(title);
-                    }).catch(() => {});
-                  }}
+                  press={() => void openById(next()!.item_id)}
                   style={[row, {
                     gap: 6,
                     paddingVertical: 6,

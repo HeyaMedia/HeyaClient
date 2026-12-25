@@ -1,3 +1,4 @@
+import { ranges } from "../library";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { type Schema, sessionVersion } from "../api/client";
 import { serverDetail } from "../api/library";
@@ -55,17 +56,6 @@ export function useMusicDetail(id: string) {
     };
   });
   return music;
-}
-
-/** [1, 2, 3, 5] as "1–3, 5". */
-export function ranges(numbers: number[]) {
-  const runs: [number, number][] = [];
-  for (const n of [...new Set(numbers)].sort((a, b) => a - b)) {
-    const last = runs.at(-1);
-    if (last && n === last[1] + 1) last[1] = n;
-    else runs.push([n, n]);
-  }
-  return runs.map(([a, b]) => a === b ? String(a) : a + (b === a + 1 ? ", " : "–") + b).join(", ");
 }
 
 interface Person {

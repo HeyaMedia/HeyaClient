@@ -97,6 +97,16 @@ export function age(born: string, died?: string | null) {
   const before = at.getMonth() + 1 < m || (at.getMonth() + 1 === m && at.getDate() < d);
   return at.getFullYear() - y - (before ? 1 : 0);
 }
+/** [1, 2, 3, 5] as "1–3, 5". */
+export function ranges(numbers: number[]) {
+  const runs: [number, number][] = [];
+  for (const n of [...new Set(numbers)].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && n === last[1] + 1) last[1] = n;
+    else runs.push([n, n]);
+  }
+  return runs.map(([a, b]) => a === b ? String(a) : a + (b === a + 1 ? ", " : "–") + b).join(", ");
+}
 /** "Season 2", or "Specials" for season 0. */
 export const seasonName = (n: number) => (n ? "Season " + n : "Specials");
 export const count = (n: number) =>

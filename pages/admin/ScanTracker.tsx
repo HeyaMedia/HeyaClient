@@ -6,16 +6,34 @@ import { describe } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { ink, radius, row, type } from "../../theme";
-import { jobFinal, jobState, problem, scanState, stage, type Tone } from "./format";
+import { jobFinal, jobState, plural, problem, scanState, stage, type Tone } from "./format";
 import { Badge, confirmation, Freshness, Meter, Notice, Part, Pending, Switch } from "./parts";
 
 export function libraryState(library: AdminLibrary): [string, Tone] {
   const scan = library.last_scan;
-  if (!scan) return ["Not scanned", "quiet"];
+  if (!scan) return ["Not scanned yet", "quiet"];
   if (scan.outcome === "failed" && scan.summary === "root_offline") {
     return ["Folder offline", "poor"];
   }
+  if (scan.waiting) return ["Scan waits to go on", "quiet"];
   return stage(scanState(scan));
+}
+
+/** Starts a scan of every library, and says how many. */
+export async function scanAll() {
+  const { job_ids } = await admin.scanAll();
+  return job_ids.length
+    ? "Queued " + plural(job_ids.length, "library scan") + "."
+    : "Every library is already waiting for a scan or being scanned.";
+}
+/** Stops every scan. One that runs ends at its next file. */
+export async function stopScans() {
+  const { cancelled, stopping } = await admin.cancelScans();
+  if (stopping) {
+    return "Stopped " + plural(cancelled + stopping, "scan") + ". " +
+      (stopping === 1 ? "The running one ends" : "The running ones end") + " at the next file.";
+  }
+  return cancelled ? "Stopped " + plural(cancelled, "scan") + "." : "No scan was running.";
 }
 
 export function ScanTracker(

@@ -12,10 +12,10 @@ import { Modal } from "../../components/Modal";
 import type { Art } from "../../model";
 import { center, fill, ink, radius, row, tint, type } from "../../theme";
 import { Split } from "./charts";
-import { bytes, count, named, plural, scanState, stage, type Tone, when } from "./format";
+import { bytes, count, named, plural, type Tone, when } from "./format";
 import { SettingsTab } from "./LibraryDetail";
 import { Badge, Meter, outcome } from "./parts";
-import { ScanTracker } from "./ScanTracker";
+import { libraryState, ScanTracker } from "./ScanTracker";
 
 export const kindIcons: Record<Kind, SymbolName> = {
   movies: "movie",
@@ -165,10 +165,8 @@ export function LibraryCard(p: {
   const active = computed(() => scanning(l()));
   const state = computed<[string, Tone] | undefined>(() => {
     const scan = l().last_scan;
-    if (offline(l())) return ["Folder offline", "poor"];
-    if (!scan) return ["Not scanned yet", "quiet"];
-    if (scan.waiting) return ["Scan waits to go on", "quiet"];
-    return scan.outcome === "completed" ? undefined : stage(scanState(scan));
+    // A complete scan needs no word on the card.
+    return scan?.outcome === "completed" && !scan.waiting ? undefined : libraryState(l());
   });
   const folders = () => {
     const scan = l().last_scan;

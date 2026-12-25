@@ -1,6 +1,7 @@
 // Administration › Activity: every kind of background work in one list, with
 // its state, progress and times. A row pauses, resumes or starts its work;
 // Edit holds the hours, the schedule and the number of jobs at once.
+import { scanAll, stopScans } from "./ScanTracker";
 import { computed, signal, Text, untracked, View } from "nsh";
 import * as admin from "../../api/admin";
 import { shared } from "../../api/catalog";
@@ -159,13 +160,6 @@ const known: Work[] = [
     run: scheduled("cleanup", "Cleanup starts now."),
   },
 ];
-
-async function scanAll() {
-  const { job_ids } = await admin.scanAll();
-  return job_ids.length
-    ? "Queued " + plural(job_ids.length, "library scan") + "."
-    : "Every library is already waiting for a scan or being scanned.";
-}
 
 type State = "running" | "waiting" | "queued" | "paused" | "idle";
 const states: Record<Exclude<State, "idle">, [string, Tone]> = {
@@ -785,13 +779,7 @@ export function ActivityPanel() {
       void now.refresh();
     }
   }
-  const stopScans = () =>
-    act("library", async () => {
-      const { cancelled, stopping } = await admin.cancelScans();
-      return cancelled + stopping
-        ? "Stopped " + plural(cancelled + stopping, "scan") + "."
-        : "No scan was running.";
-    });
+  const stopAll = () => act("library", stopScans);
 
   return (
     <Panel wide gap={18}>
@@ -806,7 +794,7 @@ export function ActivityPanel() {
             icon={scanning() ? "close" : "search"}
             label={scanning() ? "Stop scans" : "Scan all"}
             disabled={!!busy()}
-            press={() => untracked(scanning) ? void stopScans() : void act("library", scanAll)}
+            press={() => untracked(scanning) ? void stopAll() : void act("library", scanAll)}
           />
           {paused().length
             ? (
@@ -897,7 +885,7 @@ export function ActivityPanel() {
             }}
             stopScans={() => {
               editing.set("");
-              void stopScans();
+              void stopAll();
             }}
           />
         )

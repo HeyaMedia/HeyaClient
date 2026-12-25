@@ -10,12 +10,14 @@ import { Rail } from "./Layout";
 import { notify } from "./Toast";
 
 const opening = signal("");
-async function open(id: string) {
+/** Opens a title of the library by its ID, and says so when that fails. */
+export async function openById(id: string) {
   if (untracked(opening)) return;
   opening.set(id);
   try {
     const title = (await hydrate([id])).titlesOn("results")[0];
     if (title) openTitle(title);
+    else notify("This title is no longer in your libraries.");
   } catch (e) {
     notify(describe(e));
   } finally {
@@ -59,7 +61,7 @@ function Known(p: { item: KnownForTitle; width: number }) {
       <Tap
         id={"known-" + p.item.tmdb_id}
         label={label}
-        press={() => void open(p.item.item_id!)}
+        press={() => void openById(p.item.item_id!)}
         style={{ borderRadius: radius.art }}
       >
         {body}

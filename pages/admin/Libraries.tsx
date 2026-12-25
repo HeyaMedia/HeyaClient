@@ -1,3 +1,4 @@
+import { scanAll, stopScans } from "./ScanTracker";
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
@@ -15,7 +16,7 @@ import { byKind, EditLibrary, LibraryCard, LibraryTotals, summary } from "./Libr
 import { LibraryDetail } from "./LibraryDetail";
 import { pathDraft, PathFields, pathProblem, readPath } from "./Smb";
 import { AnalyzeMusic } from "./Sonic";
-import { count, named, plural } from "./format";
+import { count, named } from "./format";
 
 function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => void }) {
   let nextId = 0;
@@ -240,22 +241,6 @@ export function LibrariesPanel() {
       refresh();
     }
   }
-  const scanAll = () =>
-    allScans(async () => {
-      const { job_ids } = await admin.scanAll();
-      return job_ids.length
-        ? "Queued " + plural(job_ids.length, "library scan") + "."
-        : "Every library is queued or being scanned already.";
-    });
-  const cancelScans = () =>
-    allScans(async () => {
-      const r = await admin.cancelScans();
-      return r.stopping
-        ? "Cancelled " + plural(r.cancelled, "waiting scan") + ". " +
-          plural(r.stopping, "running scan") + " stop at the next file."
-        : "Cancelled " + plural(r.cancelled, "scan") + ".";
-    });
-
   if (detail) {
     return (
       <>
@@ -331,7 +316,7 @@ export function LibrariesPanel() {
                   icon="close"
                   label="Stop scans"
                   disabled={scanning()}
-                  press={() => void cancelScans()}
+                  press={() => void allScans(stopScans)}
                 />
               )
               : null}
@@ -343,7 +328,7 @@ export function LibrariesPanel() {
                   icon="play"
                   label="Scan all"
                   disabled={scanning()}
-                  press={() => void scanAll()}
+                  press={() => void allScans(scanAll)}
                 />
               )
               : null}
