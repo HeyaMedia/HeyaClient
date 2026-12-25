@@ -3,7 +3,7 @@
 // (HTTP 409) refreshes the candidates and keeps the dialog open.
 import { Scroll, signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
-import { ArtView, Button } from "../../components/Controls";
+import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
@@ -158,113 +158,6 @@ function Choose(
   );
 }
 
-function SavedFields(p: {
-  data: review.ReviewFields;
-  locked: boolean;
-  save: (action: review.ReviewAction, value?: string) => void;
-}) {
-  const data = p.data;
-  const year = signal(data.local_year ?? data.date?.slice(0, 4) ?? "");
-  const overview = signal(data.local_overview ?? data.overview ?? "");
-  const limit = signal(6);
-  const source = (s?: string | null) => s ? " · " + named(s) : "";
-  return (
-    <View style={{ gap: 12 }}>
-      <Text style={type.label}>Saved catalog record</Text>
-      <Text style={type.body}>
-        {(data.title ?? "No catalog title") + source(data.title_source)}
-      </Text>
-      <Text style={type.meta}>{(data.date ?? "No release date") + source(data.date_source)}</Text>
-      <Text style={type.meta}>
-        {(data.overview ?? "No description") + source(data.overview_source)}
-      </Text>
-      <Text style={type.label}>Local overrides</Text>
-      <Text style={type.meta}>
-        Saved changes stay in place when the catalog updates. Reset to follow the catalog again.
-      </Text>
-      <Field
-        id="review-year"
-        label="Release year"
-        value={year()}
-        change={(v) => year.set(v.trim())}
-      />
-      <View style={[row, { gap: 8 }]}>
-        <Button
-          small
-          label="Save year"
-          disabled={p.locked || !/^[1-9]\d{0,3}$/.test(year()) || year() === data.local_year}
-          press={() => p.save("edit_year", year())}
-        />
-        <Button
-          small
-          label="Reset year"
-          disabled={p.locked || !data.local_year}
-          press={() => p.save("reset_year")}
-        />
-      </View>
-      <Field
-        id="review-overview"
-        label="Description"
-        value={overview()}
-        change={(v) => overview.set(v)}
-      />
-      <View style={[row, { gap: 8 }]}>
-        <Button
-          small
-          label="Save description"
-          disabled={p.locked || !overview().trim() || overview().trim() === data.local_overview}
-          press={() => p.save("edit_overview", overview().trim())}
-        />
-        <Button
-          small
-          label="Reset description"
-          disabled={p.locked || !data.local_overview}
-          press={() => p.save("reset_overview")}
-        />
-      </View>
-      {data.artwork.length || data.pinned.length
-        ? <Text style={type.label}>Provider artwork</Text>
-        : null}
-      <Each of={data.pinned} key={(slot) => slot}>
-        {(slot) => (
-          <Button
-            small
-            label={"Reset " + named(slot()).toLowerCase()}
-            disabled={p.locked}
-            press={() => p.save("reset_artwork", slot())}
-          />
-        )}
-      </Each>
-      <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
-        <Each of={data.artwork.slice(0, limit())} key={(art) => art.id}>
-          {(art) => (
-            <View style={{ width: 184, gap: 6 }}>
-              <View style={{ width: 184, height: 126 }}>
-                <ArtView
-                  src={art().preview}
-                  fit="contain"
-                  radius={radius.button}
-                  fallback={art().source}
-                />
-              </View>
-              <Text style={type.meta}>{named(art().source) + source(art().language)}</Text>
-              <Button
-                small
-                label={(art().selected ? "Pinned " : "Pin ") + named(art().slot).toLowerCase()}
-                disabled={p.locked || art().selected}
-                press={() => p.save("pin_artwork", art().id)}
-              />
-            </View>
-          )}
-        </Each>
-      </View>
-      {data.artwork.length > limit()
-        ? <Button small label="More artwork" press={() => limit.set(untracked(limit) + 6)} />
-        : null}
-    </View>
-  );
-}
-
 export function ReviewEditor(p: {
   library: string;
   item: review.ReviewRow;
@@ -274,7 +167,6 @@ export function ReviewEditor(p: {
   reload: () => void;
 }) {
   const item = p.item;
-  const title = signal(item.local_title ?? item.title);
   const entity = signal("");
   const byId = signal("");
   const advanced = signal(false);
@@ -285,7 +177,6 @@ export function ReviewEditor(p: {
   const busy = signal(false);
   const stale = signal(false);
   const choosing = signal<Lookup | null>(null);
-  const saved = signal<review.ReviewFields | null>(null);
   const match = live(() => review.assessment(item.id));
   async function openParent(id: string) {
     if (untracked(locked)) return;
@@ -325,24 +216,6 @@ export function ReviewEditor(p: {
           ? "The metadata service does not answer. Try again later."
           : describe(e),
       );
-    } finally {
-      busy.set(false);
-    }
-  }
-  async function compare() {
-    if (untracked(locked)) return;
-    busy.set(true);
-    error.set("");
-    try {
-      const fields = await review.fields(item.id);
-      if (fields.version === item.version) saved.set(fields);
-      else {
-        stale.set(true);
-        p.reload();
-        error.set("The saved record changed. Close this dialog and review the updated item.");
-      }
-    } catch (e) {
-      error.set(describe(e));
     } finally {
       busy.set(false);
     }
@@ -665,55 +538,6 @@ export function ReviewEditor(p: {
                           />
                         </View>
                       )
-                      : null}
-                    {item.has_lookup || canAssign
-                      ? (
-                        <View style={{ gap: 8 }}>
-                          <Field
-                            id="review-title"
-                            label="Local display title"
-                            value={title()}
-                            change={(v) => title.set(v)}
-                            hint="Only this server uses the override. Reset restores the catalog or scanned title."
-                          />
-                          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                            <Button
-                              small
-                              primary
-                              label="Save title"
-                              disabled={locked() || !title().trim() ||
-                                title().trim() === item.local_title || title().length > 256}
-                              press={() => void apply("edit_title", title().trim())}
-                            />
-                            <Button
-                              small
-                              label="Reset title"
-                              disabled={locked() || !item.local_title}
-                              press={() => void apply("reset_title")}
-                            />
-                          </View>
-                        </View>
-                      )
-                      : null}
-                    {canAssign
-                      ? saved()
-                        ? (
-                          <SavedFields
-                            data={saved()!}
-                            locked={locked()}
-                            save={(a, v) => void apply(a, v)}
-                          />
-                        )
-                        : (
-                          <View style={row}>
-                            <Button
-                              small
-                              label="Compare fields and artwork"
-                              disabled={locked()}
-                              press={() => void compare()}
-                            />
-                          </View>
-                        )
                       : null}
                     <Text style={type.meta}>
                       {"Local evidence · " + (item.evidence || item.title)}

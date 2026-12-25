@@ -3,15 +3,12 @@ import type { Schema } from "./client";
 
 export type ReviewAction = Schema["ReviewAction"];
 export type ReviewRow = Schema["ReviewRow"];
-export type ReviewFields = Schema["ReviewFields"];
 export type MatchAssessment = Schema["MatchAssessment"];
 export type ReviewMatch = Schema["ReviewMatch"];
 export const matches = (id: string, q: string) =>
   request("GET", "/v1/admin/metadata/{id}/matches", { path: { id }, query: { q } });
 export const assessment = (id: string) =>
   request("GET", "/v1/admin/metadata/{id}/match", { path: { id } });
-export const fields = (id: string) =>
-  request("GET", "/v1/admin/metadata/{id}/review", { path: { id } });
 export type ReviewPage = Schema["ReviewPage"];
 export const pageSize = 25;
 
@@ -39,8 +36,7 @@ export const decide = (library: string, item: ReviewRow, action: ReviewAction, v
       library_id: library,
       version: item.version,
       action,
-      value: action === "edit_title" || action === "match" ? undefined : value,
-      title: action === "edit_title" ? value : undefined,
+      value: action === "match" ? undefined : value,
       entity_id: action === "match" ? value : undefined,
     },
   });
