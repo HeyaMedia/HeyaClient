@@ -13,6 +13,7 @@ The first public version of the new Heya client.
 
 ### Watching
 
+- The next episode starts even when the server restarted during the one before. The player could stay at the end of the finished episode.
 - A party takes up to 500 titles at once. It kept only the first 100 before and still said that all were added. What does not fit is named.
 - The subtitle search says when your own or the server's downloads of the day are used up, and gives the wait in minutes or hours.
 - When a film waits, the player asks the server after two seconds and says when the connection is lost. After a restart of the server the film goes on sooner.

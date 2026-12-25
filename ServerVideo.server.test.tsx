@@ -109,6 +109,8 @@ serverTest("Play on a started series resumes the server's episode", async () => 
     timeout: 10000,
   });
   expect(shown(app, "S1 E1")).toBe(true);
+  // Before the page's own answer the button names the episode. After it, the series.
+  await app.wait(1500);
   await press(app, "hero-play");
   await app.waitFor("id:close-player", { timeout: 10000 });
   expect(opened(app).at(-1)).toMatchObject({

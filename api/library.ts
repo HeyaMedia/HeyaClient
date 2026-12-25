@@ -445,6 +445,42 @@ export async function openPlay(
     const { status, code } = failure(e);
     return status === 410 || code === "playback_changed";
   };
+  /** Starts the same file anew, with its tracks and quality. */
+  function anew(s: PlaySource) {
+    const selected = again(s, s.file_id);
+    const audio = s.audio_tracks.find((track) => track.selected)?.id;
+    if (audio != null) selected.audio_track = audio;
+    selected.subtitle_track = s.subtitle_tracks.find((track) => track.selected)?.id ?? -1;
+    const quality = s.playback.plan.quality;
+    return play(selected, quality ? { ...profile, quality } : profile);
+  }
+  /** Goes to another episode. When the server forgot the session, a new one that nobody sees
+   * leads there: opening the old episode again would hold the player at its end. */
+  async function move(
+    s: PlaySource,
+    go: (playback: string) => Promise<PlayResponse>,
+    wanted: () => boolean,
+  ) {
+    try {
+      return await accept(s, await go(s.playback.id), true);
+    } catch (e) {
+      if (!forgotten(e) || !active()) throw e;
+    }
+    // Renewing keeps the order of the episodes. A server that restarted cannot.
+    const between = (await renewPlay(s.playback.id, at()).catch((e) => {
+      if (!forgotten(e) || !active()) throw e;
+      return anew(s);
+    })).playback.id;
+    if (!wanted()) return endOnce(between);
+    let answer: PlayResponse;
+    try {
+      answer = await go(between);
+    } catch (e) {
+      await endOnce(between);
+      throw e;
+    }
+    await accept(s, answer, true);
+  }
   async function renewAt(s: PlaySource, target: number) {
     let answer: PlayResponse;
     try {
@@ -458,12 +494,7 @@ export async function openPlay(
       ) {
         return revoke();
       }
-      const selected = again(s, s.file_id);
-      const audio = s.audio_tracks.find((track) => track.selected)?.id;
-      if (audio != null) selected.audio_track = audio;
-      selected.subtitle_track = s.subtitle_tracks.find((track) => track.selected)?.id ?? -1;
-      const quality = s.playback.plan.quality;
-      answer = await play(selected, quality ? { ...profile, quality } : profile);
+      answer = await anew(s);
       if (active() && owns(s) && answer.part_position_ms !== target) {
         const replacement = answer.playback.id;
         try {
@@ -579,7 +610,7 @@ export async function openPlay(
         await save();
         if (!active() || (automatic && !autoplay())) return;
         changing = true;
-        let s = shown();
+        const s = shown();
         const wanted = () => active() && sameFile(offered) && (!automatic || autoplay());
         // A server that restarts is back within a minute or so. Giving up at
         // once would leave the viewer at the end of a finished episode.
@@ -587,8 +618,7 @@ export async function openPlay(
         async function advance() {
           for (let wait = 1000;; wait = Math.min(wait * 2, 5000)) {
             try {
-              const answer = await playNext(s.playback.id, automatic);
-              return await accept(s, answer, true);
+              return await move(s, (id) => playNext(id, automatic), wanted);
             } catch (e) {
               if (!passes(e) || Date.now() > until || !active()) throw e;
             }
@@ -599,15 +629,7 @@ export async function openPlay(
           }
         }
         try {
-          try {
-            await advance();
-          } catch (e) {
-            if (!forgotten(e) || !active()) throw e;
-            await renewAt(s, at());
-            if (!active() || !sameFile(offered) || (automatic && !autoplay())) return;
-            s = shown();
-            await advance();
-          }
+          await advance();
         } catch (e) {
           if (!active()) return;
           const { code } = failure(e);
@@ -629,16 +651,7 @@ export async function openPlay(
         await save();
         if (!active()) return;
         changing = true;
-        let s = shown();
-        try {
-          await accept(s, await playPrevious(s.playback.id), true);
-        } catch (e) {
-          if (!forgotten(e) || !active()) throw e;
-          await renewAt(s, at());
-          if (!active() || !sameFile(offered)) return;
-          s = shown();
-          await accept(s, await playPrevious(s.playback.id), true);
-        }
+        await move(shown(), playPrevious, () => active() && sameFile(offered));
       });
     },
     setTracks(audio, subtitle) {
