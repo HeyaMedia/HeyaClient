@@ -666,6 +666,48 @@ test("the jobs are there at once on a second visit, while the server still answe
   expect(app.shows("id:job-table")).toBe(true);
 });
 
+test("older jobs come a page at a time, and a failure can be tried again", async () => {
+  let broken = true;
+  const answers = network(serverState());
+  const job = (id: number) => ({
+    id,
+    kind: "library_scan",
+    queue: "library",
+    state: "completed",
+    attempt: 1,
+    max_attempts: 3,
+    created_at: "2026-12-20T10:00:00Z",
+    scheduled_at: "2026-12-20T10:00:00Z",
+  });
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: Object.fromEntries(
+      Object.entries(answers).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
+        const url = new URL(r.url);
+        if (r.method !== "GET" || url.pathname !== "/v1/admin/jobs") return answer(r);
+        const before = Number(url.searchParams.get("before") ?? 61);
+        if (before < 61 && broken) return { status: 500, body: { code: "server_error" } };
+        const length = Math.min(50, before - 1);
+        return { body: Array.from({ length }, (_, i) => job(before - 1 - i)) };
+      }]),
+    ),
+    storage: signedInStorage,
+  });
+  await settings(app, "Activity");
+  await press(app, "activity-jobs");
+  await app.waitFor("id:jobs-more");
+  expect(app.texts()).toContain("50+");
+  await press(app, "jobs-more");
+  await app.wait(50);
+  expect(app.shows("id:jobs-more")).toBe(true);
+  expect(app.texts()).toContain("50+");
+  broken = false;
+  await press(app, "jobs-more");
+  await app.waitUntil(() => app.texts().includes("60"));
+  expect(app.shows("id:jobs-more")).toBe(false);
+  expect(app.texts()).toContain("END OF LIST");
+});
+
 test("Activity edits hours, schedule and jobs at once in one window", async () => {
   const { app, state } = await admin("Activity");
   await press(app, "edit-library");

@@ -11,6 +11,7 @@ import { live } from "../../api/live";
 import { type Column, Columns } from "./charts";
 import { Choices, Field, Freshness, More, narrow, Notice, Panel, Pending, Pick } from "./parts";
 import { stamp } from "./format";
+import { olderPages } from "./older";
 
 const levels = [
   { id: "debug", label: "With debug lines" },
@@ -188,10 +189,6 @@ export function LogsPanel() {
   const repeats = signal(false);
   const text = signal("");
   const following = signal(true);
-  const older = signal<LogLine[]>([]);
-  const more = signal(true);
-  const busy = signal(false);
-  const error = signal("");
   const open = signal(0);
   const query = () => ({
     level: untracked(level),
@@ -223,9 +220,14 @@ export function LogsPanel() {
     following.set(true);
     restart(false);
   }
+  const older = olderPages<LogLine>({
+    size: page,
+    read: (last) => admin.logs({ ...query(), before: last.sequence, limit: page }),
+    shown: () => all(),
+  });
   const all = computed(() => {
     const seen = new Map<number, LogLine>();
-    for (const l of [...(lines.data() ?? []), ...older()]) seen.set(l.sequence, l);
+    for (const l of [...(lines.data() ?? []), ...older.rows()]) seen.set(l.sequence, l);
     return [...seen.values()].sort((a, b) => b.sequence - a.sequence);
   });
   const groups = computed(() => fold(all()));
@@ -245,32 +247,9 @@ export function LogsPanel() {
   }
   let typing: ReturnType<typeof setTimeout> | undefined;
   function restart(recount = true) {
-    older.set([]);
-    more.set(true);
+    older.reset();
     void lines.refresh();
     if (recount) void counts.refresh();
-  }
-  async function earlier() {
-    const list = untracked(all);
-    if (!list.length || untracked(busy)) return;
-    busy.set(true);
-    error.set("");
-    const asked = query();
-    try {
-      const found = await admin.logs({
-        ...asked,
-        before: list[list.length - 1].sequence,
-        limit: page,
-      });
-      const now = query();
-      if (now.level !== asked.level || now.q !== asked.q || now.part !== asked.part) return;
-      older.update((kept) => [...kept, ...found]);
-      more.set(found.length === page);
-    } catch (e) {
-      error.set(describe(e));
-    } finally {
-      busy.set(false);
-    }
   }
   return (
     <Panel wide gap={16}>
@@ -453,15 +432,15 @@ export function LogsPanel() {
           </View>
         )
         : null}
-      {error() ? <Notice tone="poor" text={error()} /> : null}
+      {older.error() ? <Notice tone="poor" text={older.error()} /> : null}
       {all().length >= page
         ? (
           <More
             id="log-more"
-            more={more()}
-            busy={busy()}
+            more={older.more()}
+            busy={older.busy()}
             label="Show earlier"
-            press={() => void earlier()}
+            press={() => void older.load()}
           />
         )
         : null}

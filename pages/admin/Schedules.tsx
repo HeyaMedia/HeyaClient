@@ -3,10 +3,9 @@
 import { computed, signal, untracked } from "nsh";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
-import { describe } from "../../api/client";
 import type { Live } from "../../api/live";
 import type { Run, Schedule } from "../../api/types";
-import { Badge, Choices, Field, Freshness, More, outcome, Part, Pending, Table } from "./parts";
+import { Badge, Choices, Field, Freshness, More, Notice, Part, Pending, Table } from "./parts";
 import { steps } from "./Engine";
 import {
   cadence,
@@ -19,6 +18,7 @@ import {
   weekdays,
   when,
 } from "./format";
+import { olderPages } from "./older";
 
 const clockText = (t: Timing) =>
   String(t.hour).padStart(2, "0") + ":" + String(t.minute).padStart(2, "0");
@@ -176,31 +176,20 @@ export function scheduleForm(schedule: Schedule) {
 }
 
 /** What scheduled tasks did, newest first. */
-export function RunHistory(p: { say: ReturnType<typeof outcome>; first: Live<Run[]> }) {
-  const { say, first } = untracked(() => ({ ...p }));
-  const older = signal<Run[]>([]);
-  const more = signal(true);
-  const paging = signal(false);
+export function RunHistory(p: { first: Live<Run[]> }) {
+  const first = untracked(() => p.first);
+  const older = olderPages<Run>({
+    size: 50,
+    read: (last) => admin.runs(last.job_id, 50),
+    shown: () => runs(),
+    begins: () => (first.data()?.length ?? 0) >= 50,
+  });
   const runs = computed(() => {
     const all = new Map<number, Run>();
-    for (const r of older()) all.set(r.job_id, r);
+    for (const r of older.rows()) all.set(r.job_id, r);
     for (const r of first.data() ?? []) all.set(r.job_id, r);
     return [...all.values()].sort((a, b) => b.job_id - a.job_id);
   });
-  async function earlier() {
-    const list = untracked(runs);
-    if (!list.length) return;
-    paging.set(true);
-    try {
-      const page = await admin.runs(list[list.length - 1].job_id, 50);
-      older.update((all) => [...all, ...page]);
-      more.set(page.length === 50);
-    } catch (e) {
-      say.say(describe(e), "poor");
-    } finally {
-      paging.set(false);
-    }
-  }
   return (
     <Part
       id="runs"
@@ -245,14 +234,15 @@ export function RunHistory(p: { say: ReturnType<typeof outcome>; first: Live<Run
           />
         )
         : null}
+      {older.error() ? <Notice tone="poor" text={older.error()} /> : null}
       {runs().length
         ? (
           <More
             id="runs-more"
-            more={more()}
-            busy={paging()}
+            more={older.more()}
+            busy={older.busy()}
             label="Show older"
-            press={() => void earlier()}
+            press={() => void older.load()}
           />
         )
         : null}

@@ -9,7 +9,18 @@ import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import type { Job, QueueStatus } from "../../api/types";
-import { Badge, confirmation, Freshness, More, outcome, Part, Pending, Pick, Table } from "./parts";
+import {
+  Badge,
+  confirmation,
+  Freshness,
+  More,
+  Notice,
+  outcome,
+  Part,
+  Pending,
+  Pick,
+  Table,
+} from "./parts";
 import {
   ago,
   count,
@@ -23,6 +34,7 @@ import {
   stamp,
   when,
 } from "./format";
+import { olderPages } from "./older";
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -39,12 +51,7 @@ export function JobList(
   const queue = () => page.views?.["job-queue"] ?? "";
   const state = () => failed ? "discarded" : page.views?.["job-state"] ?? "";
   const kind = () => page.views?.["job-kind"] ?? "";
-  const older = signal<Job[]>([]);
   const read = signal<Record<number, Job>>({});
-  /** Whether the last page of older jobs was full. Unset until one is read. */
-  const rest = signal<boolean | undefined>(undefined);
-  const more = () => rest() ?? (first.data()?.length ?? 0) >= 50;
-  const paging = signal(false);
   const working = signal(0);
   const filter = () => ({
     queue: untracked(queue) || undefined,
@@ -69,9 +76,15 @@ export function JobList(
       ]),
     ],
   );
+  const older = olderPages<Job>({
+    size: 50,
+    read: (last) => admin.jobs({ ...filter(), before: last.id, limit: 50 }),
+    shown: () => rows(),
+    begins: () => (first.data()?.length ?? 0) >= 50,
+  });
   const rows = computed(() => {
     const all = new Map<number, Job>();
-    for (const j of older()) all.set(j.id, j);
+    for (const j of older.rows()) all.set(j.id, j);
     for (const j of Object.values(read())) if (all.has(j.id)) all.set(j.id, j);
     for (const j of first.data() ?? []) all.set(j.id, j);
     return [...all.values()].sort((a, b) => b.id - a.id);
@@ -81,20 +94,6 @@ export function JobList(
   ) => (id ? (libraries.data()?.find((l) => l.id === id)?.name ?? "") : "");
   const title = (j: Job) =>
     named(j.task ?? j.kind) + (libraryName(j.library_id) ? " · " + libraryName(j.library_id) : "");
-  async function earlier() {
-    const list = untracked(rows);
-    if (!list.length) return;
-    paging.set(true);
-    try {
-      const page = await admin.jobs({ ...filter(), before: list[list.length - 1].id, limit: 50 });
-      older.update((all) => [...all, ...page]);
-      rest.set(page.length === 50);
-    } catch (e) {
-      say.say(describe(e), "poor");
-    } finally {
-      paging.set(false);
-    }
-  }
   /** Reads a job until it reaches a final state, or for about ten seconds. */
   async function settle(id: number) {
     let job: Job | undefined;
@@ -141,7 +140,7 @@ export function JobList(
     working.set(-1);
     try {
       say.say(await work());
-      older.set([]);
+      older.reset();
       read.set({});
     } catch (e) {
       say.say(describe(e), "poor");
@@ -180,7 +179,7 @@ export function JobList(
       <Part
         id="jobs"
         title={failed ? "Failed jobs" : "Jobs"}
-        note={rows().length ? count(rows().length) + (more() ? "+" : "") : undefined}
+        note={rows().length ? count(rows().length) + (older.more() ? "+" : "") : undefined}
         extra={
           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
             {held(["discarded"])
@@ -380,14 +379,15 @@ export function JobList(
             />
           )
           : null}
+        {older.error() ? <Notice tone="poor" text={older.error()} /> : null}
         {rows().length
           ? (
             <More
               id="jobs-more"
-              more={more()}
-              busy={paging()}
+              more={older.more()}
+              busy={older.busy()}
               label="Show older"
-              press={() => void earlier()}
+              press={() => void older.load()}
             />
           )
           : null}

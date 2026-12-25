@@ -1,14 +1,13 @@
 // Administration › Dashboard: what needs an administrator, who plays what, the
 // host's load, and the server's work. It refreshes every five seconds while it
 // shows; a failed refresh keeps the last data with its time.
-import { computed, signal, Text, untracked, View } from "nsh";
+import { computed, Text, untracked, View } from "nsh";
 import { ink, radius, row, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
-import { describe } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import type {
   AdminLibrary,
@@ -51,6 +50,7 @@ import {
   when,
 } from "./format";
 import { Retry } from "../../components/Retry";
+import { olderPages } from "./older";
 
 type SoundStatus = Overview["metadata"]["fingerprints"]["status"];
 /** Whether songs without a match can be recognized by their sound (AcoustID). */
@@ -598,30 +598,16 @@ function Activity(p: { recent: () => Event[] | undefined }) {
   // Keep every event seen while the panel shows, so pages do not leave gaps
   // when new events push older ones out of the overview's latest fifteen.
   const kept = new Map<Event["id"], Event>();
-  const older = signal<Event[]>([]);
-  const busy = signal(false);
-  const more = signal(true);
-  const error = signal("");
+  const older = olderPages<Event>({
+    size: 50,
+    read: (last) => admin.activity(last.id, 50),
+    shown: () => events(),
+  });
   const events = computed(() => {
     for (const e of p.recent() ?? []) kept.set(e.id, e);
-    for (const e of older()) kept.set(e.id, e);
+    for (const e of older.rows()) kept.set(e.id, e);
     return [...kept.values()].sort((a, b) => b.id.localeCompare(a.id));
   });
-  async function earlier() {
-    const list = untracked(events);
-    if (!list.length || untracked(busy)) return;
-    busy.set(true);
-    error.set("");
-    try {
-      const page = await admin.activity(list[list.length - 1].id, 50);
-      older.update((all) => [...all, ...page]);
-      more.set(page.length === 50);
-    } catch (e) {
-      error.set(describe(e));
-    } finally {
-      busy.set(false);
-    }
-  }
   return (
     <Part id="activity" title="Recent activity" note="UTC SERVER EVENTS IN YOUR LOCAL TIME">
       <Table
@@ -637,12 +623,12 @@ function Activity(p: { recent: () => Event[] | undefined }) {
           { label: "Time", text: (e) => when(e.occurred_at) },
         ]}
       />
-      {error()
+      {older.error()
         ? (
           <Notice
             tone="poor"
-            text={error()}
-            action={<Retry small icon="restart" label="Retry" press={() => void earlier()} />}
+            text={older.error()}
+            action={<Retry small icon="restart" label="Retry" press={() => void older.load()} />}
           />
         )
         : null}
@@ -650,10 +636,10 @@ function Activity(p: { recent: () => Event[] | undefined }) {
         ? (
           <More
             id="activity-more"
-            more={more()}
-            busy={busy()}
+            more={older.more()}
+            busy={older.busy()}
             label="Show earlier"
-            press={() => void earlier()}
+            press={() => void older.load()}
           />
         )
         : null}

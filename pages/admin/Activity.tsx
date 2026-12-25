@@ -682,9 +682,9 @@ function JobsTab(p: { say: ReturnType<typeof outcome>; failed?: boolean }) {
   return <JobList say={p.say} queues={queues} failed={p.failed} />;
 }
 
-function HistoryTab(p: { say: ReturnType<typeof outcome> }) {
+function HistoryTab() {
   const runs = live(() => admin.runs(undefined, 50), () => 10000, () => "runs");
-  return <RunHistory say={p.say} first={runs} />;
+  return <RunHistory first={runs} />;
 }
 
 export function ActivityPanel() {
@@ -840,7 +840,7 @@ export function ActivityPanel() {
         : tab() === "failed"
         ? <JobsTab say={say} failed />
         : tab() === "history"
-        ? <HistoryTab say={say} />
+        ? <HistoryTab />
         : (
           <>
             <Pending live={now} id="activity" what="background work" />
