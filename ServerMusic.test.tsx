@@ -310,7 +310,8 @@ test("Music, an artist and an album come from the server, and a track plays", as
 });
 
 test("lyrics load only on demand and a timed line seeks within the current song", async () => {
-  const { app, shown, asked } = await client(1340, {
+  // Wide enough for the side panel to stand beside the page.
+  const { app, shown, asked } = await client(1900, {
     items: rows.map((row) => (row.id === "t1" ? { ...row, has_lyrics: true } : row)),
   });
   await app.press("id:tab-Music");
@@ -326,8 +327,16 @@ test("lyrics load only on demand and a timed line seeks within the current song"
   await app.press("id:lyric-1");
   await app.waitUntil(() => app.accessibility("id:lyric-1")?.selected === true);
   expect(asked("/lyrics")).toBe(1);
+  // The side panel holds the queue while the large player has the lyrics.
+  await app.press("id:open-queue");
+  expect(app.shows("id:music-dock")).toBe(true);
+  expect(app.shows("id:music-dock-lyrics")).toBe(false);
+  expect(app.accessibility("id:open-lyrics")?.name).toBe("Hide lyrics");
   await app.press("id:song-lyrics");
   expect(shown("Later verse")).toBe(false);
+  // The panel closed with the change of view; it offers the lyrics again.
+  if (!app.shows("id:music-dock")) await app.press("id:open-queue");
+  expect(app.shows("id:music-dock-lyrics")).toBe(true);
   await app.press("id:close-now-playing");
 });
 

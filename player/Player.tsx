@@ -1297,6 +1297,12 @@ export function useMusicPanel() {
   });
 }
 
+/** The large player is open on the lyrics, so no other place shows them a second time. */
+const largeLyrics = computed(() =>
+  nowOpen() && current().views?.["now-playing"] === "lyrics" &&
+  (resolvedAudio(now())?.item ?? now().serverAudio)?.has_lyrics === true
+);
+
 function PanelLyrics() {
   const id = () => now().serverAudio?.id;
   return (
@@ -1309,7 +1315,8 @@ function PanelLyrics() {
 }
 
 export function PlayerSidePanel() {
-  const tab = () => musicPanel().tab;
+  // The panel holds the queue meanwhile; the saved tab comes back afterwards.
+  const tab = () => largeLyrics() ? "queue" : musicPanel().tab;
   return (
     <>
       {music()
@@ -1333,13 +1340,17 @@ export function PlayerSidePanel() {
                   selected={tab() === "queue"}
                   press={() => saveMusicPanel({ tab: "queue" })}
                 />
-                <Button
-                  small
-                  id="music-dock-lyrics"
-                  label="Lyrics"
-                  selected={tab() === "lyrics"}
-                  press={() => saveMusicPanel({ tab: "lyrics" })}
-                />
+                <View>
+                  {largeLyrics() ? null : (
+                    <Button
+                      small
+                      id="music-dock-lyrics"
+                      label="Lyrics"
+                      selected={tab() === "lyrics"}
+                      press={() => saveMusicPanel({ tab: "lyrics" })}
+                    />
+                  )}
+                </View>
                 <View style={{ flex: 1 }} />
                 <Circle
                   id="pin-music-dock"
@@ -1995,7 +2006,14 @@ export function AudioBar() {
     if (untracked(narrowTab) !== null) narrowTab.set(null);
   });
 
-  const selectedTab = () => dockFits() ? panelOpen() ? musicPanel().tab : null : narrowTab();
+  const selectedTab = () =>
+    dockFits() ? panelOpen() ? largeLyrics() ? "queue" : musicPanel().tab : null : narrowTab();
+  // The lyrics button stands for the lyrics wherever they show.
+  const lyricsShown = () => largeLyrics() || selectedTab() === "lyrics";
+  const toggleLyrics = () => {
+    if (largeLyrics()) selectView("now-playing", "next", "next", "open-lyrics");
+    else selectPanel("lyrics");
+  };
   const selectPanel = (tab: MusicPanelTab) => {
     if (dockFits()) saveMusicPanel({ open: selectedTab() !== tab, tab });
     else narrowTab.set(selectedTab() === tab ? null : tab);
@@ -2027,8 +2045,8 @@ export function AudioBar() {
   const lyricsButton = computed(() => musicPlaying() && showsLyrics());
   const more = () => (
     <More
-      lyrics={selectedTab() === "lyrics"}
-      toggleLyrics={() => selectPanel("lyrics")}
+      lyrics={lyricsShown()}
+      toggleLyrics={toggleLyrics}
     />
   );
   const panelButtons = () => (
@@ -2045,10 +2063,10 @@ export function AudioBar() {
           <>
             <Toggle
               id="open-lyrics"
-              label={selectedTab() === "lyrics" ? "Hide lyrics" : "Show lyrics"}
+              label={lyricsShown() ? "Hide lyrics" : "Show lyrics"}
               icon="captions"
-              on={selectedTab() === "lyrics"}
-              press={() => selectPanel("lyrics")}
+              on={lyricsShown()}
+              press={toggleLyrics}
             />
             {compact() ? <AudioInfo /> : null}
           </>
