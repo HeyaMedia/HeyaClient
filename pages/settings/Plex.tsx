@@ -174,7 +174,7 @@ function progress(l: RunList) {
   ].filter(Boolean).join("  ·  ");
 }
 
-const staysText = "They stay linked to Plex.";
+const staysText = "They stay linked to Plex. Heya looks for changes every hour.";
 const readyLists = (run?: Run | null) => run?.lists.filter((l) => l.state === "done") ?? [];
 const sumOf = (run: Run | null | undefined, of: "found" | "unsure" | "missing") =>
   readyLists(run).reduce((n, l) => n + l[of], 0);

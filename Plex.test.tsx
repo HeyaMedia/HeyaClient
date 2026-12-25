@@ -250,7 +250,9 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
   expect(sent.from_run).toBe(uuid(30));
   expect(sent.lists[0].target.new.name).toBe("Road");
   from.finish();
-  await says("1 playlist with 2 songs is here. 1 song was not found. They stay linked to Plex.");
+  await says(
+    "1 playlist with 2 songs is here. 1 song was not found. They stay linked to Plex. Heya looks for changes every hour.",
+  );
   await app.waitFor("id:plex-show");
   await app.press("id:close-plex-import");
   await says("Choose playlists");
