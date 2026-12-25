@@ -1,11 +1,29 @@
-import { expect, open, test } from "./fixtures/launch";
+import { expect, open as launch, test } from "nsh/test";
+import { browseNetwork, type Catalog } from "./fixtures/browse";
+import { signedInStorage } from "./fixtures/server";
+
+/** A server with one movie, and what the account has chosen there. */
+const account = (preferences: Record<string, unknown> = {}): Catalog => ({
+  libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+  items: [{ id: "m1", kind: "movie", library_id: "l", title: "Harbor Lights", year: 2024 }],
+  profile: { preferences },
+} as unknown as Catalog);
+
+function open(catalog: Catalog, options: Parameters<typeof launch>[1] = {}) {
+  return launch("./App.tsx", {
+    ...viewport,
+    storage: signedInStorage,
+    network: browseNetwork(catalog),
+    ...options,
+  });
+}
 
 const viewport = { width: 1360, height: 980, platform: "macos" } as const;
 const preview = "id:appearance-preview";
 const action = "id:appearance-preview-action";
 
 test("Appearance changes the preview's accent, page color, and card radius live", async () => {
-  const app = await open("./App.tsx", viewport);
+  const app = await open(account());
   await app.press("id:settings");
   expect(app.viewStyle(action)?.backgroundColor).toBe("#c3aeffff");
   expect(app.viewStyle(preview)?.backgroundColor).toBe("#0d0e13ff");
@@ -24,34 +42,32 @@ test("Appearance changes the preview's accent, page color, and card radius live"
   await app.press("id:reduce-motion");
   expect(app.accessibility("id:reduce-motion")?.checked).toBe("true");
 
-  // Home uses the same primary style after leaving Appearance.
+  // A movie's page uses the same primary style after leaving Appearance.
   await app.press("id:tab-Home");
-  expect(app.viewStyle("id:hero-play")?.backgroundColor).toBe("#8fc7ffff");
-  expect(app.viewStyle("id:hero-info")?.backgroundColor).toBe("#1c1e27da");
+  await app.waitFor("text:Harbor Lights");
+  await app.press("text:Harbor Lights");
+  await app.waitFor("label:Play");
+  expect(app.viewStyle("label:Play")?.backgroundColor).toBe("#8fc7ffff");
 });
 
 test("Appearance restores saved choices on launch and resets them from This device", async () => {
-  const app = await open("./App.tsx", { ...viewport, clock: {} });
+  const catalog = account();
+  const app = await open(catalog);
+  const saved = () => {
+    const now = catalog.profile?.preferences ?? {};
+    return [now.accent, now.surface, now.corners, now.motion];
+  };
   await app.press("id:settings");
   await app.press("id:accent-rose");
   await app.press("id:surface-Dim");
   await app.press("id:corners-Square");
   await app.press("id:reduce-motion");
-  await app.clock!.runFor(350);
-  const storage = app.storage();
-  const saved = JSON.parse(storage["heya.settings"]);
-  expect([saved.accent, saved.surface, saved.corners, saved.motion])
-    .toEqual([
-      "rose",
-      "dim",
-      "square",
-      "reduced",
-    ]);
+  await app.waitUntil(() => saved().join() === "rose,dim,square,reduced");
   app.dispose();
 
-  const relaunched = await open("./App.tsx", { ...viewport, clock: {}, storage });
+  const relaunched = await open(catalog);
   await relaunched.press("id:settings");
-  expect(relaunched.viewStyle(action)?.backgroundColor).toBe("#ffb6d2ff");
+  await relaunched.waitUntil(() => relaunched.viewStyle(action)?.backgroundColor === "#ffb6d2ff");
   expect(relaunched.viewStyle(preview)?.backgroundColor).toBe("#22232aff");
   expect(relaunched.viewStyle(preview)?.cornerRadii).toEqual([4, 4, 4, 4]);
   expect(relaunched.accessibility("id:reduce-motion")?.checked).toBe("true");
@@ -64,30 +80,17 @@ test("Appearance restores saved choices on launch and resets them from This devi
   expect(relaunched.viewStyle(preview)?.backgroundColor).toBe("#0d0e13ff");
   expect(relaunched.viewStyle(preview)?.cornerRadii).toEqual([14, 14, 14, 14]);
   expect(relaunched.accessibility("id:reduce-motion")?.checked).toBe("false");
-  await relaunched.clock!.runFor(350);
-  const reset = JSON.parse(relaunched.storage()["heya.settings"]);
-  expect([reset.accent, reset.surface, reset.corners, reset.motion])
-    .toEqual([
-      "violet",
-      "dark",
-      "rounded",
-      "system",
-    ]);
+  await relaunched.waitUntil(() => saved().join() === "violet,dark,rounded,system");
 });
 
 test("Appearance falls back for unknown saved values", async () => {
-  const app = await open("./App.tsx", {
-    ...viewport,
-    storage: {
-      "heya.settings": JSON.stringify({
-        accent: "magenta",
-        surface: "bright",
-        corners: "pill",
-        reduceTransparency: "yes",
-        motion: "always",
-      }),
-    },
-  });
+  const app = await open(account({
+    accent: "magenta",
+    surface: "bright",
+    corners: "pill",
+    reduceTransparency: "yes",
+    motion: "always",
+  }));
   await app.press("id:settings");
   expect(app.viewStyle(action)?.backgroundColor).toBe("#c3aeffff");
   expect(app.viewStyle(preview)?.backgroundColor).toBe("#0d0e13ff");
@@ -98,17 +101,12 @@ test("Appearance falls back for unknown saved values", async () => {
 });
 
 test("Transparency is kept on this device, and an account's older choice stays solid", async () => {
-  const app = await open("./App.tsx", {
-    ...viewport,
-    clock: {},
-    storage: { "heya.settings": JSON.stringify({ reduceTransparency: true }) },
-  });
+  const catalog = account({ reduceTransparency: true });
+  const app = await open(catalog);
   await app.press("id:settings");
   await app.waitUntil(() => app.accessibility("id:transparency-0")?.selected === true);
   await app.press("id:transparency-50");
   expect(app.accessibility("id:transparency-0")?.selected).not.toBe(true);
-  await app.clock!.runFor(350);
-  const storage = app.storage();
-  expect(JSON.parse(storage["heya.device"]).transparency).toBe(50);
-  expect("transparency" in JSON.parse(storage["heya.settings"])).toBe(false);
+  await app.waitUntil(() => JSON.parse(app.storage()["heya.device"] ?? "{}").transparency === 50);
+  expect("transparency" in (catalog.profile?.preferences ?? {})).toBe(false);
 });

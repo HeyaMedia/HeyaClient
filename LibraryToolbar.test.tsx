@@ -1,6 +1,6 @@
 import type { App } from "nsh/test";
 import type { LibraryLook, LibraryQuery } from "./api/libraryQuery";
-import { expect, open, test } from "./fixtures/launch";
+import { expect, open, test } from "nsh/test";
 
 const wide = { width: 1160, height: 900, platform: "macos", reducedMotion: true } as const;
 const narrow = { ...wide, width: 390, height: 800, platform: "ios" } as const;

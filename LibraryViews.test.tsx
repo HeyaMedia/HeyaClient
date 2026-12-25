@@ -1,4 +1,4 @@
-import { expect, open, test } from "./fixtures/launch";
+import { expect, open, test } from "nsh/test";
 import {
   DETAILS_ROW_HEIGHT,
   posterGeometry,

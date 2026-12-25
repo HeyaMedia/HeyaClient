@@ -1,5 +1,4 @@
-import { expect, test } from "nsh/test";
-import { open } from "./fixtures/launch";
+import { expect, open, test } from "nsh/test";
 
 test("a menu opens at the chosen row and follows the keyboard", async () => {
   const app = await open("./testing/MenuApp.tsx", { width: 900, height: 700 });
