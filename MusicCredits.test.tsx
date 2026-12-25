@@ -126,6 +126,18 @@ test("credits name the tracks of people who are not on all of them", () => {
   expect(headings).toEqual({ t1: "Ma mère l’Oye", t3: "Syrinx" });
 });
 
+test("two recordings of one song are no work with movements", () => {
+  const twice = {
+    editions: [],
+    credits: [],
+    tracks: {
+      t1: { ...none, works: [work("A Song", "", 0, 0)] },
+      t2: { ...none, works: [work("A Song", "", 0, 0)] },
+    },
+  };
+  expect(trackNotes(twice, ["t1", "t2"], "Singer").headings).toEqual({});
+});
+
 test("a pop song does not repeat its writers in the track list", () => {
   const pop = {
     editions: [],

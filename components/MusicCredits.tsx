@@ -122,14 +122,23 @@ export function creditsByRole(music: MusicDetail, tracks: string[], artist: stri
 /** What an album's rows show beside each title, and the headings between them. */
 export function trackNotes(music: MusicDetail, tracks: string[], artist: string) {
   const all = Object.values(music.tracks);
-  // Pop songs name their writers in Credits only; a classical row needs its composer.
-  // The catalog links a work to most pop songs too, so only one of several tracks counts.
-  const spans = new Map<string, number>();
-  for (const { works } of all) {
-    const title = works[0]?.title;
-    if (title) spans.set(title, (spans.get(title) ?? 0) + 1);
+  // A work heads its movements where at least two follow each other, as in classical music. The
+  // catalog links a work to most pop songs too, and two recordings of one song are no movements.
+  const parts = new Set<string>();
+  for (let from = 0; from < tracks.length;) {
+    const at = (i: number) => music.tracks[tracks[i]]?.works[0];
+    const title = at(from)?.title;
+    let to = from + 1;
+    while (title && to < tracks.length && at(to)?.title === title) to++;
+    const run = tracks.slice(from, to);
+    const movements = new Set(
+      run.map((_, i) => at(from + i)).map((w) => w?.movement || w?.number).filter(Boolean),
+    );
+    if (movements.size > 1) run.forEach((id) => parts.add(id));
+    from = to;
   }
-  const classical = [...spans.values()].some((n) => n > 1) ||
+  // Pop songs name their writers in Credits only; a classical row needs its composer.
+  const classical = parts.size > 0 ||
     [...music.credits, ...all.flatMap((t) => t.credits)].some((c) =>
       c.role === "conductor" || c.role === "orchestra"
     );
@@ -139,6 +148,8 @@ export function trackNotes(music: MusicDetail, tracks: string[], artist: string)
   const headings: Record<string, string> = {};
   let work = "";
   let disc = "";
+  // The piece after a work gets its own heading, or it would stand below the work's.
+  let before = "";
   for (const id of tracks) {
     const track = music.tracks[id];
     const credits = listed(track?.credits ?? []);
@@ -150,12 +161,13 @@ export function trackNotes(music: MusicDetail, tracks: string[], artist: string)
     if (classical) people.unshift(...names(credits, ["composer"]));
     notes[id] = [...new Set(people)].join(", ");
     const part = track?.disc_subtitle ?? "";
-    const title = classical ? track?.works[0]?.title ?? "" : "";
+    const title = parts.has(id) || parts.has(before) ? track?.works[0]?.title ?? "" : "";
     const heading = [part !== disc ? part : "", title !== work ? title : ""]
       .filter(Boolean).join("  ·  ");
     if (heading) headings[id] = heading;
     disc = part;
     work = title;
+    before = id;
   }
   return { notes, headings };
 }
