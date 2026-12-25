@@ -7,6 +7,7 @@ import {
   type ListRef,
   signal,
   Text,
+  untracked,
   View,
   type ViewRef,
   windowSize,
@@ -31,6 +32,7 @@ import {
 import { center, ink, popupGlass, radius, ring, row, thumbRing, type, width } from "../theme";
 import { Circle, menuRing, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
+import { facetValues } from "./facetValues";
 import { FilterChips, LibraryFilters, type LoadValues } from "./LibraryFilters";
 import { MenuRow, menuSurface } from "./Menu";
 import { Modal, modalScope } from "./Modal";
@@ -274,60 +276,14 @@ function FacetPicker(p: {
   select: (value: FacetValue) => void;
   close: () => void;
 }) {
-  const values = signal(p.initial.values);
-  const next = signal(p.initial.next);
-  const loading = signal(false);
-  const failed = signal(false);
-  let version = 0;
-  let q = "";
   let list: ListRef | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => {
-    version++;
-    clearTimeout(timer);
-  });
-  async function load(offset: number) {
-    const current = version;
-    batch(() => {
-      loading.set(true);
-      failed.set(false);
-    });
-    try {
-      const page = await p.load(p.field, q, offset);
-      if (current !== version) return;
-      const present = new Set(offset ? values().map(({ id }) => id) : []);
-      const rows = page.values.filter(({ id }) => {
-        if (present.has(id)) return false;
-        present.add(id);
-        return true;
-      });
-      batch(() => {
-        values.set(offset ? [...values(), ...rows] : rows);
-        next.set(page.next != null && page.next > offset ? page.next : null);
-      });
-    } catch {
-      if (current === version) failed.set(true);
-    } finally {
-      if (current === version) loading.set(false);
-    }
-  }
+  const { values, next, loading, failed, more, search: find } = facetValues(
+    (words, offset) => p.load(p.field, words, offset),
+    untracked(() => p.initial),
+  );
   function search(text: string) {
-    if (text === q) return;
-    q = text;
-    version++;
-    clearTimeout(timer);
-    batch(() => {
-      list?.scrollToOffset({ offset: 0, animated: false });
-      loading.set(true);
-      failed.set(false);
-      values.set([]);
-      next.set(0);
-    });
-    timer = setTimeout(() => void load(0), 160);
-  }
-  function more() {
-    const offset = next();
-    if (offset != null && !loading()) void load(offset);
+    list?.scrollToOffset({ offset: 0, animated: false });
+    find(text);
   }
   const heading = () => fieldLabels[p.field];
   return (

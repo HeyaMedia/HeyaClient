@@ -1,11 +1,10 @@
 // Several library filters at once: the fields on the left, the values of the
 // chosen one on the right. The grid changes when the filters are applied.
-import { batch, cleanup, computed, List, Scroll, signal, Text, untracked, View } from "nsh";
+import { computed, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import type { FacetPage } from "../api/facets";
 import {
   countFilters,
-  type FacetValue,
   type FilterField,
   filterFieldLabels,
   type FilterSet,
@@ -16,6 +15,7 @@ import { center, ink, radius, ring, row, type, width } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Modal, modalScope } from "./Modal";
+import { facetValues } from "./facetValues";
 
 export type LoadValues = (field: FilterField, q: string, offset: number) => Promise<FacetPage>;
 
@@ -236,55 +236,12 @@ function Values(p: {
   chosen: () => { id: string; label: string }[];
   toggle: (value: { id: string; label: string }) => void;
 }) {
-  const values = signal<FacetValue[]>([]);
-  const next = signal<number | null>(0);
-  const loading = signal(false);
-  const failed = signal(false);
-  const searched = signal("");
+  const { values, loading, failed, words: searched, more, search } = facetValues(
+    (words, offset) => p.load(p.field, words, offset),
+  );
   // The values chosen before this pane opened stay on top, wherever they rank.
   const first = untracked(p.chosen);
-  let version = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => {
-    version++;
-    clearTimeout(timer);
-  });
-  async function load() {
-    const offset = untracked(next);
-    if (offset == null || untracked(loading)) return;
-    const mine = version;
-    batch(() => {
-      loading.set(true);
-      failed.set(false);
-    });
-    try {
-      const page = await p.load(p.field, untracked(searched), offset);
-      if (mine !== version) return;
-      const known = new Set(untracked(values).map((v) => v.id));
-      batch(() => {
-        values.set([...untracked(values), ...page.values.filter((v) => !known.has(v.id))]);
-        next.set(page.next != null && page.next > offset ? page.next : null);
-      });
-    } catch {
-      if (mine === version) failed.set(true);
-    } finally {
-      if (mine === version) loading.set(false);
-    }
-  }
-  function search(text: string) {
-    if (text === untracked(searched)) return;
-    version++;
-    clearTimeout(timer);
-    batch(() => {
-      searched.set(text);
-      values.set([]);
-      next.set(0);
-      loading.set(false);
-      failed.set(false);
-    });
-    timer = setTimeout(() => void load(), 160);
-  }
-  void load();
+  more();
   const rows = computed(() => {
     if (searched()) return values();
     const counts = new Map(values().map((v) => [v.id, v.count]));
@@ -304,7 +261,7 @@ function Values(p: {
         style={{ flex: 1, minHeight: 0 }}
         loadMoreThreshold={0.65}
         onLoadMore={() => {
-          if (!untracked(failed)) void load();
+          if (!untracked(failed)) more();
         }}
         empty={
           <Text style={[type.body, { padding: 12 }]}>
@@ -331,7 +288,7 @@ function Values(p: {
             small
             id="filter-retry"
             label="Retry loading values"
-            press={() => void load()}
+            press={() => more()}
           />
         )
         : null}
