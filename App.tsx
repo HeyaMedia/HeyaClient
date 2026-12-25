@@ -10,6 +10,7 @@ import { clearArtwork } from "./api/artwork";
 import { rereadProfile } from "./api/userState";
 import { Button, Tap } from "./components/Controls";
 import { Backdrop } from "./components/Backdrop";
+import { pageStart } from "./components/Sidebar";
 import { Toasts } from "./components/Toast";
 import { PageEnd, PageStatus } from "./components/BrowseControls";
 import { onPageEnd } from "./components/Layout";
@@ -367,12 +368,15 @@ function Shell() {
                         {
                           position: "absolute",
                           bottom: 20,
-                          left: inset(),
+                          left: pageStart() + inset(),
                           right: inset(),
                           padding: 16,
+                          borderWidth: 1,
+                          borderColor: ink.rule,
                           borderRadius: radius.button,
                           gap: 16,
-                          backgroundColor: ink.raised,
+                          // Solid: a message is read over lyrics and pictures too.
+                          backgroundColor: ink.raised.slice(0, 7),
                         },
                       ]}
                     >

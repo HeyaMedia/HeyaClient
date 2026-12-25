@@ -68,6 +68,8 @@ const mounted = signal(0);
 const settle = () => queueMicrotask(() => mounted.set(count));
 /** Whether the page shows a sidebar (reactive). */
 export const hasSidebar = () => mounted() > 0;
+/** Where a page's own area starts from the left: past the sidebar, on pages with one. */
+export const pageStart = () => (hasSidebar() ? sideWidth() : 0);
 
 const shut = (group: SideGroup) => closed()[group.heading!] ?? !!group.folded;
 const fold = (group: SideGroup) =>
