@@ -3630,6 +3630,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/mixes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one mix with the songs that its queue plays */
+        get: operations["musicMix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/query": {
         parameters: {
             query?: never;
@@ -8491,6 +8508,36 @@ export interface components {
              */
             songs?: number | null;
             title: string;
+        };
+        MixPage: {
+            artist?: components["schemas"]["MixArtist"] | null;
+            /** @description Why the mix is there. */
+            description: string;
+            /** Format: int64 */
+            duration_ms: number;
+            id: string;
+            /** @description The songs in the order in which they play, as a playlist page gives them. */
+            items: components["schemas"]["Item"][];
+            kind: components["schemas"]["MixKind"];
+            /** Format: date-time */
+            made_at: string;
+            /** @description The `mix` value of its queue. `made` also takes `mix_id`. */
+            mix: components["schemas"]["Mix"];
+            /**
+             * Format: int32
+             * @description Grows each time the list is drawn anew.
+             */
+            revision: number;
+            title: string;
+            /**
+             * Format: uint
+             * @description Songs on the page.
+             */
+            total: number;
+        };
+        MixPath: {
+            /** @description The `id` of a listed mix. */
+            id: string;
         };
         MixPreview: {
             analysis: components["schemas"]["Analysis"];
@@ -29297,6 +29344,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimilarItem"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicMix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `id` of a listed mix. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixPage"];
                 };
             };
             /** @description Invalid request parameters or body */
