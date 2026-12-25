@@ -127,6 +127,22 @@ function keep(place: object, run: Run<unknown>) {
   if (keptOrder.length > 6) kept.delete(keptOrder.shift()!);
 }
 
+/** Gives another history entry the rows of `from`: the same list in another look. */
+export function handOn(from: object, to: object) {
+  const run = kept.get(from);
+  if (!run?.first || from === to) return;
+  keep(to, {
+    ...run,
+    pages: new Map(run.pages),
+    stale: new Set(run.stale),
+    busy: new Set(),
+    failed: new Map(),
+    token: 0,
+    stop: undefined,
+    view: { first: 0, last: 0 },
+  });
+}
+
 export interface BrowseWindowOptions<T> {
   /** The browse query without an offset; its `limit` is the page size. Undefined loads nothing. */
   query: () => BrowseQuery | undefined;

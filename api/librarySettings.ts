@@ -1,6 +1,7 @@
 // What each library's page remembers on this device: filters, order and look.
 import { batch, cleanup, signal, Storage, untracked } from "nsh";
-import { type Entry, pushView } from "../store";
+import { current, type Entry, pushView } from "../store";
+import { handOn } from "./browseWindow";
 import { server, username } from "./client";
 import {
   defaultLook,
@@ -102,7 +103,10 @@ export function useLibrarySettings(page: Entry, library: string) {
       if (next.mode !== untracked(look).mode) {
         page.look ??= untracked(look);
         save(next);
-        pushView(page, { look: next }, "library-view", true);
+        batch(() => {
+          pushView(page, { look: next }, "library-view", true);
+          handOn(page, untracked(current));
+        });
         return;
       }
       page.look = next;

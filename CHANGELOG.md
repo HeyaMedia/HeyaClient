@@ -206,6 +206,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Another look of a library, such as the list in place of posters, shows at once. It asked the server for the same titles again.
 - When the server goes away in the middle of an answer, Heya says that it does not answer and tries again by itself. It showed "HTTP 200" before.
 - The rows of Home stay in place while the banner is still loading. They jumped down when it came.
 - "Add to list…" in the menu of a poster leaves out smart lists, which fill themselves.
