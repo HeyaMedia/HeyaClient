@@ -1,4 +1,4 @@
-import { computed, List, signal, Text, untracked, View } from "nsh";
+import { computed, List, signal, Storage, Text, untracked, View } from "nsh";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { Page, Rail } from "../components/Layout";
 import { Card, ResumeCard, TitleCard } from "../components/Cards";
@@ -602,17 +602,38 @@ function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
 
 // A page starts with the sort "newest", so no order here has that name.
 const collectionOrders = [
-  { id: "count", label: "Most titles", sort: "count", order: "desc" },
   { id: "title", label: "Name", sort: "title", order: "asc" },
+  { id: "count", label: "Most titles", sort: "count", order: "desc" },
   { id: "added", label: "Recently added", sort: "added", order: "desc" },
   { id: "latest", label: "Newest", sort: "year", order: "desc" },
   { id: "oldest", label: "Oldest", sort: "year", order: "asc" },
 ] as const;
 
-/** Every collection of Movies or TV, the largest first unless another order is chosen. */
+const collectionSortKey = "heya.collections.sort";
+/** The order that was chosen last on this device. Undefined until it has been read. */
+const collectionSort = signal<string | undefined>(undefined);
+
+/** Every collection of Movies or TV, by name unless another order was chosen. */
 function CollectionsPage(p: { tab: Domain }) {
+  if (untracked(collectionSort) === undefined) {
+    void Storage.getItem(collectionSortKey).catch(() => null)
+      .then((saved) => {
+        if (untracked(collectionSort) === undefined) collectionSort.set(saved ?? "title");
+      });
+  }
+  const known = computed(() => collectionSort() !== undefined);
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      {known() ? <CollectionsGrid tab={p.tab} /> : null}
+    </View>
+  );
+}
+
+function CollectionsGrid(p: { tab: Domain }) {
   const page = untracked(current);
-  const chosen = signal(page.sort);
+  const chosen = signal(
+    collectionOrders.some((o) => o.id === page.sort) ? page.sort : untracked(collectionSort),
+  );
   const order = computed(() =>
     collectionOrders.find((o) => o.id === chosen()) ?? collectionOrders[0]
   );
@@ -662,6 +683,8 @@ function CollectionsPage(p: { tab: Domain }) {
               page.sort = id;
               page.offsets.collections = 0;
               chosen.set(id);
+              collectionSort.set(id);
+              void Storage.setItem(collectionSortKey, id).catch(() => {});
             }}
           />
           <DisplayTools

@@ -74,7 +74,7 @@ test("a collection shows its missing films once the server has read them", async
   if (process.env.SHOT) await app.screenshot(process.env.SHOT);
 });
 
-test("the collections start with the largest, and take another order", async () => {
+test("the collections start by name, and another order is kept", async () => {
   const asked: string[] = [];
   const more = { view: "library", group: "movies", sort: "title", collection: "bond" } as const;
   const bond = { id: "bond", name: "James Bond", count: 3, cover_item_id: "a", more };
@@ -103,20 +103,23 @@ test("the collections start with the largest, and take another order", async () 
     body.dashboard!.sections.push({ ...section, layout: "collections" });
     return answer;
   };
-  const app = await open("./App.tsx", {
-    width: 1360,
-    height: 900,
-    platform: "macos",
-    storage: signedInStorage,
-    network,
-  });
+  const wide = { width: 1360, height: 900, platform: "macos" } as const;
+  const app = await open("./App.tsx", { ...wide, storage: signedInStorage, network });
   await app.press("id:tab-Movies");
   await app.waitFor("id:side-Collections");
   await app.press("id:side-Collections");
   await app.waitFor("id:sort");
   await app.press("id:sort");
-  await app.press("id:sort-title");
+  await app.press("id:sort-count");
   await app.waitUntil(() => asked.length === 2);
-  expect(asked).toEqual(["count desc", "title asc"]);
+  expect(asked).toEqual(["title asc", "count desc"]);
+  const storage = app.storage();
   app.dispose();
+
+  const again = await open("./App.tsx", { ...wide, storage, network });
+  await again.press("id:tab-Movies");
+  await again.waitFor("id:side-Collections");
+  await again.press("id:side-Collections");
+  await again.waitUntil(() => asked.length === 3);
+  expect(asked[2]).toBe("count desc");
 });
