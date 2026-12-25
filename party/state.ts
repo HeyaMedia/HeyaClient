@@ -24,8 +24,9 @@ export interface Shown {
   about: string;
   art?: Art;
   duration_ms: number;
-  /** The title on the server. */
+  /** The title on the server, and whether it is a `track`, a `movie` or an `episode`. */
   id?: string;
+  kind?: string;
 }
 /** Why this account cannot play the entry. `rights` tells nothing about the title. */
 export type Lock = "rights" | "edition" | "streams" | "unavailable";
@@ -94,6 +95,26 @@ export interface Said {
   place_ms: number | null;
 }
 
+/** One title in the queue of a party. */
+export interface Entry {
+  id: string;
+  item: Shown | null;
+  locked: Lock | null;
+  edition: string | null;
+  file_id: string | null;
+  added_by: string | null;
+}
+export interface Output {
+  device_id: string;
+  entry: string;
+  ready: boolean;
+  stalled: boolean;
+  place_ms: number;
+  at: number;
+  delay_ms: number;
+  apart?: boolean;
+}
+
 /** Where parties live: the server, or a sample of it in tests. */
 export interface PartySource {
   /** The server's clock, in milliseconds since the epoch. */
@@ -108,6 +129,11 @@ export interface PartySource {
   play: (room: Room) => Promise<Room>;
   pause: (room: Room) => Promise<Room>;
   seek: (room: Room, place: number) => Promise<Room>;
+  /** Goes to an entry of the queue. */
+  select: (room: Room, entry: string) => Promise<Room>;
+  entries: (room: string) => Promise<{ revision: number; total: number; items: Entry[] }>;
+  /** Says whether this device is ready, and where it is. */
+  output: (room: string, output: Output) => Promise<void>;
   /** Goes on without the people it waits for. */
   goOn: (room: Room) => Promise<Room>;
   people: (room: string) => Promise<Person[]>;

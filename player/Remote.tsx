@@ -41,6 +41,7 @@ import {
   serverQueue,
   start,
   stop,
+  togglePause,
   trackId,
   volume,
 } from "../store";
@@ -65,14 +66,14 @@ async function playHere(from?: number) {
 function follow(command: Received) {
   switch (command.command) {
     case "play":
-      if (playing()) paused.set(false);
-      else void resumeQueue();
+      if (!playing()) void resumeQueue();
+      else if (paused()) togglePause();
       break;
     case "message":
       showServerMessage(command.text, command.from);
       break;
     case "pause":
-      paused.set(true);
+      if (playing() && !paused()) togglePause();
       break;
     case "next":
       if (canAdvance(1)) advance(1);

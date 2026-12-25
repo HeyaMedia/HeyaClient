@@ -1145,7 +1145,37 @@ export function endRevokedStream() {
   void catalog.refresh(true);
 }
 
+/** What the controls do while a party plays: they act for everybody in it. */
+export interface PartyControls {
+  toggle: () => void;
+  seek: (seconds: number) => void;
+  advance: (by: number) => void;
+  canAdvance: (by: number) => boolean;
+  /** Leaves the common time. The party goes on. */
+  stop: () => void;
+}
+export const partyControls = signal<PartyControls | null>(null);
+/** Shows what the party plays. The account's own queue waits on the server. */
+export function showParty(item: Playable | undefined, seconds = 0) {
+  if (untracked(queue).length === 1 && untracked(playing)?.id === item?.id) return;
+  savePosition();
+  audioTurn++;
+  openingQueue = 0;
+  shared.items = undefined;
+  batch(() => {
+    selectingAudio.set(null);
+    requestedAudio.set(null);
+    parked.set(null);
+    localPodcastQueue.set(false);
+    queueSource.set(null);
+    queue.set(item ? [item] : []);
+    queueIndex.set(0);
+    position.set(seconds);
+  });
+}
 export function stop() {
+  const party = untracked(partyControls);
+  if (party) return party.stop();
   audioTurn++;
   openingQueue = 0;
   selectingAudio.set(null);
@@ -1169,6 +1199,8 @@ export function stop() {
   });
 }
 export function advance(by: number) {
+  const party = untracked(partyControls);
+  if (party) return party.advance(by);
   if (playing()?.serverAudio && !localPodcastQueue()) {
     const moves = audioMoves?.turn === audioTurn
       ? audioMoves
@@ -1213,6 +1245,8 @@ export function advance(by: number) {
   }
 }
 export function canAdvance(by: number) {
+  const party = partyControls();
+  if (party) return party.canAdvance(by);
   if (playing()?.serverAudio && !localPodcastQueue()) {
     if (parked()) return !!queue()[queueIndex() + by];
     const audio = activeAudio();
@@ -2482,12 +2516,16 @@ export function cycleRepeat() {
 }
 /** `near` allows a video to land a few seconds early where an exact jump takes long. */
 export function seek(seconds: number, near = false) {
+  const party = untracked(partyControls);
+  if (party) return party.seek(Math.max(0, Math.min(length(), seconds)));
   const video = videoTransport();
   if (video) return video.seek(seconds, near);
   if (playing() && !playing().live) position.set(Math.max(0, Math.min(length(), seconds)));
   if (nativeOwns(playing())) native()!.seek(position());
 }
 export function togglePause() {
+  const party = untracked(partyControls);
+  if (party) return party.toggle();
   if (!playing().live && position() >= length()) position.set(0);
   paused.update((v) => !v);
 }

@@ -29,6 +29,7 @@ import {
   serverQueue,
   shuffled,
   start,
+  togglePause,
   toggleShuffle,
   trackId,
 } from "../store";
@@ -587,7 +588,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               current
               item={item()}
               dj={byDj().has(trackId(item()))}
-              press={() => paused.update((v) => !v)}
+              press={togglePause}
             />
             {isSong(item()) ? <Love narrow item={item()} id="queue-love-now" /> : null}
           </View>

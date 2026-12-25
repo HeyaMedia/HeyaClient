@@ -47,6 +47,8 @@ import { visualizerOpen, VisualizerView } from "./player/Visualizer";
 import { RemoteBar, RemoteControl } from "./player/Remote";
 import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
+import { PartyPlayer } from "./party/Player";
+import { inParty } from "./party/state";
 import { ServerAudio } from "./player/ServerAudio";
 import { StationSongs } from "./api/onAir";
 import { KeepRights } from "./api/rights";
@@ -437,7 +439,7 @@ function Shell() {
           <>
             <KeepRights />
             <KeepSongs />
-            <ServerAudio />
+            {inParty() ? <PartyPlayer /> : <ServerAudio />}
             <RemoteControl />
             <ServerListening />
             <NewEpisodes />

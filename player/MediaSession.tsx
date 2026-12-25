@@ -40,7 +40,7 @@ function sendCommand(command: Command, seconds = 0) {
       if (paused()) togglePause();
       break;
     case "pause":
-      paused.set(true);
+      if (!paused()) togglePause();
       break;
     case "toggle":
       togglePause();

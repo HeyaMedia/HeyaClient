@@ -7,6 +7,7 @@ import { type ServerItem, serverItem } from "../api/itemRecords";
 import {
   dropMessage,
   endRoom,
+  type Entry,
   type Invitation,
   invitations,
   type Member,
@@ -27,6 +28,8 @@ import {
 let ahead = 0;
 let measured = 0;
 export const serverNow = () => Date.now() + ahead;
+/** A time of the server, by the clock of this computer. */
+export const toLocal = (time: number) => time - ahead;
 /** Five short questions. The fastest answer was on its way the least, so it is the nearest. */
 export async function measureClock(
   ask: () => Promise<number> = async () => (await request("GET", "/v1/time")).now,
@@ -75,6 +78,7 @@ function shown(raw: Schema["RoomState"]["item"]): Shown | null {
     art: art?.cover ?? art?.poster ?? art?.still ?? undefined,
     duration_ms: item.duration_ms ?? 0,
     id: item.id,
+    kind: item.kind,
   };
 }
 const memberFrom = (m: Schema["RoomMember"]): Member => ({ ...m, image_url: m.image_url ?? null });
@@ -210,6 +214,28 @@ export function linkSecret(text: string) {
   return /(?:^|\/party\/)([A-Za-z0-9_-]{64})\/?$/.exec(text.trim())?.[1];
 }
 
+/** The whole queue, 100 entries at a time. It holds at most 500. */
+async function readEntries(id: string) {
+  const items: Entry[] = [];
+  for (;;) {
+    const page = await request("GET", "/v1/rooms/{id}/items", {
+      ...at(id),
+      query: { offset: items.length, limit: 100 },
+    });
+    items.push(...page.items.map((e) => ({
+      id: e.id,
+      item: shown(e.item),
+      locked: e.locked ?? null,
+      edition: e.edition ?? null,
+      file_id: e.file_id ?? null,
+      added_by: e.added_by ?? null,
+    })));
+    if (!page.items.length || items.length >= page.total) {
+      return { revision: page.revision, total: page.total, items };
+    }
+  }
+}
+
 /** What a party starts with: what plays now and what follows it. */
 export type Opening = { item_ids: string[]; place_ms: number; playing: boolean };
 export const serverParties = (opening: () => Opening | undefined): PartySource => ({
@@ -238,6 +264,17 @@ export const serverParties = (opening: () => Opening | undefined): PartySource =
         ...at(id),
         body: { ...entry(state), revision, place_ms: Math.max(0, Math.round(place)) },
       })),
+  select: ({ id, revision }, entry) =>
+    change(
+      id,
+      () => request("POST", "/v1/rooms/{id}/select", { ...at(id), body: { revision, entry } }),
+    ),
+  entries: (id) => asks(id, () => readEntries(id)),
+  output: (id, output) =>
+    asks(
+      id,
+      async () => void await request("PUT", "/v1/rooms/{id}/output", { ...at(id), body: output }),
+    ),
   people: (id) =>
     asks(id, async () =>
       (await request("GET", "/v1/rooms/{id}/people", at(id))).people

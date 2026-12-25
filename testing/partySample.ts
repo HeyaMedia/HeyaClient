@@ -115,6 +115,9 @@ const source: PartySource = {
   joinLink: () => source.join("r1"),
   seek: (_, place) =>
     answer("seek", () => change({ state: { ...held!.state, place_ms: place, at: Date.now() } })),
+  select: () => answer("select", () => change({})),
+  entries: () => answer("entries", () => ({ revision: held!.revision, total: 0, items: [] })),
+  output: () => Promise.resolve(),
   decline: () => answer("decline", () => undefined),
   leave: () => answer("leave", () => undefined),
   end: () => answer("end", () => undefined),
