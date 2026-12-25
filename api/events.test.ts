@@ -108,9 +108,10 @@ test("an administrator's message needs a text and a sender", () => {
   expect(event({ ...message, from: undefined })).toBe(undefined);
 });
 
-test("a profile message is taken, whatever else it holds", () => {
-  expect(event({ type: "profile", sections: { queue: 4 }, edit_revision: "9" }))
-    .toEqual({ type: "profile" });
+test("a profile message names its sections", () => {
+  const message = { type: "profile", sections: { queue: 4 }, edit_revision: "9" };
+  expect(event({ ...message, more: true })).toEqual(message);
+  expect(() => event({ type: "profile", sections: { queue: "4" } })).toThrow();
 });
 
 test("a measured song is named by its item and its file", () => {

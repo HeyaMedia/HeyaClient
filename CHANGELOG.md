@@ -212,6 +212,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- History shows a new play by itself. While the server tells what changed, the app asks it far less often.
 - The app opens with the last Home, Movies, TV, Music and Books, and swaps in what is new. Needs a server that names age limits. Signing out removes these pages.
 - TV opens with "Coming up" in its place, so the rows below no longer move. Music opens with its mixes.
 - Home, Movies, TV, Books and Music show their first rows right after the click. The rows further down follow at once.

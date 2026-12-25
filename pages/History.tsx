@@ -2,6 +2,7 @@
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { hydrate } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
+import { onRevision } from "../api/events";
 import { clearPlays, type Play, type PlayKind, plays, removePlay } from "../api/plays";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { FilterBar } from "../components/Layout";
@@ -154,9 +155,11 @@ export function HistoryPanel() {
   const said = outcome();
   const confirm = confirmation();
   let turn = 0;
+  let further = false;
 
   async function read(more: boolean) {
     const mine = ++turn;
+    further = more;
     busy.set(true);
     problem.set("");
     try {
@@ -181,6 +184,13 @@ export function HistoryPanel() {
     const timer = setTimeout(() => void read(false), wait);
     return () => clearTimeout(timer);
   });
+
+  // New plays show at once, unless older ones are being read further down.
+  effect(() =>
+    onRevision(({ history }) => {
+      if (history && !further && !untracked(busy)) void read(false);
+    })
+  );
 
   const days = computed(() => {
     const found: { name: string; plays: Play[] }[] = [];

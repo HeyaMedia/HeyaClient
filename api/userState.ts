@@ -4,7 +4,7 @@
  * and the queue change only through operations (api/profile.ts). */
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
 import { describe, failure, fixtures, passes, sessionVersion, signedIn } from "./client";
-import { eventStreamLive, keepEvents, onRevision } from "./events";
+import { eventStreamLive, keepEvents, onRevision, profileEventsLive } from "./events";
 import { remotePlayer } from "./players";
 import {
   accountProfile,
@@ -311,6 +311,8 @@ type FeedState = {
 export const feedInterval = 5000;
 /** While the event stream is open it tells of each change, so a check only catches what it missed. */
 const quietInterval = 15_000;
+/** The same while the stream tells of every part of the profile. */
+const toldInterval = 60_000;
 const settle = 2000;
 /** A page that came during an edit can be passed over, so now and then everything is read. */
 const wholeInterval = 120_000;
@@ -381,7 +383,11 @@ function followChanges() {
       if (!valid() || checking) return;
       checking = true;
       pending = false;
-      let delay = untracked(eventStreamLive) ? quietInterval : feedInterval;
+      let delay = untracked(profileEventsLive)
+        ? toldInterval
+        : untracked(eventStreamLive)
+        ? quietInterval
+        : feedInterval;
       const turn = (feed.running ?? Promise.resolve()).then(
         () => (valid() ? pull(feed) : undefined),
       );

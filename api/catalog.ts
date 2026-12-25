@@ -1149,9 +1149,11 @@ export function watchCatalog(
   const foreground = computed(() => lifecycle() !== "background");
   effect(() => {
     if (!signedIn() || !loaded() || !foreground()) return;
+    // When the server last confirmed the revision.
+    let verified = 0;
     const rev = sessionVersion();
     const grants = untracked(data).page?.revision?.grants;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let active = true;
     const valid = () => active && untracked(sessionVersion) === rev;
     let checking = false;
@@ -1160,6 +1162,7 @@ export function watchCatalog(
     let checkScope = false;
     let changes: BrowseEvent[] = [];
     const tick = async () => {
+      timer = undefined;
       if (!valid() || checking) return;
       const live = untracked(eventStreamLive);
       const full = resync || !live;
@@ -1176,6 +1179,7 @@ export function watchCatalog(
         const previous = untracked(data).page?.revision;
         const latest = verify ? await request("GET", "/v1/browse/revision") : undefined;
         if (!valid()) return;
+        if (latest) verified = Date.now();
         const current = untracked(data).page?.revision ?? previous;
         const discard = !!latest && grants !== undefined && grants !== latest.grants;
         const unknownContent = latest && current?.content !== latest.content &&
@@ -1201,7 +1205,13 @@ export function watchCatalog(
         checkScope ||= verify;
       } finally {
         checking = false;
-        if (valid()) timer = setTimeout(tick, pending ? 150 : 30000);
+        if (valid()) {
+          if (pending) timer = setTimeout(tick, 150);
+          // The stream tells of changes. Without it, or after a failed check, ask again.
+          else if (!untracked(eventStreamLive) || resync || checkScope) {
+            timer = setTimeout(tick, 30000);
+          }
+        }
       }
     };
     const unsubscribe = onRevision(({ library, added, browse, scope, gap }) => {
@@ -1221,20 +1231,25 @@ export function watchCatalog(
       timer = setTimeout(tick, 150);
     });
     timer = setTimeout(tick, 30000);
+    effect(() => {
+      if (!eventStreamLive() && timer === undefined && !checking) timer = setTimeout(tick, 30000);
+    });
     let opened = untracked(key);
     effect(() => {
       const next = key();
       if (next === opened) return;
       opened = next;
       const waiting = heldAll || held.length > 0;
-      if (!waiting && !(homeLater && untracked(place).home)) return;
+      // The stream does not tell of everything, such as a new name of a library.
+      const stale = verified > 0 && Date.now() - verified > 300_000;
+      if (!waiting && !stale && !(homeLater && untracked(place).home)) return;
       // Move the clock now: what the opened page reads from here on is up to date.
       if (waiting) {
         browseClock = heldAll
           ? advanceBrowseClock(browseClock)
           : advanceBrowseClock(browseClock, held, untracked(data).page);
       }
-      checkScope ||= heldAll;
+      checkScope ||= heldAll || stale;
       held = [];
       heldAll = false;
       pending = true;

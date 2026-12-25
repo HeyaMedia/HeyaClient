@@ -69,6 +69,8 @@ export const adminActivity = computed(() => activity()?.active ?? emptyActivity)
 export const recentAdminActivity = computed(() => activity()?.recent ?? emptyActivity);
 export const adminActivityStatus = computed(() => activity() ? socketState() : "idle");
 export const eventStreamLive = computed(() => socketState() === "live");
+/** The open web socket tells of each change of the profile. Older servers tell only of some. */
+export const profileEventsLive = signal(false);
 
 export type CatalogAddition = {
   id: string;
@@ -87,6 +89,8 @@ type Snapshot = {
 export type Change = {
   library: boolean;
   profile: boolean;
+  /** A play was recorded, or removed from the history. */
+  history?: boolean;
   jobs: boolean;
   admin: boolean;
   demoted: boolean;
@@ -164,7 +168,7 @@ type SocketEvent =
   | { type: "resync"; reason: "connected" | "gap" | "scope_changed" }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "queue" }
-  | { type: "profile" }
+  | { type: "profile"; sections: Record<string, number>; edit_revision: string }
   | { type: "podcasts"; shows: ArrivedShow[] }
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
   | { type: "command"; command: Received }
@@ -332,10 +336,23 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
         return { type: "activity", active: value.active, recent: value.recent };
       }
       break;
-    // Which part of the profile changed is read from the change feed.
     case "queue":
-    case "profile":
-      return { type: value.type };
+      return { type: "queue" };
+    // What changed in a part of the profile is read from the change feed.
+    case "profile": {
+      const { sections, edit_revision } = value;
+      if (
+        record(sections) && Object.values(sections).every((n) => typeof n === "number") &&
+        typeof edit_revision === "string"
+      ) {
+        return {
+          type: "profile",
+          sections: sections as Record<string, number>,
+          edit_revision,
+        };
+      }
+      break;
+    }
     case "podcasts":
       if (rowsOf(value.shows, arrivedShow)) return { type: "podcasts", shows: value.shows };
       break;
@@ -449,6 +466,7 @@ export function keepEvents() {
       if (!socket) return;
       const closing = socket;
       socket = undefined;
+      profileEventsLive.set(false);
       if (untracked(players).length) players.set([]);
       closing.onclose = null;
       closing.onerror = null;
@@ -475,6 +493,7 @@ export function keepEvents() {
       if (!valid()) return;
       socketState.set("connecting");
       let connected = false;
+      let told: (SocketEvent & { type: "profile" }) | undefined;
       function lost() {
         stopSocket();
         if (!valid()) return;
@@ -536,8 +555,18 @@ export function keepEvents() {
             const previousActivity = untracked(activity);
             activity.set({ active: event.active, recent: event.recent });
             if (previousActivity) emit({ admin: true, jobs: true });
-          } else if (event.type === "queue" || event.type === "profile") {
+          } else if (event.type === "queue") {
             emit({ profile: true });
+          } else if (event.type === "profile") {
+            const before = told;
+            const now = told = event;
+            profileEventsLive.set(true);
+            const changed = (name: string) => before?.sections[name] !== now.sections[name];
+            // Playback alone moves these two. The change feed has nothing to add to them.
+            const others = !before || before.edit_revision !== now.edit_revision ||
+              Object.keys({ ...before.sections, ...now.sections })
+                .some((name) => name !== "progress" && name !== "history" && changed(name));
+            emit({ profile: others, history: !!before && changed("history") });
           } else if (event.type === "podcasts") {
             podcastNews.set({ shows: event.shows });
           } else if (event.type === "players") {
