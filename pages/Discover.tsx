@@ -3,7 +3,8 @@
 // subscribed to first, because the server reads its feed.
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
-import type { ApiError } from "../api/client";
+import { type ApiError, request } from "../api/client";
+import { live } from "../api/live";
 import {
   categoryShows,
   type DirectoryPodcast,
@@ -623,6 +624,45 @@ function showCountries() {
   ];
 }
 
+/** The account's own shows of a category, above its chart. */
+function OwnShows(p: { category: PodcastCategory }) {
+  const own = live(() =>
+    request("GET", "/v1/podcasts", { query: { category: p.category, limit: 100 } })
+  );
+  const shows = () => own.data()?.items ?? [];
+  const any = computed(() => shows().length > 0);
+  return (
+    <View>
+      {any()
+        ? (
+          <View testID="own-category-shows" style={{ paddingHorizontal: 5, gap: 12 }}>
+            <Text style={type.mono}>YOUR SHOWS</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: gap(), rowGap: 22 }}>
+              <Each of={shows()} key={(s) => s.id}>
+                {(s) => (
+                  <View style={{ width: cardWidth(mainWidth(), true) }}>
+                    <ShowTile
+                      show={{
+                        feed_url: s().feed_url,
+                        title: s().title,
+                        publisher: s().publisher,
+                        image_url: s().image_url,
+                        saved: s().id,
+                      }}
+                      id={"own-" + s().id}
+                    />
+                  </View>
+                )}
+              </Each>
+            </View>
+            <Text style={[type.mono, { paddingTop: 14 }]}>MOST POPULAR</Text>
+          </View>
+        )
+        : null}
+    </View>
+  );
+}
+
 /** A category's chart, as its own page from the sidebar. */
 export function CategoryShows(p: { category: PodcastCategory }) {
   void ensureCountries();
@@ -644,7 +684,7 @@ export function CategoryShows(p: { category: PodcastCategory }) {
           choose={(id) => chart.set({ country: id })}
         />
       }
-      chips={null}
+      chips={<OwnShows category={p.category} />}
       items={chart.items}
       keyOf={(s) => s.feed_url}
       cell={(s) => (

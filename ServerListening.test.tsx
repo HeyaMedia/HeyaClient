@@ -334,6 +334,17 @@ test("server podcasts: the sidebar opens new episodes and the ones in progress",
   await app.waitFor("id:show-p-quiet");
 });
 
+test("server podcasts: a category leads with the account's own shows", async () => {
+  const { app } = await client({
+    podcastDirectory: [],
+    podcasts: [{ ...show("p-field", "Fieldnotes", true), categories: ["Science"] }],
+  });
+  await app.press("id:tab-Podcasts");
+  await app.press("id:side-Science");
+  await app.press("id:own-p-field");
+  await app.waitFor("id:episode-p-field-0");
+});
+
 test("server podcasts: a show that is not followed reads its feed by page", async () => {
   const { app } = await client({
     podcastDirectory: [{

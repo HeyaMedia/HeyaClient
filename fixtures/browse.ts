@@ -1246,7 +1246,10 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
   if (parts[1] === "podcasts" && c.podcasts) {
     const show = c.podcasts.find((s) => s.id === parts[2]);
     if (parts.length === 2 && r.method === "GET") {
-      const shows = [...c.podcasts].sort((a, b) =>
+      const category = url.searchParams.get("category")?.replaceAll("_", " ");
+      const shows = c.podcasts.filter((s) =>
+        !category || s.categories.some((name) => name.toLowerCase() === category)
+      ).sort((a, b) =>
         Number(b.subscribed) - Number(a.subscribed) || a.title.localeCompare(b.title)
       );
       const page = paged(shows, url.searchParams);
