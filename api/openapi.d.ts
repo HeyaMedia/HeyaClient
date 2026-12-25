@@ -4768,6 +4768,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/songs/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Measure up to 20 songs that are about to play, and say what is known */
+        post: operations["analyzeSongs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio/order": {
         parameters: {
             query?: never;
@@ -5503,6 +5520,27 @@ export interface components {
             year?: number | null;
         };
         Analysis: "sound" | "partial" | "metadata";
+        AnalyzeSongs: {
+            /** @description At most 20 songs, in the order in which they play. */
+            items: components["schemas"]["Song"][];
+        };
+        AnalyzedSong: {
+            audible: components["schemas"]["Audible"];
+            /** Format: uuid */
+            file_id: string;
+            /** Format: uuid */
+            id: string;
+            /** @description As in the answer of `POST /v1/play/audio`, with what is known now. */
+            loudness: components["schemas"]["Loudness"];
+            /**
+             * @description Loudness or the audible part is still to come. The event
+             *     `song_measured` says when.
+             */
+            pending: boolean;
+        };
+        AnalyzedSongs: {
+            songs: components["schemas"]["AnalyzedSong"][];
+        };
         ApiToken: {
             /** Format: date-time */
             created_at: string;
@@ -13371,6 +13409,18 @@ export interface components {
             sort?: components["schemas"]["SmartSort"] | null;
         };
         SmartSort: "title" | "added" | "played" | "plays" | "year" | "random" | "closest" | "rating" | "length";
+        Song: {
+            /**
+             * Format: uuid
+             * @description The file that the player uses, when it knows it.
+             */
+            file_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The song.
+             */
+            id: string;
+        };
         SongFile: {
             /** Format: uuid */
             file_id: string;
@@ -35772,6 +35822,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreparedSongs"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analyzeSongs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyzeSongs"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyzedSongs"];
                 };
             };
             /** @description Invalid request parameters or body */
