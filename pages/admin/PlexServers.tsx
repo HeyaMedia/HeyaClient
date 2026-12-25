@@ -14,6 +14,7 @@ import { Modal } from "../../components/Modal";
 import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
 import { plural } from "./format";
+import { PlexFolders } from "./PlexFolders";
 import { confirmation, Field, Notice, Pending } from "./parts";
 
 function EditServer(p: { server?: PlexServer; close: () => void; done: () => void }) {
@@ -87,6 +88,7 @@ function EditServer(p: { server?: PlexServer; close: () => void; done: () => voi
 export function PlexServers() {
   const state = live(() => plexServers());
   const editing = signal<PlexServer | "new" | null>(null);
+  const folders = signal<PlexServer | null>(null);
   const ask = confirmation();
   const remove = (s: PlexServer) =>
     ask.ask({
@@ -118,6 +120,13 @@ export function PlexServers() {
                     description={s().url + "  ·  " + plural(s().accounts, "account")}
                   >
                     <View style={[row, { gap: 8 }]}>
+                      <Button
+                        small
+                        id={"plex-server-folders-" + s().id}
+                        label="Folders"
+                        about={s().name}
+                        press={() => folders.set(untracked(s))}
+                      />
                       <Button
                         small
                         id={"plex-server-edit-" + s().id}
@@ -162,6 +171,9 @@ export function PlexServers() {
             done={() => void state.refresh()}
           />
         )
+        : null}
+      {folders()
+        ? <PlexFolders server={untracked(folders)!} close={() => folders.set(null)} />
         : null}
       {ask.view()}
     </>

@@ -1,7 +1,7 @@
 // Playlists from Plex, against an imitation of the server's routes.
 import { expect, open, test } from "nsh/test";
 import { browseNetwork } from "./fixtures/browse";
-import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+import { fixtureId, network, origin, serverState, signedInStorage } from "./fixtures/server";
 import { openArea } from "./testing/settings";
 
 const uuid = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -41,6 +41,14 @@ function plex() {
     connection: null as null | Record<string, unknown>,
     signIn: "waiting",
     run: null as null | { id: string; preview: boolean; state: string; lists: object[] },
+    roots: [{
+      remote_root: "/data/music",
+      library: "Music",
+      path: "/volumes/music",
+      agreed: 30,
+      by_hand: false,
+      example: { remote: "/data/music/A/B/01.flac", local: "A/B/01.flac" },
+    }] as Record<string, any>[],
     asked: [] as { method: string; path: string; body: any }[],
   };
   const list = (state: string, more = {}) => {
@@ -77,6 +85,22 @@ function plex() {
       if (body.url.includes("wrong")) return { status: 400, body: { code: "not_plex" } };
       s.servers.push({ id: uuid(11), name: body.name });
       return { status: 201, body: s.servers.at(-1) };
+    }
+    if (path.endsWith("/roots")) {
+      if (method === "PUT") {
+        s.roots = [
+          ...s.roots.filter((x) => !x.by_hand),
+          ...body.roots.map((x: object) => ({
+            ...x,
+            library: "By hand",
+            path: "/somewhere",
+            agreed: 0,
+            by_hand: true,
+            example: null,
+          })),
+        ];
+      }
+      return { body: { roots: s.roots } };
     }
     if (path.startsWith("/v1/admin/service-servers/") && method === "DELETE") {
       s.servers = s.servers.filter((x) => !path.endsWith(x.id));
@@ -215,6 +239,31 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
   await app.waitFor("id:plex-show");
 }, 40000);
 
+test("a playlist that fails says why, and the import does not claim it", async () => {
+  const from = plex();
+  from.s.connection = { server_id: uuid(10), remote_name: "listener", error: null };
+  const { app, says } = await start(from);
+  await app.waitFor("id:plex-import-open");
+  await app.press("id:plex-import-open");
+  await app.waitFor("id:plex-list-7");
+  await app.press("id:plex-list-7");
+  await app.press("id:plex-preview");
+  await says("Reading");
+  from.finish();
+  await app.waitFor("id:plex-import");
+  await app.press("id:plex-import");
+  await says("Importing…");
+  const [list] = from.s.run!.lists;
+  from.s.run = {
+    ...from.s.run!,
+    state: "done",
+    lists: [{ ...list, state: "failed", error: "linked_elsewhere" }],
+  };
+  await says("No playlist was imported.");
+  await says("takes changes from another Plex playlist already");
+  expect(app.shows("id:plex-show")).toBe(false);
+}, 40000);
+
 test("a server restart in the middle of an import leads back to the choice", async () => {
   const from = plex();
   from.s.connection = { server_id: uuid(10), remote_name: "listener", error: null };
@@ -321,4 +370,31 @@ test("a playlist says what Plex changed, and removes many songs only when told t
   await app.press("id:plex-link-accept");
   await app.waitUntil(() => !app.shows("id:plex-link-waits"));
   expect(decided).toEqual([{ token: uuid(60), accept: true }, { token: uuid(61), accept: true }]);
+}, 30000);
+
+test("a Plex folder is matched to a library folder by hand, and removed again", async () => {
+  const from = plex();
+  const { app, says } = await start(from, "Accounts");
+  const sent = () => from.s.asked.filter((a) => a.method === "PUT").at(-1)?.body.roots;
+  await app.waitFor("id:plex-server-folders-" + uuid(10));
+  await app.press("id:plex-server-folders-" + uuid(10));
+  await says("30 files agree");
+  await app.press("id:plex-root-add");
+  await app.type("id:plex-root-remote", "music");
+  await app.press("id:plex-root-save");
+  await says("Enter the whole folder as Plex names it");
+  await app.clear("id:plex-root-remote");
+  await app.type("id:plex-root-remote", "/data/more/");
+  await app.press("id:plex-root-save");
+  await says("Choose the same folder in Heya.");
+  await app.press("id:plex-root-path-" + fixtureId(2));
+  await app.press("id:plex-root-save");
+  await says("Entered by hand");
+  // A folder that Heya found itself is not sent back.
+  expect(sent().length).toBe(1);
+  expect(sent()[0].remote_root).toBe("/data/more");
+  await app.press("id:plex-root-remove-/data/more");
+  await app.waitUntil(() => !app.shows("id:plex-root-/data/more"));
+  expect(sent()).toEqual([]);
+  await says("30 files agree");
 }, 30000);

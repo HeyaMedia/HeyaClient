@@ -197,6 +197,30 @@ export const changePlexServer = (id: string, url: string, name: string) =>
 export const removePlexServer = (id: string) =>
   call<void>("DELETE", "/v1/admin/service-servers/{id}", { path: { id } });
 
+export interface PlexRoot {
+  remote_root: string;
+  library_path_id: string;
+  library: string;
+  path: string;
+  /** Entries whose file has the same name, size and folders on both sides. */
+  agreed: number;
+  by_hand: boolean;
+  example: { remote: string; local: string } | null;
+}
+type Roots = { roots: PlexRoot[] };
+export const plexRoots = async (id: string) =>
+  (await call<Roots>("GET", "/v1/admin/service-servers/{id}/roots", { path: { id } })).roots;
+/** Replaces the folders entered by hand. The next run finds the others again. */
+export const setPlexRoots = async (
+  id: string,
+  roots: { remote_root: string; library_path_id: string }[],
+) =>
+  (await call<Roots>("PUT", "/v1/admin/service-servers/{id}/roots", {
+    path: { id },
+    body: { roots },
+  }))
+    .roots;
+
 const reasons: Record<string, string> = {
   not_connected: "Connect Plex first.",
   token_refused: "Plex no longer accepts the connection. Connect again.",
@@ -210,13 +234,15 @@ const reasons: Record<string, string> = {
   needs_https: "An address outside your home network must start with https://.",
   too_soon: "Wait a few seconds, then ask for a new code.",
   busy: "Another import from Plex is running. Wait until it is done.",
-  linked_elsewhere: "One of these playlists follows another playlist already.",
+  linked_elsewhere: "The playlist here takes changes from another Plex playlist already.",
   smart_playlist: "A smart playlist here cannot take songs from Plex.",
   too_long: "This playlist is too long to import.",
   empty: "This playlist is empty.",
   unreadable: "Plex sent an answer that Heya cannot read.",
   remote_changed: "The playlist changed in Plex while Heya read it. Try again.",
   incomplete: "Plex did not send the whole playlist. Try again.",
+  remote_missing: "This playlist is no longer in Plex.",
+  failed: "Heya could not import this playlist. Try again.",
   changed: "The playlist changed in Plex again. Look at the new numbers.",
 };
 export const plexCode = (code: string | null) => reasons[code ?? ""] ?? "";

@@ -390,6 +390,10 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
       ? "Nothing is made yet. Missing songs join the playlist once their files are in your libraries."
       : run()?.state === "stopped"
       ? "Stopped. Finished playlists stay."
+      : !ready().length
+      ? "No playlist was imported."
+      : ready().length < run()!.lists.length
+      ? "Some playlists are here. The others say why they are not."
       : "The playlists are here.";
   return (
     <Modal
@@ -443,7 +447,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
                 />
               )
               : null}
-            {!choosing() && !preview() && !running()
+            {!choosing() && !preview() && !running() && ready().length
               ? (
                 <Button
                   id="plex-show"

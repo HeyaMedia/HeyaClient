@@ -45,7 +45,8 @@ const films = "7b1d1c1e-0000-4000-8000-000000000001";
 const music = "7b1d1c1e-0000-4000-8000-000000000002";
 const shows = "7b1d1c1e-0000-4000-8000-000000000005";
 const archive = "7b1d1c1e-0000-4000-8000-000000000006";
-const fixtureId = (id: number) => "019b0000-0000-7000-8000-" + id.toString(16).padStart(12, "0");
+export const fixtureId = (id: number) =>
+  "019b0000-0000-7000-8000-" + id.toString(16).padStart(12, "0");
 const filmPath = fixtureId(1);
 const musicPath = fixtureId(2);
 const showShare = fixtureId(3);
