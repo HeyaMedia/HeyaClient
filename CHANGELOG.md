@@ -16,6 +16,7 @@ The first public version of the new Heya client.
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
 - A path such as TV › show › season stands above the title of movies, shows, seasons, episodes, artists and albums. Rest on a season or an album, or press its arrow, to go to another one. After scrolling, the path stays below the top bar with Play, watched, lists and more.
 - The bar of a movie or an episode shows the version, sound and subtitles that Play will use.
+- An open menu stays open when a fuller answer from the server changes its rows.
 - Subtitles have an outline in every player until you choose another style. The browser client had a box.
 - Administration has a Metadata editor: each library as a tree, with a search and filters for what was changed by hand, waits for a match or has no picture.
 - Editing a show, a season or an episode opens one window with the whole show as a tree: a click or the arrow keys go to another part, and Save and next goes on to the next episode. A change stays until you save it or undo it.

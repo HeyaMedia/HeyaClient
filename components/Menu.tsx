@@ -198,7 +198,9 @@ function Rows(p: {
     />
   );
   return (
-    <Each of={p.items} key={(i) => i.id}>
+    // By place: a row that is built again loses the keyboard focus, and with it the menu
+    // closes. The rows of an open menu change when a fuller answer arrives.
+    <Each of={p.items} key={(_, at) => at}>
       {(item) => (
         <View>
           {item().divided ? <MenuDivider /> : null}
