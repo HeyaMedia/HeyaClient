@@ -1124,7 +1124,12 @@ export function MetadataPanel() {
             />
           )}
         </Each>
-        {library() ? null : <Ledger cells={totals()} />}
+        {library() ? null : (
+          <>
+            <Pending live={overview} id="lookup-counts" what="the lookup counts" />
+            <Ledger cells={totals()} />
+          </>
+        )}
       </Panel>
       <Panel wide>
         {library() ? null : (
