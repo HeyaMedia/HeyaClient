@@ -14,7 +14,15 @@ import { libraryState, ScanTracker, StartScan } from "./ScanTracker";
 import { LibraryReview } from "./Metadata";
 import { HeldFiles } from "./HeldFiles";
 import { ShortSongs } from "./ShortSongs";
-import { pathDraft, PathFields, pathLabel, pathProblem, readPath, storageLabel } from "./Smb";
+import {
+  localPathNote,
+  pathDraft,
+  PathFields,
+  pathLabel,
+  pathProblem,
+  readPath,
+  storageLabel,
+} from "./Smb";
 import { count, duration, named, plural, problem, scanState, stage, stamp, when } from "./format";
 import {
   Badge,
@@ -542,7 +550,8 @@ function PathEditor(
           {current
             ? (
               <Text style={type.meta}>
-                A folder with indexed files can keep its location and change its SMB sign-in.
+                A folder with indexed files can keep its location and change its SMB sign-in and
+                local path.
               </Text>
             )
             : null}
@@ -896,6 +905,18 @@ export function SettingsTab(p: {
                       ? "Stored SMB sign-in"
                       : "SMB guest"}
                   </Text>
+                  {path().local_path
+                    ? (
+                      <Text
+                        style={[
+                          type.meta,
+                          path().local?.in_use === false ? { color: ink.fair } : undefined,
+                        ]}
+                      >
+                        {localPathNote(path())}
+                      </Text>
+                    )
+                    : null}
                 </View>
                 <Button
                   small

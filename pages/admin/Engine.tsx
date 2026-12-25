@@ -252,12 +252,24 @@ export function Previews(p: { say: Say }) {
                         label={l.name + " timeline previews"}
                         fraction={l.eligible ? l.ready / l.eligible : 0}
                       />
+                      {l.dropped || l.failed
+                        ? (
+                          <Text style={type.meta}>
+                            {[
+                              l.dropped ? count(l.dropped) + " removed to save space" : "",
+                              l.failed
+                                ? count(l.failed) + " not possible, the file has a fault"
+                                : "",
+                            ].filter(Boolean).join(" · ")}
+                          </Text>
+                        )
+                        : null}
                     </View>
                   ),
                 },
               ]}
               actions={(l) =>
-                l.ready < l.eligible
+                l.ready + l.failed < l.eligible
                   ? (
                     <Button
                       small
@@ -277,7 +289,7 @@ export function Previews(p: { say: Say }) {
                   )
                   : (
                     <Badge
-                      label={l.eligible ? "Complete" : "No video"}
+                      label={!l.eligible ? "No video" : l.failed ? "All that work" : "Complete"}
                       tone={l.eligible ? "good" : "quiet"}
                     />
                   )}

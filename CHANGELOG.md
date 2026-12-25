@@ -275,6 +275,9 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- The import of earlier plays counts double reports and plays without a readable title or time.
+- A library folder on a share can have a local path too. The folder says which of the two Heya reads, and why.
+- Sign in to Plex and choose your server from a list. Heya connects by itself, and nobody types an address or a token.
 - After a Plex import, the page says that Heya looks for changes every hour.
 - The Plex import says clearly when it has only looked at your playlists and nothing is imported yet. The Plex card offers that import again after you close the window, and shows at the end how many playlists and songs came in.
 - Settings › Import and export holds everything about Plex and your own Last.fm profile. Administrators find the addresses of Plex servers there under Advanced, and can set up Last.fm there. The Last.fm API account of the server also moved from Users to Metadata.

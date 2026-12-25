@@ -29,6 +29,16 @@ export function pathLabel(path: LibraryPath) {
   return "smb://" + address + port + "/" + path.share + (path.path ? "/" + path.path : "");
 }
 
+/** Says which of a share's two addresses is read, and why. */
+export function localPathNote(path: LibraryPath) {
+  if (!path.local_path) return "";
+  const now = path.local;
+  if (!now) return "Local path " + path.local_path + " is not checked yet. Heya reads the share.";
+  return now.in_use
+    ? "Reads " + path.local_path + " on the server, because the files there match the share."
+    : "Reads the share, not " + path.local_path + ". " + (now.reason ?? "");
+}
+
 export function pathProblem(error: unknown) {
   switch (failure(error).code) {
     case "invalid_input":
@@ -67,6 +77,7 @@ export function pathDraft(roots: string[], current?: LibraryPath) {
   const host = signal(current?.host ?? "");
   const port = signal(String(current?.port ?? 445));
   const share = signal(current?.share ?? "");
+  const mirror = signal(current?.local_path ?? "");
   const signIn = signal<SignIn | "">(
     current?.storage === "smb" ? current.has_credentials ? "keep" : "guest" : "",
   );
@@ -109,7 +120,11 @@ export function pathDraft(roots: string[], current?: LibraryPath) {
       port: Number(number),
       share: share(),
       path: folder(),
+      local_path: mirror().trim() === (current?.local_path ?? "") ? undefined : mirror().trim(),
     };
+    if (target.local_path && !/^(\/|[A-Za-z]:[\\/]|\\\\)/.test(target.local_path)) {
+      throw new Error("Enter the local path as an absolute path.");
+    }
     if (signIn() === "guest") return { ...target, guest: true };
     if (signIn() === "keep" && keep()) return target;
     if (signIn() !== "credentials") throw new Error("Choose an SMB sign-in option.");
@@ -123,6 +138,7 @@ export function pathDraft(roots: string[], current?: LibraryPath) {
     host,
     port,
     share,
+    mirror,
     signIn,
     username,
     password,
@@ -246,6 +262,13 @@ export function PathFields(
               value={d.folder()}
               change={d.folder.set}
               hint="Leave empty to use the whole share."
+            />
+            <Field
+              id={p.id + "-local"}
+              label="Local path (optional)"
+              value={d.mirror()}
+              change={d.mirror.set}
+              hint="The same folder on the server's own disks. Heya reads it there when the files match, and from the share otherwise."
             />
             {connection()
               ? (

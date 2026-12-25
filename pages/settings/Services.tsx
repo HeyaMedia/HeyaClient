@@ -222,6 +222,10 @@ function ImportHistory(p: { service: Service }) {
         ? number(other) + (other === 1 ? " is of a song" : " are of songs") +
           " that you don't have here"
         : "",
+      job.repeated ? plural(job.repeated, "double report") + " left out" : "",
+      job.unreadable
+        ? number(job.unreadable) + " without a title, an artist or a readable time"
+        : "",
     ].filter(Boolean).join(" · ");
   };
   async function start() {

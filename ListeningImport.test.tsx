@@ -11,6 +11,8 @@ const job = {
   added: 0,
   already_here: 0,
   unmatched: 0,
+  repeated: 0,
+  unreadable: 0,
   error: null as string | null,
 };
 
@@ -63,6 +65,11 @@ test("an import of earlier plays says where it is and what it found", async () =
   answer = { ...job, state: "done", read: 1200, added: 900, already_here: 1, unmatched: 299 };
   await says(
     "Added 900 plays · 1 was here already · 299 are of songs that you don't have here",
+  );
+  await app.press("id:listenbrainz-import-start");
+  answer = { ...job, state: "done", read: 1015, added: 1000, repeated: 12, unreadable: 3 };
+  await says(
+    "Added 1,000 plays · 12 double reports left out · 3 without a title, an artist or a readable time",
   );
   // The words of the old group still lead here.
   await app.type("id:settings-search", "listening services");

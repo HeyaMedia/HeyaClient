@@ -968,11 +968,21 @@ isolatedServerTest(
     await press(app, "library-path-sign-in-credentials");
     await app.type("id:library-path-username", "heya");
     await app.type("id:library-path-password", "share secret");
+    // The same folder may lie on the server too, but only as a whole path.
+    await app.type("id:library-path-local", "films");
     await press(app, "library-path-save");
-    await app.waitFor("id:library-path-error", { timeout: 20000 });
-    expect(shown(app, "Heya could not reach the SMB server. Check the host and port.")).toBe(true);
+    await app.waitUntil(() => shown(app, "Enter the local path as an absolute path."));
+    expect(calls(app, "POST", path).length).toBe(0);
+    await app.clear("id:library-path-local");
+    await app.type("id:library-path-local", "/srv/films");
+    await press(app, "library-path-save");
+    await app.waitUntil(
+      () => shown(app, "Heya could not reach the SMB server. Check the host and port."),
+      { timeout: 20000 },
+    );
     const body: Schema["LibraryPathInput"] = {
       ...offlineShare,
+      local_path: "/srv/films",
       username: "heya",
       password: "share secret",
     };
