@@ -285,12 +285,9 @@ test("a server restart in the middle of an import leads back to the choice", asy
   await app.waitFor("id:plex-list-7");
 }, 30000);
 
-test("Plex stays closed until it was tried for real", async () => {
-  const from = plex();
-  const { app, says } = await start(from, undefined, "./App.tsx");
-  await says("not yet tried with a real Plex server");
-  expect(app.shows("id:plex-connect")).toBe(false);
-  expect(from.s.asked.length).toBe(0);
+test("the app opens with the import from Plex", async () => {
+  const { app } = await start(plex(), undefined, "./App.tsx");
+  await app.waitFor("id:plex-connect");
 }, 20000);
 
 test("an administrator adds and removes a Plex server", async () => {

@@ -3,8 +3,8 @@ import { signal } from "nsh";
 import { failure, request, type Schema } from "./client";
 import { opId } from "./profile";
 
-/** Off until an import was tried against a real Plex server. The card says so meanwhile. */
-export const plexOpen = signal(false);
+/** On since the server read a real Plex server, on December 25, 2026. */
+export const plexOpen = signal(true);
 /** Writing back to Plex, off until a first write was tried. */
 export const plexWrites = signal(false);
 
