@@ -291,6 +291,10 @@ async function send(
     try {
       return JSON.parse(text);
     } catch {
+      // The server went away in the middle of its answer. The same request can succeed later.
+      if (!text || /json/.test(res.headers.get("content-type") ?? "")) {
+        throw new ApiError("offline", 0, "offline");
+      }
       throw new ApiError("server", res.status, "server");
     }
   }
