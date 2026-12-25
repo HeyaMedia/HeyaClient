@@ -1792,8 +1792,20 @@ function MusicRow(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
   );
 }
 
-function MusicShelves(p: { model?: PageModel }) {
+/** The rows have a view of their own. Straight in a branch, each row that joins makes the
+ * ones before it again, and they ask the server again too. */
+function ServerShelves(p: { model?: PageModel }) {
   const rows = rowsInTurn(() => p.model?.page?.music?.sections ?? [], 1);
+  return (
+    <View>
+      <Each of={rows()} key={(s) => s.shelf}>
+        {(s) => <MusicRow shelf={s()} model={p.model} />}
+      </Each>
+    </View>
+  );
+}
+
+function MusicShelves(p: { model?: PageModel }) {
   return (
     <>
       {fixtures()
@@ -1819,11 +1831,7 @@ function MusicShelves(p: { model?: PageModel }) {
             />
           </>
         )
-        : (
-          <Each of={rows()} key={(s) => s.shelf}>
-            {(s) => <MusicRow shelf={s()} model={p.model} />}
-          </Each>
-        )}
+        : <ServerShelves model={p.model} />}
     </>
   );
 }
