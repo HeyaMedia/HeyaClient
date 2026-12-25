@@ -553,8 +553,12 @@ function valuesOf(i: CatalogItem, field: FacetField): { id: string; label: strin
         : [];
     case "content_rating":
       return text([i.content_rating]);
-    case "collection":
-      return text([i.collection]);
+    case "collection": {
+      const known = i.details?.collection;
+      return known && typeof known === "object"
+        ? [{ id: known.id, label: known.label }]
+        : text([i.collection]);
+    }
     case "country":
       return text(i.details?.countries);
     case "studio":

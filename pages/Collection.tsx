@@ -1,8 +1,20 @@
-// A collection with viewing orders: its movies, shows and seasons together in
-// the order to watch them, the same from Movies and from TV. A collection
-// without orders shows as a filtered library instead.
-import { computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
-import { hydrate } from "../api/catalog";
+// A collection as one page: a header as a movie has it, then its movies, shows and
+// seasons in the order to watch them, the same from Movies and from TV. Without
+// viewing orders, its films stand by release date.
+import {
+  computed,
+  effect,
+  Image,
+  type JSX,
+  lifecycle,
+  List,
+  signal,
+  Text,
+  untracked,
+  View,
+} from "nsh";
+import { useArt } from "../api/artwork";
+import { browse, hydrate } from "../api/catalog";
 import { sessionVersion } from "../api/client";
 import {
   chooseOrder,
@@ -10,28 +22,52 @@ import {
   type CollectionOrders,
   type OrderItem,
   readOrders,
+  useMissingParts,
 } from "../api/collections";
+import { collectionsLook, useLibrarySettings } from "../api/librarySettings";
 import { Card, type Preview, titlePreview } from "../components/Cards";
-import { Button } from "../components/Controls";
-import type { ScreenTitle, Series } from "../model";
-import { Path, sectionPart } from "../components/Path";
-import { current, openSeason, openTitle, playing, playRoot } from "../store";
+import { ArtView, Button, Progress, Tap } from "../components/Controls";
+import { Cinema, heroHeight } from "../components/Hero";
+import { Icon } from "../components/Icon";
+import { DisplayTools } from "../components/LibraryToolbar";
+import { posterGeometry } from "../components/LibraryViews";
+import { Path, PathBar, sectionPart } from "../components/Path";
+import { minutes } from "../library";
+import type { Art, ScreenTitle, Series } from "../model";
+import {
+  compactGrid,
+  current,
+  isWatched,
+  openSeason,
+  openTitle,
+  playing,
+  playRoot,
+} from "../store";
 import {
   compact,
-  gap,
+  fill,
   ink,
   inset,
+  low,
   mainWidth,
   radius,
+  reduceMotion,
   row,
-  tileWidth,
   type as text,
 } from "../theme";
 import { Pick } from "./admin/parts";
 
-const finished = (item: OrderItem) => item.parts > 0 && item.watched >= item.parts;
+/** A place in an order. A film that is missing can have a picture and a date to come. */
+type Item = OrderItem & { image?: string | null; upcoming?: boolean };
+interface Answer {
+  name: string;
+  overview?: string | null;
+  orders: (Omit<CollectionOrders["orders"][number], "items"> & { items: Item[] })[];
+}
+
+const finished = (item: Item) => item.parts > 0 && item.watched >= item.parts;
 /** "Episodes 1–8", "Episodes 9 onward", or nothing for a whole season. `short` fits a card: "E1–8". */
-function episodes(item: OrderItem, short = false) {
+function episodes(item: Item, short = false) {
   const { first_episode: first, last_episode: last } = item;
   if (first == null && last == null) return "";
   if (short) return "E" + (first ?? 1) + (last === first ? "" : last == null ? "+" : "–" + last);
@@ -85,154 +121,473 @@ function useOrders(id: string) {
   return { answer, ready, titles };
 }
 
+/** The films of a collection without viewing orders, by release date, as one order. */
+function useFilms(id: string, wanted: () => boolean) {
+  const titles = signal<readonly ScreenTitle[] | undefined>(undefined);
+  const failed = signal(false);
+  const missing = useMissingParts(() => wanted() ? id : "");
+  effect(() => {
+    if (!wanted()) return;
+    const session = sessionVersion();
+    let gone = false;
+    const valid = () => !gone && session === untracked(sessionVersion);
+    const read = async () => {
+      const found: ScreenTitle[] = [];
+      try {
+        for (let offset = 0;;) {
+          const model = await browse({
+            view: "library",
+            group: untracked(current).browse?.group ?? "movies",
+            collection: id,
+            sort: "release",
+            order: "asc",
+            limit: 100,
+            offset,
+          });
+          if (!valid()) return;
+          const page = model.titlesOn("results");
+          for (const t of page) {
+            if (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") found.push(t);
+          }
+          offset += page.length;
+          if (!page.length || offset >= (model.page?.total ?? 0)) break;
+        }
+        titles.set(found);
+        failed.set(!found.length);
+      } catch {
+        if (valid()) failed.set(true);
+      }
+    };
+    // The request writes signals, which an effect must not do while it runs.
+    queueMicrotask(() => void read());
+    return () => {
+      gone = true;
+    };
+  });
+  const answer = computed((): Answer | undefined => {
+    const here = titles();
+    if (!here?.length) return undefined;
+    // A title without a full date has only its year.
+    const dated = here.toSorted((a, b) => (a.year || Infinity) - (b.year || Infinity) || 0);
+    const items: Item[] = dated.map((t) => ({
+      kind: t.kind === "movie" ? "movie" : "show",
+      title: t.title,
+      year: t.year,
+      item_id: t.id,
+      title_id: t.id,
+      play_id: t.id,
+      parts: 1,
+      watched: isWatched(t) ? 1 : 0,
+    }));
+    for (const film of missing()?.parts ?? []) {
+      const year = film.year ?? Infinity;
+      const at = items.findIndex((i) => (i.year ?? Infinity) > year);
+      items.splice(at < 0 ? items.length : at, 0, {
+        kind: "movie",
+        title: film.title,
+        year: film.year,
+        parts: 0,
+        watched: 0,
+        image: film.image,
+        upcoming: !film.released,
+      });
+    }
+    return {
+      name: "",
+      overview: missing()?.overview,
+      orders: [{ id: "", name: "Release order", items }],
+    };
+  });
+  return { answer, titles: computed(() => new Map(titles()?.map((t) => [t.id, t]))), failed };
+}
+
 export function CollectionPage(p: { id: string; name: string; other: () => JSX.Element }) {
   const state = useOrders(p.id);
   const ordered = computed(() => !!state.answer()?.orders.length);
+  const films = useFilms(p.id, () => state.ready() && !ordered());
+  const answer = () => ordered() ? state.answer() : films.answer();
+  const shown = computed(() => !!answer());
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      {ordered()
-        ? <WatchOrder id={p.id} name={p.name} state={state} />
-        : state.ready()
+      {shown()
+        ? (
+          <WatchOrder
+            id={p.id}
+            name={p.name}
+            answer={answer}
+            titles={() => ordered() ? state.titles() : films.titles()}
+          />
+        )
+        : films.failed()
         ? p.other()
         : null}
     </View>
   );
 }
 
-function WatchOrder(p: { id: string; name: string; state: ReturnType<typeof useOrders> }) {
+/** How long a picture of the header stays. */
+const passing = 14_000;
+
+/** The backdrops of the titles, one after the other. One picture with "Reduce motion". */
+function PassingPictures(p: { pictures: readonly Art[] }) {
   const page = untracked(current);
-  const orders = () => p.state.answer()!.orders;
+  // Two layers take turns, so that one can load while the other shows.
+  const at = signal({ front: 0, sources: [0, 0] });
+  const several = computed(() => p.pictures.length > 1);
+  const moves = computed(() =>
+    several() && !reduceMotion() && lifecycle() === "active" && current() === page
+  );
+  effect(() => {
+    if (!moves()) return;
+    const timer = setInterval(() =>
+      at.update((now) => {
+        const front = 1 - now.front;
+        const sources = [...now.sources];
+        sources[front] = (now.sources[now.front] + 1) % untracked(() => p.pictures.length);
+        return { front, sources };
+      }), passing);
+    return () => clearInterval(timer);
+  });
+  const layer = (n: number) => {
+    const picture = useArt(() => p.pictures[at().sources[n] % p.pictures.length]);
+    return (
+      <View
+        style={[fill, {
+          maskImage: ink.ambientMask,
+          opacity: at().front === n ? 1 : 0,
+          transitionProperty: "opacity",
+          transitionDuration: reduceMotion() ? 0 : 2200,
+        }]}
+      >
+        {picture() ? <Image src={picture()} style={[fill, { objectFit: "cover" }]} /> : null}
+      </View>
+    );
+  };
+  return <View style={fill}>{layer(0)}{layer(1)}</View>;
+}
+
+/** One mark for each title of the order: finished, begun, not begun or not in the library. */
+function OrderLine(p: { items: readonly Item[] }) {
+  const room = signal(0);
+  const count = () => p.items.length;
+  // Below this width the marks would run together, so one bar tells the share.
+  const marks = computed(() => room() / count() >= 5);
+  const share = () => {
+    const here = p.items.filter((i) => i.item_id);
+    return here.length ? here.filter(finished).length / here.length : 0;
+  };
+  return (
+    <View
+      testID="order-line"
+      onLayout={(e) => room.set(e.bounds.size.width)}
+      style={{ width: "100%", height: 5, flexDirection: "row", gap: marks() ? 2 : 0 }}
+    >
+      {marks()
+        ? (
+          <Each of={p.items} key={(_, i) => i}>
+            {(item) => {
+              const part = () => item().item_id && item().parts ? item().watched / item().parts : 0;
+              return (
+                <View
+                  style={{
+                    flex: 1,
+                    borderRadius: radius.round,
+                    overflow: "hidden",
+                    backgroundColor: item().item_id ? ink.track : ink.clear,
+                    borderWidth: item().item_id ? 0 : 1,
+                    borderColor: ink.track,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: `${Math.min(1, part()) * 100}%`,
+                      height: "100%",
+                      backgroundColor: ink.accent,
+                    }}
+                  />
+                </View>
+              );
+            }}
+          </Each>
+        )
+        : <Progress fraction={share()} />}
+    </View>
+  );
+}
+
+function WatchOrder(
+  p: {
+    id: string;
+    name: string;
+    answer: () => Answer | undefined;
+    titles: () => ReadonlyMap<string, ScreenTitle>;
+  },
+) {
+  const page = untracked(current);
+  const settings = useLibrarySettings(page, collectionsLook());
+  const name = () => p.answer()?.name || p.name;
+  const orders = () => p.answer()?.orders ?? [];
   const order = computed(() => orders().find((o) => o.name === chosenOrder(p.id)) ?? orders()[0]);
   const several = computed(() => orders().length > 1);
-  const items = () => order().items;
+  const items = computed((): readonly Item[] => order()?.items ?? []);
   const here = computed(() => items().filter((i) => i.item_id));
-  const titleOf = (item: OrderItem) =>
-    item.title_id ? p.state.titles().get(item.title_id) : undefined;
-  const next = computed(() => here().find((i) => !finished(i) && i.play_id && titleOf(i)));
+  const titleOf = (item: Item) => item.title_id ? p.titles().get(item.title_id) : undefined;
+  const ready = computed(() => here().filter((i) => i.play_id && titleOf(i)));
+  const next = computed(() => ready().find((i) => !finished(i)));
+  const pictures = computed(
+    () => {
+      const found = new Set<Art>();
+      for (const item of here()) {
+        const art = titleOf(item)?.backdrop;
+        if (art) found.add(art);
+      }
+      return [...found].slice(0, 12);
+    },
+    { equals: (a, b) => a.length === b.length && a.every((art, i) => art === b[i]) },
+  );
+  const years = () => {
+    const all = items().flatMap((i) => i.year ? [i.year] : []);
+    const first = Math.min(...all);
+    const last = Math.max(...all);
+    return !all.length ? "" : first === last ? String(first) : first + "–" + last;
+  };
+  // Only when every title here tells its length, so that it never says too little.
+  const length = () => {
+    const all = here().map((i) => {
+      const t = i.kind === "movie" ? titleOf(i) : undefined;
+      return t?.kind === "movie" ? t.server?.runtime_minutes || t.minutes : 0;
+    });
+    return all.length && all.every(Boolean) ? minutes(all.reduce((a, b) => a + b, 0)) : "";
+  };
   const facts = () => {
     const watched = here().filter(finished).length;
     return [
+      years(),
       here().length < items().length
         ? here().length + " of " + items().length + " in your library"
         : items().length + (items().length === 1 ? " title" : " titles"),
+      length(),
       here().length && watched === here().length ? "all watched" : watched + " watched",
-    ].join("  ·  ");
+    ].filter(Boolean).join("  ·  ");
   };
-  const play = (item: OrderItem) => {
+  const about = () => order()?.description || p.answer()?.overview;
+  const play = (item: Item) => {
     const title = untracked(() => titleOf(item));
     if (!title || !item.play_id) return;
+    const id = untracked(order).id;
     playRoot(
       title,
       item.play_id,
-      title.kind === "movie" ? "resume" : "episode",
+      item.kind === "movie" || item.play_id === title.id ? "resume" : "episode",
       undefined,
       undefined,
-      { kind: "collection", id: untracked(order).id },
+      id ? { kind: "collection", id } : undefined,
     );
   };
-  const columns = () => (compact() ? 2 : Math.max(3, Math.round(mainWidth() / 205)));
-  const tile = () => tileWidth(mainWidth() - inset() * 2, columns());
-  return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 6, gap: 14 }}>
-        <View style={{ gap: 6 }}>
-          <Path
-            parts={[sectionPart(page.tab), sectionPart(page.tab, "Collections")]}
-            accent={ink.accent}
+  const surprise = () => {
+    const all = untracked(ready);
+    const fresh = all.filter((i) => !finished(i));
+    const from = fresh.length ? fresh : all;
+    if (from.length) play(from[Math.floor(Math.random() * from.length)]);
+  };
+  const playNext = (small: boolean) => (
+    <>
+      {next()
+        ? (
+          <Button
+            id={small ? "order-play-small" : "order-play"}
+            small={small}
+            primary
+            icon="play"
+            label={(next()!.watched ? "Continue " : "Play ") + next()!.title}
+            press={() => play(next()!)}
           />
-          <Text
-            role="header"
-            style={[compact() ? text.page : text.display, { fontSize: compact() ? 28 : 40 }]}
-          >
-            {p.state.answer()!.name || p.name}
-          </Text>
-          <Text testID="order-facts" style={[text.meta, { fontSize: 14 }]}>{facts()}</Text>
+        )
+        : null}
+    </>
+  );
+  const parts = [sectionPart(page.tab), sectionPart(page.tab, "Collections")];
+  const grid = computed(() =>
+    posterGeometry(mainWidth() - inset() * 2, settings.look().size, compactGrid())
+  );
+  const posters = computed(() => settings.look().mode === "posters");
+  return (
+    <Cinema
+      art={pictures()[0]}
+      picture={<PassingPictures pictures={pictures()} />}
+      bar={
+        <>
+          <PathBar parts={[...parts, { id: "go-to-collection", label: name() }]} />
+          {playNext(true)}
+        </>
+      }
+    >
+      <View
+        style={{
+          minHeight: heroHeight(),
+          justifyContent: "flex-end",
+          alignItems: "flex-start",
+          gap: low() ? 10 : 16,
+          paddingHorizontal: inset(),
+          paddingTop: low() ? 14 : compact() ? 150 : 52,
+          paddingBottom: compact() || low() ? 12 : 26,
+        }}
+      >
+        <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+          <Path parts={parts} accent={ink.accent} />
+          <Text style={[text.mono, { fontSize: 10 }]}>COLLECTION</Text>
         </View>
-        <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
-          {next()
-            ? (
-              <Button
-                id="order-play"
-                primary
-                icon="play"
-                label={(next()!.watched ? "Continue " : "Play ") + next()!.title}
-                press={() => play(next()!)}
-              />
-            )
-            : null}
-          {several()
-            ? (
-              <Pick
-                id="order-pick"
-                label="Order"
-                value={order().name}
-                items={orders().map((o) => ({ id: o.name, label: o.name }))}
-                choose={(name) => chooseOrder(p.id, name)}
-              />
-            )
-            : null}
-        </View>
-        {order().description
+        <Text
+          role="header"
+          style={[text.display, {
+            maxWidth: compact() ? "100%" : "65%",
+            fontSize: name().length > 40 ? (compact() ? 26 : 36) : compact() ? 35 : 49,
+          }]}
+        >
+          {name()}
+        </Text>
+        <Text testID="order-facts" style={text.label}>{facts()}</Text>
+        {about()
           ? (
-            <Text style={[text.body, { maxWidth: 680, color: ink.secondary }]}>
-              {order().description}
+            <Text
+              style={[text.body, { maxWidth: compact() ? "100%" : 600, numberOfLines: 5 }]}
+            >
+              {about()}
             </Text>
           )
           : null}
+        <View style={[row, { gap: 10, marginTop: 4, flexWrap: "wrap" }]}>
+          {playNext(false)}
+          {ready().length > 1
+            ? <Button id="order-surprise" icon="shuffle" label="Surprise me" press={surprise} />
+            : null}
+        </View>
+        <OrderLine items={items()} />
       </View>
-      <List
-        testID="order"
-        each={items()}
-        keyExtractor={(item, i) => i + ":" + item.title}
-        numColumns={columns()}
-        estimatedItemSize={tile() * 1.5}
-        style={{ flex: 1, minHeight: 0 }}
-        contentStyle={{
-          paddingHorizontal: inset(),
-          paddingTop: 18,
-          paddingBottom: 46,
-          columnGap: gap(),
-          rowGap: 26,
-        }}
-        contentOffset={{ y: page.offsets.order ?? 0 }}
-        onScroll={(e) => {
-          page.offsets.order = e.offset.y;
-        }}
-      >
-        {(item, index) => {
-          const missing = computed(() => !item().item_id);
-          return (
-            <View>
-              {missing() ? <Gap item={item()} number={index() + 1} /> : (
-                <Entry
-                  item={item()}
-                  title={titleOf(item())}
-                  number={index() + 1}
-                  play={() => play(item())}
+      <View style={{ paddingHorizontal: inset(), paddingTop: 14, paddingBottom: 46, gap: 18 }}>
+        <View style={[row, { gap: 12, flexWrap: "wrap", justifyContent: "space-between" }]}>
+          <View style={[row, { gap: 10 }]}>
+            {several()
+              ? (
+                <Pick
+                  id="order-pick"
+                  label="Order"
+                  value={order().name}
+                  items={orders().map((o) => ({ id: o.name, label: o.name }))}
+                  choose={(name) => chooseOrder(p.id, name)}
                 />
-              )}
-            </View>
-          );
-        }}
-      </List>
-    </View>
+              )
+              : <Text style={text.section}>Titles</Text>}
+          </View>
+          <DisplayTools
+            simple
+            look={settings.look}
+            setLook={settings.setLook}
+            narrow={mainWidth() < 560}
+          />
+        </View>
+        <List
+          viewport="parent"
+          testID="order"
+          each={items()}
+          keyExtractor={(item, i) => i + ":" + item.title}
+          numColumns={posters() ? grid().columns : 1}
+          estimatedItemSize={posters() ? grid().rowHeight : 72}
+          contentStyle={{
+            columnGap: posters() ? grid().gap : 0,
+            rowGap: posters() ? 26 : 0,
+          }}
+        >
+          {(item, index) => {
+            const missing = computed(() => !item().item_id);
+            const entry = () => ({
+              item: item(),
+              title: titleOf(item()),
+              number: index() + 1,
+            });
+            return (
+              <View>
+                {!posters()
+                  ? <Line {...entry()} />
+                  : missing()
+                  ? <Gap item={item()} number={index() + 1} />
+                  : <Entry {...entry()} play={() => play(item())} />}
+              </View>
+            );
+          }}
+        </List>
+      </View>
+    </Cinema>
+  );
+}
+
+function openItem(item: Item, title?: ScreenTitle) {
+  if (!title) return;
+  if (item.kind !== "season") return openTitle(title);
+  const number = Number(/(\d+)\s*$/.exec(item.title)?.[1] ?? 0);
+  openSeason({
+    ...(title as Series),
+    seasons: [{ id: item.item_id!, number, episodes: [] }],
+  }, 0);
+}
+/** "1977  ·  E1–8  ·  Not in your library" */
+const lineNote = (item: Item) =>
+  [
+    item.year,
+    episodes(item),
+    !item.item_id
+      ? item.upcoming ? "Upcoming" : "Not in your library"
+      : item.watched && !finished(item)
+      ? item.watched + " of " + item.parts
+      : "",
+  ].filter(Boolean).join("  ·  ");
+
+/** A title as a row of the list. */
+function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
+  const missing = () => !p.item.item_id;
+  return (
+    <Tap
+      id={"order-" + p.number}
+      label={[
+        p.number,
+        p.item.title,
+        lineNote(p.item).replaceAll("  ·  ", ", "),
+        finished(p.item) && "watched",
+      ].filter(Boolean).join(", ")}
+      disabled={missing()}
+      press={() => openItem(p.item, p.title)}
+      style={[row, {
+        gap: 14,
+        height: 72,
+        paddingHorizontal: 12,
+        borderRadius: radius.button,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+        opacity: missing() ? 0.6 : 1,
+      }]}
+    >
+      <Text style={[text.mono, { width: 26, textAlign: "right" }]}>{p.number}</Text>
+      <View style={{ width: 38, height: 56 }}>
+        <ArtView
+          src={p.item.poster ?? p.item.image ?? p.title?.poster}
+          radius={6}
+          fallbackIcon="movie"
+        />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={[text.title, { fontSize: 15, numberOfLines: 1 }]}>{p.item.title}</Text>
+        <Text style={[text.meta, { fontSize: 12, numberOfLines: 1 }]}>{lineNote(p.item)}</Text>
+      </View>
+      {finished(p.item) ? <Icon name="check" size={17} color={ink.accent} /> : null}
+    </Tap>
   );
 }
 
 /** A title of the library. Its art and its buttons follow once its record is here. */
 function Entry(
-  p: { item: OrderItem; title?: ScreenTitle; number: number; play: () => void },
+  p: { item: Item; title?: ScreenTitle; number: number; play: () => void },
 ) {
   const whole = () => p.item.kind !== "season";
-  const open = () => {
-    if (!p.title) return;
-    if (p.item.kind !== "season") return openTitle(p.title);
-    const number = Number(/(\d+)\s*$/.exec(p.item.title)?.[1] ?? 0);
-    openSeason({
-      ...(p.title as Series),
-      seasons: [{ id: p.item.item_id!, number, episodes: [] }],
-    }, 0);
-  };
   // A season here can be only some of its episodes, so it has Play but no mark.
   const preview = (): Preview =>
     p.title && whole() ? { ...titlePreview(p.title), play: p.play } : {
@@ -266,22 +621,24 @@ function Entry(
       watched={finished(p.item)}
       progress={progress()}
       preview={preview()}
-      press={open}
+      press={() => openItem(p.item, p.title)}
     />
   );
 }
 
 /** A title that no library has, at its place in the order. */
-function Gap(p: { item: OrderItem; number: number }) {
+function Gap(p: { item: Item; number: number }) {
   const detail = () => [p.item.year, episodes(p.item)].filter(Boolean).join("  ·  ");
   return (
     <View
       testID={"order-" + p.number}
       accessible
-      accessibilityLabel={p.number + ", " + p.item.title + ", not in your library"}
+      accessibilityLabel={p.number + ", " + p.item.title +
+        (p.item.upcoming ? ", not released yet" : ", not in your library")}
       style={{
         aspectRatio: 2 / 3,
         borderRadius: radius.art,
+        overflow: "hidden",
         borderWidth: 1,
         borderStyle: "dashed",
         borderColor: ink.rule,
@@ -289,13 +646,22 @@ function Gap(p: { item: OrderItem; number: number }) {
         justifyContent: "space-between",
       }}
     >
+      {p.item.image
+        ? (
+          <View style={[fill, { opacity: 0.28, filter: "grayscale(1)" }]}>
+            <ArtView src={p.item.image} radius={radius.art} />
+          </View>
+        )
+        : null}
       <Text style={[text.mono, { color: ink.muted, fontSize: 9.5 }]}>{p.number}</Text>
       <View style={{ gap: 3 }}>
         <Text style={[text.title, { fontSize: 14, numberOfLines: 3, color: ink.secondary }]}>
           {p.item.title}
         </Text>
         <Text style={[text.meta, { fontSize: 12, numberOfLines: 1 }]}>{detail()}</Text>
-        <Text style={[text.meta, { fontSize: 12 }]}>Not in your library</Text>
+        <Text style={[text.meta, { fontSize: 12 }]}>
+          {p.item.upcoming ? "Upcoming" : "Not in your library"}
+        </Text>
       </View>
     </View>
   );

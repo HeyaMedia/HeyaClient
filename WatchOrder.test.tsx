@@ -1,6 +1,7 @@
 // A collection of movies and shows in watching order: a choice of order, a
 // season split around a movie, and a title that no library has.
 import { expect, open, test } from "nsh/test";
+import type { Schema } from "./api/client";
 import type { CollectionOrders } from "./api/collections";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
@@ -84,7 +85,19 @@ const answer: CollectionOrders = {
   ],
 };
 
-async function collection() {
+const films: Schema["MissingFilms"] = {
+  state: "ready",
+  overview: "Two sisters and a harbor.",
+  total: 4,
+  owned: 2,
+  watched: 0,
+  parts: [
+    { title: "Harbor Begins", year: 2009, tmdb_id: 1, released: true },
+    { title: "Harbor Forever", year: null, tmdb_id: 2, released: false },
+  ],
+};
+
+async function collection(body: CollectionOrders = answer) {
   const app = await open("./App.tsx", {
     width: 1360,
     height: 900,
@@ -92,7 +105,14 @@ async function collection() {
     storage: signedInStorage,
     network: browseNetwork(
       catalog,
-      (r) => new URL(r.url).pathname === "/v1/collections/c1/orders" ? { body: answer } : undefined,
+      (r) => {
+        const path = new URL(r.url).pathname;
+        return path === "/v1/collections/c1/orders"
+          ? { body }
+          : path === "/v1/collections/c1/missing"
+          ? { body: films }
+          : undefined;
+      },
     ),
   });
   await app.press("id:tab-Movies");
@@ -112,7 +132,7 @@ test("a collection shows movies, seasons and gaps in watching order", async () =
   expect(label(app, 2)).toBe("2, Tides: Season 1");
   expect(label(app, 3)).toBe("3, Harbor Lost, not in your library");
   expect(label(app, 4)).toBe("4, Harbor Returns");
-  expect(app.texts()).toContain("3 of 4 in your library  ·  1 watched");
+  expect(app.texts()).toContain("2010–2012  ·  3 of 4 in your library  ·  1 watched");
   expect(app.texts()).toContain("As the audience first saw them.");
   // The first title that is not finished comes next.
   expect(app.texts()).toContain("Continue Tides: Season 1");
@@ -129,4 +149,22 @@ test("a chosen order stays chosen, and its seasons can be split", async () => {
   await app.waitFor("id:title-collection");
   await app.press("id:title-collection");
   await app.waitUntil(() => label(app, 1) === "1, Tides: Season 1, Episodes 1–2");
+});
+
+test("a collection without orders shows its films by release, with the missing ones", async () => {
+  const app = await collection({ name: "", orders: [] });
+  await app.waitUntil(() => label(app, 4) === "4, Harbor Forever, not released yet");
+  expect(label(app, 1)).toBe("1, Harbor Begins, not in your library");
+  expect(label(app, 2)).toBe("2, Harbor");
+  expect(app.texts()).toContain("Two sisters and a harbor.");
+  expect(app.shows("id:order-pick")).toBe(false);
+});
+
+test("a collection keeps the chosen kind of view", async () => {
+  const app = await collection();
+  await app.press("id:library-view");
+  await app.waitFor("id:library-view-list");
+  await app.press("id:library-view-list");
+  await app.waitUntil(() => label(app, 2) === "2, Tides: Season 1, 2011, 1 of 4");
+  expect(app.shows("id:library-size")).toBe(false);
 });

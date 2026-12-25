@@ -5,7 +5,7 @@ import { Card, ResumeCard, TitleCard } from "../components/Cards";
 import { ListEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { BookCover } from "../components/BookCover";
-import { Button, Empty, Progress, Tap } from "../components/Controls";
+import { ArtView, Button, Empty, Progress, Tap } from "../components/Controls";
 import { noLibrary, noTitles } from "../components/noLibrary";
 import { type Domain, selectTitles } from "../fixtures/libraries";
 import type { Art, Title } from "../model";
@@ -27,11 +27,14 @@ import {
 import { useSectionPages } from "../api/sectionPages";
 import { loadFacets } from "../api/facets";
 import { facetsOf } from "../api/libraryQuery";
-import { TileSkeleton } from "../components/LibraryViews";
+import { posterGeometry, TileSkeleton } from "../components/LibraryViews";
+import { DisplayTools } from "../components/LibraryToolbar";
+import { collectionsLook, useLibrarySettings } from "../api/librarySettings";
 import type { Library as ServerLibrary } from "../api/types";
 import { createList, ensureLists, namedLists } from "../api/lists";
 import { useBrowseList, useBrowseRecords } from "../api/browseList";
 import {
+  compactGrid,
   continueReading,
   current,
   type Entry,
@@ -569,6 +572,31 @@ function CollectionCard(p: { item: ReturnType<typeof withCover> }) {
   );
 }
 
+function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
+  const titles = () => p.item.count + (p.item.count === 1 ? " title" : " titles");
+  return (
+    <Tap
+      id={"collection-" + p.item.id}
+      label={p.item.name + ", " + titles()}
+      press={() => follow(p.item.more, p.item.name)}
+      style={[row, {
+        gap: 14,
+        height: 72,
+        paddingHorizontal: 12,
+        borderRadius: radius.button,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+      }]}
+    >
+      <View style={{ width: 38, height: 56 }}>
+        <ArtView src={p.item.art} radius={6} fallbackIcon="folder" />
+      </View>
+      <Text style={[type.title, { flex: 1, fontSize: 15, numberOfLines: 1 }]}>{p.item.name}</Text>
+      <Text style={type.meta}>{titles()}</Text>
+    </Tap>
+  );
+}
+
 /** Every collection of Movies or TV, the largest first. */
 function CollectionsPage(p: { tab: Domain }) {
   const page = untracked(current);
@@ -583,35 +611,62 @@ function CollectionsPage(p: { tab: Domain }) {
     key: (c) => c.id,
     place: page,
   });
-  const columns = () => (compact() ? 2 : Math.max(3, Math.round(mainWidth() / 205)));
-  const tile = () => tileWidth(mainWidth() - inset() * 2, columns());
+  const settings = useLibrarySettings(page, collectionsLook());
+  const grid = computed(() =>
+    posterGeometry(mainWidth() - inset() * 2, settings.look().size, compactGrid())
+  );
+  const posters = computed(() => settings.look().mode === "posters");
   const total = () => state.first()?.page?.total;
   const tv = p.tab === "TV";
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
-        <Text role="header" style={type.page}>Collections</Text>
-        <Text style={type.mono}>
-          {total() == null ? "" : total() + (total() === 1 ? " COLLECTION" : " COLLECTIONS")}
-        </Text>
+      <View
+        style={[row, {
+          paddingHorizontal: inset(),
+          paddingTop: 26,
+          gap: 12,
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "flex-end",
+        }]}
+      >
+        <View style={{ gap: 6 }}>
+          <Text role="header" style={type.page}>Collections</Text>
+          <Text style={type.mono}>
+            {total() == null ? "" : total() + (total() === 1 ? " COLLECTION" : " COLLECTIONS")}
+          </Text>
+        </View>
+        <DisplayTools
+          simple
+          look={settings.look}
+          setLook={settings.setLook}
+          narrow={mainWidth() < 560}
+        />
       </View>
       {!state.ready()
-        ? <BrowseLoadState state={state} kind="grid" columns={columns()} tileWidth={tile()} />
+        ? (
+          <BrowseLoadState
+            state={state}
+            kind="grid"
+            columns={grid().columns}
+            tileWidth={grid().tileWidth}
+          />
+        )
         : state.filled()
         ? (
           <List
             testID="collections"
             each={state.rows()}
             keyExtractor={(c) => c.id}
-            numColumns={columns()}
-            estimatedItemSize={tile() * 1.5}
+            numColumns={posters() ? grid().columns : 1}
+            estimatedItemSize={posters() ? grid().rowHeight : 72}
             style={{ flex: 1, minHeight: 0 }}
             contentStyle={{
               paddingHorizontal: inset(),
               paddingTop: 22,
               paddingBottom: 46,
-              columnGap: gap(),
-              rowGap: 26,
+              columnGap: posters() ? grid().gap : 0,
+              rowGap: posters() ? 26 : 0,
             }}
             contentOffset={{ y: page.offsets.collections ?? 0 }}
             onScroll={(e) => {
@@ -620,7 +675,11 @@ function CollectionsPage(p: { tab: Domain }) {
             onLoadMore={state.loadMore}
             footer={<ListEnd state={state} />}
           >
-            {(c) => <CollectionCard item={c()} />}
+            {(c) => (
+              <View>
+                {posters() ? <CollectionCard item={c()} /> : <CollectionRow item={c()} />}
+              </View>
+            )}
           </List>
         )
         : (

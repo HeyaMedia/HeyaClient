@@ -483,6 +483,44 @@ function PosterSize(p: { size: number; narrow: boolean; change: (size: number) =
     );
 }
 
+/** The size of the posters and the kind of view, for every page that shows titles as a grid. */
+export function DisplayTools(p: {
+  look: () => LibraryLook;
+  setLook: (look: LibraryLook) => void;
+  narrow: boolean;
+  /** Without a table of details. */
+  simple?: boolean;
+}) {
+  const offered = () => p.simple ? modes.filter(({ id }) => id !== "details") : modes;
+  const mode = () => offered().find(({ id }) => p.look().mode === id) ?? modes[1];
+  return (
+    <View style={[row, { gap: p.narrow ? 2 : 5, flexShrink: 0 }]}>
+      {mode().id === "posters"
+        ? (
+          <PosterSize
+            size={p.look().size}
+            narrow={p.narrow}
+            change={(size) => p.setLook({ ...p.look(), size })}
+          />
+        )
+        : null}
+      <ToolbarMenu id="library-view" name={"View: " + mode().label} icon={mode().icon} align="end">
+        <Each of={offered()} key={({ id }) => id}>
+          {(entry) => (
+            <Choice
+              id={"library-view-" + entry().id}
+              label={entry().label}
+              icon={entry().icon}
+              checked={mode().id === entry().id}
+              run={() => p.setLook({ ...p.look(), mode: entry().id })}
+            />
+          )}
+        </Each>
+      </ToolbarMenu>
+    </View>
+  );
+}
+
 /** Filters, playback commands, and display controls for the selected library. */
 export function LibraryToolbar(p: ToolbarProps) {
   const available = signal(0);
@@ -519,7 +557,6 @@ export function LibraryToolbar(p: ToolbarProps) {
   const active = () => !!p.query().field || p.query().quick !== "all";
   const typeOption = () =>
     p.options()?.types.find(({ id }) => id === p.query().type) ?? p.options()?.types[0];
-  const mode = () => modes.find(({ id }) => p.look().mode === id)!;
   const sortName = () => sortLabels[p.query().sort];
   const count = () => p.total();
   const quickFilters = computed(() =>
@@ -762,33 +799,7 @@ export function LibraryToolbar(p: ToolbarProps) {
               </ToolbarMenu>
             )
             : null}
-          {p.look().mode === "posters"
-            ? (
-              <PosterSize
-                size={p.look().size}
-                narrow={narrow()}
-                change={(size) => p.setLook({ ...p.look(), size })}
-              />
-            )
-            : null}
-          <ToolbarMenu
-            id="library-view"
-            name={"View: " + mode().label}
-            icon={mode().icon}
-            align="end"
-          >
-            <Each of={modes} key={({ id }) => id}>
-              {(entry) => (
-                <Choice
-                  id={"library-view-" + entry().id}
-                  label={entry().label}
-                  icon={entry().icon}
-                  checked={p.look().mode === entry().id}
-                  run={() => p.setLook({ ...p.look(), mode: entry().id })}
-                />
-              )}
-            </Each>
-          </ToolbarMenu>
+          <DisplayTools look={p.look} setLook={p.setLook} narrow={narrow()} />
         </View>
         {picker()
           ? (
