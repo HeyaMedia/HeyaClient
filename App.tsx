@@ -47,7 +47,7 @@ import { visualizerOpen, VisualizerView } from "./player/Visualizer";
 import { RemoteBar, RemoteControl } from "./player/Remote";
 import { ServerMessage } from "./player/ServerMessage";
 import { remotePlayer } from "./api/players";
-import { partiesOpen, PartyConnection } from "./party/Connect";
+import { PartyConnection } from "./party/Connect";
 import { PartyPlayer } from "./party/Player";
 import { inParty } from "./party/state";
 import { ServerAudio } from "./player/ServerAudio";
@@ -440,7 +440,7 @@ function Shell() {
           <>
             <KeepRights />
             <KeepSongs />
-            {partiesOpen ? <PartyConnection /> : null}
+            <PartyConnection />
             {inParty() ? <PartyPlayer /> : <ServerAudio />}
             <RemoteControl />
             <ServerListening />

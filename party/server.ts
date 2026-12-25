@@ -75,7 +75,11 @@ function shown(raw: Schema["RoomState"]["item"]): Shown | null {
         : item.kind === "track"
         ? [item.creator, item.parent_title]
         : [item.year ? String(item.year) : ""]).filter(Boolean).join("  ·  "),
-    art: art?.cover ?? art?.poster ?? art?.still ?? undefined,
+    // A song has no picture of its own, only its album has.
+    art: art?.cover ?? art?.poster ?? art?.still ??
+      (item.kind === "track" && item.parent_id
+        ? "/v1/items/" + item.parent_id + "/artwork/cover?w=480"
+        : undefined),
     duration_ms: item.duration_ms ?? 0,
     id: item.id,
     kind: item.kind,

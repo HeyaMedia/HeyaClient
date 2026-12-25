@@ -535,7 +535,11 @@ export function Preferences(p: { profile: boolean }) {
                         <ProfileLists />
                       </View>
                     </View>
-                    <PartySettings />
+                    <View style={{ paddingHorizontal: inset() }}>
+                      <View style={{ maxWidth: 760, width: "100%" }}>
+                        <PartySettings />
+                      </View>
+                    </View>
                     <ServerPanel />
                   </View>
                 )

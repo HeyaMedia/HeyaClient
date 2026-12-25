@@ -5,9 +5,6 @@ import { parked, paused, playing, position, queue, queueIndex } from "../store";
 import { followParty, type Opening, serverParties } from "./server";
 import { partyEnded, partySource } from "./state";
 
-/** Parties open for everybody once two people have tried them. */
-export const partiesOpen = false;
-
 /** What plays here goes along into a new party, with the songs that follow. */
 function opening(): Opening | undefined {
   return untracked(() => {

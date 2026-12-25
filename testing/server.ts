@@ -158,6 +158,16 @@ export function setMedia(media: { rate?: number; gone?: boolean } = {}) {
   return control<void>({ action: "media", ...media });
 }
 
+/** Lets the app's web socket through. Other tests get their events over plain HTTP. */
+export function openSockets() {
+  return control<void>({ action: "sockets" });
+}
+
+/** Connects a second person's app, so that the server counts them as present. */
+export function attend(token: string) {
+  return control<void>({ action: "attend", token });
+}
+
 /** Sends a word to an app of `testing/` that listens for it at `controlUrl`. */
 export function tell(text: string) {
   return control<void>({ action: "tell", text });

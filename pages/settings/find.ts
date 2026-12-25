@@ -6,7 +6,7 @@ import type { SideGroup, SideLink } from "../../components/Sidebar";
 type Entry = [name: string, words?: string];
 
 const pages: Record<string, Entry[]> = {
-  Profile: [["Lists"], ["My list"]],
+  Profile: [["Lists"], ["My list"], ["Invitations", "party parties together friends"]],
   History: [["History", "watched listened recent"]],
   Statistics: [["Statistics", "charts numbers year"]],
   Server: [
