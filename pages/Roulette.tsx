@@ -398,8 +398,11 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
             )
             : null}
           <Button id="roulette-details" label="Details" icon="info" press={() => openTitle(t)} />
-          <Button id="roulette-again" label="Spin again" icon="restart" press={p.again} />
-          <Button id="roulette-skip" label="Not this one" icon="close" press={p.skip} />
+          {/* The two about the draw stay together when the row wraps. */}
+          <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+            <Button id="roulette-again" label="Spin again" icon="restart" press={p.again} />
+            <Button id="roulette-skip" label="Not this one" icon="close" press={p.skip} />
+          </View>
         </View>
       </View>
     </View>

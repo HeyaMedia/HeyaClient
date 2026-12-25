@@ -196,6 +196,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- In Roulette, **Spin again** and **Not this one** stay side by side in a narrow window.
 - Search shows only the filters that found something.
 - Messages at the bottom of a page no longer cover the sidebar, and lyrics no longer show through them.
 - Home loads its lower rows as you scroll toward them, so it opens with half as many requests to the server.

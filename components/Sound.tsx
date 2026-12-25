@@ -27,7 +27,7 @@ import {
 } from "../store";
 import { center, compact, fill, ink, radius, ring, row, type } from "../theme";
 import { Knob, Segments } from "../pages/settings/controls";
-import { Button, Tap } from "./Controls";
+import { Button, Tap, Tip } from "./Controls";
 import { chooseHeadphones } from "./OutputEqualizer";
 import { correctionResponse, toneResponse } from "./response";
 
@@ -62,7 +62,7 @@ export function Compare() {
       disabled={!toneShaped() && !comparing()}
       accessibilityLabel="Compare with the original sound"
       accessibilityState={{ selected: comparing(), disabled: !toneShaped() && !comparing() }}
-      tooltip="Hold to hear the original sound"
+      tooltip={<Tip label="Hold to hear the original sound" />}
       onPressDown={() => {
         held = true;
         comparing.set(true);
