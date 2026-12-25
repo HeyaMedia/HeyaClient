@@ -1,7 +1,7 @@
 // Translation by macOS on this machine, for lines that come without one. The text goes to
 // nobody: it is never sent to a server, and the result is kept only while the app runs.
 import { Translator } from "heya-native";
-import { computed, effect, lifecycle, signal } from "nsh";
+import { computed, effect, lifecycle, signal, untracked } from "nsh";
 import { lyricsTranslation } from "../../store";
 import type { Sheet } from "./model";
 
@@ -54,10 +54,12 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
 
   effect(() => {
     if (!wanted()) return;
+    // The key holds all that the request is made of. A sheet that is read again with the
+    // same lines must not cancel the request and start it over.
     const asked = key();
-    const from = source();
-    const to = listenerLanguage();
-    const all = rows();
+    const from = untracked(source);
+    const to = untracked(listenerLanguage);
+    const all = untracked(rows);
     const known = kept.get(asked);
     let active = true;
     let running = false;

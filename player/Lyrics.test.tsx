@@ -13,7 +13,13 @@ const serve = (sheet: object) =>
     ),
   );
 
-async function view(sheet: object, width = 900, modules = {}, network = {}, stored = {}) {
+async function view(
+  sheet: object | (() => object),
+  width = 900,
+  modules = {},
+  network = {},
+  stored = {},
+) {
   const app = await open("../testing/LyricsApp.tsx", {
     width,
     height: 700,
@@ -126,7 +132,10 @@ test("this Mac translates lyrics that came without it, once the switch is on", a
       "Translator.status": () => "installed",
       "Translator.translate": (_from: string, _to: string, lines: string[]) => {
         asked.push(lines);
-        return lines.map((_, i) => "Meaning " + (i + 1));
+        // Slow, so that the sheet is read again while this still works.
+        return new Promise((answer) =>
+          setTimeout(() => answer(lines.map((_, i) => "Meaning " + (i + 1))), 500)
+        );
       },
       "Translator.cancel": () => {},
     },

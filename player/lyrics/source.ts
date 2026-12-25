@@ -1,6 +1,6 @@
 // The lyrics of one song as the server has them for this account: asked again while the
 // server still looks, after a choice, and when a switch wants more.
-import { effect, signal, untracked } from "nsh";
+import { computed, effect, signal, untracked } from "nsh";
 import { describe, failure, request, sessionVersion } from "../../api/client";
 import type { components } from "../../api/openapi";
 import { lyricsRomaji, lyricsTranslation } from "../../store";
@@ -95,7 +95,8 @@ export function lyricsSheet(id: () => string) {
   return {
     sheet: () => found().sheet,
     /** Whether the sheet is the one of the song that is shown. */
-    loaded: () => found().song === id(),
+    // A boolean of its own: the view must not be built again for every answer.
+    loaded: computed(() => found().song === id()),
     revision: () => revision(),
     problem: () => problem(),
     busy: () => busy(),
