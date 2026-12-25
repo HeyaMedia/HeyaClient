@@ -119,8 +119,10 @@ function SeedSearch() {
   effect(() => {
     const words = query().trim();
     if (!words) {
-      found.set([]);
-      status.set("");
+      untracked(() => {
+        found.set([]);
+        status.set("");
+      });
       return;
     }
     let active = true;
@@ -252,13 +254,13 @@ export function MixBuilder() {
     const size = lengths.find((l) => l.id === length())!.size;
     const shuffle_seed = turn();
     again();
-    failed.set("");
-    if (!chosen.length) {
-      mix.set(undefined);
-      loading.set(false);
-      return;
-    }
-    loading.set(true);
+    // The load starts here on purpose, and this effect reads none of these.
+    untracked(() => {
+      failed.set("");
+      loading.set(chosen.length > 0);
+      if (!chosen.length) mix.set(undefined);
+    });
+    if (!chosen.length) return;
     let active = true;
     const timer = setTimeout(async () => {
       try {

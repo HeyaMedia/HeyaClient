@@ -204,10 +204,10 @@ export function BuildMix() {
     const input = search();
     retry();
     if ((itemSeed(input.kind) || input.kind === "journey") && !input.term) {
-      result.set({ phase: "idle" });
+      untracked(() => result.set({ phase: "idle" }));
       return;
     }
-    result.set({ phase: "loading" });
+    untracked(() => result.set({ phase: "loading" }));
     let active = true;
     const current = () => active && input === untracked(search);
     const timer = setTimeout(() => {

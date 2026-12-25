@@ -81,10 +81,12 @@ export function FindSubtitles(
     sessionVersion();
     void p.target;
     generation++;
-    ready.set(undefined);
-    pending.set("");
-    picking.set(false);
-    clear();
+    untracked(() => {
+      ready.set(undefined);
+      pending.set("");
+      picking.set(false);
+      clear();
+    });
   });
   cleanup(() => {
     generation++;

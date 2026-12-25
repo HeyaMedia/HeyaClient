@@ -539,7 +539,8 @@ export function keepEvents() {
         }
       }
     }
-    connectSocket();
+    // It says that it connects, which this effect does not depend on.
+    untracked(connectSocket);
     return close;
   });
 }

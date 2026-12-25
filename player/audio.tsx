@@ -121,7 +121,7 @@ export function MusicEngine() {
       if (untracked(native)) {
         Audio.stop();
         current = "";
-        native.set(null);
+        untracked(() => native.set(null));
       }
       return;
     }

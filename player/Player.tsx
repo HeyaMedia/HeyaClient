@@ -2034,8 +2034,8 @@ export function AudioBar() {
   };
   effect(() => {
     if (!queueRequested()) return;
-    queueRequested.set(false);
     untracked(() => {
+      queueRequested.set(false);
       if (!musicPlaying()) queueOpen.set(true);
       else if (dockFits()) saveMusicPanel({ open: true, tab: "queue" });
       else narrowTab.set("queue");
