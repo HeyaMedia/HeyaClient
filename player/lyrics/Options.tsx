@@ -22,8 +22,14 @@ export const hasTranslation = (sheet: Sheet, local: LocalState = "none") => {
 
 const names: Record<string, string> = { ja: "Japanese", ko: "Korean" };
 
-export function Options(p: { sheet: Sheet; local: LocalState }) {
-  const items = (): MenuChoice[] => [
+export function Options(p: {
+  sheet: Sheet;
+  local: LocalState;
+  other: () => void;
+  wrong: () => void;
+  restore: () => void;
+}) {
+  const switches = (): MenuChoice[] => [
     ...(hasRomaji(p.sheet) ? [{ id: "romaji", label: "Romaji", checked: lyricsRomaji() }] : []),
     ...(hasTranslation(p.sheet, p.local)
       ? [{ id: "translation", label: "Translation", checked: lyricsTranslation() }]
@@ -38,26 +44,31 @@ export function Options(p: { sheet: Sheet; local: LocalState }) {
       }]
       : []),
   ];
+  const items = (): MenuChoice[] => [
+    ...switches(),
+    { id: "other", label: "Other lyrics…", divided: switches().length > 0 },
+    ...(p.sheet.source ? [{ id: "wrong", label: "Wrong lyrics" }] : []),
+    ...(p.sheet.hidden ? [{ id: "restore", label: "Show hidden lyrics again" }] : []),
+  ];
   return (
     <View>
-      {items().length
-        ? (
-          <MenuButton
-            testID="lyrics-options"
-            accessibilityLabel="Lyrics options"
-            items={items()}
-            several
-            onSelect={(e) => {
-              const chosen = e.id === "romaji" ? lyricsRomaji : lyricsTranslation;
-              chosen.update((on) => !on);
-            }}
-            style={[center, { width: 28, height: 28, borderRadius: radius.button }]}
-            hoverStyle={{ backgroundColor: ink.hover }}
-          >
-            <Icon name="more" size={14} color={ink.secondary} />
-          </MenuButton>
-        )
-        : null}
+      <MenuButton
+        testID="lyrics-options"
+        accessibilityLabel="Lyrics options"
+        items={items()}
+        several
+        onSelect={(e) => {
+          if (e.id === "other") return p.other();
+          if (e.id === "wrong") return p.wrong();
+          if (e.id === "restore") return p.restore();
+          const chosen = e.id === "romaji" ? lyricsRomaji : lyricsTranslation;
+          chosen.update((on) => !on);
+        }}
+        style={[center, { width: 28, height: 28, borderRadius: radius.button }]}
+        hoverStyle={{ backgroundColor: ink.hover }}
+      >
+        <Icon name="more" size={14} color={ink.secondary} />
+      </MenuButton>
     </View>
   );
 }

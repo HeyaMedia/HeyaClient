@@ -1,5 +1,6 @@
 // The lyrics of a song as the view reads them: lines, and where the server has them,
 // the times of their words. Nothing here is guessed: a line without word times stays whole.
+import type { components } from "../../api/openapi";
 
 export interface Word {
   at_ms: number;
@@ -47,6 +48,13 @@ export interface Sheet {
   translates: boolean;
   /** More is on its way: ask again. */
   pending: boolean;
+  /** Where these come from, and what else the server has for the song. */
+  source: { key: string; name: string } | null;
+  others: components["schemas"]["LyricsOther"][];
+  /** How many this account marked as wrong. */
+  hidden: number;
+  /** What this account adds to every time. */
+  shift: number;
 }
 
 type Raw = Record<string, unknown>;
@@ -73,8 +81,16 @@ function words(value: unknown, until: number | null): Word[] {
 function romanized(value: unknown, until: number | null): Romanized | null {
   const found = raw(value);
   const text = string(found.text);
-  // A kanji split over two timed parts can leave one of them empty.
-  return text ? { text, words: words(found.words, until).filter((w) => w.text) } : null;
+  if (!text) return null;
+  // The first part of a word can carry the reading of all of it. The empty parts after it
+  // give it their time, so that it does not fill up too early.
+  const kept: Word[] = [];
+  for (const word of words(found.words, until)) {
+    const before = kept.at(-1);
+    if (word.text) kept.push(word);
+    else if (before) before.end_ms = word.end_ms;
+  }
+  return { text, words: kept };
 }
 
 /** Reads the server's answer: a list of lines, or a sheet with its lines and credit. */
@@ -115,6 +131,10 @@ export function read(data: unknown): Sheet {
     translatedBy: string(raw(whole.translation).name),
     translates: list(whole.translators).length > 0,
     pending: whole.pending === true,
+    source: whole.source ? raw(whole.source) as Sheet["source"] : null,
+    others: list(whole.others) as Sheet["others"],
+    hidden: typeof whole.hidden === "number" ? whole.hidden : 0,
+    shift: typeof whole.shift_ms === "number" ? whole.shift_ms : 0,
   };
 }
 

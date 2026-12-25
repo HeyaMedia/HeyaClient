@@ -2,15 +2,25 @@
 import { expect, open, test } from "nsh/test";
 import { japaneseSheet, lineSheet, plainSheet, wordSheet } from "../fixtures/lyrics";
 import { origin, signedInStorage } from "../fixtures/server";
+import { read } from "./lyrics/model";
 
-async function view(sheet: object, width = 900, modules = {}) {
+const song = origin + "/v1/items/song/lyrics";
+/** The sheet under every address that the switches and the chooser ask for. */
+const serve = (sheet: object) =>
+  Object.fromEntries(
+    ["", "?others=true", "?romanize=true", "?translate=en", "?romanize=true&translate=en"].map(
+      (query) => ["GET " + song + "/sheet" + query, () => ({ body: sheet })],
+    ),
+  );
+
+async function view(sheet: object, width = 900, modules = {}, network = {}, stored = {}) {
   const app = await open("../testing/LyricsApp.tsx", {
     width,
     height: 700,
     platform: "macos",
-    storage: signedInStorage,
+    storage: { ...signedInStorage, ...stored },
     modules,
-    network: { ["GET " + origin + "/v1/items/song/lyrics"]: () => ({ body: sheet }) },
+    network: { ...serve(sheet), ...network },
   });
   await app.waitFor("id:at-0");
   return app;
@@ -43,8 +53,23 @@ test("scrolling stops the following until Follow", async () => {
   expect(app.shows("id:lyrics-follow")).toBe(false);
 });
 
-test("the offset moves in tenths and shifts which line is sung", async () => {
-  const app = await view(lineSheet);
+/** Takes the choices and notes them. */
+function choices(sheet: object) {
+  const sent: unknown[] = [];
+  return {
+    sent,
+    network: {
+      ["PUT " + song + "/choice"]: (request: { body?: string | null }) => {
+        sent.push(JSON.parse(request.body!));
+        return { body: sheet };
+      },
+    },
+  };
+}
+
+test("the offset moves in tenths, shifts which line is sung and is kept on the server", async () => {
+  const kept = choices(lineSheet);
+  const app = await view(lineSheet, 900, {}, kept.network);
   await app.press("id:at-2");
   expect(selected(app, 0)).toBe(true);
   // Line timing has no second layer: nothing pretends to be timed by words.
@@ -52,8 +77,13 @@ test("the offset moves in tenths and shifts which line is sung", async () => {
   await app.press("id:lyrics-later");
   await app.press("id:lyrics-later");
   expect(app.texts()).toContain("+0.2 s");
+  await app.wait(900);
+  // One write for the row of presses.
+  expect(kept.sent).toEqual([{ shift_ms: 200 }]);
   await app.press("text:Reset");
   expect(app.texts()).toContain("IN SYNC");
+  await app.wait(900);
+  expect(kept.sent[1]).toEqual({ shift_ms: 0 });
 });
 
 test("Romaji and translation are off until chosen in the lyrics menu", async () => {
@@ -72,10 +102,13 @@ test("Romaji and translation are off until chosen in the lyrics menu", async () 
   expect(app.texts()).toContain("Translated by Sample translator");
 });
 
-test("a song in another script gets no Romaji and no menu without a language", async () => {
+test("a song in another script gets no Romaji and no translation without a language", async () => {
   const app = await view(wordSheet);
   await app.waitFor("id:lyric-0");
-  expect(app.shows("id:lyrics-options")).toBe(false);
+  await app.press("id:lyrics-options");
+  expect(app.shows("text:Romaji")).toBe(false);
+  expect(app.shows("text:Translation")).toBe(false);
+  expect(app.shows("text:Other lyrics…")).toBe(true);
 });
 
 /** Japanese lyrics that came without a translation. */
@@ -122,6 +155,85 @@ test("a language that has to be downloaded is named in the menu, with no switch"
   await app.press("id:lyrics-options");
   expect(app.shows("text:Translation")).toBe(false);
   expect(app.texts()).toContain("Add Japanese in Language & Region settings");
+});
+
+const chosen = {
+  ...lineSheet,
+  source: { key: "unison:1", name: "Unison" },
+  others: [
+    { key: "lrclib:2", name: "LRCLIB", timing: "line", title: "Paper boats", duration_ms: 201000 },
+  ],
+  credit: [
+    { text: "Lyrics from Unison", url: "https://example.org/song" },
+    { text: "submitted by nobody", url: "https://example.org/nobody" },
+  ],
+};
+
+test("other lyrics can be chosen and wrong ones hidden", async () => {
+  const kept = choices(chosen);
+  const app = await view(chosen, 900, {}, kept.network);
+  await app.waitFor("id:lyric-0");
+  expect(app.texts()).toContain("Lyrics from Unison");
+  expect(app.texts()).toContain("submitted by nobody");
+  await app.press("id:lyrics-options");
+  await app.press("text:Other lyrics…");
+  await app.waitFor("id:lyrics-other-lrclib:2");
+  expect(app.texts()).toContain("Paper boats · 3:21 · Line by line");
+  await app.press("id:lyrics-other-lrclib:2");
+  await app.waitFor("id:lyric-0");
+  await app.press("id:lyrics-options");
+  await app.press("text:Wrong lyrics");
+  await app.wait(300);
+  expect(kept.sent).toEqual([{ show: "lrclib:2" }, { hide: "unison:1" }]);
+});
+
+test("a song whose lyrics were all hidden can have them back", async () => {
+  const empty = { timing: "missing", lines: [], hidden: 1 };
+  const kept = choices(empty);
+  const app = await view(empty, 900, {}, kept.network);
+  await app.waitFor("text:No lyrics are available for this track.");
+  await app.press("id:lyrics-options");
+  await app.press("text:Show hidden lyrics again");
+  await app.wait(300);
+  expect(kept.sent).toEqual([{ reset: true }]);
+});
+
+test("a correction that this device kept goes to the server once", async () => {
+  const kept = choices(lineSheet);
+  const app = await view(lineSheet, 900, {}, kept.network, {
+    "heya.lyrics-offsets": '{"song":-300}',
+  });
+  await app.waitFor("text:−0.3 s");
+  await app.wait(300);
+  expect(kept.sent).toEqual([{ shift_ms: -300 }]);
+});
+
+test("a sheet that the server still looks for is asked again", async () => {
+  let asked = 0;
+  const app = await view({}, 900, {}, {
+    ["GET " + song + "/sheet"]: () => ({
+      body: asked++ ? lineSheet : { timing: "missing", lines: [], pending: true },
+    }),
+  });
+  await app.waitFor("text:Looking for lyrics…");
+  await app.waitFor("id:lyric-0", { timeout: 8000 });
+  expect(asked).toBe(2);
+});
+
+test("a Romaji word that carries several signs fills as long as they are sung", () => {
+  const word = (at_ms: number, text: string) => ({ at_ms, end_ms: at_ms + 100, text });
+  const [line] = read({
+    lines: [{
+      at_ms: 0,
+      text: "この部屋",
+      words: [word(0, "この"), word(100, "部"), word(200, "屋")],
+      romanized: { text: "kono heya", words: [word(0, "kono "), word(100, "heya"), word(200, "")] },
+    }],
+  }).lines;
+  expect(line.romanized!.words.map((w) => [w.text, w.end_ms])).toEqual([["kono ", 100], [
+    "heya",
+    300,
+  ]]);
 });
 
 test("plain text has no timing controls", async () => {

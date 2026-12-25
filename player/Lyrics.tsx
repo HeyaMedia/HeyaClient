@@ -1,66 +1,42 @@
 // The lyrics of the song that plays, in the side panel and the full-screen player.
 // They follow the song until the listener scrolls. Only they scroll, never the page.
 import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
-import { describe, request, sessionVersion } from "../api/client";
+import { describe } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
 import { lyricsRomaji, lyricsTranslation, position, seek } from "../store";
 import { center, ink, reduceMotion, row, type } from "../theme";
 import { LyricLine } from "./lyrics/Line";
-import { type Line, lineAt, read, type Sheet } from "./lyrics/model";
-import { offsetOf, shiftLyrics, step } from "./lyrics/offset";
+import { type Line, lineAt, type Sheet } from "./lyrics/model";
+import { lyricsShift, step } from "./lyrics/offset";
+import { OtherLyrics } from "./lyrics/Other";
 import { hasRomaji, hasTranslation, Options } from "./lyrics/Options";
+import { choose, lyricsSheet } from "./lyrics/source";
 import { localTranslation } from "./lyrics/translate";
 
 type Item = { line: Line } | { credit: Sheet["credit"] };
-const none: Sheet = {
-  timing: "none",
-  instrumental: false,
-  lines: [],
-  credit: [],
-  language: "",
-  translatedBy: "",
-  translates: false,
-  pending: false,
-};
 
 export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
-  const sheet = signal<Sheet>(none);
-  const problem = signal("");
-  const retry = signal(0);
-  let list: ListRef | undefined;
+  const source = lyricsSheet(() => p.id);
+  const sheet = computed(source.sheet);
+  const shift = lyricsShift(() => p.id, sheet, source.loaded);
+  /** A choice that the server did not take. */
+  const refused = signal("");
+  const picking = signal(false);
+  const change = (body: Parameters<typeof choose>[1]) => {
+    picking.set(false);
+    refused.set("");
+    void choose(p.id, body).then(source.reload, (error) => refused.set(describe(error)));
+  };
   effect(() => {
-    const id = p.id;
-    sessionVersion();
-    retry();
-    let active = true;
+    void p.id;
     queueMicrotask(() => {
-      if (!active) return;
-      sheet.set(none);
-      problem.set("");
+      refused.set("");
+      picking.set(false);
     });
-    void request("GET", "/v1/items/{id}/lyrics", { path: { id } }).then(
-      (data) => {
-        if (!active) return;
-        const found = read(data);
-        sheet.set(found);
-        if (!found.lines.length) {
-          problem.set(
-            found.instrumental
-              ? "This song is instrumental."
-              : "No lyrics are available for this track.",
-          );
-        }
-      },
-      (error) => {
-        if (active) problem.set(describe(error));
-      },
-    );
-    return () => {
-      active = false;
-    };
   });
+  let list: ListRef | undefined;
 
-  const offset = () => offsetOf(p.id);
+  const offset = () => shift.value();
   const loaded = computed(() => sheet().lines.length > 0);
   const timed = computed(() => sheet().timing !== "none");
   // The song's clock, moved by the listener's correction.
@@ -105,20 +81,29 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
     if (!animated) settle = setTimeout(go, 50);
   });
 
+  const missing = () =>
+    sheet().instrumental
+      ? "This song is instrumental."
+      : source.busy()
+      ? "Looking for lyrics…"
+      : "No lyrics are available for this track.";
+  const message = (text: () => string) => (
+    <View style={[center, { gap: 12, flex: 1 }]}>
+      <Text style={type.body}>{text()}</Text>
+      {source.busy() ? null : <Button small label="Retry" press={source.reload} />}
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, minHeight: 0, alignSelf: "stretch" }}>
-      {problem()
-        ? (
-          <View style={[center, { gap: 12, flex: 1 }]}>
-            <Text style={type.body}>{problem()}</Text>
-            <Button small label="Retry" press={() => retry.update((n) => n + 1)} />
-          </View>
-        )
-        : loaded()
-        ? (
+      {source.problem()
+        ? message(source.problem)
+        : !source.loaded()
+        ? <Text style={type.body}>Loading lyrics…</Text>
+        : (
           <View style={{ flex: 1, minHeight: 0 }}>
             <View style={[row, { gap: 2, justifyContent: "flex-end", paddingBottom: 4 }]}>
-              {timed()
+              {loaded() && timed()
                 ? (
                   <View style={[row, { gap: 2 }]}>
                     {offset()
@@ -127,7 +112,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                           quiet
                           small
                           label="Reset"
-                          press={() => shiftLyrics(p.id, 0)}
+                          press={() => shift.set(0)}
                         />
                       )
                       : null}
@@ -136,7 +121,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                       icon="left"
                       size={14}
                       label="Show the lyrics earlier"
-                      press={() => shiftLyrics(p.id, offset() - step)}
+                      press={() => shift.set(offset() - step)}
                     />
                     <Text
                       style={[type.mono, {
@@ -155,14 +140,28 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                       icon="right"
                       size={14}
                       label="Show the lyrics later"
-                      press={() => shiftLyrics(p.id, offset() + step)}
+                      press={() => shift.set(offset() + step)}
                     />
                   </View>
                 )
                 : null}
-              <Options sheet={sheet()} local={local.state()} />
+              <Options
+                sheet={sheet()}
+                local={local.state()}
+                other={() => {
+                  source.searchAll();
+                  picking.set(true);
+                }}
+                wrong={() => change({ hide: sheet().source!.key })}
+                restore={() => change({ reset: true })}
+              />
             </View>
-            <View style={{ flex: 1, minHeight: 0 }} onWheel={readAhead}>
+            {refused() ? <Text style={[type.meta, { padding: 4 }]}>{refused()}</Text> : null}
+            {!loaded() ? message(missing) : null}
+            <View
+              style={{ flex: 1, minHeight: 0, display: loaded() ? "flex" : "none" }}
+              onWheel={readAhead}
+            >
               <List
                 ref={(v) => {
                   list = v;
@@ -170,7 +169,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                 each={items()}
                 style={{ flex: 1 }}
                 estimatedItemSize={p.large ? 64 : 48}
-                keyExtractor={(_, index) => p.id + "-" + index}
+                keyExtractor={(_, index) => p.id + "-" + source.revision() + "-" + index}
                 onScroll={scrolled}
               >
                 {(item, index) => {
@@ -180,29 +179,33 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                       <View
                         style={[row, {
                           flexWrap: "wrap",
-                          columnGap: 12,
+                          columnGap: 6,
                           rowGap: 4,
                           padding: 10,
                         }]}
                       >
                         {/* A row is built once, so it reads the credit that changes itself. */}
                         <Each of={credit()}>
-                          {(c) =>
-                            c().url
-                              ? (
-                                <Tap
-                                  label={c().text}
-                                  press={() => void openUrl(c().url)}
-                                  style={{ cursor: "pointer" }}
-                                >
-                                  <Text
-                                    style={[type.meta, { textDecorationLine: "underline" }]}
+                          {(c, i) => (
+                            <View style={[row, { gap: 6 }]}>
+                              {i() ? <Text style={type.meta}>·</Text> : null}
+                              {c().url
+                                ? (
+                                  <Tap
+                                    label={c().text}
+                                    press={() => void openUrl(c().url)}
+                                    style={{ cursor: "pointer" }}
                                   >
-                                    {c().text}
-                                  </Text>
-                                </Tap>
-                              )
-                              : <Text style={type.meta}>{c().text}</Text>}
+                                    <Text
+                                      style={[type.meta, { textDecorationLine: "underline" }]}
+                                    >
+                                      {c().text}
+                                    </Text>
+                                  </Tap>
+                                )
+                                : <Text style={type.meta}>{c().text}</Text>}
+                            </View>
+                          )}
                         </Each>
                       </View>
                     );
@@ -261,9 +264,18 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                 </View>
               )
               : null}
+            {picking()
+              ? (
+                <OtherLyrics
+                  sheet={sheet()}
+                  searching={source.busy()}
+                  pick={(key) => change({ show: key })}
+                  close={() => picking.set(false)}
+                />
+              )
+              : null}
           </View>
-        )
-        : <Text style={type.body}>Loading lyrics…</Text>}
+        )}
     </View>
   );
 }

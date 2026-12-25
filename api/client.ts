@@ -126,6 +126,8 @@ const messages: Record<string, string> = {
   invalid_input: "The server did not accept this input (HTTP 400).",
   operation_expired: "The server could not confirm this edit. Check the result and try again.",
   stale_cursor: "Your profile changed on the server. It was read again.",
+  lyrics_pending: "The lyrics services have not answered yet (HTTP 503).",
+  lyrics_unavailable: "The lyrics services cannot be reached (HTTP 503).",
   busy: "The server is busy. Try again in a moment (HTTP 429).",
   unavailable: "The server cannot reach its database. Try again later (HTTP 503).",
   service_unavailable:

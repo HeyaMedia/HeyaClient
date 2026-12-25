@@ -207,12 +207,14 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
         const top_tracks = ["t3", "t2"].map((id) => ({ track_id: id, title: id }));
         return { body: { top_tracks, played: [], discography: [] } };
       }
-      if (pathname === "/v1/items/t1/lyrics") {
+      if (pathname === "/v1/items/t1/lyrics/sheet") {
         return {
-          body: [
-            { at_ms: 0, text: "First line" },
-            { at_ms: 42000, text: "Later verse" },
-          ],
+          body: {
+            lines: [
+              { at_ms: 0, text: "First line" },
+              { at_ms: 42000, text: "Later verse" },
+            ],
+          },
         };
       }
       if (pathname === "/v1/items/t1/sonic") {
@@ -320,13 +322,13 @@ test("lyrics load only on demand and a timed line seeks within the current song"
   await app.press("id:album-play");
   await app.waitFor("id:open-now-playing");
   await app.press("id:open-now-playing");
-  expect(asked("/lyrics")).toBe(0);
+  expect(asked("/lyrics/sheet")).toBe(0);
   await app.press("id:song-lyrics");
   await app.waitFor("id:lyric-1");
   expect(shown("Later verse")).toBe(true);
   await app.press("id:lyric-1");
   await app.waitUntil(() => app.accessibility("id:lyric-1")?.selected === true);
-  expect(asked("/lyrics")).toBe(1);
+  expect(asked("/lyrics/sheet")).toBe(1);
   // The side panel holds the queue while the large player has the lyrics.
   await app.press("id:open-queue");
   expect(app.shows("id:music-dock")).toBe(true);
@@ -352,7 +354,7 @@ test("the pinned panel and the bar live on while the pages change", async () => 
   await app.press("id:open-lyrics");
   await app.waitFor("id:lyric-1");
   // Every new panel reads the lyrics once, so the reads count the panels.
-  expect(asked("/lyrics")).toBe(1);
+  expect(asked("/lyrics/sheet")).toBe(1);
   await app.press("id:pin-music-dock");
   for (const next of ["id:side-Artists", "id:tab-Home", "id:tab-Movies", "id:tab-Music"]) {
     await app.press(next);
@@ -360,7 +362,7 @@ test("the pinned panel and the bar live on while the pages change", async () => 
   }
   await app.press("id:pin-music-dock");
   expect(app.shows("id:lyric-1")).toBe(true);
-  expect(asked("/lyrics")).toBe(1);
+  expect(asked("/lyrics/sheet")).toBe(1);
 });
 
 test("an artist and album without server details show only what they have", async () => {
