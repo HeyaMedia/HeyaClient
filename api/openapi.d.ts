@@ -3620,6 +3620,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/services/plex/sign-in/{id}/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect to one of the servers of the sign-in */
+        post: operations["choosePlexServer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/services/plex/lists": {
         parameters: {
             query?: never;
@@ -6383,6 +6400,9 @@ export interface components {
             /** @description At most 200. */
             choices: components["schemas"]["ItemChoice"][];
         };
+        ChooseServiceServer: {
+            machine_id: string;
+        };
         ClearQuery: {
             /**
              * Format: date-time
@@ -7176,7 +7196,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "playback.stopped" | "account.password_changed" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -8075,7 +8095,13 @@ export interface components {
             op: "add";
         } | {
             id?: string | null;
-            item: string;
+            /** @description One member. Leave it out to send `items`. */
+            item?: string | null;
+            /**
+             * @description Several members, in place of `item`. Those that are not in the list
+             *     are passed over. Not for the queue.
+             */
+            items?: string[];
             /** @constant */
             op: "remove";
         } | {
@@ -8696,6 +8722,10 @@ export interface components {
             host?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description Whether that local folder is read, and why. Null without one. */
+            local?: components["schemas"]["LibraryPathLocal"] | null;
+            /** @description Where this computer also reaches a folder of a share. */
+            local_path?: string | null;
             /** @description An absolute local directory or a share-relative SMB directory. */
             path: string;
             /** Format: uint16 */
@@ -8715,6 +8745,12 @@ export interface components {
              */
             guest?: boolean;
             host: string;
+            /**
+             * @description Where this computer also reaches the folder. Files are read there
+             *     when it proves to be the same folder. Omit to keep the saved one,
+             *     give an empty string to read the share again.
+             */
+            local_path?: string | null;
             password?: string | null;
             /** @description Directory within the share. Use an empty string for the share root. */
             path: string;
@@ -8725,12 +8761,36 @@ export interface components {
             storage: "smb";
             username?: string | null;
         };
+        LibraryPathLocal: {
+            /** Format: date-time */
+            checked_at: string;
+            /**
+             * Format: uint64
+             * @description The saved files that agreed, when it is in use.
+             */
+            files?: number | null;
+            /** @description Files are read from the local folder. Otherwise from the share. */
+            in_use: boolean;
+            /** @description Why it is not the same folder. */
+            reason?: string | null;
+        };
         LibraryPreviews: {
+            /**
+             * Format: uint64
+             * @description Files whose pictures were made and then dropped by the cache. They are
+             *     made again when the file is played or an administrator asks.
+             */
+            dropped: number;
             /**
              * Format: uint64
              * @description Files that can have preview pictures.
              */
             eligible: number;
+            /**
+             * Format: uint64
+             * @description Files that are at fault themselves, so no pictures can be made.
+             */
+            failed: number;
             kind: string;
             /** Format: uuid */
             library_id: string;
@@ -8987,8 +9047,17 @@ export interface components {
             already_here: number;
             /** @description `token_refused`, `not_connected` or `service_unavailable`. */
             error?: string | null;
-            /** Format: uint64 */
+            /**
+             * Format: uint64
+             * @description Each is counted once below. While the import runs, the oldest of them
+             *     wait for the next page.
+             */
             read: number;
+            /**
+             * Format: uint64
+             * @description Reports of a listen that another report told of already.
+             */
+            repeated: number;
             state: components["schemas"]["State"];
             /**
              * Format: uint64
@@ -9000,6 +9069,11 @@ export interface components {
              * @description Listens of songs that are not in the account's libraries.
              */
             unmatched: number;
+            /**
+             * Format: uint64
+             * @description Listens without an artist, a title or a time that can be read.
+             */
+            unreadable: number;
         };
         ListenBrainzPlaylist: {
             date?: string | null;
@@ -9193,7 +9267,7 @@ export interface components {
             /** Format: uuid */
             request_id?: string | null;
             /** @enum {string} */
-            state: "queued" | "pending" | "ready" | "no_match" | "needs_selection" | "failed" | "deleted";
+            state: "queued" | "pending" | "ready" | "no_match" | "needs_selection" | "failed";
             title: string;
         };
         LookupFilter: {
@@ -13027,6 +13101,7 @@ export interface components {
             remote_name?: string | null;
             /** Format: uuid */
             server_id: string;
+            server_name: string;
         };
         ServiceContent: {
             /** @description `in` brings lists from the service here. */
@@ -13144,17 +13219,33 @@ export interface components {
         };
         ServiceSignIn: {
             code: string;
+            /** @description Why the sign-in failed, or why the chosen server was not connected. */
             error?: string | null;
             /** Format: date-time */
             expires_at: string;
             /** Format: uuid */
             id: string;
+            servers: components["schemas"]["ServiceSignInServer"][];
             state: components["schemas"]["ServiceSignInState"];
             /** @description The page where the person allows Heya. */
             url: string;
         };
-        /** @enum {string} */
-        ServiceSignInState: "waiting" | "done" | "expired" | "failed";
+        ServiceSignInServer: {
+            home: boolean;
+            /** @description An administrator has added it to Heya already. */
+            known: boolean;
+            /** @description On the same network as Heya, as plex.tv sees it. */
+            local: boolean;
+            machine_id: string;
+            name: string;
+            online: boolean;
+            owned: boolean;
+            /** @description Who shares it. Null for an own server. */
+            owner?: string | null;
+            /** @description Why it cannot be chosen: `ask_admin`. */
+            reason?: string | null;
+        };
+        ServiceSignInState: ("waiting" | "connecting" | "done" | "expired" | "failed") | "choose";
         SetCompatibleApps: {
             enabled: boolean;
         };
@@ -13538,10 +13629,7 @@ export interface components {
             /** @default false */
             playing?: boolean;
         };
-        StartServiceSignIn: {
-            /** Format: uuid */
-            server_id: string;
-        };
+        StartServiceSignIn: Record<string, never>;
         /** @enum {string} */
         State: "running" | "done" | "failed";
         StatementStats: {
@@ -16619,7 +16707,7 @@ export interface operations {
                     "text/plain": string;
                 };
             };
-            /** @description Problem codes include busy. */
+            /** @description Problem codes include busy, too_many_attempts. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -31320,7 +31408,6 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -31401,6 +31488,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    choosePlexServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseServiceServer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSignIn"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include ask_admin. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
