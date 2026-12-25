@@ -206,6 +206,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- The rows of Home stay in place while the banner is still loading. They jumped down when it came.
 - "Add to list…" in the menu of a poster leaves out smart lists, which fill themselves.
 - Less work for the server while you look around: Home loads again only when you open it, and the administration pages ask for their big counts less often.
 - The command palette selects the best result, so that Enter opens it. It used to stay on "Search everything".

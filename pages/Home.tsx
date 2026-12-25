@@ -5,6 +5,7 @@ import { Button, Empty } from "../components/Controls";
 import { noLibrary, noTitles } from "../components/noLibrary";
 import {
   albums,
+  bannerComes,
   books,
   home,
   type HomeSection,
@@ -35,7 +36,7 @@ import { TitleCard } from "../components/Cards";
 import { AlbumHero } from "../components/AlbumHero";
 import { BannerTrailer } from "../components/BannerTrailer";
 import { NewEpisodesRow } from "../components/NewEpisodesRow";
-import { Cinema, Hero } from "../components/Hero";
+import { Cinema, Hero, heroHeight } from "../components/Hero";
 import type { Album, Artist, Episode, ScreenTitle, Title } from "../model";
 
 const picks = ["dune-2", "inception", "frieren", "the-matrix"];
@@ -327,16 +328,22 @@ export function Home() {
     });
     return same.every((t, i) => t === before[i]) ? before : same;
   });
-  const featured = computed(() => heroes().length > 0);
+  // A banner on its way keeps its place, so the rows do not jump down.
+  const comes = computed(() => !fixtures() && bannerComes() && homeBanner() !== "off");
+  const featured = computed(() => heroes().length > 0 || comes());
   const shown = () => Math.min(slide(), heroes().length - 1);
-  const hero = () => heroes()[shown()];
+  const hero = (): Slide | undefined => heroes()[shown()];
+  const music = () => {
+    const now = hero();
+    return now && !now.title ? now : undefined;
+  };
   const select = (i: number) => {
     page.slide = i;
     slide.set(i);
   };
   const record = () => {
-    const { title, episode } = hero() as Slide & { episode?: Episode };
-    return episode?.server ?? title?.server;
+    const now = hero();
+    return now?.title && (now.episode?.server ?? now.title.server);
   };
   const away = signal((untracked(current).offsets.page ?? 0) >= 300);
   // A row takes about 300 points and the banner more, so this counts a window ahead.
@@ -378,15 +385,15 @@ export function Home() {
         : featured()
         ? (
           <Cinema
-            item={hero().title}
-            art={hero().title ? undefined : (hero() as { artist: Artist }).artist.backdrop}
-            glow={hero().title ? undefined : (hero() as { album: Album }).album.cover}
+            item={hero()?.title}
+            art={music()?.artist.backdrop}
+            glow={music()?.album.cover}
             picture={<BannerTrailer trailer={record()?.trailer} hidden={away()} />}
             onHidden={(hidden) => away.set(hidden)}
             onOffset={near}
           >
-            <View testID="home-hero">
-              <Each of={[hero()]} key={(h) => h.title ? "title" : "album"}>
+            <View testID="home-hero" style={{ minHeight: heroHeight(true) }}>
+              <Each of={heroes().length ? [hero()!] : []} key={(h) => h.title ? "title" : "album"}>
                 {(h) => (
                   <Banner slide={h()} index={shown()} count={heroes().length} select={select} />
                 )}

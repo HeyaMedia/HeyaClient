@@ -650,6 +650,8 @@ function partOf(page: BrowsePage | undefined, part: string): BrowsePage | undefi
   return { ...page, shelves: { [shelf]: page.shelves[shelf] ?? [] }, totals: {} };
 }
 
+/** The rows of Home show already, and its banner is still on the way. */
+export const bannerComes = signal(false);
 const partsAtOnce = 5;
 /** Reads the parts of an outline. `shown` gets the page as it grows. */
 async function homeParts(
@@ -659,6 +661,7 @@ async function homeParts(
 ) {
   const before = untracked(data).page;
   let page = outline;
+  let banner = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const rows = (outline.home?.sections ?? []).slice(0, rowsWanted).map((row) => row.id);
   const parts = ["banner", ...rows, "shell"];
@@ -671,10 +674,15 @@ async function homeParts(
         const kept = partOf(before, part);
         page = kept ? withPart(page, part, kept) : withProblem(page, part, describe(e));
       }
+      if (part === "banner") banner = false;
       // Parts that arrive together show together.
       timer ??= setTimeout(() => {
         timer = undefined;
-        if (current()) shown(page);
+        if (!current()) return;
+        batch(() => {
+          shown(page);
+          if (!banner) bannerComes.set(false);
+        });
       }, 30);
     }
   };
@@ -753,6 +761,7 @@ async function loadHome() {
         batch(() => {
           data.set(next);
           visibleClock.set(seen);
+          bannerComes.set(true);
           loaded.set(true);
           answered();
         });
@@ -782,6 +791,7 @@ async function loadHome() {
       data.set(next);
       visibleClock.set(seen);
       applyProgress?.(next, false);
+      bannerComes.set(false);
       loaded.set(true);
       answered();
     });
@@ -790,6 +800,7 @@ async function loadHome() {
     homeLater = true;
     const wait = !untracked(loaded) && passes(e);
     batch(() => {
+      bannerComes.set(false);
       error.set(describe(e));
       trying.set(wait);
     });
