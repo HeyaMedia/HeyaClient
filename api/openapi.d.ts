@@ -8934,7 +8934,10 @@ export interface components {
              * @description The entries of the list here now.
              */
             entries: number;
-            /** @description `large_removal` or `empty_answer`. */
+            /**
+             * @description `large_removal`, `empty_answer` or `remote_changed`: a write stopped
+             *     halfway and the playlist was changed since. It can only be refused.
+             */
             reason: string;
             /** Format: int32 */
             removed: number;
@@ -31805,7 +31808,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy. */
+            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy, write_unfinished. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31878,7 +31881,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy. */
+            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy, write_unfinished. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31943,7 +31946,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy. */
+            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy, write_unfinished. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -32011,7 +32014,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy. */
+            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy, write_unfinished. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -32085,7 +32088,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy. */
+            /** @description Problem codes include not_linked, not_connected, unsupported, smart_playlist, read_only, storage_unavailable, remote_changed, changed, busy, write_unfinished. */
             409: {
                 headers: {
                     [name: string]: unknown;
