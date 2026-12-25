@@ -51,3 +51,33 @@ test("narrower windows fold the bar's extras into the More menu", async () => {
   await choose(app, "Equalizer and sound…");
   await app.waitFor("id:close-equalizer");
 });
+
+test("a song list turns its order around and keeps it, apart from the other lists", async () => {
+  const app = await openMusic();
+  const chosen = (key: string) => app.accessibility("id:track-sort-" + key)?.selected === true;
+  await app.press("id:tab-Music");
+  await app.waitFor("id:side-Songs");
+  await app.press("id:side-Songs");
+  await app.waitUntil(() => chosen("title"));
+  expect(app.accessibility("id:track-sort-duration")?.label).toBe("Sort by length");
+  await app.press("id:track-sort-duration");
+  await app.waitUntil(() => app.storage()["heya.music.songSort.all"] === "duration:asc");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.storage()["heya.music.songSort.all"] === "duration:desc");
+  expect(chosen("duration")).toBe(true);
+  // The server sorts, so the list asks for its order.
+  await app.waitUntil(() =>
+    app.requests().some((r) => /sort=duration/.test(r.url) && /order=desc/.test(r.url))
+  );
+
+  await app.press("id:side-Loved songs");
+  await app.waitUntil(() => !chosen("duration"));
+  await app.press("id:side-Songs");
+  await app.waitUntil(() => chosen("duration"));
+
+  const again = await openMusic({ storage: app.storage() });
+  await again.press("id:tab-Music");
+  await again.waitFor("id:side-Songs");
+  await again.press("id:side-Songs");
+  await again.waitUntil(() => again.accessibility("id:track-sort-duration")?.selected === true);
+});

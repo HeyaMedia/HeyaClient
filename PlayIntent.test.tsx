@@ -503,6 +503,17 @@ test("canceling the countdown keeps Play next available", async () => {
   expect(posted(app, "/next")).toEqual([{ automatic: false }]);
 });
 
+test("N plays the next episode while it is offered", async () => {
+  const { app } = await launch({ upNext }, true);
+  await app.press("id:hero-play");
+  await app.waitFor("id:web-video");
+  await app.keyboard.press("right");
+  await skipCredits(app);
+  await app.keyboard.press("n");
+  await app.waitUntil(() => posted(app, "/next").length === 1);
+  expect(posted(app, "/next")).toEqual([{ automatic: false }]);
+});
+
 test("Skip intro stays visible and operable after the playback controls fade", async () => {
   const { app } = await launch({
     markers: [{ kind: "intro", origin: "chapter", start_ms: 0, end_ms: 8000 }],
