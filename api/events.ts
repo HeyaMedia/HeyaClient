@@ -6,6 +6,7 @@ import {
   openEventSocket,
   openEventStream,
   request,
+  type Schema,
   server,
   sessionVersion,
   signedIn,
@@ -166,7 +167,29 @@ type SocketEvent =
   | { type: "profile" }
   | { type: "podcasts"; shows: ArrivedShow[] }
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
-  | { type: "command"; command: Received };
+  | { type: "command"; command: Received }
+  | RoomEvent;
+/** What the server tells about parties. notes/ROOMS-API.md names when. */
+export type RoomEvent =
+  | { type: "room"; room: Schema["Room"] }
+  | { type: "room_member"; room_id: string; member: Schema["RoomMember"] }
+  | { type: "room_items"; room_id: string; revision: number }
+  | { type: "room_message"; room_id: string; message: Schema["RoomMessage"] }
+  | { type: "room_message_removed"; room_id: string; id: number }
+  | { type: "room_invitation"; invitation: Schema["RoomInvitation"] }
+  | { type: "room_invitation_gone"; room_id: string }
+  | { type: "room_ended"; room_id: string; reason: "ended" | "removed" | "empty" };
+const roomListeners = new Set<(event: RoomEvent | "missed") => void>();
+/** `missed`: events may have been lost, so the party is to be read again. */
+export function onRoomEvent(listener: (event: RoomEvent | "missed") => void) {
+  roomListeners.add(listener);
+  return () => {
+    roomListeners.delete(listener);
+  };
+}
+const tellRooms = (event: RoomEvent | "missed") => {
+  for (const listener of [...roomListeners]) listener(event);
+};
 
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -244,6 +267,35 @@ function playerCommand(value: Record<string, unknown>): Received | undefined {
         : undefined;
   }
 }
+const roomMember = (row: unknown) =>
+  record(row) && uuid(row.id) && typeof row.name === "string" && typeof row.ready === "boolean";
+const roomShape = (row: unknown) =>
+  record(row) && uuid(row.id) && typeof row.name === "string" && whole(row.revision) &&
+  Array.isArray(row.members) && row.members.every(roomMember) && record(row.state) &&
+  typeof row.state.playing === "boolean" && whole(row.state.place_ms) && whole(row.state.at);
+function roomEvent(value: Record<string, unknown>): boolean {
+  switch (value.type) {
+    case "room":
+      return roomShape(value.room);
+    case "room_member":
+      return uuid(value.room_id) && roomMember(value.member);
+    case "room_items":
+      return uuid(value.room_id) && whole(value.revision);
+    case "room_message":
+      return uuid(value.room_id) && record(value.message) && whole(value.message.id) &&
+        uuid(value.message.account_id) && typeof value.message.text === "string";
+    case "room_message_removed":
+      return uuid(value.room_id) && whole(value.id);
+    case "room_invitation":
+      return record(value.invitation) && uuid(value.invitation.room_id) &&
+        Array.isArray(value.invitation.people);
+    case "room_invitation_gone":
+      return uuid(value.room_id);
+    case "room_ended":
+      return uuid(value.room_id) && oneOf(["ended", "removed", "empty"], value.reason);
+  }
+  return false;
+}
 const rowsOf = <T>(value: unknown, check: (row: unknown) => row is T): value is T[] =>
   Array.isArray(value) && value.length <= 64 && value.every(check);
 
@@ -284,6 +336,16 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
       const command = playerCommand(value);
       return command && { type: "command", command };
     }
+    case "room":
+    case "room_member":
+    case "room_items":
+    case "room_message":
+    case "room_message_removed":
+    case "room_invitation":
+    case "room_invitation_gone":
+    case "room_ended":
+      if (roomEvent(value)) return value as RoomEvent;
+      break;
     default:
       return; // A newer server may add events this client does not use.
   }
@@ -447,6 +509,7 @@ export function keepEvents() {
               socketState.set("live");
             });
             if (scope || gap) emit({ scope, gap, profile: true });
+            tellRooms("missed");
             if (checkRole) {
               void request("GET", "/v1/sessions/current").then((session) => {
                 if (valid() && socket === transport && !session.admin && !untracked(activity)) {
@@ -467,6 +530,8 @@ export function keepEvents() {
             players.set(event.players.map((player) => ({ ...player, at })));
           } else if (event.type === "command") {
             receiveCommand(event.command);
+          } else if (event.type !== "catalog" && event.type !== "watch") {
+            tellRooms(event);
           } else {
             emit({ browse: event });
           }

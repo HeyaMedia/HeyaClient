@@ -1,0 +1,279 @@
+// Parties on the server: its clock, its routes and what it tells over the socket.
+// Shapes and rules: notes/ROOMS-API.md.
+import { batch, untracked } from "nsh";
+import { ApiError, failure, request, type Schema, server, sessionVersion } from "../api/client";
+import { onRoomEvent, type RoomEvent } from "../api/events";
+import { type ServerItem, serverItem } from "../api/itemRecords";
+import {
+  dropMessage,
+  endRoom,
+  type Invitation,
+  invitations,
+  type Member,
+  messages,
+  partyEnded,
+  type PartySource,
+  type Room,
+  room,
+  type RoomMessage,
+  type RoomState,
+  type Shown,
+  takeMember,
+  takeMessage,
+  takeRoom,
+} from "./state";
+
+/** How far the server's clock is ahead of this one, in milliseconds. */
+let ahead = 0;
+let measured = 0;
+export const serverNow = () => Date.now() + ahead;
+/** Five short questions. The fastest answer was on its way the least, so it is the nearest. */
+export async function measureClock(
+  ask: () => Promise<number> = async () => (await request("GET", "/v1/time")).now,
+  clock: () => number = Date.now,
+) {
+  const version = untracked(sessionVersion);
+  let best = Infinity;
+  let offset = 0;
+  for (let n = 0; n < 5; n++) {
+    const sent = clock();
+    const now = await ask();
+    const back = clock();
+    // The clock of this computer was set in between, so this answer says nothing.
+    if (back < sent) continue;
+    if (back - sent < best) {
+      best = back - sent;
+      offset = now - (sent + back) / 2;
+    }
+  }
+  if (version !== untracked(sessionVersion) || best === Infinity) return offset;
+  ahead = offset;
+  measured = clock();
+  return offset;
+}
+/** Measures again when the last time was a while ago. */
+export async function freshClock(age = 60_000) {
+  if (!measured || Math.abs(Date.now() - measured) > age) await measureClock();
+}
+
+type Sent = Schema["Room"];
+function shown(raw: Schema["RoomState"]["item"]): Shown | null {
+  if (!raw) return null;
+  const item: ServerItem = serverItem(raw);
+  const art = item.artwork;
+  const number = item.season != null && item.number != null
+    ? "S" + item.season + " E" + item.number
+    : "";
+  return {
+    title: item.title,
+    about:
+      (item.kind === "episode"
+        ? [item.series_title ?? item.parent_title, number]
+        : item.kind === "track"
+        ? [item.creator, item.parent_title]
+        : [item.year ? String(item.year) : ""]).filter(Boolean).join("  ·  "),
+    art: art?.cover ?? art?.poster ?? art?.still ?? undefined,
+    duration_ms: item.duration_ms ?? 0,
+    id: item.id,
+  };
+}
+const memberFrom = (m: Schema["RoomMember"]): Member => ({ ...m, image_url: m.image_url ?? null });
+function stateFrom(s: Schema["RoomState"]): RoomState {
+  return {
+    entry: s.entry ?? null,
+    item: shown(s.item),
+    locked: s.locked ?? null,
+    edition: s.edition ?? null,
+    file_id: s.file_id ?? null,
+    playing: s.playing,
+    place_ms: s.place_ms,
+    at: s.at,
+    waiting: s.waiting ?? null,
+    next: s.next
+      ? {
+        entry: s.next.entry,
+        item: shown(s.next.item),
+        locked: s.next.locked ?? null,
+        file_id: s.next.file_id ?? null,
+        at: s.next.at ?? null,
+      }
+      : null,
+  };
+}
+export const roomFrom = (r: Sent): Room => ({
+  id: r.id,
+  name: r.name,
+  host_id: r.host_id ?? null,
+  manager_id: r.manager_id ?? null,
+  revision: r.revision,
+  members: r.members.map(memberFrom),
+  state: stateFrom(r.state),
+  item_count: r.item_count,
+});
+const invitationFrom = (i: Schema["RoomInvitation"]): Invitation => ({
+  room_id: i.room_id,
+  name: i.name,
+  by: i.by ? { ...i.by, image_url: i.by.image_url ?? null } : null,
+  people: i.people.map((p) => ({ ...p, image_url: p.image_url ?? null })),
+});
+const messageFrom = (m: Schema["RoomMessage"]): RoomMessage => ({
+  ...m,
+  kind: m.kind as RoomMessage["kind"],
+  entry: m.entry ?? null,
+  place_ms: m.place_ms ?? null,
+});
+
+/** A refused request carries the party as it is now, so that no second one is needed. */
+async function asks<T>(id: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (e) {
+    const { code, detail } = failure(e);
+    if (code === "room_changed" && detail.room) takeRoom(roomFrom(detail.room as Sent));
+    if (code === "room_ended") {
+      if (untracked(room)?.id === id) endRoom(id);
+      invitations.update((all) => all.filter((i) => i.room_id !== id));
+    }
+    // Another device of this account was faster. It says where this account is now.
+    if (code === "in_another_room") await readParty();
+    throw e;
+  }
+}
+const at = (id: string) => ({ path: { id } });
+const change = (id: string, work: () => Promise<Sent>) =>
+  asks(id, async () => roomFrom(await work()));
+
+let reading: Promise<void> | undefined;
+/** What this account is in and invited to, with the messages that are still missing. */
+export function readParty(): Promise<void> {
+  return reading ??= (async () => {
+    const version = untracked(sessionVersion);
+    const now = await request("GET", "/v1/rooms/current");
+    if (version !== untracked(sessionVersion)) return;
+    const old = untracked(room);
+    batch(() => {
+      if (now.room) takeRoom(roomFrom(now.room));
+      if (old && old.id !== now.room?.id) endRoom(old.id);
+      invitations.set(now.invitations.map(invitationFrom));
+    });
+    if (!now.room) return;
+    const id = now.room.id;
+    const after = untracked(messages).at(-1)?.id;
+    const missed = await request("GET", "/v1/rooms/{id}/messages", {
+      ...at(id),
+      query: after === undefined ? {} : { after },
+    });
+    for (const message of missed.messages) takeMessage(id, messageFrom(message));
+  })().finally(() => {
+    reading = undefined;
+  });
+}
+
+export function takeEvent(event: RoomEvent) {
+  switch (event.type) {
+    case "room":
+      // A party joined on another device of this account is this one's party too.
+      return takeRoom(roomFrom(event.room));
+    case "room_member":
+      return takeMember(event.room_id, memberFrom(event.member));
+    case "room_message":
+      return takeMessage(event.room_id, messageFrom(event.message));
+    case "room_message_removed":
+      return dropMessage(event.id);
+    case "room_invitation": {
+      const invitation = invitationFrom(event.invitation);
+      return invitations.update((all) => [
+        ...all.filter((i) => i.room_id !== invitation.room_id),
+        invitation,
+      ]);
+    }
+    case "room_invitation_gone":
+      return invitations.update((all) => all.filter((i) => i.room_id !== event.room_id));
+    case "room_ended": {
+      const mine = untracked(room)?.id === event.room_id;
+      endRoom(event.room_id);
+      invitations.update((all) => all.filter((i) => i.room_id !== event.room_id));
+      if (mine) partyEnded.set({ reason: event.reason });
+      return;
+    }
+  }
+}
+/** Follows the party over the socket until the answer is called. */
+export function followParty() {
+  const read = () => void readParty().catch(() => undefined);
+  read();
+  return onRoomEvent((event) => (event === "missed" ? read() : takeEvent(event)));
+}
+
+/** The 64 characters of a link, from the whole address or on their own. */
+export function linkSecret(text: string) {
+  return /(?:^|\/party\/)([A-Za-z0-9_-]{64})\/?$/.exec(text.trim())?.[1];
+}
+
+/** What a party starts with: what plays now and what follows it. */
+export type Opening = { item_ids: string[]; place_ms: number; playing: boolean };
+export const serverParties = (opening: () => Opening | undefined): PartySource => ({
+  now: serverNow,
+  start: () =>
+    asks("", async () => roomFrom(await request("POST", "/v1/rooms", { body: opening() ?? {} }))),
+  join: (id) => change(id, () => request("POST", "/v1/rooms/{id}/join", at(id))),
+  joinLink: (text) => {
+    const link = linkSecret(text);
+    if (!link) return Promise.reject(new ApiError("invalid", 0, "party_link"));
+    return change("", () => request("POST", "/v1/rooms/join", { body: { link } }));
+  },
+  decline: (id) =>
+    asks(id, async () => void await request("POST", "/v1/rooms/{id}/decline", at(id))),
+  leave: (id) => asks(id, async () => void await request("POST", "/v1/rooms/{id}/leave", at(id))),
+  end: (id) => asks(id, async () => void await request("DELETE", "/v1/rooms/{id}", at(id))),
+  play: ({ id, state }) =>
+    change(id, () => request("POST", "/v1/rooms/{id}/play", { ...at(id), body: entry(state) })),
+  pause: ({ id, state }) =>
+    change(id, () => request("POST", "/v1/rooms/{id}/pause", { ...at(id), body: entry(state) })),
+  goOn: ({ id, state }) =>
+    change(id, () => request("POST", "/v1/rooms/{id}/continue", { ...at(id), body: entry(state) })),
+  seek: ({ id, state, revision }, place) =>
+    change(id, () =>
+      request("POST", "/v1/rooms/{id}/seek", {
+        ...at(id),
+        body: { ...entry(state), revision, place_ms: Math.max(0, Math.round(place)) },
+      })),
+  people: (id) =>
+    asks(id, async () =>
+      (await request("GET", "/v1/rooms/{id}/people", at(id))).people
+        .map((p) => ({ ...p, image_url: p.image_url ?? null }))),
+  invite: (id, account_ids) =>
+    change(
+      id,
+      () => request("POST", "/v1/rooms/{id}/members", { ...at(id), body: { account_ids } }),
+    ),
+  remove: (id, account) =>
+    change(
+      id,
+      () => request("DELETE", "/v1/rooms/{id}/members/{account}", { path: { id, account } }),
+    ),
+  link: (id) =>
+    asks(
+      id,
+      async () =>
+        untracked(server) + "/party/" + (await request("POST", "/v1/rooms/{id}/link", at(id))).link,
+    ),
+  say: (id, said) =>
+    asks(
+      id,
+      async () =>
+        messageFrom(await request("POST", "/v1/rooms/{id}/messages", { ...at(id), body: said })),
+    ),
+  unsay: (id, message) =>
+    asks(
+      id,
+      async () =>
+        void await request("DELETE", "/v1/rooms/{id}/messages/{message}", {
+          path: { id, message },
+        }),
+    ),
+});
+function entry(state: RoomState) {
+  if (!state.entry) throw new ApiError("conflict", 0, "party_empty");
+  return { entry: state.entry };
+}

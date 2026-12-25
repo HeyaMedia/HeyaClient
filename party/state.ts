@@ -15,6 +15,8 @@ export interface Member extends Person {
   /** Has what plays now loaded. */
   ready: boolean;
   behind_ms: number;
+  /** The party waited for them twice and goes on without them for a while. */
+  catching_up?: boolean;
 }
 /** What plays, as this account may see it. */
 export interface Shown {
@@ -22,6 +24,8 @@ export interface Shown {
   about: string;
   art?: Art;
   duration_ms: number;
+  /** The title on the server. */
+  id?: string;
 }
 /** Why this account cannot play the entry. `rights` tells nothing about the title. */
 export type Lock = "rights" | "edition" | "streams" | "unavailable";
@@ -37,12 +41,22 @@ export interface RoomState {
   place_ms: number;
   at: number;
   waiting: { for: string[]; until: number } | null;
+  /** The file to play. Without one, each file of the title is the right edition. */
+  file_id?: string | null;
+  /** What follows, to load it ahead. `at` is when it starts, if that is known. */
+  next?: {
+    entry: string;
+    item: Shown | null;
+    locked: Lock | null;
+    file_id: string | null;
+    at: number | null;
+  } | null;
 }
 export interface Room {
   id: string;
   name: string;
-  host_id: string;
-  manager_id: string;
+  host_id: string | null;
+  manager_id: string | null;
   revision: number;
   members: Member[];
   state: RoomState;
@@ -70,7 +84,7 @@ export interface RoomMessage {
 export interface Invitation {
   room_id: string;
   name: string;
-  by: Person;
+  by: Person | null;
   people: Person[];
 }
 export interface Said {
@@ -86,11 +100,14 @@ export interface PartySource {
   now: () => number;
   start: () => Promise<Room>;
   join: (room: string) => Promise<Room>;
+  /** With the address that somebody sent, or only its last part. */
+  joinLink: (link: string) => Promise<Room>;
   decline: (room: string) => Promise<void>;
   leave: (room: string) => Promise<void>;
   end: (room: string) => Promise<void>;
   play: (room: Room) => Promise<Room>;
   pause: (room: Room) => Promise<Room>;
+  seek: (room: Room, place: number) => Promise<Room>;
   /** Goes on without the people it waits for. */
   goOn: (room: Room) => Promise<Room>;
   people: (room: string) => Promise<Person[]>;
@@ -121,6 +138,8 @@ export const partySource = signal<PartySource | undefined>();
 /** Whether this server has parties at all. */
 export const hasParties = computed(() => !!partySource());
 export const room = signal<Room | undefined>();
+/** Set when a party ends that this person did not leave. */
+export const partyEnded = signal<{ reason: "ended" | "removed" | "empty" } | undefined>();
 export const invitations = signal<Invitation[]>([]);
 export const messages = signal<RoomMessage[]>([]);
 /** Messages over the picture. The panel shows them either way. */
@@ -227,6 +246,7 @@ export function memberNote(member: Member) {
     case "apart":
       return "On their own";
   }
+  if (member.catching_up) return "Catching up";
   if (!member.ready) return "Loading";
   const behind = Math.round(member.behind_ms / 1000);
   return behind > 0 ? behind + " s behind" : "In time";

@@ -82,7 +82,8 @@ function Invited(p: { to: Invitation }) {
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={[type.label, { numberOfLines: 1 }]}>{p.to.name}</Text>
           <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
-            {p.to.by.name + " invited you  ·  " + there() + " there"}
+            {(p.to.by ? p.to.by.name + " invited you" : "You are invited") + "  ·  " + there() +
+              " there"}
           </Text>
         </View>
       </View>
