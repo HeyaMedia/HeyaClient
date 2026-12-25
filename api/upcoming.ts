@@ -2,7 +2,7 @@
 // each series' title record for its artwork and page.
 import { batch, computed, signal, untracked } from "nsh";
 import type { Title } from "../model";
-import { alsoAhead, hydrate } from "./catalog";
+import { alsoAhead, hydrateAll } from "./catalog";
 import {
   type ApiError,
   failure,
@@ -32,12 +32,7 @@ export interface CalendarEntry {
 }
 
 async function titlesOf(ids: string[]) {
-  const pages = await Promise.all(
-    Array.from(
-      { length: Math.ceil(ids.length / 100) },
-      (_, n) => hydrate(ids.slice(n * 100, n * 100 + 100)),
-    ),
-  );
+  const pages = await hydrateAll(ids);
   const titles = new Map<string, Title>();
   for (const model of pages) {
     for (const id of ids) {

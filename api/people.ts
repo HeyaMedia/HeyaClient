@@ -1,9 +1,7 @@
 // Contributors and works: composers, conductors, performers and the pieces
 // they appear on, whether or not the library has them as artists.
 import { batch, computed, effect, signal, untracked } from "nsh";
-import type { Album, Artist } from "../model";
-import type { Playable } from "../library";
-import { hydrate } from "./catalog";
+import { hydrateAll } from "./catalog";
 import { describe, request, type Schema, sessionVersion } from "./client";
 
 export type MusicRole = Schema["MusicRole"];
@@ -120,19 +118,8 @@ export function usePages<T, A extends { next?: number | null }>(p: {
   };
 }
 
-const chunk = 100;
-/** The albums in the server's order. Each request resolves at most a hundred. */
-export async function resolveAlbums(ids: string[]) {
-  const found: { artist: Artist; album: Album }[] = [];
-  for (let i = 0; i < ids.length; i += chunk) {
-    found.push(...(await hydrate(ids.slice(i, i + chunk))).albumsOn("results"));
-  }
-  return found;
-}
-export async function resolveTracks(ids: string[]) {
-  const found: Playable[] = [];
-  for (let i = 0; i < ids.length; i += chunk) {
-    found.push(...(await hydrate(ids.slice(i, i + chunk))).tracksOn("results"));
-  }
-  return found;
-}
+/** The albums in the server's order. */
+export const resolveAlbums = async (ids: string[]) =>
+  (await hydrateAll(ids)).flatMap((model) => model.albumsOn("results"));
+export const resolveTracks = async (ids: string[]) =>
+  (await hydrateAll(ids)).flatMap((model) => model.tracksOn("results"));

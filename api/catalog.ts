@@ -1057,6 +1057,16 @@ export async function hydrate(ids: string[]) {
   return build([], page.items, page);
 }
 
+/** Any number of records by their IDs. One request holds a hundred; three run at a time. */
+export async function hydrateAll(ids: readonly string[]) {
+  const models: PageModel[] = [];
+  for (let offset = 0; offset < ids.length; offset += 300) {
+    const parts = [offset, offset + 100, offset + 200].filter((at) => at < ids.length);
+    models.push(...await Promise.all(parts.map((at) => hydrate(ids.slice(at, at + 100)))));
+  }
+  return models;
+}
+
 /** What the results of an answer play, in the server's order, with an entry per occurrence. */
 function entriesOf(model: PageModel): samples.Playable[] {
   const entries: samples.Playable[] = [];

@@ -14,7 +14,7 @@ import {
   View,
 } from "nsh";
 import { useArt } from "../api/artwork";
-import { browse, hydrate } from "../api/catalog";
+import { browse, hydrateAll } from "../api/catalog";
 import { sessionVersion } from "../api/client";
 import {
   chooseOrder,
@@ -98,17 +98,15 @@ function useOrders(id: string) {
         const ids = [
           ...new Set(next.orders.flatMap((o) => o.items.flatMap((i) => i.title_id ?? []))),
         ].filter((title) => !known.has(title));
-        for (let at = 0; at < ids.length; at += 100) {
-          const model = await hydrate(ids.slice(at, at + 100));
-          if (!valid()) return;
-          titles.update((old) => {
-            const all = new Map(old);
-            for (const t of model.titlesOn("results")) {
-              if (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") all.set(t.id, t);
-            }
-            return all;
-          });
-        }
+        const models = await hydrateAll(ids);
+        if (!valid() || !models.length) return;
+        titles.update((old) => {
+          const all = new Map(old);
+          for (const t of models.flatMap((model) => model.titlesOn("results"))) {
+            if (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") all.set(t.id, t);
+          }
+          return all;
+        });
       } catch {
         // Without orders, the filtered library still shows the collection.
         if (valid()) ready.set(true);

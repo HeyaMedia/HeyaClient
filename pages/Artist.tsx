@@ -3,7 +3,7 @@ import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
 import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
-import { artists, hydrate } from "../api/catalog";
+import { artists, hydrate, hydrateAll } from "../api/catalog";
 import { describe, failure, fixtures, sessionVersion } from "../api/client";
 import {
   type ArtistCatalog,
@@ -100,17 +100,10 @@ function useCatalog(id: string) {
       ...page.played.map((t) => t.track_id),
     ];
     const ids = [...new Set(tracks)];
-    for (let at = 0; at < ids.length; at += 100) {
-      const model = await hydrate(ids.slice(at, at + 100));
-      if (version !== sessionVersion()) return;
-      songs.update((m) =>
-        new Map([
-          ...m,
-          ...model.tracksOn("results").map((t) => [t.serverAudio!.id, t] as const),
-        ])
-      );
-    }
-    if (version === sessionVersion()) catalog.set(page);
+    const found = (await hydrateAll(ids)).flatMap((model) => model.tracksOn("results"));
+    if (version !== sessionVersion()) return;
+    songs.set(new Map(found.map((t) => [t.serverAudio!.id, t])));
+    catalog.set(page);
   }
   // The page is complete without it: a server without the route shows none.
   if (!untracked(fixtures)) untracked(() => void load().catch(() => {}));

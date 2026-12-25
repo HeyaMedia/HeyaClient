@@ -1,6 +1,7 @@
 // What the metadata service knows about an artist beyond their releases: who is
 // or was in a band, the bands a person plays in, and their official videos.
 // The server asks on first use, so these arrive after the page.
+import { readPending } from "../api/pending";
 import { cleanup, signal, Text, untracked, View } from "nsh";
 import { hydrate } from "../api/catalog";
 import { fixtures, request, type Schema, sessionVersion } from "../api/client";
@@ -16,21 +17,17 @@ type BandArtist = Schema["BandArtist"];
 /** Reads an answer that the server may still be waiting for. */
 function useAnswer<T extends { state: string }>(read: () => Promise<T>) {
   const answer = signal<T | undefined>(undefined);
-  let alive = true;
-  cleanup(() => {
-    alive = false;
-  });
-  async function load() {
-    const version = sessionVersion();
-    for (let i = 0; i < 8 && alive; i++) {
-      const next = await read();
-      if (!alive || version !== untracked(sessionVersion)) return;
-      if (next.state !== "pending") return answer.set(next);
-      await new Promise((done) => setTimeout(done, 2500));
-    }
-  }
+  const version = untracked(sessionVersion);
   // The page is complete without it.
-  if (!untracked(fixtures)) untracked(() => void load().catch(() => {}));
+  if (!untracked(fixtures)) {
+    cleanup(untracked(() =>
+      readPending(read, (next) => {
+        if (next.state !== "pending" && version === untracked(sessionVersion)) {
+          answer.set(next);
+        }
+      })
+    ));
+  }
   return answer;
 }
 
