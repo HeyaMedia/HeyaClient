@@ -434,7 +434,7 @@ serverTest("on a restarted stream, Skip intro and Up Next follow the file's mark
   await phone.progress(pilot, 4_000);
   const app = await open();
   await find(app, "Harbor Signal", "harbor-signal");
-  await app.press("id:play-" + pilot);
+  await pressLater(app, "id:play-" + pilot);
   await player(app);
   await app.waitFor("id:skip-marker", { timeout: 10000 });
   expect(app.accessibility("id:skip-marker")?.name).toBe("Skip intro");
@@ -456,10 +456,12 @@ serverTest("on a restarted stream, Skip intro and Up Next follow the file's mark
     expect(plays(app).some((c) => c.path.endsWith("/renew"))).toBe(false);
     return;
   }
-  await app.waitUntil(() => plays(app).some((c) => c.path.endsWith("/renew")), { timeout: 10000 });
-  expect(plays(app).filter((c) => c.path.endsWith("/renew")).at(-1)!.body).toEqual({
-    part_position_ms: 31_000,
-  });
+  // Skip intro renewed the stream before, so wait for the renewal of this jump.
+  await app.waitUntil(
+    () =>
+      plays(app).filter((c) => c.path.endsWith("/renew")).at(-1)?.body.part_position_ms === 31_000,
+    { timeout: 10000 },
+  );
   if (!serverTarget()) return;
   await app.waitFor("id:up-next", { timeout: 10000 });
   expect(shown(app, "First Watch")).toBe(true);
