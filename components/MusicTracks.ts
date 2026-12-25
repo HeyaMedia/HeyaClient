@@ -5,17 +5,25 @@ import type { Playable } from "../library";
 /** Read a whole music list without attaching playback continuation to its rows. */
 export async function collectTracks(query: BrowseQuery, active = () => true) {
   const version = sessionVersion();
+  const current = () => active() && sessionVersion() === version;
+  const size = 100;
   const tracks = new Map<string, Playable>();
-  let offset = 0;
-  while (active() && sessionVersion() === version) {
-    const model = await browse({ ...query, limit: 100, offset });
-    if (!active() || sessionVersion() !== version) break;
-    for (const track of model.tracksOn("results")) {
+  let offsets = [0];
+  while (current()) {
+    const models = await Promise.all(
+      offsets.map((offset) => browse({ ...query, limit: size, offset })),
+    );
+    if (!current()) break;
+    for (const track of models.flatMap((model) => model.tracksOn("results"))) {
       if (!tracks.has(track.id)) tracks.set(track.id, track);
     }
-    const next = model.page?.next_offset;
-    if (next == null || next <= offset) return [...tracks.values()];
-    offset = next;
+    const last = models.at(-1)!.page;
+    const next = last?.next_offset;
+    if (next == null || next <= offsets.at(-1)!) return [...tracks.values()];
+    // Three pages at a time, once the first has told how long the list is.
+    offsets = [next, next + size, next + 2 * size].filter((offset) =>
+      offset === next || offset < (last?.total ?? 0)
+    );
   }
   return [];
 }

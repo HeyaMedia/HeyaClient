@@ -169,6 +169,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- Selecting all songs of a large list, and adding a large playlist to another, takes less time when the server has to look the songs up first.
 - Music asks the server once for each of its rows. Before, a visit could ask up to nine times for the same row.
 - The menu of a song's card on the Music library pages now has everything a song offers elsewhere: Like, Not for me and Song details.
 - My sound opens on the last year, or on all time when the year is empty. A long time line names its years.
