@@ -1591,6 +1591,11 @@ export function browseAnswer(
     if (c.status) return no(c.status, "server_error");
     return { body: c.searchStart ?? { backdrop: null, tiles: [], rows: [] } };
   }
+  if (path === "/v1/music/mixes/refresh") {
+    // The new set comes later: the test puts it into `mixes`.
+    c.mixes = (c.mixes ?? []).map((mix) => ({ ...mix, drawing: true }));
+    return { body: c.mixes };
+  }
   if (path === "/v1/music/mixes") {
     return c.status ? no(c.status, "server_error") : { body: c.mixes ?? [] };
   }

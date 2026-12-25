@@ -167,6 +167,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- New mixes are drawn in the background: the mixes of before stay until the new ones are ready, and the app says when they are.
 - After going back a song, the queue marks the right song as playing. The song before stayed highlighted among the upcoming ones.
 - Songs are called songs everywhere: in counts, menus and messages. “Track” stays for the number on an album and for audio and subtitle tracks.
 - Album pages name a work only above its movements, not above each song.

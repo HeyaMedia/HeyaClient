@@ -8515,6 +8515,8 @@ export interface components {
             covers: components["schemas"]["MixCover"][];
             /** @description Why the mix is there. */
             description: string;
+            /** @description A new set of the account is being drawn. Read the list again shortly. */
+            drawing: boolean;
             /**
              * Format: date-time
              * @description When a new selection replaces it.
@@ -12043,7 +12045,7 @@ export interface components {
          *     ID or a token.
          */
         SubtitleAccount: {
-            /** @description The service has OpenSubtitles credentials for this installation. */
+            /** @description An account is stored. */
             configured: boolean;
             /**
              * Format: uint32

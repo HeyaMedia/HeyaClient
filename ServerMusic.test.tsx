@@ -596,6 +596,7 @@ test("mixes, radio and shuffles are queued by the server", async () => {
         title: "Daily mix",
         description: "Songs you return to",
         available: true,
+        drawing: false,
         covers: [],
       },
       {
@@ -605,6 +606,7 @@ test("mixes, radio and shuffles are queued by the server", async () => {
         title: "Deep cuts",
         description: "Rarely played",
         available: false,
+        drawing: false,
         covers: [],
       },
     ],
@@ -691,6 +693,7 @@ test("Music takes presses while its mixes have covers but no leading artist", as
       title: "Mix " + id,
       description: "",
       available: true,
+      drawing: false,
       covers: [{ id: "al1", role: "cover" }],
     })),
   });
@@ -701,6 +704,45 @@ test("Music takes presses while its mixes have covers but no leading artist", as
   expect(asked("/v1/items/al1/artwork/cover")).toBeLessThan(20);
   await app.press("id:side-Albums");
   await app.waitUntil(() => !app.shows("id:mix-daily"));
+}, 30000);
+
+test("new mixes are drawn while the old ones stay, and a first set shows as loading", async () => {
+  const mix = (id: string, title: string, available = true, drawing = false) => ({
+    id,
+    mix: "daily" as const,
+    kind: "daily" as const,
+    title,
+    description: "",
+    available,
+    drawing,
+    covers: [],
+  });
+  const { app, asked, shown, catalog } = await client(1500, {
+    mixes: [mix("daily", "Not yet", false, true)],
+  });
+  await app.press("id:tab-Music");
+  await app.waitUntil(() => asked("/v1/music/mixes") === 1);
+  await app.wait(300);
+  expect(app.shows("id:mixes-heading")).toBe(true);
+  expect(shown("Not yet")).toBe(false);
+  catalog.mixes = [mix("daily", "First mix")];
+  await app.waitFor("id:mix-daily", { timeout: 6000 });
+  // Nobody asked for this set, so it comes without a word.
+  expect(shown("Your mixes are new.")).toBe(false);
+
+  await app.press("id:new-mixes");
+  await app.waitUntil(() => shown("Making…"));
+  expect(shown("First mix")).toBe(true);
+  expect(shown("Your mixes are new.")).toBe(false);
+  catalog.mixes = [mix("daily", "Second mix")];
+  await app.waitUntil(() => shown("Your mixes are new."), { timeout: 6000 });
+  expect(shown("Second mix")).toBe(true);
+  expect(shown("Making…")).toBe(false);
+
+  await app.press("id:new-mixes");
+  await app.waitUntil(() => shown("Making…"));
+  catalog.mixes = [mix("daily", "Second mix")];
+  await app.waitUntil(() => shown("The server made no new mixes."), { timeout: 6000 });
 }, 30000);
 
 test("similar artists come from sound and listeners, mixed or one at a time", async () => {

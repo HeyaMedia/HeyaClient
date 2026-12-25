@@ -215,23 +215,60 @@ const mixesLoading = signal(false);
 /** Why the mixes could not be read. */
 const mixesProblem = signal("");
 let mixesFor = -1;
+/** The server draws a new set. The list holds the mixes of before until it is ready. */
+const drawing = signal(false);
+let nextLook: ReturnType<typeof setTimeout> | undefined;
+/** Shows the server's list, and reads it again until a new set is drawn. */
+function takeMixes(list: Schema["MixOption"][], version: number, drawn?: () => void) {
+  // A mix without enough music only says so while there is little else.
+  const show = (all: Schema["MixOption"][]) => {
+    const ready = all.filter((m) => m.available);
+    const next = (ready.length >= 4 ? ready : all).map((m) => ({ ...m, drawing: false }));
+    // The cards stay as they are while nothing changed.
+    if (JSON.stringify(next) !== JSON.stringify(untracked(serverMixes))) serverMixes.set(next);
+  };
+  clearTimeout(nextLook);
+  nextLook = undefined;
+  show(list);
+  const busy = (all: Schema["MixOption"][]) => all.some((m) => m.drawing);
+  drawing.set(busy(list));
+  if (!busy(list)) return drawn?.();
+  const until = Date.now() + 120_000;
+  const look = async () => {
+    const now = await request("GET", "/v1/music/mixes").catch(() => undefined);
+    if (untracked(sessionVersion) !== version) return;
+    if ((!now || busy(now)) && Date.now() < until) {
+      if (now) show(now);
+      nextLook = setTimeout(look, 3000);
+      return;
+    }
+    nextLook = undefined;
+    forgetMixSongs();
+    if (now) show(now);
+    drawing.set(false);
+    drawn?.();
+  };
+  nextLook = setTimeout(look, 3000);
+}
 function loadMixes() {
   const version = untracked(sessionVersion);
   // Made mixes change daily or weekly, also while the app stays open.
   const over = untracked(serverMixes).some((m) =>
     m.expires_at && Date.parse(m.expires_at) < Date.now()
   );
-  if (mixesFor === version && !over) return;
-  if (mixesFor !== version) serverMixes.set([]);
+  if (mixesFor === version && (!over || nextLook)) return;
+  if (mixesFor !== version) {
+    clearTimeout(nextLook);
+    nextLook = undefined;
+    drawing.set(false);
+    serverMixes.set([]);
+  }
   mixesFor = version;
   mixesLoading.set(true);
   mixesProblem.set("");
   void request("GET", "/v1/music/mixes")
     .then((list) => {
-      if (untracked(sessionVersion) !== version) return;
-      // A mix without enough music only says so while there is little else.
-      const ready = list.filter((m) => m.available);
-      serverMixes.set(ready.length >= 4 ? ready : list);
+      if (untracked(sessionVersion) === version) takeMixes(list, version);
     })
     .catch((e) => {
       if (untracked(sessionVersion) !== version) return;
@@ -242,30 +279,35 @@ function loadMixes() {
       if (untracked(sessionVersion) === version) mixesLoading.set(false);
     });
 }
-const drawing = signal(false);
-/** Draws new mixes now. The server allows it once a minute. */
+/** Asks for new mixes now. The server allows it once a minute, and draws them on its own. */
 async function newMixes() {
   if (untracked(drawing)) return;
   const version = untracked(sessionVersion);
+  const before = untracked(serverMixes);
   drawing.set(true);
   try {
     const list = await request("POST", "/v1/music/mixes/refresh");
     if (untracked(sessionVersion) !== version) return;
-    const ready = list.filter((m) => m.available);
     forgetMixSongs();
-    serverMixes.set(ready.length >= 4 ? ready : list);
-    notify("Your mixes are new.");
+    takeMixes(list, version, () => {
+      if (untracked(serverMixes) !== before) notify("Your mixes are new.");
+      else notify("The server made no new mixes. Try again later.", { tone: "poor" });
+    });
   } catch (e) {
+    if (untracked(sessionVersion) !== version) return;
+    drawing.set(false);
     notify(
       failure(e).status === 429
         ? "Your mixes were just made. Try again in a minute."
         : "Could not make new mixes. " + describe(e),
       { tone: "poor" },
     );
-  } finally {
-    drawing.set(false);
   }
 }
+/** Nothing to show yet: the list is on its way, or the first set is being drawn. */
+const mixesAwaited = computed(() =>
+  !fixtures() && (mixesLoading() || drawing() && !serverMixes().some((m) => m.available))
+);
 // Mixes name sample artists, so a server library has none until the
 // server reports its own.
 const mixes = computed(() =>
@@ -1488,7 +1530,7 @@ const mixWidth =
 // Each mix shows the covers of the albums it draws on, as Hibiki shows them.
 function MixRow() {
   // Without mixes there is no row, only while they load.
-  const shown = computed(() => !fixtures() && mixesLoading() || mixEntries().length > 0);
+  const shown = computed(() => mixesAwaited() || mixEntries().length > 0);
   return <View>{shown() ? <MixRail /> : null}</View>;
 }
 function MixRail() {
@@ -1499,8 +1541,8 @@ function MixRail() {
       note={fixtures() ? "rotates daily" : undefined}
       title="Mixes for you"
       id="mixes"
-      items={mixEntries()}
-      waiting={!fixtures() && mixesLoading()}
+      items={mixesAwaited() && !serverMixes().some((m) => m.available) ? [] : mixEntries()}
+      waiting={mixesAwaited()}
       keyOf={(m) => m.id}
       extra={fixtures() ? undefined : (
         <Button
@@ -1523,7 +1565,7 @@ function MixRail() {
 function MixAt(p: { id: string }) {
   const mix = () => mixEntries().find((m) => m.id === p.id);
   const found = computed(() => !!mix());
-  const waiting = computed(() => !fixtures() && mixesLoading());
+  const waiting = computed(() => !fixtures() && (mixesLoading() || drawing()));
   const failed = computed(() => !!mixesProblem());
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
