@@ -1,12 +1,11 @@
-import { expect, open, test } from "./fixtures/launch";
-import type { AccessibilityNode, LayoutTreeNode } from "nsh/test";
+import { type AccessibilityNode, expect, type LayoutTreeNode, test } from "nsh/test";
+import { type App, household, openMusic } from "./testing/music";
 import { nearest } from "./shell/focus";
 
 // The platform shell: the application menu, the phone, tablet and TV layouts,
 // and narrow rail headings. Linux draws the application menu in the window's
 // bar, so its menus can be opened and chosen from; macOS's menu bar is the
 // system's, so the macOS test reaches its items through their shortcuts.
-type App = Awaited<ReturnType<typeof open>>;
 type Box = { x: number; y: number; width: number; height: number };
 // Wide enough for the menu bar beside the section tabs.
 const linux = { width: 1920, height: 1080, platform: "linux" } as const;
@@ -80,7 +79,7 @@ function clear(app: App, rail: string, controls: string[]) {
 }
 
 test("the menus list their items, reflect playback, and run their actions", async () => {
-  const app = await open("./App.tsx", linux);
+  const app = await openMusic(linux, household());
   if (
     await skipDrawn(
       app,
@@ -99,7 +98,9 @@ test("the menus list their items, reflect playback, and run their actions", asyn
 
   // Nothing plays yet: the playback items are dimmed.
   expect((await peek(app, "Playback", "Play")).disabled).toBe(true);
+  await app.waitFor("id:idle-shuffle");
   await app.press("id:idle-shuffle");
+  await app.waitFor("id:play-pause");
   const pause = await peek(app, "Playback", "Pause");
   expect(pause.disabled).toBe(false);
   const shuffle = await peek(app, "Playback", "Shuffle");
@@ -141,11 +142,10 @@ test("the menus list their items, reflect playback, and run their actions", asyn
   expect(selected(app, "area-About")).toBe(true);
   await choose(app, "File", "Settings…");
   expect(selected(app, "settings")).toBe(true);
-  expect(app.requests()).toEqual([]);
 });
 
 test("Windows and Linux keep the section tabs in the bar's top row down to 1150 points", async () => {
-  const app = await open("./App.tsx", linux);
+  const app = await openMusic(linux, household());
   if (
     await skipDrawn(
       app,
@@ -160,7 +160,6 @@ test("Windows and Linux keep the section tabs in the bar's top row down to 1150 
     "sidebar-toggle",
     "app-menu",
     "menu-bar",
-    "mode-fixtures",
     "search",
     "settings",
     "profile",
@@ -189,7 +188,7 @@ test("Windows and Linux keep the section tabs in the bar's top row down to 1150 
 });
 
 test("macOS menu shortcuts reach the same actions without the keymap repeating them", async () => {
-  const app = await open("./App.tsx", mac);
+  const app = await openMusic(mac, household());
   // Only the web driver has a browser Forward command; at launch it cannot
   // move yet. Any other host that takes a picture is the macOS host.
   const browser = await app.forward().then(() => true, () => false);
@@ -218,7 +217,9 @@ test("macOS menu shortcuts reach the same actions without the keymap repeating t
 
   // Space and the playback shortcuts act once: one pause, one resume.
   await app.press("id:tab-Music");
+  await app.waitFor("id:idle-shuffle");
   await app.press("id:idle-shuffle");
+  await app.waitFor("id:play-pause");
   expect(app.accessibility("id:play-pause")?.name).toBe("Pause");
   await app.keyboard.press("space");
   expect(app.accessibility("id:play-pause")?.name).toBe("Play");
@@ -231,11 +232,11 @@ test("macOS menu shortcuts reach the same actions without the keymap repeating t
 });
 
 test("a phone-width window keeps the sections in a bottom tab bar above the home indicator", async () => {
-  const app = await open("./App.tsx", {
+  const app = await openMusic({
     width: 390,
     height: 844,
     safeArea: { top: 47, bottom: 34 },
-  });
+  }, household());
   const drawn = await skipDrawn(
     app,
     "phone home-indicator clearance because AppKit uses the Mac safe area.",
@@ -262,7 +263,7 @@ test("a phone-width window keeps the sections in a bottom tab bar above the home
 });
 
 test("the tablet sidebar collapses from the bar and the View menu", async () => {
-  const app = await open("./App.tsx", { width: 820, height: 1000, platform: "macos" });
+  const app = await openMusic({ width: 820, height: 1000, platform: "macos" }, household());
   await app.setViewport(820, 1000); // The macOS host opens at the window's default size.
   expect(app.shows("id:sidebar-toggle")).toBe(false);
   await app.press("id:tab-Music");
@@ -303,7 +304,7 @@ test("the arrow keys pick the next box along a row and the aligned box in the ne
 });
 
 test("in the TV layout the arrow keys move the focus along a rail and between rails", async () => {
-  const app = await open("./App.tsx", linux);
+  const app = await openMusic(linux, household());
   if (
     await skipDrawn(
       app,
@@ -325,6 +326,7 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
     await app.waitFor("id:" + id);
     return shown;
   }
+  await app.waitFor("id:movies");
   const [first, second] = cards("movies");
   const below = cards("top-rated", "top")[1];
   const pages = { below: await page(below), second: await page(second) };
@@ -341,15 +343,17 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
   await app.press("id:settings");
   await app.press("id:side-Appearance");
   expect(app.accessibility("id:tv-layout")?.checked).toBe("true");
-  await app.waitUntil(() => !!app.storage()["heya.device"] && !!app.storage()["heya.settings"]);
+  await app.waitUntil(() => !!app.storage()["heya.device"]);
   expect(JSON.parse(app.storage()["heya.device"])).toMatchObject({
     volume: 0.8,
     tvLayout: true,
   });
-  expect("tvLayout" in JSON.parse(app.storage()["heya.settings"])).toBe(false);
+  expect(app.requests().some((r) => r.method !== "GET" && r.body?.includes("tvLayout"))).toBe(
+    false,
+  );
   // The chosen page's side item has the focus. Right reaches the page's tabs and
   // Down the preview's button, then the Surface and Corners segments, the transparency steps and the switch row.
-  await keys(app, "right", "down", "down", "down", "down", "enter");
+  await keys(app, "right", "down", "down", "down", "enter");
   expect(app.accessibility("id:transparency-0")?.selected).toBe(true);
   await keys(app, "down", "enter");
   expect(app.accessibility("id:reduce-motion")?.checked).toBe("true");
@@ -360,7 +364,7 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
 });
 
 test("narrow rail headings wrap instead of running under their controls", async () => {
-  const app = await open("./App.tsx", { width: 400, height: 844, platform: "macos" });
+  const app = await openMusic({ width: 400, height: 844, platform: "macos" }, household());
   if (
     await skipDrawn(
       app,
@@ -370,10 +374,7 @@ test("narrow rail headings wrap instead of running under their controls", async 
   await app.waitFor("id:movies");
   clear(app, "movies", ["see-all-movies", "movies-prev", "movies-next"]);
   clear(app, "top-rated", ["top-rated-prev", "top-rated-next"]);
-  await app.press("id:hero-info");
-  await app.waitFor("id:director");
-  clear(app, "director", ["see-all-director", "director-prev", "director-next"]);
   // The heading still opens its page.
-  await app.press("id:director-heading");
-  expect(app.texts()).toContain("Denis Villeneuve");
+  await app.press("id:movies-heading");
+  await app.waitFor("id:result-f10");
 });

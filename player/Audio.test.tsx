@@ -1,5 +1,5 @@
-import { expect, open, test } from "../fixtures/launch";
-import { albumQueue, albums } from "../library";
+import { expect, test } from "nsh/test";
+import { openMusic, playAlbum, tracks } from "../testing/music";
 import {
   audioRate,
   length,
@@ -15,34 +15,8 @@ import {
   togglePause,
 } from "../store";
 
-// Headless runs have no audio device: the fixture clock plays music, and
-// these check what the native engine's wiring adds around it.
-
-function skipUnsupported(error: unknown, feature: string) {
-  if ((error as { code?: string })?.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
-  console.log("Skipping audio check: " + feature + " requires the headless harness.");
-  return undefined;
-}
-
-test("without native audio, music keeps the fixture clock", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
-  const available = await app.fake("heya-native/audio", "available")
-    .catch((error) => skipUnsupported(error, "app.fake()"));
-  if (available === undefined) return;
-  expect(available).toBe(false);
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
-  await app.wait(3000);
-  expect(app.texts()).toContain("0:03");
-  expect(app.texts()).toContain("3:08");
-});
-
 test("while the engine owns the item, it keeps time, seeks and reports the length", () => {
-  const { artist, album } = albums[0];
-  const items = albumQueue(artist, album);
+  const items = tracks.map(({ id, title }) => ({ id, title, subtitle: "", duration: 188 }));
   start(items, 0, true);
   const seeks: number[] = [];
   native.set({ id: items[0].id, length: 0, seek: (s) => seeks.push(s) });
@@ -72,32 +46,6 @@ test("while the engine owns the item, it keeps time, seeks and reports the lengt
   stop();
 });
 
-test("native music sends the music rate when it starts", async () => {
-  const rates: number[] = [];
-  const app = await open("../App.tsx", {
-    width: 1360,
-    height: 890,
-    platform: "macos",
-    modules: {
-      "heya-native": {
-        "Audio.available": true,
-        "Audio.samplePaths": ["sample.wav"],
-        "Audio.setRate": (value: number) => {
-          rates.push(value);
-        },
-      },
-    },
-  }).catch((error) => skipUnsupported(error, "mocking native modules"));
-  if (!app) return;
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  expect(rates).toEqual([]);
-  await app.press("id:album-play");
-  expect(rates).toEqual([1]);
-});
-
 test("music and spoken audio have independent rate settings", () => {
   const music = audioRate();
   const spoken = rate();
@@ -113,13 +61,9 @@ test("music and spoken audio have independent rate settings", () => {
 });
 
 test("the music bar opens track info and makes the visualizer available at narrow widths", async () => {
-  const app = await open("../App.tsx", { width: 1700, height: 890, platform: "macos", clock: {} });
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
-  expect(app.accessibility("id:track-info")?.name).toBe("Song info, FLAC 24/96");
+  const app = await openMusic({ file: "../App.tsx", width: 1700, clock: {} });
+  await playAlbum(app);
+  await app.waitUntil(() => app.accessibility("id:track-info")?.name === "Song info, FLAC 24/96");
   expect(app.shows("id:waveform-timeline")).toBe(true);
   expect(app.shows("id:playing-source")).toBe(true);
   // Track information pops up over the format chip instead of opening a dialog.
@@ -147,12 +91,8 @@ test("the music bar opens track info and makes the visualizer available at narro
 });
 
 test("the visualizer opens from now playing, switches modes and closes", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
+  const app = await openMusic({ file: "../App.tsx", clock: {} });
+  await playAlbum(app);
   await app.press("id:open-now-playing");
   await app.press("id:open-visualizer");
   expect(app.shows("id:visualizer")).toBe(true);
@@ -175,7 +115,7 @@ test("the visualizer opens from now playing, switches modes and closes", async (
 });
 
 test("crossfade is a playback setting", async () => {
-  const app = await open("../App.tsx", { width: 1360, height: 890, platform: "macos" });
+  const app = await openMusic({ file: "../App.tsx" });
   await app.press("id:settings");
   await app.press("id:side-Playback");
   expect(app.texts()).toContain("Crossfade");

@@ -1,7 +1,7 @@
 import { type App, expect, open, test } from "nsh/test";
-import { open as demo } from "./fixtures/launch";
 import { network, serverState } from "./fixtures/server";
 import { openSignedIn } from "./fixtures/signedIn";
+import { openMusic, playAlbum } from "./testing/music";
 
 // Escape, backdrop presses, shortcuts, tooltips and toasts. The form modal
 // and the toast run on a test-only screen (fixtures/overlays.tsx).
@@ -97,12 +97,8 @@ test("an admin form focuses its first field and asks before escape discards it",
 });
 
 test("escape closes now playing without leaving the album", async () => {
-  const app = await demo("./App.tsx", wide);
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
+  const app = await openMusic(wide);
+  await playAlbum(app);
   await app.press("id:open-now-playing");
   expect(app.shows("id:close-now-playing")).toBe(true);
   await app.keyboard.press("escape");
@@ -141,12 +137,8 @@ test("shortcuts open Settings, Search and the keyboard reference, and wait while
 });
 
 test("space plays and pauses music while no control has the focus", async () => {
-  const app = await demo("./App.tsx", { ...wide, clock: {} });
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
+  const app = await openMusic({ ...wide, clock: {} });
+  await playAlbum(app);
   expect(app.accessibility("id:play-pause")?.name).toBe("Pause");
   await app.keyboard.press("space");
   expect(app.accessibility("id:play-pause")?.name).toBe("Play");

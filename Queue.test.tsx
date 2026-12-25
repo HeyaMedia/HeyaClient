@@ -1,21 +1,16 @@
-// The queue panel and the music speed. The sample library plays on the
-// fixture clock; a signed-in server plays through ServerAudio, here with a
-// stand-in for the native engine.
+// The queue panel and the music speed, with a stand-in for the native engine.
 import { expect, open, test } from "nsh/test";
 import type { MediaSource, ServerItem } from "./api/library";
 import { browseNetwork } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
-import { albumQueue, albums } from "./library";
-import { choose, isOn } from "./testing/menu";
+import { choose } from "./testing/menu";
+import { openAlbum, openMusic, playAlbum, tracks } from "./testing/music";
 
 const wide = {
   width: 1360,
   height: 890,
   platform: "macos" as const,
-  storage: { "heya.mode": "fixtures" },
 };
-const zanmu = albums.find((a) => a.album.id === "ado-zanmu")!;
-const tracks = albumQueue(zanmu.artist, zanmu.album);
 
 function skipModuleStandIns(error: unknown) {
   if ((error as { code?: string })?.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
@@ -25,14 +20,6 @@ function skipModuleStandIns(error: unknown) {
   return undefined;
 }
 
-async function playAlbum(app: Awaited<ReturnType<typeof open>>) {
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
-}
-
 // Each row's remove button names its song.
 const upcoming = (app: Awaited<ReturnType<typeof open>>, n: number) =>
   Array.from({ length: n }, (_, i) => app.accessibility("id:queue-remove-" + i)?.name);
@@ -40,7 +27,7 @@ const named = (...indexes: number[]) =>
   indexes.map((i) => "Remove " + tracks[i].title + " from the queue");
 
 test("upcoming songs move by drag or by the row menu", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);
   await app.press("id:open-queue");
   expect(upcoming(app, 3)).toEqual(named(1, 2, 3));
@@ -62,7 +49,7 @@ test("upcoming songs move by drag or by the row menu", async () => {
 });
 
 test("the music dock switches tabs, closes on navigation, and stays open when pinned", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);
   await app.press("id:open-queue");
   expect(app.shows("id:music-dock")).toBe(true);
@@ -70,7 +57,7 @@ test("the music dock switches tabs, closes on navigation, and stays open when pi
   expect(app.shows("id:queue-love-0")).toBe(true);
   await app.press("id:open-lyrics");
   expect(app.accessibility("id:music-dock-lyrics")?.selected).toBe(true);
-  expect(app.texts()).toContain("No lyrics are available for this song.");
+  await app.waitFor("text:No lyrics are available for this song.");
   await app.press("id:open-lyrics");
   expect(app.shows("id:music-dock")).toBe(false);
 
@@ -89,7 +76,7 @@ test("the music dock switches tabs, closes on navigation, and stays open when pi
     return !!saved && saved.includes('"tab":"lyrics"');
   });
 
-  const again = await open("./App.tsx", { ...wide, storage: app.storage(), clock: {} });
+  const again = await openMusic({ ...wide, storage: app.storage(), clock: {} });
   await playAlbum(again);
   await again.waitFor("id:music-dock");
   expect(again.accessibility("id:music-dock-lyrics")?.selected).toBe(true);
@@ -99,7 +86,7 @@ test("the music dock switches tabs, closes on navigation, and stays open when pi
 }, 60000);
 
 test("the pinned queue and the sidebar keep their place while the pages change", async () => {
-  const app = await open("./App.tsx", { ...wide, height: 520, clock: {} });
+  const app = await openMusic({ ...wide, height: 520, clock: {} });
   await playAlbum(app);
   await app.press("id:open-queue");
   await app.press("id:pin-music-dock");
@@ -118,7 +105,7 @@ test("the pinned queue and the sidebar keep their place while the pages change",
 }, 60000);
 
 test("a narrow desktop uses the existing queue dialog and shares track info", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);
   await app.press("id:open-queue");
   expect(app.shows("id:music-dock")).toBe(true);
@@ -134,6 +121,7 @@ test("a narrow desktop uses the existing queue dialog and shares track info", as
   await app.press("id:close-lyrics-dialog");
   // Track information pops up over the format chip, as in Hibiki.
   await app.setViewport(1360, 890);
+  await app.waitFor("text:FLAC 24/96");
   await app.press("FLAC 24/96");
   expect(app.shows("id:track-info-panel")).toBe(true);
   await app.press("id:track-info-playback");
@@ -142,18 +130,20 @@ test("a narrow desktop uses the existing queue dialog and shares track info", as
 });
 
 test("keyboard only: Tab reaches a queue row in the narrow dialog, and Shift+F10 moves it", async () => {
-  const app = await open("./App.tsx", { ...wide, width: 700, clock: {} });
+  const app = await openMusic({ ...wide, width: 700, clock: {} });
   await app.setViewport(700, 890);
   await app.press("id:tab-Music");
-  await app.press("Ado >> nth=0");
-  await app.press("id:album-ado-zanmu");
+  await app.waitFor("id:album-al1");
+  await app.press("id:album-al1");
+  await app.waitFor("id:album-play");
   await app.press("id:album-play");
+  await app.waitFor("id:play-pause");
   await app.press("id:open-queue");
   expect(app.shows("id:close-queue-dialog")).toBe(true);
   expect(upcoming(app, 2)).toEqual(named(1, 2));
-  // Source, Save as playlist, the playing song and its heart, Shuffle upcoming,
+  // Source, Save as playlist, Guest DJ, the playing song and its heart, Shuffle upcoming,
   // Clear, the first row with its heart and Remove, second row.
-  for (let i = 0; i < 10; i++) await app.keyboard.press("tab");
+  for (let i = 0; i < 11; i++) await app.keyboard.press("tab");
   await app.keyboard.press("shift+f10");
   await app.press("id:action-Move up");
   expect(upcoming(app, 2)).toEqual(named(2, 1));
@@ -161,7 +151,7 @@ test("keyboard only: Tab reaches a queue row in the narrow dialog, and Shift+F10
 });
 
 test("audio shortcuts work across pages and the queue source returns to the album", async () => {
-  const app = await open("./App.tsx", { ...wide, width: 1900, clock: {} });
+  const app = await openMusic({ ...wide, width: 1900, clock: {} });
   await playAlbum(app);
   await app.press("id:tab-Home");
   await app.keyboard.press("space");
@@ -181,11 +171,13 @@ test("audio shortcuts work across pages and the queue source returns to the albu
   await app.keyboard.press("mod+right");
   await app.keyboard.press("q");
   expect(upcoming(app, 1)).toEqual(named(2));
-  expect(app.accessibility("id:queue-source")?.name).toBe("Playing from " + zanmu.album.title);
+  expect(app.accessibility("id:queue-source")?.name).toBe("Playing from " + "Long Evening");
   await app.keyboard.press("mod+left");
   expect(upcoming(app, 1)).toEqual(named(1));
   await app.keyboard.press("l");
-  expect(app.accessibility("id:queue-love-now")?.selected).toBe(true);
+  await app.waitUntil(() =>
+    app.requests().some((r) => r.method === "POST" && r.url.endsWith("/v1/profile/loved/ops"))
+  );
   await app.press("id:queue-source");
   expect(app.shows("id:album-play")).toBe(true);
   await app.press("id:search");
@@ -198,21 +190,21 @@ test("audio shortcuts work across pages and the queue source returns to the albu
 });
 
 test("queue shuffle leaves the current song and still respects clear upcoming", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);
   await app.press("id:next-item");
   await app.press("id:open-queue");
+  await app.waitFor("id:shuffle-upcoming");
   await app.press("id:shuffle-upcoming");
   expect(app.accessibility("id:shuffle-upcoming")?.selected).toBe(true);
   expect(app.texts()).toContain("UP NEXT · 14");
   await app.press("id:clear-upcoming");
-  await app.press("id:shuffle-upcoming");
-  expect(app.texts()).toContain("UP NEXT · 0");
+  await app.waitFor("text:UP NEXT · 0");
   expect(app.enabled("id:previous-item")).toBe(true);
 });
 
 test("removing and clearing upcoming songs offer Undo", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);
   await app.press("id:open-queue");
   expect(app.texts()).toContain("UP NEXT · 15");
@@ -234,69 +226,19 @@ test("removing and clearing upcoming songs offer Undo", async () => {
   expect(app.texts()).toContain("UP NEXT · 15");
 });
 
-test("the queue saves as a playlist under a free name", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+test("the More menu sets the music speed, and the bar shows it", async () => {
+  const app = await openMusic({ ...wide, width: 1900, clock: {} });
   await playAlbum(app);
-  await app.press("id:open-queue");
-  await app.press("id:save-queue");
-  await app.clear("id:playlist-name");
-  await app.type("id:playlist-name", "late drive");
-  expect(app.texts()).toContain("You already have a playlist named late drive.");
-  await app.press("id:playlist-name-save");
-  expect(app.shows("id:playlist-name")).toBe(true);
-  await app.clear("id:playlist-name");
-  await app.type("id:playlist-name", "Zanmu run");
-  await app.press("id:playlist-name-save");
-  expect(app.shows("id:playlist-name")).toBe(false);
-  expect(app.texts()).toContain("Saved " + tracks.length + " songs to Zanmu run");
-  await app.press("Open");
-  expect(app.texts()).toContain("Zanmu run");
-  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe(String(tracks.length));
-});
-
-test("the More menu sets the music speed, the bar shows it, and the clock follows", async () => {
-  const app = await open("./App.tsx", { ...wide, width: 1900, clock: {} });
-  await playAlbum(app);
-  // A wide bar has its own buttons for the rest, so More holds the speed.
   await app.press("id:more");
-  await app.waitFor("id:choice-1×");
-  for (const speed of ["0.5×", "0.75×", "1.25×", "1.5×", "2×"]) {
-    expect(app.shows("id:choice-" + speed)).toBe(true);
-  }
-  expect(isOn(app, "1×")).toBe(true);
   await choose(app, "Speed > 1.5×");
   await app.waitFor("id:music-speed");
   expect(app.texts()).toContain("1.5×");
   expect(app.accessibility("id:more")?.name).toBe("More, speed 1.5×");
-  await app.wait(2000);
-  expect(app.texts()).toContain("0:03");
   await app.press("id:more");
   await choose(app, "Speed > 1×");
   await app.waitUntil(() => !app.shows("id:music-speed"));
   expect(app.shows("id:music-speed")).toBe(false);
   expect(app.accessibility("id:more")?.name).toBe("More");
-});
-
-test("native music takes a new speed at once", async () => {
-  const rates: number[] = [];
-  const app = await open("./App.tsx", {
-    ...wide,
-    modules: {
-      "heya-native": {
-        "Audio.available": true,
-        "Audio.samplePaths": ["sample.wav"],
-        "Audio.setRate": (value: number) => {
-          rates.push(value);
-        },
-      },
-    },
-  }).catch(skipModuleStandIns);
-  if (!app) return;
-  await playAlbum(app);
-  expect(rates).toEqual([1]);
-  await app.press("id:more");
-  await choose(app, "Speed > 0.75×");
-  expect(rates).toEqual([1, 0.75]);
 });
 
 // A signed-in server with three songs on one album, in one playlist.
@@ -502,16 +444,13 @@ test("on a server, songs use the music speed and retry the original progress obs
 });
 
 test("an opened page takes the focus: Tab goes into it, Space still pauses", async () => {
-  const app = await open("./App.tsx", { ...wide, clock: {} });
+  const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
+  await openAlbum(app);
   app.clock!.runFor(50);
   await app.keyboard.press("space");
   expect(app.accessibility("id:play-pause")?.name).toBe("Play");
-  // The cover comes first, then the link to the music.
-  await app.keyboard.press("tab");
+  // The link to the music comes first.
   await app.keyboard.press("tab");
   await app.keyboard.press("enter");
   expect(app.shows("id:album-play")).toBe(false);

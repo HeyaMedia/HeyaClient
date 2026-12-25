@@ -1,16 +1,11 @@
-import { expect, open, test } from "../fixtures/launch";
+import { expect, test } from "nsh/test";
+import { type App, openMusic, playAlbum } from "../testing/music";
 import classicManifest from "../ext/heya-presets/presets";
 
-type App = Awaited<ReturnType<typeof open>>;
-
-const desktop = { width: 1360, height: 890, platform: "macos" as const, clock: {} };
+const desktop = { file: "../App.tsx", clock: {} };
 
 async function openVisualizer(app: App) {
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
+  await playAlbum(app);
   await app.press("id:open-now-playing");
   await app.press("id:open-visualizer");
 }
@@ -25,7 +20,7 @@ async function openMilkdrop(app: App) {
 test(
   "preset browser opens, searches, filters, selects, and shows the preset banner briefly",
   async () => {
-    const app = await open("../App.tsx", desktop);
+    const app = await openMusic(desktop);
     await openMilkdrop(app);
 
     await app.press("id:preset-browser-toggle");
@@ -66,7 +61,7 @@ test(
 test(
   "next, previous, and favorite work with buttons and keyboard and persist on device",
   async () => {
-    const app = await open("../App.tsx", desktop);
+    const app = await openMusic(desktop);
     const drawn = await app.screenshot().then(() => true, () => false);
     await openMilkdrop(app);
     async function expectPreset(id: string, name: string) {
@@ -110,7 +105,7 @@ test(
     expect(JSON.parse(saved["heya.milkdrop.favorites"])).toContain("bundled-amber-pulse");
 
     // Favorites persist across relaunch.
-    const again = await open("../App.tsx", { ...desktop, storage: saved });
+    const again = await openMusic({ ...desktop, storage: saved });
     await openMilkdrop(again);
     await again.press("id:preset-browser-toggle");
     await again.press("id:preset-filter-favorites");
@@ -121,7 +116,7 @@ test(
 );
 
 test("auto-cycle advances presets on the fake clock and stops when off", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   if (await app.screenshot().then(() => true, () => false)) {
     console.log("Skipping deterministic preset auto-cycle because AppKit rejects clock.pause().");
     return;
@@ -131,9 +126,8 @@ test("auto-cycle advances presets on the fake clock and stops when off", async (
 
   // Off by default: advancing the clock keeps Heya Aurora.
   await app.clock!.runFor(20_000);
-  expect(app.texts()).toContain("Heya Aurora");
-
   await app.press("id:preset-browser-toggle");
+  expect(app.accessibility("id:preset-item-bundled-heya-aurora")?.selected).toBe(true);
   await app.press("id:cycle-15");
   expect(app.accessibility("id:cycle-15")?.selected).toBe(true);
 
@@ -153,7 +147,7 @@ test("auto-cycle advances presets on the fake clock and stops when off", async (
 });
 
 test("classic presets are searchable and browse separately from Heya presets", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   await openMilkdrop(app);
   await app.press("id:preset-browser-toggle");
   await app.press("id:preset-filter-classic");
@@ -180,7 +174,7 @@ test("classic presets are searchable and browse separately from Heya presets", a
 }, 90000);
 
 test("escape closes the preset browser before the visualizer and now playing", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   await openMilkdrop(app);
 
   await app.press("id:preset-browser-toggle");
@@ -196,7 +190,7 @@ test("escape closes the preset browser before the visualizer and now playing", a
 });
 
 test("user preset folder adds local .milk files, persists them, and clears them", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   if (await app.screenshot().then(() => true, () => false)) {
     console.log("Skipping preset folder import because app.onPick() requires the headless picker.");
     return;
@@ -242,7 +236,7 @@ test("user preset folder adds local .milk files, persists them, and clears them"
 });
 
 test("visualizer chips switch modes and keep the waveform timeline available", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   await openVisualizer(app);
 
   for (
@@ -267,21 +261,21 @@ test("visualizer chips switch modes and keep the waveform timeline available", a
 }, 60000);
 
 test("the keyboard mode shortcut saves the selection across launches", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   await openVisualizer(app);
   await app.press("id:visualizer-vu");
   await app.keyboard.press("v");
   expect(app.accessibility("id:visualizer-starfield")?.selected).toBe(true);
   await app.waitUntil(() => app.storage()["heya.visualizer.mode"] === "starfield");
 
-  const again = await open("../App.tsx", { ...desktop, storage: app.storage() });
+  const again = await openMusic({ ...desktop, storage: app.storage() });
   await openVisualizer(again);
   await again.waitFor("label:Starfield visualizer");
   expect(again.accessibility("id:visualizer-starfield")?.selected).toBe(true);
 }, 60000);
 
 test("shuffle deals random presets, previous retraces them, and it persists", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   await openMilkdrop(app);
   const current = () => app.storage()["heya.milkdrop.preset"];
 
@@ -303,13 +297,13 @@ test("shuffle deals random presets, previous retraces them, and it persists", as
   await app.press("id:prev-preset");
   await app.waitUntil(() => current() === first);
 
-  const again = await open("../App.tsx", { ...desktop, storage: app.storage() });
+  const again = await openMusic({ ...desktop, storage: app.storage() });
   await openMilkdrop(again);
   await again.waitUntil(() => again.accessibility("id:shuffle-presets")?.selected === true);
 }, 60000);
 
 test("the cycle button steps auto-cycle through 15, 30 and 60 seconds and off", async () => {
-  const app = await open("../App.tsx", desktop);
+  const app = await openMusic(desktop);
   await openMilkdrop(app);
   expect(app.accessibility("id:cycle-step")?.selected).toBe(false);
   for (const seconds of [15, 30, 60, 0]) {

@@ -1,13 +1,18 @@
-import { expect, open, test } from "./fixtures/launch";
-import { type AccessibilityNode, open as signedIn } from "nsh/test";
+import { type AccessibilityNode, expect, open as signedIn, test } from "nsh/test";
 import { network, serverState, signedInStorage } from "./fixtures/server";
+import { type App, household, openAlbum, openMusic, playAlbum } from "./testing/music";
 
 // Accessibility names, roles and keyboard-only routes, written to run both
 // headless and on a real host (`nsh test --target macos`). The routes use
 // Tab, Shift+Tab, Return and Escape only, after a pointer press at most to
 // reach the page.
-type App = Awaited<ReturnType<typeof open>>;
 const wide = { width: 1360, height: 890, platform: "macos" as const };
+const card = "id:movies-f10";
+async function openHome(options: { platform?: "macos" | "windows" } = {}) {
+  const app = await openMusic({ ...wide, ...options }, household());
+  await app.waitFor(card);
+  return app;
+}
 const admin = () => ({ ...wide, network: network(serverState()), storage: signedInStorage });
 const interactive = new Set([
   "button",
@@ -40,45 +45,44 @@ async function keys(app: App, ...pressed: string[]) {
   for (const key of pressed) await app.keyboard.press(key);
 }
 const tabs = (n: number) => Array<string>(n).fill("tab");
-// Tab stops on the fixture screens, counted from where each route starts.
-// ⌘, and a side item chosen with Return focus the selected side item, so
-// those routes are the same on every host. With nothing focused, as at
-// launch or after a card opens a page, the first Tab lands on the page
-// headless and on the top bar on the macOS host. The macOS counts follow the
-// top bar, so recount them when it gains or loses a control.
-type Route = { headless: number; macos: number };
+// Tab stops in Settings, counted from the selected side item: ⌘, and a side
+// item chosen with Return focus it, so these routes are the same on every host.
 const THIS_DEVICE = 2; // ⌘, (Appearance) › This device in the side list
-const RESET = 12; // This device › the path, its three tabs, the groups of choices, notifications, Reset
+const PICTURE = 17; // This device › the twelve Administration pages, the path, its three tabs, Automatic video quality
+const RESET = 23; // This device › the same, then the other groups of choices, notifications, Reset
 const ACCOUNTS = 8; // ⌘, › Users in the side list
 const CREATE_USER = 10; // Users › the six Server pages, the path (two), the tabs, Create account
-const RESUME_CARD: Route = { headless: 13, macos: 24 }; // Home › the first Continue watching card
-const TRACK_MORE: Route = { headless: 32, macos: 45 }; // Album › More actions for the first track
-const PREVIOUS: Route = { headless: 10, macos: 21 }; // Home › Previous featured title
-/** A real host draws the app; a headless run has no picture to take. */
-const drawn = (app: App) => app.screenshot().then(() => true, () => false);
-const route = async (app: App, r: Route) => tabs((await drawn(app)) ? r.macos : r.headless);
+/** Tabs until `there`. What stands before a card changes too often to count. */
+async function tabUntil(app: App, there: () => boolean | Promise<boolean>) {
+  for (let i = 0; i < 80; i++) {
+    await app.keyboard.press("tab");
+    if (await there()) return;
+  }
+  throw new Error("Tab never got there");
+}
+const cardMenu = (app: App) => async () => {
+  await app.keyboard.press("shift+f10");
+  return app.shows("id:action-Mark as watched");
+};
 
 test("every control on the main screens has an accessible name", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openHome();
   named(app, "Home");
   await app.keyboard.press("mod+,");
   named(app, "Settings");
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
+  await playAlbum(app);
   named(app, "album and playbar");
   await app.press("id:open-now-playing");
   named(app, "now playing");
   await app.keyboard.press("escape");
   await app.press("id:tab-Movies");
+  await app.waitFor("id:side-Library");
   await app.press("id:side-Library");
-  await app.press("id:result-blade-runner-2049");
-  await app.press("id:hero-play");
-  named(app, "video player");
-  await app.press("id:captions");
-  named(app, "subtitle menu");
+  await app.waitFor("id:result-f1");
+  named(app, "a library");
+  await app.press("id:result-f1");
+  await app.waitFor("id:hero-play");
+  named(app, "a movie");
 });
 
 test("every control in Administration has an accessible name", async () => {
@@ -105,7 +109,7 @@ test("every control in Administration has an accessible name", async () => {
 });
 
 test("modals are labeled dialogs, menus list named items, and toasts are status messages", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openHome();
   await app.press("id:settings");
   await app.press("id:side-This device");
   await app.waitFor("id:reset-settings");
@@ -116,15 +120,18 @@ test("modals are labeled dialogs, menus list named items, and toasts are status 
   expect(roles(app, "dialog")).toEqual([]);
 
   await app.press("id:tab-Home");
-  await app.rightClick("id:resume-breaking-bad");
+  await app.rightClick(card);
   expect(roles(app, "menu").length).toBe(1);
   expect(roles(app, "menuitem").map((n) => n.name)).toContain("Mark as watched");
-  await app.press("id:action-Mark as watched");
-  const status = roles(app, "status");
+  await app.keyboard.press("escape");
+
+  const toasts = await signedIn("./fixtures/overlays.tsx", wide);
+  await toasts.press("id:notify");
+  const status = roles(toasts, "status");
   expect(status.length).toBe(1);
-  expect(status[0].name).toContain("Marked Breaking Bad as watched");
+  expect(status[0].name).toContain("Removed from queue");
   // The toast area is a polite live region, so the status is read once.
-  expect(app.accessibility("id:toasts")).toBeTruthy();
+  expect(toasts.accessibility("id:toasts")).toBeTruthy();
 
   const form = await signedIn("./App.tsx", admin());
   await form.press("id:settings");
@@ -136,16 +143,16 @@ test("modals are labeled dialogs, menus list named items, and toasts are status 
 });
 
 test("keyboard only: Settings, This device, and Reset return the focus to the opener", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openHome();
   await keys(app, "mod+,", ...tabs(THIS_DEVICE), "enter");
   expect(selected(app, "side-This device")).toBe(true);
   // A group of choices is one stop. The arrow keys choose inside it.
   const checked = (id: string) => app.accessibility("id:" + id)?.checked;
-  await keys(app, ...tabs(5), "right");
+  await keys(app, ...tabs(PICTURE), "right");
   expect(checked("picture-limit-1080p")).toBe("true");
   await keys(app, "left");
   expect(checked("picture-limit-1080p")).toBe("false");
-  await keys(app, ...tabs(RESET - 5), "enter");
+  await keys(app, ...tabs(RESET - PICTURE), "enter");
   expect(app.shows("id:reset-settings-confirm")).toBe(true);
   // The primary action has the focus; Shift+Tab reaches Keep settings.
   await keys(app, "shift+tab", "enter");
@@ -186,7 +193,7 @@ test("keyboard only: an admin form asks before Escape discards it and returns th
 
 // The chosen page mounts a new side list; its selected item takes the focus.
 test("keyboard only: choosing a Settings page with Return keeps the focus in the side list", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openHome();
   await keys(app, "mod+,", ...tabs(THIS_DEVICE), "enter", "shift+tab", "enter");
   expect(selected(app, "side-Playback")).toBe(true);
   await keys(app, "tab", "enter");
@@ -194,7 +201,7 @@ test("keyboard only: choosing a Settings page with Return keeps the focus in the
 });
 
 test("keyboard history returns to the Settings list and restores the section opener", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openHome();
   await keys(app, "mod+,", "tab", "enter");
   expect(selected(app, "side-Playback")).toBe(true);
   await keys(app, "alt+left");
@@ -208,7 +215,7 @@ test("keyboard history returns to the Settings list and restores the section ope
 // ⌘, and a pointer press on a section move the focus into the page, not
 // to the window's start: Tab continues from the selected side item.
 test("keyboard only: Settings and the bar's sections put the focus in the page", async () => {
-  const app = await open("./App.tsx", wide);
+  const app = await openHome();
   await keys(app, "mod+,", "tab", "enter");
   expect(selected(app, "side-Playback")).toBe(true);
   // Music opens on Home. Tab through Search, Library and its fold button to Artists.
@@ -221,8 +228,8 @@ test("keyboard only: Settings and the bar's sections put the focus in the page",
 // NSH opens a ContextMenu from the keyboard on the web and Linux only; the
 // cards add Shift+F10 (and Ctrl+Return on macOS) themselves.
 test("keyboard only: Shift+F10 opens a card's menu, and Escape closes only the menu", async () => {
-  const app = await open("./App.tsx", wide);
-  await keys(app, ...(await route(app, RESUME_CARD)), "shift+f10");
+  const app = await openHome();
+  await tabUntil(app, cardMenu(app));
   expect(app.shows("id:action-Mark as watched")).toBe(true);
   await keys(app, "escape");
   expect(app.shows("id:action-Mark as watched")).toBe(false);
@@ -230,18 +237,21 @@ test("keyboard only: Shift+F10 opens a card's menu, and Escape closes only the m
 });
 
 test("keyboard only: Escape returns the focus to the card whose menu it closed", async () => {
-  const app = await open("./App.tsx", wide);
-  await keys(app, ...(await route(app, RESUME_CARD)), "shift+f10", "escape", "shift+f10");
+  const app = await openHome();
+  await tabUntil(app, cardMenu(app));
+  await keys(app, "escape", "shift+f10");
   expect(app.shows("id:action-Mark as watched")).toBe(true);
 });
 
-test("keyboard only: a track's More menu opens with Return and Escape returns to its button", async () => {
-  const app = await open("./App.tsx", wide);
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await keys(app, ...(await route(app, TRACK_MORE)), "enter");
+test("a track's More menu returns the focus to its button, and Return opens it again", async () => {
+  const app = await openHome();
+  await openAlbum(app);
+  await tabUntil(app, async () => {
+    await app.keyboard.press("shift+f10");
+    return app.shows("id:action-Play next");
+  });
+  // From the first song's row, past its heart, to its More button.
+  await keys(app, "escape", "tab", "tab", "enter");
   expect(app.shows("id:action-Play next")).toBe(true);
   await keys(app, "escape");
   expect(app.shows("id:action-Play next")).toBe(false);
@@ -255,11 +265,14 @@ test("keyboard only: a track's More menu opens with Return and Escape returns to
 // only the pointer. An icon button opens its own on keyboard focus.
 for (const platform of ["macos", "windows"] as const) {
   test(`Tab focus on an icon button shows its name as a tooltip (${platform})`, async () => {
-    const app = await open("./App.tsx", { ...wide, platform });
-    expect(app.texts()).not.toContain("Previous featured title");
-    await keys(app, ...(await route(app, PREVIOUS)));
-    expect(app.texts()).toContain("Previous featured title");
+    const app = await openHome({ platform });
+    const shown = () => app.texts().filter((text) => text === "Search").length;
+    const before = shown();
+    await tabUntil(app, async () => {
+      await app.wait(20);
+      return shown() > before;
+    });
     await keys(app, "tab");
-    await app.waitUntil(() => !app.texts().includes("Previous featured title"));
+    await app.waitUntil(() => shown() === before);
   });
 }

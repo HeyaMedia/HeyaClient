@@ -1,5 +1,6 @@
 // What changes the sound of music: one set of controls in the player and in Settings.
 import { expect, open, test } from "nsh/test";
+import { openMusic, playAlbum } from "./testing/music";
 
 const lit = (app: Awaited<ReturnType<typeof open>>, id: string) =>
   app.accessibility("id:" + id)?.selected;
@@ -28,17 +29,8 @@ test("headphones, equalizer and bass show together and switch one by one", async
 });
 
 test("the player's pane and Settings change the same sound", async () => {
-  const app = await open("./App.tsx", {
-    width: 1700,
-    height: 890,
-    platform: "macos",
-    storage: { "heya.mode": "fixtures" },
-  });
-  await app.press("id:tab-Music");
-  await app.press("id:side-Artists");
-  await app.press("id:artist-ado");
-  await app.press("id:album-ado-zanmu");
-  await app.press("id:album-play");
+  const app = await openMusic({ width: 1700 });
+  await playAlbum(app);
   await app.press("id:equalizer");
   await app.press("id:bass-Medium");
   await app.press("id:crossfade-6");
