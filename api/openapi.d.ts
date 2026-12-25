@@ -4714,6 +4714,8 @@ export interface components {
             /** @description The metadata service's popular songs, most popular first. */
             top_tracks: components["schemas"]["ChartTrack"][];
         };
+        /** @enum {string} */
+        ArtistRole: "portrait" | "backdrop";
         ArtworkLanguage: {
             /** Format: uint */
             count: number;
@@ -7982,6 +7984,7 @@ export interface components {
         };
         /** @description Voices behind a line. */
         LyricBackground: {
+            romanized?: components["schemas"]["LyricRomanized"] | null;
             text: string;
             words: components["schemas"]["LyricWord"][];
         };
@@ -7994,6 +7997,8 @@ export interface components {
             background?: components["schemas"]["LyricBackground"] | null;
             /** Format: int64 */
             end_ms?: number | null;
+            /** @description The line in Latin letters, when it was asked for. */
+            romanized?: components["schemas"]["LyricRomanized"] | null;
             /**
              * Format: uint8
              * @description Which one sings this line, from 1. Absent when only one does.
@@ -8005,6 +8010,15 @@ export interface components {
              *     text of the line.
              */
             words?: components["schemas"]["LyricWord"][];
+        };
+        /** @description A line in Latin letters. */
+        LyricRomanized: {
+            text: string;
+            /**
+             * @description One for each word of the line, with the same time. The text can be empty
+             *     when the word before it has the reading of both.
+             */
+            words: components["schemas"]["LyricWord"][];
         };
         LyricWord: {
             /** Format: int64 */
@@ -8080,10 +8094,15 @@ export interface components {
              * @description How many the account hid for this song.
              */
             hidden: number;
+            /** @description The language of the lyrics as far as their letters tell: `ja` or `ko`. */
+            language?: string | null;
             lines: components["schemas"]["LyricLine"][];
             /** @description What else can be chosen. */
             others: components["schemas"]["LyricsOther"][];
-            /** @description The services are still being asked. Better lyrics can be there soon. */
+            /**
+             * @description The services are still being asked, or the dictionary for Latin letters
+             *     is on its way. More can be there soon.
+             */
             pending: boolean;
             /**
              * Format: int32
@@ -8100,6 +8119,11 @@ export interface components {
              * @default false
              */
             others?: boolean;
+            /**
+             * @description Give Japanese lines in Latin letters too.
+             * @default false
+             */
+            romanize?: boolean;
         };
         Marker: {
             /** Format: int64 */
@@ -8357,6 +8381,13 @@ export interface components {
             removed_titles: number;
         };
         Mix: ("daily" | "favorites" | "rediscover" | "discovery" | "radio") | "made";
+        MixArtist: {
+            /** Format: uuid */
+            item_id: string;
+            /** @description The picture to ask the item for. */
+            role: components["schemas"]["ArtistRole"];
+            title: string;
+        };
         MixCover: {
             /** Format: uuid */
             id: string;
@@ -8371,6 +8402,12 @@ export interface components {
             true_peak_dbtp: number;
         };
         MixOption: {
+            /**
+             * @description An artist of the mix with a picture: the strongest seed, or for a mix
+             *     about no one artist, the one with most of its songs. Within one answer
+             *     an artist is named twice only when no other is left.
+             */
+            artist?: components["schemas"]["MixArtist"] | null;
             available: boolean;
             /** @description Up to four distinct album covers, ordered by strength of the mix's seed evidence. */
             covers: components["schemas"]["MixCover"][];
@@ -14755,6 +14792,8 @@ export interface operations {
             query?: {
                 /** @description Ask the services too when the song has lyrics of its own. */
                 others?: boolean;
+                /** @description Give Japanese lines in Latin letters too. */
+                romanize?: boolean;
             };
             header?: never;
             path: {
@@ -14818,7 +14857,12 @@ export interface operations {
     };
     chooseSongLyrics: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Ask the services too when the song has lyrics of its own. */
+                others?: boolean;
+                /** @description Give Japanese lines in Latin letters too. */
+                romanize?: boolean;
+            };
             header?: never;
             path: {
                 id: string;

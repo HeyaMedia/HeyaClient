@@ -75,8 +75,7 @@ function songsOf(mix: Schema["MixOption"]) {
 export function serverMix(mix: Schema["MixOption"]): MixEntry {
   const path = (id: string, role: string, width: number) =>
     `/v1/items/${encodeURIComponent(id)}/artwork/${role}?w=${width}`;
-  // The API types get the leading artist with the server's next version.
-  const { artist } = mix as { artist?: { item_id: string; role: string } | null };
+  const { artist } = mix;
   return {
     id: mix.id,
     title: mix.title,
