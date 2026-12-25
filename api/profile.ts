@@ -723,9 +723,10 @@ export function operate<S extends OwnedSection>(
 }
 
 /** Reads the current first page of every account profile section. */
-export async function readChanges(): Promise<Feed> {
+/** Every section, or none when nothing changed since the answer that had this cursor. */
+export async function readChanges(since?: string): Promise<Feed> {
   const expected = currentScope();
-  const feed = await request("GET", "/v1/profile/changes");
+  const feed = await request("GET", "/v1/profile/changes", { query: { since } });
   checkScope(expected);
   if (
     typeof feed?.cursor !== "string" || !isRecord(feed.sections) ||

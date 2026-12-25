@@ -163,6 +163,7 @@ type SocketEvent =
   | { type: "resync"; reason: "connected" | "gap" | "scope_changed" }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "queue" }
+  | { type: "profile" }
   | { type: "podcasts"; shows: ArrivedShow[] }
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
   | { type: "command"; command: Received };
@@ -269,8 +270,10 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
         return { type: "activity", active: value.active, recent: value.recent };
       }
       break;
+    // Which part of the profile changed is read from the change feed.
     case "queue":
-      return { type: "queue" };
+    case "profile":
+      return { type: value.type };
     case "podcasts":
       if (rowsOf(value.shows, arrivedShow)) return { type: "podcasts", shows: value.shows };
       break;
@@ -455,7 +458,7 @@ export function keepEvents() {
             const previousActivity = untracked(activity);
             activity.set({ active: event.active, recent: event.recent });
             if (previousActivity) emit({ admin: true, jobs: true });
-          } else if (event.type === "queue") {
+          } else if (event.type === "queue" || event.type === "profile") {
             emit({ profile: true });
           } else if (event.type === "podcasts") {
             podcastNews.set({ shows: event.shows });

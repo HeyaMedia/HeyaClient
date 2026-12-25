@@ -107,3 +107,8 @@ test("an administrator's message needs a text and a sender", () => {
   });
   expect(event({ ...message, from: undefined })).toBe(undefined);
 });
+
+test("a profile message is taken, whatever else it holds", () => {
+  expect(event({ type: "profile", sections: { queue: 4 }, edit_revision: "9" }))
+    .toEqual({ type: "profile" });
+});

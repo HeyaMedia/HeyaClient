@@ -304,17 +304,26 @@ type FeedState = {
   /** When the last check started, to space checks on focus and wake. */
   last: number;
   running?: Promise<void>;
+  /** The last answer that was taken over whole, and when everything was last read. */
+  cursor?: string;
+  whole: number;
 };
 export const feedInterval = 5000;
 /** While the event stream is open it tells of each change, so a check only catches what it missed. */
 const quietInterval = 15_000;
 const settle = 2000;
+/** A page that came during an edit can be passed over, so now and then everything is read. */
+const wholeInterval = 120_000;
 
 async function pull(feed: FeedState) {
   const valid = () => feed.scope === untracked(profileScope);
   feed.last = Date.now();
-  const { sections } = await readChanges();
+  const since = feed.last - feed.whole < wholeInterval ? feed.cursor : undefined;
+  // Until this answer is taken over, the next check asks for everything.
+  feed.cursor = undefined;
+  const { sections, cursor } = await readChanges(since);
   if (!valid()) return;
+  if (!since) feed.whole = feed.last;
   const results = await Promise.allSettled(
     Object.entries(sections).map(async ([name, page]) => {
       if (!Object.hasOwn(owned, name)) return patchSections.get(name)?.(page);
@@ -328,6 +337,7 @@ async function pull(feed: FeedState) {
   for (const result of results) {
     if (result.status === "rejected") throw result.reason;
   }
+  feed.cursor = cursor;
 }
 
 function followChanges() {
@@ -348,6 +358,7 @@ function followChanges() {
         scope,
         failures: 0,
         last: 0,
+        whole: 0,
       };
     }
     const feed = latest;

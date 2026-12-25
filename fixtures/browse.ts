@@ -1639,9 +1639,14 @@ export function browseAnswer(
     }
     if (section.endsWith("/ops")) return no(501, "not_implemented");
     if (section === "changes") {
-      if (url.searchParams.has("since")) return { body: { cursor: "stub", sections: {} } };
       const sections = Object.fromEntries(owned.map((name) => [name, operationsPage(c, name)]));
-      return { body: { cursor: "stub", sections } };
+      let sum = 0;
+      for (const letter of JSON.stringify(sections)) {
+        sum = (sum * 31 + letter.codePointAt(0)!) >>> 0;
+      }
+      const cursor = "state-" + sum;
+      const same = url.searchParams.get("since") === cursor;
+      return { body: { cursor, sections: same ? {} : sections } };
     }
     if (owned.includes(section) && url.searchParams.has("format")) {
       return { body: operationsPage(c, section) };

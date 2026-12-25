@@ -140,6 +140,52 @@ test("a delayed profile poll cannot replace the full read after a grant change",
   app.dispose();
 });
 
+test("a check asks only for what is new, and reads everything now and then", async () => {
+  const shared = catalog();
+  shared.profile = { playlists: { mix: { name: "First name", tracks: [] } } };
+  const network = browseNetwork(shared);
+  const get = network["GET " + origin + "/*"];
+  const asked: (string | null)[] = [];
+  const empty: boolean[] = [];
+  network["GET " + origin + "/*"] = (r) => {
+    const url = new URL(r.url);
+    const answer = get(r);
+    if (url.pathname !== "/v1/profile/changes") return answer;
+    asked.push(url.searchParams.get("since"));
+    empty.push(!Object.keys((answer.body as { sections: object }).sections).length);
+    return answer;
+  };
+  const app = await open("./App.tsx", {
+    width: 1400,
+    height: 920,
+    storage: signedInStorage,
+    network,
+    platform: "macos",
+    clock: {},
+  });
+  await app.waitFor("id:tab-Music");
+  await app.press("id:tab-Music");
+  await app.waitFor("text:First name");
+  await app.clock!.runFor(11_000);
+  await app.waitUntil(() => asked.length >= 2);
+  expect(asked[0]).toBe(null);
+  expect(asked[1]).toMatch(/^state-/);
+  expect(empty.slice(0, 2)).toEqual([false, true]);
+  // An empty answer keeps what is on screen.
+  expect(app.shows("text:First name")).toBe(true);
+
+  shared.profile = { playlists: { mix: { name: "Second name", tracks: [] } } };
+  shared.profileRevisions = { playlists: 5 };
+  await app.clock!.runFor(11_000);
+  await app.waitFor("text:Second name");
+
+  const before = asked.length;
+  await app.clock!.runFor(130_000);
+  await app.waitUntil(() => asked.slice(before).includes(null));
+  expect(asked.slice(before).filter((s) => s === null).length).toBeLessThan(3);
+  app.dispose();
+}, 40000);
+
 const device = (c: Catalog, clock?: ClockOptions) =>
   open("./App.tsx", {
     width: 1400,
