@@ -3,7 +3,8 @@ import { describe, request, requestText, upload } from "../../api/client";
 import { opId } from "../../api/profile";
 import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
-import { newPlaylistName, openPlaylist, type Playlist, playlistSection } from "../../store";
+import { openPlaylist } from "../../store";
+import { newPlaylistName, type Playlist, playlistSection } from "../../api/playlists";
 
 const songs = (n: number) => n + (n === 1 ? " song" : " songs");
 

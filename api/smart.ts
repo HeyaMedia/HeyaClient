@@ -2,7 +2,8 @@
 // lists and the rules of the smart playlist page.
 import { computed, signal, untracked } from "nsh";
 import type { Playable } from "../library";
-import { isLoved, playlists, playlistSection, trackId } from "../store";
+import { isLoved, trackId } from "../store";
+import { playlists, playlistSection } from "./playlists";
 import { browse, type BrowseQuery, songs } from "./catalog";
 import { fixtures, type Schema, sessionVersion } from "./client";
 

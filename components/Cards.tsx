@@ -36,11 +36,8 @@ import {
 } from "../library";
 import type { Art, Artist, Audiobook, Book, ScreenTitle, Season, Series, Title } from "../model";
 import {
-  addToPlaylist,
   addUpNext,
-  createPlaylist,
   current,
-  type EditFailure,
   enqueue,
   isLoved,
   isLovedArtist,
@@ -50,7 +47,6 @@ import {
   markItemWatched,
   markSeasonWatched,
   markWatched,
-  newPlaylistName,
   nextItem,
   openAlbum,
   openAudiobook,
@@ -60,7 +56,6 @@ import {
   openTitle,
   playedFraction,
   playing,
-  playlists,
   playSeason,
   playVideo,
   positions,
@@ -73,7 +68,6 @@ import {
   seasonNext,
   seasonWatched,
   setContinueHidden,
-  songPlaylists,
   start,
   toggleLoved,
   toggleLovedArtist,
@@ -81,6 +75,14 @@ import {
   trackId,
   type WatchedUndo,
 } from "../store";
+import {
+  addToPlaylist,
+  createPlaylist,
+  newPlaylistName,
+  playlists,
+  songPlaylists,
+} from "../api/playlists";
+import { type EditFailure } from "../api/edits";
 import { center, compact, fill, ink, popupGlass, radius, reduceMotion, row, type } from "../theme";
 import { BookCover } from "./BookCover";
 import { ArtView, Button, iconTip, menuRing, Progress, Tap } from "./Controls";

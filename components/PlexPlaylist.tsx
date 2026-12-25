@@ -23,7 +23,7 @@ import { when } from "../pages/admin/format";
 import { Notice, Pending } from "../pages/admin/parts";
 import { ImportRows } from "../pages/settings/ImportRows";
 import { Sheet } from "../pages/settings/Plex";
-import { type Playlist, playlistSection } from "../store";
+import { type Playlist, playlistSection } from "../api/playlists";
 import { row, type } from "../theme";
 import { Button } from "./Controls";
 import { Modal } from "./Modal";

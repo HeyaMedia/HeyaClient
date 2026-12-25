@@ -33,7 +33,6 @@ import {
   paused,
   playbackError,
   playing,
-  playlistSection,
   queue,
   queueIndex,
   queueSection,
@@ -49,6 +48,7 @@ import {
   subscriptions,
   trackId,
 } from "../store";
+import { playlistSection } from "./playlists";
 import { listsSection } from "./lists";
 import { refresh as refreshHome } from "./catalog";
 

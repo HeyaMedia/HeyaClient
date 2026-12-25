@@ -2,7 +2,7 @@
 // Playlists.server.test.tsx covers a real server.
 import { expect, open, test } from "nsh/test";
 import { songs } from "./library";
-import { playlists } from "./store";
+import { playlists } from "./api/playlists";
 
 const wide = {
   width: 1360,

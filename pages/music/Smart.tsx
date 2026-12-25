@@ -22,16 +22,13 @@ import { collectTracks } from "../../components/MusicTracks";
 import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import { PlaylistName } from "../../player/Player";
+import { openPlaylist, openSection, type QueueSource, start } from "../../store";
 import {
   createPlaylist,
   newPlaylistName,
-  openPlaylist,
-  openSection,
   type Playlist,
-  type QueueSource,
   setPlaylistRules,
-  start,
-} from "../../store";
+} from "../../api/playlists";
 import { compact, inset, row, type } from "../../theme";
 import { shuffle } from "../Music";
 import { spoken } from "./PlaylistHero";

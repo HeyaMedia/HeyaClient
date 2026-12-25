@@ -14,7 +14,8 @@ import {
 } from "../api/playlistSync";
 import { Field, Notice, Pending } from "../pages/admin/parts";
 import { when } from "../pages/admin/format";
-import { describePlaylist, openSection, type Playlist, playlistSection } from "../store";
+import { openSection } from "../store";
+import { describePlaylist, type Playlist, playlistSection } from "../api/playlists";
 import { ink, row, type } from "../theme";
 import { Button } from "./Controls";
 import { Modal } from "./Modal";

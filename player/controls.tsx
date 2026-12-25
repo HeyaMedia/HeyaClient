@@ -1,0 +1,207 @@
+// Controls that the music bar and the film player share.
+import { computed, effect, fontScale, signal, Text, View } from "nsh";
+import { Slider } from "nsh/base";
+import { type Playable } from "../library";
+import { advance, audioTrack, canAdvance, paused, playing, togglePause, volume } from "../store";
+import type { Stream } from "../model";
+import { center, compact, ink, reduceMotion, row, thumbRing, type, width } from "../theme";
+import { Circle, Tap } from "../components/Controls";
+import { Icon } from "../components/Icon";
+import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
+import { openingAudio } from "./ServerAudio";
+
+/** True once a song has been opening for a moment, so a quick start shows nothing. */
+function slowOpening() {
+  const slow = signal(false);
+  effect(() => {
+    if (!openingAudio()) return;
+    const timer = setTimeout(() => slow.set(true), 400);
+    return () => {
+      clearTimeout(timer);
+      queueMicrotask(() => slow.set(false));
+    };
+  });
+  return computed(() => slow() && openingAudio());
+}
+
+export function Play() {
+  const opening = slowOpening();
+  return (
+    <View style={center}>
+      <Tap
+        label={paused() ? "Play" : "Pause"}
+        tip
+        id="play-pause"
+        press={togglePause}
+        style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+        hover={{ backgroundColor: ink.text }}
+      >
+        <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
+      </Tap>
+      {opening()
+        ? (
+          <View
+            testID="audio-opening"
+            role="status"
+            accessibilityLabel="Opening audio"
+            style={[
+              {
+                position: "absolute",
+                top: -4,
+                left: -4,
+                width: 50,
+                height: 50,
+                borderRadius: 25,
+                borderWidth: 2,
+                borderColor: ink.rule,
+                borderTopColor: ink.accent,
+                pointerEvents: "none",
+              },
+              reduceMotion() ? null : {
+                animationName: "spin",
+                animationDuration: "1s",
+                animationTimingFunction: "linear",
+                animationIterationCount: "infinite",
+                animationFrameRate: 30,
+              },
+            ]}
+          />
+        )
+        : null}
+    </View>
+  );
+}
+
+export function Skip(p: { by: number }) {
+  return (
+    <Circle
+      label={p.by > 0 ? "Next" : "Previous"}
+      icon={p.by > 0 ? "next" : "prev"}
+      id={p.by > 0 ? "next-item" : "previous-item"}
+      disabled={!canAdvance(p.by)}
+      press={() => advance(p.by)}
+    />
+  );
+}
+
+export const streamName = (s: Stream) => [s.language, s.title].filter(Boolean).join(" ");
+
+export function quality(f: NonNullable<ReturnType<typeof playing>["file"]>) {
+  const audio = f.audio[audioTrack()] ?? f.audio[0];
+  return [f.resolution, f.hdr, audio?.codec].filter(Boolean).join("  ·  ");
+}
+
+// The bar stays mounted for a moment after playback stops; read a blank
+// item then rather than the missing one.
+const blank: Playable = { id: "", title: "", subtitle: "", duration: 0 };
+
+export const now = () => playing() ?? blank;
+
+// The transport stays in the middle of the window, so both sides get the same
+// room. Controls that do not fit fold into the More menu: each side lists its
+// own with their widths, the ones that stay longest first.
+const leftControls = [["love", 44], ["add", 40], ["thumbs", 88]] as const;
+
+const rightControls = [
+  ["mute", 46],
+  ["expand", 46],
+  ["lyrics", 46],
+  ["slider", 80],
+  ["equalizer", 46],
+  ["visualizer", 46],
+  ["sleep", 46],
+  ["percent", 50],
+] as const;
+
+type BarControl = (typeof leftControls)[number][0] | (typeof rightControls)[number][0];
+
+// Artwork and the start of a title; More, the queue, the devices and Stop.
+const leftLeast = 210;
+
+const rightLeast = 184;
+
+export const barLayout = computed(() => {
+  if (compact()) return { middle: 0, shown: ["love", "expand", "lyrics"] as BarControl[] };
+  const inner = width() - 76;
+  const middle = Math.min(600, Math.max(262, Math.round(width() * 0.34)));
+  const side = (inner - middle) / 2;
+  const shown: BarControl[] = [];
+  const fit = (room: number, controls: readonly (readonly [BarControl, number])[]) => {
+    for (const [name, size] of controls) {
+      room -= size;
+      if (room < 0) return;
+      shown.push(name);
+    }
+  };
+  const text = Math.max(1, fontScale());
+  fit(side - leftLeast * text, leftControls);
+  fit(side - rightLeast * text, rightControls);
+  return { middle, shown };
+});
+
+export const barShows = (name: BarControl) => computed(() => barLayout().shown.includes(name));
+
+const showsSlider = barShows("slider");
+
+const showsPercent = barShows("percent");
+
+/** Room for the file's format beside the buttons. */
+export const chipFits = computed(() => barLayout().middle >= 460);
+
+// Scrolling over the volume changes it, as in the old client.
+export function VolumeSlider(p: { value: number; width: number; change: (value: number) => void }) {
+  return (
+    <Slider
+      accessibilityLabel="Volume"
+      style={{ width: p.width, height: 32 }}
+      min={0}
+      max={1}
+      step={0.05}
+      value={p.value}
+      onChange={(e) => {
+        if (typeof e.value === "number") p.change(e.value);
+      }}
+      trackStyle={{ height: 32, justifyContent: "center" }}
+      indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
+      rangeStyle={{ backgroundColor: ink.secondary, borderRadius: 2 }}
+      thumbStyle={{ width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 }}
+      thumbClass={thumbRing()}
+    />
+  );
+}
+
+export function Volume() {
+  return (
+    <View
+      style={[row, { gap: 2 }]}
+      onWheel={(e) => nudgeVolume(-e.delta.y * (e.deltaMode === "lines" ? 0.05 : 0.004))}
+    >
+      <Circle
+        id="mute"
+        label={volume() ? "Mute" : "Unmute"}
+        icon={volume() ? "volume" : "mute"}
+        size={18}
+        color={ink.secondary}
+        press={toggleAudioMute}
+      />
+      {showsSlider()
+        ? (
+          <VolumeSlider
+            value={volume()}
+            width={78}
+            change={(value) => volume.set(value)}
+          />
+        )
+        : null}
+      {showsPercent()
+        ? (
+          <Text style={[type.mono, { width: 46, textAlign: "right", fontSize: 10 }]}>
+            {Math.round(volume() * 100)}%
+          </Text>
+        )
+        : null}
+    </View>
+  );
+}
+
+export const speedLabel = (rate: number) => rate + "×";

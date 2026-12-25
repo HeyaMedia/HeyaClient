@@ -35,14 +35,13 @@ import {
   openAlbum,
   openSection,
   openTitle,
-  playlistArea,
-  playlists,
   pushView,
   queueSourceForPage,
   rememberFocus,
   start,
   trackId,
 } from "../../store";
+import { playlistArea, playlists } from "../../api/playlists";
 import { cardWidth, gap, ink, inset, mainWidth, radius, row, tileWidth, type } from "../../theme";
 import { AlbumCard, ArtistTile } from "../Music";
 import { GenreLinks } from "./Genres";

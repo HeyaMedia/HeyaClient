@@ -14,7 +14,6 @@ import {
   clearUpcoming,
   length,
   moveInQueue,
-  newPlaylistName,
   paused,
   playNext,
   queue,
@@ -31,6 +30,7 @@ import {
   toggleShuffle,
   trackId,
 } from "../store";
+import { newPlaylistName } from "../api/playlists";
 import { center, compact, ink, radius, reduceMotion, row, type } from "../theme";
 import { DragLabel } from "../components/Tracks";
 import { DropLine, Love, PlayingFrom, PlaylistName, Toggle } from "./Player";

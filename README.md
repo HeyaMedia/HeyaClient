@@ -238,7 +238,7 @@ The local artwork and example records are development fixtures. Review artwork p
 
 ## Playback boundary
 
-The native extension plays video with libmpv in a [GPU view](https://nsh.dev/modules/nsh/#gpuview) under the controls in [Player.tsx](player/Player.tsx).
+The native extension plays video with libmpv in a [GPU view](https://nsh.dev/modules/nsh/#gpuview) under the controls in [VideoPlayer.tsx](player/VideoPlayer.tsx).
 On macOS, libmpv draws each frame with OpenGL into an IOSurface, and the view samples it through Metal.
 On Windows and Linux, libmpv's software renderer draws each frame into memory, and the view uploads it. Decoding still uses the hardware where it can.
 Set `HEYA_VIDEO_RENDERER=software` to use the software renderer on macOS.

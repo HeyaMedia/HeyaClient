@@ -35,14 +35,8 @@ import { AudiobookPage } from "./pages/Audiobook";
 import { Preferences } from "./pages/Preferences";
 import { PersonPage } from "./pages/Person";
 import { EpisodePage, SeasonPage } from "./pages/Season";
-import {
-  AudioBar,
-  IdleBar,
-  NowPlayingView,
-  PlayerSidePanel,
-  useMusicPanel,
-  VideoPlayer,
-} from "./player/Player";
+import { AudioBar, IdleBar, NowPlayingView, PlayerSidePanel, useMusicPanel } from "./player/Player";
+import { VideoPlayer } from "./player/VideoPlayer";
 import { visualizerOpen, VisualizerView } from "./player/Visualizer";
 import { RemoteBar, RemoteControl } from "./player/Remote";
 import { ServerMessage } from "./player/ServerMessage";

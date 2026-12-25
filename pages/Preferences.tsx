@@ -4,7 +4,8 @@
 import { createAnimatedValue, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { videos } from "../library";
-import { current, isWatched, loved, openSection, playlists, saved } from "../store";
+import { current, isWatched, loved, openSection, saved } from "../store";
+import { playlists } from "../api/playlists";
 import { center, compact, ink, inset, radius, row, type } from "../theme";
 import { Button, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
