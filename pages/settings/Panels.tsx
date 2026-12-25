@@ -19,8 +19,10 @@ import {
   compactGrid,
   homeBanner,
   homeRows,
+  musicBitrates,
   musicQuality,
   pictureLimit,
+  pictureLimits,
   preferredEdition,
   radioStreams,
   shownSubtitleStyle,
@@ -577,7 +579,7 @@ const editions = [
 ].sort();
 const musicQualities: [string, number][] = [
   ["Original", 0],
-  ...[320, 256, 192, 128].map((k): [string, number] => [k + " kbit/s", k]),
+  ...musicBitrates.map((k): [string, number] => [k + " kbit/s", k]),
 ];
 const subtitleKinds: Record<SubtitleKind, string> = {
   text: "Plain text",
@@ -1028,7 +1030,7 @@ function DevicePlayback() {
           id="picture-limit"
           name="Automatic video quality"
           description="The largest picture Automatic picks. You can still choose a higher quality in the player."
-          options={["No limit", "1080p", "720p", "480p"]}
+          options={["No limit", ...pictureLimits.map((n) => n + "p")]}
           value={pictureLimit() ? pictureLimit() + "p" : "No limit"}
           choose={(v) => pictureLimit.set(v === "No limit" ? 0 : parseInt(v))}
         />

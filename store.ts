@@ -2681,6 +2681,19 @@ export const spokenRates = computed(() =>
 /** The music speeds the playbar offers. */
 export const musicRates = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export const spoken = (p?: Playable) => !!(p?.podcast || p?.audiobook);
+/** The speed of what plays: the film's, the spoken or the music one. A station has none. */
+export const playingSpeed = () => {
+  const item = playing();
+  if (!item) return 1;
+  const speed = item.video || item.serverVideo
+    ? videoTransport()?.rate() ?? 1
+    : spoken(item)
+    ? rate()
+    : item.live
+    ? 1
+    : audioRate();
+  return Number.isFinite(speed) && speed > 0 ? speed : 1;
+};
 /** Moves the playing item by a number of seconds, such as -15 or 30. */
 export function skipBy(seconds: number) {
   seek(position() + seconds);
@@ -2984,6 +2997,9 @@ export const shownSubtitleStyle = (): SubtitleStyle => subtitleStyle() ?? "Outli
 export const preferredEdition = signal("");
 /** The tallest picture Automatic picks on this device; 0 has no limit. */
 export const pictureLimit = signal(0);
+export const pictureLimits = [1080, 720, 480];
+/** What a server converts music to, in kbit/s. */
+export const musicBitrates = [320, 256, 192, 128];
 /** The interface text size relative to the system's; 0 follows the system. */
 export const textScale = signal(0);
 /** What the large banner on Home shows. */

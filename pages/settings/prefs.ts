@@ -41,12 +41,14 @@ import {
   loudnessTarget,
   lyricsRomaji,
   lyricsTranslation,
+  musicBitrates,
   musicQuality,
   normalize,
   type OutputEqualizerProfile,
   outputProfiles,
   outputProfilesReady,
   pictureLimit,
+  pictureLimits,
   preferredEdition,
   radioStreams,
   skipIntros,
@@ -302,8 +304,8 @@ export function SettingsKeeper() {
         const saved = JSON.parse(text ?? "{}");
         if (saved?.volume >= 0 && saved.volume <= 1) volume.set(saved.volume);
         if (typeof saved?.tvLayout === "boolean") tvLayout.set(saved.tvLayout);
-        if ([1080, 720, 480].includes(saved?.pictureLimit)) pictureLimit.set(saved.pictureLimit);
-        if ([320, 256, 192, 128].includes(saved?.musicQuality)) {
+        if (pictureLimits.includes(saved?.pictureLimit)) pictureLimit.set(saved.pictureLimit);
+        if (musicBitrates.includes(saved?.musicQuality)) {
           musicQuality.set(saved.musicQuality);
         }
         if (saved?.songNotices === true) songNotices.set(true);

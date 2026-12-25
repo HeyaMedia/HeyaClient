@@ -5,17 +5,7 @@ import { cleanup, computed, effect, signal, untracked } from "nsh";
 import { fixtures, signedIn, username } from "../api/client";
 import { maySharePlaying } from "../api/rights";
 import type { Playable } from "../library";
-import {
-  audioRate,
-  length,
-  parked,
-  paused,
-  playing,
-  position,
-  rate,
-  spoken,
-  videoTransport,
-} from "../store";
+import { length, parked, paused, playing, playingSpeed, position, spoken } from "../store";
 import { nowLines } from "./MediaSession";
 
 /** The number of Heya's own Discord application, once there is one. */
@@ -96,9 +86,7 @@ export function DiscordPresence() {
     const app = discordApp();
     if (!app || off.includes(kindOf(item))) return;
     const duration = item.live ? 0 : length();
-    const video = item.video || item.serverVideo;
-    const speed = (video ? videoTransport()?.rate() : spoken(item) ? rate() : audioRate()) ?? 1;
-    return { app, lines: discordLines(item), duration, speed: speed > 0 ? speed : 1 };
+    return { app, lines: discordLines(item), duration, speed: playingSpeed() };
   });
   let sent = "";
   let sentApp = "";

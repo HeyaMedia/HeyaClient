@@ -216,6 +216,76 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
   );
 }
 
+/** What the menu of a song offers, on a row and on a card. */
+export function SongEntries(p: {
+  item: Playable;
+  press: () => void;
+  /** Shows the song's details. The caller holds that dialog, since the menu closes. */
+  details: () => void;
+  more?: () => JSX.Element;
+}) {
+  const song = () => !!p.item.album || p.item.serverAudio?.kind === "track";
+  const loved = () => isLoved(trackId(p.item));
+  return (
+    <>
+      <Action icon="play" label="Play" run={p.press} />
+      <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
+      <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
+      {song() && !fixtures()
+        ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.item))} />
+        : null}
+      {song()
+        ? (
+          <>
+            <Action
+              icon="thumbUp"
+              label={reactions()[trackId(p.item)] === 1 ? "Remove like" : "Like"}
+              run={() => react(trackId(p.item), 1)}
+            />
+            <Action
+              icon="thumbDown"
+              label={reactions()[trackId(p.item)] === -1 ? "Allow in mixes again" : "Not for me"}
+              run={() => react(trackId(p.item), -1)}
+            />
+          </>
+        )
+        : null}
+      {song() ? <PlaylistActions add={(list) => void addSongs(list, [trackId(p.item)])} /> : null}
+      {song() || p.item.artist ? <Divider /> : null}
+      {song()
+        ? (
+          <Action
+            icon={loved() ? "heartFilled" : "heart"}
+            label={loved() ? "Remove from loved songs" : "Love"}
+            run={() => love(p.item)}
+          />
+        )
+        : null}
+      {p.item.artist && p.item.album && !onPage(p.item.album.id)
+        ? (
+          <Action
+            icon="music"
+            label="Go to album"
+            run={() => openAlbum(p.item.artist!, p.item.album!)}
+          />
+        )
+        : null}
+      {p.item.artist && !onPage(p.item.artist.id)
+        ? <Action icon="user" label="Go to artist" run={() => openTitle(p.item.artist!)} />
+        : null}
+      {song() ? <Action icon="info" label="Song details" run={() => p.details()} /> : null}
+      {p.more
+        ? (
+          <>
+            <Divider />
+            {p.more()}
+          </>
+        )
+        : null}
+    </>
+  );
+}
+
 // One track or episode. The row plays it; the heart beside it loves a song.
 // Its other actions open on a secondary click, a long press, or the More
 // button.
@@ -296,62 +366,12 @@ export function TrackRow(p: {
     return last ? plays + " · " + longDate(last.slice(0, 10)) : plays;
   };
   const actions = () => (
-    <>
-      <Action icon="play" label="Play" run={p.press} />
-      <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
-      <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
-      {song() && !fixtures()
-        ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.item))} />
-        : null}
-      {song()
-        ? (
-          <>
-            <Action
-              icon="thumbUp"
-              label={reactions()[trackId(p.item)] === 1 ? "Remove like" : "Like"}
-              run={() => react(trackId(p.item), 1)}
-            />
-            <Action
-              icon="thumbDown"
-              label={reactions()[trackId(p.item)] === -1 ? "Allow in mixes again" : "Not for me"}
-              run={() => react(trackId(p.item), -1)}
-            />
-          </>
-        )
-        : null}
-      {song() ? <PlaylistActions add={(list) => void addSongs(list, [trackId(p.item)])} /> : null}
-      {song() || p.item.artist ? <Divider /> : null}
-      {song()
-        ? (
-          <Action
-            icon={loved() ? "heartFilled" : "heart"}
-            label={loved() ? "Remove from loved songs" : "Love"}
-            run={() => love(p.item)}
-          />
-        )
-        : null}
-      {p.item.artist && p.item.album && !onPage(p.item.album.id)
-        ? (
-          <Action
-            icon="music"
-            label="Go to album"
-            run={() => openAlbum(p.item.artist!, p.item.album!)}
-          />
-        )
-        : null}
-      {p.item.artist && !onPage(p.item.artist.id)
-        ? <Action icon="user" label="Go to artist" run={() => openTitle(p.item.artist!)} />
-        : null}
-      {song() ? <Action icon="info" label="Song details" run={() => details.set(true)} /> : null}
-      {p.more
-        ? (
-          <>
-            <Divider />
-            {p.more()}
-          </>
-        )
-        : null}
-    </>
+    <SongEntries
+      item={p.item}
+      press={p.press}
+      details={() => details.set(true)}
+      more={p.more}
+    />
   );
   // A chosen row brings the other chosen songs along.
   const dragged = () => selected() ? untracked(() => p.selection!.selected().slice()) : [p.item];

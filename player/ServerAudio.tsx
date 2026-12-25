@@ -1,3 +1,4 @@
+import { applySound } from "./soundSettings";
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { failure, link, sessionVersion, sourceState } from "../api/client";
@@ -30,20 +31,15 @@ import {
   advance,
   audioRate,
   audioStart,
-  bass,
   canAdvance,
-  comparing,
   crossfade,
-  crossfeed,
   currentAudioOrder,
   endRevokedStream,
-  equalizer,
   length,
   loudnessMode,
   loudnessTarget,
   musicQuality,
   native,
-  normalize,
   paused,
   playing,
   position,
@@ -765,15 +761,7 @@ export function ServerAudio() {
   effect(() => {
     if (active()) Audio.setVolume(volume() ** 3);
   });
-  effect(() => {
-    if (active()) Audio.setEqualizer(equalizer().gains, equalizer().on && !comparing());
-  });
-  effect(() => {
-    if (active()) Audio.setBass(comparing() ? 0 : bass());
-  });
-  effect(() => {
-    if (active()) Audio.setNormalization(normalize());
-  });
+  applySound(active);
   // A changed loudness choice also reaches the loaded tracks. Zero is unity.
   effect(() => {
     loudnessMode();
@@ -782,9 +770,6 @@ export function ServerAudio() {
     for (const slot of [current, next, outgoing]) {
       if (slot) Audio.setTrackGain(slot.selection.key, untracked(() => slotGain(slot)) ?? 0);
     }
-  });
-  effect(() => {
-    if (active()) Audio.setCrossfeed(!comparing() && crossfeed());
   });
   effect(() => {
     if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0);

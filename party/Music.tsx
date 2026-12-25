@@ -1,4 +1,5 @@
 // The music of a party. It takes the place of the account's own player while the party lasts.
+import { applySound } from "../player/soundSettings";
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import { batch, cleanup, effect, signal, untracked } from "nsh";
 import { resolveQueueEntries } from "../api/catalog";
@@ -15,15 +16,10 @@ import { recordListen } from "../api/songStore";
 import type { Playable } from "../library";
 import { engineFormat, engineState } from "../player/audio";
 import {
-  bass,
-  comparing,
-  crossfeed,
-  equalizer,
   loudnessMode,
   loudnessTarget,
   musicQuality,
   native,
-  normalize,
   partyControls,
   position,
   showParty,
@@ -164,18 +160,7 @@ export function PartyMusic(p: { report: (report: Report) => void }) {
   effect(() => {
     if (loaded()) Audio.setVolume(volume() ** 3);
   });
-  effect(() => {
-    if (loaded()) Audio.setEqualizer(equalizer().gains, equalizer().on && !comparing());
-  });
-  effect(() => {
-    if (loaded()) Audio.setBass(comparing() ? 0 : bass());
-  });
-  effect(() => {
-    if (loaded()) Audio.setNormalization(normalize());
-  });
-  effect(() => {
-    if (loaded()) Audio.setCrossfeed(!comparing() && crossfeed());
-  });
+  applySound(loaded);
   // A changed volume leveling also reaches the loaded songs. Zero is unity.
   effect(() => {
     loudnessMode();

@@ -1,7 +1,8 @@
 // The two library pages behind the sidebar's headings, laid out as Hibiki lays
 // them out: a card for each page underneath, then a rail with a taste of it.
-import { seedRadio } from "../../components/PlayFrom";
-import { computed, type JSX, Text, untracked, View } from "nsh";
+import { TrackDetails } from "../../components/TrackDetails";
+import { SongEntries } from "../../components/Tracks";
+import { computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { type BrowseList, useBrowseList } from "../../api/browseList";
 import {
   albums,
@@ -13,17 +14,7 @@ import {
 } from "../../api/catalog";
 import { fixtures } from "../../api/client";
 import { Button, Tap } from "../../components/Controls";
-import {
-  Action,
-  Actions,
-  addNext,
-  addSongs,
-  addToQueue,
-  Card,
-  Divider,
-  love,
-  PlaylistActions,
-} from "../../components/Cards";
+import { Actions, Card } from "../../components/Cards";
 import { SeeAll } from "../../components/BrowseControls";
 import { Icon, type SymbolName } from "../../components/Icon";
 import { Page, Rail } from "../../components/Layout";
@@ -33,14 +24,10 @@ import type { Playable } from "../../library";
 import {
   current,
   type Entry,
-  isLoved,
-  openAlbum,
   openLibrary,
   openSection,
-  openTitle,
   queueSourceForPage,
   start,
-  trackId,
 } from "../../store";
 import {
   cardWidth,
@@ -271,47 +258,26 @@ function SongCard(p: { song: Playable; all: () => readonly Playable[]; name: str
       source: queueSourceForPage(p.name),
     });
   };
-  const loved = () => isLoved(trackId(p.song));
+  const details = signal(false);
   return (
-    <Actions
-      trigger={
-        <Card
-          id={"song-" + p.song.id}
-          shape="square"
-          label={"Play " + p.song.title}
-          title={p.song.title}
-          subtitle={p.song.subtitle}
-          src={p.song.image}
-          press={play}
-        />
-      }
-    >
-      <Action icon="play" label="Play" run={play} />
-      <Action icon="playNext" label="Play next" run={() => addNext([p.song])} />
-      <Action icon="queue" label="Add to queue" run={() => addToQueue([p.song])} />
-      <PlaylistActions add={(list) => void addSongs(list, [trackId(p.song)])} />
-      {!fixtures()
-        ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.song))} />
-        : null}
-      <Action
-        icon={loved() ? "heartFilled" : "heart"}
-        label={loved() ? "Remove from loved songs" : "Love"}
-        run={() => love(p.song)}
-      />
-      {p.song.artist ? <Divider /> : null}
-      {p.song.artist && p.song.album
-        ? (
-          <Action
-            icon="music"
-            label="Go to album"
-            run={() => openAlbum(p.song.artist!, p.song.album!)}
+    <View>
+      <Actions
+        trigger={
+          <Card
+            id={"song-" + p.song.id}
+            shape="square"
+            label={"Play " + p.song.title}
+            title={p.song.title}
+            subtitle={p.song.subtitle}
+            src={p.song.image}
+            press={play}
           />
-        )
-        : null}
-      {p.song.artist
-        ? <Action icon="user" label="Go to artist" run={() => openTitle(p.song.artist!)} />
-        : null}
-    </Actions>
+        }
+      >
+        <SongEntries item={p.song} press={play} details={() => details.set(true)} />
+      </Actions>
+      {details() ? <TrackDetails item={p.song} close={() => details.set(false)} /> : null}
+    </View>
   );
 }
 

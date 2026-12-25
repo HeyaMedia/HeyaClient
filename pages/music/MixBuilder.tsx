@@ -9,19 +9,11 @@ import { Button, Circle, Tap } from "../../components/Controls";
 import { MenuButton } from "../../components/Menu";
 import { Icon } from "../../components/Icon";
 import { busy, playFrom } from "../../components/PlayFrom";
-import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import type { Playable } from "../../library";
 import { PlaylistName } from "../../player/Player";
-import { addToQueue } from "../../components/Cards";
-import {
-  createPlaylist,
-  openPlaylist,
-  playing,
-  type QueueSource,
-  start,
-  trackId,
-} from "../../store";
+import { addToQueue, saveSongs } from "../../components/Cards";
+import { playing, type QueueSource, start, trackId } from "../../store";
 import { center, compact, ink, inset, radius, ring, row, type } from "../../theme";
 import { spoken } from "./PlaylistHero";
 import { findSeeds } from "./Stations";
@@ -299,16 +291,7 @@ export function MixBuilder() {
         start(all, Math.max(0, all.findIndex((s) => s.id === id)), true, { source: source() }),
     );
   };
-  const save = async (title: string) => {
-    const list = untracked(songs);
-    const made = await createPlaylist(title, list.map(trackId));
-    if (made.failure) return made.failure;
-    notify("Saved " + list.length + " songs to " + made.name, {
-      tone: "good",
-      action: { label: "Open", run: () => openPlaylist(made.id!) },
-    });
-    return null;
-  };
+  const save = (title: string) => saveSongs(title, untracked(songs));
   const facts = () => {
     const m = mix();
     if (!m) return "";

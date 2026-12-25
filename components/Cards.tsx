@@ -1,3 +1,4 @@
+import { plural } from "../pages/admin/format";
 import {
   cleanup,
   computed,
@@ -54,6 +55,7 @@ import {
   openAlbum,
   openAudiobook,
   openEpisode,
+  openPlaylist,
   openSeason,
   openTitle,
   playedFraction,
@@ -585,6 +587,23 @@ export function onPage(id: string) {
   const route = current().route;
   return (route.page === "detail" && route.title.id === id) ||
     (route.page === "album" && route.album.id === id);
+}
+
+/** Saves songs as a playlist and offers to open it. Answers with what went wrong, for the dialog. */
+export async function saveSongs(name: string, songs: readonly Playable[], opening?: () => void) {
+  const made = await createPlaylist(name, songs.map(trackId));
+  if (made.failure) return made.failure;
+  notify("Saved " + plural(songs.length, "song") + " to " + made.name, {
+    tone: "good",
+    action: {
+      label: "Open",
+      run: () => {
+        opening?.();
+        openPlaylist(made.id!);
+      },
+    },
+  });
+  return null;
 }
 
 type WithTracks = (run: (tracks: Playable[]) => void) => void;

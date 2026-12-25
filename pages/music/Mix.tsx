@@ -2,26 +2,17 @@
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
 import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
-import { lift, motion } from "../../components/Cards";
+import { lift, motion, saveSongs } from "../../components/Cards";
 import { ColumnsButton } from "../../components/Columns";
 import { Button, Tap } from "../../components/Controls";
 import { MixArt, type MixLook } from "../../components/MixArt";
 import { playFrom, working } from "../../components/PlayFrom";
-import { notify } from "../../components/Toast";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
 import type { Playable } from "../../library";
 import type { Art } from "../../model";
 import { PlaylistName } from "../../player/Player";
-import {
-  createPlaylist,
-  current,
-  openPlaylist,
-  openSection,
-  type QueueSource,
-  start,
-  trackId,
-} from "../../store";
+import { current, openSection, type QueueSource, start } from "../../store";
 import { compact, fill, ink, inset, mixPalettes, radius, type } from "../../theme";
 import { PlaylistHero, spoken } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
@@ -265,16 +256,7 @@ export function MixPage(p: {
     const list = untracked(all);
     start(list, Math.max(0, list.findIndex((s) => s.id === id)), true, { source: source() });
   };
-  const save = async (title: string) => {
-    const list = untracked(all);
-    const made = await createPlaylist(title, list.map(trackId));
-    if (made.failure) return made.failure;
-    notify("Saved " + list.length + " songs to " + made.name, {
-      tone: "good",
-      action: { label: "Open", run: () => openPlaylist(made.id!) },
-    });
-    return null;
-  };
+  const save = (title: string) => saveSongs(title, untracked(all));
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <List

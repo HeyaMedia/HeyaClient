@@ -193,6 +193,26 @@ test("an album page shows its works and credits", async () => {
   await app.waitFor("1 of 1");
 });
 
+test("a song's card offers the whole menu of a song, and its details", async () => {
+  const app = await open("./App.tsx", {
+    width: 1440,
+    height: 1500,
+    platform: "macos",
+    storage: signedInStorage,
+    network: browseNetwork(catalog),
+  });
+  await app.press("label:Music");
+  await app.press("id:side-Library");
+  await app.waitFor("id:library-songs");
+  await app.waitFor("id:song-a1/al1/t3");
+  await app.rightClick("id:song-a1/al1/t3");
+  for (const entry of ["Play next", "Like", "Not for me", "Song details"]) {
+    expect(app.shows(entry)).toBe(true);
+  }
+  await app.press("Song details");
+  await app.waitFor("1 of 1");
+});
+
 test("an edition's name leads with what tells it apart", () => {
   const named = (more: Partial<Schema["AlbumEdition"]>) =>
     editionName(edition("x", ["t1", "t2"], more), "Bone Born Bomb");

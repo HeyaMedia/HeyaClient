@@ -1,3 +1,4 @@
+import { applySound } from "./soundSettings";
 import { batch, cleanup, computed, effect, signal, untracked } from "nsh";
 import { Audio, AudioEvents, type AudioTrack } from "heya-native";
 import type { Playable } from "../library";
@@ -5,14 +6,9 @@ import { notify } from "../components/Toast";
 import {
   advance,
   audioRate,
-  bass,
-  comparing,
   crossfade,
-  crossfeed,
-  equalizer,
   length,
   native,
-  normalize,
   paused,
   playing,
   position,
@@ -158,21 +154,9 @@ export function MusicEngine() {
   effect(() => {
     if (started()) Audio.setVolume(gain(volume()));
   });
-  effect(() => {
-    const e = equalizer();
-    if (started()) Audio.setEqualizer(e.gains, e.on && !comparing());
-  });
+  applySound(started);
   effect(() => {
     if (started()) Audio.setCrossfade(crossfade());
-  });
-  effect(() => {
-    if (started()) Audio.setNormalization(normalize());
-  });
-  effect(() => {
-    if (started()) Audio.setCrossfeed(!comparing() && crossfeed());
-  });
-  effect(() => {
-    if (started()) Audio.setBass(comparing() ? 0 : bass());
   });
   cleanup(() => {
     if (untracked(native)) Audio.stop();

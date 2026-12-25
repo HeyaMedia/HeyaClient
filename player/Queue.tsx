@@ -5,18 +5,16 @@ import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
 import { chooseDj } from "../api/players";
 import { musicExtension, type MusicSource, type QueueEntry } from "../api/profile";
-import { Action, Actions, tell } from "../components/Cards";
+import { Action, Actions, saveSongs, tell } from "../components/Cards";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { type Playable, time } from "../library";
 import {
   clearUpcoming,
-  createPlaylist,
   length,
   moveInQueue,
   newPlaylistName,
-  openPlaylist,
   paused,
   playNext,
   queue,
@@ -426,22 +424,10 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
       )
     );
   };
-  const save = async (name: string) => {
-    const list = songs();
-    const made = await createPlaylist(name, list.map(trackId));
-    if (made.failure) return made.failure;
-    notify("Saved " + queueCount(list.length, "song") + " to " + made.name, {
-      tone: "good",
-      action: {
-        label: "Open",
-        run: () => {
-          if (compact()) queueOpen.set(false);
-          openPlaylist(made.id!);
-        },
-      },
+  const save = (name: string) =>
+    saveSongs(name, songs(), () => {
+      if (compact()) queueOpen.set(false);
     });
-    return null;
-  };
   const saveButton = () =>
     songs().length
       ? (

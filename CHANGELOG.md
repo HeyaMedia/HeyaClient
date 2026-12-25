@@ -169,6 +169,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- The menu of a song's card on the Music library pages now has everything a song offers elsewhere: Like, Not for me and Song details.
 - My sound opens on the last year, or on all time when the year is empty. A long time line names its years.
 - Radio shows a station once under "Recently played", also when its stream address changed.
 - The sound part rests while nothing plays, and uses less battery.

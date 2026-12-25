@@ -10,23 +10,21 @@ import { onAir, stationAbout } from "../components/ListeningControls";
 import type { Playable } from "../library";
 import {
   advance,
-  audioRate,
   canAdvance,
   length,
   paused,
   playing,
+  playingSpeed,
   position,
   queue,
   queueIndex,
   radioStreams,
-  rate,
   repeat,
   seek,
   skipBy,
   spoken,
   stop,
   togglePause,
-  videoTransport,
 } from "../store";
 
 type Snapshot = Omit<NowPlayingInfo, "position">;
@@ -250,19 +248,12 @@ export function MediaSession() {
     const items = queue();
     const index = queueIndex();
     const wraps = repeat() === "all" && items.length > 1;
-    const speed = video
-      ? videoTransport()?.rate() ?? 1
-      : spoken(item)
-      ? rate()
-      : item.live
-      ? 1
-      : audioRate();
     return {
       id: item.id,
       ...nowLines(item),
       artwork: artwork(),
       duration: canSeek ? duration : undefined,
-      rate: Number.isFinite(speed) && speed > 0 ? speed : 1,
+      rate: playingSpeed(),
       paused: paused(),
       live: !!item.live,
       video,

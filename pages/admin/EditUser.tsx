@@ -1,5 +1,6 @@
 // Edit one account: the libraries it opens, its role and its sign-in. One Save
 // sends every change together.
+import { musicBitrates, pictureLimits } from "../../store";
 import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
 import * as admin from "../../api/admin";
@@ -68,7 +69,7 @@ export function limitsText(limits: Limits) {
   return [
     limits.max_video_height ? limits.max_video_height + "p" : "",
     limits.max_video_kbps ? mbps(limits.max_video_kbps) : "",
-    limits.max_music_kbps ? "music " + limits.max_music_kbps + " kbit/s" : "",
+    limits.max_music_kbps ? "music " + mbps(limits.max_music_kbps) : "",
     limits.max_streams ? plural(limits.max_streams, "stream") : "",
     limits.may_convert_video === false ? "no conversion" : "",
   ].filter(Boolean).join(", ") || "No limits";
@@ -383,7 +384,7 @@ export function EditUser(p: {
                   id="limit-height"
                   label="Best video picture"
                   none="Original"
-                  values={[2160, 1080, 720, 480]}
+                  values={[2160, ...pictureLimits]}
                   value={limits().max_video_height}
                   say={(n) => n === 2160 ? "4K" : n + "p"}
                   change={(max_video_height) => limit({ max_video_height })}
@@ -401,9 +402,9 @@ export function EditUser(p: {
                   id="limit-music"
                   label="Best music quality"
                   none="Original"
-                  values={[320, 256, 192, 128]}
+                  values={musicBitrates}
                   value={limits().max_music_kbps}
-                  say={(n) => n + " kbit/s"}
+                  say={mbps}
                   change={(max_music_kbps) => limit({ max_music_kbps })}
                 />
                 <Limit

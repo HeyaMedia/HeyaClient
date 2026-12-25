@@ -1,4 +1,5 @@
 // The smart playlist page: rules on top, the songs they pick now below.
+import { saveSongs } from "../../components/Cards";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
 import { useBrowseList } from "../../api/browseList";
@@ -30,7 +31,6 @@ import {
   type QueueSource,
   setPlaylistRules,
   start,
-  trackId,
 } from "../../store";
 import { compact, inset, row, type } from "../../theme";
 import { shuffle } from "../Music";
@@ -230,13 +230,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
     } catch (e) {
       return { text: describe(e) };
     }
-    const made = await createPlaylist(name, songs.map(trackId));
-    if (made.failure) return made.failure;
-    notify("Saved " + songs.length + " songs to " + made.name, {
-      tone: "good",
-      action: { label: "Open", run: () => openPlaylist(made.id!) },
-    });
-    return null;
+    return await saveSongs(name, songs);
   };
   return (
     <>
