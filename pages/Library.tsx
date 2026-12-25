@@ -624,6 +624,13 @@ function SearchPage() {
     }
     return kindCounts?.about === about ? kindCounts.found : undefined;
   });
+  /** The kinds that found something. The row stays as it is until new numbers are there. */
+  const choices = computed((previous: SearchView["filters"] | undefined) => {
+    const known = filters();
+    const found = counts();
+    if (!found) return previous?.some((f) => f.id === filter()) ? previous : known;
+    return known.filter((f) => f.id === "all" || f.id === filter() || found[f.id]);
+  });
   const previews = computed(() => {
     const model = hits.first();
     const view = searchView();
@@ -928,8 +935,8 @@ function SearchPage() {
                 term()
                   ? (
                     <FilterBar
-                      items={filters().map((f) => f.title)}
-                      keys={filters().map((f) => f.id)}
+                      items={choices().map((f) => f.title)}
+                      keys={choices().map((f) => f.id)}
                       counts={counts()}
                       active={filter()}
                       choose={choose}
