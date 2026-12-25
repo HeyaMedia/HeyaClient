@@ -1,5 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+import { oneMovie, openSignedIn } from "./fixtures/signedIn";
 import { cadence, cron, serverClock, timeOfDay, timing } from "./pages/admin/format";
 import { openArea } from "./testing/settings";
 import { choose } from "./testing/menu";
@@ -103,7 +104,15 @@ test("administration shows without a session and leads to the server settings", 
 });
 
 test("settings: Home rows hide and move, and settings last across launches", async () => {
-  const app = await open("./App.tsx", { ...wide, storage: { "heya.mode": "fixtures" } });
+  const account = oneMovie();
+  const more = [["books", "book", "Weather"], ["anime", "anime", "Signals"]] as const;
+  for (const [library_id, kind, title] of more) {
+    account.libraries.push({ id: library_id, name: title, kind: library_id, roots: 1 });
+    account.items.push(
+      { ...account.items[0], id: library_id + "-1", library_id, kind, title },
+    );
+  }
+  const app = await openSignedIn("./App.tsx", wide, account);
   await settings(app, "Home");
   await app.press("id:home-show-movies");
   await app.press("id:home-up-books");
@@ -114,26 +123,22 @@ test("settings: Home rows hide and move, and settings last across launches", asy
   await app.press("id:paper-Sepia");
   await app.press("id:reading-larger");
   await app.press("id:tab-Home");
-  expect(app.shows("id:movies")).toBe(false);
+  await app.waitFor("id:books");
+  await app.waitUntil(() => !app.shows("id:movies"));
   const books = app.layout("id:books")!.y;
   const anime = app.layout("id:anime")!.y;
   expect(books).toBeLessThan(anime);
-  // Wait for the debounced write of the last change, not the first snapshot.
-  await app.waitUntil(() => JSON.parse(app.storage()["heya.settings"] ?? "{}").textSize === 20);
-  const saved = JSON.parse(app.storage()["heya.settings"]);
-  expect(saved.subtitleSize).toBe("Large");
-  expect(saved.normalize).toBe(false);
-  expect(saved.paperName).toBe("sepia");
-  expect(saved.textSize).toBe(20);
-  const again = await open("./App.tsx", {
-    ...wide,
-    storage: { "heya.mode": "fixtures", "heya.settings": app.storage()["heya.settings"] },
-  });
+  const saved = () => account.profile?.preferences ?? {};
+  await app.waitUntil(() => saved().textSize === 20);
+  expect(saved().subtitleSize).toBe("Large");
+  expect(saved().normalize).toBe(false);
+  expect(saved().paperName).toBe("sepia");
+  const again = await openSignedIn("./App.tsx", wide, account);
+  await again.waitFor("id:books");
   await again.waitUntil(() => !again.shows("id:movies"));
   await settings(again, "Reading");
   expect(again.texts()).toContain("20 pt");
   expect(again.accessibility("id:paper-Sepia")?.selected).toBe(true);
-  expect(again.requests()).toEqual([]);
 });
 
 test("settings: the keyboard reference and this device", async () => {
