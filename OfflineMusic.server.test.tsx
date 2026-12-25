@@ -121,6 +121,8 @@ serverTest(
     await app.waitFor("id:side-Server", slow);
     await app.press("id:side-Server");
     await app.waitFor("id:sign-out", slow);
+    // The page builds up around the button, and a click needs it to stand still.
+    await app.wait(1000);
     await app.press("id:sign-out");
     await until("nothing on disk", (now) => now.songs === 0 && now.bytes === 0);
   },

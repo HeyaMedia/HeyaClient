@@ -23,7 +23,10 @@ async function movies(app: App) {
 serverTest("Home uses the server's bounded shelves and artwork", async () => {
   const app = await serverApp();
   await wait(app, "top-" + seededItem("zebra"));
-  expect(requests(app, "home").length).toBe(1);
+  // Home asks for its rows one by one, and for each only once.
+  const parts = requests(app, "home").map((query) => query.get("part"));
+  expect(parts).toContain("top-rated");
+  expect(new Set(parts).size).toBe(parts.length);
   expect(app.requests().some((r) => new URL(r.url).searchParams.has("flat"))).toBe(false);
   expect(shows(app, "RECENTLY ADDED MOVIES")).toBe(true);
   expect(app.shows("id:top-" + seededItem("severance"))).toBe(true);
