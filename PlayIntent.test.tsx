@@ -147,7 +147,7 @@ function server(o: {
         };
       }
       if (r.method === "POST" && consumed.has(session)) return { status: 404 };
-      if (path.endsWith("/tracks")) {
+      if (r.method === "POST" && path.endsWith("/tracks")) {
         const replacement = answer("f1", true, body.part_position_ms);
         const { audio_tracks, subtitle_tracks, languages } = replacement;
         audio_tracks.forEach((track) => {
