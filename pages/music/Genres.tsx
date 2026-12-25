@@ -68,14 +68,14 @@ function useGenres(q: () => string, limit?: number) {
   });
 }
 
-/** The first genres, and the way to all of them. */
-export function GenreLinks() {
+/** The first genres, and the way to all of them. `mono` under a page's rails, as their headings. */
+export function GenreLinks(p: { mono?: boolean }) {
   const list = useGenres(() => "", 8);
   const shown = computed(() => list.rows().slice(0, 8));
   return (
     <View style={{ gap: 12 }}>
       <View style={[row, { justifyContent: "space-between" }]}>
-        <Heading title="Genres" mono={false} />
+        <Heading title="Genres" mono={!!p.mono} />
         <SeeAll
           id="music-all-genres"
           label="Genres"

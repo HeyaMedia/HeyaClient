@@ -366,7 +366,7 @@ export function LibraryHub(p: { model?: PageModel }) {
         cell={(song) => <SongCard song={song} all={tracks.rows} name="Recently added songs" />}
       />
       <View style={{ paddingHorizontal: inset(), paddingTop: 26 }}>
-        <GenreLinks />
+        <GenreLinks mono />
       </View>
     </Hub>
   );
