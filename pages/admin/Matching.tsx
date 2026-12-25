@@ -589,7 +589,7 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
             more
             busy={state.loading()}
             press={() => {
-              size.set(Math.min(200, untracked(size) + 100));
+              size.update((n) => n + 100);
               void state.refresh();
             }}
           />

@@ -136,6 +136,14 @@ function useLiveClock() {
   });
 }
 
+/** The sound of a radio station and its clock. It stands apart from the player
+ * bar, which is drawn anew when the window becomes narrow or wide. */
+export function StationSound() {
+  useLiveClock();
+  useStream();
+  return <></>;
+}
+
 function Skip(p: { by: number }) {
   const back = p.by < 0;
   return (
@@ -461,11 +469,9 @@ function LiveControls(p: { item: Playable }) {
  * Playbar controls for spoken audio and live radio: speed, skip back 15 s
  * and forward 30 s, chapter and bookmark for episodes and audiobooks, and
  * the live state and now-playing track for stations. Renders nothing for
- * music.
+ * music. The sound itself is `StationSound`.
  */
 export function ListeningControls() {
-  useLiveClock();
-  useStream();
   return (
     <>
       {playing() && spoken(playing())

@@ -62,16 +62,30 @@ export const approveCertain = (
     body: { ...options, limit: 200 },
     ...slow,
   });
-export const files = (
+/** The first `wanted` files. The server gives up to 200 at a time. */
+export async function files(
   library: string,
   state: "unrecognized" | "assigned",
   q: string,
-  limit: number,
-) =>
-  request("GET", "/v1/admin/libraries/{id}/files", {
-    path: { id: library },
-    query: { state, q: q || undefined, limit },
-  });
+  wanted: number,
+) {
+  const found: LooseFile[] = [];
+  for (;;) {
+    const page = await request("GET", "/v1/admin/libraries/{id}/files", {
+      path: { id: library },
+      query: {
+        state,
+        q: q || undefined,
+        limit: Math.min(200, wanted - found.length),
+        offset: found.length || undefined,
+      },
+    });
+    found.push(...page.files);
+    if (!page.files.length || found.length >= Math.min(wanted, page.total)) {
+      return { files: found, total: page.total };
+    }
+  }
+}
 /** The files of an item and of what it holds. */
 export const itemFiles = (library: string, item_id: string) =>
   request("GET", "/v1/admin/libraries/{id}/files", {

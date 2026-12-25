@@ -55,7 +55,7 @@ import { StationSongs } from "./api/onAir";
 import { KeepRights } from "./api/rights";
 import { AnalyzeSongs } from "./api/songAnalysis";
 import { KeepSongs } from "./api/songStore";
-import { streamState } from "./components/ListeningControls";
+import { StationSound, streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { NewEpisodes } from "./api/newEpisodes";
 import { MusicEngine } from "./player/audio";
@@ -436,6 +436,7 @@ function Shell() {
           </View>
         )}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
+      <StationSound />
       {fixtures() ? <MusicEngine /> : signedIn()
         ? (
           <>

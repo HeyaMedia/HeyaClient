@@ -168,6 +168,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- A radio station plays on when the window becomes narrow or wide.
 - In a party, Compare also turns crossfeed off, and a changed volume leveling reaches the song that plays.
 - Songs that the server has not measured yet are measured when they come up in your queue. The next song then starts at the right volume. A song that already plays keeps its volume to the end.
 - Parties: listen and watch in time with other people on your server. Start one from the button in the top bar, invite people or send a link, and chat. Everybody can play, pause and choose what comes next. Your own queue comes back afterwards. Parties need the desktop app.
@@ -236,6 +237,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- "Show more" under the files without a title also works past 200 files.
 - Next in the metadata editor also works when you press it quickly. Jobs, runs and missing files show their last state at once when you come back to them.
 - Administrators choose for each account whether it may show others what it plays, as in Discord.
 - Administration › Metadata counts all lookups of the server: matched, waiting for a choice, without a match and failed. Before, it counted only the rows of a short list, so it could show zero while many needed a choice.

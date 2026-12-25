@@ -131,6 +131,21 @@ test("radio streams stay off by default and open only when the setting is on", a
   expect(app.audio().some((c) => c.command === "close")).toBe(true);
 });
 
+test("a station plays on when the window becomes narrow and wide again", async () => {
+  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
+  if (!audioCalls(app)) return;
+  await app.press("id:settings");
+  await app.press("id:side-Playback");
+  await app.press("id:Play radio streams");
+  await app.press("id:tab-Radio");
+  await app.press("id:station-somafm-groove-salad");
+  await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
+  const before = app.audio().length;
+  await app.setViewport(420, 890);
+  await app.setViewport(1360, 890);
+  expect(app.audio().slice(before)).toEqual([]);
+});
+
 test("audiobook: chapters, speed, sleep timer, and bookmarks", async () => {
   const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos", clock: {} });
   await app.press("id:tab-Podcasts");

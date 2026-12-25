@@ -38,6 +38,11 @@ async function queue() {
             ],
           };
         }
+        if (path === "/v1/admin/libraries/" + library.id + "/files") {
+          const from = Number(url.searchParams.get("offset") ?? 0);
+          const most = Math.min(200, Number(url.searchParams.get("limit")));
+          return { body: { files: loose.slice(from, from + most), total: loose.length } };
+        }
         const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
         if (select) return { body: review.select(select[1], body().choice, body().batch) };
         return answer(r);
@@ -56,6 +61,17 @@ async function queue() {
   return { app, review, library: library.id, pages };
 }
 const id = (n: number) => "00000003-0000-4000-8000-" + n.toString(16).padStart(12, "0");
+
+/** Files without a title, more than the server gives at once. */
+const loose = Array.from({ length: 250 }, (_, n) => ({
+  file_id: id(5000 + n),
+  folder: "Unsorted",
+  path: "Unsorted/" + n + ".flac",
+  size_bytes: 1000,
+  assigned: false,
+  items: [],
+  parsed: { episodes: [] },
+}));
 
 const album = (n: number) => id(3252 + n);
 /** The artists come last. Their numbers start at 0. */
@@ -200,4 +216,14 @@ test("albums that the server accepted by itself can be taken back, one or all", 
   await app.waitFor("text:69 albums wait for your choice again.");
   expect(undone()[1].items).toBe(undefined);
   await app.waitFor("text:No album is accepted automatically now.");
+});
+
+test("files without a title go on past the 200 that the server gives at once", async () => {
+  const { app } = await queue();
+  await app.press("id:files-by-hand-fold");
+  await app.waitFor("id:loose-more");
+  await app.press("id:loose-more");
+  await app.press("id:loose-more");
+  await app.waitUntil(() => app.texts().some((line) => line.includes("249.flac")));
+  expect(app.shows("id:loose-more")).toBe(false);
 });
