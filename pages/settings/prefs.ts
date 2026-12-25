@@ -74,11 +74,12 @@ import {
   accent,
   appearanceChoices,
   corners,
+  defaultTransparency,
   isAccent,
   light,
   motion,
-  reduceTransparency,
   surface,
+  transparency,
   tv,
   tvLayout,
   tvTextScale,
@@ -121,7 +122,6 @@ function readOutputProfiles(text: string | null) {
 const kept: Record<string, Signal<any>> = {
   accent,
   surface,
-  reduceTransparency,
   corners,
   motion,
   compactGrid,
@@ -211,6 +211,10 @@ function apply(text: string | null) {
     }
     if (value !== undefined) s.set(value);
   }
+  // Before the slider, "Reduce transparency" was a setting of the account.
+  if (saved.reduceTransparency === true && untracked(transparency) === undefined) {
+    transparency.set(0);
+  }
 }
 
 function resetKept() {
@@ -226,6 +230,7 @@ export function resetSettings() {
     songSpace.set(5);
     songNotices.set(false);
     podcastNotices.set(false);
+    transparency.set(defaultTransparency);
     quietShows.set([]);
     outputProfiles.set({});
     forgetChosenRates();
@@ -294,6 +299,9 @@ export function SettingsKeeper() {
         }
         if (saved?.songNotices === true) songNotices.set(true);
         if (saved?.podcastNotices === true) podcastNotices.set(true);
+        if (saved?.transparency >= 0 && saved.transparency <= 100) {
+          transparency.set(saved.transparency);
+        }
         if (Array.isArray(saved?.quietShows)) {
           quietShows.set(saved.quietShows.filter((id: unknown) => typeof id === "string"));
         }
@@ -312,6 +320,7 @@ export function SettingsKeeper() {
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
       ...(songNotices() ? { songNotices: true } : {}),
       ...(podcastNotices() ? { podcastNotices: true } : {}),
+      ...(transparency() === undefined ? {} : { transparency: transparency() }),
       ...(quietShows().length ? { quietShows: quietShows() } : {}),
       songsAhead: songsAhead(),
       songSpace: songSpace(),

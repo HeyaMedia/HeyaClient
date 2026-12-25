@@ -24,7 +24,7 @@ const pages: Record<string, Entry[]> = {
     ["Accent color", "colour theme"],
     ["Surface", "dark black background theme"],
     ["Corners", "round"],
-    ["Reduce transparency", "glass blur accessibility"],
+    ["Transparency", "glass blur reduce solid see-through accessibility"],
     ["Reduce motion", "animation accessibility"],
     ["Ambient artwork", "background picture"],
     ["Backdrop strength", "background picture"],

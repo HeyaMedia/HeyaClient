@@ -18,7 +18,7 @@ import { focusTarget } from "../../shell/focus";
 import { current, restoreFocus } from "../../store";
 
 // Getters read the theme when a row renders, so a live theme change reaches them.
-const divided = {
+export const divided = {
   borderTopWidth: 1,
   get borderColor() {
     return ink.rule;
@@ -65,7 +65,7 @@ export function Group(
 }
 
 /** A setting's name and what it does. */
-function Label(p: { name: string; description?: string }) {
+export function Label(p: { name: string; description?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={[type.title, { fontSize: 15 }]}>{p.name}</Text>

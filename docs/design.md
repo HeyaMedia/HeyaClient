@@ -100,4 +100,5 @@ The examples and review checks describe Heya's design choices.
 
 Menus, dialogs, popovers, toasts and the path bar take their surface from `pane()` in `theme.ts`.
 A popover adds `popupMacos={popupGlass()}`: on macOS it is a window of its own, and the system blurs there.
-Text on a pane keeps a contrast of 4.5:1 over a white and a black page. Without blur a pane is solid.
+The Transparency slider in Settings > Appearance sets how much of the page shows through.
+Text on a pane keeps a contrast of 4.5:1 over a white and a black page at every step, which `Glass.test.tsx` checks. Without blur a pane is solid.

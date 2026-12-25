@@ -205,7 +205,14 @@ export const appearanceChoices = {
 
 export const accent = signal<AccentName>("violet");
 export const surface = signal<SurfaceName>("dark");
-export const reduceTransparency = signal(false);
+/** How much of the page shows through menus, dialogs and panes on this device, from 0
+ * (solid) to 100. Undefined until someone chose. */
+export const transparency = signal<number | undefined>(undefined);
+export const defaultTransparency = 50;
+/** The system asks for solid surfaces, which wins over the choice here. */
+export const systemSolid = signal(false);
+const clearness = computed(() => systemSolid() ? 0 : transparency() ?? defaultTransparency);
+export const reduceTransparency = computed(() => clearness() === 0);
 /** The player covers the window. Video and artwork there need the dark colors. */
 const stage = signal<{ on: () => boolean }>({ on: () => false });
 export const stageWhile = (on: () => boolean) => stage.set({ on });
@@ -224,6 +231,16 @@ function live<T extends object>(read: () => T): T {
   return tokens;
 }
 
+const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+/** Quieter text gains contrast as panes get clearer, so that it can still be read there. */
+function mutedOf(tone: { muted: string; secondary: string }) {
+  const to = channels(tone.secondary);
+  const share = clearness() / 200;
+  return "#" +
+    channels(tone.muted).map((from, i) =>
+      Math.round(from + (to[i] - from) * share).toString(16).padStart(2, "0")
+    ).join("");
+}
 const palette = computed(() => {
   const paper = light();
   const toneName = surface() === "light" && !paper ? "dark" : surface();
@@ -239,9 +256,11 @@ const palette = computed(() => {
     : dark;
   const solid = reduceTransparency();
   const { page, nav } = tone;
+  const muted = mutedOf(tone);
   const opacity = (color: string, alpha: string) => solid ? color : color + alpha;
   return {
     ...tone,
+    muted,
     ...tint,
     onArtAccent: dark.accent,
     avatar: `linear-gradient(145deg, ${tint.avatar})`,
@@ -293,36 +312,75 @@ const palette = computed(() => {
   };
 });
 
-// Menus, dialogs and panes let the page behind them show, blurred. The numbers
-// keep the quietest text at 4.5:1 on a white picture, and on a black one in the
-// light theme: the blur also pulls the picture towards the pane's own tone.
+// Menus, dialogs and panes let the page behind them show, blurred. The blur also
+// narrows the page's range of brightness: its dark parts take about the pane's own
+// tone, and its bright ones stop where the quietest text still has 4.5:1. In the
+// light theme the dark parts stop there instead.
 type Pane = "menu" | "panel" | "dialog" | "bar";
 const paneTone = { menu: "raised", panel: "raised", dialog: "surface", bar: "bar" } as const;
-const paneTint: Record<Pane, { dark: string; paper: string }> = {
-  menu: { dark: "8c", paper: "bf" },
-  panel: { dark: "9e", paper: "cc" },
-  dialog: { dark: "9e", paper: "b3" },
-  bar: { dark: "9e", paper: "cc" },
+/** How much of its own tone a pane keeps: by default, and at its clearest. */
+const paneTint: Record<Pane, { dark: [number, number]; paper: [number, number] }> = {
+  menu: { dark: [0.41, 0.14], paper: [0.56, 0.2] },
+  panel: { dark: [0.46, 0.18], paper: [0.6, 0.25] },
+  dialog: { dark: [0.46, 0.18], paper: [0.52, 0.22] },
+  bar: { dark: [0.46, 0.18], paper: [0.6, 0.25] },
 };
 /** Only macOS and the browser blur what lies behind. Elsewhere a pane is solid. */
 const seesThrough = computed(() =>
   !reduceTransparency() && (platform.os === "macos" || platform.os === "web")
 );
-/** The page behind a dialog is dimmed already. */
-const paneFilter = (kind: Pane) =>
-  light()
-    ? kind === "dialog"
-      ? "blur(18px) saturate(1.6) brightness(1.15)"
-      : "blur(18px) contrast(0.25) brightness(2.1)"
-    : `blur(18px) saturate(2) brightness(${kind === "dialog" ? 0.75 : 0.34})`;
+const luminance = (color: string) => {
+  const [r, g, b] = channels(color).map((c) =>
+    c <= 10 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const gray = (light: number) =>
+  255 * (light <= 0.0031 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055);
+/** The pane's share of its own tone, and what the blur does to the page behind. */
+export const paneGlass = computed(() => {
+  const clear = clearness();
+  const paper = light();
+  const ground = palette();
+  const quiet = luminance(ground.muted);
+  // The gray that the quietest text still stands on with 4.5:1.
+  const limit = gray(paper ? (quiet + 0.05) * 4.5 - 0.05 : (quiet + 0.05) / 4.5 - 0.05);
+  const blur = `blur(${Math.round(18 + Math.max(0, clear - 50) * 0.24)}px)`;
+  const of = (kind: Pane) => {
+    const [normal, least] = paneTint[kind][paper ? "paper" : "dark"];
+    const tint = clear <= 50
+      ? 1 - (1 - normal) * clear / 50
+      : normal + (least - normal) * (clear - 50) / 50;
+    const own = channels(ground[paneTone[kind]]);
+    const tone = paper ? Math.min(...own) : Math.max(...own);
+    const behind = (limit - tone * tint) / (1 - tint);
+    // What the page behind can be, from 0 to 1: under a dialog it is dimmed already.
+    const [from, to] = paper ? [kind === "dialog" ? 0.6 : 0, 1] : [0, kind === "dialog" ? 0.43 : 1];
+    const low = paper ? Math.max(0.5, Math.min(0.96, behind / 255)) : tone * 0.65 / 255;
+    const high = paper ? 1 : Math.max(low, Math.min(to, behind / 255));
+    // `contrast` turns around the middle gray, and `brightness` puts the ends in place.
+    const slope = (high - low) / (to - from);
+    const brightness = slope + 2 * (low - slope * from);
+    const contrast = slope / brightness;
+    return {
+      tint: Math.round(tint * 255).toString(16).padStart(2, "0"),
+      // The color comes back last: it leaves the brightness as it is.
+      filter: `${blur} contrast(${contrast.toFixed(3)}) brightness(${
+        brightness.toFixed(3)
+      }) saturate(${(2 + clear / 50).toFixed(2)})`,
+    };
+  };
+  return { menu: of("menu"), panel: of("panel"), dialog: of("dialog"), bar: of("bar") };
+});
 /** The surface of something over the page. `popup` is one that opens in a window
  * of its own on macOS: there `popupGlass` blurs instead. */
 export function pane(kind: Pane, popup = false): ViewStyle {
   const tone = palette()[paneTone[kind]].slice(0, 7);
   if (!seesThrough()) return { backgroundColor: tone, backdropFilter: "none" };
+  const { tint, filter } = paneGlass()[kind];
   return {
-    backgroundColor: tone + paneTint[kind][light() ? "paper" : "dark"],
-    backdropFilter: popup && platform.os === "macos" ? "none" : paneFilter(kind),
+    backgroundColor: tone + tint,
+    backdropFilter: popup && platform.os === "macos" ? "none" : filter,
   };
 }
 /** The system's blur for a popup's own window. */

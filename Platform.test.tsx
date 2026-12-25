@@ -348,12 +348,12 @@ test("in the TV layout the arrow keys move the focus along a rail and between ra
   });
   expect("tvLayout" in JSON.parse(app.storage()["heya.settings"])).toBe(false);
   // The chosen page's side item has the focus. Right reaches the page's tabs and
-  // Down the preview's button, then the Surface and Corners segments and the switch rows.
+  // Down the preview's button, then the Surface and Corners segments, the transparency steps and the switch row.
   await keys(app, "right", "down", "down", "down", "down", "enter");
-  expect(app.accessibility("id:reduce-transparency")?.checked).toBe("true");
+  expect(app.accessibility("id:transparency-0")?.selected).toBe(true);
   await keys(app, "down", "enter");
   expect(app.accessibility("id:reduce-motion")?.checked).toBe("true");
-  await keys(app, "up", "up", "right");
+  await keys(app, "up", "left", "left", "up", "right");
   expect(app.accessibility("id:corners-Square")?.selected).toBe(true);
   await app.press("id:tv-layout");
   expect((await peek(app, "View", "TV layout")).checked).toBe("false");

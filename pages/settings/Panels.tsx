@@ -58,17 +58,20 @@ import {
   bookFonts,
   compact,
   corners,
+  defaultTransparency,
   hueOf,
   ink,
   inset,
   motion,
+  pane,
   paper,
   type PaperName,
   radius,
-  reduceTransparency,
   ring,
   row,
   surface,
+  systemSolid,
+  transparency,
   tvLayout,
   type,
 } from "../../theme";
@@ -81,7 +84,19 @@ import previewPoster from "../../fixtures/screen/art/catalog/dune-2-poster.webp"
 import { languageRules, loadLanguageRules, videoLibraries } from "../../api/languages";
 import { Pick } from "../admin/parts";
 import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePicks";
-import { Choice, Group, Keys, Knob, Row, Setting, Swatches, SwitchChoice, Value } from "./controls";
+import {
+  Choice,
+  divided,
+  Group,
+  Keys,
+  Knob,
+  Label,
+  Row,
+  Setting,
+  Swatches,
+  SwitchChoice,
+  Value,
+} from "./controls";
 import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes, plural } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
@@ -219,6 +234,107 @@ function HuePicker() {
   );
 }
 
+const transparencySteps: [string, number][] = [
+  ["Solid", 0],
+  ["Default", defaultTransparency],
+  ["Clearest", 100],
+];
+/** A pane over a colorful picture, and how much of the picture shows through it. */
+function TransparencyPicker() {
+  const value = () => systemSolid() ? 0 : transparency() ?? defaultTransparency;
+  let pressedAt = 0;
+  let changed = false;
+  return (
+    <View
+      style={[divided, {
+        paddingHorizontal: 18,
+        paddingVertical: 16,
+        gap: 18,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+      }]}
+    >
+      <View style={{ flexGrow: 1, flexBasis: 260, gap: 10 }}>
+        <Label
+          name="Transparency"
+          description={systemSolid()
+            ? "Reduce transparency is on in macOS, so menus and panes are solid."
+            : "How much of the page shows through menus, dialogs and panes on this device. Solid also removes it from bars and sidebars."}
+        />
+        <Slider
+          testID="transparency"
+          accessibilityLabel="Transparency"
+          disabled={systemSolid()}
+          style={{ height: 32, maxWidth: 460 }}
+          min={0}
+          max={100}
+          step={5}
+          value={value()}
+          onChange={(e) => {
+            if (typeof e.value !== "number") return;
+            changed = true;
+            transparency.set(e.value);
+          }}
+          onChangeEnd={() => {
+            // The second click of a double click stays where the first one was.
+            const now = Date.now();
+            if (!changed && now - pressedAt < 400) transparency.set(defaultTransparency);
+            changed = false;
+            pressedAt = now;
+          }}
+          trackStyle={{ height: 32, justifyContent: "center" }}
+          indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
+          rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
+          thumbStyle={{ width: 18, height: 18, borderRadius: 9, backgroundColor: ink.text }}
+        />
+        <View style={[row, { maxWidth: 460, justifyContent: "space-between" }]}>
+          <Each of={transparencySteps}>
+            {(step) => (
+              <Button
+                small
+                quiet
+                id={"transparency-" + step()[1]}
+                label={step()[0]}
+                selected={value() === step()[1]}
+                disabled={systemSolid()}
+                press={() => transparency.set(step()[1])}
+              />
+            )}
+          </Each>
+        </View>
+      </View>
+      <View
+        testID="transparency-sample"
+        style={{
+          width: 230,
+          height: 132,
+          borderRadius: radius.card,
+          overflow: "hidden",
+          backgroundImage:
+            "linear-gradient(120deg, #ffffff 0%, #ffcf5c 22%, #ff5d6c 45%, #7a4bff 68%, #17c3b2 100%)",
+          justifyContent: "center",
+          paddingHorizontal: 24,
+        }}
+      >
+        <View
+          style={{
+            ...pane("menu"),
+            borderRadius: radius.card,
+            borderWidth: 1,
+            borderColor: ink.rule,
+            padding: 14,
+            gap: 5,
+          }}
+        >
+          <Text style={type.label}>Add to queue</Text>
+          <Text style={type.meta}>12 songs, 48 min</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function AppearanceSettings() {
   return (
     <Column>
@@ -261,12 +377,7 @@ export function AppearanceSettings() {
               appearanceChoices.corners.find((value) => sentence(value) === label) ?? "rounded",
             )}
         />
-        <Setting
-          id="reduce-transparency"
-          name="Reduce transparency"
-          description="Use solid backgrounds for bars and sidebars."
-          state={reduceTransparency}
-        />
+        <TransparencyPicker />
         <SwitchChoice
           id="reduce-motion"
           name="Reduce motion"
