@@ -630,7 +630,7 @@ function PlexRows() {
       {dialog() === "import"
         ? (
           <ImportPlaylists
-            run={untracked(() => busy() ? card()!.run : null)}
+            run={untracked(() => busy() ? card()?.run ?? null : null)}
             close={close}
           />
         )

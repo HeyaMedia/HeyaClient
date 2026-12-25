@@ -19,12 +19,12 @@ export interface Counts {
   missing: number;
   left_out: number;
 }
-const length = (ms: number | null) =>
+const length = (ms?: number | null) =>
   ms == null
     ? ""
     : Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
 const facts = (
-  t: { artist: string; album: string; duration_ms: number | null; year?: number | null },
+  t: { artist: string; album: string; duration_ms?: number | null; year?: number | null },
 ) =>
   [t.artist, t.album, t.year ? String(t.year) : "", length(t.duration_ms)].filter(Boolean)
     .join("  ·  ");
