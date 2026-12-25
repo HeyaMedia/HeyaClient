@@ -215,15 +215,8 @@ export function Lyrics(p: { id: string; large?: boolean }) {
             </View>
             {!following() && current() >= 0
               ? (
-                <View
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    bottom: 12,
-                    alignItems: "center",
-                  }}
-                >
+                // A row of its own, so that no line runs behind the button.
+                <View style={{ alignItems: "center", paddingVertical: 8 }}>
                   <Button
                     id="lyrics-follow"
                     small
