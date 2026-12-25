@@ -8,7 +8,6 @@ type Rights = Schema["Permissions"] & {
   admin: boolean;
   /** Music apps can use this server, so the account can make passwords for them. */
   subsonic: boolean;
-  may_share_playing?: boolean;
 };
 const answer = signal<{ session: number; rights: Rights } | undefined>(undefined);
 
@@ -24,9 +23,9 @@ export const mayFetchSubtitles = computed(() =>
 /** These two are off for ordinary accounts, so they wait for the answer. */
 export const mayEdit = computed(() => !!rights()?.may_edit_metadata);
 /** Whether others may see what the account plays, as in Discord. An account with an age limit
- * needs an administrator's word. An older server does not say, so then only administrators may. */
+ * needs an administrator's word. */
 export const maySharePlaying = computed(() =>
-  fixtures() || !!rights()?.admin || rights()?.may_share_playing === true
+  fixtures() || !!rights()?.admin || !!rights()?.may_share_playing
 );
 export const maySeeActivity = computed(() => fixtures() || !!rights()?.may_see_activity);
 
@@ -48,8 +47,7 @@ export function KeepRights() {
           rights: {
             admin: me.admin !== false,
             subsonic: !!me.subsonic,
-            may_share_playing: (me.permissions as { may_share_playing?: boolean } | undefined)
-              ?.may_share_playing,
+            may_share_playing: !!me.permissions?.may_share_playing,
             may_download: me.permissions?.may_download ?? true,
             may_edit_metadata: me.admin || !!me.permissions?.may_edit_metadata,
             may_translate: me.permissions?.may_translate ?? true,

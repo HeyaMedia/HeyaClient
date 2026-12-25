@@ -4549,10 +4549,10 @@ export interface components {
             /** @description Resetting the password revokes all current sessions. */
             password?: string | null;
             /**
-             * @description Replace all three permissions. Omit to keep them. An administrator has
+             * @description Replace all permissions. Omit to keep them. An administrator has
              *     them all.
              */
-            permissions?: components["schemas"]["Permissions"] | null;
+            permissions?: components["schemas"]["SetPermissions"] | null;
             /**
              * @description Replace all streaming limits. Omit to keep them. A stricter limit ends
              *     the account's running streams. An administrator cannot have any.
@@ -5160,6 +5160,7 @@ export interface components {
             /**
              * @description Song lists support title, artist, album, year, duration and added.
              *     view=facets takes name (the default) or count, the largest first.
+             *     The collections section takes count (the default), title, added or year.
              * @default null
              */
             sort?: string | null;
@@ -5515,6 +5516,11 @@ export interface components {
             name: string;
         };
         CollectionOrderItem: {
+            /**
+             * Format: int64
+             * @description Their length together. Null when no library has one.
+             */
+            duration_ms?: number | null;
             /**
              * Format: int32
              * @description Only these episodes of the season. No last episode means the rest of it.
@@ -8427,6 +8433,7 @@ export interface components {
             year?: number | null;
         };
         MissingFilms: {
+            backdrop?: string | null;
             /** @description The first film in release order that is in the libraries and not finished. */
             next?: components["schemas"]["NextCollectionFilm"] | null;
             overview?: string | null;
@@ -8438,6 +8445,11 @@ export interface components {
             owned: number;
             /** @description The films that are not in the library, oldest first. Undated films are last. */
             parts: components["schemas"]["MissingFilm"][];
+            /**
+             * @description Paths of the collection's own pictures. Null without one, and for an
+             *     account whose age limit keeps back a film of the collection.
+             */
+            poster?: string | null;
             state: components["schemas"]["MissingFilmsState"];
             /**
              * Format: uint
@@ -8541,7 +8553,10 @@ export interface components {
             /** Format: int64 */
             duration_ms: number;
             id: string;
-            /** @description The songs in the order in which they play, as a playlist page gives them. */
+            /**
+             * @description The songs with their albums and artists, as `POST /v1/browse/resolve`
+             *     gives them.
+             */
             items: components["schemas"]["Item"][];
             kind: components["schemas"]["MixKind"];
             /** Format: date-time */
@@ -8553,6 +8568,10 @@ export interface components {
              * @description Grows each time the list is drawn anew.
              */
             revision: number;
+            /** @description `results` has the songs in the order in which they play. */
+            shelves: {
+                [key: string]: string[];
+            };
             title: string;
             /**
              * Format: uint
@@ -9159,6 +9178,11 @@ export interface components {
             may_fetch_subtitles: boolean;
             /** @description See what others play and have started. */
             may_see_activity: boolean;
+            /**
+             * @description Show others outside this server what it plays, as in Discord. Off for an
+             *     account with an age limit until an administrator turns it on.
+             */
+            may_share_playing: boolean;
             /** @description Have lyrics translated by the services that the server is set up for. */
             may_translate: boolean;
         };
@@ -11486,6 +11510,16 @@ export interface components {
             /** Format: uint64 */
             tracks_at_once: number;
         };
+        /** @description What an administrator sets of [`Permissions`]. */
+        SetPermissions: {
+            may_download: boolean;
+            may_edit_metadata: boolean;
+            may_fetch_subtitles: boolean;
+            may_see_activity: boolean;
+            /** @description Left out, it stays as it is. */
+            may_share_playing?: boolean | null;
+            may_translate: boolean;
+        };
         SetPreviews: {
             generation: components["schemas"]["Generation"];
         };
@@ -13736,6 +13770,7 @@ export interface operations {
                 /**
                  * @description Song lists support title, artist, album, year, duration and added.
                  *     view=facets takes name (the default) or count, the largest first.
+                 *     The collections section takes count (the default), title, added or year.
                  */
                 sort?: string;
                 studio?: string;

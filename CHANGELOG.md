@@ -200,6 +200,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Collections can be sorted by size, name, date added or year. A collection shows its own picture and how long its titles take together.
 - A search with very many results shows "500+", because the server stops counting there to answer sooner.
 - Menu buttons show the focus ring when you reach them with the keyboard. The hint of the "…" button is short and no longer runs off the window.
 - The app asks the server only for what changed in your lists, playlists and settings, which makes the regular check much lighter.
@@ -225,6 +226,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Administrators choose for each account whether it may show others what it plays, as in Discord.
 - Administration › Metadata counts all lookups of the server: matched, waiting for a choice, without a match and failed. Before, it counted only the rows of a short list, so it could show zero while many needed a choice.
 - Import playlists from Plex: prepared in Settings › Import and export, and closed until it was tried with a real Plex server.
 - Administration › Metadata stores the OpenSubtitles account and sets how many subtitles each account may download in a day. Users has the right to download subtitles.

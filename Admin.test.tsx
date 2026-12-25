@@ -684,6 +684,7 @@ test("an account gets the right to correct titles", async () => {
       may_see_activity: false,
       may_translate: true,
       may_fetch_subtitles: true,
+      may_share_playing: true,
     },
   }]);
 });
@@ -700,6 +701,8 @@ test("an age limit takes the right to correct titles", async () => {
   await press(app, "age-unrated");
   await press(app, "user-tab-account");
   expect(app.enabled("id:right-edit")).toBe(false);
+  // The server ends sharing with a new limit, so the switch says so at once.
+  expect(app.enabled("id:right-share")).toBe(false);
   await press(app, "user-save");
   await app.waitFor("id:user-save", { state: "gone" });
   expect(sent(app, "PATCH", "/v1/admin/users/" + viewer.id)).toEqual([{
@@ -709,6 +712,7 @@ test("an age limit takes the right to correct titles", async () => {
       may_see_activity: false,
       may_translate: true,
       may_fetch_subtitles: true,
+      may_share_playing: false,
     },
     age: { max_age: 13, show_unrated: true },
   }]);

@@ -54,6 +54,7 @@ export const usualRights = {
   may_see_activity: false,
   may_translate: true,
   may_fetch_subtitles: true,
+  may_share_playing: true,
 };
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
@@ -158,7 +159,13 @@ export function EditUser(p: {
     (age().max_age ?? null) === (before.max_age ?? null) &&
     (!limited() || !!age().show_unrated === !!before.show_unrated);
   // An editor would see titles that the limit hides.
-  const allowed = computed(() => limited() ? { ...rights(), may_edit_metadata: false } : rights());
+  // A new limit also ends sharing on the server. It can come back once the limit is saved.
+  const limiting = computed(() => limited() && !sameAge());
+  const allowed = computed(() => ({
+    ...rights(),
+    ...(limited() ? { may_edit_metadata: false } : {}),
+    ...(limiting() ? { may_share_playing: false } : {}),
+  }));
   const right = (part: Partial<typeof usualRights>) =>
     rights.update((now) => ({ ...now, ...part }));
   const sameRights = () =>
@@ -478,6 +485,16 @@ export function EditUser(p: {
                     description="Uses the OpenSubtitles account that you set up under Metadata."
                     on={rights().may_fetch_subtitles}
                     change={(may_fetch_subtitles) => right({ may_fetch_subtitles })}
+                  />
+                  <Switch
+                    id="right-share"
+                    name="May show others what it plays"
+                    description={limiting()
+                      ? "Off with a new age limit. Save first, then you can turn it on."
+                      : "Can share the current title outside this server, as in Discord."}
+                    on={allowed().may_share_playing}
+                    disabled={limiting()}
+                    change={(may_share_playing) => right({ may_share_playing })}
                   />
                 </View>
               )}
