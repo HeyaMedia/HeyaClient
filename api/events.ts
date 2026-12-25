@@ -142,11 +142,28 @@ interface UpNext {
 export type BrowseEvent =
   | { type: "catalog"; changes: CatalogChange[] }
   | { type: "watch"; changes: WatchChange[]; up_next: UpNext[] };
+/** A followed show with episodes that just arrived. */
+export interface ArrivedShow {
+  id: string;
+  title: string;
+  image_url?: string | null;
+  count: number;
+  episodes: { id: string; title: string }[];
+}
+/** The episodes that the latest reading of the feeds found. */
+export const podcastNews = signal<{ shows: ArrivedShow[] } | undefined>(undefined);
+/** Grows when events may have been missed. */
+export const podcastSync = signal(0);
+const arrivedShow = (value: unknown): value is ArrivedShow =>
+  record(value) && typeof value.id === "string" && typeof value.title === "string" &&
+  typeof value.count === "number" && Array.isArray(value.episodes) &&
+  value.episodes.every((e) => record(e) && typeof e.title === "string");
 type SocketEvent =
   | BrowseEvent
   | { type: "resync"; reason: "connected" | "gap" | "scope_changed" }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "queue" }
+  | { type: "podcasts"; shows: ArrivedShow[] }
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
   | { type: "command"; command: Received };
 
@@ -254,6 +271,9 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
       break;
     case "queue":
       return { type: "queue" };
+    case "podcasts":
+      if (rowsOf(value.shows, arrivedShow)) return { type: "podcasts", shows: value.shows };
+      break;
     case "players":
       if (rowsOf(value.players, playerRow)) return { type: "players", players: value.players };
       break;
@@ -416,6 +436,7 @@ export function keepEvents() {
               stopFallback();
               previous = undefined;
             }
+            if (gap) podcastSync.update((n) => n + 1);
             const resetActivity = scope || reconnect;
             const checkRole = resetActivity && !!untracked(activity);
             batch(() => {
@@ -436,6 +457,8 @@ export function keepEvents() {
             if (previousActivity) emit({ admin: true, jobs: true });
           } else if (event.type === "queue") {
             emit({ profile: true });
+          } else if (event.type === "podcasts") {
+            podcastNews.set({ shows: event.shows });
           } else if (event.type === "players") {
             const at = Date.now();
             players.set(event.players.map((player) => ({ ...player, at })));

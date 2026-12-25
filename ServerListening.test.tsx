@@ -2,7 +2,9 @@
 // Radio, Podcasts and Settings › Server screens as the sample library.
 // fixtures/browse.ts answers as backend/docs/listen.md describes.
 import { expect, open, test } from "nsh/test";
+import { decodeSocket } from "./api/events";
 import type { MediaSource, ServerItem } from "./api/library";
+import { arrivalText } from "./api/newEpisodes";
 import type { EpisodeRecord, PodcastDetail, PodcastShow } from "./api/podcasts";
 import type { RadioStation } from "./api/radio";
 import type { DeviceSession } from "./api/sessions";
@@ -44,6 +46,8 @@ const episodes = (prefix: string): EpisodeRecord[] =>
       String(28 - (n % 28)).padStart(2, "0") + "T08:00:00Z",
     duration_seconds: 1800,
     audio_url: "https://cdn.example.net/" + prefix + "/" + n + ".mp3",
+    // Two arrived since the show was followed.
+    new: n === 0 || n === 2,
     progress: n === 1
       ? { position_ms: 20_000, finished: false, updated_at: "2026-12-19T20:00:00Z" }
       : null,
@@ -112,6 +116,9 @@ async function client(extra: Partial<Catalog> = {}, clock = false) {
             : "unwatched",
           next: next?.id ?? null,
           next_episode: next,
+          new_count: unplayed.filter((e) =>
+            e.new
+          ).length,
         } satisfies PodcastDetail,
       };
     }),
@@ -334,6 +341,24 @@ test("server podcasts: the sidebar opens new episodes and the ones in progress",
   await app.waitFor("id:show-p-quiet");
 });
 
+test("server podcasts: the top bar counts the new episodes, and an arrival reads as one line", async () => {
+  const { app } = await client();
+  await app.waitFor("id:new-episodes-badge");
+  const frame = JSON.stringify({
+    type: "podcasts",
+    shows: [{
+      id: "p-field",
+      title: "Fieldnotes",
+      count: 1,
+      episodes: [{ id: "e", title: "Ice" }],
+    }],
+  });
+  const event = decodeSocket(frame);
+  expect(event?.type === "podcasts" ? arrivalText(event.shows) : "").toBe(
+    "New episode of Fieldnotes: Ice",
+  );
+});
+
 test("server podcasts: a category leads with the account's own shows", async () => {
   const { app } = await client({
     podcastDirectory: [],
@@ -378,7 +403,9 @@ test("server podcasts: a show that is not followed reads its feed by page", asyn
 });
 
 test("server podcasts: the server searches a show and all new episodes", async () => {
-  const { app } = await client();
+  // All of them arrived since the show was followed, so the list has more than one page.
+  const all = episodes("p-field").map((e) => ({ ...e, new: true }));
+  const { app } = await client({ episodes: { "p-field": all } });
   await app.press("id:tab-Podcasts");
   await app.press("id:show-p-field");
   await app.waitFor("id:episode-p-field-0");
@@ -810,6 +837,7 @@ test("server podcasts: overview loads episodes for all subscribed shows past 12"
           ? "2026-12-20T12:00:00Z"
           : "2026-11-" + String(i + 1).padStart(2, "0") + "T08:00:00Z",
         duration_seconds: 1200,
+        new: false,
         audio_url: "https://cdn.example.net/p-" + n + "/0.mp3",
         progress: null,
       },
@@ -819,7 +847,11 @@ test("server podcasts: overview loads episodes for all subscribed shows past 12"
   await app.press("id:tab-Podcasts");
   await app.waitFor("text:Latest from show 15");
   // The server ranks all subscriptions in the overview without a request per show.
-  expect(calls("GET", "/episodes").length).toBe(0);
+  // No episodes are read show by show. The list of the new ones is one request.
+  expect(
+    calls("GET", "/episodes").filter((r) => new URL(r.url).pathname !== "/v1/podcasts/episodes")
+      .length,
+  ).toBe(0);
 });
 
 test("server radio: the sidebar leads to a country, a genre and a language", async () => {

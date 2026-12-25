@@ -1284,6 +1284,7 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
         subscriptions,
         in_progress: started.length,
         unplayed: unplayed.length,
+        new: unplayed.filter((p) => p.episode.new && !p.episode.progress?.position_ms).length,
         continuing: started.sort((a, b) =>
           (b.episode.progress?.updated_at ?? "").localeCompare(a.episode.progress?.updated_at ?? "")
         ).slice(0, 12),
@@ -1325,7 +1326,9 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
         (url.searchParams.get("q") ?? "").toLowerCase(),
       );
     const fits = (e: EpisodeRecord, filter: string | null) =>
-      filter === "unplayed"
+      filter === "new"
+        ? e.new && !e.progress?.finished && !e.progress?.position_ms
+        : filter === "unplayed"
         ? !e.progress?.finished
         : filter === "in_progress"
         ? !e.progress?.finished && !!e.progress?.position_ms

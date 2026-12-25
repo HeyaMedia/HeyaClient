@@ -51,6 +51,7 @@ import { KeepRights } from "./api/rights";
 import { KeepSongs } from "./api/songStore";
 import { streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
+import { NewEpisodes } from "./api/newEpisodes";
 import { MusicEngine } from "./player/audio";
 import { MediaSession } from "./player/MediaSession";
 import { SongNotices } from "./player/SongNotices";
@@ -426,6 +427,7 @@ function Shell() {
             <ServerAudio />
             <RemoteControl />
             <ServerListening />
+            <NewEpisodes />
             <StationSongs sounds={() => streamState() === "playing"} />
           </>
         )

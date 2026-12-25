@@ -92,6 +92,7 @@ import {
 import { addNext, Card } from "../components/Cards";
 import { CategoryShows, DiscoverShows, SearchField, ShowSuggestions, Welcome } from "./Discover";
 import { EpisodeShelf } from "./podcasts/Shelf";
+import { newCount, newFilter } from "../api/newEpisodes";
 import { ArtView, Button, Circle, Empty, Progress, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
 import { CollapsingPage } from "../components/Hero";
@@ -195,7 +196,7 @@ function serverGroups(): SideGroup[] {
     },
     {
       links: [
-        { name: "New episodes", icon: "calendar", count: podcastBrowse()?.unplayed },
+        { name: "New episodes", icon: "calendar", count: newCount() ?? podcastBrowse()?.unplayed },
         { name: "In progress", icon: "restart", count: podcastBrowse()?.in_progress },
         { name: "Discover", icon: "globe" },
       ],
@@ -343,8 +344,8 @@ export function EpisodeRow(p: {
   const partly = () => started(p.item);
   // Only an episode of a show that the account follows can be new to it.
   const followed = () => {
-    const e = p.item.episode as { audio?: string; show?: string } | undefined;
-    return !e?.audio || isSubscribed(e.show ?? "");
+    const e = p.item.episode as { audio?: string; show?: string; fresh?: boolean } | undefined;
+    return !e?.audio || (e.fresh ?? isSubscribed(e.show ?? ""));
   };
   // A list may recycle the row for another item: read the item each time.
   const episode = () => p.item.episode as PodcastEpisode | undefined;
@@ -1473,7 +1474,9 @@ function ServerOverview() {
 /** New episodes and In progress: the server's short lists over all followed shows. */
 function ShelfPage(p: { shelf: "latest" | "continuing" }) {
   const latest = p.shelf === "latest";
-  const list = allEpisodes(latest ? "unplayed" : "in_progress");
+  // A server that counts the new episodes also lists them; an older one lists the unplayed.
+  const fresh = untracked(newCount) !== undefined ? newFilter : "unplayed";
+  const list = allEpisodes(latest ? fresh : "in_progress");
   const items = computed(() => list.items().map(listedPlayable));
   const page = untracked(current);
   const searching = () => !!list.query().q.trim();

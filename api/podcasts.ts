@@ -45,6 +45,8 @@ export interface ServerEpisode extends PodcastEpisode {
   show: string;
   /** The feed's length in seconds; 0 when the feed gives none. */
   seconds: number;
+  /** Came after the show was followed, neither started nor heard. An older server does not say. */
+  fresh?: boolean;
 }
 /** Where a listener is in an episode, in seconds, and whether they finished it. */
 export interface Place {
@@ -310,6 +312,7 @@ export function episodeModel(show: string, r: EpisodeRecord): ServerEpisode {
     audio: r.audio_url,
     show,
     seconds,
+    fresh: r.new,
   };
 }
 
@@ -430,7 +433,7 @@ export function previewPages(feed: string) {
 }
 
 /** The new or started episodes of every show that the account follows, by page. */
-export const allEpisodes = (filter: "unplayed" | "in_progress") =>
+export const allEpisodes = (filter: Schema["EpisodeFilter"]) =>
   search(
     { q: "" },
     (e: Schema["PodcastListedEpisode"]) => e.id,

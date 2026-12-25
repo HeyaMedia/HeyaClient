@@ -1229,7 +1229,7 @@ export interface paths {
         };
         /**
          * Open the read-only authenticated WebSocket event stream
-         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, queue, players, command or admin-only activity). Refresh authorized resources on connect and resync.
+         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, players, command or admin-only activity). Refresh authorized resources on connect and resync.
          */
         get: operations["liveEvents"];
         put?: never;
@@ -2980,7 +2980,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find items of a library by name or state */
+        /**
+         * Find items of a library by name or state
+         * @description With `q` the best fit comes first: the whole name, its beginning, the beginning of a word, then the rest; series, film and artist before season and album before episode and song. Without `q` the items come by kind and name. `total` is left out when counting takes more than 200 ms: show no count then.
+         */
         get: operations["adminMetadataSearch"];
         put?: never;
         post?: never;
@@ -6080,8 +6083,7 @@ export interface components {
             /** @description The window holds more episodes than one answer. */
             truncated: boolean;
         };
-        /** @enum {string} */
-        EpisodeFilter: "all" | "played" | "unplayed" | "in_progress";
+        EpisodeFilter: ("all" | "played" | "unplayed" | "in_progress") | "new";
         EpisodeOrder: ("newest" | "oldest") | "recent";
         EpisodePaging: {
             filter?: components["schemas"]["EpisodeFilter"] | null;
@@ -9501,6 +9503,12 @@ export interface components {
             /** Format: int64 */
             in_progress: number;
             latest: components["schemas"]["PodcastPreview"][];
+            /**
+             * Format: int64
+             * @description Episodes that came after the account began to follow their show, neither
+             *     started nor heard.
+             */
+            new: number;
             subscriptions: string[];
             /** Format: int64 */
             total: number;
@@ -9528,6 +9536,11 @@ export interface components {
             explicit?: boolean | null;
             /** Format: uuid */
             id: string;
+            /**
+             * @description The episode came after the account began to follow the show, and it is
+             *     neither started nor heard.
+             */
+            new: boolean;
             progress?: components["schemas"]["PodcastProgress"] | null;
             /** Format: date-time */
             published_at?: string | null;
@@ -9558,6 +9571,11 @@ export interface components {
             explicit?: boolean | null;
             /** Format: uuid */
             id: string;
+            /**
+             * @description The episode came after the account began to follow the show, and it is
+             *     neither started nor heard.
+             */
+            new: boolean;
             podcast: components["schemas"]["PodcastName"];
             progress?: components["schemas"]["PodcastProgress"] | null;
             /** Format: date-time */
@@ -9621,6 +9639,8 @@ export interface components {
              * @description When the server last read the feed.
              */
             last_checked?: string | null;
+            /** Format: int64 */
+            new_count?: number;
             /** Format: uuid */
             next?: string | null;
             next_episode?: components["schemas"]["PodcastEpisode"] | null;
@@ -9708,6 +9728,8 @@ export interface components {
              * @description When the server last read the feed.
              */
             last_checked?: string | null;
+            /** Format: int64 */
+            new_count: number;
             /** Format: uuid */
             next?: string | null;
             next_episode?: components["schemas"]["PodcastEpisode"] | null;

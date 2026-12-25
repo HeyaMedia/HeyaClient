@@ -97,6 +97,7 @@ test("a show lists its latest episodes before you subscribe", async () => {
           summary: "",
           audio_url: "https://media.example.net/1.mp3",
           duration_seconds: 1860,
+          new: false,
           published_at: "2026-12-20T06:00:00Z",
         }],
       },

@@ -23,6 +23,7 @@ import { scrollGuard } from "../components/Layout";
 import { appMenu, sidebarToggles } from "./menus";
 import { enterPage, topBar } from "./focus";
 import { ServerActivity } from "./ServerActivity";
+import { NewBadge } from "../components/NewBadge";
 
 import { Icon, type SymbolName } from "../components/Icon";
 const symbols: Record<Tab, SymbolName> = {
@@ -82,6 +83,7 @@ function Links() {
             >
               {tab()}
             </Text>
+            <View>{tab() === "Podcasts" ? <NewBadge /> : null}</View>
             {active(tab())
               ? (
                 <View
@@ -146,6 +148,9 @@ export function TabBar() {
               >
                 {tab()}
               </Text>
+              <View style={{ position: "absolute", top: 0, right: 0 }}>
+                {tab() === "Podcasts" ? <NewBadge /> : null}
+              </View>
             </Tap>
           )}
         </Each>
