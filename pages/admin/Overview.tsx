@@ -658,10 +658,10 @@ function Activity(p: { recent: () => Event[] | undefined }) {
 }
 
 export function OverviewPanel() {
-  const overview = live(admin.overview, () => 5000);
+  const overview = live(admin.overview, () => 30_000);
   const libraries = live(admin.libraries);
   const sessions = live(admin.playback, () => 5000);
-  const sonic = live(admin.sonic, () => 15000);
+  const sonic = live(admin.sonic, () => 60_000);
   const samples = live(admin.load, () => 15000);
   const storage = live(admin.storage, () => 60_000);
   const say = outcome();

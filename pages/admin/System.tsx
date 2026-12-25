@@ -17,7 +17,7 @@ const names: Record<string, string> = {
 const readable = (name?: string) => name ? names[name] ?? name : "—";
 
 export function SystemPanel() {
-  const overview = live(admin.overview, () => 15_000);
+  const overview = live(admin.overview, () => 30_000);
   const report = live(admin.diagnostics);
   const system = live(admin.system, () => 60_000);
   const storage = live(admin.storage, () => 60_000);

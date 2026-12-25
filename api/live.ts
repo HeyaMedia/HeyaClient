@@ -24,7 +24,8 @@ const kept = new WeakMap<() => unknown, { value: unknown; at: number; version: n
 
 /**
  * `every` returns the interval in milliseconds, or 0 to load only on
- * `refresh`. It is read after each load, so it can follow the data.
+ * `refresh`. It is read after each load, so it can follow the data. News from
+ * the server shortens the wait by half at most.
  *
  * A polled read shows its last answer while it loads again, so a page that
  * opens a second time does not start empty. Reads without an interval can fill
@@ -40,6 +41,8 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
   let serial = 0;
   let busy = false;
   let pending = false;
+  /** How long the last answer took. */
+  let took = 0;
   const version = untracked(sessionVersion);
   const valid = () => alive && version === untracked(sessionVersion);
   const last = kept.get(load);
@@ -78,13 +81,23 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
       return;
     }
     clearTimeout(timer);
-    timer = setTimeout(tick, Math.max(150, untracked(at) + 1500 - Date.now()));
+    timer = setTimeout(
+      tick,
+      Math.max(150, untracked(at) + (gap || scope ? 1500 : soon()) - Date.now()),
+    );
   });
+  /** A slow answer costs the server much, so it rests at least five times as long. */
+  const pause = () => {
+    const wait = untracked(every);
+    return wait > 0 ? Math.max(wait, took * 5) : 0;
+  };
+  /** The pause after news. Jobs that end one after the other would keep every panel busy. */
+  const soon = () => Math.max(1500, pause() / 2);
 
   function schedule() {
     clearTimeout(timer);
-    const wait = valid() ? untracked(every) : 0;
-    if (wait > 0) timer = setTimeout(tick, pending ? Math.min(wait, 1500) : wait);
+    const wait = valid() ? pause() : 0;
+    if (wait > 0) timer = setTimeout(tick, pending ? Math.min(wait, soon()) : wait);
     pending = false;
   }
   async function tick() {
@@ -93,6 +106,7 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
     if (untracked(lifecycle) === "background") return schedule();
     busy = true;
     const mine = ++serial;
+    const asked = Date.now();
     try {
       const value = await load();
       if (!valid() || mine !== serial) return;
@@ -106,6 +120,7 @@ export function live<T>(load: () => Promise<T>, every: () => number = () => 0): 
       }
       error.set(reason);
     } finally {
+      took = Date.now() - asked;
       if (valid() && mine === serial) {
         busy = false;
         loading.set(false);

@@ -203,6 +203,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- Less work for the server while you look around: Home loads again only when you open it, and the administration pages ask for their big counts less often.
 - The command palette selects the best result, so that Enter opens it. It used to stay on "Search everything".
 - Sliders, such as the volume, show when the keyboard controls them.
 - A person's page names the source of the photo when that source asks for it.

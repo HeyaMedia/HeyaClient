@@ -993,7 +993,6 @@ export function watchCatalog(
     let resync = false;
     let checkScope = false;
     let changes: BrowseEvent[] = [];
-    let turned = false;
     const tick = async () => {
       if (!valid() || checking) return;
       const live = untracked(eventStreamLive);
@@ -1002,12 +1001,9 @@ export function watchCatalog(
       const notices = changes;
       changes = [];
       checking = true;
-      const later = turned && !full && !notices.length && !untracked(place).home;
-      pending =
-        resync =
-        checkScope =
-        turned =
-          false;
+      // Only Home shows its rows. Elsewhere the menus are enough, and Home reads them when it opens.
+      const later = !notices.length && !untracked(place).home;
+      pending = resync = checkScope = false;
       try {
         // A Home on its way may already hold what this tick would read.
         if (homeRead) await homeRead;
@@ -1075,7 +1071,7 @@ export function watchCatalog(
       checkScope ||= heldAll;
       held = [];
       heldAll = false;
-      pending = turned = true;
+      pending = true;
       if (checking) return;
       clearTimeout(timer);
       timer = setTimeout(tick, 0);
