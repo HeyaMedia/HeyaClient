@@ -158,6 +158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/search/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read what the empty search page shows */
+        get: operations["searchStart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/browse/revision": {
         parameters: {
             query?: never;
@@ -562,6 +579,40 @@ export interface paths {
         /** Read lyrics for a granted track: its own, else found online */
         get: operations["trackLyrics"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{id}/lyrics/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the lyrics of a granted track with word times, thanks and what else there is */
+        get: operations["songLyrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{id}/lyrics/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose, hide or shift the lyrics of a track for this account */
+        put: operations["chooseSongLyrics"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1818,6 +1869,24 @@ export interface paths {
         get: operations["adminMarkers"];
         /** Turn online lookups of intro and credits times on or off */
         put: operations["adminSetMarkers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read which services are asked for lyrics */
+        get: operations["adminLyrics"];
+        /** Choose the services for lyrics and what comes first */
+        put: operations["adminSetLyrics"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7911,13 +7980,126 @@ export interface components {
             peak_limited: boolean;
             track: components["schemas"]["Level"];
         };
+        /** @description Voices behind a line. */
+        LyricBackground: {
+            text: string;
+            words: components["schemas"]["LyricWord"][];
+        };
         LyricLine: {
             /**
              * Format: int64
              * @description Milliseconds from the beginning of the track. Null for plain text.
              */
             at_ms?: number | null;
+            background?: components["schemas"]["LyricBackground"] | null;
+            /** Format: int64 */
+            end_ms?: number | null;
+            /**
+             * Format: uint8
+             * @description Which one sings this line, from 1. Absent when only one does.
+             */
+            singer?: number | null;
             text: string;
+            /**
+             * @description Words, or parts of them, when each has a time. Together they are the
+             *     text of the line.
+             */
+            words?: components["schemas"]["LyricWord"][];
+        };
+        LyricWord: {
+            /** Format: int64 */
+            at_ms: number;
+            /**
+             * Format: int64
+             * @description Absent when it lasts to the next word.
+             */
+            end_ms?: number | null;
+            /** @description With the space behind it, if there is one. */
+            text: string;
+        };
+        LyricsChange: {
+            /**
+             * @description The key of wrong lyrics, which this account sees no more.
+             * @default null
+             */
+            hide?: string | null;
+            /**
+             * @description Forget all choices for this song first.
+             * @default false
+             */
+            reset?: boolean;
+            /**
+             * Format: int32
+             * @default null
+             */
+            shift_ms?: number | null;
+            /**
+             * @description The key of the lyrics to show.
+             * @default null
+             */
+            show?: string | null;
+        };
+        LyricsCredit: {
+            text: string;
+            url: string;
+        };
+        LyricsOrigin: {
+            /** @description `file` for the song's own lyrics, else a service and its ID. */
+            key: string;
+            name: string;
+        };
+        LyricsOther: {
+            /** Format: int64 */
+            duration_ms?: number | null;
+            key: string;
+            name: string;
+            /** @description Null when it is known only after reading the file. */
+            timing?: string | null;
+            /** @description What the service calls the song. */
+            title?: string | null;
+        };
+        LyricsSettings: {
+            /**
+             * @description The services to ask, the preferred one first: `unison` and `lrclib`.
+             *     Those that are left out are not asked, and what they gave stays hidden.
+             *     A service learns the artist, title, album, length and ISRC of a song.
+             */
+            sources: string[];
+            /**
+             * @description Lyrics with a time for each word come before a song's own ones that
+             *     have none. Then the services are also asked for songs with own lyrics.
+             */
+            words_first: boolean;
+        };
+        /** @description The lyrics of a song as this account sees them. */
+        LyricsSheet: {
+            /** @description Whom to thank below the last line, each with its link. */
+            credit: components["schemas"]["LyricsCredit"][];
+            /**
+             * Format: uint
+             * @description How many the account hid for this song.
+             */
+            hidden: number;
+            lines: components["schemas"]["LyricLine"][];
+            /** @description What else can be chosen. */
+            others: components["schemas"]["LyricsOther"][];
+            /** @description The services are still being asked. Better lyrics can be there soon. */
+            pending: boolean;
+            /**
+             * Format: int32
+             * @description Add this to every time. The account chose it for this song.
+             */
+            shift_ms: number;
+            source?: components["schemas"]["LyricsOrigin"] | null;
+            /** @description `word`, `line`, `plain`, `instrumental` or `missing`. */
+            timing: string;
+        };
+        LyricsWish: {
+            /**
+             * @description Ask the services too when the song has lyrics of its own.
+             * @default false
+             */
+            others?: boolean;
         };
         Marker: {
             /** Format: int64 */
@@ -10934,6 +11116,42 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        SearchStart: {
+            /** @description A film, series or artist with a wide picture, another one each day. */
+            backdrop?: components["schemas"]["SearchStartBackdrop"] | null;
+            rows: components["schemas"]["SearchStartRow"][];
+            tiles: components["schemas"]["SearchStartTile"][];
+        };
+        SearchStartBackdrop: {
+            image_url: string;
+            /** Format: uuid */
+            item_id: string;
+            title: string;
+        };
+        SearchStartName: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        SearchStartRow: {
+            /** @description unwatched, not_heard or person. */
+            id: string;
+            items: components["schemas"]["Item"][];
+            /** @description The person of a `person` row. */
+            title_item?: components["schemas"]["SearchStartName"] | null;
+        };
+        SearchStartTile: {
+            /** Format: int64 */
+            count: number;
+            image_url?: string | null;
+            /** @description genre, or country for radio. */
+            kind: string;
+            label: string;
+            /** @description movie, tv, anime, music, book or radio. */
+            section: string;
+            /** @description What the browse or station filter takes. */
+            value: string;
+        };
         SeasonFilter: {
             /** Format: int64 */
             limit?: number | null;
@@ -13007,6 +13225,41 @@ export interface operations {
             };
         };
     };
+    searchStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchStart"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     browseRevision: {
         parameters: {
             query?: never;
@@ -14488,6 +14741,139 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    songLyrics: {
+        parameters: {
+            query?: {
+                /** @description Ask the services too when the song has lyrics of its own. */
+                others?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lyrics of a song as this account sees them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LyricsSheet"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chooseSongLyrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LyricsChange"];
+            };
+        };
+        responses: {
+            /** @description The lyrics of a song as this account sees them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LyricsSheet"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19693,6 +20079,128 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OnlineMarkers"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminLyrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LyricsSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetLyrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LyricsSettings"];
             };
         };
         responses: {
