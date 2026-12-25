@@ -20,6 +20,7 @@ import { activeAudio, findMusic, similar as sonicNeighbors } from "../api/music"
 import { describe, failure, fixtures, request, type Schema, sessionVersion } from "../api/client";
 import {
   albums,
+  alsoAhead,
   artists,
   type BrowseQuery,
   gapsAt,
@@ -286,6 +287,7 @@ function loadMixes() {
       if (untracked(sessionVersion) === version) mixesLoading.set(false);
     });
 }
+alsoAhead(["music"], loadMixes);
 /** Asks for new mixes now. The server allows it once a minute, and draws them on its own. */
 async function newMixes() {
   if (untracked(drawing)) return;

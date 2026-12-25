@@ -2,7 +2,7 @@
 // each series' title record for its artwork and page.
 import { batch, computed, signal, untracked } from "nsh";
 import type { Title } from "../model";
-import { hydrate } from "./catalog";
+import { alsoAhead, hydrate } from "./catalog";
 import {
   type ApiError,
   failure,
@@ -142,6 +142,9 @@ export async function loadUpcoming(force = false) {
     });
   }
 }
+
+// The TV page opens with this shelf in place, so nothing below it moves.
+alsoAhead(["tv", "anime"], () => loadUpcoming());
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** A local calendar day as YYYY-MM-DD. */

@@ -3,9 +3,9 @@ import { expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
 
-async function launch() {
+async function launch(kinds = ["movies"]) {
   const catalog = {
-    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    libraries: kinds.map((kind, n) => ({ id: n ? "l" + n : "l", name: kind, kind, roots: 1 })),
     items: [{ id: "a", kind: "movie", library_id: "l", title: "Alien", year: 1979 }],
   } as unknown as Catalog;
   const network = browseNetwork(catalog);
@@ -54,4 +54,25 @@ test("a library that was open before shows its titles while the server is slow",
   await app.press("id:side-Library");
   await app.waitFor("id:result-a", { timeout: 1000 });
   expect(app.shows("id:result-a")).toBe(true);
+});
+
+test("Coming up and the mixes are read ahead only for a library that shows them", async () => {
+  const { app } = await launch();
+  await app.wait(2500);
+  const paths = app.requests().map((r) => new URL(r.url).pathname);
+  expect(paths).not.toContain("/v1/upcoming");
+  expect(paths).not.toContain("/v1/music/mixes");
+});
+
+test("Coming up and the mixes are there before their pages open", async () => {
+  const { app } = await launch(["movies", "tv", "music"]);
+  const asked = (path: string) =>
+    app.requests().filter((r) => new URL(r.url).pathname === path).length;
+  await app.waitUntil(() => asked("/v1/upcoming") === 1 && asked("/v1/music/mixes") === 1, {
+    timeout: 8000,
+  });
+  await app.press("id:tab-TV");
+  await app.press("id:tab-Music");
+  await app.wait(300);
+  expect([asked("/v1/upcoming"), asked("/v1/music/mixes")]).toEqual([1, 1]);
 });

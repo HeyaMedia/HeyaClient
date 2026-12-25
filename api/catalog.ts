@@ -809,6 +809,10 @@ async function loadHome() {
   }
 }
 
+const ahead: { kinds: string[]; load: () => unknown }[] = [];
+/** Names something else that a front page shows, to read ahead where there is a library of
+ * one of these kinds. */
+export const alsoAhead = (kinds: string[], load: () => unknown) => void ahead.push({ kinds, load });
 let readAheadFor = -1;
 /** Once Home stands, reads the front pages behind the tabs, one request after the other, so
  * that they open filled the first time too. */
@@ -816,7 +820,9 @@ function readAhead() {
   const session = untracked(sessionVersion);
   if (readAheadFor === session) return;
   readAheadFor = session;
-  const kinds = new Set(untracked(data).page?.libraries.map((library) => library.kind));
+  const kinds = new Set<string>(
+    untracked(data).page?.libraries.map((library) => library.kind),
+  );
   const wanted: BrowseQuery[] = [];
   if (kinds.has("movies")) wanted.push({ view: "dashboard", group: "movies" });
   if (kinds.has("tv") || kinds.has("anime")) wanted.push({ view: "dashboard", group: "tv" });
@@ -836,6 +842,10 @@ function readAhead() {
         // The page asks again when it opens, and says what is wrong.
         return;
       }
+    }
+    for (const { kinds: any, load } of ahead) {
+      if (session !== untracked(sessionVersion)) return;
+      if (any.some((kind) => kinds.has(kind))) await load();
     }
   }, 1500);
 }
