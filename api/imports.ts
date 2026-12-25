@@ -170,6 +170,9 @@ const linkReasons: Record<string, string> = {
     "A folder of your libraries does not answer, or files wait for an administrator. Heya writes nothing to Plex until that is solved.",
   empty_answer: "The playlist is suddenly empty in Plex. Heya changed nothing.",
   remote_changed: "The playlist changed in Plex at the same moment. Try again.",
+  write_unfinished:
+    "A write to this playlist stopped before it was finished. Press Check now, and Heya finishes it first.",
+  write_failed: "The write to Plex stopped. Press Check now, and Heya finishes it.",
   busy: "Heya is working on this playlist right now. Try again in a minute.",
   sync_failed: "Something went wrong between Heya and Plex. Try again.",
 };

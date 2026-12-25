@@ -513,6 +513,30 @@ test(
     await says("Nothing is written to Plex.");
     expect(sent.at(-1)).toBe("POST /decision " + uuid(72));
 
+    // A write that stopped halfway is finished first.
+    refused = "write_unfinished";
+    await app.press("id:plex-write-look");
+    await says("Press Check now, and Heya finishes it first.");
+    refused = "";
+    // Plex changed since, so it can only be given up. Writing is off by then.
+    link.waiting = {
+      reason: "remote_changed",
+      token: uuid(74),
+      added: 0,
+      removed: 0,
+      entries: 60,
+    };
+    await app.press("id:plex-write-look");
+    await app.press("id:plex-plan-cancel");
+    await app.press("id:close-plex-playlist");
+    await app.press("id:playlist-actions");
+    await app.press("id:action-Sync with Plex");
+    await says("A write to Plex stopped halfway");
+    expect(app.shows("id:plex-link-accept")).toBe(false);
+    await app.press("id:plex-link-keep");
+    await says("Heya no longer writes Road to Plex.");
+    expect(sent.at(-1)).toBe("POST /decision " + uuid(74));
+
     await app.press("id:plex-back-look");
     await says("Plex gets the playlist back as it was");
     await app.press("id:plex-plan-confirm");

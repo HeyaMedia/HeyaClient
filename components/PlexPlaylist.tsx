@@ -46,10 +46,12 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
   const linked = computed(() => !!link());
   const writes = computed(() => link()?.direction === "both");
   const waits = computed(() => link()?.waiting?.token ?? "");
+  // A write stopped halfway, and Plex changed since: nobody can finish it.
+  const stuck = computed(() => link()?.waiting?.reason === "remote_changed");
   const kept = computed(() => link()?.original_at ?? "");
   const titles = computed(() => removal().token === waits() ? removal().plan : undefined);
   // The question is only answered for exactly the titles that are shown.
-  const same = computed(() => !writes() || titles()?.token === waits());
+  const same = computed(() => stuck() || !writes() || titles()?.token === waits());
 
   async function readTitles(token: string) {
     let next: ReturnType<typeof removal>;
@@ -61,7 +63,7 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
     if (untracked(waits) === token) removal.set(next);
   }
   effect(() => {
-    const token = writes() ? waits() : "";
+    const token = writes() && !stuck() ? waits() : "";
     if (token) void readTitles(token);
   });
 
@@ -150,6 +152,10 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
   const question = () => {
     const w = link()?.waiting;
     if (!w) return "";
+    if (w.reason === "remote_changed") {
+      return "A write to Plex stopped halfway, and the playlist was changed in Plex since. " +
+        "Plex may have only some of your changes. Heya cannot finish the write.";
+    }
     if (w.reason === "empty_answer") {
       return "The playlist is suddenly empty in Plex. Empty it here too? It has " +
         songs(w.entries) + ".";
@@ -171,11 +177,14 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
   };
   async function decide(accept: boolean) {
     const written = untracked(writes);
+    const gaveUp = untracked(stuck);
     const done = await run(
       accept ? "accept" : "keep",
       () => decideLink(id, untracked(waits), accept),
     );
-    if (done && written && !accept) {
+    if (done && gaveUp) {
+      notify("Heya no longer writes " + name + " to Plex.", { tone: "good" });
+    } else if (done && written && !accept) {
       notify("Nothing was removed. Heya no longer writes " + name + " to Plex.", { tone: "good" });
     }
   }
@@ -271,7 +280,7 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
               <Text style={type.meta}>
                 {link()?.synced_at ? "Last synced " + when(link()!.synced_at) : "Not synced yet"}
               </Text>
-              {link()?.error
+              {link()?.error && !stuck()
                 ? (
                   <Notice
                     id="plex-link-problem"
@@ -291,27 +300,33 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
                         <Button
                           small
                           id="plex-link-keep"
-                          label={writes() ? "Keep them, stop writing" : "Keep mine"}
+                          label={stuck()
+                            ? "Stop writing"
+                            : writes()
+                            ? "Keep them, stop writing"
+                            : "Keep mine"}
                           disabled={!!busy()}
                           press={() => void decide(false)}
                         />
-                        <Button
-                          small
-                          id="plex-link-accept"
-                          label={busy() === "accept"
-                            ? "Removing…"
-                            : writes()
-                            ? "Remove them"
-                            : "Remove here too"}
-                          disabled={!!busy() || !same()}
-                          press={() => void decide(true)}
-                        />
+                        {stuck() ? null : (
+                          <Button
+                            small
+                            id="plex-link-accept"
+                            label={busy() === "accept"
+                              ? "Removing…"
+                              : writes()
+                              ? "Remove them"
+                              : "Remove here too"}
+                            disabled={!!busy() || !same()}
+                            press={() => void decide(true)}
+                          />
+                        )}
                       </View>
                     }
                   />
                 )
                 : null}
-              {writes() && waits()
+              {writes() && waits() && !stuck()
                 ? titles()
                   ? same() ? <PlexChanges plan={titles()!} /> : (
                     <Text style={type.body}>
