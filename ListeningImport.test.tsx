@@ -67,5 +67,6 @@ test("an import of earlier plays says where it is and what it found", async () =
   // The words of the old group still lead here.
   await app.type("id:settings-search", "listening services");
   await app.waitFor("id:find-Import and export-Last.fm");
-  await says("An administrator sets this up first");
+  await says("Last.fm needs a free API key before anyone here can connect.");
+  await app.waitFor("id:lastfm-set-up");
 });

@@ -1,5 +1,5 @@
 // Settings › Import and export › Plex: the connection, and playlists brought from there.
-import { cleanup, computed, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, openUrl, signal, Text, untracked, View } from "nsh";
 import {
   disconnectPlex,
   importLists,
@@ -27,12 +27,14 @@ import { type Live, live } from "../../api/live";
 import { rights } from "../../api/rights";
 import { Button, Progress, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
+import { Sheet } from "../../components/Sheet";
 import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import { playlistSection, songPlaylists } from "../../api/playlists";
 import { ink, radius, row, type } from "../../theme";
 import { count, plural, when } from "../admin/format";
 import { Choices, confirmation, Notice, Pending, TickBox } from "../admin/parts";
+import { PlexServers } from "../admin/PlexServers";
 import { Group, Row } from "./controls";
 import { ImportRows } from "./ImportRows";
 
@@ -505,29 +507,6 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
   );
 }
 
-/** What a dialog scrolls, over buttons that stay in place. */
-export function Sheet(p: { children: JSX.Element; actions: JSX.Element }) {
-  return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 16 }}>
-        {p.children}
-      </Scroll>
-      <View
-        style={[row, {
-          gap: 10,
-          justifyContent: "flex-end",
-          flexWrap: "wrap",
-          padding: 16,
-          borderTopWidth: 1,
-          borderColor: ink.rule,
-        }]}
-      >
-        {p.actions}
-      </View>
-    </View>
-  );
-}
-
 export function PlexPanel() {
   return (
     <Group title="Plex">
@@ -561,6 +540,7 @@ function PlexRows() {
   const busy = computed(() => card()?.run?.state === "running");
   const ready = computed(() => !!card()?.servers.length);
   const loaded = computed(() => !!state.at());
+  const advanced = signal(false);
   const close = () => {
     dialog.set("");
     void state.refresh();
@@ -571,7 +551,7 @@ function PlexRows() {
       return ready()
         ? "Brings your playlists from Plex here."
         : rights()?.admin
-        ? "Add your Plex server first, in Administration › Users."
+        ? "Add your Plex server first, under Advanced."
         : "An administrator adds the Plex server first.";
     }
     return [
@@ -648,6 +628,24 @@ function PlexRows() {
           </Row>
         )
         : null}
+      {rights()?.admin
+        ? (
+          <Row
+            id="plex-advanced"
+            name="Advanced"
+            description="For administrators: the addresses of Plex servers, and which folders there are the same as here."
+          >
+            <Button
+              small
+              id="plex-advanced-open"
+              label={advanced() ? "Hide" : "Show"}
+              about="Advanced"
+              press={() => advanced.update((on) => !on)}
+            />
+          </Row>
+        )
+        : null}
+      {advanced() ? <PlexServers changed={() => void state.refresh()} /> : null}
       {dialog() === "connect"
         ? (
           <ConnectPlex

@@ -292,7 +292,9 @@ test("the app opens with the import from Plex", async () => {
 
 test("an administrator adds and removes a Plex server", async () => {
   const from = plex();
-  const { app, says } = await start(from, "Accounts");
+  const { app, says } = await start(from);
+  await app.waitFor("id:plex-advanced-open");
+  await app.press("id:plex-advanced-open");
   await app.waitFor("id:plex-server-add");
   await app.press("id:plex-server-add");
   await app.type("id:plex-server-name", "Cabin");
@@ -553,7 +555,9 @@ test(
 
 test("a Plex folder is matched to a library folder by hand, and removed again", async () => {
   const from = plex();
-  const { app, says } = await start(from, "Accounts");
+  const { app, says } = await start(from);
+  await app.waitFor("id:plex-advanced-open");
+  await app.press("id:plex-advanced-open");
   const sent = () => from.s.asked.filter((a) => a.method === "PUT").at(-1)?.body.roots;
   await app.waitFor("id:plex-server-folders-" + uuid(10));
   await app.press("id:plex-server-folders-" + uuid(10));

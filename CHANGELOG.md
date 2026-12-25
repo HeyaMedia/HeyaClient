@@ -267,6 +267,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Settings › Import and export holds everything about Plex and your own Last.fm profile. Administrators find the addresses of Plex servers there under Advanced, and can set up Last.fm there. The Last.fm API account of the server also moved from Users to Metadata.
 - History shows where each play came from, filters by source, and jumps to a month or a year.
 - In a browser, Administration › Metadata shows the matches that wait for a choice again.
 - Titles, years, descriptions and pictures are corrected in one place, the metadata editor. The review of a match offers "Edit the details", which opens it.

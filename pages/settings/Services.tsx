@@ -3,6 +3,7 @@
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
 import { failure, type Schema } from "../../api/client";
 import { type Live, live } from "../../api/live";
+import { rights } from "../../api/rights";
 import {
   authorizeLastFm,
   connectLastFm,
@@ -21,6 +22,7 @@ import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
 import { count, plural, when } from "../admin/format";
 import { confirmation, Field, Notice, Panel, Pending } from "../admin/parts";
+import { LastFmKeys } from "../admin/Scrobbling";
 import { Group, Row, SwitchChoice } from "./controls";
 import { PlexPanel } from "./Plex";
 
@@ -300,6 +302,8 @@ function ServiceCard(p: {
   state: Live<Schema["Scrobbling"]>;
   /** False while an administrator still has to set the service up. */
   ready: boolean;
+  /** Set for an administrator, who can do that here. */
+  setUp?: () => void;
   connect: () => void;
   ask: ReturnType<typeof confirmation>;
 }) {
@@ -372,8 +376,14 @@ function ServiceCard(p: {
           <Row
             id={service}
             name="Scrobbling"
-            description="An administrator sets this up first, in Administration › Users."
-          />
+            description={p.setUp
+              ? name + " needs a free API key before anyone here can connect."
+              : "An administrator sets this up first."}
+          >
+            {p.setUp
+              ? <Button small id={service + "-set-up"} label="Set up" press={p.setUp} />
+              : null}
+          </Row>
         )}
       {connected()
         ? (
@@ -394,7 +404,7 @@ function ServiceCard(p: {
 
 export function ServicesPanel() {
   const state = live(() => scrobbling());
-  const connecting = signal<Service | "">("");
+  const connecting = signal<Service | "keys" | "">("");
   const ask = confirmation();
   const close = () => connecting.set("");
   const done = (service: Service) => (now: Schema["Scrobbling"]) => {
@@ -421,6 +431,7 @@ export function ServicesPanel() {
                 service="lastfm"
                 state={state}
                 ready={!!state.data()?.lastfm_available}
+                setUp={rights()?.admin ? () => connecting.set("keys") : undefined}
                 connect={() => connecting.set("lastfm")}
                 ask={ask}
               />
@@ -435,6 +446,9 @@ export function ServicesPanel() {
         ? <Connect close={close} done={done("listenbrainz")} />
         : null}
       {connecting() === "lastfm" ? <ConnectLastFm close={close} done={done("lastfm")} /> : null}
+      {connecting() === "keys"
+        ? <LastFmKeys set={false} close={close} done={() => void state.refresh()} />
+        : null}
       {ask.view()}
     </Panel>
   );

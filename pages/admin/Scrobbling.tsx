@@ -1,4 +1,4 @@
-// In Administration › Users: what the server needs before accounts can connect Last.fm.
+// In Administration › Metadata: what the server needs before accounts can connect Last.fm.
 // Accounts connect their own profile in Settings › Import and export.
 import { signal } from "nsh";
 import { live } from "../../api/live";
@@ -9,7 +9,7 @@ import { SecretDialog } from "./SecretDialog";
 import { Pending } from "./parts";
 
 /** The server's Last.fm application. Everyone's connections go through it. */
-function LastFmKeys(p: { set: boolean; close: () => void; done: () => void }) {
+export function LastFmKeys(p: { set: boolean; close: () => void; done: () => void }) {
   return (
     <SecretDialog
       id="lastfm-keys"

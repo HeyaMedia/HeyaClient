@@ -687,7 +687,8 @@ test("the Last.fm account of the server is saved whole, then removed", async () 
     ),
     storage: signedInStorage,
   });
-  await settings(app, "Accounts");
+  await settings(app, "Metadata");
+  await press(app, "fold-lastfm-fold");
   await app.waitFor("id:lastfm-keys-edit");
   await press(app, "lastfm-keys-edit");
   expect(app.shows("id:lastfm-keys-remove")).toBe(false);

@@ -17,8 +17,9 @@ const pages: Record<string, Entry[]> = {
   ],
   "Import and export": [
     ["Import and export", "outside services connect keys sign in"],
+    ["Plex", "server sign in login playlists watch history import"],
     ["ListenBrainz", "listening services history elsewhere scrobble earlier plays loved songs"],
-    ["Last.fm", "listening services history elsewhere scrobble earlier plays loved songs"],
+    ["Last.fm", "api key listening services history elsewhere scrobble earlier plays loved songs"],
   ],
   Appearance: [
     ["Accent color", "colour theme"],

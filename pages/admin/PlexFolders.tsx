@@ -13,7 +13,7 @@ import { live } from "../../api/live";
 import { Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { center, ink, radius, row, type } from "../../theme";
-import { Sheet } from "../settings/Plex";
+import { Sheet } from "../../components/Sheet";
 import { count } from "./format";
 import { Field, Notice, Pending } from "./parts";
 

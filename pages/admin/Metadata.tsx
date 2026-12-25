@@ -14,6 +14,7 @@ import { openInEditor } from "./editor/open";
 import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
 import { AgeRatings } from "./AgeRatings";
+import { ListeningServices } from "./Scrobbling";
 import { SubtitleAccount } from "./SubtitleAccount";
 import { Translation } from "./Translation";
 import { Field } from "./parts";
@@ -978,6 +979,13 @@ export function MetadataPanel() {
               about="The services that translate lyrics, their keys and limits."
             >
               <Translation />
+            </Fold>
+            <Fold
+              id="fold-lastfm"
+              title="Last.fm"
+              about="The API account of this server, so that people can connect their own profile."
+            >
+              <ListeningServices />
             </Fold>
           </>
         )}

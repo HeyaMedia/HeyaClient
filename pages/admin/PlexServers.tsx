@@ -1,4 +1,4 @@
-// Administration › Users: the Plex servers that accounts may bring playlists from.
+// Settings › Import and export › Plex › Advanced: the Plex servers of this Heya server, for administrators.
 import { signal, Text, untracked, View } from "nsh";
 import {
   addPlexServer,
@@ -12,7 +12,7 @@ import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { row, type } from "../../theme";
-import { Group, Row } from "../settings/controls";
+import { Row } from "../settings/controls";
 import { plural } from "./format";
 import { PlexFolders } from "./PlexFolders";
 import { confirmation, Field, Notice, Pending } from "./parts";
@@ -85,7 +85,8 @@ function EditServer(p: { server?: PlexServer; close: () => void; done: () => voi
   );
 }
 
-export function PlexServers() {
+/** `changed` runs after a server came, went or got another address. */
+export function PlexServers(p: { changed: () => void }) {
   const state = live(() => plexServers());
   const editing = signal<PlexServer | "new" | null>(null);
   const folders = signal<PlexServer | null>(null);
@@ -100,6 +101,7 @@ export function PlexServers() {
       run: async () => {
         await removePlexServer(s.id);
         await state.refresh();
+        p.changed();
       },
     });
   return (
@@ -107,57 +109,52 @@ export function PlexServers() {
       <Pending live={state} id="plex-servers" what="Plex servers" />
       {state.data()
         ? (
-          <Group
-            title="Plex servers"
-            footer="Accounts connect to one of these in Settings › Import and export."
-          >
-            <View>
-              <Each of={state.data() ?? []} key={(s) => s.id}>
-                {(s) => (
-                  <Row
-                    id={"plex-server-" + s().id}
-                    name={s().name}
-                    description={s().url + "  ·  " + plural(s().accounts, "account")}
-                  >
-                    <View style={[row, { gap: 8 }]}>
-                      <Button
-                        small
-                        id={"plex-server-folders-" + s().id}
-                        label="Folders"
-                        about={s().name}
-                        press={() => folders.set(untracked(s))}
-                      />
-                      <Button
-                        small
-                        id={"plex-server-edit-" + s().id}
-                        label="Change"
-                        about={s().name}
-                        press={() => editing.set(untracked(s))}
-                      />
-                      <Button
-                        small
-                        id={"plex-server-remove-" + s().id}
-                        label="Remove"
-                        about={s().name}
-                        press={() => remove(untracked(s))}
-                      />
-                    </View>
-                  </Row>
-                )}
-              </Each>
-              <Row
-                name="Add a server"
-                description="A Plex server at home, or one with an https address."
-              >
-                <Button
-                  small
-                  id="plex-server-add"
-                  label="Add"
-                  press={() => editing.set("new")}
-                />
-              </Row>
-            </View>
-          </Group>
+          <View>
+            <Each of={state.data() ?? []} key={(s) => s.id}>
+              {(s) => (
+                <Row
+                  id={"plex-server-" + s().id}
+                  name={s().name}
+                  description={s().url + "  ·  " + plural(s().accounts, "account")}
+                >
+                  <View style={[row, { gap: 8 }]}>
+                    <Button
+                      small
+                      id={"plex-server-folders-" + s().id}
+                      label="Folders"
+                      about={s().name}
+                      press={() => folders.set(untracked(s))}
+                    />
+                    <Button
+                      small
+                      id={"plex-server-edit-" + s().id}
+                      label="Change"
+                      about={s().name}
+                      press={() => editing.set(untracked(s))}
+                    />
+                    <Button
+                      small
+                      id={"plex-server-remove-" + s().id}
+                      label="Remove"
+                      about={s().name}
+                      press={() => remove(untracked(s))}
+                    />
+                  </View>
+                </Row>
+              )}
+            </Each>
+            <Row
+              name="Add a server by its address"
+              description="A Plex server at home, or one with an https address."
+            >
+              <Button
+                small
+                id="plex-server-add"
+                label="Add"
+                press={() => editing.set("new")}
+              />
+            </Row>
+          </View>
         )
         : null}
       {editing()
@@ -168,7 +165,10 @@ export function PlexServers() {
               return now && now !== "new" ? now : undefined;
             })}
             close={() => editing.set(null)}
-            done={() => void state.refresh()}
+            done={() => {
+              void state.refresh();
+              p.changed();
+            }}
           />
         )
         : null}

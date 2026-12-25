@@ -25,9 +25,6 @@ import {
   Table,
 } from "./parts";
 import { accessText, EditUser, limitsText, unlimited, usualRights } from "./EditUser";
-import { plexOpen } from "../../api/imports";
-import { PlexServers } from "./PlexServers";
-import { ListeningServices } from "./Scrobbling";
 import { count, span, when } from "./format";
 
 /** Hours keep counting past a day, so accounts compare at a glance. */
@@ -511,8 +508,6 @@ export function AccountsPanel() {
           )
           : null}
         {confirm.view()}
-        {tab() === "accounts" ? <ListeningServices /> : null}
-        {tab() === "accounts" && plexOpen() ? <PlexServers /> : null}
       </Panel>
     </View>
   );
