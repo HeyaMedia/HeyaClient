@@ -217,7 +217,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
       book={p.book}
       kind="PDF"
       place={`Page ${index() + 1} of ${count}`}
-      fraction={p.book.server ? readingPlace(p.book).fraction : (index() + 1) / count}
+      fraction={p.book.server && count > 1 ? readingPlace(p.book).fraction : (index() + 1) / count}
       tools={tools}
       marked={!!here()}
       mark={mark}

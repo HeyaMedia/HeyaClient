@@ -216,7 +216,7 @@ export function ComicReader(
       book={p.book}
       kind={rtl() ? "Comic · right to left" : "Comic"}
       place={place()}
-      fraction={p.book.server ? readingPlace(p.book).fraction : (last() + 1) / count}
+      fraction={p.book.server && count > 1 ? readingPlace(p.book).fraction : (last() + 1) / count}
       tools={compact() ? undefined : tools()}
       marked={!!here()}
       mark={mark}

@@ -98,9 +98,17 @@ export const directoryStation = (s: Schema["DirectoryStation"]): Station => ({
   directory: s.stationuuid ?? undefined,
 });
 const plays = signal<Schema["RadioPlay"][]>([]);
+/** The plays without a station's earlier ones. The directory can give a station's stream
+ * another address from one day to the next. */
+export const eachOnce = (list: Schema["RadioPlay"][]) =>
+  list.filter((p, i) =>
+    list.findIndex((q) =>
+      q.stream_url === p.stream_url || !!p.station_uuid && q.station_uuid === p.station_uuid
+    ) === i
+  );
 /** The stations that the account played most recently, newest first. */
 export const recentStations = computed(() =>
-  plays().map((p): Station => {
+  eachOnce(plays()).map((p): Station => {
     const saved = records().find((s) => s.stream_url === p.stream_url);
     return saved ? stationModel(saved) : {
       id: "directory:" + p.stream_url,

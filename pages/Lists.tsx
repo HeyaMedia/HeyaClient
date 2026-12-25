@@ -358,7 +358,11 @@ export function ListsOverview() {
             <Card
               id="list-card-saved"
               title="My list"
-              subtitle={savedLabel() ? "Default  ·  " + savedLabel() : "Default"}
+              subtitle={cards.savedCount() === 0
+                ? "Default  ·  Empty"
+                : savedLabel()
+                ? "Default  ·  " + savedLabel()
+                : "Default"}
               label={"My list, default list, " + savedLabel()}
               shape="square"
               src={cards.art()}
