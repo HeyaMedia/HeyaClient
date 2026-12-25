@@ -715,7 +715,9 @@ export function ServerAudio() {
     if (current && sounding && owns(current.selection)) {
       engineFormat.set(Audio.status()?.format ?? null);
     }
-    if (next || outgoing || (current && Date.now() - lastCheck >= 10000)) {
+    // A server that does not answer is asked again sooner.
+    const pause = untracked(unanswered) ? 2000 : 10_000;
+    if ((current || next || outgoing) && Date.now() - lastCheck >= pause - 100) {
       lastCheck = Date.now();
       void checkTickets();
     }
