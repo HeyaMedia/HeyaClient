@@ -2670,6 +2670,7 @@ function followVideo(
   remote: ServerPlayback,
   error: Signal<string>,
   buffering: () => boolean,
+  waiting: () => boolean,
   height: () => number | undefined,
 ) {
   const recovering = signal(false);
@@ -2775,6 +2776,29 @@ function followVideo(
     }, patience);
     return () => clearTimeout(timer);
   });
+  // The engine names a lost connection only after many seconds. Ask the server after two,
+  // so that the player says early why it waits.
+  const stuck = computed(() => waiting() && !error() && !remote.busy());
+  effect(() => {
+    const source = remote.source();
+    if (!stuck()) return;
+    let over = false;
+    const ask = async () => {
+      const state = await sourceState(source.file_id);
+      if (over || !active) return;
+      if (state === "ready") {
+        timer = setTimeout(ask, 2000);
+        return;
+      }
+      away.set(state);
+      error.set("The connection was lost.");
+    };
+    let timer = setTimeout(ask, 2000);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+    };
+  });
   // Keep the existing renewal queue responsible for progress and ticket
   // changes. A second failure on the same original asks for compatible output.
   effect(() => {
@@ -2797,7 +2821,8 @@ function followVideo(
       if (state !== "ready") {
         waited = true;
         away.set(state);
-        timer = setTimeout(attempt, 5000);
+        // A server that restarts is asked often. A sleeping disk gets more time.
+        timer = setTimeout(attempt, state === "server" ? 1000 : 5000);
         return;
       }
       away.set(null);
@@ -2874,7 +2899,13 @@ function VideoTitle(p: { item: Playable }) {
   const buffering = native ? () => native.opening() || native.buffering() : web?.buffering;
   const error = native?.error ?? web?.error;
   const reliability = remote && error && buffering
-    ? followVideo(remote, error, buffering, () => native?.preferredHeight)
+    ? followVideo(
+      remote,
+      error,
+      buffering,
+      () => buffering() || !!native?.jumping(),
+      () => native?.preferredHeight,
+    )
     : undefined;
   const win = isAvailable ? currentWindow() : null;
   const full = () => win?.state()?.mode === "fullScreen";
