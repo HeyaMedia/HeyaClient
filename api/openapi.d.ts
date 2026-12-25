@@ -6108,6 +6108,8 @@ export interface components {
         };
         BrowseResponse: components["schemas"]["BrowsePage"] | components["schemas"]["FacetPage"];
         BrowseRevision: {
+            /** @description The account has an age limit, so a client keeps no page of it on disk. */
+            age_limited: boolean;
             content: string;
             grants: string;
         };
