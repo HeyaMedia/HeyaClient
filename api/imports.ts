@@ -10,6 +10,7 @@ export const plexWrites = signal(false);
 
 export type PlexCard = Schema["ServiceCard"];
 export type SignIn = Schema["ServiceSignIn"];
+export type FoundServer = SignIn["servers"][number];
 export type RemoteList = Schema["ServiceList"];
 export type RunList = Schema["ImportRunList"];
 export type Run = Schema["ImportRun"];
@@ -35,10 +36,15 @@ const pageSize = 50;
 export const plexCard = async () =>
   (await request("GET", "/v1/services")).services
     .find((s) => s.service === "plex");
-export const signInToPlex = (server_id: string) =>
-  request("POST", "/v1/services/plex/sign-in", { body: { server_id } });
+export const signInToPlex = () => request("POST", "/v1/services/plex/sign-in", { body: {} });
 export const plexSignIn = (id: string) =>
   request("GET", "/v1/services/plex/sign-in/{id}", { path: { id } });
+/** Answers at once. `plexSignIn` tells when the server is connected, or why it is not. */
+export const choosePlexServer = (id: string, machine_id: string) =>
+  request("POST", "/v1/services/plex/sign-in/{id}/server", {
+    path: { id },
+    body: { machine_id },
+  });
 /** Imported playlists stay; they no longer follow Plex. */
 export const disconnectPlex = () => request("DELETE", "/v1/services/plex");
 export const plexLists = async () => (await request("GET", "/v1/services/plex/lists")).lists;
@@ -141,6 +147,8 @@ const reasons: Record<string, string> = {
   service_unavailable: "plex.tv does not answer. Try again later.",
   no_access: "This Plex account has no access to the server.",
   not_this_server: "Another Plex server answers at this address. Ask an administrator to check it.",
+  wrong_machine: "Another Plex server answers at the address that Plex names for this one.",
+  ask_admin: "An administrator has to add this server first.",
   not_plex: "No Plex server answers at this address.",
   already_added: "This Plex server is here already.",
   needs_https: "An address outside your home network must start with https://.",

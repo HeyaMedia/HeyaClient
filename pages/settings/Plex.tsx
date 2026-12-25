@@ -1,5 +1,5 @@
 // Settings › Import and export › Plex: the connection, and playlists brought from there.
-import { cleanup, computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, signal, Text, untracked, View } from "nsh";
 import {
   disconnectPlex,
   importLists,
@@ -10,15 +10,12 @@ import {
   plexLists,
   plexOpen,
   plexReason,
-  plexSignIn,
   previewLists,
   previewRows,
   readRun,
   type RemoteList,
   type Run,
   type RunList,
-  type SignIn,
-  signInToPlex,
   stopRun,
   type Target,
 } from "../../api/imports";
@@ -37,119 +34,7 @@ import { Choices, confirmation, Notice, Pending, TickBox } from "../admin/parts"
 import { PlexServers } from "../admin/PlexServers";
 import { Group, Row } from "./controls";
 import { ImportRows } from "./ImportRows";
-
-/** Shows the code, opens Plex in the browser, and waits until the listener allowed it there. */
-function ConnectPlex(p: { servers: PlexCard["servers"]; close: () => void; done: () => void }) {
-  const servers = untracked(() => p.servers);
-  const chosen = signal(servers[0]!.id);
-  const asked = signal<SignIn | null>(null);
-  const busy = signal(false);
-  const error = signal("");
-  let alive = true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => {
-    alive = false;
-    clearTimeout(timer);
-  });
-  const waiting = computed(() => asked()?.state === "waiting");
-  async function look(id: string) {
-    try {
-      const now = await plexSignIn(id);
-      if (!alive || untracked(asked)?.id !== id) return;
-      asked.set(now);
-      error.set("");
-      if (now.state === "done") {
-        p.done();
-        return p.close();
-      }
-      if (now.state !== "waiting") {
-        return error.set(
-          now.state === "expired"
-            ? "The code is no longer valid. Get a new one."
-            : plexCode(now.error) || "The sign-in did not work. Get a new code.",
-        );
-      }
-    } catch (e) {
-      if (!alive || untracked(asked)?.id !== id) return;
-      error.set(plexReason(e));
-      // The server forgets a sign-in when it restarts.
-      if (failure(e).status === 404) return asked.set(null);
-    }
-    timer = setTimeout(() => void look(id), 2000);
-  }
-  async function start() {
-    if (untracked(busy)) return;
-    clearTimeout(timer);
-    busy.set(true);
-    error.set("");
-    try {
-      const now = await signInToPlex(untracked(chosen));
-      if (!alive) return;
-      asked.set(now);
-      timer = setTimeout(() => void look(now.id), 2000);
-      await openUrl(now.url);
-    } catch (e) {
-      error.set(plexReason(e));
-    } finally {
-      busy.set(false);
-    }
-  }
-  return (
-    <Modal label="Connect Plex" title="Connect Plex" closeId="close-plex-connect" close={p.close}>
-      <View style={{ gap: 16 }}>
-        <Text style={type.body}>
-          {waiting()
-            ? "Sign in on the Plex page that opened in your browser. This window goes on by itself."
-            : "Plex opens in your browser and asks you to sign in. Heya never sees your Plex password."}
-        </Text>
-        {servers.length > 1 && !waiting()
-          ? (
-            <Choices
-              id="plex-server"
-              label="Server"
-              items={servers.map((s) => ({ id: s.id, label: s.name }))}
-              value={chosen()}
-              choose={(id) => chosen.set(id)}
-            />
-          )
-          : null}
-        {waiting()
-          ? (
-            <View style={{ gap: 6 }}>
-              <Text style={type.meta}>If Plex asks for a code, enter this one:</Text>
-              <Text
-                testID="plex-code"
-                style={[type.mono, { fontSize: 28, letterSpacing: 6, color: ink.text }]}
-              >
-                {asked()?.code ?? ""}
-              </Text>
-            </View>
-          )
-          : null}
-        {error() ? <Notice id="plex-connect-error" tone="poor" text={error()} /> : null}
-        <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          {waiting()
-            ? (
-              <Button
-                id="plex-open"
-                label="Open the page again"
-                press={() => void openUrl(untracked(asked)!.url)}
-              />
-            )
-            : (
-              <Button
-                id="plex-continue"
-                primary
-                label={busy() ? "One moment…" : asked() ? "Get a new code" : "Open Plex"}
-                disabled={busy()}
-                press={() => void start()}
-              />
-            )}
-        </View>
-      </View>
-    </Modal>
-  );
-}
+import { PlexSignIn } from "./PlexSignIn";
 
 const songs = (n: number) => plural(n, "song");
 const states: Record<RunList["state"], string> = {
@@ -600,7 +485,6 @@ function PlexRows() {
     return !!run && !run.preview && run.state === "done" && !!readyLists(run).length;
   });
   const kind = computed(() => !busy() ? "" : card()?.run?.preview ? "look" : "import");
-  const ready = computed(() => !!card()?.servers.length);
   const loaded = computed(() => !!state.at());
   const advanced = signal(false);
   const close = () => {
@@ -610,14 +494,11 @@ function PlexRows() {
   const about = () => {
     const now = connection();
     if (!now) {
-      return ready()
-        ? "Brings your playlists from Plex here."
-        : rights()?.admin
-        ? "Add your Plex server first, under Advanced."
-        : "An administrator adds the Plex server first.";
+      return "Sign in with Plex and choose your server, to bring your playlists here.";
     }
     return [
-      plexCode(now.error) || "Connected as " + now.remote_name,
+      plexCode(now.error) ||
+      "Connected to " + now.server_name + (now.remote_name ? " as " + now.remote_name : ""),
       now.checked_at ? "Checked " + when(now.checked_at) : "",
     ].filter(Boolean).join("  ·  ");
   };
@@ -651,8 +532,7 @@ function PlexRows() {
                       <Button
                         small
                         id="plex-reconnect"
-                        label="Connect again"
-                        disabled={!ready()}
+                        label="Sign in again"
                         press={() => dialog.set("connect")}
                       />
                     )
@@ -660,16 +540,14 @@ function PlexRows() {
                   <Button small id="plex-disconnect" label="Disconnect" press={disconnect} />
                 </View>
               )
-              : ready()
-              ? (
+              : (
                 <Button
                   small
                   id="plex-connect"
-                  label="Connect"
+                  label="Sign in with Plex"
                   press={() => dialog.set("connect")}
                 />
-              )
-              : null}
+              )}
           </Row>
         )}
       {connected() && !refused()
@@ -708,7 +586,7 @@ function PlexRows() {
           <Row
             id="plex-advanced"
             name="Advanced"
-            description="For administrators: the addresses of Plex servers, and which folders there are the same as here."
+            description="For administrators: servers that Plex does not list, and which folders there are the same as here."
           >
             <Button
               small
@@ -723,8 +601,7 @@ function PlexRows() {
       {advanced() ? <PlexServers changed={() => void state.refresh()} /> : null}
       {dialog() === "connect"
         ? (
-          <ConnectPlex
-            servers={untracked(card)!.servers}
+          <PlexSignIn
             close={close}
             done={() => notify("Plex is connected.", { tone: "good" })}
           />

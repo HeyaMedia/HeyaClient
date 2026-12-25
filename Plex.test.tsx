@@ -41,6 +41,7 @@ function plex() {
     servers: [{ id: uuid(10), name: "Home" }],
     connection: null as null | Record<string, unknown>,
     signIn: "waiting",
+    refused: null as string | null,
     run: null as null | { id: string; preview: boolean; state: string; lists: object[] },
     roots: [{
       remote_root: "/data/music",
@@ -69,13 +70,32 @@ function plex() {
       ...more,
     };
   };
+  const found = (machine_id: string, name: string, more: object) => ({
+    machine_id,
+    name,
+    owner: null,
+    owned: false,
+    home: false,
+    local: false,
+    online: true,
+    known: false,
+    reason: null,
+    ...more,
+  });
   const signIn = () => ({
     id: uuid(20),
     code: "WXYZ",
     url: "https://app.plex.tv/auth#?code=WXYZ",
     expires_at: "2027-01-01T00:00:00Z",
     state: s.signIn,
-    error: null,
+    error: s.refused,
+    servers: ["choose", "connecting"].includes(s.signIn)
+      ? [
+        found("m1", "Home", { owned: true, home: true, local: true, known: true }),
+        found("m2", "Attic", { owner: "Anna" }),
+        found("m3", "Barn", { owner: "Jonas", reason: "ask_admin" }),
+      ]
+      : [],
   });
   const answer = (method: string, path: string, query: URLSearchParams, body: any): Answer => {
     if (path === "/v1/admin/service-servers") {
@@ -116,9 +136,14 @@ function plex() {
     }
     if (path === "/v1/services/plex/sign-in") return { body: signIn() };
     if (path.startsWith("/v1/services/plex/sign-in/")) {
+      if (method === "POST") {
+        s.refused = null;
+        s.signIn = "connecting";
+      }
       if (s.signIn === "done") {
         s.connection = {
           server_id: uuid(10),
+          server_name: "Home",
           remote_name: "listener",
           connected_at: "2026-12-25T00:00:00Z",
           checked_at: null,
@@ -206,8 +231,28 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
   await app.press("id:plex-connect");
   await app.press("id:plex-continue");
   await says("WXYZ");
+  from.s.signIn = "choose";
+  await app.waitFor("id:plex-found-m1");
+  await says("Your server  ·  On this network  ·  Already added here");
+  await says("Shared by Anna  ·  Remote");
+  expect(app.accessibility("id:plex-found-m3")?.disabled).toBe(true);
+  await says("An administrator has to add this server first.");
+
+  // A server that does not answer leads back to the choice.
+  await app.press("id:plex-found-m2");
+  await says("Connecting to the server…");
+  expect(from.s.asked.at(-1)?.path).toContain("/v1/services/plex/sign-in/");
+  from.s.refused = "server_unreachable";
+  from.s.signIn = "choose";
+  await says("The Plex server does not answer.");
+  await app.press("id:plex-found-m1");
+  await says("Connecting to the server…");
+  expect(from.s.asked.filter((a) => a.path.endsWith("/server")).map((a) => a.body)).toEqual([
+    { machine_id: "m2" },
+    { machine_id: "m1" },
+  ]);
   from.s.signIn = "done";
-  await says("Connected as listener");
+  await says("Connected to Home as listener");
 
   await app.press("id:plex-import-open");
   await says("This playlist is too long to import.");
