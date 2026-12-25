@@ -66,8 +66,11 @@ export const homeCountry = computed(() =>
   /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?![a-z0-9])/i.exec(locale())?.[1].toUpperCase() ?? ""
 );
 
-/** One directory's search: its results, the next page, and typing that waits before it asks. */
-function search<Q extends { q: string }, T>(
+/**
+ * One search the server answers in pages: its results, the next page, and typing that
+ * waits before it asks.
+ */
+export function search<Q extends { q: string }, T>(
   first: Q,
   keyOf: (item: T) => string,
   load: (query: Q, offset: number) => Promise<{ items: T[]; next?: number; total?: number }>,

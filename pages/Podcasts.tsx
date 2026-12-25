@@ -4,6 +4,7 @@ import { failure, fixtures, sessionVersion } from "../api/client";
 import { audiobooks, latest, podcasts } from "../api/catalog";
 import {
   addShow,
+  allEpisodes,
   ensureShows,
   episodeFinished,
   episodeHeard,
@@ -13,6 +14,7 @@ import {
   isServerEpisode,
   isSubscribed,
   keepPreview,
+  listedPlayable,
   loadEpisodes,
   loadShowDetail,
   loadShows,
@@ -29,6 +31,7 @@ import {
   serverShows,
   setSubscribed,
   showDetail,
+  showEpisodeSearch,
   showModel,
   showRecord,
   subscribedShows,
@@ -1456,18 +1459,48 @@ function ServerOverview() {
 /** New episodes and In progress: the server's short lists over all followed shows. */
 function ShelfPage(p: { shelf: "latest" | "continuing" }) {
   const latest = p.shelf === "latest";
-  const items = computed(() => podcastShelf(p.shelf));
-  const total = () => (latest ? podcastBrowse()?.unplayed : podcastBrowse()?.in_progress) ?? 0;
+  const list = allEpisodes(latest ? "unplayed" : "in_progress");
+  const items = computed(() => list.items().map(listedPlayable));
+  const page = untracked(current);
+  const searching = () => !!list.query().q.trim();
+  // What is new or started changed, such as after marking one: read the list again.
+  if (page.query) list.set({ q: page.query });
+  else list.ensure();
+  let known = untracked(podcastBrowse);
+  effect(() => {
+    const now = podcastBrowse();
+    if (known && now && now !== known) untracked(list.submit);
+    known = now ?? known;
+  });
+  const change = (q: string) => {
+    page.query = q;
+    list.set({ q }, true);
+  };
   return (
     <EpisodeShelf
       title={latest ? "New episodes" : "In progress"}
-      note={!podcastBrowse()
+      note={list.total() === undefined
         ? ""
-        : items().length < total()
-        ? "THE " + (latest ? "NEWEST " : "LATEST ") + items().length + " OF " + total()
-        : total() + (total() === 1 ? " EPISODE" : " EPISODES")}
+        : list.total() + (list.total() === 1 ? " EPISODE" : " EPISODES")}
       items={items}
-      loaded={podcastStatus().loaded}
+      loaded={list.loaded()}
+      loading={list.loading()}
+      error={list.error()}
+      retry={list.retry}
+      more={list.hasMore() ? list.more : undefined}
+      searching={searching()}
+      clear={() => change("")}
+      search={
+        <View style={[row, { paddingBottom: 6 }]}>
+          <SearchField
+            id="episode-search"
+            label="Search episodes"
+            value={list.query().q}
+            change={change}
+            submit={list.submit}
+          />
+        </View>
+      }
       status={<ShowStatus />}
       emptyTitle={latest ? "No new episodes" : "Nothing in progress"}
       emptyText={latest
@@ -1763,22 +1796,24 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   const shelf = () => episodesOf(id);
   const all = computed(() => shelf().items.map((e) => episodePlayable(info(), e)));
   const search = episodeSearch();
-  const shown = computed(() => all().filter(matchesEpisode(search.query())));
   const searching = () => !!search.query().trim();
-  // A search looks at every episode of the show, so it reads the pages that are left.
+  const found = showEpisodeSearch(id);
   effect(() => {
-    const s = shelf();
-    if (searching() && s.loaded && !s.loading && !s.error && s.next !== null && s.next <= 500) {
-      untracked(() => void loadEpisodes(id, "more"));
-    }
+    const q = search.query().trim();
+    const chosen = filter().toLowerCase().replace(" ", "_");
+    if (q) untracked(() => found.set({ q, filter: chosen as "all" }, true));
   });
+  const matches = computed(() =>
+    found.items().map((e) => episodePlayable(info(), episodeModel(id, e)))
+  );
+  const shown = computed(() => (searching() ? matches() : all()));
   const subscribed = () => isSubscribed(id);
   const total = () => summary()?.total_count;
   const watched = () => summary()?.watched_count ?? 0;
   const unplayedCount = () => summary()?.unplayed_count ?? (total() ?? 0) - watched();
   const startedCount = () => summary()?.started_count ?? 0;
   const count = () => {
-    if (searching()) return shown().length || undefined;
+    if (searching()) return found.total() || undefined;
     if (!summary()) return undefined;
     if (filter() === "Unplayed") return unplayedCount();
     if (filter() === "In progress") return startedCount();
@@ -1917,7 +1952,8 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
       },
     });
   const more = () => {
-    if (!shelf().reloading) void loadEpisodes(id, "more");
+    if (searching()) found.more();
+    else if (!shelf().reloading) void loadEpisodes(id, "more");
   };
   const retryEpisodes = () =>
     void loadEpisodes(id, shelf().reloading ? "reload" : shelf().loaded ? "more" : "first");
@@ -1986,7 +2022,17 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
           )
           : (
             <>
-              {shown().length || (searching() && shelf().loading)
+              {searching() && found.error()
+                ? (
+                  <Notice
+                    id="episode-search-error"
+                    tone="fair"
+                    text={"Could not search the episodes. " + listenProblem(found.error())}
+                    action={<Retry small label="Retry" icon="restart" press={found.retry} />}
+                  />
+                )
+                : null}
+              {shown().length || (searching() && (found.loading() || found.error()))
                 ? null
                 : (
                   <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
@@ -2019,7 +2065,22 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   />
                 )}
               </List>
-              {shelf().error
+              {searching()
+                ? (
+                  <View>
+                    {found.loading()
+                      ? (
+                        <Text
+                          accessibilityState={{ busy: true }}
+                          style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
+                        >
+                          SEARCHING…
+                        </Text>
+                      )
+                      : null}
+                  </View>
+                )
+                : shelf().error
                 ? (
                   <Notice
                     id="episodes-more-error"
@@ -2044,14 +2105,10 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                     accessibilityState={{ busy: true }}
                     style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
                   >
-                    {shelf().reloading
-                      ? "REFRESHING EPISODES…"
-                      : searching()
-                      ? "SEARCHING OLDER EPISODES…"
-                      : "LOADING MORE EPISODES…"}
+                    {shelf().reloading ? "REFRESHING EPISODES…" : "LOADING MORE EPISODES…"}
                   </Text>
                 )
-                : shelf().next === null && total() !== undefined && !searching()
+                : shelf().next === null && total() !== undefined
                 ? (
                   <Text style={[type.mono, { paddingVertical: 12 }]}>
                     {total() + (total() === 1 ? " EPISODE" : " EPISODES")}

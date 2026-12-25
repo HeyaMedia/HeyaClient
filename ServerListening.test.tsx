@@ -334,6 +334,27 @@ test("server podcasts: the sidebar opens new episodes and the ones in progress",
   await app.waitFor("id:show-p-quiet");
 });
 
+test("server podcasts: the server searches a show and all new episodes", async () => {
+  const { app } = await client();
+  await app.press("id:tab-Podcasts");
+  await app.press("id:show-p-field");
+  await app.waitFor("id:episode-p-field-0");
+  // An episode beyond the first page.
+  await app.type("id:episode-search", "note 5");
+  await app.waitFor("id:episode-p-field-40");
+  expect(app.shows("id:episode-p-field-0")).toBe(false);
+  await app.press("id:episode-search-clear");
+  await app.waitFor("id:episode-p-field-0");
+  await app.press("id:side-New episodes");
+  await app.waitFor("id:shelf-more");
+  await app.type("id:episode-search", "note 5");
+  await app.waitFor("id:episode-p-field-40");
+  await app.type("id:episode-search", "no such words");
+  await app.waitFor("text:No episodes match your search.");
+  await app.press("text:Clear search");
+  await app.waitFor("id:shelf-more");
+});
+
 test("server podcasts: subscribe saves the subscription", async () => {
   const { app, bodies } = await client();
   await app.press("id:tab-Podcasts");

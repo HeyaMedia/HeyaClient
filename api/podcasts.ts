@@ -11,6 +11,7 @@ import {
   type Schema,
   sessionVersion,
 } from "./client";
+import { search } from "./directory";
 import type { Playable } from "../library";
 import type { Podcast, PodcastEpisode } from "../model";
 import {
@@ -369,23 +370,86 @@ export async function loadEpisodes(
     } while (reloading && rows.size < now.items.length);
     const items = Array.from(rows.values(), (row) => episodeModel(show, row));
     batch(() => {
-      places.update((all) => {
-        const saved = { ...all };
-        for (const r of rows.values()) {
-          if (writing.has(r.id)) continue;
-          saved[r.id] = {
-            seconds: (r.progress?.position_ms ?? 0) / 1000,
-            finished: !!r.progress?.finished,
-          };
-        }
-        return saved;
-      });
+      notePlaces(rows.values());
       const kept = more ? now.items.filter((e) => !rows.has(e.id)) : [];
       set({ items: [...kept, ...items], next, reloading: false, loading: false, loaded: true });
     });
   } catch (e) {
     if (current()) set({ loading: false, error: failure(e) });
   }
+}
+
+/** Takes the server's saved places of the rows, except those being written. */
+function notePlaces(rows: Iterable<EpisodeRecord>) {
+  places.update((all) => {
+    const saved = { ...all };
+    for (const r of rows) {
+      if (writing.has(r.id)) continue;
+      saved[r.id] = {
+        seconds: (r.progress?.position_ms ?? 0) / 1000,
+        finished: !!r.progress?.finished,
+      };
+    }
+    return saved;
+  });
+}
+
+/** The episodes of one show that hold the words, searched by the server. */
+export const showEpisodeSearch = (show: string) =>
+  search(
+    { q: "", filter: "all" as Schema["EpisodeFilter"] },
+    (e: EpisodeRecord) => e.id,
+    async (query, offset) => {
+      const page = await request("GET", "/v1/podcasts/{id}/episodes", {
+        path: { id: show },
+        query: { q: query.q.trim(), filter: query.filter, limit: episodePage, offset },
+      });
+      notePlaces(page.items);
+      return {
+        items: page.items,
+        next: page.next_offset ?? undefined,
+        total: page.total ?? undefined,
+      };
+    },
+  );
+
+/** The new or started episodes of every show that the account follows, by page. */
+export const allEpisodes = (filter: "unplayed" | "in_progress") =>
+  search(
+    { q: "" },
+    (e: Schema["PodcastListedEpisode"]) => e.id,
+    async (query, offset) => {
+      const page = await request("GET", "/v1/podcasts/episodes", {
+        query: {
+          filter,
+          limit: episodePage,
+          offset,
+          ...(query.q.trim() ? { q: query.q.trim() } : {}),
+        },
+      });
+      notePlaces(page.items);
+      return {
+        items: page.items,
+        next: page.next_offset ?? undefined,
+        total: page.total ?? undefined,
+      };
+    },
+  );
+
+/** An episode of the list of all shows, as the player and the rows take it. */
+export function listedPlayable(row: Schema["PodcastListedEpisode"]) {
+  const record = untracked(() => showRecord(row.podcast.id));
+  const show: Podcast = record ? showModel(record) : {
+    id: row.podcast.id,
+    kind: "podcast",
+    title: row.podcast.title,
+    publisher: "",
+    genres: [],
+    summary: "",
+    cover: row.podcast.image_url ?? "",
+    episodes: [],
+  };
+  return episodePlayable(show, episodeModel(row.podcast.id, row));
 }
 
 /** An episode as the player and the episode rows take it, as `episodeItem` makes one. */

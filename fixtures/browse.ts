@@ -1274,6 +1274,45 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
       (c.episodes ??= {})[saved.id] = feed.episodes;
       return { body: saved };
     }
+    const holds = (e: EpisodeRecord) =>
+      (e.title + " " + e.summary).toLowerCase().includes(
+        (url.searchParams.get("q") ?? "").toLowerCase(),
+      );
+    const fits = (e: EpisodeRecord, filter: string | null) =>
+      filter === "unplayed"
+        ? !e.progress?.finished
+        : filter === "in_progress"
+        ? !e.progress?.finished && !!e.progress?.position_ms
+        : filter === "played"
+        ? !!e.progress?.finished
+        : true;
+    // One page of rows, with the number of all that match.
+    const counted = <T>(rows: T[]) => {
+      const offset = Number(url.searchParams.get("offset"));
+      const end = offset + Number(url.searchParams.get("limit") ?? 30);
+      return {
+        body: {
+          items: rows.slice(offset, end),
+          next_offset: rows.length > end ? end : null,
+          total: rows.length,
+        },
+      };
+    };
+    if (parts[2] === "episodes" && parts.length === 3 && r.method === "GET") {
+      const filter = url.searchParams.get("filter");
+      return counted(
+        c.podcasts.filter((s) => s.subscribed).flatMap((s) =>
+          (c.episodes?.[s.id] ?? []).filter((e) => fits(e, filter) && holds(e)).map((e) => ({
+            ...e,
+            podcast: { id: s.id, title: s.title, image_url: s.image_url ?? null },
+          }))
+        ).sort((a, b) =>
+          filter === "in_progress"
+            ? (b.progress?.updated_at ?? "").localeCompare(a.progress?.updated_at ?? "")
+            : (b.published_at ?? "").localeCompare(a.published_at ?? "")
+        ),
+      );
+    }
     if (!show) return no(404, "not_found");
     if (parts.length === 3 && r.method === "DELETE") {
       c.podcasts = c.podcasts.filter((s) => s !== show);
@@ -1287,6 +1326,11 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
     if (parts[3] === "refresh" && r.method === "POST") return { body: show };
     const episodes = c.episodes?.[show.id] ?? [];
     if (parts[3] === "episodes" && parts.length === 4 && r.method === "GET") {
+      if (url.searchParams.get("q")) {
+        return counted(
+          episodes.filter((e) => fits(e, url.searchParams.get("filter")) && holds(e)),
+        );
+      }
       return paged(episodes, url.searchParams);
     }
     const episode = episodes.find((e) => e.id === parts[4]);
