@@ -16,6 +16,7 @@ The first public version of the new Heya client.
 - Movies, series and anime with details, people, collections, trailers, a calendar and missing episodes.
 - A path such as TV › show › season stands above the title of movies, shows, seasons, episodes, artists and albums. Rest on a season or an album, or press its arrow, to go to another one. After scrolling, the path stays below the top bar with Play, watched, lists and more.
 - The bar of a movie or an episode shows the version, sound and subtitles that Play will use.
+- Books, people, collections, lists, Settings and Administration show where you are too. A long page of Settings keeps the path under the top bar.
 - An open menu stays open when a fuller answer from the server changes its rows.
 - Subtitles have an outline in every player until you choose another style. The browser client had a box.
 - Administration has a Metadata editor: each library as a tree, with a search and filters for what was changed by hand, waits for a match or has no picture.
@@ -35,6 +36,8 @@ The first public version of the new Heya client.
   with a search and more pages.
 - A podcast that you do not follow shows all its episodes, not only the latest ones.
 - A podcast category shows your own shows of it above the most popular ones.
+- A podcast's About column is as wide as a film's. It names the language and copies the feed
+  address with a button. Only episodes of followed shows are marked new.
 - While a station plays, the player bar shows the song as its title and the station below it,
   and the radio symbol when the station has no picture.
 - The Radio sidebar leads to stations by country, genre and language, with your country first and a search among countries. A list can be sorted by plays, votes or name.

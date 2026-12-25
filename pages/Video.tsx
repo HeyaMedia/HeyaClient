@@ -32,7 +32,19 @@ import {
   resumeAt,
   unfolded,
 } from "../store";
-import { center, compact, fill, ink, inset, radius, row, tileWidth, type, width } from "../theme";
+import {
+  center,
+  compact,
+  factsWidth,
+  fill,
+  ink,
+  inset,
+  radius,
+  row,
+  tileWidth,
+  type,
+  width,
+} from "../theme";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Action, TitleCard, toggleWatched } from "../components/Cards";
 import { ListButton } from "../components/ListButton";
@@ -272,7 +284,7 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell
 
 // The body splits into a main column and a facts column when both stay readable.
 const split = () => !compact() && width() >= 980;
-const side = () => (width() >= 1280 ? 380 : 330);
+const side = factsWidth;
 const column = () => (split() ? width() - inset() * 2 - side() - 44 : width() - inset() * 2);
 const poster = () => tileWidth(column(), Math.max(3, Math.round(column() / 172)));
 const names = (list: Credit[], job: string) =>

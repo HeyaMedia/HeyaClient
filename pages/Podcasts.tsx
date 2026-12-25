@@ -1,5 +1,13 @@
-import { computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
-import { chapterQueue, episodeQueue, longDate, minutes, type Playable, time } from "../library";
+import { Clipboard, computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
+import {
+  chapterQueue,
+  episodeQueue,
+  languageName,
+  longDate,
+  minutes,
+  type Playable,
+  time,
+} from "../library";
 import { failure, fixtures, sessionVersion } from "../api/client";
 import { audiobooks, latest, podcasts } from "../api/catalog";
 import {
@@ -69,6 +77,7 @@ import {
   cardWidth,
   center,
   compact,
+  factsWidth,
   fill,
   gap,
   headline,
@@ -332,6 +341,11 @@ export function EpisodeRow(p: {
   const active = () => playing()?.id === p.item.id;
   const done = () => isPlayed(p.item);
   const partly = () => started(p.item);
+  // Only an episode of a show that the account follows can be new to it.
+  const followed = () => {
+    const e = p.item.episode as { audio?: string; show?: string } | undefined;
+    return !e?.audio || isSubscribed(e.show ?? "");
+  };
   // A list may recycle the row for another item: read the item each time.
   const episode = () => p.item.episode as PodcastEpisode | undefined;
   const more = () => !!(episode()?.notes || p.item.chapters?.length);
@@ -391,7 +405,7 @@ export function EpisodeRow(p: {
                 {p.item.title}
               </Text>
               {done() && !active() ? <Tag text="PLAYED" /> : null}
-              {!done() && !partly() && !active() && p.date
+              {!done() && !partly() && !active() && p.date && followed()
                 ? <Tag text="NEW" color={ink.accent} />
                 : null}
             </View>
@@ -1640,17 +1654,29 @@ function ShowLayout(p: {
   cells: () => Cell[] | undefined;
   facts: () => [string, string][];
   website?: () => string | null | undefined;
+  feed: () => string;
   episodes: JSX.Element;
 }) {
   const wide = computed(() => mainWidth() >= 860);
   const counted = computed(() => !!p.cells());
   const site = computed(() => p.website?.() || "");
-  const about = () => (
-    <Section title="About">
+  const addressed = computed(() => !!p.feed());
+  const about = (column: boolean) => (
+    <Section title="About" flush={column}>
       <View style={{ gap: 18 }}>
         <Facts rows={p.facts()} />
-        <View style={[row, { flexWrap: "wrap" }]}>
+        <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
           {site() ? <LinkChip name="Website" url={site()} /> : null}
+          {addressed()
+            ? (
+              <Button
+                id="copy-feed"
+                small
+                label="Copy feed address"
+                press={() => void copyFeed(p.feed())}
+              />
+            )
+            : null}
         </View>
       </View>
     </Section>
@@ -1737,11 +1763,15 @@ function ShowLayout(p: {
       <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: 26 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View>
-            {wide() ? null : <View style={{ paddingBottom: 30 }}>{about()}</View>}
+            {wide() ? null : <View style={{ paddingBottom: 30 }}>{about(false)}</View>}
           </View>
           {p.episodes}
         </View>
-        <View>{wide() ? <View style={{ width: 340 }}>{about()}</View> : null}</View>
+        <View>
+          {wide()
+            ? <View style={{ width: factsWidth(), marginRight: inset() }}>{about(true)}</View>
+            : null}
+        </View>
       </View>
     </CollapsingPage>
   );
@@ -1757,20 +1787,24 @@ interface FeedAbout {
 /** The facts that a show has, in the words of the page. */
 const showFacts = (
   info: Podcast,
-  feed: string,
   about?: FeedAbout,
   extra: [string, string][] = [],
 ) => {
   const categories = about?.categories?.length ? about.categories : info.genres;
   return [
     ["Author", info.publisher],
-    ["Language", info.language ?? ""],
+    ["Language", info.language ? languageName(info.language) : ""],
     [categories.length > 1 ? "Categories" : "Category", categories.join(", ")],
     ...extra,
     ["Last checked", about?.last_checked ? longDate(about.last_checked.slice(0, 10)) : ""],
-    ["Feed", feed],
   ] as [string, string][];
 };
+
+async function copyFeed(address: string) {
+  const copied = await Clipboard.writeText(address).catch(() => "failed");
+  if (copied === "failed") notify("Could not copy the feed address.", { tone: "poor" });
+  else notify("Feed address copied.", { tone: "good" });
+}
 
 /**
  * A saved show: its newest episodes a page at a time, loading the next
@@ -2217,8 +2251,9 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
             cells={() => (summary() ? cells() : undefined)}
             facts={() => {
               const record = summary() ?? showRecord(id);
-              return showFacts(info(), record?.feed_url ?? "", record);
+              return showFacts(info(), record);
             }}
+            feed={() => (summary() ?? showRecord(id))?.feed_url ?? ""}
             website={() => (summary() ?? showRecord(id))?.website}
             episodes={episodes}
           />
@@ -2332,7 +2367,8 @@ function PreviewShowPage(p: { podcast: Podcast }) {
           </>
         }
         cells={() => undefined}
-        facts={() => showFacts(info(), url, about(), [["Episodes", String(feed.total() || "")]])}
+        facts={() => showFacts(info(), about(), [["Episodes", String(feed.total() || "")]])}
+        feed={() => url}
         website={() => about()?.website}
         episodes={
           <Section

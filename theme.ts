@@ -461,6 +461,8 @@ export const splitBar = computed(() => width() < scaled(menuInBar ? 1150 : 1210)
 export const sideWidth =
   () => (compact() || sidebarHidden() ? 0 : tv() ? 290 : width() > 1100 ? 224 : 185);
 export const mainWidth = () => width() - sideWidth();
+/** The width of the facts column at the right of a title's page. */
+export const factsWidth = () => (width() >= 1280 ? 380 : 330);
 /** The heading of a page named by its content. A long name steps down in size, so it stays on a few lines. */
 /** Keeps a text inside its column, also when one word is longer than the line. */
 export const within = { maxWidth: "100%" } as const;

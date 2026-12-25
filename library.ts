@@ -133,9 +133,44 @@ const languageNames: Record<string, string> = {
   fr: "French",
   de: "German",
   es: "Spanish",
+  it: "Italian",
+  sv: "Swedish",
+  no: "Norwegian",
+  nb: "Norwegian",
+  nn: "Norwegian",
+  fi: "Finnish",
+  is: "Icelandic",
+  nl: "Dutch",
+  pt: "Portuguese",
+  pl: "Polish",
+  ru: "Russian",
+  uk: "Ukrainian",
+  cs: "Czech",
+  sk: "Slovak",
+  sl: "Slovenian",
+  hr: "Croatian",
+  sr: "Serbian",
+  bg: "Bulgarian",
+  ro: "Romanian",
+  hu: "Hungarian",
+  el: "Greek",
+  tr: "Turkish",
+  ar: "Arabic",
+  he: "Hebrew",
+  hi: "Hindi",
+  th: "Thai",
+  vi: "Vietnamese",
+  id: "Indonesian",
+  ms: "Malay",
+  et: "Estonian",
+  lv: "Latvian",
+  lt: "Lithuanian",
+  ca: "Catalan",
+  zh: "Chinese",
 };
+/** A language's name from its code; a region after the code, as in "da-DK", is left out. */
 export const languageName = (code: string) =>
-  languageNames[code.toLowerCase()] ?? code.toUpperCase();
+  languageNames[code.toLowerCase().split(/[-_]/)[0]!] ?? code.toUpperCase();
 
 export function seriesEpisodes(title: Series) {
   return title.seasons.flatMap((season) => season.episodes.map((episode) => ({ season, episode })));
