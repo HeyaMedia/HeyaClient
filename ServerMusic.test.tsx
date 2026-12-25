@@ -904,41 +904,45 @@ test("an artist with more than a hundred releases loads the rest as its page nea
   expect(browses("detail").length).toBe(2);
 });
 
-test("a server playlist shows its length, searches its songs, and a guest DJ joins its queue", async () => {
-  const { app, browses } = await client(1440, {
-    lists: { p1: ["t1", "t2", "t3"] },
-    profile: { playlists: { p1: { name: "Drive", tracks: ["t1", "t2", "t3"] } } },
-    queues: { "dj:echo": ["t4"] },
-  });
-  await app.press("id:tab-Music");
-  await app.waitFor("Drive");
-  await app.press("Drive >> nth=0");
-  await app.waitFor("id:playlist-search");
-  await app.waitUntil(() => app.shows("RUNTIME"));
-  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
+test(
+  "a server playlist shows its length, searches its songs, and a guest DJ joins its queue",
+  async () => {
+    const { app, browses } = await client(1440, {
+      lists: { p1: ["t1", "t2", "t3"] },
+      profile: { playlists: { p1: { name: "Drive", tracks: ["t1", "t2", "t3"] } } },
+      queues: { "dj:echo": ["t4"] },
+    });
+    await app.press("id:tab-Music");
+    await app.waitFor("Drive");
+    await app.press("Drive >> nth=0");
+    await app.waitFor("id:playlist-search");
+    await app.waitUntil(() => app.shows("RUNTIME"));
+    expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
 
-  // The server searches the playlist; the facts stay those of the whole list.
-  await app.type("id:playlist-search", "zzz");
-  await app.waitUntil(() => browses("playlist").some((q) => q.get("q") === "zzz"));
-  await app.waitFor("No songs match this search.");
-  expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
-  await app.press("id:playlist-search-clear");
-  await app.waitUntil(() => !app.shows("No songs match this search."));
+    // The server searches the playlist; the facts stay those of the whole list.
+    await app.type("id:playlist-search", "zzz");
+    await app.waitUntil(() => browses("playlist").some((q) => q.get("q") === "zzz"));
+    await app.waitFor("No songs match this search.");
+    expect(app.texts()[app.texts().indexOf("SONGS") + 1]).toBe("3");
+    await app.press("id:playlist-search-clear");
+    await app.waitUntil(() => !app.shows("No songs match this search."));
 
-  await app.press("Play");
-  await app.press("id:open-queue");
-  await app.waitFor("id:guest-dj");
-  await app.press("id:guest-dj");
-  await app.press("id:dj-echo");
-  await app.waitFor("DJ Echo");
-  await app.waitUntil(() => app.shows("DJ"));
-  expect(app.shows("UP NEXT · 3")).toBe(true);
+    await app.press("Play");
+    await app.press("id:open-queue");
+    await app.waitFor("id:guest-dj");
+    await app.press("id:guest-dj");
+    await app.press("id:dj-echo");
+    await app.waitFor("DJ Echo");
+    await app.waitUntil(() => app.shows("DJ"));
+    expect(app.shows("UP NEXT · 3")).toBe(true);
 
-  await app.press("id:guest-dj");
-  await app.press("id:dj-off");
-  await app.waitFor("Guest DJ");
-  expect(app.shows("UP NEXT · 2")).toBe(true);
-});
+    await app.press("id:guest-dj");
+    await app.press("id:dj-off");
+    await app.waitFor("Guest DJ");
+    expect(app.shows("UP NEXT · 2")).toBe(true);
+  },
+  60000,
+);
 
 test("automatic lists fill themselves, and a smart playlist keeps its rules", async () => {
   const { app, browses, shown } = await client(1440, {

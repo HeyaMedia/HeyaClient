@@ -165,13 +165,13 @@ test("audio shortcuts work across pages and the queue source returns to the albu
   await playAlbum(app);
   await app.press("id:tab-Home");
   await app.keyboard.press("space");
-  expect(app.accessibility("id:play-pause")?.name).toBe("Play");
+  await app.waitUntil(() => app.accessibility("id:play-pause")?.name === "Play");
   await app.keyboard.press("right");
-  expect(app.texts()).toContain("0:10");
+  await app.waitFor("text:0:10");
   await app.keyboard.press("left");
-  expect(app.texts()).toContain("0:00");
+  await app.waitFor("text:0:00");
   await app.keyboard.press("up");
-  expect(app.texts()).toContain("85%");
+  await app.waitFor("text:85%");
   await app.keyboard.press("m");
   expect(app.accessibility("id:mute")?.name).toBe("Unmute");
   await app.press("id:mute");

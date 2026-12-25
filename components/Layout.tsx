@@ -88,6 +88,10 @@ export function Page(p: {
         p.onOffset?.(e.offset.y);
         if (e.offset.y + e.size.height * 2 >= e.contentSize.height) ends.get(page)?.();
       }}
+      // The end of a fast scroll falls within the pause between two events.
+      onScrollEnd={(e) => {
+        if (!restoring) places[id] = e.offset.y;
+      }}
       // A column on several pages takes over the exact place, so it reads each step.
       scrollEventThrottle={p.places ? 1 : 64}
       keyboardShouldPersistTaps="handled"
