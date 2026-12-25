@@ -207,6 +207,9 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- File sizes count as in Finder: 1 GB is 1,000,000,000 bytes, on every page.
+- Episodes read "S1 E2", bit rates "Mbit/s" or "kbit/s", and the mood "Melancholy" has one name everywhere.
+- A page that you open again shows at once, and Heya brings it up to date behind it. The front pages of Movies, TV and Music load ahead after the start.
 - Another look of a library, such as the list in place of posters, shows at once. It asked the server for the same titles again.
 - When the server goes away in the middle of an answer, Heya says that it does not answer and tries again by itself. It showed "HTTP 200" before.
 - The rows of Home stay in place while the banner is still loading. They jumped down when it came.
@@ -241,6 +244,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- Titles, years, descriptions and pictures are corrected in one place, the metadata editor. The review of a match offers "Edit the details", which opens it.
 - "Show more" under the files without a title also works past 200 files.
 - Next in the metadata editor also works when you press it quickly. Jobs, runs and missing files show their last state at once when you come back to them.
 - Administrators choose for each account whether it may show others what it plays, as in Discord.

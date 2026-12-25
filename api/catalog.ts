@@ -88,7 +88,7 @@ function fileInfo(file: MediaSource): MediaFile {
     id: file.id,
     available: file.available,
     minutes: Math.round(Number(file.probe?.format?.duration || 0) / 60) || undefined,
-    gigabytes: file.size_bytes / 1073741824,
+    gigabytes: file.size_bytes / 1e9,
     container: file.extension.toUpperCase(),
     resolution: quality(video?.width, video?.height),
     video: codecName(video?.codec_name),
@@ -795,6 +795,7 @@ async function loadHome() {
       loaded.set(true);
       answered();
     });
+    readAhead();
   } catch (e) {
     if (!current()) return;
     homeLater = true;
@@ -806,6 +807,37 @@ async function loadHome() {
     });
     if (wait) again = setTimeout(() => void refresh(), Math.min(15_000, 2000 * 2 ** tries++));
   }
+}
+
+let readAheadFor = -1;
+/** Once Home stands, reads the front pages behind the tabs, one request after the other, so
+ * that they open filled the first time too. */
+function readAhead() {
+  const session = untracked(sessionVersion);
+  if (readAheadFor === session) return;
+  readAheadFor = session;
+  const kinds = new Set(untracked(data).page?.libraries.map((library) => library.kind));
+  const wanted: BrowseQuery[] = [];
+  if (kinds.has("movies")) wanted.push({ view: "dashboard", group: "movies" });
+  if (kinds.has("tv") || kinds.has("anime")) wanted.push({ view: "dashboard", group: "tv" });
+  if (kinds.has("music")) wanted.push({ view: "music", part: "outline" });
+  setTimeout(async () => {
+    for (let query = wanted.shift(); query; query = wanted.shift()) {
+      if (session !== untracked(sessionVersion)) return;
+      if (rememberedPage(query)) continue;
+      try {
+        const { page } = await browse(query);
+        // The rows of Music are requests of their own. These are the ones in sight.
+        const rows = query.part === "outline" ? (page?.music?.sections ?? []).slice(0, 4) : [];
+        for (const row of rows) {
+          if (row.pending) wanted.push({ view: "music", part: row.shelf });
+        }
+      } catch {
+        // The page asks again when it opens, and says what is wrong.
+        return;
+      }
+    }
+  }, 1500);
 }
 
 export type PageModel = ReturnType<typeof build>;
@@ -833,7 +865,42 @@ export async function browse(query: BrowseQuery, signal?: AbortSignal): Promise<
   const page = browsePage(response);
   pageReads.set(page, { read, clock });
   settle(asked, page.items);
-  return build(page.libraries, page.items, page);
+  const model = build(page.libraries, page.items, page);
+  // Home keeps its own rows.
+  if (!query.offset && query.view !== "home") {
+    rememberPage(query, { model, at: Date.now(), session, scope });
+  }
+  return model;
+}
+
+/** The last answers for the first page of a list, a dashboard or a title. A page that opens
+ * again shows its answer at once and reads it anew behind it. */
+interface Remembered {
+  model: PageModel;
+  at: number;
+  session: number;
+  scope: number;
+}
+const pagesRemembered = 24;
+const rememberedPages = new Map<string, Remembered>();
+const pageKey = (query: BrowseQuery) =>
+  JSON.stringify(
+    Object.entries(query).filter(([name, value]) => value != null && name !== "offset")
+      .sort(([a], [b]) => a < b ? -1 : 1),
+  );
+function rememberPage(query: BrowseQuery, page: Remembered) {
+  const key = pageKey(query);
+  rememberedPages.delete(key);
+  rememberedPages.set(key, page);
+  if (rememberedPages.size > pagesRemembered) {
+    rememberedPages.delete(rememberedPages.keys().next().value!);
+  }
+}
+/** This session's last answer for a first page. `old` says that it has to be read again. */
+export function rememberedPage(query: BrowseQuery): { model: PageModel; old: boolean } | undefined {
+  const page = rememberedPages.get(pageKey(query));
+  if (!page || page.session !== untracked(sessionVersion) || page.scope !== grantGeneration) return;
+  return { model: page.model, old: Date.now() - page.at > 10_000 };
 }
 // A queue only carries the next page supplied by the server. Keep that
 // cursor with the last row so replacing the queue discards its continuation.

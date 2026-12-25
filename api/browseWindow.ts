@@ -12,6 +12,7 @@ import {
   browseRevision,
   noteProgress,
   type PageModel,
+  rememberedPage,
 } from "./catalog";
 
 /** Rows per page when the query names no `limit`. */
@@ -317,6 +318,18 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     const r = blank<T>(key, version, input, untracked(() => browseRevision(input)));
     run = r;
     if (p.place) keep(p.place, r);
+    // The answer from the last visit shows until the new one is there.
+    const last = rememberedPage(input);
+    if (last) {
+      r.first = last.model;
+      r.total = last.model.page?.total ?? undefined;
+      r.content = browseGeneration(last.model.page, input) ?? r.content;
+      r.pages.set(0, [...p.pick(last.model, input)]);
+      if (r.total == null) r.next = last.model.page?.next_offset ?? null;
+      publish(r);
+      if (last.old || untracked(content) > r.content) load(r, 0, true);
+      return;
+    }
     publish(r);
     load(r, 0);
   }

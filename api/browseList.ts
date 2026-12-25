@@ -12,6 +12,7 @@ import {
   build,
   noteProgress,
   type PageModel,
+  rememberedPage,
 } from "./catalog";
 
 /** Loaded rows as an append-only snapshot. A page adds rows without copying
@@ -140,8 +141,9 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
       done.set(r.next == null);
     });
   }
-  function append(r: Run<T>, model: PageModel, at: number) {
-    noteProgress(model);
+  function append(r: Run<T>, model: PageModel, at: number, earlier = false) {
+    // An earlier answer can hold an older place than the one reached since.
+    if (!earlier) noteProgress(model);
     for (const row of p.pick(model, { ...r.query, offset: at })) {
       const id = p.key(row);
       if (r.ids.has(id)) continue;
@@ -256,6 +258,14 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
     }
     run = r;
     if (p.place) keep(p.place, r);
+    // The answer from the last visit shows until the new one is there.
+    const last = r.until ? undefined : rememberedPage(input);
+    if (last) {
+      append(r, last.model, 0, true);
+      publish(r);
+      if (last.old || untracked(content) > r.content) reload();
+      return;
+    }
     publish(r);
     // Search waits for typing to pause.
     timer = setTimeout(() => load(r), input.q ? 160 : 0);
@@ -402,7 +412,8 @@ export function useBrowsePart(query: BrowseQuery, place: object) {
   const version = untracked(sessionVersion);
   const parts = partsKept.get(place) ?? new Map<string, PageModel>();
   partsKept.set(place, parts);
-  const model = signal<PageModel | undefined>(parts.get(key));
+  const last = parts.has(key) ? undefined : rememberedPage(query);
+  const model = signal<PageModel | undefined>(parts.get(key) ?? last?.model);
   const problem = signal("");
   let alive = true;
   let turn = 0;
@@ -423,7 +434,7 @@ export function useBrowsePart(query: BrowseQuery, place: object) {
       if (live() && !untracked(model)) problem.set(describe(e));
     }
   }
-  const timer = untracked(model) ? undefined : setTimeout(() => void load(), 0);
+  const timer = untracked(model) && !last?.old ? undefined : setTimeout(() => void load(), 0);
   effect(() => {
     const page = model()?.page;
     const read = browseGeneration(page, query);
