@@ -86,15 +86,41 @@ function imageType(bytes: Uint8Array) {
   return "image/webp";
 }
 
+/** What the reader keeps of page images: this many bytes, and always the pages asked for last. */
+const imageBytes = 96 * 1024 * 1024;
+const imagesKept = 40;
+
 /**
  * The page images of an open comic or PDF as `blob:` URLs, made once per page and
- * width when first asked for, and released with the component that made them.
+ * width when first asked for, and released with the component that made them or
+ * when they take too much memory. A released page is made again when asked for.
  * `width` is in pixels for PDF pages; comics ignore it.
  */
 export function pageImages(file: OpenedBook) {
   const urls = signal<Record<string, string>>({});
   const asked = new Set<string>();
   const failed = signal<Record<string, string>>({});
+  // The sizes of the images, the one asked for last at the end.
+  const held = new Map<string, number>();
+  function touch(key: string) {
+    const size = held.get(key);
+    if (size === undefined) return;
+    held.delete(key);
+    held.set(key, size);
+  }
+  function trim(all: Record<string, string>) {
+    let total = 0;
+    for (const size of held.values()) total += size;
+    for (const [key, size] of held) {
+      if (total <= imageBytes || held.size <= imagesKept) break;
+      URL.revokeObjectURL(all[key]);
+      delete all[key];
+      held.delete(key);
+      asked.delete(key);
+      total -= size;
+    }
+    return all;
+  }
   let open = true;
   function load(index: number, width: number) {
     const key = index + "@" + width;
@@ -104,7 +130,8 @@ export function pageImages(file: OpenedBook) {
       (bytes) => {
         if (!open) return;
         const url = URL.createObjectURL(new Blob([bytes], { type: imageType(bytes) }));
-        urls.update((all) => ({ ...all, [key]: url }));
+        held.set(key, bytes.length);
+        urls.update((all) => trim({ ...all, [key]: url }));
       },
       (error: unknown) => {
         if (open) {
@@ -125,7 +152,10 @@ export function pageImages(file: OpenedBook) {
       queueMicrotask(() => load(index, width));
       const all = urls();
       const exact = all[index + "@" + width];
-      if (exact) return exact;
+      if (exact) {
+        touch(index + "@" + width);
+        return exact;
+      }
       let best: string | undefined;
       let bestWidth = -1;
       for (const key in all) {

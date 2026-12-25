@@ -169,6 +169,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- The sound part rests while nothing plays, and uses less battery.
 - Play in the menu of a playlist or artist card starts with the first songs at once. The queue reads the rest by itself.
 - A radio station plays on when the window becomes narrow or wide.
 - In a party, Compare also turns crossfeed off, and a changed volume leveling reaches the song that plays.
@@ -204,6 +205,7 @@ The first public version of the new Heya client.
 
 ### Reading
 
+- Large comics open sooner. Long PDFs no longer take more and more memory while you turn pages and zoom.
 - After you close a book, its page offers "Continue reading" at once. It kept saying "Read" until you opened the page again.
 - Books, comics and audiobooks.
 

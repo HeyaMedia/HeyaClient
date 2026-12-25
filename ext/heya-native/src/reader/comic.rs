@@ -16,6 +16,9 @@ pub struct Comic {
 
 const IMAGES: &[&str] = &["jpg", "jpeg", "png", "gif", "webp"];
 
+/// How much of a page is unpacked to learn its size.
+const HEADER: usize = 64 << 10;
+
 impl Comic {
     pub fn open(zip: Archive) -> Result<Self, String> {
         let mut names: Vec<String> = zip
@@ -36,8 +39,11 @@ impl Comic {
         names.sort_by(|a, b| natural(a, b));
         let mut pages = Vec::with_capacity(names.len());
         for name in names {
-            let bytes = zip.read(&name)?;
-            let (width, height) = dimensions(&bytes).unwrap_or((0, 0));
+            // The size stands at the start. A page with a long preface is read whole.
+            let (width, height) = match dimensions(&zip.start(&name, HEADER)?) {
+                Some(size) => size,
+                None => dimensions(&zip.read(&name)?).unwrap_or((0, 0)),
+            };
             pages.push((name, width, height));
         }
         if pages.is_empty() {

@@ -87,8 +87,9 @@ impl Archive {
         })
     }
 
-    /// The bytes of the entry named `name` (matched exactly, then ignoring ASCII case).
-    pub fn read(&self, name: &str) -> Result<Vec<u8>, String> {
+    /// The entry named `name` (matched exactly, then ignoring ASCII case) and its
+    /// bytes as the archive holds them.
+    fn raw(&self, name: &str) -> Result<(&Entry, &[u8]), String> {
         let entry = self
             .find(name)
             .ok_or_else(|| format!("The archive has no entry named {name}."))?;
@@ -106,6 +107,44 @@ impl Archive {
             .data
             .get(start..start + entry.compressed)
             .ok_or_else(damaged)?;
+        Ok((entry, raw))
+    }
+
+    /// The first bytes of an entry, at most `length`.
+    pub fn start(&self, name: &str, length: usize) -> Result<Vec<u8>, String> {
+        use miniz_oxide::inflate::{
+            TINFLStatus,
+            core::{DecompressorOxide, decompress, inflate_flags},
+        };
+        let (entry, raw) = self.raw(name)?;
+        if entry.method != 8 || entry.size <= length {
+            let mut bytes = if entry.method == 0 {
+                raw[..raw.len().min(length)].to_vec()
+            } else {
+                self.read(name)?
+            };
+            bytes.truncate(length);
+            return Ok(bytes);
+        }
+        let mut bytes = vec![0; length];
+        let (status, _, written) = decompress(
+            &mut DecompressorOxide::new(),
+            raw,
+            &mut bytes,
+            0,
+            inflate_flags::TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF,
+        );
+        if !matches!(status, TINFLStatus::HasMoreOutput | TINFLStatus::Done) {
+            return Err(format!("The entry {name} is damaged."));
+        }
+        bytes.truncate(written);
+        Ok(bytes)
+    }
+
+    /// The bytes of the entry named `name`.
+    pub fn read(&self, name: &str) -> Result<Vec<u8>, String> {
+        let (entry, raw) = self.raw(name)?;
+        let damaged = || format!("The entry {name} is damaged.");
         match entry.method {
             0 => Ok(raw.to_vec()),
             8 => miniz_oxide::inflate::decompress_to_vec_with_limit(raw, entry.size.min(LIMIT))
@@ -215,6 +254,21 @@ pub(crate) mod tests {
         assert_eq!(zip.text("dir/b.txt").unwrap(), "two");
         assert!(zip.read("c.txt").is_err());
         assert!(Archive::new(b"not a zip".to_vec()).is_err());
+    }
+
+    #[test]
+    fn reads_the_start_of_an_entry_without_the_rest() {
+        let body: Vec<u8> = (0..200_000u32)
+            .map(|n| (n.wrapping_mul(n) / 7) as u8)
+            .collect();
+        let packed = miniz_oxide::deflate::compress_to_vec(&body, 6);
+        let mut zip = Archive::new(store(&[("p.jpg", &packed), ("q.jpg", &body)])).unwrap();
+        (zip.entries[0].method, zip.entries[0].size) = (8, body.len());
+        assert_eq!(zip.read("p.jpg").unwrap(), body);
+        for name in ["p.jpg", "q.jpg"] {
+            assert_eq!(zip.start(name, 1000).unwrap(), body[..1000]);
+            assert_eq!(zip.start(name, 1 << 20).unwrap(), body);
+        }
     }
 
     #[test]
