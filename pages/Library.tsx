@@ -895,6 +895,8 @@ function SearchPage() {
             value={query()}
             onChange={(e) => edit(e.value)}
             placeholder="Movies, shows, songs, books, people…"
+            // The arrow keys go on from the field after Return.
+            submitBehavior="submit"
             onSubmit={() => {
               if (!untracked(term)) return;
               if (connected) {

@@ -420,6 +420,7 @@ export function MusicSearch(p: { samplePlaylists: () => readonly MusicPlaylistHi
             value={query()}
             placeholder="Songs, albums, artists, playlists"
             onChange={(e) => edit(e.value)}
+            submitBehavior="submit"
             onSubmit={() => {
               if (!showResults()) return;
               history.remember(term());

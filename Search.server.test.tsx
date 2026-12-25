@@ -266,3 +266,46 @@ serverTest(
     }
   },
 );
+
+serverTest(
+  "the search page starts with what was opened, and tiles to browse by",
+  async () => {
+    const app = await serverApp("./App.tsx", { width: 1360 });
+    const closed = () => app.waitUntil(() => !app.shows("id:query"), { timeout: 10000 });
+    const film = seededItem("blade-runner-2049");
+    await wait(app, "search");
+    await app.press("id:search");
+    await wait(app, "query");
+    await search(app, "blade");
+    await wait(app, card(film));
+    await app.press("id:" + card(film));
+    await closed();
+    await app.press("id:search");
+    await wait(app, "recent-" + film);
+    expect(app.accessibility("id:recent-" + film)?.name).toBe("Blade Runner 2049, Movie");
+
+    // A tile opens its genre.
+    await wait(app, "tile-tv-Drama");
+    await app.press("id:tile-tv-Drama");
+    await closed();
+    await app.waitUntil(() => app.texts().some((text) => text.includes("Drama")));
+    await app.press("id:search");
+
+    // From the field, the arrow keys walk through the page, and Return opens.
+    await wait(app, "recent-" + film);
+    // Return in the empty field opens nothing.
+    await app.keyboard.press("enter");
+    expect(app.shows("id:query")).toBe(true);
+    await app.keyboard.press("down");
+    await app.wait(200);
+    await app.keyboard.press("enter");
+    await closed();
+    await wait(app, "hero-play");
+    expect(app.texts()).toContain("Blade Runner 2049");
+    await app.press("id:search");
+
+    await wait(app, "forget-" + film);
+    await app.press("id:forget-" + film);
+    await app.waitFor("id:recent-searches", { state: "gone" });
+  },
+);

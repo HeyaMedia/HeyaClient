@@ -221,6 +221,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- After Return in the empty search field, the arrow keys go on from the field. They went to the top bar before.
 - Home keeps its cards while its last rows arrive. An open menu stays open, the keyboard focus stays, and pictures do not load twice.
 - The list menu and the New list window stay open while a movie's or a show's page is still loading.
 - A failed Remove from Continue shows only the error, not also that the title was removed.
