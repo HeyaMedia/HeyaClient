@@ -1,0 +1,4 @@
+# Development builds only. In them, objc2 looks up and checks the form of every
+# message to macOS before it sends it. That took half of the interface thread's time.
+[profile.dev.package.objc2]
+debug-assertions = false
