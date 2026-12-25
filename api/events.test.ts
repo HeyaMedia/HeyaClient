@@ -112,3 +112,13 @@ test("a profile message is taken, whatever else it holds", () => {
   expect(event({ type: "profile", sections: { queue: 4 }, edit_revision: "9" }))
     .toEqual({ type: "profile" });
 });
+
+test("a measured song is named by its item and its file", () => {
+  const song = {
+    type: "song_measured",
+    item_id: "6e2b1c0a-1111-4222-8333-444455556666",
+    file_id: "6e2b1c0a-1111-4222-8333-444455557777",
+  };
+  expect(decodeSocket(JSON.stringify(song))).toEqual(song);
+  expect(() => decodeSocket(JSON.stringify({ ...song, file_id: 4 }))).toThrow();
+});

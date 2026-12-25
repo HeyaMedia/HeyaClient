@@ -168,6 +168,7 @@ type SocketEvent =
   | { type: "podcasts"; shows: ArrivedShow[] }
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
   | { type: "command"; command: Received }
+  | { type: "song_measured"; item_id: string; file_id: string }
   | RoomEvent;
 /** What the server tells about parties. notes/ROOMS-API.md names when. */
 export type RoomEvent =
@@ -190,6 +191,15 @@ export function onRoomEvent(listener: (event: RoomEvent | "missed") => void) {
 const tellRooms = (event: RoomEvent | "missed") => {
   for (const listener of [...roomListeners]) listener(event);
 };
+
+const songListeners = new Set<(item: string, file: string) => void>();
+/** Hears of a song that this account asked for, once its volume or its edges are measured. */
+export function onSongMeasured(listener: (item: string, file: string) => void) {
+  songListeners.add(listener);
+  return () => {
+    songListeners.delete(listener);
+  };
+}
 
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -335,6 +345,11 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
     case "command": {
       const command = playerCommand(value);
       return command && { type: "command", command };
+    }
+    case "song_measured": {
+      const { item_id, file_id } = value;
+      if (uuid(item_id) && uuid(file_id)) return { type: "song_measured", item_id, file_id };
+      break;
     }
     case "room":
     case "room_member":
@@ -530,6 +545,8 @@ export function keepEvents() {
             players.set(event.players.map((player) => ({ ...player, at })));
           } else if (event.type === "command") {
             receiveCommand(event.command);
+          } else if (event.type === "song_measured") {
+            for (const listener of [...songListeners]) listener(event.item_id, event.file_id);
           } else if (event.type !== "catalog" && event.type !== "watch") {
             tellRooms(event);
           } else {

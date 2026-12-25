@@ -290,6 +290,8 @@ const queueNames: Record<string, string> = {
   artwork: "Artwork",
   audio_preparation: "Loudness",
   sonic: "Music analysis",
+  sonic_levels: "Loudness of upcoming songs",
+  sonic_now: "Analysis of upcoming songs",
   video_preparation: "Video previews",
   markers: "Intros and credits",
   maintenance: "Cleanup and schedules",
