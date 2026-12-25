@@ -107,6 +107,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/profile/plays/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the current account's plays by month and by source */
+        get: operations["listPlayMonths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/profile/plays/{id}": {
         parameters: {
             query?: never;
@@ -9800,6 +9817,19 @@ export interface components {
              */
             missing: number;
         };
+        MonthsQuery: {
+            kind?: components["schemas"]["PlayKind"] | null;
+            /** @description Part of a title, series, artist or album, ignoring case. */
+            q?: string | null;
+            /** @description Counts the months of this source only. The sources are always all. */
+            source?: components["schemas"]["PlaySource"] | null;
+            /**
+             * Format: int32
+             * @description Minutes the reader's clock is ahead of UTC. Months follow it.
+             * @default 0
+             */
+            utc_offset?: number;
+        };
         MoveFiles: {
             /**
              * @description Report what would move, and change nothing.
@@ -10480,8 +10510,12 @@ export interface components {
             duration_ms?: number | null;
             /** Format: uuid */
             id: string;
-            /** Format: uuid */
-            item_id: string;
+            /**
+             * Format: uuid
+             * @description Null for a listen of a song that is not in the library. It then has
+             *     text names only, and nothing to play.
+             */
+            item_id?: string | null;
             kind: string;
             /**
              * Format: int32
@@ -10500,6 +10534,8 @@ export interface components {
             /** Format: uuid */
             series_id?: string | null;
             series_title?: string | null;
+            /** @enum {string} */
+            source: "heya" | "listenbrainz" | "lastfm" | "plex";
             /** Format: date-time */
             started_at: string;
             title: string;
@@ -10510,12 +10546,35 @@ export interface components {
         };
         /** @enum {string} */
         PlayKind: "video" | "music" | "all";
+        PlayMonth: {
+            /** @description As `2025-03`. */
+            month: string;
+            /** Format: int64 */
+            plays: number;
+        };
+        PlayMonths: {
+            /** @description Newest first, only months with plays. */
+            months: components["schemas"]["PlayMonth"][];
+            /** @description Only sources with plays. */
+            sources: components["schemas"]["PlaySourceCount"][];
+        };
         PlayQuery: {
             /**
              * Format: int64
              * @description From 1 to 50. The default is 20.
              */
             limit?: number | null;
+        };
+        /**
+         * @description Where a play came from.
+         * @enum {string}
+         */
+        PlaySource: "heya" | "listenbrainz" | "lastfm" | "plex";
+        PlaySourceCount: {
+            /** Format: int64 */
+            plays: number;
+            /** @enum {string} */
+            source: "heya" | "listenbrainz" | "lastfm" | "plex";
         };
         PlayStats: {
             hours: components["schemas"]["StatsHour"][];
@@ -10537,6 +10596,8 @@ export interface components {
             streak: number;
             top: components["schemas"]["StatsTop"][];
             totals: components["schemas"]["StatsTotal"][];
+            /** @description Every year with plays of the chosen group, whatever the period. */
+            years: components["schemas"]["StatsYear"][];
         };
         Playback: {
             /**
@@ -11055,6 +11116,13 @@ export interface components {
             limit?: number | null;
             /** @description Part of a title, series, artist or album, ignoring case. */
             q?: string | null;
+            /** @description Only plays from here. Leave out for all. */
+            source?: components["schemas"]["PlaySource"] | null;
+            /**
+             * Format: date-time
+             * @description Only plays that started before this instant, to begin at a month.
+             */
+            until?: string | null;
         };
         Podcast: {
             /** @description The categories that the feed names, such as "Society & Culture". */
@@ -13571,6 +13639,8 @@ export interface components {
              */
             value: number;
         };
+        /** @enum {string} */
+        StatsPart: "numbers" | "labels";
         StatsQuery: {
             /**
              * Format: int32
@@ -13580,11 +13650,21 @@ export interface components {
             /** @description Only this kind of title. */
             group?: components["schemas"]["StatsGroup"] | null;
             /**
+             * @description `numbers` is all but the sounds, `labels` the sounds alone. Omit for
+             *     both. The device labels come with the numbers.
+             */
+            part?: components["schemas"]["StatsPart"] | null;
+            /**
              * Format: int32
              * @description Minutes the reader's clock is ahead of UTC. Days and hours follow it.
              * @default 0
              */
             utc_offset?: number;
+            /**
+             * Format: int32
+             * @description One year of the reader's clock. Not with `days`.
+             */
+            year?: number | null;
         };
         StatsSpan: {
             /**
@@ -13598,14 +13678,20 @@ export interface components {
             played_ms: number;
         };
         StatsTop: {
-            /** Format: uuid */
-            id: string;
+            artist_title?: string | null;
+            /**
+             * Format: uuid
+             * @description Null for an artist, album or song that is not in the library. It then
+             *     has names only.
+             */
+            id?: string | null;
             /** @enum {string} */
             kind: "artist" | "album" | "track" | "movie" | "series" | "audiobook";
             /** Format: int64 */
             played_ms: number;
             /** Format: int64 */
             plays: number;
+            title?: string | null;
         };
         StatsTotal: {
             /** @enum {string} */
@@ -13617,12 +13703,25 @@ export interface components {
              * @description Plays that counted: half a song or four minutes, or a title's end.
              */
             plays: number;
+            /**
+             * Format: int64
+             * @description Of `plays`, the listens of songs that are not in the library.
+             */
+            plays_outside: number;
             /** Format: int64 */
             previous_ms: number;
             /** Format: int64 */
             previous_plays: number;
             /** Format: int64 */
             titles: number;
+        };
+        StatsYear: {
+            /** Format: int64 */
+            played_ms: number;
+            /** Format: int64 */
+            plays: number;
+            /** Format: int32 */
+            year: number;
         };
         /**
          * @description A provider that the service does not ask at the moment. Items that need it
@@ -14913,6 +15012,10 @@ export interface operations {
                 limit?: number;
                 /** @description Part of a title, series, artist or album, ignoring case. */
                 q?: string;
+                /** @description Only plays from here. Leave out for all. */
+                source?: components["schemas"]["PlaySource"];
+                /** @description Only plays that started before this instant, to begin at a month. */
+                until?: string;
             };
             header?: never;
             path?: never;
@@ -14972,6 +15075,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPlayMonths: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["PlayKind"];
+                /** @description Part of a title, series, artist or album, ignoring case. */
+                q?: string;
+                /** @description Counts the months of this source only. The sources are always all. */
+                source?: components["schemas"]["PlaySource"];
+                /** @description Minutes the reader's clock is ahead of UTC. Months follow it. */
+                utc_offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayMonths"];
+                };
             };
             400: {
                 headers: {
@@ -15108,8 +15262,15 @@ export interface operations {
                 days?: number;
                 /** @description Only this kind of title. */
                 group?: components["schemas"]["StatsGroup"];
+                /**
+                 * @description `numbers` is all but the sounds, `labels` the sounds alone. Omit for
+                 *     both. The device labels come with the numbers.
+                 */
+                part?: components["schemas"]["StatsPart"];
                 /** @description Minutes the reader's clock is ahead of UTC. Days and hours follow it. */
                 utc_offset?: number;
+                /** @description One year of the reader's clock. Not with `days`. */
+                year?: number;
             };
             header?: never;
             path?: never;
