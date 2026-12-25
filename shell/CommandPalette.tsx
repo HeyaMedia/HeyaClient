@@ -9,7 +9,7 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { Command, type CommandItem, Dialog } from "nsh/base";
+import { Command, type CommandItem, type CommandRef, Dialog } from "nsh/base";
 import * as catalog from "../api/catalog";
 import { fixtures, sessionVersion, signedIn } from "../api/client";
 import { ArtView } from "../components/Controls";
@@ -579,6 +579,20 @@ function PaletteDialog() {
   const local = computed(commands);
   const close = () => open.set(false);
   const cancel = () => query() ? query.set("") : close();
+  let list: CommandRef | undefined;
+  let highlighted: string | null = null;
+  /** The results come in above the rows that were there first, so Enter takes the best of them.
+   * A row that somebody moved to stays. */
+  function answer(value: NonNullable<ReturnType<typeof response>>) {
+    const untouched = highlighted === (untracked(items)[0]?.id ?? null);
+    response.set(value);
+    if (!untouched) return;
+    // The list scrolls to a row only once the row is laid out.
+    setTimeout(() => {
+      const first = untracked(items)[0];
+      if (first && untracked(response) === value) list?.highlight(first.id);
+    }, 32);
+  }
   onEscape(cancel);
   effect(() => {
     const q = term();
@@ -592,9 +606,9 @@ function PaletteDialog() {
           searchHits(page, section).map((hit) => searchEntry(hit, section.title))
         );
         const best = topHit(page);
-        response.set({ query: q, items, top: best && searchEntry(best, "Top result") });
+        answer({ query: q, items, top: best && searchEntry(best, "Top result") });
       } catch {
-        if (active) response.set({ query: q, items: [], failed: true });
+        if (active) answer({ query: q, items: [], failed: true });
       }
     }, 250);
     return () => {
@@ -650,6 +664,9 @@ function PaletteDialog() {
       style={[center, { flex: 1, paddingHorizontal: inset() }]}
     >
       <Command
+        ref={(command) => {
+          list = command;
+        }}
         testID="command-palette"
         accessibilityLabel="Command results"
         searchAccessibilityLabel="Search Heya"
@@ -660,6 +677,9 @@ function PaletteDialog() {
         items={items()}
         loading={loading()}
         onQueryChange={(event) => query.set(event.query)}
+        onHighlightChange={(event) => {
+          highlighted = event.highlighted;
+        }}
         onCancel={close}
         onSelect={({ id }) => {
           const item = untracked(byId).get(id);

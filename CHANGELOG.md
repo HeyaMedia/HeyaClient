@@ -202,6 +202,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- The command palette selects the best result, so that Enter opens it. It used to stay on "Search everything".
 - Sliders, such as the volume, show when the keyboard controls them.
 - A person's page names the source of the photo when that source asks for it.
 - Collections can be sorted by size, name, date added or year. A collection shows its own picture and how long its titles take together.
