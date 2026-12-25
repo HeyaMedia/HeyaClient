@@ -1,11 +1,30 @@
 // Translation by macOS on this machine, for lines that come without one. The text goes to
 // nobody: it is never sent to a server, and the result is kept only while the app runs.
 import { Translator } from "heya-native";
-import { computed, effect, lifecycle, signal, untracked } from "nsh";
+import { computed, effect, lifecycle, openUrl, signal, untracked } from "nsh";
+import { notify } from "../../components/Toast";
 import { lyricsTranslation } from "../../store";
 import type { Sheet } from "./model";
 
-import { listenerLanguage, originalLanguage } from "./language";
+import { languageName, listenerLanguage, originalLanguage } from "./language";
+
+/** System Settings at Language & Region, where Translation Languages is. */
+const settings = "x-apple.systempreferences:com.apple.Localization-Settings.extension";
+/** How often a missing language is looked for while the lyrics are on the screen. */
+const lookAgain = 10_000;
+
+async function openSettings(language: string) {
+  const name = languageName(language);
+  if (await openUrl(settings).then((r) => r.opened, () => false)) {
+    notify("Choose Translation Languages, then download " + name + ".");
+  } else {
+    notify(
+      "Open System Settings > General > Language & Region > Translation Languages, then download " +
+        name + ".",
+      { tone: "poor" },
+    );
+  }
+}
 
 /** "installed": it can be done now. "download": the system needs the language first. */
 export type LocalState = "none" | "installed" | "download";
@@ -21,12 +40,15 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
   const state = signal<LocalState>("none");
   const found = signal<{ key: string; lines: Translated[] } | null>(null);
   const source = computed(() => originalLanguage(sheet()));
+  const asks = signal(0);
+  const check = () => asks.update((n) => n + 1);
 
   effect(() => {
     const from = source();
     const to = listenerLanguage();
     // The language may have been downloaded while the app was in the background.
     lifecycle();
+    asks();
     let active = true;
     const asked = from && from !== to ? Translator.status(from, to) : Promise.resolve("");
     void asked.catch(() => "").then((answer) => {
@@ -38,6 +60,13 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
     return () => {
       active = false;
     };
+  });
+
+  // The system tells nobody when a download ends.
+  effect(() => {
+    if (state() !== "download" || lifecycle() === "background") return;
+    const timer = setInterval(check, lookAgain);
+    return () => clearInterval(timer);
   });
 
   /** The rows to translate: each line and its background voices, where no person did it. */
@@ -92,6 +121,8 @@ export function localTranslation(id: () => string, sheet: () => Sheet) {
 
   return {
     state: () => state(),
+    check,
+    download: () => void openSettings(untracked(source)),
     /** One entry for each line, or null while there is none. */
     lines: computed(() => (wanted() && found()?.key === key() ? found()!.lines : null)),
   };

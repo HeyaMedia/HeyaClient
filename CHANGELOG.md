@@ -45,7 +45,7 @@ The first public version of the new Heya client.
 - Marking an episode in New episodes or In progress keeps the list where it was.
 - The system's media controls name a podcast's show below the episode, and name a station once.
 - Japanese lyrics can show in Romaji, with a translation below each line where there is one. Both are off until you turn them on in the lyrics menu.
-- On a Mac with macOS 26 or later, the Mac can translate lyrics that come without a translation, and the text stays on your computer. If the language is not downloaded yet, the lyrics menu says where to get it.
+- On a Mac with macOS 26 or later, the Mac can translate lyrics that come without a translation, and the text stays on your computer. If the language is not downloaded yet, the lyrics menu opens the settings where you download it, and the switch appears when it is there.
 - The lyrics menu shows the other lyrics the server has for a song and hides wrong ones. A correction of the timing is now kept on the server, so it follows you to your other devices.
 - With the large player open on lyrics, the side panel shows the queue instead of the same lyrics again.
 - Lyrics fill word by word where they are timed by words, with a second singer on the other side and background voices smaller. Follow brings them back after you scroll, the offset moves in steps of 0.1 s, and the source is credited below.

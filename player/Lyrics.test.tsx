@@ -157,13 +157,34 @@ test("this Mac translates lyrics that came without it, once the switch is on", a
   expect(asked.length).toBe(1);
 });
 
-test("a language that has to be downloaded is named in the menu, with no switch", async () => {
+test("a language to download is offered, and the switch appears once it is there", async () => {
+  let state = "supported";
+  let asked = 0;
   const app = await view(untranslated, 900, {
-    "heya-native": { "Translator.status": () => "supported" },
+    "heya-native": {
+      "Translator.status": () => {
+        asked++;
+        return state;
+      },
+    },
   });
+  const before = asked;
   await app.press("id:lyrics-options");
+  // Opening the menu asks again.
+  expect(asked).toBeGreaterThan(before);
   expect(app.shows("text:Translation")).toBe(false);
-  expect(app.texts()).toContain("Add Japanese in Language & Region settings");
+  await app.press("text:Download Japanese for translation…");
+  expect(app.openedUrls()).toEqual([
+    "x-apple.systempreferences:com.apple.Localization-Settings.extension",
+  ]);
+  await app.waitFor("text:Choose Translation Languages, then download Japanese.");
+  // The download ends; nobody presses anything, and it is looked for again by itself.
+  state = "installed";
+  const then = asked;
+  await app.wait(11000);
+  expect(asked).toBe(then + 1);
+  await app.press("id:lyrics-options");
+  expect(app.shows("text:Translation")).toBe(true);
 });
 
 const chosen = {

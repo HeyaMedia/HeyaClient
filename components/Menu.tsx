@@ -221,6 +221,8 @@ export interface MenuButtonProps {
   /** The menu stays open for the next choice. */
   stay?: boolean;
   onSelect: (e: { id: string }) => void;
+  /** Each time the menu opens, for choices that may have changed since. */
+  opened?: () => void;
   placement?: MenuProps["placement"];
   align?: MenuProps["align"];
   style?: StyleProp<ViewStyle>;
@@ -283,8 +285,10 @@ export function MenuButton(p: MenuButtonProps) {
       focusVisibleStyle={ring()}
       onOpenChange={(e) => {
         at = undefined;
-        if (e.open) open.set(true);
-        else shut();
+        if (e.open) {
+          open.set(true);
+          p.opened?.();
+        } else shut();
       }}
       onOpen={() => {
         chosen?.reveal({ vertical: "center", animated: false });

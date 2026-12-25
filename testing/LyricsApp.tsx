@@ -2,6 +2,7 @@
 import { mount, Storage, View } from "nsh";
 import { restore } from "../api/client";
 import { Button } from "../components/Controls";
+import { Toasts } from "../components/Toast";
 import { Lyrics } from "../player/Lyrics";
 import { paused, position } from "../store";
 import { ink, row } from "../theme";
@@ -21,6 +22,7 @@ function App(p: { bare: boolean }) {
         ))}
       </View>
       <Lyrics id="song" large bare={p.bare} />
+      <Toasts />
     </View>
   );
 }

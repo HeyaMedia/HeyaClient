@@ -5,7 +5,7 @@ import { Icon } from "../../components/Icon";
 import { MenuButton, type MenuChoice } from "../../components/Menu";
 import { lyricsRomaji, lyricsTranslation } from "../../store";
 import { center, ink, radius } from "../../theme";
-import { listenerLanguage, originalLanguage } from "./language";
+import { languageName, listenerLanguage, originalLanguage } from "./language";
 import type { Sheet } from "./model";
 import type { LocalState } from "./translate";
 
@@ -20,27 +20,25 @@ export const hasTranslation = (sheet: Sheet, local: LocalState = "none") => {
     (local === "installed" || sheet.translates || sheet.lines.some((line) => line.translation));
 };
 
-const names: Record<string, string> = { ja: "Japanese", ko: "Korean" };
-
 export function Options(p: {
   sheet: Sheet;
   local: LocalState;
   other: () => void;
   wrong: () => void;
   restore: () => void;
+  download: () => void;
+  opened: () => void;
 }) {
   const switches = (): MenuChoice[] => [
     ...(hasRomaji(p.sheet) ? [{ id: "romaji", label: "Romaji", checked: lyricsRomaji() }] : []),
     ...(hasTranslation(p.sheet, p.local)
       ? [{ id: "translation", label: "Translation", checked: lyricsTranslation() }]
       : []),
-    // The system can translate once it has the language; say where to get it.
+    // The system can translate once it has the language; offer to get it.
     ...(p.local === "download" && !hasTranslation(p.sheet)
       ? [{
         id: "translation-download",
-        label: "Add " + (names[originalLanguage(p.sheet)] ?? "the language") +
-          " in Language & Region settings",
-        disabled: true,
+        label: "Download " + languageName(originalLanguage(p.sheet)) + " for translation…",
       }]
       : []),
   ];
@@ -57,10 +55,12 @@ export function Options(p: {
         accessibilityLabel="Lyrics options"
         items={items()}
         several
+        opened={p.opened}
         onSelect={(e) => {
           if (e.id === "other") return p.other();
           if (e.id === "wrong") return p.wrong();
           if (e.id === "restore") return p.restore();
+          if (e.id === "translation-download") return p.download();
           const chosen = e.id === "romaji" ? lyricsRomaji : lyricsTranslation;
           chosen.update((on) => !on);
         }}

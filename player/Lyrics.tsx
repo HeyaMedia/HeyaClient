@@ -154,6 +154,8 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                 }}
                 wrong={() => change({ hide: sheet().source!.key })}
                 restore={() => change({ reset: true })}
+                download={local.download}
+                opened={local.check}
               />
             </View>
             {refused() ? <Text style={[type.meta, { padding: 4 }]}>{refused()}</Text> : null}
