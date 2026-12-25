@@ -151,6 +151,8 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- A song always starts at its beginning, from every button. Only the queue goes on where it was after you close and open the app.
+- Play on an artist starts with the popular songs and goes on with the others in the order of their release.
 - Music pages, a shared queue, playlists, smart lists, mixes, stations and journeys.
 - Mixes, popular shows and popular stations show empty tiles while they load. Without mixes, their row is hidden.
 - Lyrics, an equalizer, crossfade, loudness settings and visualizers, including MilkDrop presets.

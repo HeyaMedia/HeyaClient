@@ -843,14 +843,21 @@ export function savePosition() {
     resumed(progressId(p), p.video.id);
   } else if (p.audiobook) resumed(p.audiobook.id, p.audiobook.id);
 }
+/** A song has no place to go on from: every start plays it from its beginning.
+ * Only the account's own queue, after the app was closed, goes on where it was. */
+const alwaysBegins = (item: Playable) =>
+  item.serverAudio
+    ? item.serverAudio.kind === "track"
+    : !!item.album && !item.audiobook && !item.podcast;
 export function start(
   items: Playable[],
   index = 0,
-  fromStart = false,
+  begin = false,
   options?: { album?: string; seek?: number; source?: QueueSource },
 ) {
   const item = items[index];
   if (!item) return;
+  const fromStart = begin || alwaysBegins(item);
   const turn = ++audioTurn;
   const sameQueue = items === untracked(queue);
   const { artist, album } = item;
@@ -1947,9 +1954,10 @@ async function follow(entry: QueueEntry) {
   const wasPaused = untracked(paused);
   shared.items = items;
   shared.current = trackId(items[index]);
+  const begins = alwaysBegins(items[index]);
   batch(() => {
-    beginPlayback(items, index, false, {
-      intent: queueIntent(items[index], "resume"),
+    beginPlayback(items, index, begins, {
+      intent: queueIntent(items[index], begins ? "start" : "resume"),
       queueRevision: queueSection.revision(),
     }, null);
     if (wasPaused) paused.set(true);

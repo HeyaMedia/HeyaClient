@@ -75,6 +75,7 @@ import {
   toggleList,
 } from "../components/Cards";
 import {
+  artistQueue,
   artistSongs,
   Frame,
   ReleaseRail,
@@ -99,6 +100,11 @@ function popular(a: Artist) {
     return hit ? [hit] : [];
   });
   return (picks.length >= 3 ? picks : owned).slice(0, 5);
+}
+
+function popularFirst(a: Artist) {
+  const first = popular(a);
+  return [...first, ...tracksOf(a).filter((t) => !first.some((f) => f.id === t.id))];
 }
 
 // The artist's popular songs and releases, matched to the library, with the
@@ -133,16 +139,17 @@ function useCatalog(id: string) {
   }
   // The page is complete without it: a server without the route shows none.
   if (!untracked(fixtures)) untracked(() => void load().catch(() => {}));
-  return { catalog, songs, albums };
+  const known = (ids: (string | null | undefined)[]) =>
+    [...new Set(ids)].flatMap((id) => (id ? songs().get(id) : undefined) ?? []);
+  const chart = computed(() => known((catalog()?.top_tracks ?? []).map((t) => t.track_id)));
+  const played = computed(() => known((catalog()?.played ?? []).map((t) => t.track_id)));
+  return { catalog, songs, albums, chart, played };
 }
 
 const songViews = ["Popular", "Your most played"];
 /** Popular songs in the chart's order, and what this listener plays most. */
 function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
-  const known = (ids: (string | null | undefined)[]) =>
-    [...new Set(ids)].flatMap((id) => (id ? p.from.songs().get(id) : undefined) ?? []);
-  const chart = computed(() => known((p.from.catalog()?.top_tracks ?? []).map((t) => t.track_id)));
-  const played = computed(() => known((p.from.catalog()?.played ?? []).map((t) => t.track_id)));
+  const { chart, played } = p.from;
   const plays = (id?: string) =>
     p.from.catalog()?.played.find((t) => t.track_id === id)?.plays ?? 0;
   const picked = signal("");
@@ -514,10 +521,10 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   );
   const play = () => {
     const source = queueSourceForPage(artist().title);
-    if (sample) start(owned(), 0, false, { source });
+    if (sample) start(popularFirst(artist()), 0, true, { source });
     else {void playFrom("artist", () =>
-        artistSongs(artist().id), (items) =>
-        start(items, 0, false, { source }));}
+        artistQueue(artist().id, untracked(matched.chart)), (items) =>
+        start(items, 0, true, { source }));}
   };
   const mix = () => {
     const source = queueSourceForPage(artist().title);

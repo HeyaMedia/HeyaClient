@@ -203,6 +203,10 @@ async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean 
         };
       }
       if (pathname.endsWith("/music-credits")) return { body: [] };
+      if (pathname === "/v1/music/artists/a1/catalog") {
+        const top_tracks = ["t3", "t2"].map((id) => ({ track_id: id, title: id }));
+        return { body: { top_tracks, played: [], discography: [] } };
+      }
       if (pathname === "/v1/items/t1/lyrics") {
         return {
           body: [
@@ -607,6 +611,29 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   await app.press("id:shuffle-artist");
   await app.waitUntil(() => browses("shuffle").length === 2);
   expect(browses("shuffle")[1].get("id")).toBe("a1");
+});
+
+test("songs start at their beginning, and an artist's popular songs come first", async () => {
+  const left = rows.map((r) => r.kind === "track" ? { ...r, position: 90_000 } : r);
+  const { app } = await client(1440, { items: left });
+  const bodies = (path: string) =>
+    app.requests()
+      .filter((r) => r.method !== "GET" && new URL(r.url).pathname === path)
+      .map((r) => JSON.parse(r.body!));
+  const played = () => bodies("/v1/play/audio");
+  await app.press("id:tab-Music");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-a1");
+  await app.press("id:play-artist");
+  await app.waitUntil(() => played().length === 1);
+  expect(played()[0]).toMatchObject({ item: "t3", intent: "start" });
+  const queued = app.requests().filter((r) => r.body?.includes('"op":"replace"')).at(-1)!;
+  expect(JSON.parse(queued.body!).items).toEqual(["t3", "t2", "t1"]);
+  // An album's own Play follows the same rule.
+  await app.press("id:album-al1 >> nth=0");
+  await app.press("id:album-play");
+  await app.waitUntil(() => played().length === 2);
+  expect(played()[1]).toMatchObject({ intent: "start" });
 });
 
 test("card menus ask the server for an album's or artist's songs", async () => {
