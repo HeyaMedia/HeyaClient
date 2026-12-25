@@ -254,7 +254,7 @@ type FeedState = {
 };
 export const feedInterval = 5000;
 /** While the event stream is open it tells of each change, so a check only catches what it missed. */
-const quietInterval = 60_000;
+const quietInterval = 15_000;
 const settle = 2000;
 
 async function pull(feed: FeedState) {
