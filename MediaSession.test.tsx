@@ -52,6 +52,23 @@ test("the system session mirrors music and routes remote next and seek", async (
   expect(await info()).toBe(null);
 });
 
+test("the system session names a station once and does not seek in it", async () => {
+  const app = await open("./App.tsx", { width: 1360, height: 890, platform: "macos" });
+  if (await app.screenshot().then(() => true, () => false)) return;
+  await app.press("id:tab-Radio");
+  await app.press("text:Groove Salad >> nth=0");
+  expect(await app.fake(fake, "info")).toEqual({
+    title: "Groove Salad",
+    artist: "Ambient  ·  United States",
+    album: "Groove Salad",
+    paused: false,
+    position: 0,
+    duration: null,
+  });
+  await app.press("id:stop");
+  expect(await app.fake(fake, "info")).toBe(null);
+});
+
 test("the system session host starts, pauses, and clears a fixture track", async () => {
   const app = await openAlbum();
   await app.press("id:album-play");

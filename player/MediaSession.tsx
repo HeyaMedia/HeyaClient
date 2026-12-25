@@ -6,7 +6,7 @@ import {
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sized, useArt } from "../api/artwork";
 import { songOnAir } from "../api/onAir";
-import { onAir } from "../components/ListeningControls";
+import { onAir, stationAbout } from "../components/ListeningControls";
 import {
   advance,
   audioRate,
@@ -236,9 +236,15 @@ export function MediaSession() {
     return {
       id: item.id,
       title: item.episode?.title || airing?.title || item.title,
-      artist: series?.title ?? item.artist?.title ?? item.podcast?.publisher ??
+      // The line that the player bar shows below the title: a podcast's show, and for a station
+      // without a song what it is, so that its name does not stand twice.
+      artist: series?.title ?? item.artist?.title ?? item.podcast?.title ??
         item.audiobook?.author ??
-        (airing?.artist || (item.station ? item.station.title : "")),
+        (airing
+          ? airing.artist || (item.station?.title ?? "")
+          : item.station
+          ? stationAbout(item.station)
+          : ""),
       album: item.album?.title ??
         (season ? season.title || `Season ${season.number}` : undefined) ??
         item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??

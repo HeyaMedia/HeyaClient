@@ -141,7 +141,7 @@ import {
 } from "./NativeVideo";
 import { dynamicRangeLabel, formatBitrate, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
-import { ListeningControls, stationSong } from "../components/ListeningControls";
+import { ListeningControls, stationAbout, stationSong } from "../components/ListeningControls";
 import { openingAudio, playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { engineFormat, nativeActive } from "./audio";
@@ -704,10 +704,7 @@ function NowPlaying() {
   const stationLine = () => {
     const s = p().station!;
     const on = song();
-    return (on
-      ? [on.artist, s.title]
-      : [s.genre === s.country ? "" : s.genre, s.country ?? "Live radio"])
-      .filter(Boolean).join("  ·  ");
+    return on ? [on.artist, s.title].filter(Boolean).join("  ·  ") : stationAbout(s);
   };
   return (
     <View style={[row, barSide, { gap: 12 }]}>

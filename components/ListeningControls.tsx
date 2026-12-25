@@ -354,6 +354,11 @@ function SpokenControls(p: { item: Playable }) {
 }
 
 /** The song a playing station has on air now, when it says (reactive). */
+/** What stands below a station that names no song. */
+export const stationAbout = (s: Station) =>
+  [s.genre === s.country ? "" : s.genre, s.country ?? "Live radio"].filter(Boolean)
+    .join("  ·  ");
+
 export const stationSong = (station: Station) =>
   onAir(station, position())?.track ?? songOnAir(station);
 
