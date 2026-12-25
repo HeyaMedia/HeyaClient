@@ -524,8 +524,9 @@ function write(item: Playable & { episode: ServerEpisode }, place: Place): Promi
         body,
       });
       if (session !== untracked(sessionVersion)) return;
-      if (detailReads.has(showId)) void loadShowDetail(showId);
+      // A new place alone changes none of the show's counts.
       if (membershipChanged) {
+        if (detailReads.has(showId)) void loadShowDetail(showId);
         void loadShows(true);
         const shelf = untracked(() => episodesOf(showId));
         if (shelf.loaded && shelf.filter && shelf.filter !== "All") {

@@ -118,9 +118,11 @@ export function AudiobookPage(p: { book: Audiobook }) {
     shelf.set({ ...before, busy: true, error: undefined, reload });
     const items = new Map((reload ? [] : before.items).map((chapter) => [chapter.id, chapter]));
     let offset = reload ? 0 : before.next!;
+    // A second reading takes what is loaded in as few requests as the server allows.
+    const limit = reload ? Math.min(200, Math.max(30, before.items.length)) : 30;
     try {
       for (;;) {
-        const page = await readChapters(book.id, offset, 30);
+        const page = await readChapters(book.id, offset, limit);
         if (!current()) return;
         for (const chapter of page.items) items.set(chapter.id, chapter);
         const next = page.next_offset != null && page.next_offset > offset
@@ -360,7 +362,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
       let chapter = chapters().find((c) => c.id === item)?.serverChapter;
       let offset = shelf().next;
       while (!chapter && offset !== null) {
-        const page = await readChapters(book.id, offset, 30);
+        const page = await readChapters(book.id, offset, 200);
         if (version !== untracked(sessionVersion)) return;
         chapter = page.items.find((c) => c.id === item);
         offset = page.next_offset != null && page.next_offset > offset ? page.next_offset : null;
