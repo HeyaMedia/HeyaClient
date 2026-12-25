@@ -233,22 +233,25 @@ export function MediaSession() {
       : item.live
       ? 1
       : audioRate();
+    // The line that the player bar shows below the title: a podcast's show, and for a station
+    // without a song what it is, so that its name does not stand twice.
+    const artist = series?.title ?? item.artist?.title ?? item.podcast?.title ??
+      item.audiobook?.author ??
+      (airing
+        ? airing.artist || (item.station?.title ?? "")
+        : item.station
+        ? stationAbout(item.station)
+        : "");
+    const album = item.album?.title ??
+      (season ? season.title || `Season ${season.number}` : undefined) ??
+      item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??
+      item.station?.title ?? "";
     return {
       id: item.id,
       title: item.episode?.title || airing?.title || item.title,
-      // The line that the player bar shows below the title: a podcast's show, and for a station
-      // without a song what it is, so that its name does not stand twice.
-      artist: series?.title ?? item.artist?.title ?? item.podcast?.title ??
-        item.audiobook?.author ??
-        (airing
-          ? airing.artist || (item.station?.title ?? "")
-          : item.station
-          ? stationAbout(item.station)
-          : ""),
-      album: item.album?.title ??
-        (season ? season.title || `Season ${season.number}` : undefined) ??
-        item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??
-        item.station?.title ?? "",
+      artist,
+      // A podcast's show is the line above already.
+      album: item.podcast && album === artist ? "" : album,
       artwork: artwork(),
       duration: canSeek ? duration : undefined,
       rate: Number.isFinite(speed) && speed > 0 ? speed : 1,
