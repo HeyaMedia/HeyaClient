@@ -1,5 +1,5 @@
 import { type Accessor, computed, effect, linkedSignal, Text, type TextStyle, View } from "nsh";
-import { shownSubtitleStyle, subtitleSize } from "../store";
+import { shownSubtitleStyle, subtitleSize } from "../preferences";
 import { ink, type } from "../theme";
 
 // NSH draws only one text shadow. Offset copies give each glyph an even outline.

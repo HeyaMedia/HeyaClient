@@ -1,7 +1,8 @@
 // Gives the audio engine what the listener chose for the sound, now and at each change.
 import { Audio } from "heya-native";
 import { effect } from "nsh";
-import { bass, comparing, crossfeed, equalizer, normalize } from "../store";
+import { equalizer } from "../store";
+import { bass, comparing, crossfeed, normalize } from "../preferences";
 
 /** For a component that plays through the engine. Nothing is sent while `ready` says no. */
 export function applySound(ready: () => boolean) {

@@ -1,7 +1,8 @@
 // Names a new song in a system notification while another app is in front.
 import { computed, effect, Notifications, signal, untracked } from "nsh";
 import { focusedWindow } from "nsh/desktop";
-import { paused, playing, songNotices, spoken } from "../store";
+import { paused, playing, spoken } from "../store";
+import { songNotices } from "../preferences";
 
 const id = "song";
 /** Skipping through a queue names only the song that stays. */

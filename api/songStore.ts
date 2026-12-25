@@ -16,17 +16,8 @@ import { onSongMeasured } from "./events";
 import { type AudioPlayback, loudnessGain, songProfile } from "./music";
 import { opId } from "./profile";
 import { mayDownload } from "./rights";
-import {
-  musicQuality,
-  playing,
-  queue,
-  queueIndex,
-  repeat,
-  selectAgain,
-  songsAhead,
-  songSpace,
-  trackId,
-} from "../store";
+import { playing, queue, queueIndex, repeat, selectAgain, trackId } from "../store";
+import { musicQuality, songsAhead, songSpace } from "../preferences";
 import type { Playable } from "../library";
 
 const GIGABYTE = 1_000_000_000;

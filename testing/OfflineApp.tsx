@@ -5,7 +5,8 @@ import "../App";
 import { SongStore } from "heya-native";
 import { Storage, untracked } from "nsh";
 import { waitingAudio } from "../player/ServerAudio";
-import { native, paused, playing, position, queue, queueIndex, songSpace, volume } from "../store";
+import { native, paused, playing, position, queue, queueIndex, volume } from "../store";
+import { songSpace } from "../preferences";
 
 export interface Offline {
   /** Titles of the queue, and the ones on disk. */

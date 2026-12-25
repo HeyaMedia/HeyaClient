@@ -2,7 +2,8 @@
 import { mount, signal, Text, View } from "nsh";
 import { albumQueue, albums } from "../library";
 import { SongNotices } from "../player/SongNotices";
-import { songNotices, start } from "../store";
+import { start } from "../store";
+import { songNotices } from "../preferences";
 
 const away = signal(false);
 const Press = (p: { id: string; run: () => void }) => (

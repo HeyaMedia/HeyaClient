@@ -16,11 +16,11 @@ import {
   type Screen,
   shuffled,
   tabs,
-  textScale,
   togglePause,
   toggleShuffle,
   volume,
 } from "../store";
+import { textScale } from "../preferences";
 import { compact, sidebarHidden, tvLayout } from "../theme";
 import { enterPage } from "./focus";
 

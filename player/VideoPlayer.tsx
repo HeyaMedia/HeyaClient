@@ -37,18 +37,16 @@ import {
   queue,
   queueIndex,
   seek,
-  shownSubtitleStyle,
   skipIntros,
   skipPreviews,
   stop,
-  subtitleSize,
-  subtitleStyle,
   tick,
   togglePause,
   upNextItem,
   videoTransport,
   volume,
 } from "../store";
+import { shownSubtitleStyle, subtitleSize, subtitleStyle } from "../preferences";
 import { subtitleStyles } from "../api/profile";
 import type { SkipMarker } from "../api/types";
 import { SubtitleText } from "./Captions";

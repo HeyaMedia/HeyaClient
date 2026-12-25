@@ -36,9 +36,6 @@ import {
   currentAudioOrder,
   endRevokedStream,
   length,
-  loudnessMode,
-  loudnessTarget,
-  musicQuality,
   native,
   paused,
   playing,
@@ -58,6 +55,7 @@ import {
   trackId,
   volume,
 } from "../store";
+import { loudnessMode, loudnessTarget, musicQuality } from "../preferences";
 
 const pendingAudio = signal(false);
 /** The song should sound, and its audio has not arrived yet. */

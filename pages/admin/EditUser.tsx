@@ -1,6 +1,6 @@
 // Edit one account: the libraries it opens, its role and its sign-in. One Save
 // sends every change together.
-import { musicBitrates, pictureLimits } from "../../store";
+import { musicBitrates, pictureLimits } from "../../preferences";
 import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
 import * as admin from "../../api/admin";

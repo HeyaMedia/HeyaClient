@@ -21,15 +21,8 @@ import {
 import { fixtures } from "../api/client";
 import { Section } from "../components/Details";
 import { RailPart } from "../components/BrowseLoadState";
-import {
-  continuing,
-  current,
-  homeBanner,
-  homeRows,
-  openLibrary,
-  openSection,
-  type Resume,
-} from "../store";
+import { continuing, current, openLibrary, openSection, type Resume } from "../store";
+import { homeBanner, homeRows } from "../preferences";
 import { cardWidth, compact, ink, radius, row, type, width } from "../theme";
 import { alike } from "../api/alike";
 import { Page, Rail } from "../components/Layout";

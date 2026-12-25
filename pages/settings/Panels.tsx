@@ -17,6 +17,15 @@ import {
   bannerTrailer,
   choosePlaybackLanguage,
   compactGrid,
+  radioStreams,
+  skipIntros,
+  skipPreviews,
+  subtitleFormat,
+  type SubtitleKind,
+  subtitles,
+  subtitlesForeignOnly,
+} from "../../store";
+import {
   homeBanner,
   homeRows,
   musicBitrates,
@@ -24,21 +33,14 @@ import {
   pictureLimit,
   pictureLimits,
   preferredEdition,
-  radioStreams,
   shownSubtitleStyle,
-  skipIntros,
-  skipPreviews,
   songNotices,
   songsAhead,
   songSpace,
-  subtitleFormat,
-  type SubtitleKind,
-  subtitles,
-  subtitlesForeignOnly,
   subtitleSize,
   subtitleStyle,
   textScale,
-} from "../../store";
+} from "../../preferences";
 import {
   fit,
   flow,

@@ -5,26 +5,28 @@ import { Slider } from "nsh/base";
 import {
   audioOutput,
   bands,
-  bass,
-  comparing,
   crossfade,
-  crossfeed,
-  type LoudnessMode,
-  loudnessMode,
-  loudnessTarget,
-  normalize,
   outputCorrection,
   outputTone,
   outputToneSaved,
   presets,
   profileOutputId,
-  setLoudness,
-  setLoudnessTarget,
   setOutputProfile,
   setOutputTone,
   setOutputToneBand,
   toneShaped,
 } from "../store";
+import {
+  bass,
+  comparing,
+  crossfeed,
+  type LoudnessMode,
+  loudnessMode,
+  loudnessTarget,
+  normalize,
+  setLoudness,
+  setLoudnessTarget,
+} from "../preferences";
 import { center, compact, fill, ink, radius, ring, row, thumbRing, type } from "../theme";
 import { Knob, Segments } from "../pages/settings/controls";
 import { Button, Tap, Tip } from "./Controls";
