@@ -185,7 +185,8 @@ export function followPages() {
     if (route.page === "reader" || page.area === "Search") return;
     if (route.page === "section" && route.name === "Search") return;
     setTimeout(() => {
-      if (untracked(current) !== page || entered === page) return;
+      // After Back, the control that opened the other page gets the focus again.
+      if (untracked(current) !== page || entered === page || page.focus) return;
       if (focused && focused !== before) return;
       wanted = page;
       areas.at(-1)?.take();
