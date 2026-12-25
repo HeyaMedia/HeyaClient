@@ -4,9 +4,12 @@
 //! position to atomics and sends events and visualizer PCM without
 //! blocking. Ported from Hibiki's `audio_engine/callback.rs`.
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 use crossbeam_channel::{Receiver, Sender};
@@ -26,6 +29,9 @@ use super::types::{AudioCommand, DeckId, EngineEvent, EngineState, SeekRequest, 
 /// The duck for a track the listener chooses while another plays.
 const SKIP_DUCK_MS: u32 = 500;
 
+/// Only against a click, at a start whose time is set.
+const TIMED_FADE_MS: u64 = 5;
+
 /// The most of a track's silence or fade that an overlap leaves out at an end.
 const MAX_TRIM_SEC: f32 = 15.0;
 
@@ -36,6 +42,9 @@ pub struct SharedAtomics {
     position_ms: AtomicU64,
     duration_ms: AtomicU64,
     pub active_key: AtomicU64,
+    /// When `position_ms` is heard, in microseconds since `epoch`; 0 while unknown.
+    heard_us: AtomicU64,
+    epoch: Instant,
     pub crossfading: AtomicBool,
     /// 0 = A, 1 = B.
     pub active_deck: AtomicU8,
@@ -66,6 +75,8 @@ impl SharedAtomics {
             position_ms: AtomicU64::new(0),
             duration_ms: AtomicU64::new(0),
             active_key: AtomicU64::new(0),
+            heard_us: AtomicU64::new(0),
+            epoch: Instant::now(),
             crossfading: AtomicBool::new(false),
             active_deck: AtomicU8::new(0),
             request_epoch: AtomicU64::new(0),
@@ -87,11 +98,15 @@ impl SharedAtomics {
         EngineState::from_u8(self.state.load(Ordering::Relaxed))
     }
 
-    fn set_clock(&self, key: u64, position_ms: u64, duration_ms: u64) {
+    fn set_clock(&self, key: u64, position_ms: u64, duration_ms: u64, heard: Option<Instant>) {
+        let heard_us = heard.map_or(0, |at| {
+            at.saturating_duration_since(self.epoch).as_micros() as u64
+        });
         self.clock_revision.fetch_add(1, Ordering::SeqCst);
         self.position_ms.store(position_ms, Ordering::SeqCst);
         self.duration_ms.store(duration_ms, Ordering::SeqCst);
         self.active_key.store(key, Ordering::SeqCst);
+        self.heard_us.store(heard_us, Ordering::SeqCst);
         self.clock_revision.fetch_add(1, Ordering::SeqCst);
     }
 
@@ -110,6 +125,13 @@ impl SharedAtomics {
             }
         }
         None
+    }
+
+    /// How long until the listener hears the position of [`Self::clock`], in
+    /// seconds; none while no output renders. Negative once it was heard.
+    pub fn output_delay(&self) -> Option<f64> {
+        let heard = self.heard_us.load(Ordering::SeqCst);
+        (heard > 0).then(|| heard as f64 / 1e6 - self.epoch.elapsed().as_secs_f64())
     }
 
     pub fn active_deck(&self) -> DeckId {
@@ -163,6 +185,10 @@ pub struct AudioCallbackState {
     /// The latest seek target; it applies once the output faded out.
     seek_after_fade_ms: Option<u64>,
     pending_play_paused: bool,
+    /// A paused track waits for this instant.
+    start_at: Option<Instant>,
+    /// When the first frame of the next block is heard, told by the output.
+    pub heard_at: Option<Instant>,
 
     cmd_rx: Receiver<AudioCommand>,
     event_tx: Sender<EngineEvent>,
@@ -204,6 +230,8 @@ impl AudioCallbackState {
             pending_seek_ms: None,
             seek_after_fade_ms: None,
             pending_play_paused: false,
+            start_at: None,
+            heard_at: None,
             cmd_rx,
             event_tx,
             vis_tx,
@@ -227,6 +255,10 @@ impl AudioCallbackState {
         self.check_decode_failure();
         self.check_buffering_resume();
         data.fill(0.0);
+        // A timed start can fall inside this block: what lies before it stays silent.
+        let lead = self.frames_until_start(data.len() / ch) * ch;
+        let block_frames = data.len() / ch;
+        let data = &mut data[lead..];
         // Split at transition and end boundaries, so a tail is neither cut
         // nor padded with silence when the next deck is ready.
         let rendered_frames = self.mix_with_transitions(data);
@@ -264,13 +296,42 @@ impl AudioCallbackState {
             self.check_crossfade_complete(0);
         }
         self.finish_seek_fade(false);
+        // The position stands after the last rendered frame.
+        self.heard_at = self
+            .heard_at
+            .map(|at| at + self.frames_long(lead / ch + rendered_frames));
         self.update_position_atomics();
+        self.heard_at = self
+            .heard_at
+            .map(|at| at + self.frames_long(block_frames - lead / ch - rendered_frames));
         self.atomics
             .crossfading
             .store(self.is_crossfading, Ordering::SeqCst);
         self.atomics
             .output_idle
             .store(self.output_is_idle(), Ordering::Relaxed);
+    }
+
+    fn frames_long(&self, frames: usize) -> Duration {
+        Duration::from_secs_f64(frames as f64 / f64::from(self.sample_rate))
+    }
+
+    /// Silent frames before a timed start, or 0. Starts the track when its
+    /// instant is in this block or has passed.
+    fn frames_until_start(&mut self, frames: usize) -> usize {
+        let Some(at) = self.start_at else { return 0 };
+        let heard = self.heard_at.unwrap_or_else(Instant::now);
+        let wait = at.saturating_duration_since(heard).as_secs_f64();
+        let lead = (wait * f64::from(self.sample_rate)).round() as usize;
+        if lead >= frames {
+            return 0;
+        }
+        self.handle_command(AudioCommand::Resume);
+        // The usual fade would blur the start; this one only avoids a click.
+        self.playback_envelope.silence();
+        self.playback_envelope
+            .fade_over(1.0, self.sample_rate, TIMED_FADE_MS);
+        lead
     }
 
     /// Paused or stopped, with no fade running.
@@ -289,11 +350,13 @@ impl AudioCallbackState {
 
     pub fn output_is_idle(&self) -> bool {
         (self.paused || self.state() == EngineState::Stopped)
+            && self.start_at.is_none()
             && !self.playback_envelope.is_fading_out()
     }
 
     /// Takes commands and PCM while no output device renders.
     pub fn poll_without_output(&mut self) {
+        self.heard_at = None;
         self.drain_sample_batches();
         self.process_commands();
         self.finish_seek_fade(true);
@@ -431,6 +494,7 @@ impl AudioCallbackState {
         self.pending_seek_ms = None;
         self.seek_after_fade_ms = None;
         self.pending_play_paused = false;
+        self.start_at = None;
         self.atomics.pending_key.store(0, Ordering::SeqCst);
         self.set_state(EngineState::Stopped);
     }
@@ -462,6 +526,7 @@ impl AudioCallbackState {
                 self.discard_stale_preload();
             }
             AudioCommand::BeginPlay => {
+                self.start_at = None;
                 self.scheduled_transition = None;
                 self.scheduler.reset();
                 // A new choice ends an overlap now; its outgoing deck is reused.
@@ -550,7 +615,13 @@ impl AudioCallbackState {
                     }
                 }
             }
+            AudioCommand::StartAt(at) => {
+                if self.paused {
+                    self.start_at = Some(at);
+                }
+            }
             AudioCommand::Pause => {
+                self.start_at = None;
                 if !self.paused {
                     if self.state() == EngineState::Playing
                         && self.deck_mgr.active_deck().played_frames > 0
@@ -569,6 +640,7 @@ impl AudioCallbackState {
                 }
             }
             AudioCommand::Resume => {
+                self.start_at = None;
                 self.paused = false;
                 if self.seek_after_fade_ms.is_none() {
                     self.playback_envelope.fade_in(self.sample_rate);
@@ -1067,9 +1139,10 @@ impl AudioCallbackState {
                 active.key(),
                 active.position_ms(),
                 active.meta.as_ref().map_or(0, |m| m.duration_ms),
+                self.heard_at,
             );
         } else if self.atomics.active_key.load(Ordering::Relaxed) != 0 {
-            self.atomics.set_clock(0, 0, 0);
+            self.atomics.set_clock(0, 0, 0, None);
         }
     }
 

@@ -155,6 +155,8 @@ pub enum AudioCommand {
     },
     Pause,
     Resume,
+    /// Resumes a paused track so that its next frame is heard at this instant.
+    StartAt(std::time::Instant),
     Stop,
     Seek {
         position_ms: u64,

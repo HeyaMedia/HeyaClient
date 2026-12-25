@@ -209,6 +209,9 @@ pub struct AudioStatus {
     pub queued: Option<String>,
     /// The playing file's format (`"Vorbis · 44.1 kHz · Stereo"`).
     pub format: Option<String>,
+    /// How long until `position` is heard, in seconds, as the output reports
+    /// its delay. Negative once it was heard, null while no output renders.
+    pub delay: Option<f64>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -404,6 +407,27 @@ impl Audio {
         }
     }
 
+    /// Resumes a paused track so that it is heard from a clock time on, in
+    /// milliseconds as `Date.now()` counts. A time that passed starts it at
+    /// once. Pause, resume, stop and another play cancel it.
+    pub fn start_at(time: f64) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::running() {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+            // A day is more than any party waits, and keeps nonsense out.
+            let wait = (time - now).clamp(0.0, 86_400_000.0);
+            if wait.is_finite() {
+                engine.start_at(
+                    std::time::Instant::now() + std::time::Duration::from_secs_f64(wait / 1000.0),
+                );
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = time;
+    }
+
     /// Moves to `seconds` in the playing track.
     pub fn seek(seconds: f64) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -542,6 +566,7 @@ impl Audio {
                 id,
                 queued: engine.queued(),
                 format: engine.format(),
+                delay: engine.output_delay(),
             })
         }
         #[cfg(target_arch = "wasm32")]

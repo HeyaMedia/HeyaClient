@@ -190,7 +190,9 @@ mod device {
         let failure = signal.clone();
         device.build_output_stream(
             config,
-            move |data: &mut [T], _: &cpal::OutputCallbackInfo| {
+            move |data: &mut [T], info: &cpal::OutputCallbackInfo| {
+                let times = info.timestamp();
+                let heard = Instant::now() + times.playback.duration_since(times.callback);
                 let frames = data.len() / channels;
                 let mut done = 0;
                 while done < frames {
@@ -208,6 +210,11 @@ mod device {
                     // while a stream renders.
                     match state.try_lock() {
                         Ok(mut s) => {
+                            // Later chunks of this block follow on from here.
+                            s.heard_at = Some(
+                                heard
+                                    + Duration::from_secs_f64(done as f64 / f64::from(device_rate)),
+                            );
                             if let Some(adapter) = &mut adapter {
                                 adapter.render(pcm, |input| {
                                     for chunk in input.chunks_mut(CHUNK_FRAMES * 2) {

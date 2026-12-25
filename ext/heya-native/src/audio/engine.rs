@@ -351,6 +351,17 @@ impl Engine {
         self.command(AudioCommand::Resume);
     }
 
+    /// Resumes a paused track so that it is heard from `at` on, to the frame.
+    /// An instant that passed starts it at once.
+    pub fn start_at(&self, at: Instant) {
+        self.command(AudioCommand::StartAt(at));
+    }
+
+    /// How long until the reported position is heard, in seconds.
+    pub fn output_delay(&self) -> Option<f64> {
+        self.atomics.output_delay()
+    }
+
     pub fn seek(&self, seconds: f64) {
         let position_ms = if seconds.is_finite() && seconds > 0.0 {
             (seconds * 1000.0) as u64
@@ -589,6 +600,13 @@ impl Engine {
         let mut data = vec![0.0; frames * 2];
         lock(&self.state).process_callback(&mut data);
         data
+    }
+
+    /// Renders a block whose first frame is heard at `at` (tests).
+    #[cfg(test)]
+    pub fn render_heard(&self, frames: usize, at: Instant) -> Vec<f32> {
+        lock(&self.state).heard_at = Some(at);
+        self.render(frames)
     }
 
     /// Stops the output and the threads.

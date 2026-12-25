@@ -65,6 +65,8 @@ fn translation() {
     println!("cargo:rustc-link-lib=static=heya_translation");
     // The Swift overlays the object file asks for by itself.
     println!("cargo:rustc-link-search=native={sdk}/usr/lib/swift");
+    // Only the tests of this crate need it: the app gets this path from its own build.
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     if let Some(toolchain) = PathBuf::from(&swiftc).parent().and_then(Path::parent) {
         let libraries = toolchain.join("lib/swift/macosx");
         println!("cargo:rustc-link-search=native={}", libraries.display());

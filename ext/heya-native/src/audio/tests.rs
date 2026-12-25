@@ -412,6 +412,58 @@ fn play_pause_seek_and_the_end() {
 }
 
 #[test]
+fn a_timed_start_is_exact_to_the_frame() {
+    let dir = Dir::new("timed");
+    let path = dir.file("t.wav");
+    write_wav(&path, RATE, 2, &vec![0.5; RATE as usize * 4]);
+    let rig = Rig::new();
+    rig.engine.set_normalization(false);
+    rig.engine.play(track(&path, "one"), 1.0);
+    rig.engine.pause();
+    rig.until(5.0, |e| {
+        e.state() == EngineState::Paused && e.status().1 > 0.0
+    });
+
+    let heard = Instant::now() + Duration::from_secs(5);
+    let long = |frames: usize| Duration::from_secs_f64(frames as f64 / f64::from(RATE));
+    let target = BLOCK * 3 + 100;
+    rig.engine.start_at(heard + long(target));
+    let mut out = Vec::new();
+    for block in 0..8 {
+        out.extend(rig.engine.render_heard(BLOCK, heard + long(block * BLOCK)));
+        assert_eq!(rig.engine.state() == EngineState::Playing, block >= 3);
+    }
+    // The first frame of the fade is silent, the next one sounds.
+    let first = out.iter().position(|s| *s != 0.0).unwrap() / 2;
+    assert!(
+        (target..=target + 2).contains(&first),
+        "{first} for {target}"
+    );
+    assert!(
+        (out.last().unwrap() - 0.5).abs() < 0.01,
+        "full level soon after"
+    );
+    let (position, ..) = rig.engine.status();
+    let played = (8 * BLOCK - target) as f64 / f64::from(RATE);
+    assert!((position - 1.0 - played).abs() < 0.002, "{position}");
+    let end = (heard + long(8 * BLOCK)).saturating_duration_since(Instant::now());
+    let delay = rig.engine.output_delay().unwrap();
+    assert!((delay - end.as_secs_f64()).abs() < 0.02, "{delay}");
+
+    // A pause takes a waiting start back, and a time that passed starts at once.
+    rig.engine.pause();
+    rig.render(RATE as usize / 4);
+    rig.engine
+        .start_at(Instant::now() + Duration::from_secs(60));
+    rig.engine.pause();
+    rig.render(BLOCK);
+    assert_eq!(rig.engine.state(), EngineState::Paused);
+    rig.engine.start_at(Instant::now() - Duration::from_secs(1));
+    rig.render(BLOCK);
+    assert_eq!(rig.engine.state(), EngineState::Playing);
+}
+
+#[test]
 fn a_seek_beyond_the_decoded_window_asks_the_decoder() {
     let dir = Dir::new("far");
     let path = dir.file("long.wav");
