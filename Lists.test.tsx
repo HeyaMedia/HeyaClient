@@ -1,4 +1,4 @@
-// Named lists ("My lists") in fixture mode: validation, form modal guard,
+// Named lists ("All lists") in fixture mode: validation, form modal guard,
 // create/rename/delete, add/remove from a title page and Undo toasts.
 // Lists.server.test.tsx covers a real server.
 import { expect, open, test } from "./fixtures/launch";

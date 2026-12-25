@@ -1,4 +1,4 @@
-// Named lists ("My lists"): overview, list detail page with virtualized grid
+// Named lists ("All lists"): overview, list detail page with virtualized grid
 // and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
@@ -168,7 +168,7 @@ export function ListFormModal(p: {
       form
       label={p.title}
       title={p.title}
-      eyebrow="My lists"
+      eyebrow="All lists"
       closeId="close-list-form"
       close={p.close}
       width={460}
@@ -229,10 +229,10 @@ function ListActions(p: { list: NamedList }) {
 }
 
 /** The width of a page of lists, beside the sidebar when a section shows one. */
-/** Movies > My lists. The lists belong to the account when no section led to them. */
+/** Movies > All lists. The lists belong to the account when no section led to them. */
 export const listPath = (page: Entry): PathPart[] => [
   sectionPart(listSection(page) ?? "Profile"),
-  { id: "all-lists", label: "My lists", open: () => openList(":overview") },
+  { id: "all-lists", label: "All lists", open: () => openList(":overview") },
 ];
 export const listRoom = (page: Entry) => () => (listSection(page) ? mainWidth() : width());
 
@@ -280,7 +280,7 @@ export function ListsOverview() {
               role="header"
               style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
             >
-              My lists
+              All lists
             </Text>
             <Text style={type.mono}>
               {totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}
