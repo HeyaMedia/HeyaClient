@@ -138,7 +138,8 @@ export function TreeView(p: {
   tree: Tree;
   chosen: string | undefined;
   unsaved: (id: string) => boolean;
-  choose: (row: TreeRow) => void;
+  /** `passing`: an arrow key went there and may go on. */
+  choose: (row: TreeRow, passing?: boolean) => void;
 }) {
   let box: ViewRef | undefined;
   const tree = p.tree;
@@ -147,7 +148,7 @@ export function TreeView(p: {
     const lines = tree.lines();
     for (let i = at() + by; i >= 0 && i < lines.length; i += by) {
       const next = lines[i];
-      if ("row" in next) return p.choose(next.row);
+      if ("row" in next) return p.choose(next.row, true);
     }
   };
   const keys = useKeys({
@@ -164,7 +165,7 @@ export function TreeView(p: {
       if (!now || !("row" in now)) return;
       if (tree.open().includes(now.row.id)) return tree.fold(now.row.id);
       const parent = tree.lines().find((l) => l.key === now.under);
-      if (parent && "row" in parent) p.choose(parent.row);
+      if (parent && "row" in parent) p.choose(parent.row, true);
     },
   });
   return (

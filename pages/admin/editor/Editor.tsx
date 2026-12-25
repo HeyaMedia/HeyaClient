@@ -233,7 +233,7 @@ export function useChoice(tree: Tree) {
     shown.set(row);
     return { path, row };
   }
-  function choose(row: editor.TreeRow) {
+  function choose(row: editor.TreeRow, passing = false) {
     const line = untracked(tree.lines).find((l) => l.key === row.id);
     const names: string[] = [];
     let at = line && "row" in line ? line.under : undefined;
@@ -245,6 +245,7 @@ export function useChoice(tree: Tree) {
     }
     under.set(names.join(" › "));
     chosen.set(row);
+    if (!passing) shown.set(row);
   }
   /** Reads a changed item's row again, for the tree and for the heading. */
   async function redraw(id: string) {

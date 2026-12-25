@@ -100,8 +100,8 @@ function Body(p: {
               tree={tree}
               chosen={choice.chosen()?.id}
               unsaved={(x) => drafts.count(x) > 0}
-              choose={(row) => {
-                choice.choose(row);
+              choose={(row, passing) => {
+                choice.choose(row, passing);
                 listed.set(false);
               }}
             />

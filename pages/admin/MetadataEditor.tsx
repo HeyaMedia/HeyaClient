@@ -134,8 +134,8 @@ function Workspace(p: {
     listed.set(false);
     void choice.find(start).catch((e) => error.set(describe(e)));
   }
-  const choose = (row: editor.TreeRow, under?: string) => {
-    choice.choose(row);
+  const choose = (row: editor.TreeRow, under?: string, passing?: boolean) => {
+    choice.choose(row, passing);
     if (under !== undefined) choice.under.set(under);
     listed.set(false);
   };
@@ -208,7 +208,7 @@ function Workspace(p: {
             tree={tree}
             chosen={choice.chosen()?.id}
             unsaved={(id) => drafts.count(id) > 0}
-            choose={choose}
+            choose={(row, passing) => choose(row, undefined, passing)}
           />
         )}
     </View>
