@@ -134,12 +134,16 @@ export function mediaCells(p: {
   const held = text
     ? { label: label("subtitles", text.language) ?? trackLabel(text, "subtitles") }
     : texts.find((t) => t.id === wanted);
+  // A title from a list comes without its subtitle tracks. Its own answer brings them.
+  const unknown = !!p.item && !p.tracks && !file.subtitles.length;
   const none = p.tracks ? !p.tracks.subtitle_tracks.length : !file.subtitles.length;
   const forced = file.subtitles.some((s) => s.forced || /signs|forced/i.test(s.title ?? ""));
   const own = p.tracks?.remembered.subtitles ?? false;
   cells.push({
     label: "Subtitles",
-    value: none
+    value: unknown
+      ? "…"
+      : none
       ? "None"
       : text?.forced
       ? "Signs only"

@@ -47,3 +47,11 @@ test("an open menu stays open while the facts of the bar arrive anew", async () 
   await choose(app, "English");
   await app.waitUntil(() => app.accessibility("id:bar-audio")?.name === "Audio: English, FLAC");
 });
+
+test("a movie from a list says None for its subtitles only once the server did", async () => {
+  const app = await open("./testing/LeanFileApp.tsx", { width: 900, height: 600 });
+  await app.waitFor("text:SUBTITLES");
+  expect(app.shows("text:None")).toBe(false);
+  await app.press("id:arrive");
+  await app.waitFor("text:None");
+});
