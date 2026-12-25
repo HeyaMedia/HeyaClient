@@ -928,6 +928,7 @@ export async function mixSongs(id: string): Promise<samples.Playable[]> {
     chapters: [],
     genres: [],
     libraries: [],
+    missing: [],
     people: [],
     totals: {},
   });

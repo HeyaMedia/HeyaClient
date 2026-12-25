@@ -3514,6 +3514,316 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the outside services, the own connection and the newest run */
+        get: operations["listServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget the Plex token. Lists stay, their links go */
+        delete: operations["disconnectPlex"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a code and the Plex page where the person allows Heya */
+        post: operations["startPlexSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/sign-in/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read whether the person has allowed Heya */
+        get: operations["readPlexSignIn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the audio and video playlists of the account on the server */
+        get: operations["listPlexLists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview or import several playlists */
+        post: operations["startPlexRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/runs/{run}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the progress of a run */
+        get: operations["readPlexRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/runs/{run}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a run. Finished lists stay */
+        post: operations["stopPlexRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/runs/{run}/lists/{remote}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a page of a previewed playlist */
+        get: operations["listPlexPreviewItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/plex/runs/{run}/lists/{remote}/items/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose a title for a previewed entry, leave it out or undo that */
+        put: operations["choosePlexPreviewItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lists/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the link of a list to another service */
+        get: operations["readListLink"];
+        put?: never;
+        post?: never;
+        /** Stop following. Both lists stay */
+        delete: operations["unlinkList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lists/{id}/link/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a linked list again now */
+        post: operations["runListLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lists/{id}/link/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept or refuse the removals that wait */
+        post: operations["decideListLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lists/{id}/link/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a page of the entries of a linked list */
+        get: operations["listLinkItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lists/{id}/link/items/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose a title for an entry, leave it out or undo that */
+        put: operations["chooseListLinkItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/service-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the servers that accounts may connect to */
+        get: operations["adminListServiceServers"];
+        put?: never;
+        /** Add a server after it has answered as Plex */
+        post: operations["adminAddServiceServer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/service-servers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a server with its connections. Lists stay */
+        delete: operations["adminRemoveServiceServer"];
+        options?: never;
+        head?: never;
+        /** Change the name or the address of a server */
+        patch: operations["adminChangeServiceServer"];
+        trace?: never;
+    };
+    "/v1/admin/service-servers/{id}/roots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read how a server names the folders of the libraries */
+        get: operations["adminListServiceFolders"];
+        /** Replace the folders that were entered by hand */
+        put: operations["adminSetServiceFolders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/stations/queue": {
         parameters: {
             query?: never;
@@ -4571,6 +4881,12 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
+        AddServer: {
+            name: string;
+            service: components["schemas"]["ServiceName"];
+            /** @description Such as `http://192.168.1.2:32400`. */
+            url: string;
+        };
         AdminDatabase: {
             /**
              * Format: double
@@ -5197,6 +5513,13 @@ export interface components {
             letters?: components["schemas"]["Letter"][] | null;
             libraries: components["schemas"]["Library"][];
             lists?: components["schemas"]["ListCard"][] | null;
+            /** @description Those of them that fall between the songs of this page. */
+            missing: components["schemas"]["PlaylistMissingRow"][];
+            /**
+             * Format: uint
+             * @description How many entries of a linked playlist have no song here.
+             */
+            missing_count?: number | null;
             music?: components["schemas"]["Music"] | null;
             /** Format: uuid */
             next_cursor?: string | null;
@@ -5366,10 +5689,27 @@ export interface components {
              */
             problems: number;
         };
+        Card2: {
+            connection?: components["schemas"]["ServiceConnection"] | null;
+            contents: components["schemas"]["Content"][];
+            name: string;
+            /** @description The newest run of this account that the server still knows. */
+            run?: components["schemas"]["ImportRun"] | null;
+            /**
+             * @description The servers that an account can choose. Empty until an administrator
+             *     adds one.
+             */
+            servers: components["schemas"]["ServerChoice"][];
+            service: string;
+            sign_in: string;
+        };
         Cards: {
             /** @description A disk that several libraries share appears once. */
             disks: components["schemas"]["Volume"][];
             libraries: components["schemas"]["Card"][];
+        };
+        Cards2: {
+            services: components["schemas"]["Card2"][];
         };
         /** @description What a move or its undo carried along. */
         Carried: {
@@ -5404,6 +5744,10 @@ export interface components {
             set?: {
                 [key: string]: unknown;
             };
+        };
+        ChangeServer: {
+            name?: string | null;
+            url?: string | null;
         };
         Chapter: {
             /** Format: int64 */
@@ -5450,6 +5794,19 @@ export interface components {
              * @description Null when no playable song has this title.
              */
             track_id?: string | null;
+        };
+        /** @description What a person chooses for one entry. */
+        Choice: {
+            /** @constant */
+            choice: "entity";
+            /** Format: uuid */
+            entity_id: string;
+        } | {
+            /** @constant */
+            choice: "left_out";
+        } | {
+            /** @constant */
+            choice: "automatic";
         };
         ChoiceResult: {
             /** Format: uuid */
@@ -5627,6 +5984,11 @@ export interface components {
         ConnectListenBrainz: {
             /** @description The user token from the ListenBrainz settings page. */
             token: string;
+        };
+        Content: {
+            /** @description `in` brings lists from the service here. */
+            directions: string[];
+            kind: string;
         };
         ContinueVisibility: {
             hidden: boolean;
@@ -5896,6 +6258,14 @@ export interface components {
             started_at?: string | null;
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
+        };
+        Decision: {
+            accept: boolean;
+            /**
+             * Format: uuid
+             * @description The token of the waiting state that was shown.
+             */
+            token: string;
         };
         DefaultReason: "only_file" | "best_quality";
         DeferredProbeOptions: {
@@ -6268,6 +6638,10 @@ export interface components {
             subject_name?: string | null;
             username?: string | null;
         };
+        Example: {
+            local: string;
+            remote: string;
+        };
         Exclude: {
             /** @default [] */
             albums?: string[];
@@ -6566,6 +6940,8 @@ export interface components {
             /** @description Case-insensitive title and creator search, including children. */
             q?: string | null;
         };
+        /** @enum {string} */
+        Filter2: "found" | "unsure" | "missing" | "left_out";
         FilterCount: {
             /** Format: int64 */
             count: number;
@@ -6688,6 +7064,20 @@ export interface components {
              */
             source?: "home" | "filesystem" | "volume" | "library" | "allowed" | null;
         };
+        Folder2: {
+            /**
+             * Format: int32
+             * @description How many entries agreed. 0 for a folder entered by hand.
+             */
+            agreed: number;
+            by_hand: boolean;
+            example?: components["schemas"]["Example"] | null;
+            library: string;
+            /** Format: uuid */
+            library_path_id: string;
+            path: string;
+            remote_root: string;
+        };
         FolderListing: {
             folders: components["schemas"]["Folder"][];
             /** @description Null at a filesystem root, a share root or an allowed root. */
@@ -6722,6 +7112,9 @@ export interface components {
             path?: string | null;
             /** @description A share on the server of `connection`. Omit it to list the shares. */
             share?: string | null;
+        };
+        Folders: {
+            roots: components["schemas"]["Folder2"][];
         };
         FontPath: {
             /** Format: uuid */
@@ -6794,6 +7187,14 @@ export interface components {
         GuestDjChoice: {
             /** @description The DJ to turn on, or null to turn it off. */
             dj?: components["schemas"]["GuestDj"] | null;
+        };
+        HandFolder: {
+            /** Format: uuid */
+            library_path_id: string;
+            remote_root: string;
+        };
+        HandFolders: {
+            roots: components["schemas"]["HandFolder"][];
         };
         Health: {
             status: string;
@@ -6945,6 +7346,92 @@ export interface components {
             op_id: string;
             /** Format: uuid */
             remote_id: string;
+        };
+        ImportRow: {
+            album: string;
+            artist: string;
+            /** @description For an unsure entry, at most five. */
+            candidates: components["schemas"]["ImportTitle"][];
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: int32 */
+            episode_number?: number | null;
+            kind: string;
+            match?: components["schemas"]["ImportTitle"] | null;
+            /** Format: uint */
+            position: number;
+            proof?: string | null;
+            /** Format: int32 */
+            season_number?: number | null;
+            state: string;
+            /**
+             * @description As the other service says. The artist is the show of an episode, and the
+             *     album its season.
+             */
+            title: string;
+        };
+        ImportRows: {
+            items: components["schemas"]["ImportRow"][];
+            /** Format: uint */
+            offset: number;
+            /** Format: uint */
+            total: number;
+        };
+        ImportRun: {
+            /** Format: uuid */
+            id: string;
+            lists: components["schemas"]["ImportRunList"][];
+            preview: boolean;
+            /** Format: date-time */
+            started_at: string;
+            state: components["schemas"]["RunState"];
+        };
+        ImportRunList: {
+            error?: string | null;
+            /** Format: uint */
+            found: number;
+            /** Format: uint */
+            left_out: number;
+            /** Format: uuid */
+            list_id?: string | null;
+            /** Format: uint */
+            missing: number;
+            name: string;
+            /** Format: uint */
+            of?: number | null;
+            /** Format: uint */
+            read: number;
+            remote_id: string;
+            state: components["schemas"]["ListState"];
+            /** Format: uint */
+            unsure: number;
+        };
+        ImportRunListPath: {
+            remote: string;
+            /** Format: uuid */
+            run: string;
+        };
+        ImportRunPath: {
+            /** Format: uuid */
+            run: string;
+        };
+        ImportRunRowPath: {
+            /** Format: uint */
+            position: number;
+            remote: string;
+            /** Format: uuid */
+            run: string;
+        };
+        ImportTitle: {
+            album: string;
+            artist: string;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: int32 */
+            year?: number | null;
         };
         Imported: {
             /** Format: uint */
@@ -7783,6 +8270,58 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ListLink: {
+            /** Format: date-time */
+            attempted_at?: string | null;
+            /** @description `in` or `both`. */
+            direction: string;
+            /** @description Why the last run stopped. */
+            error?: string | null;
+            /** Format: uint */
+            found: number;
+            /** @description Made by the service or by rules there. */
+            generated: boolean;
+            /** Format: uint */
+            left_out: number;
+            /** Format: uint */
+            missing: number;
+            remote_id: string;
+            remote_name: string;
+            /** @description `plex` or `listenbrainz`. */
+            service: string;
+            /** Format: date-time */
+            synced_at?: string | null;
+            /** Format: uint */
+            unsure: number;
+            waiting?: components["schemas"]["ListLinkWaiting"] | null;
+        };
+        ListLinkRowPath: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint */
+            position: number;
+        };
+        ListLinkState: {
+            /** @description Null when the list is not linked. */
+            link?: components["schemas"]["ListLink"] | null;
+        };
+        ListLinkWaiting: {
+            /** Format: int32 */
+            added: number;
+            /**
+             * Format: int64
+             * @description The entries of the list here now.
+             */
+            entries: number;
+            /** @description `large_removal` or `empty_answer`. */
+            reason: string;
+            /** Format: int32 */
+            removed: number;
+            /** Format: uuid */
+            token: string;
+        };
+        /** @enum {string} */
+        ListState: "waiting" | "reading" | "matching" | "done" | "stopped" | "failed";
         Listen: {
             /**
              * Format: uuid
@@ -9103,6 +9642,16 @@ export interface components {
             limit?: number | null;
             revision?: string | null;
         };
+        PageQuery2: {
+            filter?: components["schemas"]["Filter2"] | null;
+            /** Format: uint */
+            limit?: number | null;
+            /**
+             * Format: uint
+             * @default 0
+             */
+            offset?: number;
+        };
         Paging: {
             browse?: boolean | null;
             /** Format: int64 */
@@ -9797,6 +10346,23 @@ export interface components {
             name: string;
             /** @description Rules pick the songs: read them with view=smart. */
             smart: boolean;
+        };
+        /** @description An entry of a linked list that has no song here, shown in its place. */
+        PlaylistMissingRow: {
+            /**
+             * Format: uuid
+             * @description The song that it comes after. Null before the first one.
+             */
+            after_item_id?: string | null;
+            album: string;
+            artist: string;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: int32 */
+            position: number;
+            /** @description `missing` or `unsure`. */
+            state: string;
+            title: string;
         };
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
@@ -10730,6 +11296,37 @@ export interface components {
             /** Format: uint32 */
             preparation: number;
         };
+        RemoteLink: {
+            direction: string;
+            error?: string | null;
+            /** Format: uuid */
+            list_id: string;
+            list_name: string;
+            /** Format: date-time */
+            synced_at?: string | null;
+            waiting?: string | null;
+        };
+        RemoteList: {
+            /** Format: date-time */
+            changed_at?: string | null;
+            /**
+             * Format: uint
+             * @description About how many entries it has: Plex also counts entries whose file is
+             *     gone. A run gives the exact number.
+             */
+            count: number;
+            /** @description `audio` or `video`. */
+            kind: string;
+            link?: components["schemas"]["RemoteLink"] | null;
+            name: string;
+            /** @description `too_long` or `empty` when it cannot be offered. */
+            reason?: string | null;
+            remote_id: string;
+            smart: boolean;
+        };
+        RemoteLists: {
+            lists: components["schemas"]["RemoteList"][];
+        };
         /** @description What a removal took from the video cache. */
         Removed: {
             /**
@@ -11120,6 +11717,8 @@ export interface components {
             /** @enum {string} */
             state: "available" | "scheduled" | "running" | "completed" | "cancelled" | "discarded" | "pending" | "retryable" | "interrupted" | "failed";
         };
+        /** @enum {string} */
+        RunState: "running" | "done" | "stopped" | "failed";
         RuntimeLimit: {
             /** Format: uint64 */
             default_seconds?: number | null;
@@ -11454,6 +12053,11 @@ export interface components {
             /** @description Seasons whose files follow another order than the saved list. */
             unavailable_seasons: number[];
         };
+        ServerChoice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         ServerHistory: {
             /** @description Oldest first, at most 124. */
             points: components["schemas"]["Point"][];
@@ -11463,6 +12067,20 @@ export interface components {
              *     server running.
              */
             step_seconds: number;
+        };
+        Servers: {
+            servers: components["schemas"]["ServiceServer"][];
+        };
+        ServiceConnection: {
+            /** Format: date-time */
+            checked_at?: string | null;
+            /** Format: date-time */
+            connected_at: string;
+            /** @description Why the server could not be read the last time. */
+            error?: string | null;
+            remote_name?: string | null;
+            /** Format: uuid */
+            server_id: string;
         };
         ServiceHealth: {
             /** Format: int64 */
@@ -11493,6 +12111,36 @@ export interface components {
             sonic_profiles: number;
             /** Format: int64 */
             workers: number;
+        };
+        ServiceIdPath: {
+            /** Format: uuid */
+            id: string;
+        };
+        /** @enum {string} */
+        ServiceName: "plex";
+        ServiceServer: {
+            /**
+             * Format: int64
+             * @description How many accounts are connected to it.
+             */
+            accounts: number;
+            /** Format: uuid */
+            id: string;
+            machine_id: string;
+            name: string;
+            service: string;
+            url: string;
+        };
+        ServiceSignIn: {
+            code: string;
+            error?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["SignInState"];
+            /** @description The page where the person allows Heya. */
+            url: string;
         };
         SetCompatibleApps: {
             enabled: boolean;
@@ -11642,6 +12290,8 @@ export interface components {
             /** Format: int64 */
             valid_tickets: number;
         };
+        /** @enum {string} */
+        SignInState: "waiting" | "done" | "expired" | "failed";
         SignIns: {
             /**
              * Format: uint64
@@ -11837,6 +12487,20 @@ export interface components {
             probe?: unknown;
             /** Format: int64 */
             size_bytes: number;
+        };
+        StartRun: {
+            /**
+             * Format: uuid
+             * @description An earlier preview, whose choices made by hand the import takes over.
+             * @default null
+             */
+            from_run?: string | null;
+            lists: components["schemas"]["Wanted"][];
+            preview: boolean;
+        };
+        StartSignIn: {
+            /** Format: uuid */
+            server_id: string;
         };
         /** @enum {string} */
         State: "running" | "done" | "failed";
@@ -12248,6 +12912,17 @@ export interface components {
              * @description A movie, series or album record from the file match search.
              */
             provider_id?: string | null;
+        };
+        /** @description Where a run puts a list. */
+        Target2: {
+            new: {
+                name?: string | null;
+                /** Format: uuid */
+                op_id: string;
+            };
+        } | {
+            /** Format: uuid */
+            list_id: string;
         };
         /** @description Tracks of one music library that search by description can find. */
         TextCoverage: {
@@ -12773,6 +13448,11 @@ export interface components {
              * @description Jobs that have not started, or wait for another attempt.
              */
             waiting: number;
+        };
+        Wanted: {
+            remote_id: string;
+            /** @description Where an import puts the list. A list that is linked needs none. */
+            target?: components["schemas"]["Target2"] | null;
         };
         WatchStatus: {
             /**
@@ -17795,7 +18475,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_connected, smart_playlist, remote_forbidden, busy. */
+            /** @description Problem codes include not_connected, smart_playlist, linked_elsewhere, remote_forbidden, busy. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -29233,6 +29913,1375 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cards2"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disconnectPlex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startPlexSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSignIn"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSignIn"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include too_soon. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readPlexSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSignIn"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPlexLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteLists"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected, token_refused, no_access, not_this_server, needs_https. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startPlexRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRun"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_connected, busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    readPlexRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stopPlexRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPlexPreviewItems: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["Filter2"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                remote: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRows"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    choosePlexPreviewItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position: number;
+                remote: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        /** @description What a person chooses for one entry. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choice"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRow"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    readListLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListLinkState"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlinkList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    runListLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListLinkState"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_linked, not_connected, busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    decideListLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListLinkState"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_linked, changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    listLinkItems: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["Filter2"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRows"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chooseListLinkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        /** @description What a person chooses for one entry. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Choice"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRow"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    adminListServiceServers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Servers"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAddServiceServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddServer"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceServer"];
+                };
+            };
+            /** @description Problem codes include invalid_input, not_plex. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required, sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include already_added, needs_https. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveServiceServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required, sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminChangeServiceServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeServer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceServer"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required, sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_this_server, needs_https. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminListServiceFolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Folders"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetServiceFolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandFolders"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Folders"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */

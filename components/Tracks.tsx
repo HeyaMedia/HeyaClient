@@ -104,6 +104,11 @@ function Cell(p: { id: TrackColumn; children: JSX.Element }) {
 }
 
 /** Column labels above a list of track rows. */
+/** On a phone the spacing gives way to the title. */
+const between = () => compact() ? 10 : 14;
+const beside = () => compact() ? 0 : 4;
+const edges = () => compact() ? { paddingLeft: 6, paddingRight: 4 } : { paddingHorizontal: 12 };
+
 export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: TrackSortControls }) {
   const label = (text: string, style = {}) => (
     <Text style={[type.mono, { fontSize: 10 }, style]}>{text}</Text>
@@ -144,14 +149,14 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
   return (
     <View
       style={[row, {
-        gap: 4,
+        gap: beside(),
         height: sorting() && compact() ? 46 : 36,
         borderBottomWidth: 1,
         borderColor: ink.rule,
       }]}
     >
-      <View style={[row, { flex: 1, minWidth: 0, gap: 14, paddingHorizontal: 12 }]}>
-        {label("#", { width: 23, textAlign: "center" })}
+      <View style={[row, { flex: 1, minWidth: 0, gap: between() }, edges()]}>
+        {p.showArt && compact() ? null : label("#", { width: 23, textAlign: "center" })}
         {p.showArt ? <View style={{ width: 44 }} /> : null}
         {sorting()
           ? (
@@ -350,6 +355,19 @@ export function TrackRow(p: {
   );
   // A chosen row brings the other chosen songs along.
   const dragged = () => selected() ? untracked(() => p.selection!.selected().slice()) : [p.item];
+  const check = () => (
+    <View
+      style={[center, {
+        width: 18,
+        height: 18,
+        borderRadius: 4,
+        borderWidth: 1,
+        borderColor: selected() ? ink.accent : ink.muted,
+      }]}
+    >
+      {selected() ? <Icon name="check" size={14} color={ink.accent} /> : null}
+    </View>
+  );
   const line = (
     <View
       dragValue={p.fixed || !song() ? undefined : { songs: dragged().map(trackId) }}
@@ -368,7 +386,7 @@ export function TrackRow(p: {
       <View
         hoverStyle={{ backgroundColor: ink.hover }}
         style={[row, {
-          gap: 4,
+          gap: beside(),
           borderRadius: radius.button,
           backgroundColor: selected() || active() ? ink.selected : ink.clear,
         }]}
@@ -400,49 +418,43 @@ export function TrackRow(p: {
             {
               flex: 1,
               minWidth: 0,
-              gap: 14,
+              gap: between(),
               borderRadius: radius.button,
-              paddingHorizontal: 12,
               minHeight: 52,
               paddingVertical: 8,
               cursor: "pointer",
             },
+            edges(),
           ]}
         >
-          <View style={[center, { width: 23 }]}>
-            {selecting()
-              ? (
-                <View
-                  style={[center, {
-                    width: 18,
-                    height: 18,
-                    borderRadius: 4,
-                    borderWidth: 1,
-                    borderColor: selected() ? ink.accent : ink.muted,
-                  }]}
-                >
-                  {selected() ? <Icon name="check" size={14} color={ink.accent} /> : null}
-                </View>
-              )
-              : active()
-              ? <Icon name="music" size={17} color={ink.accent} />
-              : (
-                <Text
-                  style={[
-                    type.meta,
-                    { fontVariant: ["tabular-nums"], numberOfLines: 1 },
-                    // Places in a list of all songs can have six digits.
-                    p.number >= 1e4 ? { fontSize: p.number >= 1e5 ? 9 : 10 } : {},
-                  ]}
-                >
-                  {p.number}
-                </Text>
-              )}
-          </View>
+          {p.showArt && compact() ? null : (
+            <View style={[center, { width: 23 }]}>
+              {selecting()
+                ? check()
+                : active()
+                ? <Icon name="music" size={17} color={ink.accent} />
+                : (
+                  <Text
+                    style={[
+                      type.meta,
+                      { fontVariant: ["tabular-nums"], numberOfLines: 1 },
+                      // Places in a list of all songs can have six digits.
+                      p.number >= 1e4 ? { fontSize: p.number >= 1e5 ? 9 : 10 } : {},
+                    ]}
+                  >
+                    {p.number}
+                  </Text>
+                )}
+            </View>
+          )}
           {p.showArt
             ? (
-              <View style={{ width: 44, height: 44 }}>
-                <ArtView src={p.item.image} radius={6} />
+              <View style={[center, { width: 44, height: 44 }]}>
+                {compact() && selecting() ? check() : (
+                  <View style={{ width: 44, height: 44 }}>
+                    <ArtView src={p.item.image} radius={6} />
+                  </View>
+                )}
               </View>
             )
             : null}
