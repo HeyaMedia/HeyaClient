@@ -49,7 +49,11 @@ export function Panel(p: {
   under?: string;
   drafts: Drafts;
   tree: Tree;
+  /** Reads the item's row again after a change. */
+  redraw: (id: string) => void;
   choose: (row: editor.TreeRow) => void;
+  /** What Next goes to, in place of the next one in the tree. */
+  after?: (id: string) => Promise<editor.TreeRow | undefined>;
   find: (id: string) => void;
   /** Beside the name, such as "Fix match". */
   extra?: JSX.Element;
@@ -71,11 +75,11 @@ export function Panel(p: {
     try {
       if (untracked(count)) {
         await drafts.save(now);
-        void tree.redraw(now);
+        p.redraw(now);
         notify("Saved. Scans and refreshes keep your changes.", { tone: "good" });
       }
       if (next) {
-        const row = await tree.after(now);
+        const row = await (p.after ?? tree.after)(now);
         if (row) p.choose(row);
         else notify("This is the last one.");
       }
@@ -87,7 +91,9 @@ export function Panel(p: {
   }
   cleanup(keymap.bind({ "mod+s": () => void save(), "mod+enter": () => void save(true) }));
   const saves = computed(() => part() === "details" || count() > 0);
-  const nexts = computed(() => ["episode", "season", "track", "album"].includes(item().kind));
+  const nexts = computed(() =>
+    !!p.after || ["episode", "season", "track", "album"].includes(item().kind)
+  );
   return (
     <View testID="editor-panel" style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
       <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 12 }}>
@@ -123,7 +129,7 @@ export function Panel(p: {
             {part() === "details"
               ? <Details id={x()} drafts={drafts} busy={busy()} save={() => void save()} />
               : part() === "artwork"
-              ? <Artwork id={x()} kind={item().kind} changed={() => void tree.redraw(x())} />
+              ? <Artwork id={x()} kind={item().kind} changed={() => p.redraw(x())} />
               : <Files id={x()} library={p.library} kind={item().kind} choose={p.find} />}
           </View>
         )}
@@ -230,5 +236,13 @@ export function useChoice(tree: Tree) {
     under.set(names.join(" › "));
     chosen.set(row);
   }
-  return { chosen, shown, under, find, choose };
+  /** Reads a changed item's row again, for the tree and for the heading. */
+  async function redraw(id: string) {
+    const row = await tree.redraw(id);
+    if (!row) return undefined;
+    if (untracked(chosen)?.id === id) chosen.set(row);
+    if (untracked(shown)?.id === id) shown.set(row);
+    return row;
+  }
+  return { chosen, shown, under, find, choose, redraw };
 }

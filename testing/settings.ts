@@ -3,6 +3,7 @@ import type { App } from "nsh/test";
 
 /** The link in the side list that holds each tab. */
 const parents: Record<string, string> = {
+  "Metadata editor": "Metadata",
   Statistics: "History",
   Home: "Appearance",
   Reading: "Playback",

@@ -116,6 +116,7 @@ function Body(p: {
             under={choice.under()}
             drafts={drafts}
             tree={tree}
+            redraw={(x) => void choice.redraw(x)}
             choose={choice.choose}
             find={(x) => void choice.find(x)}
             extra={branched && !sideBySide()

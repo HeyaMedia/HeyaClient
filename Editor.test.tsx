@@ -1,6 +1,8 @@
 import { expect, open, test } from "nsh/test";
-import { editorNetwork, episodeId, film, firstSeason, show } from "./fixtures/editor";
-import { signedInStorage } from "./fixtures/server";
+import { editorNetwork, editorServer, episodeId, film, firstSeason, show } from "./fixtures/editor";
+import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+import { choose } from "./testing/menu";
+import { openArea } from "./testing/settings";
 
 const start = async (id: string, size = { width: 1360, height: 890 }) => {
   const app = await open("./testing/EditorApp.tsx", {
@@ -81,4 +83,37 @@ test("a narrow window shows the item first and the tree on request", async () =>
   await app.press("id:tree-" + episodeId(1, 1));
   await app.waitUntil(() => !app.shows("id:editor-tree") && app.shows("id:edit-title"));
   expect(app.texts()).toContain("1. The Journey's End");
+});
+
+test("the page in Administration finds what was changed by hand and shows its place", async () => {
+  const answer = editorServer();
+  const rest = network(serverState());
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 890,
+    storage: signedInStorage,
+    network: Object.fromEntries(
+      Object.entries(rest).map(([key, other]) => [
+        key,
+        (r: Parameters<typeof other>[0]) => answer(r.method, r.url, r.body) ?? other(r),
+      ]),
+    ),
+  });
+  await app.press("id:settings");
+  await openArea(app, "Metadata editor");
+  await app.waitFor("id:tree-" + show);
+  await app.press("id:tree-fold-" + show);
+  await app.waitFor("id:tree-" + firstSeason);
+  await app.press("id:tree-" + film);
+  await app.waitFor("id:edit-title");
+
+  await app.press("id:editor-filter");
+  await choose(app, "Changed by hand");
+  await app.waitFor("text:1 found");
+  expect(app.texts()).toContain("Frieren: Beyond Journey's End › Season 1");
+  await app.press("id:tree-" + episodeId(1, 2));
+  await app.waitFor("id:reset-overview");
+  const asked = app.requests().filter((r) => r.url.startsWith(origin) && r.url.includes("/tree"));
+  // Only the branch that was opened loads.
+  expect(asked.length).toBe(2);
 });

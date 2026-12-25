@@ -242,7 +242,7 @@ export function Found(p: {
   rows: FoundRow[];
   chosen: string | undefined;
   unsaved: (id: string) => boolean;
-  choose: (row: TreeRow) => void;
+  choose: (row: TreeRow, under: string) => void;
   end: () => void;
 }) {
   return (
@@ -261,7 +261,7 @@ export function Found(p: {
           under={r().under.map(rowName).join(" › ") || String(r().year ?? "") || r().kind}
           chosen={p.chosen === r().id}
           unsaved={p.unsaved(r().id)}
-          choose={() => p.choose(r())}
+          choose={() => p.choose(r(), r().under.map(rowName).join(" › "))}
         />
       )}
     </List>

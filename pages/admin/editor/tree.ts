@@ -104,8 +104,10 @@ export function useTree(library: () => string, top?: editor.TreeRow) {
           ]),
         )
       );
+      return row;
     } catch {
       // The row keeps its old signs until the branch loads again.
+      return undefined;
     }
   }
 

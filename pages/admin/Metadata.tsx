@@ -10,6 +10,7 @@ import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
 import { LooseFiles } from "./Matching";
+import { openInEditor } from "./editor/open";
 import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
 import { AgeRatings } from "./AgeRatings";
@@ -420,6 +421,18 @@ export function ReviewEditor(p: {
             eyebrow={named(item.kind) + " · " + named(item.status)}
             width={710}
             closeId="close-review"
+            actions={
+              <Button
+                small
+                id="review-edit"
+                icon="edit"
+                label="Edit the details"
+                press={() => {
+                  p.close();
+                  openInEditor(item.id);
+                }}
+              />
+            }
             close={() => {
               if (!untracked(busy)) p.close();
             }}

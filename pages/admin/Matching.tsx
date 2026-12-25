@@ -377,15 +377,16 @@ function FileTick(p: { file: matching.LooseFile; on: boolean; press: () => void 
 export function ItemFiles(p: { library: string; id: string; kind: string }) {
   const library = untracked(() => p.library);
   const state = live(() => matching.itemFiles(library, untracked(() => p.id)));
-  const skipped = signal<string[]>([]);
+  // Nothing is chosen beforehand: a wrong press must not move a whole season.
+  const picked = signal<string[]>([]);
   const assigning = signal<matching.LooseFile[]>([]);
   const result = outcome();
   const files = computed(() => state.data()?.files ?? []);
-  const ticked = computed(() => files().filter((f) => !skipped().includes(f.file_id)));
+  const ticked = computed(() => files().filter((f) => picked().includes(f.file_id)));
   const byHand = computed(() => ticked().filter((f) => f.assigned));
   function toggle(id: string) {
-    const now = untracked(skipped);
-    skipped.set(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+    const now = untracked(picked);
+    picked.set(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
   }
   async function release() {
     try {
@@ -400,8 +401,8 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
     <>
       <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 8 }}>
         <Text style={type.meta}>
-          Move files that belong somewhere else. Nothing changes on disk, and later scans keep your
-          choice.
+          Choose the files that belong to another title. Nothing changes on disk, and later scans
+          keep your choice.
         </Text>
         <Pending live={state} id="item-files" what="the files" />
         {result.view("item-files-result")}
@@ -409,7 +410,7 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
           {(f) => (
             <FileTick
               file={f()}
-              on={!skipped().includes(f().file_id)}
+              on={picked().includes(f().file_id)}
               press={() => toggle(f().file_id)}
             />
           )}
@@ -458,6 +459,7 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
             close={() => assigning.set([])}
             done={(text) => {
               assigning.set([]);
+              picked.set([]);
               result.say(text);
               void state.refresh();
             }}

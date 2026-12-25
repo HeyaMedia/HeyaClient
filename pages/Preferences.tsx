@@ -17,6 +17,7 @@ import { ServerPanel } from "./admin/Server";
 import { OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
 import { ActivityPanel } from "./admin/Activity";
+import { MetadataEditorPanel } from "./admin/MetadataEditor";
 import { MetadataPanel } from "./admin/Metadata";
 import { AccountsPanel } from "./admin/Accounts";
 import { SonicPanel } from "./admin/Sonic";
@@ -49,6 +50,7 @@ const administration = [
   "Activity",
   "Libraries",
   "Metadata",
+  "Metadata editor",
   "Music analysis",
   "Streaming",
   "Accounts",
@@ -102,6 +104,7 @@ const forAdministrators = ["Administration", "Server"];
 /** Pages that share one link stand side by side as tabs. The first has the link's name. */
 const together: SideLink[][] = [
   [{ name: "History", icon: "restart" }, { name: "Statistics", icon: "activity" }],
+  [{ name: "Metadata", icon: "globe" }, { name: "Metadata editor", icon: "edit" }],
   [{ name: "Appearance", icon: "grid" }, { name: "Home", icon: "home" }],
   [{ name: "Playback", icon: "play" }, { name: "Reading", icon: "book" }],
   [
@@ -128,6 +131,7 @@ const descriptions: Record<string, string> = {
   Activity: "Everything the server does in the background, when it runs and what failed.",
   Libraries: "What the server holds, where it is and how its scans go.",
   Metadata: "Metadata lookups that need a choice or a retry.",
+  "Metadata editor": "Every title of a library, with its details, pictures and files.",
   Accounts: "Who can sign in, what they can open and on which devices they are.",
   "Music analysis": "How Heya listens to your music for mixes, similar songs and search.",
   Streaming: "Who is playing, and how the server converts video.",
@@ -253,6 +257,8 @@ function Administration(p: { area: string }) {
       ? <ActivityPanel />
       : p.area === "Metadata"
       ? <MetadataPanel />
+      : p.area === "Metadata editor"
+      ? <MetadataEditorPanel />
       : p.area === "Music analysis"
       ? <SonicPanel />
       : p.area === "Streaming"
