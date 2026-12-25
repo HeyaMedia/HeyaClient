@@ -457,7 +457,11 @@ export function SearchSort(
   );
 }
 
-export function SearchHeading(p: { title: string; total: number; children?: JSX.Element }) {
+/** A count of results: "500+" where the server stopped counting. */
+export const found = (r: { total: number; total_capped?: boolean }) =>
+  r.total.toLocaleString() + (r.total_capped ? "+" : "");
+
+export function SearchHeading(p: { title: string; total: string; children?: JSX.Element }) {
   return (
     <View style={[row, { minHeight: 44, gap: 10 }]}>
       <Text
@@ -472,7 +476,7 @@ export function SearchHeading(p: { title: string; total: number; children?: JSX.
         {p.title.toUpperCase()}
       </Text>
       <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>
-        {p.total.toLocaleString()}
+        {p.total}
       </Text>
       <View style={{ flex: 1 }} />
       {p.children}

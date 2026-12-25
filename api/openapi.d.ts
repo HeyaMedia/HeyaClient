@@ -11237,6 +11237,8 @@ export interface components {
             top?: components["schemas"]["TopHit"] | null;
             /** Format: int64 */
             total: number;
+            /** @description A section stopped counting: there are at least `total` results. */
+            total_capped?: boolean;
         };
         SearchDestination: {
             genre?: string | null;
@@ -11290,6 +11292,11 @@ export interface components {
             title: string;
             /** Format: int64 */
             total: number;
+            /**
+             * @description The section has more than `total` hits, which were not all counted.
+             *     Show `total` as "500+". Later pages count them all.
+             */
+            total_capped?: boolean;
         };
         SearchStart: {
             /** @description A film, series or artist with a wide picture, another one each day. */

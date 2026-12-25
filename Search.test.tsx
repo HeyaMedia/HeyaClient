@@ -1,6 +1,7 @@
 import { expect, open, test } from "nsh/test";
+import type { SearchView } from "./api/catalog";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
-import { signedInStorage } from "./fixtures/server";
+import { origin, signedInStorage } from "./fixtures/server";
 import { tileGround } from "./pages/search/Start";
 
 const film = (id: string, title: string, year: number) => ({
@@ -40,6 +41,46 @@ test("the best result stands above the groups, and Return opens it", async () =>
   await app.keyboard.press("enter");
   await app.waitUntil(() => !app.shows("id:query"));
   expect(app.texts()).toContain("Aliens");
+});
+
+test("a search says 500+ where the server stopped counting", async () => {
+  const shared: Catalog = {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: [{
+      id: "movie1",
+      kind: "movie",
+      title: "Star movie",
+      library_id: "l",
+      children: 0,
+      playable: true,
+    }],
+  };
+  const net = browseNetwork(shared);
+  const get = net["GET " + origin + "/*"];
+  net["GET " + origin + "/*"] = (r) => {
+    const answer = get(r);
+    const search = (answer.body as { search?: SearchView } | undefined)?.search;
+    if (search) {
+      Object.assign(search, { total: 500, total_capped: true });
+      for (const section of search.sections) {
+        Object.assign(section, { total: 500, total_capped: true });
+      }
+    }
+    return answer;
+  };
+  const app = await open("./App.tsx", {
+    width: 1200,
+    height: 900,
+    storage: signedInStorage,
+    network: net,
+  });
+  await app.waitFor("id:search");
+  await app.press("id:search");
+  await app.type("id:query", "star");
+  await app.waitFor("text:Star movie");
+  expect(app.texts().filter((text) => text === "500+")).toHaveLength(3);
+  expect(app.texts().some((text) => text.startsWith("500+ MATCHES"))).toBe(true);
+  app.dispose();
 });
 
 test("the search page starts with what was opened, and tiles to browse by", async () => {

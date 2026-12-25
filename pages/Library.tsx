@@ -104,6 +104,7 @@ import { ListsOverview, SavedPage } from "./Lists";
 import { canSaveFilters, saveFilters, smartListArea, SmartListPage } from "./SmartList";
 import {
   byBestHit,
+  found,
   Hit,
   openSearchHit,
   searchCards,
@@ -536,7 +537,7 @@ const allSearch = [{ id: "all", title: "All" }];
 const searchDestination = new WeakMap<Entry, SearchQuery>();
 /** The latest numbers for each kind. Only a search over everything counts them,
  * and choosing one kind opens the page anew. */
-let kindCounts: { about: string; found: Record<string, number> } | undefined;
+let kindCounts: { about: string; found: Record<string, string> } | undefined;
 
 function SearchPage() {
   const page = untracked(current);
@@ -618,18 +619,18 @@ function SearchPage() {
     const view = searchView();
     const about = JSON.stringify([term(), destination?.library_id ?? page.libraryScope]);
     if (view?.group === "all") {
-      const found = Object.fromEntries(view.filters.map((f) => [f.id, 0]));
-      for (const section of view.sections) found[section.id] = section.total;
-      kindCounts = { about, found: { ...found, all: view.total } };
+      const kinds = Object.fromEntries(view.filters.map((f) => [f.id, "0"]));
+      for (const section of view.sections) kinds[section.id] = found(section);
+      kindCounts = { about, found: { ...kinds, all: found(view) } };
     }
     return kindCounts?.about === about ? kindCounts.found : undefined;
   });
   /** The kinds that found something. The row stays as it is until new numbers are there. */
   const choices = computed((previous: SearchView["filters"] | undefined) => {
     const known = filters();
-    const found = counts();
-    if (!found) return previous?.some((f) => f.id === filter()) ? previous : known;
-    return known.filter((f) => f.id === "all" || f.id === filter() || found[f.id]);
+    const kinds = counts();
+    if (!kinds) return previous?.some((f) => f.id === filter()) ? previous : known;
+    return known.filter((f) => f.id === "all" || f.id === filter() || kinds[f.id] !== "0");
   });
   const previews = computed(() => {
     const model = hits.first();
@@ -718,9 +719,9 @@ function SearchPage() {
   const counted = (one: string, many: string) =>
     result().length + (result().length === 1 ? one : many);
   const searchCount = computed(() => {
-    const matches = searchView()?.total;
-    if (!term() || matches == null) return "";
-    return matches.toLocaleString() + (matches === 1 ? " match" : " matches");
+    const view = searchView();
+    if (!term() || !view) return "";
+    return found(view) + (view.total === 1 ? " match" : " matches");
   });
   const section = computed(() => searchView()?.sections[0]);
   // The results stay mounted while a refresh brings new copies of them.
@@ -1058,7 +1059,7 @@ function SearchPage() {
                     <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>
                       <SearchHeading
                         title={preview().section.title}
-                        total={preview().section.total}
+                        total={found(preview().section)}
                       >
                         {preview().section.more
                           ? (
@@ -1141,7 +1142,7 @@ function SearchPage() {
                 keyboardShouldPersistTaps="handled"
                 onLoadMore={hits.loadMore}
                 footer={<ListEnd state={hits} />}
-                header={<SearchHeading title={section()!.title} total={section()!.total} />}
+                header={<SearchHeading title={section()!.title} total={found(section()!)} />}
               >
                 {(hit) => (
                   <View style={{ height: searchRowHeight() }}>

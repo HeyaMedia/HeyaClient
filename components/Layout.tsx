@@ -398,7 +398,7 @@ export function FilterBar(
     items: string[];
     keys?: string[];
     /** How much each choice finds, by key. */
-    counts?: Record<string, number>;
+    counts?: Record<string, number | string>;
     active: string;
     choose: (s: string) => void;
   },
