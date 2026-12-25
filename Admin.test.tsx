@@ -1116,3 +1116,63 @@ test("a song found by its sound shows why it needs a choice, and a refused key i
   expect(shown(app, "97% sound match")).toBe(true);
   expect(shown(app, "Needs a check: version")).toBe(true);
 });
+
+test("the translation of lyrics gets a key, an order and limits, and never shows a key", async () => {
+  const state = serverState();
+  const settingsNow = {
+    order: ["deepl", "google"],
+    characters_per_month: 450_000,
+    characters_per_account_and_day: 20_000,
+    translators: [
+      { name: "deepl", label: "DeepL", state: "no_key", characters_this_month: 0 },
+      { name: "google", label: "Google Translate", state: "key_refused", characters_this_month: 1 },
+    ],
+  };
+  const path = origin + "/v1/admin/translation";
+  const answer = () => ({ body: JSON.stringify(settingsNow) });
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: {
+      ["GET " + path]: answer,
+      ["PUT " + path]: (request) => {
+        Object.assign(settingsNow, JSON.parse(request.body ?? "{}"));
+        return answer();
+      },
+      ["PUT " + path + "/deepl/key"]: () => {
+        settingsNow.translators[0].state = "ready";
+        return answer();
+      },
+      // The first route that fits answers.
+      ...network(state),
+    },
+    storage: signedInStorage,
+  });
+  await settings(app, "Metadata");
+  await press(app, "fold-translation-fold");
+  await app.waitFor("id:translator-key-deepl");
+  expect(app.texts()).toContain("Key refused");
+  expect(app.texts()).toContain("1 character this month");
+  await app.press("id:translator-key-deepl");
+  await app.press("id:translation-key-save");
+  expect(app.texts()).toContain("Enter the API key.");
+  await app.type("id:translation-key", " secret-key ");
+  await app.press("id:translation-key-save");
+  await app.waitUntil(() => app.texts().includes("Ready"));
+  expect(sent(app, "PUT", "/v1/admin/translation/deepl/key")).toEqual([{ key: "secret-key" }]);
+  expect(shown(app, "secret-key")).toBe(false);
+
+  await app.press("id:translation-first-google");
+  await app.clear("id:translation-day");
+  await app.type("id:translation-day", "many");
+  await app.press("id:translation-save");
+  expect(app.texts()).toContain("Enter each limit as a whole number.");
+  await app.clear("id:translation-day");
+  await app.type("id:translation-day", "5000");
+  await app.press("id:translation-save");
+  await app.waitUntil(() => sent(app, "PUT", "/v1/admin/translation").length === 1);
+  expect(sent(app, "PUT", "/v1/admin/translation")[0]).toEqual({
+    order: ["google", "deepl"],
+    characters_per_month: 450_000,
+    characters_per_account_and_day: 5000,
+  });
+});

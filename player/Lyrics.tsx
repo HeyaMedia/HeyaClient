@@ -51,6 +51,10 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
       ? [{ text: "Translated by " + sheet().translatedBy, url: "" }]
       : []),
     ...(translate() && local.lines() ? [{ text: "Translated on this Mac", url: "" }] : []),
+    // Without this, the switch would be on and nothing would happen.
+    ...(translate() && !local.lines() && sheet().untranslated === "limit"
+      ? [{ text: "The server has used up its translations for now", url: "" }]
+      : []),
   ]);
   const items = computed((): Item[] => [
     ...sheet().lines.map((line) => ({ line })),
