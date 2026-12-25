@@ -186,6 +186,7 @@ The first public version of the new Heya client.
 
 ### Browsing
 
+- A collection has a header like a movie: a picture that slowly passes through its titles, the years, what is here and watched, and a line with a mark for each title. Play goes on with the next one, and Surprise me picks one. Collections without viewing orders show their missing movies in place.
 - The overview of collections has the poster size and the list view of a library, and remembers them.
 - The command palette (⌘K, or Ctrl+K) also finds playlists, lists and single settings, acts on the song that plays and the title that is open, and leads to every result on the search page. Both remember the same recent finds.
 - The search page opens on what you found last, with pictures, and in the sample library on tiles to browse by. The best result has its own color, Play and Radio, and an artist's popular songs beside it. The arrow keys walk through the page. Return in an empty field no longer opens a title.

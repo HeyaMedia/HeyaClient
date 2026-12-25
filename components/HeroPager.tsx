@@ -1,5 +1,5 @@
 import { Text, View } from "nsh";
-import { ink, inset, row, type, width } from "../theme";
+import { ink, inset, radius, row, type, width } from "../theme";
 import { TrailerSound } from "./BannerTrailer";
 import { Circle, Tap } from "./Controls";
 
@@ -21,12 +21,21 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
       }]}
     >
       <TrailerSound />
-      <Text style={[type.mono, { color: ink.secondary, marginRight: 6 }]}>
-        {String((p.index ?? 0) + 1).padStart(2, "0")}
-        {" / "}
-        {String(p.count ?? 0).padStart(2, "0")}
-      </Text>
-      <View style={row}>
+      {/* Its own ground, so that it reads on every picture. */}
+      <View
+        style={[row, {
+          height: 44,
+          paddingLeft: 14,
+          paddingRight: 8,
+          borderRadius: radius.round,
+          backgroundColor: ink.artPill,
+        }]}
+      >
+        <Text style={[type.mono, { color: ink.onArt, marginRight: 8 }]}>
+          {String((p.index ?? 0) + 1).padStart(2, "0")}
+          {" / "}
+          {String(p.count ?? 0).padStart(2, "0")}
+        </Text>
         <Each of={Array.from({ length: p.count ?? 0 }, (_, i) => i)}>
           {(i) => (
             <Tap
@@ -39,8 +48,9 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
                 style={{
                   borderRadius: 4,
                   height: 6,
+                  opacity: p.index === i() ? 1 : 0.45,
                   width: p.index === i() ? 25 : 6,
-                  backgroundColor: p.index === i() ? ink.onArt : ink.track,
+                  backgroundColor: ink.onArt,
                 }}
               />
             </Tap>
