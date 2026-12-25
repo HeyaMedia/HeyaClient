@@ -183,8 +183,9 @@ export function LibrariesPanel() {
   // The server measures sizes rarely, so this does not need to ask often.
   const storage = live(admin.storage, () => 60000);
   const sizes = computed(() => new Map(storage.data()?.libraries.map((s) => [s.id, s])));
-  const cards = live(admin.libraryCards, () => 60000);
-  const numbers = computed(() => new Map(cards.data()?.libraries.map((c) => [c.id, c])));
+  // Only the grid shows them, not the page of one library.
+  const cards = detail ? undefined : live(admin.libraryCards, () => 60000);
+  const numbers = computed(() => new Map(cards?.data()?.libraries.map((c) => [c.id, c])));
   // One picture per library and visit: a later answer does not change it under the reader.
   function picture(id: string) {
     const offered = numbers().get(id)?.pictures ?? [];
@@ -371,7 +372,7 @@ export function LibrariesPanel() {
             <Text testID="libraries-summary" style={[type.body, { color: ink.secondary }]}>
               {summary(
                 list(),
-                (cards.data()?.libraries ?? []).reduce((n, c) => n + c.problems, 0),
+                (cards?.data()?.libraries ?? []).reduce((n, c) => n + c.problems, 0),
               )}
             </Text>
           )
@@ -381,7 +382,7 @@ export function LibrariesPanel() {
             <LibraryTotals
               libraries={list()}
               storage={storage.data()}
-              numbers={cards.data()?.libraries}
+              numbers={cards?.data()?.libraries}
             />
           )
           : null}
