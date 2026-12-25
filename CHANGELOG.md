@@ -163,6 +163,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- The covers of mixes are made from the picture of the leading artist, in one of four styles and the mix's own colors. They move when the pointer rests on them.
 - The queue and the lyrics beside a page stay as they are when you open another page: nothing loads again and the place in the list remains. The links of the sidebar keep their place too.
 - An album with several editions has an Edition choice in the bar under its header. It names each by what sets it apart, such as Digital or Deluxe, and the songs, length, quality and Play follow it.
 - An artist's albums, singles and EPs show as grids, and each can be folded. Similar artists is one row of artists in your library, mixed from the sound of their songs and from what listeners play, or one of the two. A popular song goes on with the artist's other songs.

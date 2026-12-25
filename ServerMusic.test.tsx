@@ -654,6 +654,28 @@ test("mixes, radio and shuffles are queued by the server", async () => {
   expect(browses("shuffle")[1].get("id")).toBe("a1");
 });
 
+test("Music takes presses while its mixes have covers but no leading artist", async () => {
+  // Without an artist's picture a mix shows the liquid art, colored by its covers.
+  const { app, asked } = await client(1500, {
+    mixes: ["daily", "deep", "late", "loud"].map((id) => ({
+      id,
+      mix: id,
+      kind: "daily",
+      title: "Mix " + id,
+      description: "",
+      available: true,
+      covers: [{ id: "al1", role: "cover" }],
+    })),
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("id:mix-daily");
+  await app.wait(500);
+  // Each card reads its colors once. Art that is made again and again leaves no turn for a press.
+  expect(asked("/v1/items/al1/artwork/cover")).toBeLessThan(20);
+  await app.press("id:side-Albums");
+  await app.waitUntil(() => !app.shows("id:mix-daily"));
+}, 30000);
+
 test("similar artists come from sound and listeners, mixed or one at a time", async () => {
   const like = (id: string, title: string) => item(id, "records", "artist", title, { children: 1 });
   const known = (id: string, name: string, owned?: string) => ({ id: "s-" + id, name, owned });

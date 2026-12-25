@@ -15,7 +15,8 @@ import { lift, motion } from "../../components/Cards";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Heading, Rail } from "../../components/Layout";
-import { LiquidArt } from "../../components/PlaylistArt";
+import { MixArt, type MixLook } from "../../components/MixArt";
+import type { Art } from "../../model";
 import { openSection, queueSourceForPage, trackId } from "../../store";
 import {
   accentPresets,
@@ -26,6 +27,7 @@ import {
   ink,
   inset,
   mainWidth,
+  mixPalettes,
   radius,
   reduceMotion,
   ring,
@@ -68,57 +70,119 @@ function PlayBadge(p: { starting: boolean }) {
   );
 }
 
-export function MixCard(p: { mix: Schema["MixOption"] }) {
-  const key = () => "mix-" + p.mix.id;
-  const covers = computed(() =>
-    (p.mix.covers ?? []).map(({ id, role }) =>
-      `/v1/items/${encodeURIComponent(id)}/artwork/${role}?w=320`
-    )
-  );
-  const card = () => ({
-    aspectRatio: 1,
-    width: "100%" as const,
-    overflow: "hidden" as const,
-    borderRadius: radius.card,
-    backgroundImage: ink.artFallback,
-  });
-  const message = () => p.mix.available ? p.mix.description : "Not enough music for this mix yet";
+const eyebrows: Record<Schema["MixKind"], string> = {
+  daily: "Today",
+  favorites: "Your favorites",
+  rediscover: "Rediscover",
+  discovery: "New to you",
+  genre: "Genre",
+  mood: "Mood",
+  decade: "Decade",
+  artist: "Artist",
+  sound: "Sounds alike",
+  unplayed: "Not played yet",
+  fresh: "Just added",
+  surprise: "Surprise",
+};
+
+export const mixCard = () => ({
+  aspectRatio: 1,
+  width: "100%" as const,
+  overflow: "hidden" as const,
+  borderRadius: radius.card,
+  backgroundImage: ink.artFallback,
+});
+
+/** What stands on the card of a mix: its art, its name and the play mark. */
+export function MixFace(p: {
+  id: string;
+  title: string;
+  eyebrow: string;
+  /** Below the name, for a mix that cannot play. */
+  note?: string;
+  look: MixLook;
+  picture?: Art;
+  covers: readonly Art[];
+  starting?: boolean;
+}) {
   const over = signal(false);
-  const contents = () => (
+  return (
     <View
       style={fill}
       onMouseEnter={() => over.set(true)}
       onMouseLeave={() => over.set(false)}
     >
-      <View style={[fill, { opacity: p.mix.available ? 1 : 0.4 }]}>
-        <LiquidArt id={"mix-" + p.mix.id} covers={covers()} collage={covers()} still={!over()} />
+      <View style={[fill, { opacity: p.note ? 0.4 : 1 }]}>
+        <MixArt id={p.id} look={p.look} picture={p.picture} covers={p.covers} still={!over()} />
       </View>
       <View
         style={[fill, {
-          backgroundImage:
-            `linear-gradient(to bottom, ${ink.stage}22, ${ink.stage}00 35%, ${ink.stage}99 100%)`,
+          backgroundImage: `linear-gradient(to bottom, ${ink.stage}00 45%, ${ink.stage}66 100%)`,
         }]}
       />
       <View style={[fill, { padding: compact() ? 12 : 15, justifyContent: "space-between" }]}>
-        {p.mix.available ? <PlayBadge starting={working(key())} /> : <View />}
-        <View style={{ gap: 5 }}>
+        {p.note ? <View /> : <PlayBadge starting={!!p.starting} />}
+        <View style={{ gap: 4 }}>
+          <Text
+            style={[type.mono, {
+              fontSize: 10,
+              letterSpacing: 1.3,
+              color: mixPalettes[p.look.palette].light,
+              numberOfLines: 1,
+            }]}
+          >
+            {p.eyebrow.toUpperCase()}
+          </Text>
           <Text
             style={{
-              fontSize: compact() ? 22 : 27,
+              fontSize: compact() ? 20 : 24,
               fontWeight: 800,
               letterSpacing: -0.65,
               color: ink.onArt,
               numberOfLines: 2,
             }}
           >
-            {p.mix.title}
+            {p.title}
           </Text>
-          <Text style={[type.meta, { color: ink.onArt, fontSize: 12, numberOfLines: 2 }]}>
-            {message()}
-          </Text>
+          {p.note
+            ? (
+              <Text style={[type.meta, { color: ink.onArt, fontSize: 12, numberOfLines: 2 }]}>
+                {p.note}
+              </Text>
+            )
+            : null}
         </View>
       </View>
     </View>
+  );
+}
+
+export function MixCard(p: { mix: Schema["MixOption"]; look: MixLook }) {
+  const key = () => "mix-" + p.mix.id;
+  const covers = computed(() =>
+    (p.mix.covers ?? []).map(({ id, role }) =>
+      `/v1/items/${encodeURIComponent(id)}/artwork/${role}?w=320`
+    )
+  );
+  // The API types get the leading artist with the server's next version.
+  const artist = () =>
+    (p.mix as { artist?: { item_id: string; role: string } | null }).artist ?? undefined;
+  const picture = computed(() =>
+    artist() &&
+    `/v1/items/${encodeURIComponent(artist()!.item_id)}/artwork/${artist()!.role}?w=640`
+  );
+  const missing = "Not enough music for this mix yet";
+  const face = () => (
+    <MixFace
+      id={key()}
+      title={p.mix.title}
+      eyebrow={eyebrows[p.mix.kind]}
+      note={p.mix.available ? undefined : missing}
+      look={p.look}
+      picture={picture()}
+      covers={covers()}
+      starting={working(key())}
+    />
   );
   return (
     <>
@@ -126,7 +190,8 @@ export function MixCard(p: { mix: Schema["MixOption"] }) {
         ? (
           <Tap
             id={key()}
-            label={(working(key()) ? "Starting " : "Play ") + p.mix.title}
+            label={(working(key()) ? "Starting " : "Play ") + p.mix.title +
+              (p.mix.description ? ". " + p.mix.description : "")}
             disabled={!!busy()}
             press={() =>
               void playFrom(
@@ -135,20 +200,20 @@ export function MixCard(p: { mix: Schema["MixOption"] }) {
                 queueSourceForPage(p.mix.title),
               )}
             hover={lift()}
-            style={[motion, card()]}
+            style={[motion, mixCard()]}
           >
-            {contents()}
+            {face()}
           </Tap>
         )
         : (
           <View
             accessible
             testID={key()}
-            accessibilityLabel={p.mix.title + ". " + message()}
+            accessibilityLabel={p.mix.title + ". " + missing}
             accessibilityState={{ disabled: true }}
-            style={card()}
+            style={mixCard()}
           >
-            {contents()}
+            {face()}
           </View>
         )}
     </>

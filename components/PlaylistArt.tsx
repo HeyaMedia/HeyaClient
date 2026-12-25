@@ -13,7 +13,7 @@ const MAX_COLORS = 10;
 const ENOUGH_COLORS = 5;
 
 /** FNV-1a with Murmur's final mix, 0 to 2^32, so similar IDs land far apart. */
-function hash(text: string) {
+export function hash(text: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
@@ -217,8 +217,10 @@ export function LiquidArt(p: {
   });
   const drawn = computed(() => shadersAvailable() && !!colors());
   const grid = computed(() => p.collage.length >= 4);
+  // A view of its own as the root. As a fragment, what is read below also counts for the
+  // expression around this component, which then makes it anew each time the colors arrive.
   return (
-    <>
+    <View style={fill}>
       {drawn()
         ? (
           <Shader
@@ -242,7 +244,7 @@ export function LiquidArt(p: {
             fallbackIcon={p.mark === "heart" ? "heart" : "queue"}
           />
         )}
-    </>
+    </View>
   );
 }
 
