@@ -17,6 +17,8 @@ export type RowFilter = Schema["ImportRowFilter"];
 export type RowPage = Schema["ImportRows"];
 export type RowChoice = Schema["ImportChoice"];
 export type PlexLink = Schema["ListLink"];
+export type WritePlan = Schema["ListWritePlan"];
+export type WriteLine = Schema["ListWriteLine"];
 export type PlexServer = Schema["ServiceServer"];
 export type PlexRoot = Schema["ServiceFolder"];
 /** Where the rows of a preview or of a linked list are read and decided. */
@@ -78,13 +80,31 @@ export const linkRows = (list: string): RowSource => ({
 
 export const readLink = async (list: string) =>
   (await request("GET", "/v1/lists/{id}/link", at(list))).link ?? null;
+// Reading and writing a long playlist takes minutes, so these have no time limit.
+const long = (list: string) => ({ ...at(list), timeout: 0 });
 export const runLink = async (list: string) =>
-  (await request("POST", "/v1/lists/{id}/link/run", at(list))).link ?? null;
+  (await request("POST", "/v1/lists/{id}/link/run", long(list))).link ?? null;
 export const decideLink = async (list: string, token: string, accept: boolean) =>
   (await request("POST", "/v1/lists/{id}/link/decision", {
-    ...at(list),
+    ...long(list),
     body: { token, accept },
   })).link ?? null;
+/** What a write to Plex would change. Nothing is written. */
+export const previewWrite = (list: string) =>
+  request("POST", "/v1/lists/{id}/link/write/preview", long(list));
+/** Turns writing on, and writes exactly what the preview showed. */
+export const confirmWrite = async (list: string, token: string) =>
+  (await request("PUT", "/v1/lists/{id}/link/write", { ...long(list), body: { token } })).link ??
+    null;
+export const stopWriting = async (list: string) =>
+  (await request("DELETE", "/v1/lists/{id}/link/write", at(list))).link ?? null;
+/** What putting the Plex playlist back as it was before the first write would change. */
+export const previewOriginal = (list: string) =>
+  request("POST", "/v1/lists/{id}/link/original/preview", long(list));
+/** Puts it back, and turns writing off. */
+export const putOriginalBack = async (list: string, token: string) =>
+  (await request("PUT", "/v1/lists/{id}/link/original", { ...long(list), body: { token } })).link ??
+    null;
 export const endLink = (list: string) => request("DELETE", "/v1/lists/{id}/link", at(list));
 
 export const plexServers = async () => (await request("GET", "/v1/admin/service-servers")).servers;
@@ -140,3 +160,19 @@ export function plexReason(e: unknown) {
   const f = failure(e);
   return reasons[f.code] ?? f.message;
 }
+const linkReasons: Record<string, string> = {
+  not_linked: "This playlist is no longer connected to the one in Plex. Import it again.",
+  unsupported: "Heya cannot write this playlist to the other service.",
+  smart_playlist:
+    "This is a smart playlist in Plex. Plex fills it by itself, so Heya cannot write to it.",
+  read_only: "Your Plex account may not change this playlist.",
+  storage_unavailable:
+    "A folder of your libraries does not answer, or files wait for an administrator. Heya writes nothing to Plex until that is solved.",
+  empty_answer: "The playlist is suddenly empty in Plex. Heya changed nothing.",
+  remote_changed: "The playlist changed in Plex at the same moment. Try again.",
+  busy: "Heya is working on this playlist right now. Try again in a minute.",
+  sync_failed: "Something went wrong between Heya and Plex. Try again.",
+};
+/** The same, for a playlist that is linked to one in Plex. */
+export const linkCode = (code?: string | null) => linkReasons[code ?? ""] ?? plexCode(code);
+export const linkReason = (e: unknown) => linkReasons[failure(e).code] ?? plexReason(e);

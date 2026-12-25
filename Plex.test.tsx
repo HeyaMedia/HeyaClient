@@ -317,6 +317,7 @@ test("a playlist says what Plex changed, and removes many songs only when told t
   const decided: unknown[] = [];
   const link: Record<string, any> = {
     service: "plex",
+    direction: "in",
     remote_name: "Road",
     generated: false,
     synced_at: "2026-12-25T00:00:00Z",
@@ -363,7 +364,7 @@ test("a playlist says what Plex changed, and removes many songs only when told t
   await app.waitFor("id:playlist-actions");
   await app.wait(300);
   await app.press("id:playlist-actions");
-  await app.press("id:action-Changes from Plex");
+  await app.press("id:action-Sync with Plex");
   await says("Plex now has 31 songs fewer. Remove them here too? The playlist has 60 songs.");
   await app.press("id:plex-link-accept");
   await says("Look at the new numbers.");
@@ -372,6 +373,154 @@ test("a playlist says what Plex changed, and removes many songs only when told t
   await app.waitUntil(() => !app.shows("id:plex-link-waits"));
   expect(decided).toEqual([{ token: uuid(60), accept: true }, { token: uuid(61), accept: true }]);
 }, 30000);
+
+test(
+  "a playlist is written to Plex only after its changes were shown, and can be put back",
+  async () => {
+    const id = uuid(50);
+    const at = "/v1/lists/" + id + "/link";
+    const line = (title: string) => ({ title, artist: "A singer", album: "An album" });
+    const plan = (token: number, more = {}) => ({
+      token: uuid(token),
+      add: [],
+      remove: [],
+      move: [],
+      not_there: [],
+      here_added: 0,
+      here_removed: 0,
+      ...more,
+    });
+    const link: Record<string, any> = {
+      service: "plex",
+      direction: "in",
+      remote_name: "Road",
+      generated: false,
+      synced_at: "2026-12-25T00:00:00Z",
+      original_at: null,
+      error: null,
+      found: 60,
+      unsure: 0,
+      missing: 0,
+      left_out: 0,
+      waiting: null,
+    };
+    const sent: string[] = [];
+    let shown = plan(70, {
+      add: [line("Harbor")],
+      move: Array.from({ length: 60 }, (_, n) => line("Moved " + n)),
+      not_there: [line("Only here")],
+    });
+    let refused = "read_only";
+    let moved = true;
+    const list = "playlist-" + id;
+    const app = await open("./testing/PlexApp.tsx", {
+      width: 1280,
+      height: 800,
+      platform: "macos",
+      storage: signedInStorage,
+      network: browseNetwork({
+        libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+        items: [],
+        lists: { [list]: [] },
+        profile: { playlists: { [list]: { name: "Road", tracks: [] } } },
+      }, (r) => {
+        const path = new URL(r.url).pathname;
+        if (!path.startsWith(at)) return;
+        const token = r.body ? JSON.parse(r.body).token : "";
+        if (r.method !== "GET" && !path.endsWith("/preview")) {
+          sent.push([r.method, path.slice(at.length), token].filter(Boolean).join(" "));
+        }
+        switch (r.method + " " + path.slice(at.length)) {
+          case "GET ":
+            return { body: { link } };
+          case "GET /items":
+            return { body: { total: 0, offset: 0, items: [] } };
+          case "POST /write/preview":
+            return refused ? { status: 409, body: { code: refused } } : { body: shown };
+          case "PUT /write":
+            if (moved) {
+              moved = false;
+              shown = plan(71, { add: [line("Harbor"), line("Lantern")] });
+              return { status: 409, body: { code: "changed" } };
+            }
+            Object.assign(link, { direction: "both", original_at: "2026-12-25T01:00:00Z" });
+            return { body: { link } };
+          case "POST /run":
+            shown = plan(72, { remove: [line("Gone")], here_removed: 30 });
+            link.waiting = {
+              reason: "large_removal",
+              token: uuid(72),
+              added: 0,
+              removed: 31,
+              entries: 60,
+            };
+            return { body: { link } };
+          case "POST /decision":
+            Object.assign(link, { direction: "in", waiting: null });
+            return { body: { link } };
+          case "POST /original/preview":
+            return { body: plan(73, { remove: [line("Lantern")] }) };
+          case "PUT /original":
+            Object.assign(link, { direction: "in", original_at: null });
+            return { body: { link } };
+        }
+      }),
+    });
+    const says = (part: string) =>
+      app.waitUntil(() => app.texts().some((text) => text.includes(part)), { timeout: 8000 });
+    await app.press("id:tab-Music");
+    await app.waitFor("Road");
+    await app.press("Road >> nth=0");
+    await app.waitFor("id:playlist-actions");
+    await app.wait(300);
+    await app.press("id:playlist-actions");
+    await app.press("id:action-Sync with Plex");
+    await says("Nothing is written to Plex.");
+    expect(app.shows("id:plex-back-look")).toBe(false);
+
+    // A playlist that Plex does not let the account change.
+    await app.press("id:plex-write-look");
+    await says("Your Plex account may not change this playlist.");
+    refused = "";
+
+    // The changes are shown, and Cancel writes nothing.
+    await app.press("id:plex-write-look");
+    await app.waitFor("id:plex-add");
+    await says("These stay in Heya only.");
+    expect(app.texts()).not.toContain("Moved 55");
+    await app.press("id:plex-move-more");
+    await says("Moved 55");
+    await app.press("id:plex-plan-cancel");
+    await app.waitFor("id:plex-write-look");
+    expect(sent).toEqual([]);
+
+    // What changed since is shown again before it is written.
+    await app.press("id:plex-write-look");
+    await app.waitFor("id:plex-plan-confirm");
+    await app.press("id:plex-plan-confirm");
+    await says("The playlist changed in the meantime.");
+    await says("Lantern");
+    await app.press("id:plex-plan-confirm");
+    await says("Changes go both ways");
+    expect(sent).toEqual(["PUT /write " + uuid(70), "PUT /write " + uuid(71)]);
+
+    // A large removal waits with its titles. Keeping the songs turns writing off.
+    await app.press("id:plex-link-run");
+    await says("Remove 1 song from the playlist in Plex and 30 songs from the playlist here?");
+    await says("Gone");
+    await app.press("id:plex-link-keep");
+    await says("Nothing was removed. Heya no longer writes Road to Plex.");
+    await says("Nothing is written to Plex.");
+    expect(sent.at(-1)).toBe("POST /decision " + uuid(72));
+
+    await app.press("id:plex-back-look");
+    await says("Plex gets the playlist back as it was");
+    await app.press("id:plex-plan-confirm");
+    await app.waitUntil(() => !app.shows("id:plex-back-look") && app.shows("id:plex-write-look"));
+    expect(sent.at(-1)).toBe("PUT /original " + uuid(73));
+  },
+  40000,
+);
 
 test("a Plex folder is matched to a library folder by hand, and removed again", async () => {
   const from = plex();

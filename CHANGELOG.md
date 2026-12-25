@@ -231,7 +231,7 @@ The first public version of the new Heya client.
 
 - Administrators choose for each account whether it may show others what it plays, as in Discord.
 - Administration › Metadata counts all lookups of the server: matched, waiting for a choice, without a match and failed. Before, it counted only the rows of a short list, so it could show zero while many needed a choice.
-- Import playlists from Plex: prepared in Settings › Import and export, and closed until it was tried with a real Plex server.
+- Import playlists from Plex, and write your changes back to Plex after you saw them: prepared, and closed until it was tried with a real Plex server.
 - Administration › Metadata stores the OpenSubtitles account and sets how many subtitles each account may download in a day. Users has the right to download subtitles.
 - Administrators choose which accounts may have lyrics translated, and set up DeepL or Google Translate under **Metadata › Lyrics translation**.
 - A changed setting is saved by itself after the server was away. A setting that the server refuses no longer keeps the others from being saved.

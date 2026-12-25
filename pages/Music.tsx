@@ -674,7 +674,7 @@ function PlaylistMenu(p: { list: () => Playlist }) {
               run={() => editing.set("details")}
             />
             {fromPlex()
-              ? <Action icon="restart" label="Changes from Plex" run={() => editing.set("plex")} />
+              ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
               : null}
             {p.list().rules || fromPlex() ? null : (
               <Action
