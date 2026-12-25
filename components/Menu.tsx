@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
-import { ink, radius, ring, row, type } from "../theme";
+import { ink, pane, popupGlass, radius, ring, row, type } from "../theme";
 import { Icon, type SymbolName } from "./Icon";
 
 export interface MenuChoice {
@@ -39,22 +39,17 @@ export interface MenuChoice {
 }
 
 /** The box of every menu. Getters read the theme as a menu opens. */
-export const menuSurface: ViewStyle = {
-  get backgroundColor() {
-    return ink.raised;
-  },
-  get borderRadius() {
-    return radius.card;
-  },
+/** A menu's surface. Call it in the prop, so that an open page follows the theme. */
+export const menuSurface = (): ViewStyle => ({
+  ...pane("menu", true),
+  borderRadius: radius.card,
   padding: 6,
   borderWidth: 1,
-  get borderColor() {
-    return ink.rule;
-  },
+  borderColor: ink.rule,
   minWidth: 200,
   maxWidth: 420,
   maxHeight: 460,
-};
+});
 
 const searchBox: ViewStyle = {
   height: 36,
@@ -281,7 +276,8 @@ export function MenuButton(p: MenuButtonProps) {
       align={p.align ?? "start"}
       offset={4}
       margin={10}
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       open={open()}
       style={[{ borderRadius: radius.button }, p.boxStyle]}
       focusVisibleStyle={ring()}

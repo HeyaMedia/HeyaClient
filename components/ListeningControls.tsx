@@ -24,7 +24,7 @@ import {
   tick,
   volume,
 } from "../store";
-import { center, compact, ink, radius, ring, row, type } from "../theme";
+import { center, compact, ink, popupGlass, radius, ring, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { MenuRow, menuSurface } from "./Menu";
@@ -182,7 +182,8 @@ function SpeedMenu() {
     <Menu
       accessibilityLabel={"Playback speed, " + speedLabel(rate())}
       placement="top"
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       focusVisibleStyle={ring()}
       trigger={
         <View
@@ -224,7 +225,8 @@ function Chapters(p: { item: Playable }) {
       accessibilityLabel={"Chapter " + ((at()?.index ?? 0) + 1) + ", " +
         (at()?.chapter.title ?? "")}
       placement="top"
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       focusVisibleStyle={ring()}
       style={{ flexShrink: 1, minWidth: 0 }}
       trigger={

@@ -78,7 +78,18 @@ import {
   trackId,
   type WatchedUndo,
 } from "../store";
-import { center, compact, fill, ink, radius, reduceMotion, ring, row, type } from "../theme";
+import {
+  center,
+  compact,
+  fill,
+  ink,
+  popupGlass,
+  radius,
+  reduceMotion,
+  ring,
+  row,
+  type,
+} from "../theme";
 import { BookCover } from "./BookCover";
 import { ArtView, Button, iconTip, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
@@ -282,7 +293,8 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
   return (
     <Menu
       accessibilityLabel="Add to playlist"
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.button }}
       trigger={
@@ -519,7 +531,8 @@ export function Actions(p: {
           if (byKey) queueMicrotask(() => p.refocus?.());
           byKey = false;
         }}
-        popupStyle={menuSurface}
+        popupMacos={popupGlass()}
+        popupStyle={menuSurface()}
         trigger={p.trigger}
       >
         {p.children}
@@ -544,7 +557,8 @@ export function MoreActions(
       tooltip={tip.tooltip()}
       onFocusIn={tip.focus}
       onFocusOut={tip.blur}
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.round }}
       trigger={
@@ -1200,7 +1214,8 @@ function PosterActions(p: {
             tooltip={tip.tooltip()}
             onFocusIn={tip.focus}
             onFocusOut={tip.blur}
-            popupStyle={menuSurface}
+            popupMacos={popupGlass()}
+            popupStyle={menuSurface()}
             focusVisibleStyle={ring()}
             style={{ borderRadius: radius.round }}
             trigger={

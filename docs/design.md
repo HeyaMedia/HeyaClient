@@ -95,3 +95,9 @@ The examples and review checks describe Heya's design choices.
 | Preserve familiar controls and context | [Jakob's law](https://lawsofux.com/jakobs-law/), [cognitive load](https://lawsofux.com/cognitive-load/) |
 | Make controls reachable | [Fitts's law](https://lawsofux.com/fittss-law/) |
 | Show progress and support recovery | [Doherty threshold](https://lawsofux.com/doherty-threshold/), [peak-end rule](https://lawsofux.com/peak-end-rule/) |
+
+## Panes over the page
+
+Menus, dialogs, popovers, toasts and the path bar take their surface from `pane()` in `theme.ts`.
+A popover adds `popupMacos={popupGlass()}`: on macOS it is a window of its own, and the system blurs there.
+Text on a pane keeps a contrast of 4.5:1 over a white and a black page. Without blur a pane is solid.

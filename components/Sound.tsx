@@ -255,8 +255,12 @@ const card = {
   minWidth: 0,
   gap: 10,
   padding: 14,
-  borderRadius: radius.card,
-  backgroundColor: ink.glass,
+  get borderRadius() {
+    return radius.card;
+  },
+  get backgroundColor() {
+    return ink.frame;
+  },
 } as const;
 const note = [type.meta, { fontSize: 12.5, lineHeight: 17 }] as const;
 

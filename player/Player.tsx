@@ -97,6 +97,8 @@ import {
   fill,
   ink,
   inset,
+  pane,
+  popupGlass,
   radius,
   reduceMotion,
   ring,
@@ -1633,12 +1635,13 @@ function AudioInfo() {
       align="center"
       offset={10}
       margin={12}
+      popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(400, windowSize().width - 24),
         borderRadius: radius.card,
         borderWidth: 1,
         borderColor: ink.rule,
-        backgroundColor: ink.raised,
+        ...pane("panel", true),
       }}
       trigger={chip()
         ? (
@@ -2411,7 +2414,8 @@ function VideoMenu(p: {
       placement={p.placement}
       align="end"
       focusVisibleStyle={ring()}
-      popupStyle={[menuSurface, { minWidth: p.badge ? 224 : 140 }]}
+      popupMacos={popupGlass()}
+      popupStyle={[menuSurface(), { minWidth: p.badge ? 224 : 140 }]}
       trigger={<View testID={p.id} style={[center, trigger]}>{label}</View>}
     >
       <Each of={p.items} key={(item) => item.id}>

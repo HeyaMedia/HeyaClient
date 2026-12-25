@@ -1,6 +1,16 @@
 // Signed-in sessions hydrate preferences by account. Hardware profiles
 // and the TV layout belong to this client in both modes.
-import { batch, cleanup, effect, setFontScale, type Signal, signal, Storage, untracked } from "nsh";
+import {
+  batch,
+  cleanup,
+  effect,
+  setColorScheme,
+  setFontScale,
+  type Signal,
+  signal,
+  Storage,
+  untracked,
+} from "nsh";
 import { Audio } from "heya-native";
 import { validCorrection } from "../../api/autoEq";
 import { OutputDevice } from "../../components/OutputEqualizer";
@@ -64,6 +74,7 @@ import {
   appearanceChoices,
   corners,
   isAccent,
+  light,
   motion,
   reduceTransparency,
   surface,
@@ -306,6 +317,8 @@ export function SettingsKeeper() {
   }).catch(() => {}).finally(() => {
     if (watching) outputProfilesReady.set(true);
   });
+  // The system's own blur and controls follow the app's theme, not the system's.
+  effect(() => setColorScheme(light() ? "light" : "dark"));
   let outputWrite = Promise.resolve();
   effect(() => {
     if (!outputProfilesReady()) return;

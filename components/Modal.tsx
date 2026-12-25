@@ -1,6 +1,6 @@
 import { context, type JSX, signal, Text, View, type ViewRef } from "nsh";
 import { Dialog } from "nsh/base";
-import { center, ink, radius, reduceMotion, row, type, width } from "../theme";
+import { center, ink, pane, radius, reduceMotion, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
 
@@ -79,7 +79,7 @@ export function Modal(p: {
         marginVertical: "auto",
         width: Math.min(p.width ?? 520, width() - 32),
         height: p.height ?? (p.tall ? "78%" : undefined),
-        backgroundColor: ink.surface,
+        ...pane("dialog"),
         borderRadius: radius.card,
         borderWidth: 1,
         borderColor: ink.rule,

@@ -33,6 +33,7 @@ import {
   center,
   ink,
   inset,
+  pane,
   radius,
   reduceMotion,
   row,
@@ -481,7 +482,7 @@ function PaletteDialog() {
         style={{
           width: "100%",
           maxWidth: 620,
-          backgroundColor: ink.raised,
+          ...pane("panel"),
           borderRadius: radius.card,
           borderWidth: 1,
           borderColor: ink.rule,

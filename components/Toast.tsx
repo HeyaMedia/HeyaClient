@@ -1,5 +1,5 @@
 import { effect, keymap, signal, Text, View, type ViewRef } from "nsh";
-import { center, ink, radius, reduceMotion, row, type } from "../theme";
+import { center, ink, pane, radius, reduceMotion, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
 // A short confirmation near the bottom of the page ("Added to queue"), with
@@ -131,7 +131,7 @@ function Toast(p: { note: Note }) {
           borderRadius: radius.button,
           borderWidth: 1,
           borderColor: p.note.tone ? ink[p.note.tone] : ink.rule,
-          backgroundColor: ink.raised,
+          ...pane("panel"),
           opacity: shown() ? 1 : 0,
           transform: [{ translateY: shown() ? 0 : 8 }],
           transitionProperty: "opacity, transform",

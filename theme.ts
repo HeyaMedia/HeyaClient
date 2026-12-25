@@ -1,6 +1,7 @@
 import {
   computed,
   fontScale,
+  type MacOSProps,
   platform,
   reduceMotion as systemReduceMotion,
   signal,
@@ -291,6 +292,44 @@ const palette = computed(() => {
     bar: opacity(tone.bar, "f8"),
   };
 });
+
+// Menus, dialogs and panes let the page behind them show, blurred. The numbers
+// keep the quietest text at 4.5:1 on a white picture, and on a black one in the
+// light theme: the blur also pulls the picture towards the pane's own tone.
+type Pane = "menu" | "panel" | "dialog" | "bar";
+const paneTone = { menu: "raised", panel: "raised", dialog: "surface", bar: "bar" } as const;
+const paneTint: Record<Pane, { dark: string; paper: string }> = {
+  menu: { dark: "8c", paper: "bf" },
+  panel: { dark: "9e", paper: "cc" },
+  dialog: { dark: "9e", paper: "b3" },
+  bar: { dark: "9e", paper: "cc" },
+};
+/** Only macOS and the browser blur what lies behind. Elsewhere a pane is solid. */
+const seesThrough = computed(() =>
+  !reduceTransparency() && (platform.os === "macos" || platform.os === "web")
+);
+/** The page behind a dialog is dimmed already. */
+const paneFilter = (kind: Pane) =>
+  light()
+    ? kind === "dialog"
+      ? "blur(18px) saturate(1.6) brightness(1.15)"
+      : "blur(18px) contrast(0.25) brightness(2.1)"
+    : `blur(18px) saturate(2) brightness(${kind === "dialog" ? 0.75 : 0.34})`;
+/** The surface of something over the page. `popup` is one that opens in a window
+ * of its own on macOS: there `popupGlass` blurs instead. */
+export function pane(kind: Pane, popup = false): ViewStyle {
+  const tone = palette()[paneTone[kind]].slice(0, 7);
+  if (!seesThrough()) return { backgroundColor: tone, backdropFilter: "none" };
+  return {
+    backgroundColor: tone + paneTint[kind][light() ? "paper" : "dark"],
+    backdropFilter: popup && platform.os === "macos" ? "none" : paneFilter(kind),
+  };
+}
+/** The system's blur for a popup's own window. */
+export const popupGlass = (): MacOSProps | undefined =>
+  seesThrough() && platform.os === "macos"
+    ? { backdrop: { material: "menu", blending: "behindWindow", state: "active" } }
+    : undefined;
 
 export const ink = Object.assign(live(palette), {
   onArt: "#ffffff",

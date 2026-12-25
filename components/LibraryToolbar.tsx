@@ -28,7 +28,7 @@ import {
   startsDescending,
   type ViewMode,
 } from "../api/libraryQuery";
-import { center, ink, radius, ring, row, type, width } from "../theme";
+import { center, ink, popupGlass, radius, ring, row, type, width } from "../theme";
 import { Circle, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { FilterChips, LibraryFilters, type LoadValues } from "./LibraryFilters";
@@ -88,7 +88,8 @@ function ToolbarMenu(p: {
       }}
       focusVisibleStyle={ring()}
       hoverStyle={{ backgroundColor: ink.hover }}
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       tooltip={!p.label ? <Tip label={p.name} /> : undefined}
       trigger={
         <View

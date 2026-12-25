@@ -16,7 +16,7 @@ import {
   openPerson,
   openTitle,
 } from "../store";
-import { center, compact, fill, ink, radius, ring, row, type } from "../theme";
+import { center, compact, fill, ink, popupGlass, radius, ring, row, type } from "../theme";
 import { AlbumCard } from "./Music";
 import { AudiobookCard } from "./Podcasts";
 
@@ -263,7 +263,8 @@ export function SearchSort(
       align="end"
       focusVisibleStyle={ring()}
       style={{ borderRadius: radius.button }}
-      popupStyle={menuSurface}
+      popupMacos={popupGlass()}
+      popupStyle={menuSurface()}
       trigger={
         <View
           testID="sort"

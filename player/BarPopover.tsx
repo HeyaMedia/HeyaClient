@@ -2,7 +2,7 @@
 import { type JSX, type Signal, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
 import { Icon, type SymbolName } from "../components/Icon";
-import { center, ink, radius } from "../theme";
+import { center, ink, pane, popupGlass, radius } from "../theme";
 
 export function BarPopover(p: {
   id: string;
@@ -25,12 +25,13 @@ export function BarPopover(p: {
       align="center"
       offset={10}
       margin={12}
+      popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(p.width, windowSize().width - 24),
         borderRadius: radius.card,
         borderWidth: 1,
         borderColor: ink.rule,
-        backgroundColor: ink.raised,
+        ...pane("panel", true),
       }}
       trigger={
         <View testID={p.id} style={[center, { width: 40, height: 40, borderRadius: radius.round }]}>

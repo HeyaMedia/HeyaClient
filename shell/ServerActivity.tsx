@@ -14,7 +14,7 @@ import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { ago, count, span } from "../pages/admin/format";
 import { openSection } from "../store";
-import { center, ink, radius, ring, row, type, width } from "../theme";
+import { center, ink, pane, popupGlass, radius, ring, row, type, width } from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
@@ -517,12 +517,13 @@ function ActivityControl(p: { above: boolean }) {
       align="end"
       offset={8}
       margin={12}
+      popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(400, Math.max(260, width() - 24)),
         borderRadius: radius.card,
         borderWidth: 1,
         borderColor: ink.rule,
-        backgroundColor: ink.raised,
+        ...pane("panel", true),
       }}
       trigger={
         <View

@@ -5,7 +5,7 @@ import { computed, type JSX, Scroll, Text, View } from "nsh";
 import { HoverCard } from "nsh/base";
 import type { Art } from "../model";
 import { openSection, type Screen } from "../store";
-import { center, compact, ink, radius, row, type } from "../theme";
+import { center, compact, ink, popupGlass, radius, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { lineStyle, MenuButton, MenuLine, menuSurface } from "./Menu";
@@ -143,7 +143,8 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
               align="start"
               offset={4}
               trigger={link()}
-              popupStyle={menuSurface}
+              popupMacos={popupGlass()}
+              popupStyle={menuSurface()}
             >
               <PlaceList part={p.part} prefix={p.prefix} />
             </HoverCard>
