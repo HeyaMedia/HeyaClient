@@ -3,6 +3,7 @@ import {
   computed,
   createAnimatedValue,
   fontScale,
+  Image,
   type JSX,
   openUrl,
   signal,
@@ -11,6 +12,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { useArt } from "../api/artwork";
 import { HeroLayer, HeroShade, useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
 import type { Art, Episode, MediaFile, ScreenTitle } from "../model";
@@ -151,11 +153,8 @@ export function Cinema(
   const start = untracked(current).offsets.page ?? 0;
   const y = createAnimatedValue(start);
   const end = () => heroHeight(p.featured);
-  useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow), {
-    art: () => p.art ?? p.item?.backdrop,
-    y,
-    end,
-  });
+  useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow));
+  const backdrop = useArt(() => p.art ?? p.item?.backdrop);
   const bar = p.bar ? collapseBar({ y, at: 380, children: p.bar }) : undefined;
   return (
     <View style={{ flex: 1 }}>
@@ -165,8 +164,9 @@ export function Cinema(
           pointerEvents: "none",
         }]}
       >
-        {/* The picture itself lies behind the whole window (Backdrop.tsx). */}
+        {/* One layer, so that the picture and its shades end together. */}
         <HeroLayer y={y} end={end}>
+          {backdrop() ? <Image src={backdrop()} style={[fill, { objectFit: "cover" }]} /> : null}
           <View style={fill}>{p.picture}</View>
           <HeroShade />
         </HeroLayer>

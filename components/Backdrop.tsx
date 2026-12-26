@@ -17,7 +17,7 @@ import type { Art } from "../model";
 import { useArt } from "../api/artwork";
 import { signedIn } from "../api/client";
 import { ambient, backdropBlur, backdropShown, playing } from "../store";
-import { barHeight, compact, fill, ink, reduceTransparency, splitBar } from "../theme";
+import { barHeight, compact, fill, ink, light, reduceTransparency, splitBar } from "../theme";
 
 /** The picture under a page's header, sharp until the page scrolls. */
 export interface HeroPicture {
@@ -52,8 +52,8 @@ export function useBackdrop(art: () => Art | undefined, hero?: HeroPicture) {
   });
 }
 
-/** The page's color over the quiet picture, from 1 (nothing shows) down to 0.4. */
-const veil = () => 1 - backdropShown() * 0.006;
+/** The page's color over the blurred picture: 1 hides it. Dark art would turn light pages gray. */
+const veil = () => 1 - backdropShown() / 100 * (light() ? 0.5 : 1);
 
 export function Backdrop() {
   const top = computed(() => pages()[pages().length - 1]);
@@ -73,7 +73,7 @@ export function Backdrop() {
           <>
             <Image
               src={quiet()}
-              blurRadius={Math.round(backdropBlur() * 0.8)}
+              blurRadius={Math.round(backdropBlur() * 0.5)}
               style={[fill, {
                 objectFit: "cover",
                 // The same crop as the sharp picture, so the two meet.
@@ -94,8 +94,11 @@ export function Backdrop() {
   );
 }
 
-/** The last part of a header, where the sharp picture turns into the blurred one. */
-const EDGE = 72;
+/** How far the sharp picture takes to turn into the blurred one, and how much of that lies below the header. */
+const EDGE = 280;
+const BELOW = 80;
+/** Leaves and arrives slowly, so that no line shows where the change begins or ends. */
+const fading = [[0, "ff"], [15, "f2"], [30, "d1"], [50, "80"], [70, "2e"], [85, "0d"], [100, "00"]];
 
 /**
  * What lies behind a page's header, as large as the window. It stays in place, and its lower
@@ -106,8 +109,14 @@ export function HeroLayer(p: {
   end: () => number;
   children: JSX.Element;
 }) {
-  const height = () => barHeight + (splitBar() ? 48 : 0) + p.end();
-  const solid = () => Math.round(Math.max(0, 1 - EDGE / height()) * 100);
+  const height = () => barHeight + (splitBar() ? 48 : 0) + p.end() + BELOW;
+  const mask = () => {
+    const from = Math.max(0, 1 - EDGE / height()) * 100;
+    const stops = fading.map(([at, seen]) =>
+      `#000000${seen} ${(from + (100 - from) * Number(at) / 100).toFixed(1)}%`
+    );
+    return `linear-gradient(to bottom, #000000 0%, ${stops.join(", ")})`;
+  };
   // The frame moves with the page, and its content moves back by the same distance.
   const { up, down } = untracked(() => ({
     up: p.y.interpolate({ inputRange: [-1000, 4000], outputRange: [1000, -4000], ...held }),
@@ -123,7 +132,7 @@ export function HeroLayer(p: {
         height: height(),
         overflow: "hidden",
         pointerEvents: "none",
-        maskImage: `linear-gradient(to bottom, #000000 0%, #000000 ${solid()}%, #00000000 100%)`,
+        maskImage: mask(),
         transform: [{ translateY: up }],
       }}
     >
