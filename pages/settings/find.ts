@@ -253,6 +253,10 @@ const pages: Record<string, Entry[]> = {
   ]],
   Network: [
     [
+      later("Home networks"),
+      later("local outside address reverse proxy", "other words people search for"),
+    ],
+    [
       later("Let devices find this server"),
       later("home network discovery bonjour", "other words people search for"),
     ],

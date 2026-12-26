@@ -411,6 +411,14 @@ function engineState() {
     } as Schema["DatabaseIndexes"],
     ageRatings: { country: "US" } as Schema["AgeRatings"],
     discovery: { enabled: false, announcing: false, name: "Living room" },
+    network: {
+      home: [],
+      home_usual: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"],
+      proxies: [],
+      you: { address: "192.168.1.5", home: true, proxy: null },
+      ignored_proxy: { address: "10.0.0.7", at: "2026-12-19T20:00:00Z" },
+      revision: 3,
+    } as Schema["Network"],
     workers: [
       { queue: "library", workers: 1, default: 1, max: 4 },
       { queue: "artwork", workers: 2, default: 4, max: 16 },
@@ -1708,6 +1716,24 @@ function upkeep(
     }
     case "GET admin/discovery":
       return { body: e.discovery };
+    case "GET admin/network":
+      return { body: e.network };
+    case "PUT admin/network": {
+      if (body.revision !== e.network.revision) {
+        return { status: 409, body: { code: "changed_meanwhile" } };
+      }
+      const { home, proxies } = body as unknown as Schema["SetNetwork"];
+      const value = [...home, ...proxies].find((entry) => !/^[0-9a-f.:]+(\/\d+)?$/i.test(entry));
+      if (value) return { status: 400, body: { code: "invalid_network", value } };
+      const whole = (entry: string) => entry.includes("/") ? entry : entry + "/32";
+      e.network = {
+        ...e.network,
+        home: home.map(whole),
+        proxies: proxies.map(whole),
+        revision: e.network.revision + 1,
+      };
+      return { body: e.network };
+    }
     case "PUT admin/discovery":
       e.discovery.enabled = e.discovery.announcing = body.enabled === true;
       return { status: 204 };

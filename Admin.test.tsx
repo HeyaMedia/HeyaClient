@@ -1031,6 +1031,32 @@ test("Network lets new devices find the server on the home network", async () =>
   expect(app.shows("id:discovery-local")).toBe(false);
 });
 
+test("Network says where you are, and takes home networks and proxies", async () => {
+  const { app, state } = await admin("Network");
+  await app.waitFor("text:The server sees you at home, at 192.168.1.5.");
+  expect(app.enabled("id:network-save")).toBe(false);
+  // The proxy that Heya does not believe yet is one press away.
+  await press(app, "network-trust");
+  expect(app.shows("id:network-stranger")).toBe(false);
+  await app.type("id:network-home", "192.168.1.0/24\nmy house");
+  await press(app, "network-save");
+  await app.waitUntil(() => sent(app, "PUT", "/v1/admin/network").length === 1);
+  await app.waitUntil(() => app.texts().some((t) => t.includes("is not an address or a network.")));
+  expect(state.engine.network.revision).toBe(3);
+
+  // Somebody else changed it: the text stays, and counts for the new state.
+  await press(app, "network-undo");
+  await app.type("id:network-proxies", "10.0.0.7");
+  state.engine.network.revision = 9;
+  await press(app, "network-save");
+  await app.waitUntil(() => sent(app, "PUT", "/v1/admin/network").length === 2);
+  await app.waitUntil(() => app.enabled("id:network-save"));
+  await press(app, "network-save");
+  await app.waitFor("text:Saved. It counts from the next request on.");
+  expect(state.engine.network).toMatchObject({ home: [], proxies: ["10.0.0.7/32"], revision: 10 });
+  expect(app.enabled("id:network-save")).toBe(false);
+});
+
 test("a library saves beside the media, where the server can", async () => {
   const { app, state } = await admin("Libraries");
   const [films] = state.libraries;

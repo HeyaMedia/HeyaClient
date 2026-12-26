@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The Network page says whether the server sees you at home or outside. There you name your home networks and the reverse proxies that Heya may believe. Needs server 0.1.11.
 - Sign a television in without typing a password. Apps such as Infuse and other Jellyfin apps show six digits: enter them in the settings under **Server**, **Allow a device**. Heya shows which device asks before you allow it. Needs server 0.1.11.
 - Files that make no sense can go. Select them under **Metadata**, where they wait for a match, and press **Remove**: Heya shows every file and who used it, then moves them to a trash on the same disk. **Put back** under Libraries returns them. Heya never deletes them. Needs server 0.1.11.
 - While the server scans a large library, the app reads its pages again twice a minute at most, and no longer every two seconds.
