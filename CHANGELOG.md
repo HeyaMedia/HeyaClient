@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The matching page can fix a library as best it can. It shows what it would do and why, starts after a yes, and takes everything back for 30 days.
+- The one by one view plays 30 seconds of your files, and shows which songs of the suggested album you have, with their lengths.
 - Each episode of a season has a check button. Press it to mark the episode as watched, and again to take it back.
 - The Guest DJ has a button in the playbar, left of Shuffle, and a window to choose a DJ.
 - The grid button of a rail shows all of its items below each other. It replaces the arrow that hid the rail.

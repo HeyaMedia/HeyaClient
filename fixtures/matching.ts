@@ -71,6 +71,7 @@ function waiting(n: number, kind: "artist" | "album" | "track"): Row {
     context: kind === "artist" ? null : name(n + 3),
     files: 1 + n % 14,
     folder: "/music/" + title,
+    file_id: uuid(7, n),
     candidates: lists[n % lists.length],
     group: ["clear", "one", "same_name", "several", "none"][n % lists.length],
     candidates_pending: false,
@@ -132,6 +133,7 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
   const left = () => rows.filter((r) => !chosen.has(r.id));
   return {
     chosen,
+    row: (id: string) => rows.find((r) => r.id === id),
     page(url: URL): Schema["ReviewPage"] {
       if (url.searchParams.get("accepted") === "automatic") {
         const list = taken.filter((r) => batches.get(automatic)?.includes(r.id));

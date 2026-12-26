@@ -1,8 +1,57 @@
 import { expect, open, test } from "nsh/test";
+import type { ReviewRow } from "./api/libraryReview";
 import { reviewQueue } from "./fixtures/matching";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
 
-async function queue() {
+const run = id(7000);
+/** A run that looks, waits for a yes, fixes and can be taken back. */
+function fixes() {
+  let state = "";
+  let undone = 0;
+  const example = (n: number, record_title?: string) => ({
+    id: id(7100 + n),
+    title: "Harbor Lights " + n,
+    artist: "The Quiet",
+    year: 1998,
+    record_title,
+    record_artist: record_title && "The Quiet",
+    record_year: record_title ? 1998 : undefined,
+  });
+  return {
+    sent: [] as unknown[],
+    undo: () => (undone = 40, { restored: [id(7101)], kept: [], remaining: 0 }),
+    answer(method: string, body: { dry_run?: boolean; run?: string }) {
+      if (method !== "GET") this.sent.push(body);
+      if (method === "POST") state = body.dry_run ? "looking" : "fixing";
+      else if (state === "looking" && method === "GET" && this.sent.length) state = "found";
+      else if (state === "fixing" && method === "GET") state = "done";
+      return {
+        fix: state
+          ? {
+            run,
+            state,
+            paused: false,
+            created_at: new Date().toISOString(),
+            total: 50,
+            examined: state === "looking" ? 10 : 50,
+            fixable: 40,
+            fixed: state === "done" ? 40 : 0,
+            undone,
+            rules: [{
+              code: "songs",
+              kind: "album",
+              count: 40,
+              examples: [example(1, "Harbor Lights")],
+            }],
+            left: [{ code: "no_candidates", kind: "track", count: 10, examples: [example(2)] }],
+          }
+          : null,
+      };
+    },
+  };
+}
+
+async function queue(fix?: ReturnType<typeof fixes>) {
   const state = serverState();
   const library = state.libraries.find((l) => l.kind === "music")!;
   library.enrich = true;
@@ -18,7 +67,20 @@ async function queue() {
         const url = new URL(r.url);
         const path = url.pathname;
         const body = () => JSON.parse(r.body ?? "null");
+        if (fix && path.endsWith("/review/fix")) return { body: fix.answer(r.method, body()) };
+        if (fix && path.endsWith("/review/undo")) return { body: fix.undo() };
+        if (path.endsWith("/sample")) {
+          return {
+            body: { url: "/v1/files/x/sample?ticket=t", expires_in_seconds: 600, start_ms: 0 },
+          };
+        }
         if (path === "/v1/admin/libraries/" + library.id + "/review") {
+          if (url.searchParams.get("songs")) {
+            const wanted = url.searchParams.get("q");
+            url.searchParams.delete("q");
+            const row = review.page(url).rows.length ? review.row(wanted!) : undefined;
+            return { body: { rows: row ? [withEdition(row)] : [] } };
+          }
           return { body: review.page(url) };
         }
         if (path === "/v1/admin/libraries/" + library.id + "/review/approve") {
@@ -60,7 +122,30 @@ async function queue() {
     ).length;
   return { app, review, library: library.id, pages };
 }
-const id = (n: number) => "00000003-0000-4000-8000-" + n.toString(16).padStart(12, "0");
+function id(n: number) {
+  return "00000003-0000-4000-8000-" + n.toString(16).padStart(12, "0");
+}
+
+/** The row as the server sends it with the songs of each album. */
+const withEdition = (row: ReviewRow): ReviewRow => ({
+  ...row,
+  candidates: row.candidates.map((c) => ({
+    ...c,
+    edition: {
+      title: c.title,
+      date: "1998-05-04",
+      country: "DK",
+      media: "CD",
+      songs: ["Low Tide", "Lanterns", "Undertow"].map((title, n) => ({
+        title,
+        disc: 1,
+        position: n + 1,
+        duration_ms: 200_000 + n * 1000,
+        here: n < 2,
+      })),
+    },
+  })),
+});
 
 /** Files without a title, more than the server gives at once. */
 const loose = Array.from({ length: 250 }, (_, n) => ({
@@ -249,4 +334,45 @@ test("files without a title go on past the 200 that the server gives at once", a
   await app.press("id:loose-more");
   await app.waitUntil(() => app.texts().some((line) => line.includes("249.flac")));
   expect(app.shows("id:loose-more")).toBe(false);
+});
+
+test("the one by one view plays a sample and shows the songs of the suggested album", async () => {
+  const { app, library } = await queue();
+  await app.waitFor("id:queue-run-" + library);
+  await app.press("id:queue-run-" + library);
+  await app.waitFor("id:run-songs");
+  expect(app.texts()).toContain("2 of its 3 songs are here");
+  expect(app.texts()).toContain("3  Undertow");
+  expect(app.texts()).toContain("3:20");
+  await app.press("id:run-listen");
+  await app.waitUntil(() =>
+    app.requests().some((r) => r.method === "POST" && r.url.endsWith("/sample"))
+  );
+  await app.waitUntil(() => app.audio().some((c) => c.command === "open"));
+  expect(app.audio().find((c) => c.command === "open")!.src).toBe(
+    origin + "/v1/files/x/sample?ticket=t",
+  );
+  // The next item starts in silence.
+  await app.press("id:run-skip");
+  await app.waitUntil(() => app.audio().at(-1)!.command === "close");
+});
+
+test("Heya looks first, fixes after a yes, and takes it back", async () => {
+  const fix = fixes();
+  const { app, library } = await queue(fix);
+  await app.waitFor("id:guess-look");
+  expect(app.shows("id:accept-certain-" + library)).toBe(false);
+  await app.press("id:guess-look");
+  await app.waitFor("id:guess-open");
+  expect(fix.sent).toEqual([{ dry_run: true }]);
+  expect(app.texts()).toContain("Heya can fix 40 of 50");
+  await app.press("id:guess-open");
+  await app.waitFor("id:plan-start");
+  expect(app.texts()).toContain("LEFT FOR YOU  10");
+  expect(fix.sent.length).toBe(1);
+  await app.press("id:plan-start");
+  await app.waitFor("id:guess-undo");
+  expect(fix.sent[1]).toEqual({ dry_run: false, run });
+  await app.press("id:guess-undo");
+  await app.waitUntil(() => !app.shows("id:guess-undo"));
 });

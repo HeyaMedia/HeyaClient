@@ -16,20 +16,18 @@ import { hydrate } from "../../api/catalog";
 import type { ReviewRow } from "../../api/libraryReview";
 import * as matching from "../../api/matching";
 import { ArtView, Button, Tap } from "../../components/Controls";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { cover } from "../../library";
 import type { Art } from "../../model";
-import { ink, radius, row, type } from "../../theme";
+import { center, ink, radius, row, type } from "../../theme";
 import { count, named, plural } from "./format";
-import { compared, facts } from "./matchParts";
+import { compared, facts, songTime } from "./matchParts";
 import { narrow } from "./parts";
+import { type Samples, samples } from "./sample";
 
 const square = (kind: string) =>
   ["album", "release", "release_group", "artist", "recording", "track"].includes(kind);
-const clock = (ms: number) => {
-  const s = Math.round(ms / 1000);
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-};
 /** The words of the server that speak against a candidate. */
 const against = (text: string) => /differs|, not \d|have this title/.test(text);
 
@@ -74,7 +72,13 @@ export function MatchRun(p: {
   const item = computed(() => open()[0]);
   const id = computed(() => item()?.id);
   const picked = signal(0);
-  const hit = computed(() => item()?.candidates[picked()] ?? item()?.candidates[0]);
+  /** The candidates of the item with the songs of each album, once the server has read them. */
+  const rich = signal<matching.Candidate[]>([]);
+  const hit = computed(() => {
+    const plain = item()?.candidates[picked()] ?? item()?.candidates[0];
+    return rich().find((c) => c.choice === plain?.choice) ?? plain;
+  });
+  const sound = samples();
   const wide = computed(() => square(item()?.kind ?? ""));
 
   const read = new Map<string, Promise<Known>>();
@@ -100,6 +104,7 @@ export function MatchRun(p: {
     untracked(() => {
       picked.set(0);
       known.set(undefined);
+      sound.stop();
       const [first, second] = untracked(open);
       if (first) {
         void know(first).then((found) => {
@@ -107,7 +112,29 @@ export function MatchRun(p: {
         });
       }
       if (second) void know(second);
+      // The server makes a sample when asked, so the next one is ready early.
+      for (const  of of[first, second]) if (of?.file_id) sound.prepare(of.file_id);
     });
+  });
+  effect(() => {
+    const now = id();
+    rich.set([]);
+    if (!now || untracked(item)!.kind !== "album") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let over = false;
+    const ask = async (left: number) => {
+      const found = await matching.withSongs(p.library, now).catch(() => undefined);
+      if (over || !found) return;
+      rich.set(found.candidates);
+      if (left && found.candidates.some((c) => c.details_pending)) {
+        timer = setTimeout(() => void ask(left - 1), 1500);
+      }
+    };
+    void ask(5);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+    };
   });
   effect(() => {
     if (open().length < 10 && p.items.length < p.left) untracked(() => p.more());
@@ -149,6 +176,7 @@ export function MatchRun(p: {
     n: act((now) => p.leave(now)),
     s: act(search),
     u: () => p.undo(),
+    l: act((now) => now.file_id && sound.toggle(now.file_id)),
     right: skip,
     down: turn(1),
     up: turn(-1),
@@ -211,7 +239,27 @@ export function MatchRun(p: {
                     plural(item()!.files, "file"),
                   ])}
                 >
-                  <Files item={item()!} known={known()} />
+                  {item()!.file_id
+                    ? (
+                      <View style={[row, { gap: 12 }]}>
+                        <Button
+                          small
+                          id="run-listen"
+                          icon={sound.file() ? "pause" : "play"}
+                          label={sound.loading()
+                            ? "Getting it ready…"
+                            : sound.file()
+                            ? "Stop"
+                            : "Listen"}
+                          press={act((now) => sound.toggle(untracked(sound.file) || now.file_id!))}
+                        />
+                        <Text style={[type.meta, { flex: 1, fontSize: 12.5 }]}>
+                          {sound.problem() || "Plays 30 seconds of it."}
+                        </Text>
+                      </View>
+                    )
+                    : null}
+                  <Files item={item()!} known={known()} sound={sound} />
                 </Half>
                 <Half
                   id="run-suggestion"
@@ -224,6 +272,7 @@ export function MatchRun(p: {
                   about={hit()
                     ? facts([
                       hit()!.artist,
+                      hit()!.album,
                       hit()!.year,
                       hit()!.runtime_minutes && hit()!.runtime_minutes + " min",
                       hit()!.note,
@@ -233,6 +282,7 @@ export function MatchRun(p: {
                     : "Search for it, or leave it as it is."}
                 >
                   {hit() ? <Reasons hit={hit()!} /> : null}
+                  {hit()?.edition ? <EditionSongs edition={hit()!.edition!} /> : null}
                   {item()!.candidates.length > 1
                     ? (
                       <View style={{ gap: 6 }}>
@@ -320,7 +370,7 @@ export function MatchRun(p: {
             {p.said ||
               (narrow()
                 ? ""
-                : "Y takes it, → skips, S searches, N leaves it, ↑ ↓ change the suggestion, U undoes.")}
+                : "Y takes it, → skips, L listens, S searches, N leaves it, ↑ ↓ change the suggestion, U undoes.")}
           </Text>
         </View>
       </View>
@@ -388,9 +438,62 @@ function Reasons(p: { hit: matching.Candidate }) {
   );
 }
 
+/** The songs of the suggested album. The ones that are here too stand out. */
+function EditionSongs(p: { edition: matching.Edition }) {
+  const all = signal(false);
+  const songs = () => p.edition.songs;
+  const listed = () => all() ? songs() : songs().slice(0, shown);
+  const here = () => songs().filter((s) => s.here).length;
+  const discs = () => songs().some((s) => s.disc > 1);
+  return (
+    <View testID="run-songs" style={{ gap: 4 }}>
+      <Text style={type.label}>
+        {here() === songs().length
+          ? "All " + plural(songs().length, "song") + " are here"
+          : count(here()) + " of its " + plural(songs().length, "song") + " are here"}
+      </Text>
+      <Text style={[type.meta, { fontSize: 12 }]}>
+        {facts([p.edition.date, p.edition.country, p.edition.media])}
+      </Text>
+      <Each of={listed()} key={(s) => s.disc + "-" + s.position}>
+        {(s) => (
+          <View style={[row, { gap: 10, minHeight: 22 }]}>
+            <View style={{ width: 14 }}>
+              {s().here ? <Icon name="check" size={12} color={ink.good} /> : null}
+            </View>
+            <Text
+              style={[type.meta, {
+                flex: 1,
+                fontSize: 12.5,
+                numberOfLines: 1,
+                color: s().here ? ink.text : ink.muted,
+              }]}
+            >
+              {(discs() ? s().disc + "-" : "") + s().position + "  " + s().title}
+            </Text>
+            <Text style={[type.meta, { fontSize: 12.5 }]}>
+              {s().duration_ms ? songTime(s().duration_ms!) : ""}
+            </Text>
+          </View>
+        )}
+      </Each>
+      {songs().length > listed().length
+        ? (
+          <Button
+            small
+            quiet
+            label={"Show all " + count(songs().length)}
+            press={() => all.set(true)}
+          />
+        )
+        : null}
+    </View>
+  );
+}
+
 const shown = 12;
 /** The folder and the file names, and the tags where they say more. */
-function Files(p: { item: ReviewRow; known?: Known }) {
+function Files(p: { item: ReviewRow; known?: Known; sound: Samples }) {
   const files = () => p.known?.files ?? [];
   const tags = () => {
     const file = files()[0];
@@ -419,11 +522,27 @@ function Files(p: { item: ReviewRow; known?: Known }) {
         <Each of={files().slice(0, shown)} key={(f) => f.file_id}>
           {(f) => (
             <View style={[row, { gap: 10 }]}>
+              {p.item.file_id
+                ? (
+                  <Tap
+                    label={(p.sound.file() === f().file_id ? "Stop " : "Listen to ") +
+                      name(f().path)}
+                    press={() => p.sound.toggle(untracked(f).file_id)}
+                    style={[center, { width: 24, height: 24, borderRadius: radius.button }]}
+                  >
+                    <Icon
+                      name={p.sound.file() === f().file_id ? "pause" : "play"}
+                      size={11}
+                      color={ink.accent}
+                    />
+                  </Tap>
+                )
+                : null}
               <Text style={[type.meta, { flex: 1, fontSize: 12.5, numberOfLines: 1 }]}>
                 {name(f().path)}
               </Text>
               <Text style={[type.meta, { fontSize: 12.5 }]}>
-                {f().duration_ms ? clock(f().duration_ms!) : ""}
+                {f().duration_ms ? songTime(f().duration_ms!) : ""}
               </Text>
             </View>
           )}

@@ -13,6 +13,7 @@ import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { center, ink, radius, row, type } from "../../theme";
 import { AcceptedAlbums } from "./AcceptedAlbums";
+import { BestGuess } from "./BestGuess";
 import { count, named, plural } from "./format";
 import { compared, facts, Half } from "./matchParts";
 import { MatchRun } from "./MatchRun";
@@ -64,7 +65,7 @@ export function suggestion(item: ReviewRow): matching.Candidate | undefined {
 }
 const why = (c: matching.Candidate) => [...compared(c), ...c.why].join(" ");
 const about = (c: matching.Candidate) =>
-  facts([c.artist, c.year, c.runtime_minutes && c.runtime_minutes + " min", c.note]);
+  facts([c.artist, c.year, c.runtime_minutes && c.runtime_minutes + " min", c.album, c.note]);
 
 function Candidate(p: {
   id: string;
@@ -505,6 +506,8 @@ export function MatchQueue(p: {
   const clear = signal<matching.Accepted[] | null>(null);
   const group = signal("all");
   const counts = signal<Page["counts"] | undefined>(undefined);
+  /** The server can fix everything at once, so the smaller button is not needed. */
+  const guesses = signal(false);
   const opened = signal("");
   const paging = signal(false);
   const sending = signal(false);
@@ -973,7 +976,7 @@ export function MatchQueue(p: {
                   press={p.all}
                 />
               )
-              : ofGroup("clear")
+              : !guesses() && ofGroup("clear")
               ? (
                 <Button
                   small
@@ -987,6 +990,18 @@ export function MatchQueue(p: {
               : undefined}
           >
             <Pending live={state} id={"queue-" + p.library} what={"the choices in " + p.name} />
+            {!p.all
+              ? (
+                <BestGuess
+                  library={p.library}
+                  offered={(can) => guesses.set(can)}
+                  changed={() => {
+                    void state.refresh();
+                    p.changed?.();
+                  }}
+                />
+              )
+              : null}
             {result.view("queue-result-" + p.library)}
             {done().length
               ? (

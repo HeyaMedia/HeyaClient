@@ -14,12 +14,23 @@ export const card = {
 };
 export const facts = (list: (string | number | null | undefined | false)[]) =>
   list.filter(Boolean).join("  ·  ");
+/** "3:42" */
+export const songTime = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+};
 /**
  * What the numbers say: "12 songs here, 14 there." Empty while one side is not known.
  * The editions of one album can differ: "12 songs here, 10 to 14 there."
  */
 export const compared = (c: matching.Candidate) =>
   [
+    c.duration_here_ms == null || c.duration_ms == null
+      ? ""
+      : Math.abs(c.duration_here_ms - c.duration_ms) > 5000
+      ? "The length differs: " + songTime(c.duration_here_ms) + " here, " +
+        songTime(c.duration_ms) + " there."
+      : "The same length, " + songTime(c.duration_here_ms) + ".",
     c.songs_here == null || c.songs_there == null
       ? ""
       : c.songs_there_to != null && c.songs_there_to !== c.songs_there

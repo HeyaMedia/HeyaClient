@@ -1,8 +1,10 @@
 // Matches that a person decides: which record an item is, and which title a
 // file belongs to (/v1/admin/libraries/{id}/review and /files).
-import { request, type Schema } from "./client";
+import { request, type Schema, server } from "./client";
+import { untracked } from "nsh";
 
 export type Candidate = Schema["Candidate"];
+export type Edition = Schema["CandidateEdition"];
 export type LooseFile = Schema["FileRow"];
 export type FileChoice = Schema["FileChoice"];
 export type MatchPart = Schema["MatchPart"];
@@ -86,6 +88,38 @@ export async function files(
     }
   }
 }
+/** One waiting item, with the songs of each suggested album. The server reads them when asked. */
+export const withSongs = async (library: string, id: string) =>
+  (await request("GET", "/v1/admin/libraries/{id}/review", {
+    path: { id: library },
+    query: { scope: "ambiguous", q: id, songs: true, limit: 1 },
+  })).rows.find((row) => row.id === id);
+/** The address of half a minute of a file. Making it takes up to a second. */
+export async function sample(file: string) {
+  const { url } = await request("POST", "/v1/admin/files/{id}/sample", { path: { id: file } });
+  return new URL(url, untracked(server)).href;
+}
+
+/** The newest run that fixes what it can. Servers before 0.1.6 do not have it. */
+export const fix = (library: string) =>
+  request("GET", "/v1/admin/libraries/{id}/review/fix", { path: { id: library } });
+/** Looks at everything that waits, and changes nothing. */
+export const lookForFixes = (library: string) =>
+  request("POST", "/v1/admin/libraries/{id}/review/fix", {
+    path: { id: library },
+    body: { dry_run: true },
+  });
+/** Fixes exactly what the run found. `undo` takes the run back. */
+export const applyFixes = (library: string, run: string) =>
+  request("POST", "/v1/admin/libraries/{id}/review/fix", {
+    path: { id: library },
+    body: { dry_run: false, run },
+  });
+export const steerFix = (library: string, run: string, action: Schema["MatchFixAction"]) =>
+  request("PATCH", "/v1/admin/libraries/{id}/review/fix", {
+    path: { id: library },
+    body: { run, action },
+  });
 /** The files of an item and of what it holds. */
 export const itemFiles = (library: string, item_id: string) =>
   request("GET", "/v1/admin/libraries/{id}/files", {
