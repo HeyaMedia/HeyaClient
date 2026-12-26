@@ -361,7 +361,7 @@ function OverviewTab(p: {
             ? (
               <Button
                 id="detail-probe"
-                label="Inspect pending files"
+                label="Analyze new files"
                 disabled={!!busy()}
                 press={() => void run("probes")}
               />
@@ -383,7 +383,7 @@ function OverviewTab(p: {
           <Button
             id="detail-recheck-metadata"
             icon="globe"
-            label="Recheck metadata"
+            label="Refresh metadata"
             disabled={!l().enrich || !!busy()}
             press={() => void run("metadata")}
           />

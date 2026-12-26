@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The Plex import has names people look for: **Import watch state** and **Import playlists**, each with a **Preview** first. ListenBrainz and Last.fm have **Import listening history**. Searching the settings for "watched", "history" or "scrobbles" finds them.
+- Clearer names in Settings: Color theme, Background picture, Volume leveling, Songs to load ahead, Updates, Refresh metadata and Unmatched files.
 - Streaming is now four pages: Conversions, Hardware, Trickplay, and Skip intro/credits. Each says what it does and what happens now. Who is playing is on the Dashboard only.
 - Diagnostics opens with an overview: health, load, jobs, disks, slow requests and faults, as graphs. System, Storage, Database, Traffic, Logs and the support report are tabs with the details. Network holds only the settings for how devices and other apps reach the server.
 - The small pictures you see while you drag along the timeline are called **Trickplay** everywhere. Its page says how many lie beside your files, how many Heya made and how many are missing, with server 0.1.8.

@@ -64,7 +64,7 @@ serverTest(
       Object.keys((await api<Page>(one, "GET", "/v1/profile/saved")).data.entries).length === 1
     );
     await appearance(one);
-    await one.press("id:Ambient artwork");
+    await one.press("id:Background picture");
     await eventually(
       async () =>
         (await api<Page>(one, "GET", "/v1/profile/preferences")).data.entries.ambient === false,
@@ -77,7 +77,7 @@ serverTest(
       slow,
     );
     await appearance(two);
-    expect(selected(two, "Ambient artwork")).toBe(false);
+    expect(selected(two, "Background picture")).toBe(false);
 
     // Another device changes a setting: both sessions follow the feed.
     await setPreference(one, "compactGrid", true);
@@ -123,11 +123,11 @@ serverTest(
     await app.setLifecycle("active");
     await app.waitUntil(() => selected(app, "Compact grid") === !grid, { timeout: 3000 });
 
-    const ambient = selected(app, "Ambient artwork") === true;
+    const ambient = selected(app, "Background picture") === true;
     const now = feed(app).length;
     await setPreference(app, "ambient", !ambient);
     await app.wake();
-    await app.waitUntil(() => selected(app, "Ambient artwork") === !ambient, { timeout: 3000 });
+    await app.waitUntil(() => selected(app, "Background picture") === !ambient, { timeout: 3000 });
     expect(feed(app).length).toBeGreaterThan(now);
   },
   60000,

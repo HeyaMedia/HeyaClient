@@ -338,12 +338,12 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
   const waits = computed(() => preview() && !running() && !!ready().length);
   const heading = () =>
     choosing()
-      ? "Choose the playlists to bring. You see what Heya finds before anything is made."
+      ? "Choose the playlists to import. The preview shows what Heya finds before anything is made."
       : running()
       ? preview() ? "Heya reads the playlists and looks for their songs." : "Importing…"
       : preview()
       ? ready().length
-        ? "This was only a look. Press Import to make the playlists here. Missing songs join them once their files are in your libraries."
+        ? "This is a preview. Press Import to make the playlists here. Missing songs join them once their files are in your libraries."
         : "None of these playlists can be imported."
       : run()?.state === "stopped"
       ? "Stopped. Finished playlists stay."
@@ -386,7 +386,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
                   label={busy()
                     ? "Starting…"
                     : picked().size
-                    ? "Look at " + plural(picked().size, "playlist")
+                    ? "Preview " + plural(picked().size, "playlist")
                     : "Choose a playlist"}
                   disabled={busy() || !picked().size}
                   press={() => void examine()}
@@ -450,7 +450,7 @@ export function PlexPanel() {
       {plexOpen() ? <PlexRows /> : (
         <Row
           id="plex"
-          name="Playlists"
+          name="Import playlists"
           description="Bringing playlists from Plex is built, but not yet tried with a real Plex server. It opens after that."
         />
       )}
@@ -561,7 +561,7 @@ function PlexRows() {
         ? (
           <Row
             id="plex-playlists"
-            name="Playlists"
+            name="Import playlists"
             description={kind() === "look"
               ? "Heya looks at your playlists. Nothing is imported yet."
               : kind()
@@ -570,7 +570,7 @@ function PlexRows() {
               ? "Nothing is imported yet. " + readyText(card()?.run)
               : done()
               ? madeText(card()?.run) + " " + staysText
-              : "Choose which playlists to bring here. Nothing is written to Plex."}
+              : "Copy your Plex playlists to Heya. Nothing in Plex changes."}
           >
             <Button
               small
@@ -582,7 +582,7 @@ function PlexRows() {
                 ? "Show import"
                 : waits()
                 ? "Import " + plural(readyLists(card()?.run).length, "playlist")
-                : "Choose playlists"}
+                : "Import…"}
               press={() => dialog.set("import")}
             />
           </Row>

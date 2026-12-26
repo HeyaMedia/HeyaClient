@@ -50,7 +50,7 @@ export function playRows(id: string, counted: (now: PlayImport) => void): RowSou
 
 const reasons: Record<string, string> = {
   stopped: "Stopped. Nothing was imported.",
-  preview_gone: "The server no longer has these numbers. Read Plex again.",
+  preview_gone: "The server no longer has these numbers. Start a new preview.",
   filter_ignored:
     "This Plex server cannot say which titles were played. Update it, then try again.",
   too_long: "Plex names more titles than Heya can take over at once.",

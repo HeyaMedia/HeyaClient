@@ -83,7 +83,7 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
         />
         <Text style={type.meta}>
           From now on the server sends each song you finish: its title, artist, album, length, the
-          time and its MusicBrainz numbers. You can import earlier plays afterwards. Your
+          time and its MusicBrainz numbers. You can import your listening history afterwards. Your
           ListenBrainz profile may be public.
         </Text>
         {error() ? <Notice id="listenbrainz-error" tone="poor" text={error()} /> : null}
@@ -148,7 +148,7 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
             : "Last.fm opens in your browser and asks whether this server may add to your profile."}
         </Text>
         <Text style={type.meta}>
-          From now on the server sends each song you finish. You can import earlier plays
+          From now on the server sends each song you finish. You can import your listening history
           afterwards. Your Last.fm profile may be public.
         </Text>
         {error() ? <Notice id="lastfm-error" tone="poor" text={error()} /> : null}
@@ -243,7 +243,7 @@ function ImportHistory(p: { service: Service }) {
     }
   }
   return (
-    <Row id={service + "-import"} name="Earlier plays" description={text()}>
+    <Row id={service + "-import"} name="Import listening history" description={text()}>
       <Button
         small
         id={service + "-import-start"}
@@ -286,7 +286,7 @@ function EarlierLoves(p: { service: Service }) {
   return (
     <Row
       id={service + "-loved"}
-      name="Songs you already love"
+      name="Send all loved songs"
       description={result() ||
         "Loves them on " + name + " too." +
           (service === "listenbrainz" ? " New plays wait until they are sent." : "")}
@@ -395,7 +395,7 @@ function ServiceCard(p: {
         ? (
           <SwitchChoice
             id={service + "-loves"}
-            name="Send loved songs"
+            name="Send newly loved songs"
             description={"Loving a song here loves it on " + name + " too. Applies from now on."}
             checked={!!connection()?.loves}
             change={(on) => void loves(on)}

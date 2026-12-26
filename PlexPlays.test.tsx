@@ -172,9 +172,9 @@ test("what was played in Plex is looked at, chosen, imported and taken back", as
   await app.press("id:plex-plays-undo");
   await says("Titles that you played or changed here since keep their state.");
   expect(s.asked.some((a) => a.method === "DELETE")).toBe(false);
-  await app.press("Take back");
+  await app.press("Undo import");
   await says("2 titles changed here since and stayed.");
-  await says("The import was taken back");
+  await says("The import was undone");
   expect(app.shows("id:plex-plays-undo")).toBe(false);
 });
 
@@ -187,7 +187,7 @@ test("stopping, a restart of the server and a Plex without dates are explained",
   await says("Stopped. Nothing was imported.");
   await app.press("id:plex-plays-look");
   s.preview = null;
-  await says("The server no longer has these numbers. Read Plex again.");
+  await says("The server no longer has these numbers. Start a new preview.");
 
   s.history = false;
   await app.press("id:plex-plays-look");

@@ -429,7 +429,7 @@ export function AppearanceSettings() {
         {customAccent() ? <HuePicker /> : null}
         <Choice
           id="surface"
-          name="Surface"
+          name="Color theme"
           description="Midnight uses pure black, Dim a softer gray. Light puts dark text on white."
           options={appearanceChoices.surface.map(sentence)}
           value={sentence(surface())}
@@ -460,7 +460,7 @@ export function AppearanceSettings() {
       </Group>
       <Group title="Display">
         <Setting
-          name="Ambient artwork"
+          name="Background picture"
           description="A picture behind every page. It is sharp behind a header, and blurred below it."
           state={ambient}
         />
@@ -1156,7 +1156,7 @@ function StoredMusic() {
         ? (
           <Choice
             id="songs-ahead"
-            name="Songs to keep ready"
+            name="Songs to load ahead"
             description="The songs after the playing one in the queue."
             options={songsAheadChoices.map(String)}
             value={String(songsAhead())}

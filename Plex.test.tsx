@@ -259,7 +259,7 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
   expect(app.accessibility("id:plex-list-8")?.disabled).toBe(true);
   expect(app.accessibility("id:plex-preview")?.disabled).toBe(true);
   await app.press("id:plex-all");
-  await says("Look at 2 playlists");
+  await says("Preview 2 playlists");
   await app.press("id:plex-all");
   await says("Choose a playlist");
   await app.press("id:plex-list-7");
@@ -300,7 +300,7 @@ test("a playlist from Plex is looked at, decided and imported", async () => {
   );
   await app.waitFor("id:plex-show");
   await app.press("id:close-plex-import");
-  await says("Choose playlists");
+  await says("Import…");
 }, 40000);
 
 test("a playlist that fails says why, and the import does not claim it", async () => {

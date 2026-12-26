@@ -505,14 +505,14 @@ function LoudnessCard(p: { prefix: string }) {
   return (
     <View style={[card, { flexBasis: "100%" }]}>
       <Name
-        name="Even volume"
+        name="Volume leveling"
         value={normalize() ? `${mode()} · ${loudnessTarget()} LUFS` : "Off"}
         on={normalize()}
       />
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Segments
           id={p.prefix + "loudness"}
-          name="Even volume"
+          name="Volume leveling"
           options={loudnessModes.map((m) => m[0])}
           value={mode()}
           choose={(v) => setLoudness(loudnessModes.find((m) => m[0] === v)?.[1] ?? "auto")}

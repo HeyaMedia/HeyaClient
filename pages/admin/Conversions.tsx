@@ -36,7 +36,7 @@ function Now(p: { sessions: Live<admin.Playback[]> }) {
           small
           quiet
           id="converting-dashboard"
-          label="Everyone who plays"
+          label="Open Dashboard"
           press={() => openSection("Settings", "Dashboard")}
         />
       }

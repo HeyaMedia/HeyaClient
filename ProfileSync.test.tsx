@@ -181,7 +181,7 @@ test("saved titles and preferences follow an account to a fresh client", async (
   await first.waitUntil(() => shared.saved?.includes("movie1") ?? false);
   await first.press("id:settings");
   await first.press("id:side-Appearance");
-  await first.press("id:Ambient artwork");
+  await first.press("id:Background picture");
   await first.waitUntil(() => shared.profile?.preferences?.ambient === false);
   const second = await device(shared);
   await second.waitFor("id:add-to-list");
@@ -190,14 +190,14 @@ test("saved titles and preferences follow an account to a fresh client", async (
   );
   await second.press("id:settings");
   await second.press("id:side-Appearance");
-  expect(second.accessibility("id:Ambient artwork")?.selected).toBe(false);
+  expect(second.accessibility("id:Background picture")?.selected).toBe(false);
   expect(second.requests().some((r) => r.method === "PATCH")).toBe(false);
   const other = await device(catalog());
   await other.waitFor("id:add-to-list");
   expect(other.accessibility("id:add-to-list")?.name).toMatch(/^Add /);
   await other.press("id:settings");
   await other.press("id:side-Appearance");
-  expect(other.accessibility("id:Ambient artwork")?.selected).toBe(true);
+  expect(other.accessibility("id:Background picture")?.selected).toBe(true);
 });
 
 const settings = async (server: Catalog, clock?: ClockOptions) => {
@@ -224,7 +224,7 @@ test("a stale edit retries only the local keys and preserves the other device's 
     { revision: "0", set: { compactGrid: true }, remove: [] },
     { revision: "1", set: { compactGrid: true }, remove: [] },
   ]);
-  expect(app.accessibility("id:Ambient artwork")?.selected).toBe(false);
+  expect(app.accessibility("id:Background picture")?.selected).toBe(false);
   expect(app.accessibility("id:Compact grid")?.selected).toBe(true);
   app.dispose();
 });
@@ -273,7 +273,7 @@ test("a second conflict keeps the draft and waits for another user edit", async 
   await app.clock!.runFor(5500);
   expect(attempts).toBe(2);
   expect(app.accessibility("id:Compact grid")?.selected).toBe(true);
-  await app.press("id:Ambient artwork");
+  await app.press("id:Background picture");
   await app.waitUntil(() => shared.profile?.preferences?.ambient === true);
   expect(shared.profile?.preferences?.compactGrid).toBe(true);
   expect(attempts).toBe(3);
@@ -320,7 +320,7 @@ test("settings outlast a server restart, and a refused one does not hold back th
   expect(says("Heya keeps trying")).toBe(true);
   // Back again: the change arrives by itself, and the message goes.
   away = false;
-  await app.press("id:Ambient artwork");
+  await app.press("id:Background picture");
   await pass(40);
   await app.waitUntil(() => shared.profile?.preferences?.compactGrid === true);
   await app.waitUntil(() => says("The others are saved"));

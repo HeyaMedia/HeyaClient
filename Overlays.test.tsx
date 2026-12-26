@@ -38,15 +38,15 @@ test("a backdrop press closes a modal without inputs", async () => {
 test("a modal without fields focuses its primary action", async () => {
   const app = await openSignedIn("./App.tsx", wide);
   await app.press("id:settings");
-  await app.press("id:Ambient artwork");
-  expect(selected(app, "Ambient artwork")).toBe(false);
+  await app.press("id:Background picture");
+  expect(selected(app, "Background picture")).toBe(false);
   await app.press("id:side-This device");
   await app.press("id:reset-settings");
   // Return presses the focused control: Reset settings, not Keep.
   await app.keyboard.press("enter");
   expect(app.shows("id:reset-settings-confirm")).toBe(false);
   await app.press("id:side-Appearance");
-  expect(selected(app, "Ambient artwork")).toBe(true);
+  expect(selected(app, "Background picture")).toBe(true);
 });
 
 test("a form modal ignores the backdrop, focuses its field, and asks before escape discards a change", async () => {

@@ -1026,7 +1026,7 @@ export function MetadataPanel() {
                 : null}
               <Fold
                 id="files-by-hand"
-                title="Place files by hand"
+                title="Unmatched files"
                 about="Say which title a file belongs to."
               >
                 <LooseFiles

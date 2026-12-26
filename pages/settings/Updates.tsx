@@ -112,7 +112,7 @@ export function VersionRows() {
       {updates()
         ? (
           <>
-            <Row id="update" name="New versions" description={state()}>
+            <Row id="update" name="Updates" description={state()}>
               <Action />
             </Row>
             {update() && changes(update()!.notes).length ? <News /> : null}
@@ -129,7 +129,7 @@ export function VersionRows() {
         : (
           <Row
             id="update"
-            name="New versions"
+            name="Updates"
             description="This is a development run. Only the installed app gets new versions."
           />
         )}

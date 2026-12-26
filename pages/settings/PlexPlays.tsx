@@ -96,7 +96,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
         now.set(null);
         return error.set(
           importing
-            ? "The server restarted while it imported. Read Plex again: nothing arrives twice."
+            ? "The server restarted while it imported. Start a new preview: nothing arrives twice."
             : playsCode("preview_gone"),
         );
       }
@@ -131,13 +131,13 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
   const heading = () => {
     switch (state()) {
       case undefined:
-        return "Heya reads what you watched and listened to in Plex. You see the numbers before anything is imported.";
+        return "What you watched, where you stopped, and your history, for movies, series and music. The preview shows the numbers before anything is imported.";
       case "waiting":
       case "reading":
         return "Heya reads Plex. Nothing is imported yet.";
       case "ready":
         return kinds().length
-          ? "This was only a look. Choose what to bring, then press Import. Start it while nothing is playing: it can take some seconds, and saving your place in a movie waits that long."
+          ? "This is a preview. Choose what to import, then press Import. Start it while nothing is playing: it can take some seconds, and saving your place in a movie waits that long."
           : "Plex knows nothing that you watched or listened to.";
       case "importing":
         return "Importing… You can close this window. The import goes on.";
@@ -209,8 +209,8 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
     <Modal
       tall
       width={760}
-      label="Import what you played in Plex"
-      title="Watched and listened to"
+      label="Import watch state from Plex"
+      title="Import watch state"
       eyebrow="PLEX"
       closeId="close-plex-plays"
       close={leave}
@@ -233,7 +233,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
                 <Button
                   id="plex-plays-look"
                   primary
-                  label={busy() ? "Starting…" : state() ? "Read Plex again" : "Read Plex"}
+                  label={busy() ? "Starting…" : state() ? "Preview again" : "Preview"}
                   disabled={busy()}
                   press={() => void begin(lookAtPlays)}
                 />
@@ -334,25 +334,25 @@ export function PlexPlays(p: {
         : "Heya reads Plex. Nothing is imported yet.";
     }
     if (waits()) return "Nothing is imported yet. Ready: " + brings(p.now!.kinds) + ".";
-    if (p.last?.undone_at) return "The import was taken back " + when(p.last.undone_at) + ".";
+    if (p.last?.undone_at) return "The import was undone " + when(p.last.undone_at) + ".";
     if (p.last) {
       return "Imported " + when(p.last.at) + ": " +
         (brings(p.last.kinds) || "everything was here already") + ".";
     }
-    return "Bring your watched marks, places to resume from and plays. Nothing in Plex changes.";
+    return "What you watched, where you stopped, and your history, for movies, series and music. Nothing in Plex changes.";
   };
   const takeBack = () =>
     ask.ask({
-      title: "Take the import back",
-      text: "Take back everything that came from Plex this way, also from earlier imports? " +
+      title: "Undo the import",
+      text: "Undo everything that came from Plex this way, also from earlier imports? " +
         "Titles that you played or changed here since keep their state.",
-      action: "Take back",
+      action: "Undo import",
       run: async () => {
         const done = await undoPlays();
         p.changed();
         void catalog.refresh();
         notify(
-          "Taken back: " + plural(done.plays, "play") + " and " + plural(done.marks, "title") +
+          "Undone: " + plural(done.plays, "play") + " and " + plural(done.marks, "title") +
             "." + (done.changed_since
               ? " " + plural(done.changed_since, "title") + " changed here since and stayed."
               : ""),
@@ -364,7 +364,7 @@ export function PlexPlays(p: {
     <View>
       {p.connected || undo()
         ? (
-          <Row id="plex-plays" name="Watched and listened to" description={about()}>
+          <Row id="plex-plays" name="Import watch state" description={about()}>
             <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
               {undo()
                 ? (
@@ -372,7 +372,7 @@ export function PlexPlays(p: {
                     small
                     quiet
                     id="plex-plays-undo"
-                    label="Take back"
+                    label="Undo import"
                     about="The import of what you played in Plex"
                     press={takeBack}
                   />
@@ -384,7 +384,7 @@ export function PlexPlays(p: {
                     small
                     id="plex-plays-open"
                     primary={waits()}
-                    label={busy() ? "Show progress" : waits() ? "Look and import" : "Look at Plex"}
+                    label={busy() ? "Show progress" : waits() ? "Continue import" : "Import…"}
                     press={() => shown.set(true)}
                   />
                 )
