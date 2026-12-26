@@ -49,7 +49,18 @@ test("a match in doubt shows every side, and one press keeps it", async () => {
   await app.press("id:review-keep");
   await app.waitFor("text:Kept the match of “Harbor”.");
   expect(sent().length).toBe(1);
-  expect(sent()[0][1]).toMatchObject({ action: "reject" });
+  expect(sent()[0][1]).toMatchObject({ action: "keep" });
+});
+
+test("a song shows what its places say about the album, and one press keeps the album", async () => {
+  const { app, sent } = await start("song");
+  await app.waitFor("text:The album");
+  for (const text of ["The NFO file says", "Harbor Nights", "Heya shows", "Harbor Lights"]) {
+    expect(app.texts()).toContain(text);
+  }
+  await app.press("id:review-keep-album");
+  await app.waitFor("text:Kept the matches of 2 songs.");
+  expect(sent().map(([, body]) => body.action)).toEqual(["keep", "keep"]);
 });
 
 test("an item without a match offers its best suggestion", async () => {

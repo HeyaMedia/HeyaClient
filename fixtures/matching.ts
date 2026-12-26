@@ -66,6 +66,7 @@ function waiting(n: number, kind: "artist" | "album" | "track"): Row {
     id: uuid(3, n),
     title,
     kind,
+    kept: false,
     year: kind === "artist" ? null : 1990 + n % 30,
     context: kind === "artist" ? null : name(n + 3),
     files: 1 + n % 14,

@@ -1,7 +1,7 @@
 // Administration › Metadata: item lookups by state and library, a retry for
 // failed or unmatched items, and a choice among candidates. A stale choice
 // (HTTP 409) refreshes the candidates and keeps the dialog open.
-import { Scroll, signal, Text, untracked, View } from "nsh";
+import { effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -9,7 +9,17 @@ import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
-import { hasMatch, inDoubt, Sides, standing, Suggestion, tallies, why } from "./ReviewDecision";
+import {
+  decided as isDecided,
+  hasMatch,
+  inDoubt,
+  keeping,
+  Sides,
+  standing,
+  Suggestion,
+  tallies,
+  why,
+} from "./ReviewDecision";
 import { LooseFiles } from "./Matching";
 import { openInEditor } from "./editor/open";
 import { MatchQueue } from "./MatchQueue";
@@ -167,8 +177,11 @@ export function ReviewEditor(p: {
   close: () => void;
   done: (message: string) => void;
   reload: () => void;
+  /** Songs of the same album that wait for the same answer. */
+  others?: review.ReviewRow[];
 }) {
   const item = p.item;
+  const others = untracked(() => p.others ?? []);
   const entity = signal("");
   const byId = signal("");
   const advanced = signal(false);
@@ -242,7 +255,7 @@ export function ReviewEditor(p: {
       else if (action === "take") await admin.selectLookup(item.id, value!);
       else await review.decide(p.library, item, action, value);
       p.done(
-        action === "reject"
+        action === "reject" || action === "keep"
           ? hasMatch(item)
             ? "Kept the match of “" + item.title + "”."
             : "Left “" + item.title + "” without a match."
@@ -274,8 +287,29 @@ export function ReviewEditor(p: {
       busy.set(false);
     }
   }
+  /** One answer for the song and the others of its album. */
+  async function keepAlbum() {
+    if (untracked(locked)) return;
+    busy.set(true);
+    error.set("");
+    const all = [item, ...others];
+    let kept = 0;
+    try {
+      for (const song of all) {
+        await review.decide(p.library, song, keeping(song));
+        kept++;
+      }
+      p.done("Kept the matches of " + plural(kept, "song") + ".");
+    } catch (e) {
+      stale.set(kept > 0);
+      error.set("Kept " + kept + " of " + plural(all.length, "song") + ". " + describe(e));
+      p.reload();
+    } finally {
+      busy.set(false);
+    }
+  }
   const settled = item.status === "matched";
-  const decided = item.status === "rejected";
+  const decided = isDecided(item);
   const matched = hasMatch(item);
   const doubt = inDoubt(item);
   const best = !matched && item.state === "needs_selection" && item.enabled
@@ -323,7 +357,11 @@ export function ReviewEditor(p: {
               {item.context ? <Text style={type.label}>{item.context}</Text> : null}
               {why(item) ? <Text style={type.body}>{why(item)}</Text> : null}
               {error() ? <Notice tone="poor" text={error()} /> : null}
-              {doubt && match.data() ? <Sides item={item} match={match.data()!} /> : null}
+              {item.conflict && !decided
+                ? <Sides item={item} />
+                : doubt && match.data()
+                ? <Sides item={item} match={match.data()!} />
+                : null}
               {best
                 ? (
                   <Suggestion
@@ -346,7 +384,19 @@ export function ReviewEditor(p: {
                       icon="check"
                       label="Keep this match"
                       disabled={locked()}
-                      press={() => void apply("reject")}
+                      press={() => void apply(keeping(item))}
+                    />
+                  )
+                  : null}
+                {doubt && others.length
+                  ? (
+                    <Button
+                      small
+                      id="review-keep-album"
+                      icon="check"
+                      label={"Keep all " + (others.length + 1) + " songs of this album"}
+                      disabled={locked()}
+                      press={() => void keepAlbum()}
                     />
                   )
                   : null}
@@ -652,6 +702,11 @@ const scopes = [
   { id: "all", label: "All" },
 ];
 
+const sameAlbum = (x: review.ReviewRow, song: review.ReviewRow) =>
+  x.id !== song.id && song.kind === "track" && x.kind === "track" && inDoubt(x) &&
+  !!song.conflict && !!x.conflict && !!song.context && x.context === song.context &&
+  x.folder === song.folder;
+
 export function LibraryReview(p: { library: string; changed?: () => void }) {
   const route = untracked(historyEntry);
   const key = "review-scope:" + p.library;
@@ -792,6 +847,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
           <ReviewEditor
             library={p.library}
             item={item()}
+            others={data()?.rows.filter((x) => sameAlbum(x, item()))}
             openParent={(parent) => current.set([...untracked(current), parent])}
             close={() => current.set(untracked(current).slice(0, -1))}
             reload={reload}
@@ -839,6 +895,20 @@ export function MetadataPanel() {
     extra.set([]);
     more.set(page.length === 50);
     return page;
+  });
+  // The list answers before the suggestions are read, so it is asked again a few times.
+  let asks = 0;
+  effect(() => {
+    if (!first.data()?.some((item) => item.candidates_pending)) {
+      asks = 0;
+      return;
+    }
+    if (asks >= 5) return;
+    const timer = setTimeout(() => {
+      asks++;
+      void first.refresh();
+    }, 1000);
+    return () => clearTimeout(timer);
   });
   const rows = () =>
     [...(first.data() ?? []), ...extra()].filter((item) =>

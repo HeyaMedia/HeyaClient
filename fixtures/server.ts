@@ -755,6 +755,7 @@ export function serverState() {
     {
       id: "c0000000-0000-4000-8000-000000000001",
       library_id: films,
+      candidates_pending: false,
       kind: "movie",
       title: "Alien",
       enabled: true,
@@ -789,6 +790,7 @@ export function serverState() {
     {
       id: "c0000000-0000-4000-8000-000000000002",
       library_id: films,
+      candidates_pending: false,
       kind: "movie",
       title: "Untitled Home Video",
       enabled: true,

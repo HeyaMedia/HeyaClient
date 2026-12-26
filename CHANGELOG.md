@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- When an NFO file and the names or tags disagree, the review shows what each of them says. For songs, one press keeps the matches of the whole album.
 - One picture lies behind the whole app. It is sharp behind the header of Home, a title or an artist. Below the header it is blurred and quiet, and that border moves up as you scroll. **Background blur** and **Background strength** under Settings > Appearance say how much.
 - The page stays still when the banner on Home changes from a movie to a series.
 - **Go through them one by one** shows the matches that wait one after the other: the cover, folder and names of your files beside the suggestion, and one key to take it, skip it, search or leave it. **Fix the likely ones for me** takes all good guesses at once, after a look at the list. The **Issues** of a library start with both, and the long table is folded.

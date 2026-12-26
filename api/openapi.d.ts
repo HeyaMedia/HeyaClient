@@ -7351,7 +7351,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -8855,6 +8855,11 @@ export interface components {
              */
             min_rating?: number | null;
             network?: string[];
+            /**
+             * @description Music only: whether this account played it. An album or artist is played
+             *     when one of its songs is.
+             */
+            played?: boolean | null;
             producer?: string[];
             /** @description 2160p, 1080p, 720p or sd. */
             resolution?: string[];
@@ -9432,6 +9437,8 @@ export interface components {
             /** Format: int32 */
             attempts: number;
             candidates: components["schemas"]["Hit"][];
+            /** @description The list answered before the candidates were read. Ask again. */
+            candidates_pending: boolean;
             /** Format: date-time */
             checked_at?: string | null;
             /** Format: date-time */
@@ -10478,6 +10485,28 @@ export interface components {
             /** @description changed_since, edited_since, unavailable or already_undone. */
             reason: string;
         };
+        /** @description What the places that disagree say. Heya's own side comes last. */
+        NoteConflict: {
+            /**
+             * @description What the sides name: movie, series, season, episode, album or artist.
+             *     A song waits for its album or artist.
+             */
+            about: string;
+            sides: components["schemas"]["NoteSide"][];
+        };
+        NoteSide: {
+            /** Format: int32 */
+            episode?: number | null;
+            from: components["schemas"]["NoteSource"];
+            ids: components["schemas"]["StatedId"][];
+            /** Format: int32 */
+            season?: number | null;
+            title?: string | null;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        /** @enum {string} */
+        NoteSource: "file" | "folder" | "nfo" | "tags" | "heya";
         NumberedFile: {
             /** @description A person placed this file. */
             assigned: boolean;
@@ -12504,8 +12533,7 @@ export interface components {
              */
             queued: number;
         };
-        /** @enum {string} */
-        ReviewAction: "reject" | "reopen" | "edit_title" | "reset_title" | "edit_year" | "reset_year" | "edit_overview" | "reset_overview" | "pin_artwork" | "reset_artwork" | "match" | "original" | "fingerprint" | "season" | "absolute";
+        ReviewAction: ("reopen" | "edit_title" | "reset_title" | "edit_year" | "reset_year" | "edit_overview" | "reset_overview" | "pin_artwork" | "reset_artwork" | "match" | "original" | "fingerprint" | "season" | "absolute") | "keep" | "reject";
         ReviewArtwork: {
             /** Format: uint64 */
             height?: number | null;
@@ -12653,6 +12681,8 @@ export interface components {
             candidates: components["schemas"]["Candidate"][];
             /** @description The candidates are still being read. Ask again. */
             candidates_pending: boolean;
+            /** @description The places that disagree, when the item waits because of an NFO file. */
+            conflict?: components["schemas"]["NoteConflict"] | null;
             context?: string | null;
             duplicates: string[];
             enabled: boolean;
@@ -12671,6 +12701,8 @@ export interface components {
             has_lookup: boolean;
             /** Format: uuid */
             id: string;
+            /** @description A person said that the record is right. `reopen` takes it back. */
+            kept: boolean;
             kind: string;
             latest?: string | null;
             local_title?: string | null;
@@ -13951,6 +13983,11 @@ export interface components {
         StartServiceSignIn: Record<string, never>;
         /** @enum {string} */
         State: "running" | "done" | "failed";
+        StatedId: {
+            /** @description imdb, tmdb, tvdb, tvmaze, anidb or musicbrainz. */
+            scheme: string;
+            value: string;
+        };
         StatementStats: {
             /** Format: int64 */
             calls: number;

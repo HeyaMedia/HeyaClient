@@ -14,6 +14,7 @@ const row = (extra: Partial<ReviewRow>): ReviewRow => ({
   files: 1,
   candidates: [],
   candidates_pending: false,
+  kept: false,
   absolute_order: false,
   duplicates: [],
   enabled: true,
@@ -30,6 +31,20 @@ const row = (extra: Partial<ReviewRow>): ReviewRow => ({
 });
 const items = {
   doubt: row({ entity_id: "00000002-0000-4000-8000-000000000001" }),
+  song: row({
+    id: "00000004-0000-4000-8000-000000000001",
+    kind: "track",
+    title: "Low Tide",
+    context: "Harbor Lights",
+    entity_id: "00000002-0000-4000-8000-000000000002",
+    conflict: {
+      about: "album",
+      sides: [
+        { from: "nfo", title: "Harbor Nights", ids: [] },
+        { from: "heya", title: "Harbor Lights", year: 1986, ids: [] },
+      ],
+    },
+  }),
   unmatched: row({
     state: "needs_selection",
     reason: "needs_selection",
@@ -61,11 +76,14 @@ mount(() => (
         />
       )}
     </Each>
-    <Each of={open() ? [open()!] : []} key={(item) => item.state ?? ""}>
+    <Each of={open() ? [open()!] : []} key={(item) => item.id + item.state}>
       {(item) => (
         <ReviewEditor
           library="films"
           item={item()}
+          others={item().kind === "track"
+            ? [{ ...item(), id: "00000004-0000-4000-8000-000000000002" }]
+            : undefined}
           openParent={() => {}}
           close={() => open.set(undefined)}
           reload={() => {}}

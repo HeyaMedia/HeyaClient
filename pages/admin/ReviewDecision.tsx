@@ -11,9 +11,15 @@ import { named, problem } from "./format";
 export const hasMatch = (item: ReviewRow) => !!item.entity_id && item.state === "ready";
 /** The item has a match, and the names or tags speak against it. */
 export const inDoubt = (item: ReviewRow) => hasMatch(item) && item.status === "pending";
+/** The choice that keeps a match. Servers before 0.1.6 send no `kept` and know only `reject`. */
+export const keeping = (item: ReviewRow) =>
+  (item.kept as boolean | undefined) === undefined ? "reject" : "keep";
+/** A person decided about it: the match stays, or it stays without one. */
+export const decided = (item: ReviewRow) => item.kept || item.status === "rejected";
 
 /** Where the item stands, by what a person can do about it. */
 export function standing(item: ReviewRow) {
+  if (item.kept) return "Match kept";
   switch (item.status) {
     case "pending":
       return hasMatch(item)
@@ -57,7 +63,29 @@ interface Side {
   title: string;
   facts: string;
 }
-function sidesOf(item: ReviewRow, match: MatchAssessment): Side[] {
+const places: Record<Schema["NoteSource"], string> = {
+  file: "The file name says",
+  folder: "The folder says",
+  nfo: "The NFO file says",
+  tags: "The tags say",
+  heya: "Heya shows",
+};
+/** What each place says when the server names them, Heya last. */
+const saidBy = (conflict: Schema["NoteConflict"]): Side[] =>
+  conflict.sides.map((side) => ({
+    from: places[side.from],
+    title: side.title ?? "",
+    facts: [
+      side.year,
+      side.season == null ? "" : "Season " + side.season,
+      side.episode == null ? "" : "Episode " + side.episode,
+      ...side.ids.map((id) => named(id.scheme) + " " + id.value),
+    ].filter(Boolean).join("  ·  "),
+  })).filter((side) => side.title || side.facts);
+
+function sidesOf(item: ReviewRow, match?: MatchAssessment): Side[] {
+  if (item.conflict) return saidBy(item.conflict);
+  if (!match) return [];
   const ids = (side: "local" | "provider") =>
     match.identifiers.map((id) => named(id.scheme) + " " + id[side]);
   const facts = (...all: (string | number | null | undefined)[]) =>
@@ -79,11 +107,14 @@ function sidesOf(item: ReviewRow, match: MatchAssessment): Side[] {
 }
 
 /** What the names, the NFO file and Heya say, beside each other. */
-export function Sides(p: { item: ReviewRow; match: MatchAssessment }) {
-  const same = p.match.identifiers.length > 0 &&
+export function Sides(p: { item: ReviewRow; match?: MatchAssessment }) {
+  const same = !p.item.conflict && !!p.match && p.match.identifiers.length > 0 &&
     p.match.identifiers.every((id) => id.local === id.provider);
   return (
     <View style={{ gap: 12 }}>
+      {p.item.conflict && p.item.conflict.about !== p.item.kind
+        ? <Text style={type.label}>{"The " + p.item.conflict.about}</Text>
+        : null}
       <View style={[row, { gap: 10, flexWrap: "wrap", alignItems: "stretch" }]}>
         <Each of={sidesOf(p.item, p.match)} key={(side) => side.from}>
           {(side) => (
@@ -98,7 +129,9 @@ export function Sides(p: { item: ReviewRow; match: MatchAssessment }) {
               }}
             >
               <Text style={type.meta}>{side().from}</Text>
-              <Text style={[type.title, { fontSize: 15 }]}>{side().title}</Text>
+              {side().title
+                ? <Text style={[type.title, { fontSize: 15 }]}>{side().title}</Text>
+                : null}
               {side().facts ? <Text style={type.meta}>{side().facts}</Text> : null}
             </View>
           )}
