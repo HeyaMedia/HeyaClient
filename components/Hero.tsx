@@ -11,7 +11,7 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { useBackdrop } from "./Backdrop";
+import { HeroLayer, HeroShade, useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
 import type { Art, Episode, MediaFile, ScreenTitle } from "../model";
 import { landscape, minutes, movieItem, time } from "../library";
@@ -118,8 +118,8 @@ export function CollapsingPage(p: {
   children: JSX.Element;
 }) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
-  const { art, position } = untracked(() => ({ art: p.art, position: p.position }));
-  if (art) useBackdrop(art, { art, sharp: sharpness(y), position, shaded: true });
+  const { art, at, position } = untracked(() => ({ art: p.art, at: p.at, position: p.position }));
+  if (art) useBackdrop(art, { art, sharp: sharpness(y), position, end: () => at, shaded: true });
   const bar = collapseBar({ y, at: p.at, children: p.bar });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
@@ -147,6 +147,8 @@ export function Cinema(
     bar?: JSX.Element;
     /** Moves over the artwork, under the shades that keep the text readable. */
     picture?: JSX.Element;
+    /** The banner on Home has a height of its own. */
+    featured?: boolean;
     /** Tells whether scrolling has hidden the artwork. */
     onHidden?: (hidden: boolean) => void;
     onOffset?: (offset: number) => void;
@@ -156,9 +158,11 @@ export function Cinema(
   const start = untracked(current).offsets.page ?? 0;
   const y = createAnimatedValue(start);
   const sharp = sharpness(y);
+  const end = () => heroHeight(p.featured);
   useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow), {
     art: () => p.art ?? p.item?.backdrop,
     sharp,
+    end,
   });
   const bar = p.bar ? collapseBar({ y, at: 380, children: p.bar }) : undefined;
   return (
@@ -166,15 +170,14 @@ export function Cinema(
       <View
         style={[fill, {
           top: -(barHeight + (splitBar() ? 48 : 0)),
-          overflow: "hidden",
           pointerEvents: "none",
-          // The picture itself lies behind the whole window (Backdrop.tsx).
-          opacity: sharp,
         }]}
       >
-        <View style={fill}>{p.picture}</View>
-        <View style={[fill, { backgroundImage: compact() ? ink.narrowFade : ink.ambientSide }]} />
-        <View style={[fill, { backgroundImage: ink.ambientDim }]} />
+        {/* The picture itself lies behind the whole window (Backdrop.tsx). */}
+        <HeroLayer sharp={sharp} end={end}>
+          <View style={fill}>{p.picture}</View>
+          <HeroShade />
+        </HeroLayer>
       </View>
       <Page
         flush

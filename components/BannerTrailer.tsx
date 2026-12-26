@@ -16,7 +16,7 @@ import { Video, VideoEvents } from "heya-native";
 import { request, server } from "../api/client";
 import type { Schema } from "../api/client";
 import { bannerTrailer, expanded, paused as mainPaused, playing, volume } from "../store";
-import { fill, ink, reduceMotion, width } from "../theme";
+import { fill, reduceMotion, width } from "../theme";
 import { Circle } from "./Controls";
 
 const Surface = gpuView<{ session: number }>("heya-native/video", { props: ["session"] });
@@ -96,7 +96,6 @@ export function BannerTrailer(
             testID="banner-trailer"
             style={[fill, {
               overflow: "hidden",
-              maskImage: ink.ambientMask,
               opacity: visible() ? 1 : 0,
               transitionProperty: "opacity",
               transitionDuration: 600,

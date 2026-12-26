@@ -197,6 +197,7 @@ export function Home() {
         : featured()
         ? (
           <Cinema
+            featured
             item={hero()?.title}
             art={music()?.artist.backdrop}
             glow={music()?.album.cover}

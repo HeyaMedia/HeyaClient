@@ -461,7 +461,7 @@ export function AppearanceSettings() {
       <Group title="Display">
         <Setting
           name="Ambient artwork"
-          description="A picture behind every page. It is sharp behind a header, and softens as you scroll."
+          description="A picture behind every page. It is sharp behind a header, and blurred below it."
           state={ambient}
         />
         {ambient()
