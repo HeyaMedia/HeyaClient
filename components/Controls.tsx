@@ -279,6 +279,8 @@ export function Circle(
   p: Target & {
     icon: SymbolName;
     filled?: boolean;
+    /** No surface while it is selected: in a long list the icon says enough. */
+    plain?: boolean;
     size?: number;
     color?: string;
     node?: (node: ViewRef) => void;
@@ -293,7 +295,7 @@ export function Circle(
       selected={p.selected}
       disabled={p.disabled}
       node={p.node}
-      depth={p.filled || p.selected ? "raised" : undefined}
+      depth={p.filled || (p.selected && !p.plain) ? "raised" : undefined}
       tip
       style={[
         center,
@@ -301,7 +303,11 @@ export function Circle(
           width: tv() ? 56 : 44,
           height: tv() ? 56 : 44,
           borderRadius: radius.round,
-          backgroundColor: p.selected ? tone().selected : p.filled ? ink.glass : ink.clear,
+          backgroundColor: p.selected && !p.plain
+            ? tone().selected
+            : p.filled
+            ? ink.glass
+            : ink.clear,
         },
       ]}
     >
@@ -311,6 +317,22 @@ export function Circle(
         color={p.color ?? (p.selected ? tone().accent : ink.text)}
       />
     </Tap>
+  );
+}
+/** Light that fades in over a raised row. A new color for the row itself would take its shading. */
+export function Glow(p: { on: boolean }) {
+  const tone = toneScope();
+  return (
+    <View
+      style={[fill, {
+        ...rounding.button,
+        pointerEvents: "none",
+        backgroundColor: tone().lit,
+        opacity: p.on ? 1 : 0,
+        transitionProperty: "opacity",
+        transitionDuration: reduceMotion() ? 0 : 260,
+      }]}
+    />
   );
 }
 export function ArtView(p: {
@@ -325,7 +347,10 @@ export function ArtView(p: {
   transparent?: boolean;
   /** Stands above the page with a shadow. For a picture that no card holds. */
   stands?: boolean;
+  /** The big picture of a page, which casts light of its own color. */
+  glows?: boolean;
 }) {
+  const tone = toneScope();
   const missed = signal<Art | undefined>();
   const src = useArt(() => p.src, (path) => missed.set(path));
   const failed = signal<Art | undefined>();
@@ -341,7 +366,7 @@ export function ArtView(p: {
           borderRadius: p.radius ?? 0,
           borderCurve: curve(),
           backgroundColor: p.transparent ? ink.clear : ink.surface,
-          boxShadow: p.stands ? ink.coverShadow : undefined,
+          boxShadow: p.glows ? tone().cast : p.stands ? ink.coverShadow : undefined,
         },
       ]}
     >
@@ -377,13 +402,14 @@ export function ArtView(p: {
   );
 }
 export function Progress(p: { fraction: number }) {
+  const tone = toneScope();
   return (
     <View style={{ backgroundColor: ink.track, height: 4, borderRadius: 2, overflow: "hidden" }}>
       <View
         style={{
           width: `${Math.min(1, Math.max(0, p.fraction)) * 100}%` as const,
           height: 4,
-          backgroundColor: ink.primary,
+          backgroundColor: tone().accent,
           borderRadius: 2,
         }}
       />

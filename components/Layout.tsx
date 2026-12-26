@@ -13,6 +13,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { toneScope } from "./ArtTone";
 import { capitals, said, t } from "../i18n";
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
@@ -165,6 +166,7 @@ void Storage.getItem(openKey).catch(() => null).then((saved) => {
 export const isOpen = (id: string, usual = false) => chosen()[id] ?? usual;
 /** Shows all items of a rail in rows below each other, or goes back to one row. */
 export function OpenButton(p: { id: string; title: string; usual?: boolean }) {
+  const tone = toneScope();
   const open = () => isOpen(p.id, p.usual);
   return (
     <Circle
@@ -174,7 +176,7 @@ export function OpenButton(p: { id: string; title: string; usual?: boolean }) {
         : t("Show all of {title}", { title: p.title })}
       icon="grid"
       selected={open()}
-      color={open() ? ink.accent : ink.secondary}
+      color={open() ? tone().accent : ink.secondary}
       press={() => {
         const all = { ...untracked(chosen), [p.id]: !untracked(open) };
         chosen.set(all);
@@ -445,6 +447,7 @@ export function Rail<T>(p: {
   );
 }
 export function Heading(p: { title: string; mono?: boolean; note?: string; count?: number }) {
+  const tone = toneScope();
   // In a narrow row the note moves below the title, and a long title wraps,
   // so neither runs under the controls beside the heading.
   return p.mono
@@ -474,11 +477,11 @@ export function Heading(p: { title: string; mono?: boolean; note?: string; count
           {capitals(p.title)}
         </Text>
         {p.count != null
-          ? <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{p.count}</Text>
+          ? <Text style={[type.mono, { color: tone().accent, fontSize: 12.5 }]}>{p.count}</Text>
           : null}
         {p.note
           ? (
-            <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4, fontSize: 12 }]}>
+            <Text style={[type.mono, { color: tone().accent, letterSpacing: 0.4, fontSize: 12 }]}>
               {p.note}
             </Text>
           )
@@ -505,6 +508,7 @@ export function FilterBar(
     choose: (s: string) => void;
   },
 ) {
+  const tone = toneScope();
   // Scroll only this row to the active chip. `reveal` would also move the
   // page, which jumps a detail page down to its season picker.
   let scroll: ScrollRef | undefined;
@@ -562,7 +566,7 @@ export function FilterBar(
             >
               <Text
                 style={[type.label, {
-                  color: opt().key === p.active ? ink.accent : ink.secondary,
+                  color: opt().key === p.active ? tone().accent : ink.secondary,
                   maxWidth: 220,
                   numberOfLines: 1,
                 }]}

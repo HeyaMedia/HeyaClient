@@ -1,10 +1,11 @@
 import { Text, View } from "nsh";
+import { toneScope } from "./ArtTone";
 import { capitals, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { describe } from "../api/client";
 import type { Album, Artist } from "../model";
 import { openAlbum, openTitle, start } from "../store";
-import { compact, headline, ink, inset, radius, row, type, width } from "../theme";
+import { compact, headline, inset, radius, row, type, width } from "../theme";
 import { ArtView, Button, Tap } from "./Controls";
 import { heroHeight } from "./Hero";
 import { HeroPager } from "./HeroPager";
@@ -37,6 +38,7 @@ export function AlbumHero(p: {
   count: number;
   select: (index: number) => void;
 }) {
+  const tone = toneScope();
   const side = () => compact() ? 145 : Math.min(260, width() * 0.2);
   return (
     <View
@@ -56,10 +58,10 @@ export function AlbumHero(p: {
         }}
       >
         <View style={{ width: side(), height: side() }}>
-          <ArtView src={p.album.cover} radius={radius.card} fallbackIcon="music" stands />
+          <ArtView src={p.album.cover} radius={radius.card} fallbackIcon="music" glows />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 14, alignItems: "flex-start" }}>
-          <Text style={[type.mono, { color: ink.accent }]}>
+          <Text style={[type.mono, { color: tone().accent }]}>
             {capitals([t("Music"), fromServer(p.album.type)].filter(Boolean).join("  ·  "))}
           </Text>
           <Text role="header" style={[headline(p.album.title), { numberOfLines: 3 }]}>
@@ -70,7 +72,7 @@ export function AlbumHero(p: {
             press={() => openTitle(p.artist)}
             style={{ minHeight: 32, justifyContent: "center" }}
           >
-            <Text style={[type.title, { color: ink.accent }]}>{p.artist.title}</Text>
+            <Text style={[type.title, { color: tone().accent }]}>{p.artist.title}</Text>
           </Tap>
           {p.album.year ? <Text style={type.meta}>{p.album.year}</Text> : null}
           <View style={[row, { gap: 10, marginTop: 4, flexWrap: "wrap" }]}>

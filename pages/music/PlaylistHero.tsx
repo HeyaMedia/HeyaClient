@@ -1,7 +1,7 @@
 // The head of a playlist page, laid out as Hibiki lays it out: artwork over a
 // backdrop, the actions, a strip of facts and a search field.
 import { createAnimatedValue, type JSX, Text, View } from "nsh";
-import { ArtTone } from "../../components/ArtTone";
+import { ArtTone, toneScope } from "../../components/ArtTone";
 import { Input } from "nsh/base";
 import { t } from "../../i18n";
 import { useBackdrop } from "../../components/Backdrop";
@@ -82,6 +82,15 @@ export function PlaylistHero(p: {
   search: (text: string) => void;
 }) {
   return (
+    <ArtTone from={p.tone ?? []}>
+      <PlaylistHead {...p} />
+    </ArtTone>
+  );
+}
+
+function PlaylistHead(p: Parameters<typeof PlaylistHero>[0]) {
+  const tone = toneScope();
+  return (
     <View style={{ gap: compact() ? 12 : 16, paddingBottom: 10 }}>
       <View style={{ minHeight: compact() ? 0 : headHeight(), justifyContent: "flex-end" }}>
         <View
@@ -95,7 +104,7 @@ export function PlaylistHero(p: {
         >
           {p.art}
           <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
-            <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow}</Text>
+            <Text style={[type.mono, { color: tone().accent }]}>{p.eyebrow}</Text>
             <Text
               role="header"
               style={[compact() ? type.page : type.display, { numberOfLines: 2 }]}
@@ -116,19 +125,13 @@ export function PlaylistHero(p: {
                 </Text>
               )
               : null}
-            {compact() ? null : (
-              <Buttons>
-                <ArtTone from={p.tone ?? []}>{p.actions}</ArtTone>
-              </Buttons>
-            )}
+            {compact() ? null : <Buttons>{p.actions}</Buttons>}
           </View>
         </View>
         {compact()
           ? (
             <View style={{ paddingHorizontal: inset() }}>
-              <Buttons>
-                <ArtTone from={p.tone ?? []}>{p.actions}</ArtTone>
-              </Buttons>
+              <Buttons>{p.actions}</Buttons>
             </View>
           )
           : null}

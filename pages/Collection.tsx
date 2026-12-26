@@ -13,6 +13,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { toneScope } from "../components/ArtTone";
 import { capitals, later, plural, t } from "../i18n";
 import { useArt } from "../api/artwork";
 import { browse, hydrateAll } from "../api/catalog";
@@ -280,6 +281,7 @@ function PassingPictures(p: { pictures: readonly Art[] }) {
 
 /** One mark for each title of the order: finished, begun, not begun or not in the library. */
 function OrderLine(p: { items: readonly Item[] }) {
+  const tone = toneScope();
   const room = signal(0);
   const count = () => p.items.length;
   // Below this width the marks would run together, so one bar tells the share.
@@ -314,7 +316,7 @@ function OrderLine(p: { items: readonly Item[] }) {
                     style={{
                       width: `${Math.min(1, part()) * 100}%`,
                       height: "100%",
-                      backgroundColor: ink.accent,
+                      backgroundColor: tone().accent,
                     }}
                   />
                 </View>
@@ -456,7 +458,7 @@ function WatchOrder(
         }}
       >
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-          <Path parts={parts} accent={ink.accent} />
+          <Path parts={parts} />
           <Text style={[text.mono, { fontSize: 10 }]}>{capitals(t("Collection"))}</Text>
         </View>
         <Text
@@ -573,6 +575,7 @@ const lineNote = (item: Item) =>
 
 /** A title as a row of the list. */
 function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
+  const tone = toneScope();
   const missing = () => !p.item.item_id;
   return (
     <Tap
@@ -609,7 +612,7 @@ function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
         <Text style={[text.title, { fontSize: 15, numberOfLines: 1 }]}>{p.item.title}</Text>
         <Text style={[text.meta, { fontSize: 12, numberOfLines: 1 }]}>{lineNote(p.item)}</Text>
       </View>
-      {finished(p.item) ? <Icon name="check" size={17} color={ink.accent} /> : null}
+      {finished(p.item) ? <Icon name="check" size={17} color={tone().accent} /> : null}
     </Tap>
   );
 }

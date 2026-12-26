@@ -211,7 +211,7 @@ function ShowLayout(p: {
           />
         </View>
         <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-          <Path parts={showPath(p.info().title).slice(0, 1)} accent={ink.accent} />
+          <Path parts={showPath(p.info().title).slice(0, 1)} />
           <Text role="header" style={headline(p.info().title)}>
             {p.info().title}
           </Text>

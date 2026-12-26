@@ -19,7 +19,7 @@ import { softEnds } from "../components/Layout";
 import { WidthHandle } from "../components/WidthHandle";
 import { musicExtension, type MusicSource } from "../api/profile";
 import { Action, Actions, saveSongs, tell } from "../components/Cards";
-import { ArtView, Button, Circle, Tap } from "../components/Controls";
+import { ArtView, Button, Circle, Glow, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { type Playable, time } from "../library";
@@ -107,7 +107,7 @@ function QueueMixing() {
       selected={p.on}
       disabled={queueChanging()}
       press={p.press}
-      hover={{ backgroundColor: ink.raised }}
+      hover={{}}
       depth="raised"
       style={[row, center, {
         gap: 6,
@@ -209,7 +209,7 @@ function QueueLine(
         ? t("Now playing {title}", { title: p.item.title })
         : t("Play {title}", { title: p.item.title })}
       press={p.press}
-      hover={{ backgroundColor: ink.raised }}
+      hover={{}}
       style={[row, {
         flex: 1,
         minWidth: 0,
@@ -466,7 +466,8 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
             onMouseLeave={() => over.set(false)}
             onFocusIn={() => focus.set(true)}
             onFocusOut={() => focus.set(false)}
-            style={row}
+            style={[row, rounding.button]}
+            hoverStyle={{ backgroundColor: ink.hover }}
           >
             <View
               testID={"queue-drag-" + index()}
@@ -554,7 +555,8 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               <View
                 dragValue={carried(item())}
                 dragPreview={<DragLabel text={item().title} />}
-                style={[row, { paddingLeft: 30 }]}
+                style={[row, { paddingLeft: 30, ...rounding.button }]}
+                hoverStyle={{ backgroundColor: ink.hover }}
               >
                 <QueueLine played item={item()} press={() => start(queue(), slot(), true)} />
               </View>
@@ -576,7 +578,8 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
           </View>,
           4,
         );
-      case "now":
+      case "now": {
+        const lit = signal(false);
         return (
           <Actions
             trigger={
@@ -588,7 +591,10 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
                   backgroundColor: tone().selected,
                   ...raised("raised", tone()),
                 }]}
+                onMouseEnter={() => lit.set(true)}
+                onMouseLeave={() => lit.set(false)}
               >
+                <Glow on={lit()} />
                 <View style={[center, { width: 30 }]}>
                   <Icon name={paused() ? "pause" : "play"} size={13} color={tone().accent} />
                 </View>
@@ -606,6 +612,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
             {entries(item, togglePause)}
           </Actions>
         );
+      }
       case "next-head":
         return heading(
           <Text style={type.mono}>

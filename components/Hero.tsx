@@ -12,7 +12,7 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { ArtTone } from "./ArtTone";
+import { ArtTone, toneScope } from "./ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { useArt } from "../api/artwork";
@@ -253,7 +253,8 @@ function eyebrow(entry: ScreenTitle) {
 
 /** The line above the title. A title's own page has the path there. */
 function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
-  const style = [type.mono, { color: ink.accent }];
+  const tone = toneScope();
+  const style = [type.mono, { color: tone().accent }];
   // The path names the kind; a series adds where it runs and whether it goes on.
   const rest = () =>
     p.item.kind === "movie"
@@ -271,7 +272,7 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
         )
         : (
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-            <Path parts={titlePath(p.item)} accent={ink.accent} />
+            <Path parts={titlePath(p.item)} accent={tone().accent} />
             {rest() ? <Text style={[type.mono, { fontSize: 10 }]}>{capitals(rest())}</Text> : null}
           </View>
         )}
@@ -327,6 +328,7 @@ export function Hero(p: {
   /** The word before the kind of title in the banner. */
   label?: string;
 }) {
+  const tone = toneScope();
   const item = () => p.item;
   const next = computed(() => {
     if (p.episode) return movieItem(item(), p.episode);
@@ -376,7 +378,7 @@ export function Hero(p: {
               marginBottom: compact() ? 24 : 0,
             }}
           >
-            <ArtView src={item().poster} radius={radius.card} stands />
+            <ArtView src={item().poster} radius={radius.card} glows />
           </View>
         )
         : null}
@@ -387,7 +389,7 @@ export function Hero(p: {
               style={{ width: Math.min(featured ? 200 : 220, width() * 0.15), aspectRatio: 2 / 3 }}
             >
               {featured
-                ? <ArtView src={item().poster} radius={radius.card} stands />
+                ? <ArtView src={item().poster} radius={radius.card} glows />
                 : <Enlarge src={item().poster} name={item().title} radius={radius.card} />}
             </View>
           )
@@ -660,14 +662,14 @@ export function Hero(p: {
                           height: 36,
                           paddingHorizontal: 13,
                           borderRadius: radius.round,
-                          backgroundColor: f().id === p.file?.id ? ink.selected : ink.glass,
+                          backgroundColor: f().id === p.file?.id ? tone().selected : ink.glass,
                         },
                       ]}
                     >
                       <Text
                         style={[type.label, {
                           fontSize: 13,
-                          color: f().id === p.file?.id ? ink.accent : ink.text,
+                          color: f().id === p.file?.id ? tone().accent : ink.text,
                         }]}
                       >
                         {f().edition ?? t("Default")}

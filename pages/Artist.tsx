@@ -1,4 +1,5 @@
 import { playFrom, seedRadio, working } from "../components/PlayFrom";
+import { useArtTone } from "../components/ArtTone";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
 import { capitals, later, plural, t } from "../i18n";
@@ -28,18 +29,7 @@ import {
   toggleLovedArtist,
   trackId,
 } from "../store";
-import {
-  compact,
-  headline,
-  ink,
-  inset,
-  low,
-  mainWidth,
-  radius,
-  rounding,
-  row,
-  type,
-} from "../theme";
+import { compact, headline, inset, low, mainWidth, radius, rounding, row, type } from "../theme";
 import { Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
@@ -387,12 +377,13 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     { id: "go-to-music", label: t("Music"), open: () => openSection("Music") },
     { id: "go-to-artist", label: artist().title },
   ];
+  const tone = useArtTone(() => [artist().portrait, artist().backdrop]);
   const love = () => (
     <Circle
       filled
       id="love-artist"
       icon={isLovedArtist(artist().id) ? "heartFilled" : "heart"}
-      color={isLovedArtist(artist().id) ? ink.accent : undefined}
+      color={isLovedArtist(artist().id) ? tone().accent : undefined}
       label={isLovedArtist(artist().id)
         ? t("Remove from loved artists")
         : t("Add to loved artists")}
@@ -467,7 +458,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 : null}
               <View style={{ flex: 1, minWidth: 0, gap: low() ? 6 : 13 }}>
                 <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                  <Path parts={parts().slice(0, 1)} accent={ink.accent} />
+                  <Path parts={parts().slice(0, 1)} />
                   <Text style={[type.mono, { fontSize: 10 }]}>
                     {capitals(
                       [t("Artist"), artist().category, artist().area].filter(Boolean).join("  ·  "),
@@ -639,7 +630,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
       list.push({
         label: t("Quality"),
         value: quality()!,
-        color: ink.accent,
+        color: tone().accent,
         note: chosen() ? undefined : t("Best file"),
       });
     }
@@ -690,12 +681,13 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
       },
     },
   ];
+  const tone = useArtTone(() => [album().cover]);
   const love = () => (
     <Circle
       filled
       id="love-album"
       icon={isLovedAlbum(album().id) ? "heartFilled" : "heart"}
-      color={isLovedAlbum(album().id) ? ink.accent : undefined}
+      color={isLovedAlbum(album().id) ? tone().accent : undefined}
       label={isLovedAlbum(album().id) ? t("Remove from loved albums") : t("Add to loved albums")}
       press={() => void toggleLovedAlbum(album().id).then((failed) => tell(failed))}
     />
@@ -762,7 +754,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
             </View>
             <View style={{ gap: low() ? 5 : 12, flex: 1, alignItems: "flex-start" }}>
               <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                <Path parts={parts().slice(0, 2)} accent={ink.accent} />
+                <Path parts={parts().slice(0, 2)} />
                 <Text style={[type.mono, { fontSize: 10 }]}>
                   {capitals(fromServer(album().type))}
                 </Text>

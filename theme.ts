@@ -664,6 +664,8 @@ export function buttonTone(vivid: readonly string[] = []) {
     selected: own ? own.primary + (paper ? "1f" : "22") : ink.selected,
     /** Three colors that run into each other. The sign of the main button is readable on each. */
     flow,
+    /** The same under the pointer. */
+    lit: (own ? own.primary : glow) + (paper ? "26" : "2b"),
     /** The text of a button without a surface. */
     quiet: own ? accent : ink.text,
     /** The light on a second button, with a breath of the color. */
@@ -673,6 +675,12 @@ export function buttonTone(vivid: readonly string[] = []) {
       })`
       : ink.sheen,
     shadow: `inset 0 1px 0 #ffffff70, 0 1px 2px #00000059, 0 4px 14px ${glow}4d`,
+    /** What a big cover casts on the page: light of its own color, below a small shadow. */
+    cast: own
+      ? `0 2px 6px ${paper ? "#1c1a3333" : "#00000073"}, 0 22px 60px ${own.primary}${
+        paper ? "59" : "66"
+      }`
+      : ink.coverRisen,
     risen: `inset 0 1px 0 #ffffff80, 0 2px 4px #00000059, 0 7px 22px ${glow}73`,
   };
 }

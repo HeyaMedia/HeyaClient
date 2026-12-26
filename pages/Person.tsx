@@ -197,7 +197,7 @@ function Credits(p: {
         </View>
         <View style={{ flex: 1, gap: 14, maxWidth: 720 }}>
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-            <Path parts={[sectionPart(page.tab)]} accent={ink.accent} />
+            <Path parts={[sectionPart(page.tab)]} />
             <Text style={[type.mono, { fontSize: 10 }]}>
               {capitals([t("Person"), birthplace()].filter(Boolean).join("  ·  "))}
             </Text>

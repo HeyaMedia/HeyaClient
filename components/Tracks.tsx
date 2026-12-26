@@ -27,7 +27,7 @@ import {
   trackId,
 } from "../store";
 import { focusTarget } from "../shell/focus";
-import { center, compact, curve, ink, ring, rounding, row, tv, type } from "../theme";
+import { center, compact, curve, fill, ink, raised, ring, rounding, row, tv, type } from "../theme";
 import {
   Action,
   Actions,
@@ -40,7 +40,7 @@ import {
   onPage,
   PlaylistActions,
 } from "./Cards";
-import { ArtView, Circle, Tap } from "./Controls";
+import { ArtView, Circle, Glow, Tap } from "./Controls";
 import { seedRadio } from "./PlayFrom";
 import { columnWidth, showsColumn, type TrackColumn } from "./Columns";
 import { Icon } from "./Icon";
@@ -333,6 +333,7 @@ export function TrackRow(p: {
   /** More actions after the row's own, such as Remove from playlist. Called once for each menu. */
   more?: () => JSX.Element;
 }) {
+  const over = signal(false);
   const tone = toneScope();
   const active = () => playing()?.id === p.item.id;
   const song = () => !!p.item.album || p.item.serverAudio?.kind === "track";
@@ -430,17 +431,33 @@ export function TrackRow(p: {
       )}
       onFocusIn={p.selection ? bind : undefined}
       onFocusOut={p.selection ? release : undefined}
-      style={{ borderBottomWidth: 1, borderColor: ink.rule }}
+      onMouseEnter={() => over.set(true)}
+      onMouseLeave={() => over.set(false)}
+      style={{ paddingBottom: 1 }}
     >
+      {/* A faint line between songs, which gives way to the one that is pointed at. */}
+      <View
+        style={{
+          position: "absolute",
+          left: 12,
+          right: 12,
+          bottom: 0,
+          height: 1,
+          opacity: over() || active() ? 0 : 0.6,
+          backgroundImage: ink.ruleFade,
+        }}
+      />
       {/* The highlight spans the buttons and the time as well. */}
       <View
-        hoverStyle={{ backgroundColor: ink.hover }}
+        hoverStyle={active() ? {} : { backgroundColor: ink.hover }}
         style={[row, {
           gap: beside(),
           ...rounding.button,
           backgroundColor: selected() || active() ? tone().selected : ink.clear,
+          ...(active() ? raised("raised", tone()) : {}),
         }]}
       >
+        {active() ? <Glow on={over()} /> : null}
         <View
           role="button"
           focusable
@@ -485,6 +502,8 @@ export function TrackRow(p: {
                 ? check()
                 : active()
                 ? <Icon name="music" size={17} color={tone().accent} />
+                : over() && !p.showArt
+                ? <Icon name="play" size={15} color={tone().accent} />
                 : (
                   <Text
                     style={[
@@ -505,6 +524,15 @@ export function TrackRow(p: {
                 {compact() && selecting() ? check() : (
                   <View style={{ width: 44, height: 44 }}>
                     <ArtView src={p.item.image} radius={6} stands />
+                    {over() && !selecting() && !active()
+                      ? (
+                        <View
+                          style={[fill, center, { borderRadius: 6, backgroundColor: ink.artPill }]}
+                        >
+                          <Icon name="play" size={17} color={ink.onArt} />
+                        </View>
+                      )
+                      : null}
                   </View>
                 )}
               </View>
@@ -573,6 +601,7 @@ export function TrackRow(p: {
                 : t("Love {title}", { title: p.item.title })}
               icon={loved() ? "heartFilled" : "heart"}
               size={16}
+              plain
               selected={loved()}
               color={loved() ? tone().accent : ink.muted}
               press={() => love(p.item)}

@@ -1,6 +1,6 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
 import { Icon } from "../components/Icon";
-import { toneScope } from "../components/ArtTone";
+import { toneScope, useArtTone } from "../components/ArtTone";
 import { capitals, later, plural, t } from "../i18n";
 import { fromServer, rowTitle } from "../i18n/server";
 import type { Art, Episode, Season, Series } from "../model";
@@ -604,7 +604,8 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
   const following = () => detail()?.view.next_id;
   const playback = computed(() => detailPlayback(series(), season(), season()));
   const action = () => playback().action;
-  const accent = () => titleTone(series());
+  const tone = useArtTone(() => [series().poster, series().backdrop]);
+  const accent = () => toneOf(series()) ?? tone().accent;
   const items = computed(() => season().episodes.map((e) => videoItem(series(), e)));
   const next = () => seasonNext(series(), season()) ?? items()[0];
   // The episode's own flag decides until the server's next carries one.
@@ -847,7 +848,8 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
   const detail = () => detailOf(p.episode);
   const playback = computed(() => detailPlayback(p.series, p.episode));
   const action = () => playback().action;
-  const accent = () => titleTone(series);
+  const tone = useArtTone(() => [series.poster, series.backdrop]);
+  const accent = () => toneOf(series) ?? tone().accent;
   const progressColor = () => toneOf(series);
   const index = season.episodes.findIndex((e) => e.id === episode.id);
   // The server names an episode's neighbors, across seasons and pages. A

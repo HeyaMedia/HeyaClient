@@ -1,4 +1,5 @@
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
+import { useArtTone } from "../components/ArtTone";
 import { capitals, later, plural, t } from "../i18n";
 import { rowTitle } from "../i18n/server";
 import { audiobookChapter, minutes, nextAudiobookChapter, type Playable, time } from "../library";
@@ -297,6 +298,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
       }
     }
   };
+  const tone = useArtTone(() => [book.cover]);
   return (
     <ListenFrame
       active="Audiobooks"
@@ -351,14 +353,14 @@ export function AudiobookPage(p: { book: Audiobook }) {
             />
           </View>
           <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
-            <Text style={[type.mono, within, { color: ink.accent }]}>
+            <Text style={[type.mono, within, { color: tone().accent }]}>
               {capitals([capitals(t("Audiobook")), ...book.genres].join("  ·  "))}
             </Text>
             <Text role="header" style={headline(book.title)}>
               {book.title}
             </Text>
             {book.author
-              ? <Text style={[type.title, within, { color: ink.accent }]}>{book.author}</Text>
+              ? <Text style={[type.title, within, { color: tone().accent }]}>{book.author}</Text>
               : null}
             <Text style={[type.meta, within]}>
               {[
@@ -466,7 +468,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                   <Text style={type.mono}>{capitals(t("Sleep timer"))}</Text>
                   {sleep()?.kind === "minutes"
                     ? (
-                      <Text style={[type.mono, { color: ink.accent }]}>
+                      <Text style={[type.mono, { color: tone().accent }]}>
                         {capitals(
                           t("Pauses in {left}", { left: time((sleep() as { left: number }).left) }),
                         )}
@@ -474,7 +476,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                     )
                     : sleep()?.kind === "track"
                     ? (
-                      <Text style={[type.mono, { color: ink.accent }]}>
+                      <Text style={[type.mono, { color: tone().accent }]}>
                         {capitals(t("Pauses at the end of the chapter"))}
                       </Text>
                     )
@@ -595,7 +597,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                             },
                           ]}
                         >
-                          <Text style={[type.time, { width: 52, color: ink.accent }]}>
+                          <Text style={[type.time, { width: 52, color: tone().accent }]}>
                             {time(b().at)}
                           </Text>
                           <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>

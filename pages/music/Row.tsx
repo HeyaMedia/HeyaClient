@@ -18,7 +18,18 @@ export function MusicRow(p: {
   press: () => void;
 }) {
   return (
-    <View style={{ height: musicRowHeight, borderBottomWidth: 1, borderColor: ink.rule }}>
+    <View style={{ height: musicRowHeight, paddingBottom: 1 }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 12,
+          right: 12,
+          bottom: 0,
+          height: 1,
+          opacity: 0.6,
+          backgroundImage: ink.ruleFade,
+        }}
+      />
       <Tap
         id={p.id}
         label={p.label}

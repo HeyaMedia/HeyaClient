@@ -8,15 +8,15 @@ import { buttonTone, vividOf } from "../theme";
 export const toneScope = context(computed(() => buttonTone()));
 
 /**
- * Buttons inside take their color from the first of these pictures that has a clear one.
- * Without such a picture they keep the color of the theme.
+ * The colors that `ArtTone` gives, for the page that holds one: what a page draws by itself lies
+ * outside of its own `ArtTone`.
  */
-export function ArtTone(p: { from: readonly (Art | null | undefined)[]; children: JSX.Element }) {
+export function useArtTone(from: () => readonly (Art | null | undefined)[]) {
   const vivid = signal<readonly string[]>([]);
   // The same pictures in a new list are no news.
-  const from = computed(() => p.from.filter((art) => typeof art === "string").join("\n"));
+  const pictures = computed(() => from().filter((art) => typeof art === "string").join("\n"));
   effect(() =>
-    watchPalettes(from().split("\n"), (found, settled) => {
+    watchPalettes(pictures().split("\n"), (found, settled) => {
       // The next picture of a banner keeps the color before it until its own is known.
       for (const colors of found) {
         if (!colors) break;
@@ -26,6 +26,14 @@ export function ArtTone(p: { from: readonly (Art | null | undefined)[]; children
       if (settled) vivid.set([]);
     })
   );
-  const tone = computed(() => buttonTone(vivid()));
+  return computed(() => buttonTone(vivid()));
+}
+
+/**
+ * Buttons and labels inside take their color from the first of these pictures that has a clear
+ * one. Without such a picture they keep the color of the theme.
+ */
+export function ArtTone(p: { from: readonly (Art | null | undefined)[]; children: JSX.Element }) {
+  const tone = useArtTone(() => p.from);
   return <toneScope.Provider value={tone}>{p.children}</toneScope.Provider>;
 }

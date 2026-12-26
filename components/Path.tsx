@@ -2,6 +2,7 @@
 // bar that shows once the title has scrolled away. A part with neighbors lists them when
 // the pointer rests on it, and behind its arrow for the keyboard and touch.
 import { computed, type JSX, Scroll, Text, View } from "nsh";
+import { toneScope } from "./ArtTone";
 import { HoverCard } from "nsh/base";
 import { said, t } from "../i18n";
 import type { Art } from "../model";
@@ -159,6 +160,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
 
 /** The parts in a row. `prefix` keeps the IDs of a second path on the page apart. */
 export function Path(p: { parts: PathPart[]; accent?: string; prefix?: string }) {
+  const tone = toneScope();
   return (
     <View
       accessibilityLabel={t("Where you are")}
@@ -168,7 +170,7 @@ export function Path(p: { parts: PathPart[]; accent?: string; prefix?: string })
         {(part, i) => (
           <View style={[row, { flexShrink: i() ? 1 : 0, minWidth: 0 }]}>
             {i() ? <Icon name="right" size={12} color={ink.muted} /> : null}
-            <Part part={part()} prefix={p.prefix ?? ""} accent={p.accent} />
+            <Part part={part()} prefix={p.prefix ?? ""} accent={p.accent ?? tone().accent} />
           </View>
         )}
       </Each>

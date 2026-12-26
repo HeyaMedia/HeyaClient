@@ -1,5 +1,5 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
-import { ArtTone } from "../components/ArtTone";
+import { ArtTone, useArtTone } from "../components/ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { rowTitle } from "../i18n/server";
 import type { Book } from "../model";
@@ -11,7 +11,6 @@ import {
   cardWidth,
   compact,
   headline,
-  ink,
   inset,
   mainWidth,
   radius,
@@ -90,11 +89,12 @@ export function BookPage(p: { book: Book }) {
         label: t("Progress"),
         value: Math.round(place().fraction * 100) + "%",
         note: place().label,
-        color: ink.accent,
+        color: tone().accent,
       }
       : { label: t("Progress"), value: t("Not started") },
     ...(book.year ? [{ label: t("Published"), value: String(book.year) }] : []),
   ];
+  const tone = useArtTone(() => [book.cover]);
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <Page scrollValue={y} onOffset={bar.onOffset}>
@@ -127,7 +127,7 @@ export function BookPage(p: { book: Book }) {
                 }}
               >
                 <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                  <Path parts={[sectionPart("Books")]} accent={ink.accent} />
+                  <Path parts={[sectionPart("Books")]} />
                   {book.genres[0]
                     ? (
                       <Text style={[type.mono, { fontSize: 10 }]}>

@@ -1,4 +1,5 @@
 import { computed, type JSX, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
+import { toneScope } from "./ArtTone";
 import { capitals, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { unfolded } from "../store";
@@ -87,6 +88,7 @@ export function Section(p: {
   mono?: boolean;
   note?: string;
 }) {
+  const tone = toneScope();
   const mono = p.mono ?? true;
   return (
     <View style={{ gap: 14, paddingHorizontal: p.flush ? 0 : inset() }}>
@@ -95,7 +97,7 @@ export function Section(p: {
           <>
             <Heading title={p.title} />
             {p.count != null
-              ? <Text style={[type.mono, { color: ink.accent }]}>{p.count}</Text>
+              ? <Text style={[type.mono, { color: tone().accent }]}>{p.count}</Text>
               : null}
           </>
         )}

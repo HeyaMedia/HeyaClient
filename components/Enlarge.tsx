@@ -14,7 +14,7 @@ export function Enlarge(
 ) {
   const open = signal(false);
   const picture = () => (
-    <ArtView src={p.src} radius={p.radius} position={p.position} fallback={p.fallback} stands />
+    <ArtView src={p.src} radius={p.radius} position={p.position} fallback={p.fallback} glows />
   );
   return (
     <>

@@ -9,6 +9,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { toneScope } from "./ArtTone";
 import { watchPalettes } from "../api/palettes";
 import type { Art } from "../model";
 import { shadeOf, toHsl } from "../player/VisualizerModes";
@@ -266,6 +267,7 @@ export function PlaylistArt(p: {
   mark?: LiquidMark;
   size?: number;
 }) {
+  const tone = toneScope();
   return (
     <View
       testID="playlist-art"
@@ -275,10 +277,11 @@ export function PlaylistArt(p: {
         flexShrink: 0,
         ...rounding.card,
         overflow: "hidden",
+        boxShadow: tone().cast,
       }}
     >
       {p.picture
-        ? <ArtView src={p.picture} radius={radius.card} stands />
+        ? <ArtView src={p.picture} radius={radius.card} />
         : <LiquidArt id={p.id} covers={p.covers} collage={p.collage} mark={p.mark} />}
     </View>
   );

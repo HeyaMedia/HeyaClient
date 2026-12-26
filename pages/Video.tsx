@@ -1,4 +1,5 @@
 import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
+import { toneScope, useArtTone } from "../components/ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { fromServer, rowTitle } from "../i18n/server";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
@@ -70,7 +71,7 @@ import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
 import { mediaCells, PlayBar, type PlayCell, useVersion } from "../components/PlayBar";
 import { listsContaining } from "../api/lists";
-import { EpisodeRows, SeasonGrid, titleTone, toneOf } from "./Season";
+import { EpisodeRows, SeasonGrid, toneOf } from "./Season";
 import { detailPlayback } from "./videoDetailPlayback";
 import {
   ClipCard,
@@ -228,7 +229,8 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
                       height: 4,
                       borderRadius: 2,
                       width: `${pct}%` as const,
-                      backgroundColor: meta.meter,
+                      // Read here, so that the bar follows a color that arrives later.
+                      backgroundColor: ratingMeta(item(), p.accent).meter,
                     }}
                   />
                 </View>
@@ -311,7 +313,8 @@ const names = (list: Credit[], job: string) =>
     .join(", ");
 
 function Label(p: { text: string; accent?: string }) {
-  return <Text style={[type.mono, { color: p.accent ?? ink.accent }]}>{capitals(p.text)}</Text>;
+  const tone = toneScope();
+  return <Text style={[type.mono, { color: p.accent ?? tone().accent }]}>{capitals(p.text)}</Text>;
 }
 
 function creditRows(entry: ScreenTitle) {
@@ -683,6 +686,7 @@ function Cast(p: { item: ScreenTitle; title?: string; count?: number }) {
 function ServerSection(
   p: { item: ScreenTitle; section: DetailSection; detail: TitleDetail; context?: PageModel },
 ) {
+  const tone = toneScope();
   const s = () => p.section;
   if (s().layout === "seasons" && p.item.kind !== "movie") {
     const series = () => p.item as Series;
@@ -717,7 +721,7 @@ function ServerSection(
     return (
       <ClipGroups
         clips={p.item.clips}
-        accent={titleTone(p.item)}
+        accent={toneOf(p.item) ?? tone().accent}
         title={rowTitle(s())}
         count={s().total}
       />
@@ -821,7 +825,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const random = () => {
     if (title.kind !== "movie") return playRandom(title);
   };
-  const accent = () => titleTone(title);
+  const tone = useArtTone(() => [title.poster, title.backdrop]);
+  const accent = () => toneOf(title) ?? tone().accent;
   const customTone = () => toneOf(title);
   const cells = computed(() => [
     ...ledger(p.item, file(), accent()),
@@ -970,7 +975,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                     },
                   ]}
                 >
-                  <Icon name="queue" size={13} color={ink.accent} />
+                  <Icon name="queue" size={13} color={tone().accent} />
                   <Text style={[type.label, { fontSize: 13 }]}>{l().name}</Text>
                 </Tap>
               )}
