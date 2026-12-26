@@ -609,7 +609,7 @@ test("Conversions and Hardware say what runs, and change how much and with what"
 
 test("Trickplay counts where the pictures come from and makes the missing ones", async () => {
   const { app } = await admin("Trickplay");
-  await app.waitUntil(() => shown(app, "400 beside your files · 12 made by Heya · 570 missing"));
+  await app.waitUntil(() => shown(app, "400 beside your files · 12 made by Heya · 574 missing"));
   expect(shown(app, "2,210 of 2,210 ready · 0 missing")).toBe(true);
   await press(app, "preview-generation-all");
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);

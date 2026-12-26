@@ -23,15 +23,16 @@ import {
 import { count, named, plural } from "./format";
 
 type State = Awaited<ReturnType<typeof admin.previews>>;
-type LibraryPreviews = Awaited<ReturnType<typeof admin.previews>>["libraries"][number] & {
-  // Servers before 0.1.8 name only how many are ready.
-  beside?: number;
-  made?: number;
-  missing?: number;
-};
-/** The videos without pictures that Heya can still make. */
+type Counted = State["libraries"][number];
+// Servers before 0.1.8 name only how many are ready.
+type LibraryPreviews =
+  & Omit<Counted, "beside" | "made" | "missing">
+  & Partial<Pick<Counted, "beside" | "made" | "missing">>;
+/** The videos without pictures, also those whose file has a fault. */
 const missingOf = (l: LibraryPreviews) =>
-  l.missing ?? Math.max(0, l.eligible - l.ready - l.failed - l.uncounted);
+  l.missing ?? Math.max(0, l.eligible - l.ready - l.uncounted);
+/** The missing ones that Heya can still make. */
+const possible = (l: LibraryPreviews) => Math.max(0, missingOf(l) - l.failed);
 const facts = (l: LibraryPreviews) =>
   l.beside == null
     ? [count(l.ready) + " of " + count(l.eligible) + " ready"]
@@ -93,7 +94,8 @@ function Previews(p: { say: Say; state: Live<State> }) {
                             {[
                               l.dropped ? count(l.dropped) + " removed to save space" : "",
                               l.failed
-                                ? count(l.failed) + " not possible, the file has a fault"
+                                ? count(l.failed) +
+                                  " of the missing ones not possible, the file has a fault"
                                 : "",
                               l.uncounted ? count(l.uncounted) + " still being counted" : "",
                             ].filter(Boolean).join(" · ")}
@@ -105,7 +107,7 @@ function Previews(p: { say: Say; state: Live<State> }) {
                 },
               ]}
               actions={(l) =>
-                missingOf(l)
+                possible(l)
                   ? (
                     <Button
                       small
