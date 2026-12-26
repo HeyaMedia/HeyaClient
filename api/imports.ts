@@ -163,6 +163,7 @@ const reasons: Record<string, string> = {
   incomplete: "Plex did not send the whole playlist. Try again.",
   remote_missing: "This playlist is no longer in Plex.",
   failed: "Heya could not import this playlist. Try again.",
+  interrupted: "This import was interrupted. Start it again.",
   changed: "The playlist changed in Plex again. Look at the new numbers.",
 };
 export const plexCode = (code?: string | null) => reasons[code ?? ""] ?? "";

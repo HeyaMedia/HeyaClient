@@ -394,7 +394,8 @@ function Queues(p: { o: () => Overview }) {
             <Text style={[type.meta, { fontSize: 12 }]}>
               {(x().read
                 ? "Read " + count(x().read) + (x().total ? " of " + count(x().total) : "") +
-                  " · " + count(x().added) + " added"
+                  (x().source === "plex_lists" ? " playlists · " : " plays · ") +
+                  count(x().added) + " added"
                 : "Starting") + " · since " + when(x().started_at)}
             </Text>
           </View>

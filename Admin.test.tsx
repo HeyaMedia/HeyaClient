@@ -84,6 +84,13 @@ test("the dashboard names the imports that run", async () => {
     read: 1200,
     total: 5000,
     added: 900,
+  }, {
+    source: "plex_lists",
+    username: "viewer",
+    started_at: "2026-12-20T12:00:00Z",
+    read: 3,
+    total: 12,
+    added: 2,
   });
   const app = await open("./App.tsx", {
     ...wide,
@@ -93,7 +100,8 @@ test("the dashboard names the imports that run", async () => {
   await settings(app, "Dashboard");
   await app.waitFor("id:import-listenbrainz");
   expect(shown(app, "Import from ListenBrainz · viewer")).toBe(true);
-  expect(shown(app, "Read 1,200 of 5,000 · 900 added")).toBe(true);
+  expect(shown(app, "Read 1,200 of 5,000 plays · 900 added")).toBe(true);
+  expect(shown(app, "Read 3 of 12 playlists · 2 added")).toBe(true);
 });
 
 test("an empty root list allows any absolute local folder", async () => {
