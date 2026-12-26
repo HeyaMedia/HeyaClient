@@ -1625,6 +1625,13 @@ function upkeep(
     queue.paused = body.paused === true;
     return { status: 204 };
   }
+  const analyzed = /^POST admin\/libraries\/([^/]+)\/sonic$/.exec(route);
+  if (analyzed) {
+    const library = s.sonic.find((item) => item.library_id === analyzed[1]);
+    if (!library) return problem(404, "not_found");
+    if (typeof body.scheduled === "boolean") library.scheduled = body.scheduled;
+    return { body: { queued: 1 } };
+  }
   const planned = /^PUT admin\/schedules\/([^/]+)$/.exec(route);
   if (planned) {
     const schedule = s.schedules.find((item) => item.name === planned[1]);

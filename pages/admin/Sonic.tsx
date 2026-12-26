@@ -37,11 +37,16 @@ export function AnalyzeMusic(
   },
 ) {
   const status = live(admin.sonic, onNews);
+  const tasks = live(admin.schedules, onNews);
   const known = () => status.data()?.find((l) => l.library_id === p.library.id);
+  /** The task that looks for new songs, for all libraries that take part. */
+  const task = () => tasks.data()?.find((one) => one.name === "sonic_analysis");
   const left = () => Math.max(0, (known()?.eligible ?? 0) - (known()?.analyzed ?? 0));
   const chosen = signal<boolean | undefined>(undefined);
   /** On the first run it is on, or new songs would stay out without a word. */
-  const auto = () => chosen() ?? (known()?.scheduled || !(known()?.analyzed || known()?.queued));
+  const auto = () =>
+    chosen() ??
+      (known()?.scheduled ? task()?.enabled !== false : !(known()?.analyzed || known()?.queued));
   const retry = signal(false);
   const busy = signal(false);
   const error = signal("");
@@ -49,6 +54,10 @@ export function AnalyzeMusic(
     busy.set(true);
     error.set("");
     try {
+      // Other libraries may still need the task, so it is never switched off here.
+      if (untracked(auto) && untracked(task)?.enabled === false) {
+        await admin.setSchedule("sonic_analysis", true);
+      }
       const { queued } = await admin.startSonic(p.library.id, {
         retry: untracked(retry),
         // Without the present state only a choice made here may change it.
@@ -126,7 +135,7 @@ export function AnalyzeMusic(
             primary
             icon="play"
             label={busy() ? t("Starting…") : t("Start")}
-            disabled={busy() || status.loading()}
+            disabled={busy() || status.loading() || tasks.loading()}
             press={() => void go()}
           />
         </View>

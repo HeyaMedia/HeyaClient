@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+import { network, origin, type ServerState, serverState, signedInStorage } from "./fixtures/server";
 import { oneMovie, openSignedIn } from "./fixtures/signedIn";
 import { cadence, cron, serverClock, timeOfDay, timing } from "./pages/admin/format";
 import { openArea } from "./testing/settings";
@@ -21,18 +21,21 @@ const sent = (app: App, method: string, path: string) =>
   app.requests().filter((r) => r.method === method && r.url === origin + path).map((r) =>
     JSON.parse(r.body ?? "null")
   );
-async function libraries() {
+type Shows = ServerState["libraries"][number];
+/** `before` sets what the server has when the app starts: a later change it would tell. */
+async function libraries(before?: (shows: Shows, smb: Shows["paths"][number]) => void) {
   const state = serverState();
+  const shows = state.libraries.find((library) => library.name === "Shows");
+  const local = shows?.paths.find((folder) => folder.storage === "local");
+  const smb = shows?.paths.find((folder) => folder.storage === "smb");
+  if (!shows || !local || !smb) throw new Error("Missing the mixed-storage Shows library");
+  before?.(shows, smb);
   const app = await open("./App.tsx", {
     ...wide,
     network: network(state),
     storage: signedInStorage,
   });
   await settings(app, "Libraries");
-  const shows = state.libraries.find((library) => library.name === "Shows");
-  const local = shows?.paths.find((folder) => folder.storage === "local");
-  const smb = shows?.paths.find((folder) => folder.storage === "smb");
-  if (!shows || !local || !smb) throw new Error("Missing the mixed-storage Shows library");
   await app.waitFor("id:library-" + shows.id);
   return { app, state, shows, local, smb };
 }
@@ -289,10 +292,11 @@ test("library registration accepts local and SMB folders and reports SMB failure
 });
 
 test("a folder on the server leads, its share follows, and it can be watched", async () => {
-  const { app, shows, smb } = await libraries();
+  const { app, shows, smb } = await libraries((shows, smb) => {
+    shows.paths = [smb];
+    Object.assign(smb, { local_path: "/srv/shows", local: null });
+  });
   const paths = adminLibraries + "/" + shows.id + "/paths/" + smb.id;
-  shows.paths = [smb];
-  Object.assign(smb, { local_path: "/srv/shows", local: null });
   await press(app, "open-library-" + shows.id);
   await app.waitUntil(() => shown(app, "/srv/shows"));
   expect(shown(app, "Also reachable as smb://nas.local/media/TV Shows")).toBe(true);
@@ -310,9 +314,10 @@ test("a folder on the server leads, its share follows, and it can be watched", a
 });
 
 test("a folder that is read on the server says so, and an older server that cannot watch it", async () => {
-  const { app, state, shows, smb } = await libraries();
-  shows.paths = [smb];
-  Object.assign(smb, { local_path: "/srv/shows", local: { in_use: true } });
+  const { app, state, shows } = await libraries((shows, smb) => {
+    shows.paths = [smb];
+    Object.assign(smb, { local_path: "/srv/shows", local: { in_use: true } });
+  });
   state.refusesWatch = true;
   await press(app, "open-library-" + shows.id);
   await press(app, "library-tab-settings");
@@ -327,11 +332,12 @@ test("a folder that is read on the server says so, and an older server that cann
 });
 
 test("a folder on the server that cannot be used says why, and that the share is read", async () => {
-  const { app, shows, smb } = await libraries();
-  Object.assign(smb, {
-    local_path: "/srv/shows",
-    local: { in_use: false, checked_at: "2026-12-26T12:00:00Z", reason: "The files differ" },
-  });
+  const { app, shows } = await libraries((_, smb) =>
+    Object.assign(smb, {
+      local_path: "/srv/shows",
+      local: { in_use: false, checked_at: "2026-12-26T12:00:00Z", reason: "The files differ" },
+    })
+  );
   await press(app, "open-library-" + shows.id);
   await app.waitUntil(() => shown(app, "Heya can't use this path. The files differ."));
   expect(shown(app, "It reads smb://nas.local/media/TV Shows until then.")).toBe(true);
@@ -380,7 +386,7 @@ test("empty SMB folders can move or be removed, and an indexed folder keeps its 
   ]);
   expect(shown(app, "smb://nas.local/media/TV Shows")).toBe(true);
   await press(app, "remove-path-" + added.id);
-  expect(shown(app, "Media files stay in place")).toBe(true);
+  expect(shown(app, "Your media files stay where they are")).toBe(true);
   expect(sent(app, "DELETE", addedRoute)).toEqual([]);
   await press(app, "confirm-cancel");
   expect(sent(app, "DELETE", addedRoute)).toEqual([]);
@@ -468,7 +474,7 @@ test("a library needs one folder and can be removed after a confirmation", async
   expect(app.enabled(removeFolder)).toBe(false);
   await app.scroll("id:library-detail-scroll", 1000);
   await press(app, "library-remove");
-  expect(shown(app, "Media files stay in place")).toBe(true);
+  expect(shown(app, "Your media files stay where they are")).toBe(true);
   expect(sent(app, "DELETE", route)).toEqual([]);
   await press(app, "confirm-action");
   await app.waitFor("id:library-" + archive.id, { state: "gone" });
@@ -731,6 +737,29 @@ test("a schedule takes a local time and models and the database have their upkee
   await press(app, "area-Database");
   await press(app, "database-tidy");
   await app.waitFor("text:Tidying…");
+});
+
+test("new songs are analyzed automatically only when the task for them runs too", async () => {
+  const { app, state } = await admin("Activity");
+  const task = { ...state.schedules[0], name: "sonic_analysis", enabled: false };
+  state.schedules.push(task);
+  const [music] = state.sonic;
+  await app.press("id:side-Music analysis");
+  await press(app, "analyze-" + music.library_id);
+  await app.waitUntil(() => app.enabled("id:sonic-start"));
+  // The library takes part, but nothing looks for its new songs.
+  expect(app.accessibility("id:sonic-auto")?.checked).toBe("false");
+  await press(app, "sonic-auto");
+  await press(app, "sonic-start");
+  await app.waitFor("id:sonic-start", { state: "gone" });
+  expect([task.enabled, music.scheduled]).toEqual([true, true]);
+  // Without this library the task stays, as others may need it.
+  await press(app, "analyze-" + music.library_id);
+  await app.waitUntil(() => app.accessibility("id:sonic-auto")?.checked === "true");
+  await press(app, "sonic-auto");
+  await press(app, "sonic-start");
+  await app.waitFor("id:sonic-start", { state: "gone" });
+  expect([task.enabled, music.scheduled]).toEqual([true, false]);
 });
 
 test("resuming heavy work asks first and a pause is no problem on the Dashboard", async () => {

@@ -588,7 +588,7 @@ isolatedServerTest("sonic", "both admin entry points queue real music-analysis w
   await press(app, "analyze-" + records.id);
   // On at the first time. Without a failed song there is nothing to try again.
   await app.waitUntil(() => app.enabled("id:sonic-start"));
-  expect(app.accessibility("id:sonic-auto")?.checked).toBe(true);
+  expect(app.accessibility("id:sonic-auto")?.checked).toBe("true");
   expect(app.shows("id:sonic-retry")).toBe(false);
   await press(app, "sonic-auto");
   await press(app, "sonic-start");
@@ -719,7 +719,7 @@ isolatedServerTest(
 
     await press(app, "library-tab-overview");
     await press(app, "detail-scan");
-    await app.waitUntil(() => shown(app, "Scan queued as job"));
+    await app.waitUntil(() => shown(app, "The scan starts soon."));
     const job = await latestJob(app, "library_scan", lib.id);
     await serverAction("start_worker");
     expect((await waitForJob<Job>(job.id, token(app), 35)).state).toBe("completed");
@@ -825,7 +825,7 @@ isolatedServerTest(
       await press(app, "recheck-library");
       await app.waitUntil(() => shown(app, "Heya looks up " + remaining + " title"));
       await press(app, "recheck-library");
-      await app.waitUntil(() => shown(app, "No new checks needed"));
+      await app.waitUntil(() => shown(app, "Nothing new to look up."));
     }
     expect((await matched()).every((row) => row.refresh_pending)).toBe(true);
     expect(calls(app, "POST", admin + "metadata/" + item + "/retry").length).toBe(0);
@@ -840,7 +840,7 @@ isolatedServerTest(
     const lib = serverFixture("library");
     await press(app, "open-library-" + lib);
     await press(app, "markers-" + lib);
-    await app.waitUntil(() => shown(app, "Marker detection queued as job"));
+    await app.waitUntil(() => shown(app, "See how far it is in Activity."));
     const job = await latestJob(app, "detect_markers", lib);
     await serverAction("start_worker");
     const finished = await waitForJob<Job>(job.id, token(app), 40);
