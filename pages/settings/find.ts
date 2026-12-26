@@ -307,7 +307,10 @@ const pages: Record<string, Entry[]> = {
     later("messages errors warnings", "other words people search for"),
   ]],
   Diagnostics: [
-    [later("Health"), later("status problems", "other words people search for")],
+    [
+      later("Health", "the state of the server"),
+      later("status problems", "other words people search for"),
+    ],
     [
       later("Processor and memory"),
       later("cpu ram load history chart graph", "other words people search for"),

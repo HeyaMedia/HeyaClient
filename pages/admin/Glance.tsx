@@ -1,7 +1,7 @@
 // Administration › Diagnostics, its first tab: how the server is doing at a glance.
 // Every box leads to the tab that has the details.
 import { computed, Text, View } from "nsh";
-import { plural, said, t } from "../../i18n";
+import { plural, said, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live, onNews } from "../../api/live";
 import { Button } from "../../components/Controls";
@@ -155,7 +155,7 @@ export function GlancePanel() {
   const failed = () => overview.data()?.traffic.server_errors ?? 0;
   const cells = (): Cell[] => [
     {
-      label: t("Health"),
+      label: tx("the state of the server", "Health"),
       value: !health().length
         ? "—"
         : troubled()
