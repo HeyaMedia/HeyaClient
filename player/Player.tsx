@@ -65,6 +65,7 @@ import {
   panelWidth,
   radius,
   row,
+  shownPanel,
   thumbRing,
   type,
   usualPanel,
@@ -676,7 +677,7 @@ export function PlayerSidePanel() {
             <View
               testID="music-dock"
               style={{
-                width: panelWidth(),
+                width: shownPanel(),
                 minHeight: 0,
               }}
             >

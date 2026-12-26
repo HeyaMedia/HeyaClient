@@ -2,6 +2,7 @@
 // The queue belongs to the account, so its radio and guest DJ do too.
 import { computed, effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
 import { FrameTint } from "../components/FrameTint";
+import { softEnds } from "../components/Layout";
 import { WidthHandle } from "../components/WidthHandle";
 import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
@@ -32,7 +33,7 @@ import {
   toggleShuffle,
   trackId,
 } from "../store";
-import { center, compact, ink, panelWidth, radius, reduceMotion, row, type } from "../theme";
+import { center, compact, ink, radius, reduceMotion, row, shownPanel, type } from "../theme";
 import { DragLabel } from "../components/Tracks";
 import { DropLine, Love, PlaylistName } from "../components/SongTools";
 import { PlayingFrom, Toggle } from "./controls";
@@ -617,7 +618,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
   return (
     <View
       style={p.dialog || p.docked ? { flex: 1, minHeight: 0 } : {
-        width: panelWidth(),
+        width: shownPanel(),
         paddingTop: 14,
       }}
     >
@@ -645,7 +646,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         }}
         each={rows()}
         testID="queue-list"
-        style={{ flex: 1 }}
+        style={{ flex: 1, maskImage: softEnds(false) }}
         estimatedItemSize={54}
         initialScrollIndex={untracked(nowRow)}
         keyExtractor={(entry) => entry.key}

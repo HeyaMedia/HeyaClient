@@ -11,6 +11,7 @@ import {
   radius,
   reduceMotion,
   row,
+  shownSide,
   sidebarHidden,
   sideWidth,
   type TintName,
@@ -259,7 +260,7 @@ export function Sidebar(p: {
         : sidebarHidden()
         ? null
         : (
-          <View testID="side-column" style={{ width: sideWidth() }}>
+          <View testID="side-column" style={{ width: shownSide() }}>
             <FrameTint side="left" />
             <Page id="sidebar" flush places={places[p.tab] ??= {}}>
               <View style={{ padding: 13, gap: pointed ? 14 : 18 }}>

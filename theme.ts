@@ -589,20 +589,34 @@ export const barHeight = 62;
 export const splitBar = computed(() => width() < scaled(menuInBar ? 1150 : 1210));
 /** The widths someone gave the side menu and the panel beside the pages, on this device. */
 export const widths = signal<{ side?: number; panel?: number }>({});
+export const usualPanel = 360;
+/** Names stay readable, and the page keeps the larger part. */
+export const limitWidth = {
+  side: (chosen: number) => Math.round(Math.max(170, Math.min(420, width() * 0.35, chosen))),
+  panel: (chosen: number) => {
+    const room = width() - 710 * Math.max(1, fontScale());
+    return Math.round(Math.max(280, Math.min(720, Math.max(usualPanel, room), chosen)));
+  },
+};
 export const sideWidth = () => {
   if (compact() || sidebarHidden()) return 0;
   if (tv()) return 290;
   const chosen = widths().side;
-  if (!chosen) return width() > 1100 ? 224 : 185;
-  // Its names stay readable, and the page keeps the larger part.
-  return Math.max(170, Math.min(420, width() * 0.35, chosen));
+  return chosen ? limitWidth.side(chosen) : width() > 1100 ? 224 : 185;
 };
-/** The panel with the queue or the lyrics. The page keeps the room of its regular layout. */
-export const usualPanel = 360;
-export const panelWidth = () => {
-  const room = width() - 710 * Math.max(1, fontScale());
-  return Math.max(280, Math.min(720, Math.max(usualPanel, room), widths().panel ?? usualPanel));
+/** The panel with the queue or the lyrics. */
+export const panelWidth = () => limitWidth.panel(widths().panel ?? usualPanel);
+/**
+ * The edge that is being dragged. Only the column itself follows each step. The pages count
+ * their columns and cards from `widths`, which changes when the pointer lets go.
+ */
+export const dragged = signal<{ of: "side" | "panel"; width: number } | undefined>(undefined);
+const shown = (of: "side" | "panel", settled: () => number) => () => {
+  const now = dragged();
+  return now?.of === of ? now.width : settled();
 };
+export const shownSide = shown("side", sideWidth);
+export const shownPanel = shown("panel", panelWidth);
 let beside = () => 0;
 /** Names the width of the panel that stands beside every page, such as the queue. */
 export const standsBeside = (panel: () => number) => {
