@@ -25,7 +25,7 @@ import {
   storedNeighbor,
   storedPlayback,
 } from "../api/songStore";
-import { onSongMeasured } from "../api/events";
+import { onPlaybackDoubt, onSongMeasured, playbackCheck } from "../api/events";
 import { analyzeSongs } from "../api/songAnalysis";
 import { notify } from "../components/Toast";
 import {
@@ -188,6 +188,7 @@ export function ServerAudio() {
   let seeking = 0;
   let seekUntil = 0;
   let checking = false;
+  let doubted = false;
   let disposed = false;
   let skips = 0;
   // The server has yet to answer for the scheduled song.
@@ -672,6 +673,7 @@ export function ServerAudio() {
   async function checkTickets() {
     if (checking) return;
     checking = true;
+    doubted = false;
     try {
       await Promise.all([current, next, outgoing].map(async (slot) => {
         if (!slot) return;
@@ -691,6 +693,7 @@ export function ServerAudio() {
       }));
     } finally {
       checking = false;
+      if (doubted && !disposed) void checkTickets();
     }
   }
 
@@ -721,6 +724,13 @@ export function ServerAudio() {
   });
 
   let lastCheck = 0;
+  cleanup(onPlaybackDoubt((id) => {
+    if (![current, next, outgoing].some((slot) => slot && (!id || slot.session.id === id))) return;
+    lastCheck = Date.now();
+    // A running check may have its answer already, from before the change.
+    doubted = checking;
+    void checkTickets();
+  }));
   let looked: Slot | undefined;
   const interval = setInterval(() => {
     if (current && sounding && owns(current.selection)) {
@@ -731,7 +741,7 @@ export function ServerAudio() {
       void freshen(next);
     }
     // A server that does not answer is asked again sooner.
-    const pause = untracked(unanswered) ? 2000 : 10_000;
+    const pause = untracked(unanswered) ? 2000 : playbackCheck();
     if ((current || next || outgoing) && Date.now() - lastCheck >= pause - 100) {
       lastCheck = Date.now();
       void checkTickets();

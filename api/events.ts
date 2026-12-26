@@ -70,6 +70,23 @@ export const adminActivityStatus = computed(() => activity() ? socketState() : "
 export const eventStreamLive = computed(() => socketState() === "live");
 /** The open web socket tells of each change of the profile. Older servers tell only of some. */
 export const profileEventsLive = signal(false);
+/** What the server said it would tell on this connection. Older servers say nothing. */
+let tells: readonly string[] = [];
+/** How long a player may wait until it asks again whether its playback is still allowed. A server
+ * that tells when one ended is asked seldom: a right taken away has no such moment. */
+export const playbackCheck = () => tells.includes("playback_ended") ? 60_000 : 10_000;
+const doubtListeners = new Set<(playback?: string) => void>();
+/** Hears when a playback has to be checked now: the one the server says has ended, or any one
+ * after messages may have been missed or the rights changed. The check itself decides. */
+export function onPlaybackDoubt(listener: (playback?: string) => void) {
+  doubtListeners.add(listener);
+  return () => {
+    doubtListeners.delete(listener);
+  };
+}
+const doubt = (playback?: string) => {
+  for (const listener of [...doubtListeners]) listener(playback);
+};
 
 export type CatalogAddition = {
   id: string;
@@ -164,7 +181,8 @@ const arrivedShow = (value: unknown): value is ArrivedShow =>
   value.episodes.every((e) => record(e) && typeof e.title === "string");
 type SocketEvent =
   | BrowseEvent
-  | { type: "resync"; reason: "connected" | "gap" | "scope_changed" }
+  | { type: "resync"; reason: "connected" | "gap" | "scope_changed"; tells?: string[] }
+  | { type: "playback_ended"; playback_id: string }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "queue" }
   | { type: "profile"; sections: Record<string, number>; edit_revision: string }
@@ -319,7 +337,10 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
   switch (value.type) {
     case "resync":
       if (oneOf(["connected", "gap", "scope_changed"] as const, value.reason)) {
-        return { type: "resync", reason: value.reason };
+        const { reason, tells } = value;
+        return Array.isArray(tells)
+          ? { type: "resync", reason, tells: tells.filter((t) => typeof t === "string") }
+          : { type: "resync", reason };
       }
       break;
     case "catalog":
@@ -362,6 +383,11 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
       const command = playerCommand(value);
       return command && { type: "command", command };
     }
+    case "playback_ended":
+      if (uuid(value.playback_id)) {
+        return { type: "playback_ended", playback_id: value.playback_id };
+      }
+      break;
     case "song_measured": {
       const { item_id, file_id } = value;
       if (uuid(item_id) && uuid(file_id)) return { type: "song_measured", item_id, file_id };
@@ -466,6 +492,7 @@ export function keepEvents() {
       const closing = socket;
       socket = undefined;
       profileEventsLive.set(false);
+      tells = [];
       if (untracked(players).length) players.set([]);
       closing.onclose = null;
       closing.onerror = null;
@@ -497,6 +524,7 @@ export function keepEvents() {
         stopSocket();
         if (!valid()) return;
         socketState.set("disconnected");
+        if (connected) doubt();
         needsSync = true;
         socketFailures = Math.min(socketFailures + 1, 6);
         const delay = Math.min(60000, 1000 * 2 ** socketFailures);
@@ -543,6 +571,9 @@ export function keepEvents() {
             });
             if (scope || gap) emit({ scope, gap, profile: true });
             tellRooms("missed");
+            if (event.tells) tells = event.tells;
+            // The first connection of a launch missed nothing.
+            if (scope || gap) doubt();
             if (checkRole) {
               void request("GET", "/v1/sessions/current").then((session) => {
                 if (valid() && socket === transport && !session.admin && !untracked(activity)) {
@@ -550,6 +581,8 @@ export function keepEvents() {
                 }
               }).catch(() => undefined);
             }
+          } else if (event.type === "playback_ended") {
+            doubt(event.playback_id);
           } else if (event.type === "activity") {
             const previousActivity = untracked(activity);
             activity.set({ active: event.active, recent: event.recent });

@@ -378,6 +378,8 @@ export async function finishAudiobookSave(id: string, version: number) {
 const inaccessible = (e: unknown) => [401, 403, 404].includes(failure(e).status);
 
 export interface AudioPlayback {
+  /** The playback on the server. A song stored on this device has none. */
+  id?: string;
   url: string;
   duration: number;
   chapter?: ChapterRecord;
@@ -512,6 +514,7 @@ export async function playAudio(
     }
     : undefined;
   return {
+    id: session.id,
     url: urls.url,
     duration,
     chapter,

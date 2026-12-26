@@ -32,6 +32,11 @@ test("live events distinguish missed updates and permission changes", () => {
     expect(event(message)).toEqual(message);
   }
   expect(() => event({ type: "resync", reason: "unknown" })).toThrow();
+  const tells = { type: "resync", reason: "connected", tells: ["playback_ended"] };
+  expect(event(tells)).toEqual(tells);
+  expect(event({ type: "playback_ended", playback_id: id(6), reason: "a newer one" }))
+    .toEqual({ type: "playback_ended", playback_id: id(6) });
+  expect(() => event({ type: "playback_ended", playback_id: "6" })).toThrow();
   expect(event({ type: "future_event" })).toBeUndefined();
 });
 

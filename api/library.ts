@@ -8,6 +8,7 @@ import {
   sessionVersion,
 } from "./client";
 import { noteItem, refreshPlayed } from "./catalog";
+import { onPlaybackDoubt, playbackCheck } from "./events";
 import {
   checkPlayback,
   endPlayback,
@@ -534,7 +535,17 @@ export async function openPlay(
       }, delay);
     }
   }
+  let doubted = false;
+  const offDoubt = onPlaybackDoubt((id) => {
+    if (id && id !== shown().playback.id) return;
+    // Without a timer a check runs already, and it may have its answer from before the change.
+    if (timer === undefined) return void (doubted = true);
+    clearTimeout(timer);
+    void check();
+  });
   async function check() {
+    timer = undefined;
+    doubted = false;
     if (!active()) return;
     const s = shown();
     // The renewal and heartbeat timers can both be overdue after sleep. An
@@ -554,7 +565,7 @@ export async function openPlay(
         }
       }
     }
-    if (active()) timer = setTimeout(check, 10000);
+    if (active()) timer = setTimeout(check, doubted ? 0 : playbackCheck());
   }
 
   function cancelNext() {
@@ -579,7 +590,7 @@ export async function openPlay(
     onSource: (listener) => listeners.push(listener),
     monitor(stop) {
       stopPlayer = stop;
-      timer = setTimeout(check, 10000);
+      timer = setTimeout(check, playbackCheck());
     },
     update(seconds, end = false) {
       if (!active() || changing || !Number.isFinite(seconds)) return;
@@ -799,6 +810,7 @@ export async function openPlay(
       finishQuality?.();
       clearTimeout(timer);
       clearTimeout(renewal);
+      offDoubt();
       stopPlayer = undefined;
       closing = operations.then(async () => {
         await save();
