@@ -9,6 +9,7 @@ import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
 import { MatchEvidence, SoundCandidate } from "./MatchEvidence";
+import { hasMatch, inDoubt, Sides, standing, Suggestion, tallies, why } from "./ReviewDecision";
 import { LooseFiles } from "./Matching";
 import { openInEditor } from "./editor/open";
 import { MatchQueue } from "./MatchQueue";
@@ -223,7 +224,7 @@ export function ReviewEditor(p: {
   }
   const validId = () => /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(byId());
   async function apply(
-    action: review.ReviewAction | "choose" | "retry" | "refresh",
+    action: review.ReviewAction | "choose" | "retry" | "refresh" | "take",
     value?: string,
   ) {
     if (untracked(locked)) return;
@@ -238,9 +239,16 @@ export function ReviewEditor(p: {
       }
       if (action === "retry") await admin.retryLookup(item.id);
       else if (action === "refresh") await admin.refreshItem(item.id);
+      else if (action === "take") await admin.selectLookup(item.id, value!);
       else await review.decide(p.library, item, action, value);
       p.done(
-        ["retry", "refresh", "match", "original", "fingerprint"].includes(action)
+        action === "reject"
+          ? hasMatch(item)
+            ? "Kept the match of “" + item.title + "”."
+            : "Left “" + item.title + "” without a match."
+          : action === "reopen"
+          ? "“" + item.title + "” waits for a decision again."
+          : ["retry", "refresh", "take", "match", "original", "fingerprint"].includes(action)
           ? "Requested metadata for “" + item.title +
             "”. The current record stays visible during review."
           : "Saved the local decision for “" + item.title + "”.",
@@ -266,16 +274,15 @@ export function ReviewEditor(p: {
       busy.set(false);
     }
   }
-  // A finished match has nothing to dismiss in everyday use.
   const settled = item.status === "matched";
-  const dismiss = () => (
-    <Button
-      small
-      label={item.status === "rejected" ? "Reopen review" : "Dismiss this review"}
-      disabled={locked()}
-      press={() => void apply(item.status === "rejected" ? "reopen" : "reject")}
-    />
-  );
+  const decided = item.status === "rejected";
+  const matched = hasMatch(item);
+  const doubt = inDoubt(item);
+  const best = !matched && item.state === "needs_selection" && item.enabled
+    ? item.candidates[0]
+    : undefined;
+  // Whoever asks for another title gets the search. A match in doubt asks its question first.
+  const searching = signal(!doubt && !(decided && matched));
   return (
     <>
       {choosing()
@@ -293,7 +300,7 @@ export function ReviewEditor(p: {
             tall
             label={"Review " + item.title}
             title={item.title}
-            eyebrow={named(item.kind) + " · " + named(item.status)}
+            eyebrow={named(item.kind) + " · " + standing(item)}
             width={710}
             closeId="close-review"
             actions={
@@ -314,20 +321,56 @@ export function ReviewEditor(p: {
           >
             <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 16 }}>
               {item.context ? <Text style={type.label}>{item.context}</Text> : null}
-              {item.reason && item.reason !== "ready"
-                ? <Text style={type.body}>{item.reason_text || problem(item.reason)}</Text>
-                : null}
+              {why(item) ? <Text style={type.body}>{why(item)}</Text> : null}
               {error() ? <Notice tone="poor" text={error()} /> : null}
-              {item.proposed && !settled
+              {doubt && match.data() ? <Sides item={item} match={match.data()!} /> : null}
+              {best
+                ? (
+                  <Suggestion
+                    item={item}
+                    hit={best}
+                    locked={locked()}
+                    take={(choice) => void apply("take", choice)}
+                  />
+                )
+                : item.proposed && !settled && !matched
                 ? <Text style={type.body}>{"Suggested · " + item.proposed}</Text>
                 : null}
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                {item.state === "needs_selection" && item.enabled
+                {doubt
                   ? (
                     <Button
                       primary
                       small
-                      label="Compare candidates"
+                      id="review-keep"
+                      icon="check"
+                      label="Keep this match"
+                      disabled={locked()}
+                      press={() => void apply("reject")}
+                    />
+                  )
+                  : null}
+                {matched && canMatch && !searching()
+                  ? (
+                    <Button
+                      small
+                      id="review-another"
+                      icon="search"
+                      label="Choose another title"
+                      disabled={locked()}
+                      press={() => searching.set(true)}
+                    />
+                  )
+                  : null}
+                {item.state === "needs_selection" && item.enabled && item.candidates.length !== 1
+                  ? (
+                    <Button
+                      small
+                      id="review-compare"
+                      primary={!best}
+                      label={best
+                        ? "Compare all " + item.candidates.length + " suggestions"
+                        : "Compare suggestions"}
                       disabled={locked()}
                       press={() => void apply("choose")}
                     />
@@ -337,13 +380,34 @@ export function ReviewEditor(p: {
                   ? (
                     <Button
                       small
-                      label="Retry"
+                      label="Try again"
                       disabled={locked()}
                       press={() => void apply(item.state === "ready" ? "refresh" : "retry")}
                     />
                   )
                   : null}
-                {settled ? null : dismiss()}
+                {decided
+                  ? (
+                    <Button
+                      small
+                      id="review-reopen"
+                      label="Decide again"
+                      disabled={locked()}
+                      press={() => void apply("reopen")}
+                    />
+                  )
+                  : settled || matched
+                  ? null
+                  : (
+                    <Button
+                      small
+                      quiet
+                      id="review-leave"
+                      label="Leave it without a match"
+                      disabled={locked()}
+                      press={() => void apply("reject")}
+                    />
+                  )}
               </View>
               {!item.enabled
                 ? (
@@ -352,13 +416,13 @@ export function ReviewEditor(p: {
                   </Text>
                 )
                 : null}
-              {canMatch
+              {canMatch && searching()
                 ? (
                   <View style={{ gap: 10 }}>
                     <View style={[row, { flexWrap: "wrap", gap: 8, alignItems: "flex-end" }]}>
                       <Field
                         id="review-find"
-                        label="Find the right title"
+                        label={best ? "Or find the right title" : "Find the right title"}
                         placeholder="Title or provider ID"
                         value={searchTitle()}
                         disabled={locked()}
@@ -474,7 +538,7 @@ export function ReviewEditor(p: {
                 )
                 : null}
               <Pending live={match} id="match-evidence" what="the match evidence" />
-              {match.data()
+              {match.data() && (!doubt || advanced())
                 ? <MatchEvidence data={match.data()!} locked={locked()} openParent={openParent} />
                 : null}
               <View style={row}>
@@ -550,7 +614,7 @@ export function ReviewEditor(p: {
                     {item.sidecars.length
                       ? (
                         <Text style={type.meta}>
-                          {"Sidecar evidence\n" + item.sidecars.join("\n")}
+                          {"NFO files\n" + item.sidecars.join("\n")}
                         </Text>
                       )
                       : null}
@@ -561,7 +625,6 @@ export function ReviewEditor(p: {
                         </Text>
                       )
                       : null}
-                    {settled ? <View style={row}>{dismiss()}</View> : null}
                   </View>
                 )
                 : null}
@@ -581,10 +644,12 @@ const scopes = [
   { id: "conflicts", label: "Conflicting evidence" },
   { id: "duplicates", label: "Possible duplicates" },
   { id: "seasons", label: "Season order" },
-  ...["pending", "matched", "rejected", "retryable", "blocked", "all"].map((id) => ({
-    id,
-    label: named(id),
-  })),
+  { id: "pending", label: "Needs a decision" },
+  { id: "retryable", label: "Can be tried again" },
+  { id: "blocked", label: "Waits for another item" },
+  { id: "rejected", label: "Decided by you" },
+  { id: "matched", label: "Matched" },
+  { id: "all", label: "All" },
 ];
 
 export function LibraryReview(p: { library: string; changed?: () => void }) {
@@ -650,16 +715,10 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
           </Text>
         )
         : null}
-      {counts()
+      {counts() && tallies(counts()!).length
         ? (
           <Ledger
-            cells={[
-              { label: "Pending", value: count(counts()!.pending) },
-              { label: "Matched", value: count(counts()!.matched) },
-              { label: "Rejected", value: count(counts()!.rejected) },
-              { label: "Retryable", value: count(counts()!.retryable) },
-              { label: "Blocked", value: count(counts()!.blocked) },
-            ]}
+            cells={tallies(counts()!).map(({ label, value }) => ({ label, value: count(value) }))}
           />
         )
         : null}
@@ -704,9 +763,9 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
                 text: (x) =>
                   [x.context, x.title, x.year, named(x.kind)].filter(Boolean).join(" · "),
               },
-              { label: "Status", flex: 1, text: (x) => named(x.status) },
-              { label: "Reason", flex: 1.4, text: (x) => x.reason_text || problem(x.reason) },
-              { label: "Proposed identity", flex: 1.3, text: (x) => x.proposed || "—" },
+              { label: "Status", flex: 1, text: standing },
+              { label: "Reason", flex: 1.4, text: why },
+              { label: "Match or suggestion", flex: 1.3, text: (x) => x.proposed || "—" },
               {
                 label: "Last operation",
                 flex: 1.2,

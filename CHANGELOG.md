@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The review of a match asks a question and offers the answers. An item with a match in doubt shows what the file name, the NFO file and Heya say beside each other, with **Keep this match** and **Choose another title**. An item without a match shows the best suggestion with its poster, and **Yes, this is it**. The counters above the list say what there is to do.
 - Heya opens where you left it: the page, the player bar with your queue on every page if music played, the queue or lyrics beside it, and the side menu.
 - **Check for updates…** is in the Heya menu on macOS, in the Help menu on Windows and Linux, and under Settings > This device.
 - Music greets you with many more lines, by the time of day and the day of the week.
