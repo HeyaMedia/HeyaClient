@@ -38,6 +38,7 @@ Gebruik zinskapitalisatie, Nederlandse samenstellingen en ‘enkele aanhalingste
 | Shuffle | Shuffle |
 | Repeat | Herhalen |
 | Lyrics | Songtekst |
+| Playback history | Afspeelgeschiedenis |
 | Subtitles | Ondertiteling |
 | Audio track | Audiospoor |
 | Subtitle track | Ondertitelspoor |
@@ -59,13 +60,14 @@ Gebruik zinskapitalisatie, Nederlandse samenstellingen en ‘enkele aanhalingste
 | Appearance | Uiterlijk |
 | Home | Home |
 | Search | Zoeken |
-| Search settings | Zoek instellingen |
+| Search settings | Instelling zoeken |
 | Filter | Filter / filteren |
 | Sort | Sorteren |
 | Rating | Beoordeling |
 | Loved (heart) | Favoriet |
 | Loved songs | Favoriete nummers |
-| Thumbs up | Duim omhoog |
+| Favorite / Thumbs up (recommendations) | Duim omhoog |
+| Thumbs down (recommendations) | Duim omlaag |
 | Collection | Collectie |
 | Match | Match / koppelen |
 | Metadata | Metadata |
@@ -73,17 +75,19 @@ Gebruik zinskapitalisatie, Nederlandse samenstellingen en ‘enkele aanhalingste
 | Poster | Poster |
 | Backdrop | Achtergrond |
 | Folder | Map |
+| Network share | Netwerkmap |
 | Scan | Scan / scannen |
 | Job | Opdracht |
 | Task | Taak |
 | Work (server tab) | Taken |
 | Run now | Nu uitvoeren |
+| Clean up (server settings) | Opruimen |
 | Schedule | Planning |
 | Cache | Cache |
 | Trickplay | Trickplay |
-| Party (watching together) | Kijkfeest |
+| Party (watching or listening together) | Groepssessie |
 | Host | Host |
 | Token | Token |
 | Log | Logboek |
 
-Een hartje maakt een nummer favoriet. ‘Duim omhoog’ is de aparte waardering voor aanbevelingen. Gebruik ‘Slimme lijst’ voor films en series en ‘Slimme afspeellijst’ voor muziek.
+Met een hartje sla je een nummer, album, artiest of zender op als favoriet. De duimen sturen de aanbevelingen bij. Gebruik ‘Slimme lijst’ voor films en series en ‘Slimme afspeellijst’ voor muziek.
