@@ -732,7 +732,7 @@ isolatedServerTest(
     await waitFor(app, "library-remove");
     await app.scroll("id:library-detail-scroll", 1000);
     await press(app, "library-remove");
-    expect(shown(app, "Media files stay in place")).toBe(true);
+    expect(shown(app, "Your media files stay where they are")).toBe(true);
     expect(calls(app, "DELETE", path).length).toBe(0);
     await press(app, "confirm-action");
     await app.waitUntil(() => shown(app, "Library removed. Your media files are still there."));

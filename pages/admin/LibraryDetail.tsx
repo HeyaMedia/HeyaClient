@@ -829,7 +829,7 @@ export function SettingsTab(p: {
     const id = untracked(l).id;
     confirm.ask({
       title: t("Remove folder?"),
-      text: t("Remove {path} from this library. Media files stay in place.", {
+      text: t("Remove {path} from this library. Your media files stay where they are.", {
         path: readLabel(path),
       }),
       action: t("Remove folder"),
