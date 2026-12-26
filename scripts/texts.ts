@@ -10,6 +10,9 @@ const help = `scripts/texts COMMAND
                       --all prints every text with its present translation.
                       --count=400 prints the first 400, --from=400 leaves out the first 400.
   add LANGUAGE FILE…  Put the translations of small JSON files into the language, then check it.
+  countries FOLDER [LANGUAGE…]
+                      Take the names of countries from Unicode CLDR: the unpacked npm package
+                      cldr-localenames-full.
   tidy [LANGUAGE…]    Sort the files. Give a changed English text its old translation back.
   accept FILE…        Take the rest of the unwrapped texts in FILE as names or keys.
   open FILE…          List the unwrapped texts in FILE.`;
@@ -204,6 +207,8 @@ const readLanguage = (code) => JSON.parse(Deno.readTextFileSync(folder + code + 
 const made = "$made";
 
 /** How alike two texts are, from 0 to 1, by their words. */
+/** "DE @ country": from CLDR, not from the code of the client. */
+const country = /^[A-Z]{2} @ country$/;
 function likeness(a, b) {
   const [x, y] = [a, b].map((s) => s.toLowerCase().match(/\w+/g) ?? []);
   const same = x.filter((w) => y.includes(w)).length;
@@ -213,7 +218,9 @@ function likeness(a, b) {
 function compare(code) {
   const own = readLanguage(code);
   const missing = [...texts.keys()].filter((key) => !own[key]);
-  const unused = Object.keys(own).filter((key) => key !== made && !texts.has(key));
+  const unused = Object.keys(own).filter((key) =>
+    key !== made && !texts.has(key) && !country.test(key)
+  );
   const changed = [];
   for (const key of unused) {
     const [best] = missing.filter((now) =>
@@ -385,6 +392,21 @@ if (command === "check") {
   for (const text of wrong) console.log(text);
   console.log(`${code}: ${missing.length} missing, ${wrong.length} wrong`);
   if (wrong.length) Deno.exit(1);
+} else if (command === "countries" && args.length) {
+  const folder = args.find((a) => !all.includes(a));
+  for (const code of codes) {
+    // CLDR's "pt" is the Portuguese of Brazil.
+    const tag = code === "pt-BR" ? "pt" : code;
+    const file = JSON.parse(Deno.readTextFileSync(`${folder}/main/${tag}/territories.json`));
+    const names = file.main[tag].localeDisplayNames.territories;
+    const own = readLanguage(code);
+    for (const key of Object.keys(names).filter((k) => /^[A-Z]{2}$/.test(k))) {
+      // The short names of these leave out "Special Administrative Region" and the like.
+      const short = ["HK", "MO", "PS", "MM"].includes(key) && names[key + "-alt-short"];
+      own[key + " @ country"] = short || names[key];
+    }
+    write(code, own);
+  }
 } else if (command === "tidy") {
   for (const code of codes) {
     const { own, unused, changed } = compare(code);

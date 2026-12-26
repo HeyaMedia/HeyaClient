@@ -2,8 +2,8 @@
 // countries and GET /v1/podcasts/directory. The server asks the directory, so
 // this client sends its search to no one else. The last search stays for the
 // session, and going back to the page shows it again.
-import { later } from "../i18n";
-import { batch, computed, locale, signal, untracked } from "nsh";
+import { country, later, systemTag } from "../i18n";
+import { batch, computed, signal, untracked } from "nsh";
 import { type ApiError, failure, onLibraryChange, request, type Schema } from "./client";
 import { usualCountry } from "./countries";
 
@@ -65,7 +65,7 @@ export const podcastCategories: { id: PodcastCategory; label: string }[] = [
 
 /** The country of this device's region, such as "DK", or "" when it names none. */
 export const homeCountry = computed(() =>
-  /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?![a-z0-9])/i.exec(locale())?.[1].toUpperCase() ?? ""
+  /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?![a-z0-9])/i.exec(systemTag())?.[1].toUpperCase() ?? ""
 );
 
 /**
@@ -301,6 +301,10 @@ export const readFeed = (feed_url: string, offset = 0) =>
   });
 
 export const radioCountries = signal<DirectoryCountry[]>([]);
+const countryCodes = computed(() => new Map(radioCountries().map((c) => [c.name, c.code])));
+/** The country in the language on the screen. A station names it in English. */
+export const shownCountry = (name: string, code = countryCodes().get(name)) =>
+  code ? country(code, name) : name;
 let countriesAsked = false;
 export async function ensureCountries() {
   if (countriesAsked) return;

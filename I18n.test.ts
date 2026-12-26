@@ -1,6 +1,18 @@
 // The words of the client: places, plural forms, numbers, and a language without a text.
 import { expect, test } from "nsh/test";
-import { capitals, later, number, parts, plural, said, showLanguage, t, tx } from "./i18n";
+import {
+  capitals,
+  country,
+  later,
+  number,
+  parts,
+  plural,
+  said,
+  showLanguage,
+  systemTag,
+  t,
+  tx,
+} from "./i18n";
 import { bestLanguage, languages } from "./i18n/rules";
 import { fromServer, rowTitle } from "./i18n/server";
 
@@ -66,4 +78,22 @@ test("fixed labels of the server are translated, and names stay as they are", as
   )
     .toBe("Road trip");
   await showLanguage("en");
+});
+
+test("countries have the names of the language, and the device keeps its region", async () => {
+  const home = systemTag();
+  expect(country("DE", "Germany")).toBe("Germany");
+  await showLanguage("da");
+  expect([country("DE", "Germany"), country("XX", "Nowhere")]).toEqual(["Tyskland", "Nowhere"]);
+  expect(systemTag()).toBe(home);
+  await showLanguage("ja");
+  expect(systemTag()).toBe(home);
+  await showLanguage("en", true);
+  expect(country("DE", "Germany")).toBe("Germany");
+  await showLanguage("ja");
+  // The device speaks English, although Japanese was on the screen a moment ago.
+  await showLanguage();
+  expect(country("DE", "Germany")).toBe("Germany");
+  await new Promise((done) => setTimeout(done, 50));
+  expect(systemTag()).toBe(home);
 });

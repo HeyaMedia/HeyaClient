@@ -21,6 +21,7 @@ import {
   radioCountries,
   radioGenres,
   radioLanguages,
+  shownCountry,
   stationSearch,
   stationTags,
 } from "../api/directory";
@@ -230,7 +231,10 @@ export function Directory<T>(p: {
   );
 }
 
-export const countryName = (code: string) => radioCountries().find((c) => c.code === code)?.name;
+export const countryName = (code: string) => {
+  const found = radioCountries().find((c) => c.code === code);
+  return found && shownCountry(found.name, code);
+};
 
 /** The heading of a start page without anything saved. The suggestions follow it. */
 export function Welcome(p: { title: string; text: string }) {
@@ -378,7 +382,10 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
       <Card
         id={p.id}
         title={s.title}
-        subtitle={[s.genre === s.country ? "" : s.genre, model.country].filter(Boolean)
+        subtitle={[
+          s.genre === s.country ? "" : s.genre,
+          model.country && shownCountry(model.country),
+        ].filter(Boolean)
           .join("  ·  ")}
         label={on() && !paused()
           ? t("Pause {title}", { title: s.title })
@@ -450,7 +457,7 @@ export function StationSuggestions() {
   };
   const largest = computed(() =>
     [...radioCountries()].sort((a, b) => b.stations - a.stations).slice(0, 16)
-      .map((c) => ({ id: c.code, label: c.name }))
+      .map((c) => ({ id: c.code, label: shownCountry(c.name, c.code) }))
   );
   const tile = (prefix: string, shelf: typeof popularStations) => (s: DirectoryStation) => (
     <StationTile
@@ -503,7 +510,7 @@ export function DiscoverStations() {
   const query = stationSearch.query;
   const countries = () => [
     { id: "all", label: t("Everywhere") },
-    ...countriesBySize().map((c) => ({ id: c.code, label: c.name })),
+    ...countriesBySize().map((c) => ({ id: c.code, label: shownCountry(c.name, c.code) })),
   ];
   return (
     <Directory
@@ -643,7 +650,7 @@ function showCountries() {
   return [
     { id: own, label: countryName(own) ?? own },
     ...radioCountries().filter((c) => c.code !== own).slice(0, 60)
-      .map((c) => ({ id: c.code, label: c.name })),
+      .map((c) => ({ id: c.code, label: shownCountry(c.name, c.code) })),
   ];
 }
 

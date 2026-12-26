@@ -1,5 +1,5 @@
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, later, plural, t } from "../i18n";
+import { capitals, inside, later, plural, said, t } from "../i18n";
 import { time } from "../library";
 import type { Station } from "../model";
 import {
@@ -51,7 +51,7 @@ import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
-import { radioCountries } from "../api/directory";
+import { radioCountries, shownCountry } from "../api/directory";
 import {
   directoryGroups,
   listArea,
@@ -99,6 +99,9 @@ const facets = (): {
     of: (s) => s.language,
   },
 ];
+/** A value of a facet on the screen. The value itself stays English, as stations name it. */
+const shownValue = (facet: { name: string }, value: string) =>
+  facet.name === "Countries" ? shownCountry(value) : value;
 /** The signed-in account's stations, favorites first. */
 const all = () => serverStations();
 const values = (of: (s: Station) => string | undefined) =>
@@ -306,7 +309,7 @@ function StationTile(p: { station: Station; id?: string }) {
       <Card
         id={p.id ?? s.id}
         title={s.title}
-        subtitle={[s.genre, s.country].filter(Boolean).join("  ·  ")}
+        subtitle={[s.genre, s.country && shownCountry(s.country)].filter(Boolean).join("  ·  ")}
         shape="square"
         icon="radio"
         src={s.cover || undefined}
@@ -530,7 +533,7 @@ function Browse() {
                         counted(f().of, v()),
                         "{value}, {n} stations",
                         "{value}, {n} stations",
-                        { value: v() },
+                        { value: shownValue(f(), v()) },
                       )}
                       press={() => openSection("Radio", v())}
                       style={[
@@ -545,7 +548,9 @@ function Browse() {
                       ]}
                     >
                       <Icon name={f().icon} size={15} color={ink.muted} />
-                      <Text style={[type.label, { color: ink.secondary }]}>{v()}</Text>
+                      <Text style={[type.label, { color: ink.secondary }]}>
+                        {shownValue(f(), v())}
+                      </Text>
                       <Text style={[type.time, { color: ink.muted }]}>{counted(f().of, v())}</Text>
                     </Tap>
                   )}
@@ -592,7 +597,10 @@ export function Radio() {
         ? <DiscoverStations />
         : (
           <Page flush>
-            <Heading eyebrow={eyebrow()} title={active} />
+            <Heading
+              eyebrow={eyebrow()}
+              title={kept ? said(active) : facet ? shownValue(facet, active) : active}
+            />
             <ServerStatus />
             <View style={{ paddingHorizontal: inset() }}>
               {list().length ? <Grid items={list()} /> : active === "Favorites"
@@ -727,7 +735,7 @@ export function StationPage(p: { station: Station }) {
   const similar = () => byId(stationAction(saved()?.id ?? s.id)?.related ?? []);
   const cells = (): Cell[] => [
     ...(s.genre ? [{ label: t("Genre"), value: s.genre || t("None") }] : []),
-    ...(s.country ? [{ label: t("Country"), value: s.country }] : []),
+    ...(s.country ? [{ label: t("Country"), value: shownCountry(s.country) }] : []),
     { label: t("Format"), value: format },
     {
       label: t("Playback"),
@@ -829,9 +837,10 @@ export function StationPage(p: { station: Station }) {
             <View style={[row, within, { gap: 10, flexWrap: "wrap" }]}>
               <Text style={[type.mono, within, { color: ink.accent, flexShrink: 1 }]}>
                 {capitals(
-                  [t("Live radio"), s.genre, compact() ? "" : s.country].filter(Boolean).join(
-                    "  ·  ",
-                  ),
+                  [t("Live radio"), s.genre, compact() || !s.country ? "" : shownCountry(s.country)]
+                    .filter(Boolean).join(
+                      "  ·  ",
+                    ),
                 )}
               </Text>
               {on() && !paused() ? <LiveBadge /> : null}

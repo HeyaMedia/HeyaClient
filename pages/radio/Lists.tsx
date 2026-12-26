@@ -8,6 +8,7 @@ import {
   radioCountries,
   radioGenres,
   radioLanguages,
+  shownCountry,
   type StationFacet,
   stationList,
   type StationOrder,
@@ -63,12 +64,14 @@ function countryLinks(): SideLink[] {
   const own = homeCountry();
   const sorted = [...radioCountries()]
     .sort((a, b) => Number(b.code === own) - Number(a.code === own) || b.stations - a.stations);
-  const row = (c: (typeof sorted)[number]) => link("country", c.code, c.name, c.stations);
+  const row = (c: (typeof sorted)[number]) =>
+    link("country", c.code, shownCountry(c.name, c.code), c.stations);
   const words = countrySearch().trim().toLowerCase();
   if (!words) return cut("Countries", sorted.map(row), 12);
   // The usual name and the official one both find a country.
   return sorted.filter((c) =>
-    (c.name + " " + officialCountry(c.code)).toLowerCase().includes(words)
+    [c.name, shownCountry(c.name, c.code), officialCountry(c.code)].join(" ").toLowerCase()
+      .includes(words)
   ).slice(0, 40).map(row);
 }
 

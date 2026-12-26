@@ -2,7 +2,7 @@
 //
 // The English text stays in the code and is the key in i18n/texts/<language>.json. A text without
 // a translation shows in English. See docs/translations.md.
-import { batch, localeSettings, signal, untracked } from "nsh";
+import { batch, locale, localeSettings, signal, untracked } from "nsh";
 import { setLocale } from "nsh/i18n";
 import {
   bestLanguage,
@@ -158,6 +158,9 @@ export function said(text: string | undefined, values?: Values) {
   return text && fill(find(text, text.split(" @ ")[0]!), values);
 }
 
+/** A country in the chosen language, by its code such as "DE". `name` is its English name. */
+export const country = (code: string, name: string) => find(code + " @ country", name);
+
 /** 1234.5 as "1,234.5", "1.234,5" or "1 234,5". */
 export function number(n: number, digits?: number) {
   if (!Number.isFinite(n)) return String(n);
@@ -212,15 +215,28 @@ const files: Record<Language, string> = {
 };
 
 let asked = 0;
+/** The system's own languages, kept while a chosen language is set over them. */
+let covered: { tag: string; languages: readonly string[] } | undefined;
+/** The system's language tag, such as "en-DK". A chosen language does not move the device. */
+export const systemTag = () => {
+  shownLanguage();
+  const now = locale();
+  return covered?.tag ?? now;
+};
 /**
  * Shows the client in `choice`, or in the system's language without one. The language on the
- * screen stays until the texts of the new one are there.
+ * screen stays until the texts of the new one are there. `system` keeps the dates and the region
+ * of the system although `choice` names the texts.
  */
-export async function showLanguage(choice?: Shown) {
+export async function showLanguage(choice?: Shown, system = !choice) {
   const turn = ++asked;
-  // The system's own list is readable only while no language is set over it.
-  if (!choice) setLocale(null);
-  const next = choice ?? bestLanguage(untracked(localeSettings).languages);
+  // The runtime reads the system again a moment later, so the kept list answers until then.
+  const own = covered?.languages ?? untracked(localeSettings).languages;
+  if (system && covered) {
+    covered = undefined;
+    setLocale(null);
+  }
+  const next = choice ?? bestLanguage(own);
   let loaded: Dictionary = {};
   if (isLanguage(next)) {
     try {
@@ -235,7 +251,10 @@ export async function showLanguage(choice?: Shown) {
   pseudo = next === "pseudo";
   shown = next;
   batch(() => {
-    if (choice) setLocale(pseudo ? "en" : next);
+    if (!system) {
+      covered ??= { tag: untracked(locale), languages: untracked(localeSettings).languages };
+      setLocale(pseudo ? "en" : next);
+    }
     shownLanguage.set(next);
   });
 }

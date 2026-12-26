@@ -69,6 +69,12 @@ All translations were made by a machine. The line `"$made": "machine"` says so. 
 6. Repeat both steps until no text is missing. Run `scripts/texts tidy <language>`.
 7. Let a second person, or a second model, read all texts: `scripts/texts sheet <language> --all`.
 
+## Names of countries
+
+Keys such as `DE @ country` hold the names of countries. They come from
+[Unicode CLDR](https://cldr.unicode.org) 49, under the Unicode License v3.
+Unpack the npm package `cldr-localenames-full`, then run `scripts/texts countries FOLDER <language>`.
+
 ## When an English text changes
 
 `scripts/texts check` calls a slightly changed text `changed` and shows its old translation.

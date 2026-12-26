@@ -2,6 +2,7 @@ import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "ns
 import { Menu } from "nsh/base";
 import { capitals, plural, t } from "../i18n";
 import { minutes, type Playable, time } from "../library";
+import { shownCountry } from "../api/directory";
 import { songOnAir } from "../api/onAir";
 import { isFavoriteStation, listenProblem, setFavoriteStation } from "../api/radio";
 import { latest } from "../api/catalog";
@@ -303,7 +304,8 @@ function SpokenControls(p: { item: Playable }) {
 
 /** What stands below a station that names no song. */
 export const stationAbout = (s: Station) =>
-  [s.genre === s.country ? "" : s.genre, s.country ?? t("Live radio")].filter(Boolean)
+  [s.genre === s.country ? "" : s.genre, s.country ? shownCountry(s.country) : t("Live radio")]
+    .filter(Boolean)
     .join("  ·  ");
 
 /** The song a playing station has on air now, when it says (reactive). */

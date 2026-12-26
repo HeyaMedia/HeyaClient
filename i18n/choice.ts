@@ -14,7 +14,8 @@ export const offersLanguages = () => languagesReleased || chosenLanguage() !== u
 /** Whether the saved choice and its texts are there, so the first page shows in its language. */
 export const languageKnown = signal(false);
 
-const show = (choice?: Shown) => showLanguage(choice ?? (languagesReleased ? undefined : "en"));
+const show = (choice?: Shown) =>
+  showLanguage(choice ?? (languagesReleased ? undefined : "en"), !choice);
 
 export async function chooseLanguage(choice?: Shown) {
   chosenLanguage.set(choice);
