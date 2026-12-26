@@ -200,7 +200,6 @@ export function ReleaseRail(p: {
 }) {
   return (
     <Rail
-      foldable
       mono
       note={p.note}
       id={p.id ?? "releases"}

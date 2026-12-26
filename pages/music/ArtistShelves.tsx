@@ -6,15 +6,14 @@ import { similar } from "../../api/music";
 import { ArtistActions, lift, motion } from "../../components/Cards";
 import { ArtView, Tap } from "../../components/Controls";
 import { initials, Section } from "../../components/Details";
-import { FilterBar, FoldButton, isFolded, Rail } from "../../components/Layout";
+import { FilterBar, isOpen, OpenButton, OpenRail, Rail } from "../../components/Layout";
 import type { Album, Artist } from "../../model";
-import { current, openTitle } from "../../store";
+import { openTitle } from "../../store";
 import {
   center,
   columns,
   compact,
   fill,
-  gap,
   ink,
   inset,
   mainWidth,
@@ -23,53 +22,29 @@ import {
 } from "../../theme";
 import { AlbumCard } from "./Cards";
 
-const firstRows = 3;
-const batch = 40;
-/** All of an artist's releases of one kind. The first three rows show at once. */
+/** All of an artist's releases of one kind. They start as rows below each other. */
 export function ReleaseGrid(p: {
   id: string;
   title: string;
   items: { artist: Artist; album: Album }[];
 }) {
-  const page = untracked(current);
-  const key = "all-" + untracked(() => p.id);
   const room = () => mainWidth() - inset() * 2;
   const across = computed(() => compact() ? 2 : columns(room(), 186));
-  const start = () => across() * firstRows;
-  // Whoever opens an album and comes back finds the same rows.
-  const drawn = signal(page.offsets[key] ?? 0);
-  const shown = computed(() => p.items.slice(0, Math.max(start(), drawn())));
-  // Hundreds of covers come in parts, so the page answers meanwhile.
-  effect(() => {
-    const now = shown().length;
-    if (now >= p.items.length) return;
-    const timer = setTimeout(() => drawn.set(page.offsets[key] = now + batch), 30);
-    return () => clearTimeout(timer);
-  });
-  const open = computed(() => !isFolded(p.id));
+  const open = computed(() => isOpen(p.id, true));
   return (
     <Section
       mono
       title={p.title}
       count={p.items.length}
-      extra={<FoldButton id={p.id} title={p.title} />}
+      extra={p.items.length > across() ? <OpenButton usual id={p.id} title={p.title} /> : undefined}
     >
-      {open()
-        ? (
-          <View
-            testID={p.id}
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: gap() }}
-          >
-            <Each of={shown()} key={(t) => t.album.id}>
-              {(t) => (
-                <View style={{ width: tileWidth(room(), across()) }}>
-                  <AlbumCard album={t().album} artist={t().artist} />
-                </View>
-              )}
-            </Each>
-          </View>
-        )
-        : <View />}
+      <OpenRail
+        id={p.id}
+        items={open() ? p.items : p.items.slice(0, across())}
+        itemWidth={tileWidth(room(), across())}
+        keyOf={(t) => t.album.id}
+        cell={(t) => <AlbumCard album={t.album} artist={t.artist} />}
+      />
     </Section>
   );
 }
@@ -145,7 +120,6 @@ export function SimilarArtists(p: { artist: Artist; library?: Artist[] }) {
           <View style={{ marginTop: -20 }}>
             <Rail
               mono
-              foldable
               id="similar"
               title="Similar artists"
               note={choice() ? undefined : heard().length ? "by sound" : "by listeners"}

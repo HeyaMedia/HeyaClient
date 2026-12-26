@@ -39,6 +39,8 @@ export interface SideLink {
   count?: number;
   note?: string;
   id?: string;
+  /** Puts the link in a menu for a secondary click. */
+  menu?: (link: JSX.Element) => JSX.Element;
   /** Takes songs that are dragged onto the link. */
   drop?: (songs: string[]) => void;
   /** Shown but not pressable, with `note` saying why. */
@@ -347,7 +349,7 @@ export function Sidebar(p: {
                             const takes = (value: unknown) =>
                               !!link().drop && typeof value === "object" && value !== null &&
                               "songs" in value;
-                            return (
+                            const drawn = (
                               <View
                                 canDrop={takes}
                                 onDragEnter={() => over.set(true)}
@@ -481,6 +483,8 @@ export function Sidebar(p: {
                                 </Tap>
                               </View>
                             );
+                            const menu = untracked(() => link().menu);
+                            return menu ? menu(drawn) : drawn;
                           }}
                         </Each>
                       </View>

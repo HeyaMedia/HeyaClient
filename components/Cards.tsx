@@ -713,12 +713,14 @@ type PlaylistSource = {
   /** Songs that rules pick, instead of a playlist's. */
   query?: BrowseQuery;
 };
-function PlaylistCardActions(p: {
+export function PlaylistCardActions(p: {
   source: PlaylistSource;
   name: string;
   trigger: JSX.Element;
-  refocus: () => void;
+  refocus?: () => void;
   open: () => void;
+  /** Actions for a playlist of the listener's own, after the others. */
+  children?: JSX.Element;
 }) {
   const tracks = signal<Playable[] | undefined>();
   const problem = signal("");
@@ -811,6 +813,7 @@ function PlaylistCardActions(p: {
         )
         : null}
       <Action icon="queue" label="Open" run={p.open} />
+      {p.children ?? null}
     </Actions>
   );
 }

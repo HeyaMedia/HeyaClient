@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The Guest DJ has a button in the playbar, left of Shuffle, and a window to choose a DJ.
+- The grid button of a rail shows all of its items below each other. It replaces the arrow that hid the rail.
+- Right-click a song in the queue, or a playlist in the side menu, for its menu. Drag a song from the queue to a playlist to add it.
 - Settings › Server keeps several servers signed in. Switch between them there, without signing out.
 - Drag the inner edge of the side menu, or of the queue and lyrics panel, to change its width. A double click brings back the usual width.
 - The top bar, side menu and playbar have no hard edges: their tint fades into the page, and rows fade out as they scroll toward them.

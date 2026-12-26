@@ -16,7 +16,7 @@ import {
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
 import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
-import { Circle, Tap } from "./Controls";
+import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { StripArrows, stripStop } from "./StripArrows";
 
@@ -135,33 +135,97 @@ export function scrollGuard() {
   cleanup(() => horizontal.delete(key));
   return { onMouseEnter: () => horizontal.add(key), onMouseLeave: () => horizontal.delete(key) };
 }
-// Rails the listener folded away, by ID.
-const foldedKey = "heya.rails.folded";
-const folded = signal<readonly string[]>([]);
-void Storage.getItem(foldedKey).catch(() => null).then((saved) => {
+// Rails that someone opened to a grid, or closed to a row, by ID.
+const openKey = "heya.rails.open";
+const chosen = signal<Readonly<Record<string, boolean>>>({});
+void Storage.getItem(openKey).catch(() => null).then((saved) => {
   try {
-    const ids: unknown = JSON.parse(saved ?? "[]");
-    if (Array.isArray(ids)) folded.set(ids.filter((id) => typeof id === "string"));
-  } catch { /* A damaged value leaves every rail open. */ }
+    const kept: unknown = JSON.parse(saved ?? "null");
+    if (!kept || typeof kept !== "object") return;
+    chosen.set(
+      Object.fromEntries(Object.entries(kept).filter(([, on]) => typeof on === "boolean")),
+    );
+  } catch { /* A damaged value leaves every rail as it starts. */ }
 });
-function fold(id: string) {
-  folded.update((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
-  void Storage.setItem(foldedKey, JSON.stringify(untracked(folded))).catch(() => {});
+/** Whether a rail shows all of its items in rows below each other. `usual` holds until someone chooses. */
+export const isOpen = (id: string, usual = false) => chosen()[id] ?? usual;
+/** Shows all items of a rail in rows below each other, or goes back to one row. */
+export function OpenButton(p: { id: string; title: string; usual?: boolean }) {
+  const open = () => isOpen(p.id, p.usual);
+  return (
+    <Circle
+      id={p.id + "-open"}
+      label={open() ? "Show " + p.title + " in one row" : "Show all of " + p.title}
+      icon="grid"
+      selected={open()}
+      color={open() ? ink.accent : ink.secondary}
+      press={() => {
+        const all = { ...untracked(chosen), [p.id]: !untracked(open) };
+        chosen.set(all);
+        void Storage.setItem(openKey, JSON.stringify(all)).catch(() => {});
+      }}
+      size={17}
+    />
+  );
 }
 
-/** Whether the listener folded this rail or grid down to its heading. */
-export const isFolded = (id: string) => folded().includes(id);
-export function FoldButton(p: { id: string; title: string }) {
-  const closed = () => isFolded(p.id);
+const firstCells = 24;
+const moreCells = 40;
+/** The items of an open rail. Many cards come in parts, so the page answers meanwhile. */
+export function OpenRail<T>(p: {
+  id: string;
+  items: readonly T[];
+  itemWidth: number;
+  keyOf: (t: T) => string;
+  cell: (t: T) => JSX.Element;
+  end?: JSX.Element;
+  /** Reads more items. The button below the rows asks for them. */
+  more?: () => void;
+}) {
+  const page = untracked(current);
+  const key = "open-" + untracked(() => p.id);
+  // Whoever opens a card and comes back finds the same rows.
+  const count = signal(Math.max(firstCells, page.offsets[key] ?? 0));
+  const shown = computed(() => p.items.slice(0, count()));
+  effect(() => {
+    const now = count();
+    if (now >= p.items.length) return;
+    const timer = setTimeout(() => count.set(page.offsets[key] = now + moreCells), 30);
+    return () => clearTimeout(timer);
+  });
+  // The cards grow a little, so that the rows end where the page does.
+  const room = signal(0);
+  const cell = () => {
+    const across = Math.floor((room() + gap() + 1) / (p.itemWidth + gap()));
+    return across > 0 ? Math.floor((room() - gap() * (across - 1)) / across) : p.itemWidth;
+  };
+  const ended = computed(() => !!p.end && shown().length === p.items.length);
+  const asks = computed(() => !!p.more && !!p.end);
   return (
-    <View style={{ transform: [{ rotate: closed() ? "0deg" : "90deg" }] }}>
-      <Circle
-        id={p.id + "-fold"}
-        label={(closed() ? "Show " : "Hide ") + p.title}
-        icon="right"
-        press={() => fold(p.id)}
-        size={18}
-      />
+    <View style={{ gap: 14 }}>
+      <View
+        testID={p.id}
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          columnGap: gap(),
+          rowGap: gap() + 4,
+          paddingVertical: 6,
+        }}
+        onLayout={(e) => room.set(e.bounds.size.width)}
+      >
+        <Each of={shown()} key={p.keyOf}>
+          {(t) => <View style={{ width: cell() }}>{p.cell(t())}</View>}
+        </Each>
+        {ended() ? <View style={{ width: cell() }}>{p.end}</View> : null}
+      </View>
+      {asks()
+        ? (
+          <View style={row}>
+            <Button small id={p.id + "-more"} label="Show more" press={() => p.more?.()} />
+          </View>
+        )
+        : null}
     </View>
   );
 }
@@ -180,7 +244,7 @@ export function Rail<T>(p: {
   more?: () => void;
   /** Sit inside a padded column instead of spanning the page. */
   flush?: boolean;
-  /** A control beside the scroll buttons, such as a collapse toggle. */
+  /** A control beside the scroll buttons, such as a filter. */
   extra?: JSX.Element;
   /** The old client's heading: mono uppercase with an accent note and a rule. Default on. */
   mono?: boolean;
@@ -191,10 +255,8 @@ export function Rail<T>(p: {
   end?: JSX.Element;
   /** The items are on their way: empty tiles hold their place until the first one is here. */
   waiting?: boolean;
-  /** Offer a button that folds the rail down to its heading. */
-  foldable?: boolean;
 }) {
-  const closed = computed(() => !!p.foldable && isFolded(p.id));
+  const open = computed(() => isOpen(p.id));
   const mono = p.mono ?? true;
   const page = untracked(current);
   const guard = scrollGuard();
@@ -225,7 +287,7 @@ export function Rail<T>(p: {
   const last = computed(() => !!p.end && to() === p.items.length);
   const waiting = computed(() => !!p.waiting && !p.items.length);
   effect(() => {
-    if (p.onEnd && !closed() && (x() > 0 || !max()) && max() - x() < viewport()) untracked(p.onEnd);
+    if (p.onEnd && !open() && (x() > 0 || !max()) && max() - x() < viewport()) untracked(p.onEnd);
   });
   function move(direction: number) {
     const next = stripStop({
@@ -268,10 +330,10 @@ export function Rail<T>(p: {
           )}
         <View style={{ flex: 1 }} />
         {p.extra ?? null}
-        {max() > 1 && !closed()
+        {max() > 1 && !open()
           ? <StripArrows id={p.id} title={p.title} x={x()} max={max()} move={move} />
           : null}
-        {p.foldable ? <FoldButton id={p.id} title={p.title} /> : null}
+        {max() > 1 || open() ? <OpenButton id={p.id} title={p.title} /> : null}
       </View>
       {mono
         ? (
@@ -285,7 +347,21 @@ export function Rail<T>(p: {
           />
         )
         : null}
-      {closed() ? null : waiting()
+      {open() && !waiting()
+        ? (
+          <View style={{ paddingHorizontal: pad() }}>
+            <OpenRail
+              id={p.id}
+              items={p.items}
+              itemWidth={p.itemWidth}
+              keyOf={p.keyOf}
+              cell={p.cell}
+              end={p.end}
+              more={p.onEnd}
+            />
+          </View>
+        )
+        : waiting()
         ? (
           <View
             accessible

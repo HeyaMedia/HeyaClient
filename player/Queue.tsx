@@ -1,13 +1,10 @@
 // The play queue: played songs above, the current one, then what follows.
-// The queue belongs to the account, so its radio and guest DJ do too.
+// The queue belongs to the account, so its radio does too.
 import { computed, effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
 import { FrameTint } from "../components/FrameTint";
 import { softEnds } from "../components/Layout";
 import { WidthHandle } from "../components/WidthHandle";
-import { describe, sessionVersion } from "../api/client";
-import { activeAudio } from "../api/music";
-import { chooseDj } from "../api/players";
-import { musicExtension, type MusicSource, type QueueEntry } from "../api/profile";
+import { musicExtension, type MusicSource } from "../api/profile";
 import { Action, Actions, saveSongs, tell } from "../components/Cards";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
@@ -34,56 +31,24 @@ import {
   trackId,
 } from "../store";
 import { center, compact, ink, radius, reduceMotion, row, shownPanel, type } from "../theme";
-import { DragLabel } from "../components/Tracks";
+import { TrackDetails } from "../components/TrackDetails";
+import { DragLabel, SongEntries } from "../components/Tracks";
 import { DropLine, Love, PlaylistName } from "../components/SongTools";
 import { PlayingFrom, Toggle } from "./controls";
+import { changeQueue, guestDj, queueChanging, queueTakesSongs } from "./GuestDj";
 
 const isSong = (p: Playable) => !!p.album || p.serverAudio?.kind === "track";
 const queueCount = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
 
-type Dj = NonNullable<QueueEntry["dj"]>;
-const djs: { id: Dj; name: string; text: string }[] = [
-  { id: "echo", name: "Echo", text: "Keeps following the closest musical match." },
-  { id: "flow", name: "Flow", text: "Adds two songs for you, then hands back to your queue." },
-  { id: "voyage", name: "Voyage", text: "Builds three steps to your next song, or toward calm." },
-  { id: "encore", name: "Encore", text: "Adds one more by the artist between your songs." },
-  { id: "spotlight", name: "Spotlight", text: "Takes over with the artist's closest songs." },
-  { id: "timewarp", name: "Timewarp", text: "Stays within the era of the song." },
-];
-
-/** Radio and the guest DJ for the queue. Both add songs on the server, so every device sees them. */
+/** Radio for the queue. It adds songs on the server, so every device sees them. */
 function QueueMixing() {
-  const choosing = signal(false);
-  const busy = signal(false);
   const saved = () => serverQueue();
-  // Only a queue that plays from the account's own can take songs.
-  const shared = computed(() => {
-    const q = saved();
-    const audio = activeAudio();
-    return !!q && audio?.item.kind === "track" && q.items[q.index] === audio.item.id &&
-      audio.queueRevision != null;
-  });
   const radio = () => saved()?.continuation;
   const canExtend = () => !!saved()?.can_extend_music || !!radio();
-  const dj = () => djs.find((d) => d.id === saved()?.dj);
-  async function change(run: () => Promise<unknown>, done?: (before: number) => void) {
-    if (busy() || queueSection.busy()) return;
-    const version = sessionVersion();
-    const before = saved()?.items.length ?? 0;
-    busy.set(true);
-    try {
-      await run();
-      if (version === sessionVersion()) done?.(before);
-    } catch (e) {
-      if (version === sessionVersion()) notify("Could not change the queue. " + describe(e));
-    } finally {
-      busy.set(false);
-    }
-  }
   const extend = (source: MusicSource) => {
     const q = saved();
     if (!q) return;
-    void change(
+    void changeQueue(
       () => queueSection.run(musicExtension(source, q.items[q.index], queueSection.revision())),
       (before) => {
         if (source !== "stop" && (saved()?.items.length ?? 0) <= before) {
@@ -91,13 +56,6 @@ function QueueMixing() {
         }
       },
     );
-  };
-  const pick = (id: Dj | null) => {
-    choosing.set(false);
-    void change(async () => {
-      await chooseDj(id);
-      await queueSection.load();
-    });
   };
   const status = () => {
     const parts = [];
@@ -110,7 +68,8 @@ function QueueMixing() {
           : "Radio is on. It adds songs from your taste after your queue.",
       );
     }
-    if (dj()) parts.push(dj()!.name + " is on. " + dj()!.text);
+    const dj = guestDj();
+    if (dj) parts.push("DJ " + dj.name + " is on. " + dj.text);
     return parts.join(" ");
   };
   const pill = (
@@ -120,7 +79,7 @@ function QueueMixing() {
       id={p.id}
       label={p.label}
       selected={p.on}
-      disabled={busy()}
+      disabled={queueChanging()}
       press={p.press}
       hover={{ backgroundColor: ink.raised }}
       style={[row, center, {
@@ -138,9 +97,10 @@ function QueueMixing() {
       </Text>
     </Tap>
   );
+  const shown = computed(() => queueTakesSongs() && (canExtend() || !!status()));
   return (
     <>
-      {shared()
+      {shown()
         ? (
           <View
             testID="queue-mixing"
@@ -181,65 +141,8 @@ function QueueMixing() {
                   </>
                 )
                 : null}
-              <View style={{ flex: 1 }} />
-              {pill({
-                id: "guest-dj",
-                label: dj() ? "DJ " + dj()!.name : "Guest DJ",
-                icon: "headphones",
-                on: !!dj(),
-                press: () => choosing.update((v) => !v),
-              })}
             </View>
-            {choosing()
-              ? (
-                <View testID="guest-djs" style={{ gap: 2 }}>
-                  <Each of={djs}>
-                    {(d) => (
-                      <Tap
-                        id={"dj-" + d().id}
-                        label={d().name + ". " + d().text}
-                        selected={saved()?.dj === d().id}
-                        press={() => pick(saved()?.dj === d().id ? null : d().id)}
-                        hover={{ backgroundColor: ink.raised }}
-                        style={[row, {
-                          gap: 10,
-                          paddingHorizontal: 10,
-                          paddingVertical: 7,
-                          borderRadius: radius.button,
-                          backgroundColor: saved()?.dj === d().id ? ink.selected : ink.clear,
-                        }]}
-                      >
-                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                          <Text
-                            style={[type.label, {
-                              color: saved()?.dj === d().id ? ink.accent : ink.text,
-                            }]}
-                          >
-                            {d().name}
-                          </Text>
-                          <Text style={type.meta}>{d().text}</Text>
-                        </View>
-                        {saved()?.dj === d().id
-                          ? <Icon name="check" size={15} color={ink.accent} />
-                          : null}
-                      </Tap>
-                    )}
-                  </Each>
-                  {dj()
-                    ? (
-                      <Button
-                        small
-                        quiet
-                        id="dj-off"
-                        label="Turn DJ off"
-                        press={() => pick(null)}
-                      />
-                    )
-                    : null}
-                </View>
-              )
-              : null}
-            {status() && !choosing()
+            {status()
               ? <Text accessibilityLiveRegion="polite" style={type.meta}>{status()}</Text>
               : null}
           </View>
@@ -337,6 +240,19 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
   const songs = () => queue().slice(queueIndex()).filter(isSong);
   const byDj = computed(() => new Set(serverQueue()?.dj_songs));
   const naming = signal(false);
+  const detailed = signal<Playable | null>(null);
+  /** The menu of a song in the queue: first its place here, then what every song offers. */
+  const entries = (item: () => Playable, press: () => void, place?: () => JSX.Element) => (
+    <SongEntries
+      queued
+      item={item()}
+      press={press}
+      details={() => detailed.set(untracked(item))}
+      more={place}
+    />
+  );
+  /** A song can go to a playlist in the side menu from every row. */
+  const carried = (item: Playable) => isSong(item) ? { songs: [trackId(item)] } : undefined;
   const dropIndex = signal(-1);
   const dropBelow = signal(false);
   const rows = computed(() => {
@@ -473,6 +389,8 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         trigger={
           <View
             testID={"queue-row-" + index()}
+            dragValue={{ queued: item().id, slot: slot(), ...carried(item()) }}
+            dragPreview={<DragLabel text={item().title} />}
             canDrop={(value) => {
               const from = dragged(value);
               return from >= 0 && from !== index();
@@ -493,7 +411,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
           >
             <View
               testID={"queue-drag-" + index()}
-              dragValue={{ queued: item().id, slot: slot() }}
+              dragValue={{ queued: item().id, slot: slot(), ...carried(item()) }}
               dragPreview={<DragLabel text={item().title} />}
               style={[center, { width: 30, alignSelf: "stretch", cursor: "grab" }]}
             >
@@ -525,14 +443,20 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
           </View>
         }
       >
-        {index() > 0
-          ? <Action icon="playNext" label="Play next" run={() => next(index())} />
-          : null}
-        {index() > 0 ? <Action icon="sort" label="Move up" run={() => move(index(), -1)} /> : null}
-        {index() < upcoming().length - 1
-          ? <Action icon="sort" label="Move down" run={() => move(index(), 1)} />
-          : null}
-        <Action icon="close" label="Remove from queue" run={() => remove(index())} />
+        {entries(item, () => start(queue(), slot(), true), () => (
+          <>
+            {index() > 0
+              ? <Action icon="playNext" label="Play next" run={() => next(index())} />
+              : null}
+            {index() > 0
+              ? <Action icon="sort" label="Move up" run={() => move(index(), -1)} />
+              : null}
+            {index() < upcoming().length - 1
+              ? <Action icon="sort" label="Move down" run={() => move(index(), 1)} />
+              : null}
+            <Action icon="close" label="Remove from queue" run={() => remove(index())} />
+          </>
+        ))}
       </Actions>
     );
   };
@@ -552,9 +476,19 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         return heading(<Text style={type.mono}>PLAYED · {queueIndex()}</Text>, undefined, 4);
       case "played":
         return (
-          <View style={[row, { paddingLeft: 30 }]}>
-            <QueueLine played item={item()} press={() => start(queue(), slot(), true)} />
-          </View>
+          <Actions
+            trigger={
+              <View
+                dragValue={carried(item())}
+                dragPreview={<DragLabel text={item().title} />}
+                style={[row, { paddingLeft: 30 }]}
+              >
+                <QueueLine played item={item()} press={() => start(queue(), slot(), true)} />
+              </View>
+            }
+          >
+            {entries(item, () => start(queue(), slot(), true))}
+          </Actions>
         );
       case "now-head":
         return heading(
@@ -569,18 +503,28 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         );
       case "now":
         return (
-          <View style={[row, { borderRadius: radius.button, backgroundColor: ink.selected }]}>
-            <View style={[center, { width: 30 }]}>
-              <Icon name={paused() ? "pause" : "play"} size={13} color={ink.accent} />
-            </View>
-            <QueueLine
-              current
-              item={item()}
-              dj={byDj().has(trackId(item()))}
-              press={togglePause}
-            />
-            {isSong(item()) ? <Love narrow item={item()} id="queue-love-now" /> : null}
-          </View>
+          <Actions
+            trigger={
+              <View
+                dragValue={carried(item())}
+                dragPreview={<DragLabel text={item().title} />}
+                style={[row, { borderRadius: radius.button, backgroundColor: ink.selected }]}
+              >
+                <View style={[center, { width: 30 }]}>
+                  <Icon name={paused() ? "pause" : "play"} size={13} color={ink.accent} />
+                </View>
+                <QueueLine
+                  current
+                  item={item()}
+                  dj={byDj().has(trackId(item()))}
+                  press={togglePause}
+                />
+                {isSong(item()) ? <Love narrow item={item()} id="queue-love-now" /> : null}
+              </View>
+            }
+          >
+            {entries(item, togglePause)}
+          </Actions>
         );
       case "next-head":
         return heading(
@@ -655,6 +599,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         {(entry) => content(entry)}
       </List>
       {p.dialog || p.docked ? null : <WidthHandle of="panel" />}
+      {detailed() ? <TrackDetails item={detailed()!} close={() => detailed.set(null)} /> : null}
       {naming()
         ? (
           <PlaylistName

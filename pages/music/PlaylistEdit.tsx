@@ -1,5 +1,5 @@
 // Editing one of the listener's playlists: its rows, their order, its header and its menu.
-import { computed, signal, untracked, View } from "nsh";
+import { computed, type JSX, signal, untracked, View } from "nsh";
 import { plexOpen, readLink } from "../../api/imports";
 import { live } from "../../api/live";
 import {
@@ -9,13 +9,14 @@ import {
   moveInPlaylist,
   pinPlaylist,
   type Playlist,
+  playlistArea,
   playlists,
   removeFromPlaylist,
   renamePlaylist,
   restorePlaylist,
   unpinPlaylist,
 } from "../../api/playlists";
-import { Action, MoreActions, tell } from "../../components/Cards";
+import { Action, Divider, MoreActions, PlaylistCardActions, tell } from "../../components/Cards";
 import { Circle } from "../../components/Controls";
 import { DescribePlaylist, SyncPlaylist } from "../../components/PlaylistDetails";
 import { PlexPlaylist } from "../../components/PlexPlaylist";
@@ -24,11 +25,12 @@ import { notify } from "../../components/Toast";
 import { type TrackSelection } from "../../components/TrackSelection";
 import { DragLabel, TrackHeader, TrackRow, type TrackSortControls } from "../../components/Tracks";
 import { type Playable } from "../../library";
-import { nav, openSection, trackId } from "../../store";
+import { current, nav, openSection, trackId } from "../../store";
 import { center, ink, inset, row } from "../../theme";
 import { confirmation } from "../admin/parts";
 import { count } from "./Cards";
 import { chooseCover, exportPlaylist, removeCover } from "./Files";
+import { playlistCardSource, shelfPlaylists } from "./shelf";
 
 export const listed = (value: unknown) =>
   typeof value === "object" && value !== null && "listed" in value;
@@ -151,12 +153,17 @@ export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
   );
 }
 
-// Rename and Delete for one of the listener's playlists. Delete asks first,
-// returns to the previous page, and offers Undo.
-export function PlaylistMenu(p: { list: () => Playlist }) {
+/**
+ * What a menu offers for one of the listener's playlists, and the dialogs it opens. The dialogs
+ * stand beside the menu, since that closes. Delete asks first, leaves the playlist's page, and
+ * offers Undo. `linked`: read whether the playlist follows one at another service.
+ */
+export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }) {
   const renaming = signal(false);
   const editing = signal<"" | "details" | "sync" | "plex">("");
-  const link = untracked(plexOpen) ? live(() => readLink(untracked(p.list).id)) : undefined;
+  const link = p.linked && untracked(plexOpen)
+    ? live(() => readLink(untracked(p.list).id))
+    : undefined;
   const fromPlex = computed(() => link?.data()?.service === "plex");
   const confirm = confirmation();
   const rename = async (name: string) => {
@@ -180,8 +187,10 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
         "? The songs stay in your library.",
       action: "Delete playlist",
       run: async () => {
-        if (nav.canBack()) nav.back();
-        else openSection("Music");
+        if (untracked(current).area === playlistArea(id)) {
+          if (nav.canBack()) nav.back();
+          else openSection("Music");
+        }
         const gone = await deletePlaylist(id);
         if ("text" in gone) return tell(gone, "Could not delete " + name + ". ");
         notify("Deleted " + name, {
@@ -193,66 +202,68 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
       },
     });
   };
-  return (
+  const entries = () => (
     <>
-      <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
-        <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
-        <>
-          <Action
-            icon="edit"
-            label="Description and tags"
-            run={() => editing.set("details")}
-          />
-          {fromPlex()
-            ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
-            : null}
-          {p.list().rules || fromPlex() ? null : (
-            <Action
-              icon="restart"
-              label="Sync with ListenBrainz"
-              run={() => editing.set("sync")}
-            />
-          )}
-          <Action
-            icon="pin"
-            label={p.list().pinned === undefined ? "Pin" : "Unpin"}
-            run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
-          />
-          {p.list().pinned
-            ? (
-              <Action
-                icon="sort"
-                label="Move up"
-                run={() => {
-                  const { id, pinned } = untracked(p.list);
-                  const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
-                  void change(() => pinPlaylist(id, above));
-                }}
-              />
-            )
-            : null}
-          <Action
-            icon="grid"
-            label={p.list().cover ? "Change cover" : "Add a cover"}
-            run={() => void chooseCover(untracked(p.list))}
-          />
-          {p.list().cover
-            ? (
-              <Action
-                icon="close"
-                label="Remove cover"
-                run={() => void removeCover(untracked(p.list))}
-              />
-            )
-            : null}
-        </>
+      <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
+      <>
         <Action
-          icon="right"
-          label="Export as M3U8"
-          run={() => void exportPlaylist(untracked(p.list))}
+          icon="edit"
+          label="Description and tags"
+          run={() => editing.set("details")}
         />
-        <Action danger icon="close" label="Delete playlist" run={remove} />
-      </MoreActions>
+        {fromPlex()
+          ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
+          : null}
+        {p.list().rules || fromPlex() ? null : (
+          <Action
+            icon="restart"
+            label="Sync with ListenBrainz"
+            run={() => editing.set("sync")}
+          />
+        )}
+        <Action
+          icon="pin"
+          label={p.list().pinned === undefined ? "Pin" : "Unpin"}
+          run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
+        />
+        {p.list().pinned
+          ? (
+            <Action
+              icon="sort"
+              label="Move up"
+              run={() => {
+                const { id, pinned } = untracked(p.list);
+                const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
+                void change(() => pinPlaylist(id, above));
+              }}
+            />
+          )
+          : null}
+        <Action
+          icon="grid"
+          label={p.list().cover ? "Change cover" : "Add a cover"}
+          run={() => void chooseCover(untracked(p.list))}
+        />
+        {p.list().cover
+          ? (
+            <Action
+              icon="close"
+              label="Remove cover"
+              run={() => void removeCover(untracked(p.list))}
+            />
+          )
+          : null}
+      </>
+      <Action
+        icon="right"
+        label="Export as M3U8"
+        run={() => void exportPlaylist(untracked(p.list))}
+      />
+      <Action danger icon="close" label="Delete playlist" run={remove} />
+    </>
+  );
+  const dialogs = () => (
+    <>
       {renaming()
         ? (
           <PlaylistName
@@ -282,6 +293,51 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
         )
         : null}
       {confirm.view()}
+    </>
+  );
+  return { entries, dialogs };
+}
+
+/** The button with these actions on a playlist's own page. */
+export function PlaylistMenu(p: { list: () => Playlist }) {
+  const menu = usePlaylistActions({ list: untracked(() => p.list), linked: true });
+  return (
+    <>
+      <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
+        {menu.entries()}
+      </MoreActions>
+      {menu.dialogs()}
+    </>
+  );
+}
+
+/** A playlist in the side menu, with the menu of its card and what its page offers. */
+export function PlaylistLinkMenu(p: { area: string; children: JSX.Element }) {
+  const area = untracked(() => p.area);
+  const shelf = () => shelfPlaylists().find((list) => list.area === area);
+  let last: Playlist | undefined;
+  const own = () => last = playlists().find((list) => playlistArea(list.id) === area) ?? last;
+  const mine = computed(() => !!own());
+  const menu = usePlaylistActions({ list: () => own()! });
+  const name = () => shelf()?.name ?? "";
+  return (
+    <>
+      <PlaylistCardActions
+        source={playlistCardSource(shelf() ?? { name: "", area })}
+        name={name()}
+        open={() => openSection("Music", area)}
+        trigger={p.children}
+      >
+        {mine()
+          ? (
+            <>
+              <Divider />
+              {menu.entries()}
+            </>
+          )
+          : null}
+      </PlaylistCardActions>
+      {mine() ? menu.dialogs() : null}
     </>
   );
 }

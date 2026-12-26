@@ -960,17 +960,52 @@ test(
     await app.waitFor("id:guest-dj");
     await app.press("id:guest-dj");
     await app.press("id:dj-echo");
-    await app.waitFor("DJ Echo");
+    await app.waitUntil(() => app.accessibility("id:guest-dj")?.name === "Guest DJ: Echo");
     await app.waitUntil(() => app.shows("DJ"));
     expect(app.shows("UP NEXT · 3")).toBe(true);
 
     await app.press("id:guest-dj");
     await app.press("id:dj-off");
-    await app.waitFor("Guest DJ");
+    await app.waitUntil(() => app.accessibility("id:guest-dj")?.name === "Guest DJ");
     expect(app.shows("UP NEXT · 2")).toBe(true);
   },
   60000,
 );
+
+test("a song goes from the queue to a playlist, and both have a menu", async () => {
+  const { app } = await client(1440, {
+    lists: { p1: ["t1", "t2", "t3"] },
+    profile: { playlists: { p1: { name: "Drive", tracks: ["t1", "t2", "t3"] } } },
+  });
+  await app.press("id:tab-Music");
+  await app.waitFor("Drive");
+  await app.press("Drive >> nth=0");
+  await app.waitFor("id:playlist-search");
+  await app.waitUntil(() => app.shows("RUNTIME"));
+  await app.press("Play");
+  await app.press("id:open-queue");
+  await app.waitFor("id:queue-row-0");
+  await app.drag("id:queue-row-0", "id:playlist/p1");
+  await app.waitUntil(() =>
+    app.requests().some((r) => {
+      const { op, id, items } = JSON.parse(r.body || "{}");
+      return op === "add" && id === "p1" && items.join() === "t2";
+    })
+  );
+
+  await app.rightClick("id:queue-row-0");
+  await app.waitFor("id:action-Remove from queue");
+  expect(app.shows("id:action-Go to artist")).toBe(true);
+  await app.press("id:action-Song details");
+  await app.waitUntil(() => !app.shows("id:action-Remove from queue"));
+  await app.keyboard.press("escape");
+
+  await app.rightClick("id:playlist/p1");
+  await app.waitFor("id:action-Rename");
+  expect(app.shows("id:action-Delete playlist")).toBe(true);
+  await app.press("id:action-Rename");
+  await app.waitFor("Rename playlist");
+}, 60000);
 
 test("automatic lists fill themselves, and a smart playlist keeps its rules", async () => {
   const { app, browses, shown } = await client(1440, {

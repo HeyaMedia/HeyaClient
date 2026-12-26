@@ -87,7 +87,6 @@ function StationCard(p: { station: typeof stations[number] }) {
 export function LibraryStations() {
   return (
     <Rail
-      foldable
       id="library-stations"
       title="Library stations"
       mono

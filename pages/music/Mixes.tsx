@@ -290,7 +290,6 @@ export function MixRow() {
 function MixRail() {
   return (
     <Rail
-      foldable
       mono
       note={undefined}
       title="Mixes for you"

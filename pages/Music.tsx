@@ -65,6 +65,7 @@ import { smartArea, SmartPlaylists } from "./music/Smart";
 import { LibrarySongs } from "./music/Songs";
 import { BuildMix, LibraryStations } from "./music/Stations";
 import { shuffleLibrary } from "./music/play";
+import { PlaylistLinkMenu } from "./music/PlaylistEdit";
 import { artId, playlistAt, PlaylistCard, shelfPlaylists, trackCover } from "./music/shelf";
 
 // The dashboard owns the library summary. Detail screens also have Home's sidebar.
@@ -150,6 +151,7 @@ const sidePlaylists = () =>
       // Your library has a link to Loved songs too.
       again: p.area === "Loved songs",
       note: p.size === undefined ? "" : count(p.size, "song"),
+      menu: (link: JSX.Element) => <PlaylistLinkMenu area={p.area}>{link}</PlaylistLinkMenu>,
       drop: p.own ? (ids: string[]) => void addSongs(p.own, ids) : undefined,
     }));
 export const sections = (model?: PageModel): SideGroup[] =>
@@ -519,7 +521,6 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
     isAlbums() ? cardWidth(mainWidth(), true) : Math.min(155, cardWidth(mainWidth()));
   return (
     <Rail
-      foldable
       mono
       id={p.shelf.shelf}
       title={p.shelf.title}
@@ -699,7 +700,6 @@ function MusicHome(p: { model?: PageModel }) {
         : null}
       {mixed() ? <Mixes /> : null}
       <Rail
-        foldable
         mono
         id="playlists"
         title="Your playlists"

@@ -219,6 +219,8 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
 export function SongEntries(p: {
   item: Playable;
   press: () => void;
+  /** The song stands in the queue already, and `more` holds what moves it there. */
+  queued?: boolean;
   /** Shows the song's details. The caller holds that dialog, since the menu closes. */
   details: () => void;
   more?: () => JSX.Element;
@@ -228,8 +230,12 @@ export function SongEntries(p: {
   return (
     <>
       <Action icon="play" label="Play" run={p.press} />
-      <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
-      <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
+      {p.queued ? p.more?.() : (
+        <>
+          <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
+          <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
+        </>
+      )}
       {song()
         ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.item))} />
         : null}
@@ -273,7 +279,7 @@ export function SongEntries(p: {
         ? <Action icon="user" label="Go to artist" run={() => openTitle(p.item.artist!)} />
         : null}
       {song() ? <Action icon="info" label="Song details" run={() => p.details()} /> : null}
-      {p.more
+      {p.more && !p.queued
         ? (
           <>
             <Divider />

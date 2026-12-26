@@ -58,7 +58,7 @@ const autoCards = (): ShelfPlaylist[] =>
     };
   });
 
-const playlistCardSource = (p: ShelfPlaylist) => ({
+export const playlistCardSource = (p: ShelfPlaylist) => ({
   id: p.area === "Loved songs" ? "loved" : p.area.slice("playlist/".length),
   size: p.size,
   query: p.auto || p.smart

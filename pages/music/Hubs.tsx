@@ -193,7 +193,6 @@ function HubRail<T>(p: {
       {shown()
         ? (
           <Rail
-            foldable
             id={p.id}
             title={p.title}
             items={p.list.rows()}
@@ -370,7 +369,6 @@ export function YourLibraryHub() {
       {lists().length
         ? (
           <Rail
-            foldable
             id="your-playlists"
             title="Playlists"
             items={lists()}
