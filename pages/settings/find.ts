@@ -179,6 +179,15 @@ const pages: Record<string, Entry[]> = {
     ],
     [later("Remove library"), later("delete", "other words people search for")],
   ],
+  "Clean up": [
+    [later("Missing files"), later("gone deleted disk remove", "other words people search for")],
+    [later("Unused data"), later("clean bundles space cache", "other words people search for")],
+    [
+      later("Optimize database"),
+      later("vacuum tidy slow postgres", "other words people search for"),
+    ],
+    [later("Trash"), later("empty deleted put back", "other words people search for")],
+  ],
   Metadata: [
     [later("Metadata lookups"), later("match wrong title", "other words people search for")],
     [later("All matches"), later("wrong title fix", "other words people search for")],

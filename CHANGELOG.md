@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Clean up** in Administration shows what Heya tidies every night, and does it now if you press a button: missing files, unused data, the database and the trash. It asks only when a disk may be away. The messages about missing files in a library are gone.
 - What you can press looks like it. Buttons stand a little above the page, rise under the pointer and sink when you press them, and the main button of a page glows softly. Fields and switches lie in the page, and menus and windows float above it.
 - Posters and covers cast a shadow and rise under the pointer. The song that plays stands out in the queue.
 - The buttons of a movie, show, album, artist, book or playlist take their color from its poster or cover.

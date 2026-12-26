@@ -363,9 +363,10 @@ function engineState() {
       ],
       libraries: [{ library_id: music, name: "Music", tracks: 9021, with_text_embedding: 3120 }],
     } as Schema["MusicAnalysis"],
-    missing: { files: 14, titles: 6, kept_titles: 2, since: "2026-12-17T20:10:00Z" } as Schema[
-      "MissingFiles"
-    ],
+    cleanUp: cleanUpState(),
+    questions: [] as Schema["CleanUpQuestion"][],
+    /** The code that a start or an answer of the clean-up gets instead. */
+    cleanUpRefusal: undefined as string | undefined,
     database: {
       size_bytes: 1_240_000_000,
       cache_hit_rate: 0.9934,
@@ -423,6 +424,67 @@ function engineState() {
       { queue: "library", workers: 1, default: 1, max: 4 },
       { queue: "artwork", workers: 2, default: 4, max: 16 },
     ] as Schema["QueueWorkers"][],
+  };
+}
+
+/** As on a large server: many songs are gone for good, and no question is open. */
+function cleanUpState(): Schema["CleanUp"] {
+  const night = new Date();
+  night.setDate(night.getDate() - 1);
+  night.setHours(3, 30, 0, 0);
+  const last_run_at = night.toISOString();
+  const part = (
+    id: Schema["CleanUpPartId"],
+    more: Partial<Schema["CleanUpPart"]>,
+  ): Schema["CleanUpPart"] => ({
+    id,
+    titles: null,
+    files: null,
+    bytes: null,
+    last_run_at,
+    last_result: { titles: null, files: null, bytes_freed: 0, failed: false },
+    running: false,
+    size_before: null,
+    size_after: null,
+    kinds: [],
+    ...more,
+  });
+  return {
+    parts: [
+      part("missing_files", {
+        titles: 1441,
+        files: 1441,
+        last_result: { titles: 12, files: 14, bytes_freed: null, failed: false },
+      }),
+      part("unused_data", {
+        files: 18_310,
+        bytes: 4_200_000_000,
+        kinds: [
+          { kind: "beside_media", files: 912, bytes: 5_100_000_000 },
+          { kind: "seek_previews", files: 640, bytes: 3_900_000_000 },
+          { kind: "loudness_curves", files: 17_600, bytes: 290_000_000 },
+          { kind: "converted_subtitles", files: 70, bytes: 10_000_000 },
+        ],
+      }),
+      part("optimize_database", {
+        bytes: 8_200_000_000,
+        size_before: 8_900_000_000,
+        size_after: 8_200_000_000,
+        last_result: { titles: null, files: null, bytes_freed: 700_000_000, failed: false },
+      }),
+      part("trash", {
+        titles: 3,
+        files: 41,
+        bytes: 1_300_000_000,
+        last_run_at: null,
+        last_result: null,
+      }),
+    ],
+    last_run_at,
+    bytes_freed: 700_000_000,
+    running: false,
+    next_run_at: new Date(night.getTime() + 2 * 86_400_000).toISOString(),
+    missing_days: 30,
   };
 }
 
@@ -1176,12 +1238,8 @@ export function serverState() {
     issues,
     occupiedPaths: new Set([filmPath, musicPath, showShare, showLocal]),
     nextId: 1000,
-    /** Files that a scan did not find, for the first library. */
-    held: [] as Schema["HeldFile"][],
-    /** The status and code that a confirmation answers instead. */
     /** As a server before 0.1.8, which watches no folder with a network address. */
     refusesWatch: false,
-    heldRefusal: undefined as [number, string] | undefined,
     load: loadSamples(),
     storage: storageReport(),
     traffic: trafficReport(),
@@ -1746,6 +1804,25 @@ function upkeep(
       };
       return { body: e.network };
     }
+    case "GET admin/clean-up":
+      return { body: e.cleanUp };
+    case "GET admin/clean-up/questions":
+      return { body: e.questions };
+    case "PATCH admin/clean-up":
+      e.cleanUp.missing_days = Number(body.missing_days);
+      return { status: 204 };
+    case "POST admin/clean-up": {
+      if (e.cleanUpRefusal) return problem(409, e.cleanUpRefusal);
+      const last_run_at = new Date().toISOString();
+      if (body.part === "all") e.cleanUp.running = true;
+      if (body.part === "missing_files") {
+        const part = e.cleanUp.parts.find((x) => x.id === "missing_files")!;
+        const { titles, files } = part;
+        const last_result = { titles, files, bytes_freed: null, failed: false };
+        Object.assign(part, { titles: 0, files: 0, last_run_at, last_result });
+      }
+      return { status: 202, body: { job_id: 1204 } };
+    }
     case "PUT admin/discovery":
       e.discovery.enabled = e.discovery.announcing = body.enabled === true;
       return { status: 204 };
@@ -1850,6 +1927,18 @@ function upkeep(
     case "DELETE sessions/others":
       return { body: { revoked: 2 } };
   }
+  const asked = /^POST admin\/clean-up\/questions\/([^/]+)$/.exec(route);
+  if (asked) {
+    const question = e.questions.find((x) => x.id === asked[1]);
+    if (!question) return problem(404, "not_found");
+    if (e.cleanUpRefusal) return problem(409, e.cleanUpRefusal);
+    if (body.titles !== question.titles) return problem(409, "list_changed");
+    if (body.answer === "look_again") {
+      return { body: { job_id: 1205, hidden_files: 0, found_files: 0 } };
+    }
+    e.questions = e.questions.filter((x) => x !== question);
+    return { body: { job_id: null, hidden_files: question.files - 1, found_files: 1 } };
+  }
   const span = /^(PUT|DELETE) admin\/work-windows\/([^/]+)$/.exec(route);
   if (span) {
     const kind = s.workWindows.kinds.find((k) => k.kind === span[2]);
@@ -1867,61 +1956,18 @@ function upkeep(
     s.tokens = s.tokens.filter((t) => t.id !== token[1]);
     return { status: 204 };
   }
-  const held = /^(\w+) admin\/libraries\/([^/]+)\/missing\/held$/.exec(route);
-  if (held) {
-    const all = held[2] === films ? s.held : [];
-    const as_of = all[0]?.found_at ?? null;
-    if (held[1] === "GET") {
-      const q = new URL(r.url).searchParams;
-      const from = Number(q.get("offset") ?? 0);
-      return {
-        body: {
-          as_of,
-          total: all.length,
-          files: all.slice(from, from + Number(q.get("limit") ?? 100)),
-          folders: all.length
-            ? [{ folder: "Heat (1995)", files: all.length - 1 }, { folder: "Ran (1985)", files: 1 }]
-            : [],
-        } satisfies Schema["HeldFiles"],
-      };
-    }
-    if (s.heldRefusal) return problem(...s.heldRefusal);
-    if (body.total !== all.length || body.as_of !== as_of) return problem(409, "list_changed");
-    s.held = [];
-    return {
-      body: { marked: all.length - 1, found: 1 } satisfies Schema["HeldFilesConfirmed"],
-    };
-  }
-  const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|unread|previews|markers)$/.exec(
-    route,
-  );
+  const library = /^(\w+) admin\/libraries\/([^/]+)\/(unread|previews|markers)$/.exec(route);
   if (!library) return;
   if (library[3] === "markers") return { status: 202, body: { job_id: 902 } };
   if (library[3] === "previews") return { status: 202, body: { queued: 574, already_queued: 0 } };
-  if (library[3] === "unread") {
-    const paths = library[2] === films
-      ? [
-        { path: "/media/films/Alien (1979)", reason: "not_in_library" },
-        { path: "/media/films/Broken Arrow (1996)/film.mkv", reason: "unopenable" },
-        { path: "/media/films/heat (1995)", reason: "case_collision" },
-      ]
-      : [];
-    return { body: { paths, total: paths.length } satisfies Schema["UnreadPaths"] };
-  }
-  if (library[1] === "GET") {
-    return { body: library[2] === films ? e.missing : { files: 0, titles: 0, kept_titles: 0 } };
-  }
-  const { files, titles, kept_titles } = e.missing;
-  e.missing = { files: 0, titles: 0, kept_titles: 0 };
-  return {
-    body: {
-      removed_files: files,
-      kept_files: 0,
-      removed_titles: titles - kept_titles,
-      kept_titles,
-      removed_groups: 1,
-    },
-  };
+  const paths = library[2] === films
+    ? [
+      { path: "/media/films/Alien (1979)", reason: "not_in_library" },
+      { path: "/media/films/Broken Arrow (1996)/film.mkv", reason: "unopenable" },
+      { path: "/media/films/heat (1995)", reason: "case_collision" },
+    ]
+    : [];
+  return { body: { paths, total: paths.length } satisfies Schema["UnreadPaths"] };
 }
 
 function fileIssues(s: ServerState, id: string, q: URLSearchParams): Response {

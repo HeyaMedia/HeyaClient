@@ -259,6 +259,7 @@
       "Activity",
       "Administration",
       "Appearance",
+      "Clean up",
       "Conversions",
       "Dashboard",
       "Database",
@@ -307,9 +308,6 @@
       "Original Music Composer",
       "Screenplay",
       "Writer"
-    ],
-    "pages/admin/HeldFiles.tsx": [
-      "held files "
     ],
     "pages/admin/Jobs.tsx": [
       "jobs "
@@ -399,6 +397,7 @@
       "Page Up"
     ],
     "pages/settings/find.ts": [
+      "Clean up",
       "Import and export",
       "Music analysis",
       "Skip intro/credits",

@@ -31,6 +31,7 @@ import { ActivityPanel } from "./admin/Activity";
 import { MetadataEditorPanel } from "./admin/MetadataEditor";
 import { MetadataPanel } from "./admin/Metadata";
 import { AccountsPanel } from "./admin/Accounts";
+import { CleanUpPanel } from "./admin/CleanUp";
 import { SonicPanel } from "./admin/Sonic";
 import { TrickplayPanel } from "./admin/Trickplay";
 import { SkipMarkersPanel } from "./admin/SkipMarkers";
@@ -72,6 +73,7 @@ const administration = [
   "Dashboard",
   "Activity",
   "Libraries",
+  "Clean up",
   "Metadata",
   "Metadata editor",
   "Music analysis",
@@ -113,6 +115,7 @@ const groups: SideGroup[] = [
       { name: later("Dashboard"), icon: "gauge", tint: "matching" },
       { name: later("Activity"), icon: "queue", tint: "scans" },
       { name: later("Libraries"), icon: "folder", tint: "books" },
+      { name: later("Clean up"), icon: "check", tint: "streams" },
       { name: later("Metadata"), icon: "globe", tint: "previews" },
       { name: later("Music analysis"), icon: "equalizer", tint: "analysis" },
       {
@@ -186,6 +189,7 @@ const descriptions: Record<string, string> = {
   Dashboard: later("Who is playing, what the server is doing and what needs you."),
   Activity: later("Everything the server does in the background, when it runs and what failed."),
   Libraries: later("What the server holds, where it is and how its scans go."),
+  "Clean up": later("What Heya tidies by itself, and what you can tidy now."),
   Metadata: later("Metadata lookups that need a choice or a retry."),
   "Metadata editor": later("Every title of a library, with its details, pictures and files."),
   Accounts: later("Who can sign in, what they can open and on which devices they are."),
@@ -282,6 +286,8 @@ function Administration(p: { area: string }) {
       ? <OverviewPanel />
       : p.area === "Libraries"
       ? <LibrariesPanel />
+      : p.area === "Clean up"
+      ? <CleanUpPanel />
       : p.area === "Activity"
       ? <ActivityPanel />
       : p.area === "Metadata"

@@ -2807,6 +2807,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/clean-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the parts of the clean-up and what each did last */
+        get: operations["adminCleanUp"];
+        put?: never;
+        /**
+         * Run one part of the clean-up, or all as at night
+         * @description `all` removes the rows of files that are missing for longer than the setting, counts unused data and optimizes the database. `missing_files` alone also takes the younger ones, and `unused_data` alone deletes what was counted. No part touches a media file or the trash.
+         */
+        post: operations["adminStartCleanUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set after how many days the row of a missing file goes */
+        patch: operations["adminConfigureCleanUp"];
+        trace?: never;
+    };
+    "/v1/admin/clean-up/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what may be a disk that is away
+         * @description Nothing of it is hidden or removed until somebody answers, or the files are there again.
+         */
+        get: operations["adminCleanUpQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/clean-up/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a question about files that were not found
+         * @description `look_again` queues a scan. `gone` hides the titles after one more look at the storage. It needs the number of titles that was shown.
+         */
+        post: operations["adminAnswerCleanUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/libraries/{id}/short-songs": {
         parameters: {
             query?: never;
@@ -6971,6 +7033,121 @@ export interface components {
              */
             items?: string[];
         };
+        CleanUp: {
+            /**
+             * Format: int64
+             * @description What that run freed.
+             */
+            bytes_freed: number;
+            /**
+             * Format: date-time
+             * @description When all of it last ran, at night or by an administrator.
+             */
+            last_run_at?: string | null;
+            /**
+             * Format: int32
+             * @description Days until the row of a missing file goes. 0 is never.
+             */
+            missing_days: number;
+            /** Format: date-time */
+            next_run_at?: string | null;
+            parts: components["schemas"]["CleanUpPart"][];
+            running: boolean;
+        };
+        CleanUpAnswer: {
+            answer: components["schemas"]["CleanUpAnswerChoice"];
+            /**
+             * Format: int64
+             * @description The number of titles that the question named.
+             */
+            titles: number;
+        };
+        /** @enum {string} */
+        CleanUpAnswerChoice: "look_again" | "gone";
+        CleanUpAnswered: {
+            /**
+             * Format: int64
+             * @description Files that are there after all.
+             */
+            found_files: number;
+            /** Format: int64 */
+            hidden_files: number;
+            /**
+             * Format: int64
+             * @description The scan that looks again.
+             */
+            job_id?: number | null;
+        };
+        /** @enum {string} */
+        CleanUpChoice: "all" | "missing_files" | "unused_data" | "optimize_database";
+        CleanUpPart: {
+            /** Format: int64 */
+            bytes?: number | null;
+            /** Format: int64 */
+            files?: number | null;
+            id: components["schemas"]["CleanUpPartId"];
+            /**
+             * @description Only of the unused data. What lies `beside_media` is not deleted and not
+             *     part of the sum.
+             */
+            kinds: components["schemas"]["UnusedDataKind"][];
+            last_result?: components["schemas"]["CleanUpResult"] | null;
+            /** Format: date-time */
+            last_run_at?: string | null;
+            running: boolean;
+            /** Format: int64 */
+            size_after?: number | null;
+            /**
+             * Format: int64
+             * @description The size of the database before and after its last run.
+             */
+            size_before?: number | null;
+            /**
+             * Format: int64
+             * @description Null while it is not known, and where the part has none.
+             */
+            titles?: number | null;
+        };
+        /** @enum {string} */
+        CleanUpPartId: "missing_files" | "unused_data" | "optimize_database" | "trash";
+        /** @description Files that were not found and may be on a disk that is away. */
+        CleanUpQuestion: {
+            code: components["schemas"]["CleanUpQuestionCode"];
+            /** Format: int64 */
+            files: number;
+            /** @description The folder that all of it lies in. Null when there are several. */
+            folder?: string | null;
+            id: string;
+            library: string;
+            /** Format: uuid */
+            library_id: string;
+            /** Format: int64 */
+            titles: number;
+        };
+        CleanUpQuestionCode: "many_missing" | "folder_empty" | "library_folder_empty" | "library_folder_unavailable";
+        CleanUpQueued: {
+            /** Format: int64 */
+            job_id: number;
+        };
+        CleanUpResult: {
+            /** Format: int64 */
+            bytes_freed?: number | null;
+            failed: boolean;
+            /** Format: int64 */
+            files?: number | null;
+            /**
+             * Format: int64
+             * @description Null where the part does not count it.
+             */
+            titles?: number | null;
+        };
+        CleanUpSettings: {
+            /**
+             * Format: int32
+             * @description 0 keeps the rows for ever.
+             */
+            missing_days: number;
+        };
         ClearQuery: {
             /**
              * Format: date-time
@@ -8420,7 +8597,10 @@ export interface components {
             /** Format: date-time */
             found_at: string;
             path: string;
-            /** @description `held` (marking is switched off), `over_limit` or `folder_empty`. */
+            /**
+             * @description `over_limit`: many titles are gone at once. `folder_empty`: their folder is
+             *     there and shows nothing. `held`: an earlier version kept it.
+             */
             reason: string;
         };
         HeldFiles: {
@@ -12782,6 +12962,9 @@ export interface components {
             /** @description 32 bytes as 64 lower-case hex digits. */
             challenge: string;
         };
+        QuestionId: {
+            id: string;
+        };
         Queue: {
             /** Format: int64 */
             discarded: number;
@@ -14818,6 +15001,9 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
         };
+        StartCleanUp: {
+            part: components["schemas"]["CleanUpChoice"];
+        };
         StartImportRun: {
             /**
              * Format: uuid
@@ -15767,6 +15953,14 @@ export interface components {
             paths: components["schemas"]["UnreadPath"][];
             /** Format: int64 */
             total: number;
+        };
+        UnusedDataKind: {
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            files: number;
+            /** @enum {string} */
+            kind: "seek_previews" | "loudness_curves" | "converted_subtitles" | "scan_reports" | "beside_media";
         };
         UpNext: {
             action: components["schemas"]["Transition"];
@@ -28945,6 +29139,348 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    adminCleanUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanUp"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminStartCleanUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCleanUp"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanUpQueued"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include clean_up_running, not_counted, scan_active, playback_active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminConfigureCleanUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanUpSettings"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminCleanUpQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanUpQuestion"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAnswerCleanUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanUpAnswer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanUpAnswered"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include list_changed, scan_active, library_folder_unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };

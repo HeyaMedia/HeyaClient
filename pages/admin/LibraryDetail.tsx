@@ -1,5 +1,5 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
-import { later, plural, said, sentences, t } from "../../i18n";
+import { later, plural, said, t } from "../../i18n";
 import { scanned } from "../../i18n/say";
 import { compact, ink, raised, rounding, row, slab, type } from "../../theme";
 import { Page } from "../../components/Layout";
@@ -24,7 +24,6 @@ import { LibraryReview } from "./Metadata";
 import { MatchDialogs } from "./FixMatch";
 import { MatchQueue } from "./MatchQueue";
 import type { ReviewRow } from "../../api/libraryReview";
-import { HeldFiles } from "./HeldFiles";
 import { ShortSongs } from "./ShortSongs";
 import {
   onServer,
@@ -115,130 +114,6 @@ function watchNote(l: AdminLibrary): string {
   }
   if (state === "watching") return t("Watching. New and changed files appear within a minute.");
   return t("Scan soon after files change in a local folder.");
-}
-
-/** Files that were indexed once and are gone now, and their removal. */
-function MissingMedia(
-  p: { library: () => AdminLibrary; say: ReturnType<typeof outcome>; refresh: () => void },
-) {
-  const id = untracked(p.library).id;
-  const missing = live(
-    () => admin.missingFiles(id),
-    whileWork(30_000),
-    () => "missing files " + id,
-  );
-  const confirm = confirmation();
-  const m = () => missing.data()!;
-  const kept = (n: number) =>
-    n
-      ? plural(
-        n,
-        "{n} title with progress, list entries or edits stay hidden.",
-        "{n} titles with progress, list entries or edits stay hidden.",
-      )
-      : "";
-  function remove() {
-    const { files, titles, kept_titles } = untracked(m);
-    confirm.ask({
-      title: t("Remove missing files"),
-      text: sentences(
-        plural(
-          files,
-          "Remove the records of {n} missing file and {titles} from {name}?",
-          "Remove the records of {n} missing files and {titles} from {name}?",
-          {
-            titles: plural(Math.max(0, titles - kept_titles), "{n} title", "{n} titles"),
-            name: untracked(p.library).name,
-          },
-        ),
-        kept(kept_titles),
-        t(
-          "They return with everything intact if their files come back. Nothing on disk changes.",
-        ),
-      ),
-      action: t("Remove missing files"),
-      run: async () => {
-        try {
-          const r = await admin.removeMissingFiles(id);
-          p.say.say(
-            sentences(
-              plural(
-                r.removed_files,
-                "Removed {n} file record and {titles}.",
-                "Removed {n} file records and {titles}.",
-                { titles: plural(r.removed_titles, "{n} title", "{n} titles") },
-              ),
-              kept(r.kept_titles),
-            ),
-          );
-        } catch (e) {
-          const { code } = failure(e);
-          p.say.say(
-            code === "scan_active"
-              ? t("A scan is running. Try again when it is done.")
-              : code === "library_folder_unavailable"
-              ? t(
-                "Heya cannot reach a folder of this library, so its files may only look missing. Connect the folder and scan first.",
-              )
-              : code === "library_folder_empty"
-              ? t(
-                "A folder of this library is empty, so its disk may not be connected. Nothing was removed.",
-              )
-              : describe(e),
-            "poor",
-          );
-        }
-        await missing.refresh();
-        p.refresh();
-      },
-    });
-  }
-  return (
-    <>
-      {missing.data()?.files
-        ? (
-          <Notice
-            id="missing-files"
-            tone="fair"
-            text={sentences(
-              m().titles
-                ? plural(
-                  m().files,
-                  "{n} file of this library is gone from disk, which leaves {titles} unplayable.",
-                  "{n} files of this library are gone from disk, which leaves {titles} unplayable.",
-                  { titles: plural(m().titles, "{n} title", "{n} titles") },
-                )
-                : plural(
-                  m().files,
-                  "{n} file of this library is gone from disk.",
-                  "{n} files of this library are gone from disk.",
-                ),
-              m().since ? t("First noticed around {time}.", { time: when(m().since) }) : "",
-            )}
-            action={
-              <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                <Button
-                  small
-                  id="missing-show"
-                  label={t("Show files")}
-                  press={() =>
-                    pushView(untracked(current), {
-                      views: {
-                        ...untracked(current).views,
-                        "library-tab": "issues",
-                        "issues-filter": "missing",
-                      },
-                    }, "issues-filter-missing")}
-                />
-                <Button small id="missing-remove" label={t("Remove…")} press={remove} />
-              </View>
-            }
-          />
-        )
-        : null}
-      {confirm.view()}
-    </>
-  );
 }
 
 /** Why a scan left something out, where the path alone does not tell. */
@@ -413,8 +288,6 @@ function OverviewTab(p: {
   }
   return (
     <View style={{ gap: 24 }}>
-      <MissingMedia library={l} say={p.say} refresh={p.refresh} />
-      <HeldFiles library={l().id} name={l().name} changed={p.refresh} />
       <UnreadMedia id={l().id} />
       <Part id="detail-actions" title={t("Actions")}>
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
@@ -1153,7 +1026,6 @@ export function SettingsTab(p: {
 
 const issueFilters = () => [
   { id: "all", label: t("All issues") },
-  { id: "missing", label: t("Missing") },
   { id: "unresolved", label: t("Unresolved") },
   { id: "inspection", label: t("Inspection error") },
   { id: "sidecars", label: t("Sidecars") },

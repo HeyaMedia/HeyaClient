@@ -41,6 +41,7 @@ async function libraries(before?: (shows: Shows, smb: Shows["paths"][number]) =>
 }
 
 const adminLibraries = "/v1/admin/libraries";
+const cleanUp = "/v1/admin/clean-up";
 const showsShare = { storage: "smb", host: "nas.local", port: 445, share: "media" } as const;
 
 async function enterShare(app: App, field: string, folder: string) {
@@ -556,34 +557,70 @@ test("a library names the files that its last scan could not open", async () => 
   expect(shown(app, "heat (1995)  ·  the share does not keep this name apart")).toBe(true);
 });
 
-test("files that a scan did not find are marked as missing only after a confirmation", async () => {
-  const { app, state } = await admin("Libraries");
-  state.held = Array.from({ length: 29 }, (_, n) => ({
-    path: n ? "Heat (1995)/extra " + n + ".mkv" : "Ran (1985)/Ran.mkv",
-    found_at: "2026-12-23T20:15:00Z",
-    reason: "over_limit",
-  }));
-  await app.waitFor("text:15 files are missing or cannot be read");
-  await app.press("text:15 files are missing or cannot be read");
-  await press(app, "library-tab-overview");
-  await app.waitFor("text:29 files were not found. Heya changes nothing until you confirm it.");
-  expect(app.shows("id:held-mark")).toBe(false);
-  await press(app, "held-show");
-  expect(shown(app, "Ran.mkv")).toBe(true);
-  expect(shown(app, "Ran (1985)  ·  Many files were gone at once.")).toBe(true);
-  // A storage that does not answer changes nothing, and the page says why.
-  state.heldRefusal = [503, "service_unavailable"];
-  await press(app, "held-mark");
-  await app.waitFor("text:Mark 29 files as missing?");
-  expect(shown(app, "No file is deleted, on the NAS or on a disk.")).toBe(true);
+test("Clean up says what went and asks before it removes missing titles from the library", async () => {
+  const { app, state } = await admin("Clean up");
+  await app.waitFor("text:Heya cleans up every night. Last time: yesterday, 700 MB freed.");
+  expect(shown(app, "1,441 titles are gone from your disks")).toBe(true);
+  // Heya only counts unused data, so far.
+  expect(app.shows("id:clean-up-start-unused_data")).toBe(false);
+  await press(app, "clean-up-start-missing_files");
+  await app.waitFor("text:Remove 1,441 missing titles from the library?");
+  expect(shown(app, "No media file is touched.")).toBe(true);
+  expect(sent(app, "POST", cleanUp)).toEqual([]);
   await press(app, "confirm-action");
-  await app.waitUntil(() => shown(app, "could not read the storage again"));
-  expect(state.held.length).toBe(29);
-  state.heldRefusal = undefined;
-  await press(app, "held-mark");
-  await press(app, "confirm-action");
-  await app.waitFor("text:28 files are marked as missing. 1 file was found again.");
-  expect(app.shows("id:held-files")).toBe(false);
+  await app.waitFor("text:Nothing is missing");
+  await press(app, "missing-days-0");
+  await app.waitFor("text:Saved. A missing file stays in the library until you remove it.");
+  expect(sent(app, "PATCH", cleanUp)).toEqual([{ missing_days: 0 }]);
+  state.engine.cleanUpRefusal = "playback_active";
+  await press(app, "clean-up-start-optimize_database");
+  await app.waitFor("text:Somebody is playing something. Try again when nobody does.");
+  state.engine.cleanUpRefusal = undefined;
+  await press(app, "clean-up-now");
+  await app.waitFor("text:Heya is cleaning up now. You can leave this page.");
+  expect(app.enabled("id:clean-up-now")).toBe(false);
+  expect(sent(app, "POST", cleanUp)).toEqual([
+    { part: "missing_files" },
+    { part: "optimize_database" },
+    { part: "all" },
+  ]);
+  await press(app, "clean-up-start-trash");
+  await app.waitFor("id:libraries");
+});
+
+test("a disk that may be away is a question on the Dashboard and under Clean up", async () => {
+  const state = serverState();
+  const question = {
+    library: "Films",
+    library_id: state.libraries[0].id,
+    folder: "/srv/media/Films",
+    titles: 120,
+    files: 131,
+  };
+  state.engine.questions = [
+    { ...question, id: "q-1", code: "many_missing" },
+    { ...question, id: "q-2", code: "library_folder_unavailable", folder: null },
+  ];
+  const { app } = await admin("Dashboard", state);
+  await press(app, "need-clean-up-q-1");
+  await app.waitFor("text:Many titles of Films are gone at once. Is a disk away?");
+  expect(shown(app, "120 titles were not found")).toBe(true);
+  expect(shown(app, "131 files  ·  /srv/media/Films")).toBe(true);
+  // Nobody can say that files are gone while the folder does not answer.
+  expect(app.shows("id:gone-q-2")).toBe(false);
+  await press(app, "look-again-q-2");
+  await app.waitUntil(() => shown(app, "Heya looks again."));
+  state.engine.cleanUpRefusal = "list_changed";
+  await press(app, "gone-q-1");
+  await app.waitUntil(() => shown(app, "Nothing was changed."));
+  state.engine.cleanUpRefusal = undefined;
+  await press(app, "gone-q-1");
+  await app.waitFor("text:1 file is there after all. Heya hides the titles of the others.");
+  expect(app.shows("id:question-q-1")).toBe(false);
+  expect(sent(app, "POST", cleanUp + "/questions/q-1").at(-1)).toEqual({
+    answer: "gone",
+    titles: 120,
+  });
 });
 
 async function admin(page: string, state = serverState()) {
@@ -699,15 +736,10 @@ test("jobs retry and clear in bulk, and scans start and stop together", async ()
   await app.waitUntil(() => shown(app, "Stopped 2 scans. The running one ends at the next file."));
 });
 
-test("a library watches its folders and drops the records of missing files", async () => {
+test("a library watches its folders", async () => {
   const { app, state } = await admin("Libraries");
   const films = state.libraries.find((l) => l.name === "Films")!;
   await press(app, "open-library-" + films.id);
-  await app.waitFor("id:missing-files");
-  await press(app, "missing-remove");
-  expect(shown(app, "Nothing on disk changes.")).toBe(true);
-  await press(app, "confirm-action");
-  await app.waitUntil(() => shown(app, "Removed 14 file records and 4 titles."));
   await press(app, "library-tab-settings");
   await press(app, "library-watch");
   await press(app, "library-save");

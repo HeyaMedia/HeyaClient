@@ -927,9 +927,6 @@ isolatedServerTest(
     await waitFor(app, "issues-" + nextIssue.id);
     await app.scroll(detailScroll, -10000);
     await app.type("id:issues-search", "Issue 0");
-    await press(app, "issues-filter-missing");
-    await app.waitUntil(() => shown(app, "Issue 02.mp4"));
-    expect(shown(app, "Issue 01.mp4")).toBe(false);
     await press(app, "issues-filter-inspection");
     await app.waitUntil(() => shown(app, "Issue 01.mp4"));
     expect(shown(app, "Not playable media")).toBe(true);

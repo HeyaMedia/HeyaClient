@@ -92,6 +92,7 @@ test("every control in Administration has an accessible name", async () => {
     const page of [
       "Dashboard",
       "Libraries",
+      "Clean up",
       "Activity",
       "Metadata",
       "Music analysis",
