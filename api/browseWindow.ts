@@ -2,7 +2,9 @@
  * how many titles match, so the list has its full height from the start;
  * the rows of pages not read yet are holes. The list reads the pages it
  * shows and one viewport on either side, a jump reads the page it lands on
- * (never the pages before it), and pages far from view are let go again. */
+ * (never the pages before it), and pages far from view are let go again.
+ * A large list may show its titles before the server has counted it. It then
+ * is as long as its loaded pages until the count is there. */
 import { batch, cleanup, computed, effect, type ReadonlyListSource, signal, untracked } from "nsh";
 import { describe, failure, sessionVersion } from "./client";
 import {
@@ -10,9 +12,11 @@ import {
   browseGeneration,
   type BrowseQuery,
   browseRevision,
+  countPage,
   noteProgress,
   type PageModel,
   rememberedPage,
+  withTotals,
 } from "./catalog";
 import { keptRuns } from "./kept";
 
@@ -22,6 +26,8 @@ export const pageSize = 60;
 const keptPages = 24;
 // Pages read at once.
 const parallel = 3;
+// Someone who picks one filter after the other waits for no count in between.
+const countAfter = 150;
 
 /** The rows as an immutable snapshot: loaded pages, and holes (undefined)
  * between them. A page that loads replaces only its own rows. */
@@ -93,6 +99,8 @@ interface Run<T> {
   stale: Set<number>;
   busy: Set<number>;
   failed: Map<number, string>;
+  /** The first page whose matches are being counted. */
+  counting?: PageModel;
   /** Ignores an answer that arrives after its request was abandoned. */
   token: number;
   /** Ends its requests when nothing waits for them. */
@@ -121,6 +129,14 @@ const blank = <T>(key: string, version: number, query: BrowseQuery, content: num
 // place without reading them again. Only the latest few lists stay.
 const kept = keptRuns<Run<unknown>>();
 
+// What each library offered last: its filters and orders stand while a new list is counted.
+const offered = new Map<string, PageModel["options"]>();
+const scopeOf = (q: BrowseQuery) =>
+  JSON.stringify([untracked(sessionVersion), q.group, q.library_id, q.genre]);
+function lastOptions(q: BrowseQuery) {
+  return offered.get(scopeOf(q));
+}
+
 /** Gives another history entry the rows of `from`: the same list in another look. */
 export function handOn(from: object, to: object) {
   const run = kept.get(from);
@@ -131,6 +147,7 @@ export function handOn(from: object, to: object) {
     stale: new Set(run.stale),
     busy: new Set(),
     failed: new Map(),
+    counting: undefined,
     token: 0,
     stop: undefined,
     view: { first: 0, last: 0 },
@@ -182,6 +199,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   function publish(r: Run<T>, span?: readonly [number, number, number] | false) {
     const shown = untracked(rows);
     const n = length(r);
+    if (r.first?.options) offered.set(scopeOf(r.query), r.first.options);
     batch(() => {
       if (span !== false) {
         const base = span && shown.length === n && shown.size === r.size ? shown : undefined;
@@ -214,6 +232,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       if (!r.busy.size) load(r, 0, true);
       return;
     }
+    if (r.first?.page?.totals_pending && !r.counting && !r.failed.has(0)) count(r, r.first);
     for (const page of wanted(r)) {
       if (r.busy.size >= parallel) return;
       if ((r.pages.has(page) && !r.stale.has(page)) || r.busy.has(page) || r.failed.has(page)) {
@@ -221,6 +240,33 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       }
       load(r, page);
     }
+  }
+  function count(r: Run<T>, model: PageModel) {
+    const token = r.token;
+    const current = () => live(r, token) && r.counting === model;
+    r.counting = model;
+    r.stop ??= new AbortController();
+    const { signal } = r.stop;
+    setTimeout(() => {
+      if (!current()) return;
+      void countPage(r.query, model, signal)
+        .then((counted) => {
+          if (!current() || r.first !== model) return;
+          r.first = counted;
+          r.total = counted.total ?? undefined;
+          publish(r);
+        })
+        .catch((e) => {
+          if (!current() || r.first !== model) return;
+          r.failed.set(0, describe(e));
+          publish(r, false);
+        })
+        .finally(() => {
+          if (!current()) return;
+          r.counting = undefined;
+          pump(r);
+        });
+    }, countAfter);
   }
   // Lets the far pages go; the first page stays for its counts and letters.
   function evict(r: Run<T>) {
@@ -238,7 +284,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     r.busy.add(page);
     r.failed.delete(page);
     if (r.first && r.total == null) publish(r, false);
-    const query = { ...r.query, offset: at, limit: r.size };
+    const query: BrowseQuery = { ...r.query, offset: at, limit: r.size };
+    if (!page && query.view === "library") query.later = true;
     r.stop ??= new AbortController();
     void browse(query, r.stop.signal)
       .then((model) => {
@@ -249,8 +296,12 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
         r.pages.set(page, got);
         r.stale.delete(page);
         if (!page) {
-          r.first = model;
-          r.total = model.page?.total ?? undefined;
+          const shown = refreshing ? r.first : undefined;
+          // The filters of the list before this one stay in reach until its own are there.
+          r.first = !model.page?.totals_pending
+            ? model
+            : withTotals(model, shown?.page ?? { options: lastOptions(r.query) }, false);
+          r.total = r.first.total ?? undefined;
           r.content = browseGeneration(model.page, r.query) ?? r.content;
           if (refreshing) {
             // Every page keeps its rows until the list shows it again.
@@ -292,6 +343,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     r.stop?.abort();
     r.stop = undefined;
     r.busy.clear();
+    r.counting = undefined;
   }
   function begin(input: BrowseQuery, version: number) {
     const key = JSON.stringify(input);
@@ -305,7 +357,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
       run = saved;
       saved.failed.clear();
       publish(saved);
-      if (untracked(content) > saved.content) pump(saved);
+      if (untracked(content) > saved.content || saved.first.page?.totals_pending) pump(saved);
       return;
     }
     const r = blank<T>(key, version, input, untracked(() => browseRevision(input)));
@@ -359,7 +411,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
   cleanup(() => {
     alive = false;
     clearTimeout(timer);
-    if (run?.busy.size) abandon(run);
+    if (run?.busy.size || run?.counting) abandon(run);
   });
   return {
     /** One row per match; undefined for a row whose page has not loaded. */
@@ -369,6 +421,8 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     ready,
     /** There are rows. Views branch on this, never on their number. */
     filled,
+    /** The titles are there and their number is not. Every loaded row is then not every row. */
+    uncounted: computed(() => !!first()?.page?.totals_pending),
     /** The first page is on its way. */
     loading,
     /** The first page failed. */

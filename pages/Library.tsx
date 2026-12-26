@@ -162,7 +162,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   // The list below stays mounted, at its place, while a refresh brings new
   // counts, letters and rows. Its branches read only these.
   const waiting = computed(() => !server.ready());
-  const filled = computed(() => total() > 0);
+  const filled = server.filled;
   const rail = computed(() => letters().length >= 2);
   const mode = computed(() => (p.ordered ? "posters" : settings.look().mode));
   const space = () => (p.available ?? roomWidth()) - inset() - (rail() ? railWidth + 8 : inset());
@@ -288,15 +288,15 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
               look={settings.look}
               setLook={settings.setLook}
               options={options}
-              total={() => (server.first() ? total() : undefined)}
+              total={() => server.first()?.total ?? undefined}
               facets={(field, q, offset) => loadFacets(group, libraryId, field, q, offset)}
               saveFilters={() =>
                 canSaveFilters(group, query())
                   ? () => saveFilters(group, untracked(query))
                   : undefined}
               filterValues={(field, q, offset) => loadFacets(group, libraryId, field, q, offset)}
-              play={total() ? play : undefined}
-              shuffle={total() > 1 ? shuffle : undefined}
+              play={filled() ? play : undefined}
+              shuffle={rows().length > 1 ? shuffle : undefined}
             />
           )}
       </View>

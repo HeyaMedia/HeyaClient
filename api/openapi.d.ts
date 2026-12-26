@@ -6215,6 +6215,12 @@ export interface components {
              */
             keyword?: string | null;
             /**
+             * @description Library view: the first page may come without its count. It then says
+             *     `totals_pending`.
+             * @default false
+             */
+            later?: boolean;
+            /**
              * Format: uuid
              * @default null
              */
@@ -6259,6 +6265,9 @@ export interface components {
              * @description Home only: load one part by itself. `outline` lists the rows without
              *     their titles, `banner` and `shell` hold what is around the rows, and a
              *     row's ID gives its first titles. An empty row has no section in the answer.
+             *
+             *     Library view: `totals` gives `total`, `letters` and `options` without
+             *     any title, after a first page with `totals_pending`.
              * @default null
              */
             part?: string | null;
@@ -6352,6 +6361,11 @@ export interface components {
             totals: {
                 [key: string]: number;
             };
+            /**
+             * @description The titles came first: ask for `total`, `letters` and `options` with
+             *     `part=totals`.
+             */
+            totals_pending?: boolean | null;
         };
         BrowseResponse: components["schemas"]["BrowsePage"] | components["schemas"]["FacetPage"];
         BrowseRevision: {
@@ -16208,6 +16222,11 @@ export interface operations {
                 id?: string;
                 /** @description A movie or series keyword, compared without case. */
                 keyword?: string;
+                /**
+                 * @description Library view: the first page may come without its count. It then says
+                 *     `totals_pending`.
+                 */
+                later?: boolean;
                 library_id?: string;
                 limit?: number;
                 /**
@@ -16230,6 +16249,9 @@ export interface operations {
                  * @description Home only: load one part by itself. `outline` lists the rows without
                  *     their titles, `banner` and `shell` hold what is around the rows, and a
                  *     row's ID gives its first titles. An empty row has no section in the answer.
+                 *
+                 *     Library view: `totals` gives `total`, `letters` and `options` without
+                 *     any title, after a first page with `totals_pending`.
                  */
                 part?: string;
                 person?: string;

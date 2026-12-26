@@ -97,7 +97,7 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
 
   const selection = useTrackSelection(() => state.rows().loaded(), {
     query,
-    complete: () => state.rows().loaded().length === state.rows().length,
+    complete: () => !state.uncounted() && state.rows().loaded().length === state.rows().length,
     total: () => total() ?? undefined,
     place: (id) => untracked(state.rows).find((song) => song.id === id),
     loaded: (start, end) => {

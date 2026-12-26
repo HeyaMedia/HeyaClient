@@ -45,6 +45,8 @@ export type CatalogItem = ServerItem & {
 };
 
 export interface Catalog {
+  /** A long library list comes without its count, which takes this many milliseconds. */
+  countTakes?: number;
   libraries: Library[];
   /** Every item and child. Later entries count as added more recently. */
   items: CatalogItem[];
@@ -1776,6 +1778,15 @@ export function browseAnswer(
       : results(c, page, view, q);
     if (!ok) {
       return no(view === "detail" ? 404 : 400, view === "detail" ? "not_found" : "invalid_input");
+    }
+  }
+  if (c.countTakes != null && url.searchParams.get("view") === "library") {
+    if (url.searchParams.get("part") === "totals") {
+      page.shelves.results = [];
+      return { body: page, delay: c.countTakes };
+    }
+    if (url.searchParams.get("later") === "true" && page.next_offset != null) {
+      Object.assign(page, { total: null, letters: [], options: null, totals_pending: true });
     }
   }
   hydrate(c, page);

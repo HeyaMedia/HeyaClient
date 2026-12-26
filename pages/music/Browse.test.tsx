@@ -165,3 +165,35 @@ test("music lists take several filters at once, and artists none by year", async
   await app.press("id:filter-clear-all");
   await app.waitUntil(() => !app.shows("id:library-filter-chips"));
 }, 60000);
+
+test("a long list shows its titles before they are counted", async () => {
+  const catalog = records();
+  const [album] = catalog.items.filter((i) => i.id === "al1");
+  for (let i = 0; i < 150; i++) {
+    catalog.items.push({ ...album, id: "more" + i, title: "More " + String(i).padStart(3, "0") });
+  }
+  catalog.countTakes = 1200;
+  const app = await openMusic(window, catalog);
+  const counts = () =>
+    app.requests().map((r) => new URL(r.url).searchParams).filter((q) =>
+      q.get("part") === "totals" && q.get("group") === "albums"
+    );
+  await app.press("id:tab-Music");
+  await app.press("id:side-Albums");
+  await app.waitFor("id:library-sort");
+  await app.press("id:library-sort");
+  await app.press("id:library-sort-title");
+  await app.waitFor("id:album-more0");
+  expect(app.texts().some((t) => /^\d+ albums$/.test(t))).toBe(false);
+  expect(app.shows("id:letter-rail")).toBe(false);
+  await app.waitFor("id:letter-rail");
+  expect(app.texts().join(" ")).toContain("152 albums");
+  const before = counts().length;
+  expect(before).toBeGreaterThan(0);
+  // The filters stay in reach while the new list is counted.
+  await app.press("id:library-sort");
+  await app.press("id:library-sort-year");
+  await app.waitUntil(() => counts().length === before + 1);
+  expect(app.shows("id:library-filter")).toBe(true);
+  await app.waitUntil(() => app.texts().join(" ").includes("152 albums"));
+}, 60000);

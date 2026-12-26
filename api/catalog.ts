@@ -1009,11 +1009,48 @@ export async function browse(query: BrowseQuery, signal?: AbortSignal): Promise<
   settle(asked, page.items);
   const model = build(page.libraries, page.items, page);
   // Home keeps its own rows.
-  if (!query.offset && query.view !== "home") {
+  if (!query.offset && query.view !== "home" && !page.totals_pending) {
     rememberPage(query, { model, at: Date.now(), session, scope });
     if (isFrontPage(query)) keepPage(pageKey(query), page);
   }
   return model;
+}
+
+type Totals = Pick<BrowsePage, "total" | "letters" | "options">;
+/** The same page with other totals. `counted` when they are its own and nothing is left to ask. */
+export function withTotals(model: PageModel, totals: Totals, counted: boolean): PageModel {
+  if (!model.page) return model;
+  const { total, letters, options } = totals;
+  const page = {
+    ...model.page,
+    total,
+    letters: letters ?? [],
+    options,
+    totals_pending: !counted,
+  };
+  const read = pageReads.get(model.page);
+  if (read) pageReads.set(page, read);
+  return { ...model, page, total, letters: page.letters, options };
+}
+/** Counts a library list whose titles came first, and keeps the counted page as its last answer. */
+export async function countPage(
+  query: BrowseQuery,
+  model: PageModel,
+  signal?: AbortSignal,
+): Promise<PageModel> {
+  const session = untracked(sessionVersion);
+  const scope = grantGeneration;
+  const answer = await request("GET", "/v1/browse", {
+    query: { ...query, offset: 0, part: "totals", later: undefined },
+    signal,
+  });
+  if (session !== untracked(sessionVersion) || scope !== grantGeneration) {
+    throw new ApiError("forbidden", 403, "forbidden");
+  }
+  if (!("items" in answer)) throw new Error("Expected a catalogue page");
+  const counted = withTotals(model, answer, true);
+  rememberPage(query, { model: counted, at: Date.now(), session, scope });
+  return counted;
 }
 
 /** The last answers for the first page of a list, a dashboard or a title. A page that opens
@@ -1028,7 +1065,9 @@ const pagesRemembered = 24;
 const rememberedPages = new Map<string, Remembered>();
 const pageKey = (query: BrowseQuery) =>
   JSON.stringify(
-    Object.entries(query).filter(([name, value]) => value != null && name !== "offset")
+    Object.entries(query).filter(([name, value]) =>
+      value != null && name !== "offset" && name !== "later"
+    )
       .sort(([a], [b]) => a < b ? -1 : 1),
   );
 /** A page behind a tab, as it opens. A library, a filter or a later page is not one. */
