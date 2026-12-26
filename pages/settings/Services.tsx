@@ -3,6 +3,7 @@
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
 import { later, number, plural, said, sentences, t } from "../../i18n";
 import { failure, type Schema } from "../../api/client";
+import { tellsOwnChanges } from "../../api/events";
 import { type Live, live } from "../../api/live";
 import { rights } from "../../api/rights";
 import {
@@ -203,7 +204,11 @@ const importErrors: Record<string, string> = {
 
 function ImportHistory(p: { service: Service }) {
   const service = untracked(() => p.service);
-  const state = live(() => listenImport(service), () => (running() ? 2000 : 0));
+  // A server that tells of own changes does so after each page of plays.
+  const state = live(
+    () => listenImport(service),
+    () => running() ? (tellsOwnChanges() ? Infinity : 2000) : 0,
+  );
   const starting = signal(false);
   const now = () => state.data()?.import;
   function running(): boolean {

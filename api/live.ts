@@ -60,7 +60,10 @@ const client = new QueryClient({
 export const forgetAnswers = () => client.removeQueries({ type: "inactive" });
 
 /** What each answer was read from, by its key. */
-const readFrom = new Map<string, { paths: string[]; plain: boolean; took: number }>();
+const readFrom = new Map<
+  string,
+  { paths: string[]; plain: boolean; sent: boolean; took: number }
+>();
 client.getQueryCache().subscribe((event) => {
   if (event.type === "removed") readFrom.delete(event.query.queryHash);
 });
@@ -112,7 +115,10 @@ export const whileWork = (ms: number) => () => adminActivity().length ? ms : Inf
 /** What the server can send while a page shows it. Figures are read when their page opens. */
 const lookable =
   /^\/v1\/admin\/(?:work|queues|jobs|runs|scans|libraries(?:\/[^/?]+\/(?:missing(?:\/held)?|unread))?|playback|sessions|conversions|video-cache|hardware|overview|previews|markers|library-cards|sonic|music-analysis|logs(?:\/summary)?)(?:\?|$)/;
-export const canBeSent = (path: string) => lookable.test(path);
+/** The server reads these on a timer for whoever looks, so a page looks only while work runs. */
+const atWork =
+  /^\/v1\/admin\/(?:database|database\/indexes|discovery|libraries\/[^/?]+\/review\/fix)$/;
+export const canBeSent = (path: string) => lookable.test(path) || atWork.test(path);
 /** Whether a write to `of` can change the answer of `path`. */
 function touches(of: string, path: string) {
   const own = path.split("?")[0];
@@ -186,18 +192,20 @@ export function live<T>(
       const value = await read.answer;
       const [only] = read.asked;
       const plain = read.asked.length === 1 && canBeSent(only.path) && every !== onNews &&
-        untracked(every) > 0 && value === await only.answer;
+        value === await only.answer;
       readFrom.set(hash, {
         paths: read.asked.map((one) => one.path),
         plain,
+        // While no page shows it, the server does not send it: the next one starts with a look.
+        sent: plain && untracked(every) > 0 && !atWork.test(only.path),
         took: Date.now() - asked,
       });
       return value;
     },
     gcTime: form ? 0 : undefined,
     staleTime: () => {
-      const read = readFrom.get(hash);
-      return read?.plain && untracked(sendsLooks) || told(read?.paths ?? []) ? Infinity : FRESH;
+      const { paths = [], sent } = readFrom.get(hash) ?? {};
+      return sent && untracked(sendsLooks) || told(paths) ? Infinity : FRESH;
     },
     refetchInterval: timed,
   });
@@ -213,10 +221,16 @@ export function live<T>(
   const lost = computed(() => over() || [401, 403, 404].includes(error()?.status ?? 0));
 
   let unlook = () => {};
+  /** The address that the server can send now, or an empty text. */
+  function toLookAt() {
+    const read = readFrom.get(hash);
+    const wait = untracked(every);
+    const rests = wait === Infinity && atWork.test(read?.paths[0] ?? "");
+    return read?.plain && wait > 0 && !rests ? read.paths[0] : "";
+  }
   /** Lets the server send the answer, when the panel shows it as it is. */
   function watch() {
-    const read = readFrom.get(hash);
-    const path = read?.plain ? read.paths[0] : "";
+    const path = toLookAt();
     if (path === untracked(looksAt) || path && path === refused) return;
     unlook();
     unlook = path
@@ -288,6 +302,8 @@ export function live<T>(
     planned = next;
     const ended = worked && every() === Infinity;
     worked = every() < Infinity;
+    // Work began or ended, which decides on some addresses whether to look at them.
+    untracked(watch);
     if (next === before) return;
     untracked(() => {
       observer.setOptions({ ...observer.options, refetchInterval: timed });

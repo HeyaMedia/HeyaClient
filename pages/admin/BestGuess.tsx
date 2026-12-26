@@ -59,16 +59,8 @@ export function BestGuess(p: {
   /** The matches changed. */
   changed: () => void;
 }) {
-  const reading = signal<Fix | null | undefined>(undefined);
-  const state = live(
-    async () => {
-      const { fix } = await matching.fix(p.library);
-      reading.set(fix ?? null);
-      return fix ?? null;
-    },
-    () => moving(reading()) ? 2000 : 0,
-  );
-  const fix = computed(() => state.data() ?? undefined);
+  const state = live(() => matching.fix(p.library), (): number => moving(fix()) ? 2000 : 0);
+  const fix = computed(() => state.data()?.fix ?? undefined);
   const phase = computed(() => fix()?.state);
   const offered = computed(() => state.data() !== undefined);
   effect(() => p.offered(offered()));

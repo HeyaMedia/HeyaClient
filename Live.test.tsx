@@ -18,13 +18,16 @@ const job = {
 async function launch() {
   const said: string[] = [];
   let answers = 0;
+  let upkeep = "resting";
   const app = await open("./testing/LiveApp.tsx", {
     platform: "macos",
     clock: {},
     storage: signedInStorage,
     network: {
       ["GET " + origin + "/*"]: (r) =>
-        r.url.endsWith("/v1/admin/sonic")
+        r.url.endsWith("/v1/admin/database")
+          ? { body: { kind: upkeep } }
+          : r.url.endsWith("/v1/admin/sonic")
           ? { body: { kind: "answer " + ++answers } }
           : /\/v1\/admin\/(discovery|storage|queues)$/.test(new URL(r.url).pathname)
           ? { body: {} }
@@ -51,7 +54,7 @@ async function launch() {
     app.requests().filter((r) => r.method === "POST").map((r) => JSON.parse(r.body!));
   await app.waitFor("text:Panel loaded");
   await pass(5);
-  return { app, pass, say, asked, during, looks };
+  return { app, pass, say, asked, during, looks, setUpkeep: (kind: string) => (upkeep = kind) };
 }
 
 test("an open page has no timer without work, and a job does not double the others", async () => {
@@ -146,7 +149,8 @@ test("the app asks the server to send only what it can send", () => {
   const sent =
     "work scans?active=true runs?limit=50 jobs?state=running overview hardware video-cache sessions " +
     "logs?limit=9 logs/summary?level=warn libraries libraries/a-1/missing " +
-    "libraries/a-1/missing/held?limit=20 libraries/a-1/unread";
+    "libraries/a-1/missing/held?limit=20 libraries/a-1/unread " +
+    "database database/indexes discovery libraries/a-1/review/fix";
   for (const path of sent.split(" ")) {
     expect([path, canBeSent("/v1/admin/" + path)]).toEqual([path, true]);
   }
@@ -266,4 +270,35 @@ test("a new connection reads only what its marks say has changed", async () => {
   // A server without marks says nothing about it.
   await say("connect:" + JSON.stringify({ type: "resync", reason: "connected", tells }));
   expect(await during(() => say("close"))).toBe(1);
+});
+
+test("the progress of running work is sent, and nobody looks while it rests", async () => {
+  const { app, pass, say, asked, looks, setUpkeep } = await launch();
+  const database = "/v1/admin/database";
+  const looked = () => !!looks().filter((one) => one.type === "look").at(-1)?.at.includes(database);
+  await say({ type: "resync", reason: "connected", tells: ["look", "changed"] });
+  await app.press("id:upkeep");
+  await app.waitFor("text:Upkeep resting");
+  await pass(10);
+  expect(looked()).toBe(false);
+  expect(asked("database")).toBe(1);
+  // Somebody starts it: the next read finds work, and from there on the server sends.
+  setUpkeep("running");
+  await say({ type: "changed", of: [database] });
+  await app.waitFor("text:Upkeep running");
+  await pass(2);
+  expect(looked()).toBe(true);
+  const read = asked("database");
+  await pass(20);
+  expect(asked("database")).toBe(read);
+  setUpkeep("done");
+  await say({ type: "state", of: database, status: 200, value: { kind: "done" } });
+  await app.waitFor("text:Upkeep done");
+  await pass(5);
+  expect(looked()).toBe(false);
+  // One last read when the work ended, and then rest.
+  const last = asked("database");
+  expect(last - read).toBeLessThanOrEqual(1);
+  await pass(20);
+  expect(asked("database")).toBe(last);
 });

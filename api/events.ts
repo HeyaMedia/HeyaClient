@@ -111,6 +111,8 @@ export function look(address: string, tell: (state: State) => void) {
 }
 /** The server says when a setting, a job or a library changed. */
 export const tellsChanges = computed(() => offered().includes("changed"));
+/** It also says so for what this account changed outside Administration. */
+export const tellsOwnChanges = computed(() => offered().includes("changed_own"));
 const writes = new Set<(of: readonly string[]) => void>();
 /** Hears the addresses that somebody wrote to under /v1/admin, or this account elsewhere. */
 export function onWritten(listener: (of: readonly string[]) => void) {

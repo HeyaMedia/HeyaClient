@@ -1,7 +1,7 @@
 // Two panels that read the server: one by news, one while work runs. A test writes the web socket.
 import "./fakeSocket";
 import { mount, signal, Text, View } from "nsh";
-import { discovery, queues, sonic, storage } from "../api/admin";
+import { database, discovery, queues, sonic, storage } from "../api/admin";
 import { restore } from "../api/client";
 import { keepEvents, onRevision } from "../api/events";
 import { live, onNews, whileWork } from "../api/live";
@@ -28,10 +28,17 @@ function Twice() {
   const one = kind(1), two = kind(2);
   return <Text>{one() + ", " + two()}</Text>;
 }
+/** Reads each second while the answer says that work runs. */
+function Upkeep() {
+  const kind = () => (state.data() as unknown as { kind?: string } | undefined)?.kind;
+  const state = live(database, (): number => kind() === "running" ? 2000 : onNews());
+  return <Text>{"Upkeep " + kind()}</Text>;
+}
 function LiveApp() {
   const ready = signal(false);
   const open = signal(true);
   const twice = signal(false);
+  const upkeep = signal(false);
   /** How often the pages with titles were told to read again. */
   const gaps = signal(0);
   onRevision(({ gap }) => gap && gaps.update((n) => n + 1));
@@ -41,6 +48,8 @@ function LiveApp() {
     <View>
       {ready() && open() ? <Panel /> : null}
       {ready() && twice() ? <Twice /> : null}
+      {ready() && upkeep() ? <Upkeep /> : null}
+      <Button id="upkeep" label="Upkeep" press={() => upkeep.update((on) => !on)} />
       <Text>{"Titles read again " + gaps()}</Text>
       <Button id="twice" label="Twice" press={() => twice.update((on) => !on)} />
       <Button id="toggle" label="Panel" press={() => open.update((on) => !on)} />
