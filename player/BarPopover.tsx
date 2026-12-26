@@ -4,7 +4,7 @@ import { toneScope } from "../components/ArtTone";
 import { Popover } from "nsh/base";
 import { menuRing } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
-import { center, ink, pane, popupGlass, radius, rounding } from "../theme";
+import { center, eases, ink, pane, popupGlass, radius, rounding } from "../theme";
 
 export function BarPopover(p: {
   id: string;
@@ -24,7 +24,7 @@ export function BarPopover(p: {
       hoverStyle={{ backgroundColor: ink.raised }}
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
-      style={{ borderRadius: radius.round }}
+      style={[eases(), { borderRadius: radius.round }]}
       open={p.open()}
       onOpenChange={(event) => p.open.set(event.open)}
       placement="top"

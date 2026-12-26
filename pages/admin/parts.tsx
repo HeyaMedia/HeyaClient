@@ -6,6 +6,7 @@ import { Input, RadioGroup } from "nsh/base";
 import {
   center,
   curve,
+  eases,
   ink,
   inset,
   mainWidth,
@@ -292,19 +293,15 @@ export function Switch(p: {
       }}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusVisibleStyle={ring()}
-      style={[
-        row,
-        {
-          gap: 14,
-          paddingHorizontal: 14,
-          paddingVertical: 11,
-          minHeight: 48,
-          ...rounding.button,
-          backgroundColor: ink.raised,
-          cursor: "pointer",
-        },
-        p.disabled && { opacity: 0.4, cursor: "default" },
-      ]}
+      style={[eases(), row, {
+        gap: 14,
+        paddingHorizontal: 14,
+        paddingVertical: 11,
+        minHeight: 48,
+        ...rounding.button,
+        backgroundColor: ink.raised,
+        cursor: "pointer",
+      }, p.disabled && { opacity: 0.4, cursor: "default" }]}
     >
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={[type.title, { fontSize: 14 }]}>{p.name}</Text>
@@ -990,7 +987,7 @@ export function Pick(
         backgroundColor: ink.glass,
         ...raised("raised", tone()),
       }]}
-      hoverStyle={{ backgroundColor: ink.raised }}
+      lit
     >
       {p.fill ? null : <Text style={[type.mono, { fontSize: 10 }]}>{capitals(p.label)}</Text>}
       <Text style={[type.label, { fontSize: 13, numberOfLines: 1 }, p.fill ? { flex: 1 } : null]}>

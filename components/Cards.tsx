@@ -81,19 +81,21 @@ import {
   center,
   compact,
   curve,
+  eases,
   fill,
   ink,
   popupGlass,
   radius,
   raised,
   reduceMotion,
+  risen,
   rounding,
   row,
   sunken,
   type,
 } from "../theme";
 import { BookCover } from "./BookCover";
-import { ArtView, Button, iconTip, menuRing, Progress, Tap } from "./Controls";
+import { ArtView, Button, Glow, iconTip, menuRing, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { MenuDivider, MenuRow, menuSurface } from "./Menu";
 import { Modal, modalScope } from "./Modal";
@@ -310,7 +312,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
       trigger={
         <View
           testID="selection-add-to-playlist"
-          style={[row, {
+          style={[eases(), row, {
             minHeight: 34,
             gap: 7,
             paddingHorizontal: 10,
@@ -573,6 +575,7 @@ export function MoreActions(
   // The title stands beside the button already.
   const tip = iconTip(() => t("More actions"));
   const focus = menuRing();
+  const over = signal(false);
   const tone = toneScope();
   return (
     <Menu
@@ -597,10 +600,15 @@ export function MoreActions(
             height: 44,
             borderRadius: radius.round,
             backgroundColor: p.filled ? ink.glass : ink.clear,
-            ...(p.filled ? raised("raised", tone()) : {}),
+            ...(p.filled ? raised("raised", tone()) : eases()),
           }, focus.style()]}
-          hoverStyle={{ backgroundColor: ink.hover }}
+          onMouseEnter={() => over.set(true)}
+          onMouseLeave={() => over.set(false)}
+          hoverStyle={p.filled ? risen("raised", tone()) : { backgroundColor: ink.hover }}
         >
+          {p.filled
+            ? <Glow on={over()} color={tone().light} shape={{ borderRadius: radius.round }} />
+            : null}
           <Icon name="more" size={p.filled ? 21 : 17} color={p.filled ? ink.text : ink.muted} />
         </View>
       }
@@ -1315,7 +1323,7 @@ function PosterActions(p: {
             trigger={
               <View
                 testID={p.id + "-preview-list"}
-                style={[button(), focus.style()]}
+                style={[eases(), button(), focus.style()]}
                 hoverStyle={{ backgroundColor: ink.hover }}
               >
                 <Icon name="queue" size={17} color={ink.onArt} />

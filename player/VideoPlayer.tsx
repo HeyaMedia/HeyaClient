@@ -51,6 +51,7 @@ import {
   barHeight,
   center,
   compact,
+  eases,
   fill,
   ink,
   inset,
@@ -436,7 +437,7 @@ function QualityChoices(p: {
                   p.close();
                   if (!choice.checked) p.select(choice.id);
                 }}
-                style={[row, {
+                style={[eases(), row, {
                   gap: 12,
                   paddingVertical: 9,
                   paddingHorizontal: 12,

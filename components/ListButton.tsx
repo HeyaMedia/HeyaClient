@@ -58,7 +58,7 @@ export function ListButton(p: {
           else if (e.id === "new-list") creating.set(true);
           else void toggleListItem(e.id.slice(5), p.titleId, p.titleName);
         }}
-        hoverStyle={{ backgroundColor: ink.raised }}
+        lit
         style={[row, center, {
           gap: 9,
           minHeight: p.small ? 39 : 46,

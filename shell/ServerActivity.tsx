@@ -15,7 +15,19 @@ import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { ago, count, named, span } from "../pages/admin/format";
 import { openSection } from "../store";
-import { center, ink, pane, popupGlass, radius, rounding, row, slab, type, width } from "../theme";
+import {
+  center,
+  eases,
+  ink,
+  pane,
+  popupGlass,
+  radius,
+  rounding,
+  row,
+  slab,
+  type,
+  width,
+} from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
@@ -512,7 +524,7 @@ function ActivityControl(p: { above: boolean }) {
         focus.blur();
       }}
       hoverStyle={{ backgroundColor: ink.hover }}
-      style={{ flexShrink: 0, borderRadius: radius.round }}
+      style={[eases(), { flexShrink: 0, borderRadius: radius.round }]}
       open={open()}
       onOpenChange={(event) => open.set(event.open)}
       onOpen={() => closeButton?.focus()}

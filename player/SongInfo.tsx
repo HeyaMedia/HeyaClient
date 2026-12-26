@@ -4,7 +4,7 @@ import { Popover } from "nsh/base";
 import { t } from "../i18n";
 import { type Playable, trackQuality } from "../library";
 import { queue, start } from "../store";
-import { center, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
+import { center, eases, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
 import { Circle, menuRing, Tap } from "../components/Controls";
 import { Facts, Section } from "../components/Details";
 import { onEscape } from "../components/Escape";
@@ -162,7 +162,7 @@ export function AudioInfo() {
       hoverStyle={{ backgroundColor: ink.raised }}
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
-      style={{ flexShrink: 0, borderRadius: radius.round }}
+      style={[eases(), { flexShrink: 0, borderRadius: radius.round }]}
       open={open()}
       onOpenChange={(event) => open.set(event.open)}
       placement="top"

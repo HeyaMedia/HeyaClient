@@ -11,7 +11,7 @@ import { Icon, KindIcon, type SymbolName } from "../../components/Icon";
 import { KindArt } from "../../components/KindArt";
 import { Modal } from "../../components/Modal";
 import type { Art } from "../../model";
-import { center, curve, fill, ink, rounding, row, slab, tint, type } from "../../theme";
+import { center, curve, eases, fill, ink, rounding, row, slab, tint, type } from "../../theme";
 import { Split } from "./charts";
 import { bytes, count, named, type Tone, when } from "./format";
 import { SettingsTab } from "./LibraryDetail";
@@ -351,7 +351,7 @@ export function LibraryCard(p: {
               { id: "settings", label: t("Scan options") },
             ]}
             onSelect={(e) => p.open(e.id)}
-            style={[center, { width: 36, height: 36, ...rounding.button }]}
+            style={[eases(), center, { width: 36, height: 36, ...rounding.button }]}
             hoverStyle={{ backgroundColor: ink.raised }}
           >
             <Icon name="more" size={18} color={ink.secondary} />

@@ -1,6 +1,6 @@
 // A chip among the filters that opens a list, for choices that are too many for chips.
 import { Text, View } from "nsh";
-import { ink, radius, row, type } from "../theme";
+import { eases, ink, radius, row, type } from "../theme";
 import { Icon } from "./Icon";
 import { MenuButton, type MenuChoice } from "./Menu";
 
@@ -22,7 +22,7 @@ export function FilterMenu(p: {
       items={p.items}
       onSelect={(e) => p.choose(e.id)}
       hoverStyle={{ backgroundColor: ink.hover }}
-      style={[row, {
+      style={[eases(), row, {
         gap: 8,
         height: 40,
         paddingHorizontal: 16,

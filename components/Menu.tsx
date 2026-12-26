@@ -16,8 +16,21 @@ import {
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
 import { t } from "../i18n";
-import { curve, ink, pane, popupGlass, radius, rounding, row, sunken, type } from "../theme";
-import { menuRing } from "./Controls";
+import {
+  curve,
+  eases,
+  ink,
+  pane,
+  popupGlass,
+  radius,
+  risen,
+  rounding,
+  row,
+  sunken,
+  type,
+} from "../theme";
+import { toneScope } from "./ArtTone";
+import { cornersOf, Glow, menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 
 export interface MenuChoice {
@@ -153,7 +166,7 @@ export function MenuRow(
       closeOnSelect={!p.stay}
       onSelect={() => p.run?.()}
       onFocusIn={() => p.focused?.()}
-      style={lineStyle(p)}
+      style={[eases(), lineStyle(p)]}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusStyle={{ backgroundColor: ink.hover }}
     >
@@ -236,6 +249,8 @@ export interface MenuButtonProps {
   align?: MenuProps["align"];
   style?: StyleProp<ViewStyle>;
   hoverStyle?: StyleProp<ViewStyle>;
+  /** It is raised: light fades in over it, and its own color stays. */
+  lit?: boolean;
   /** How the button sits among its neighbors, such as `flexGrow`, and its focus ring's corners. */
   boxStyle?: StyleProp<ViewStyle>;
   ref?: (node: ViewRef) => void;
@@ -250,6 +265,8 @@ export function MenuButton(p: MenuButtonProps) {
   const query = signal("");
   const open = signal(false);
   const focus = menuRing();
+  const over = signal(false);
+  const tone = toneScope();
   // A text field takes the arrow keys and typing from the menu, so it is there only once
   // it is asked for.
   const searching = signal(false);
@@ -311,9 +328,12 @@ export function MenuButton(p: MenuButtonProps) {
           ref={(node) => p.ref?.(node)}
           testID={p.testID}
           accessibilityLabel={p.accessibilityLabel}
-          style={[p.style, focus.style()]}
-          hoverStyle={p.hoverStyle}
+          style={[eases(), p.style, focus.style()]}
+          onMouseEnter={() => over.set(true)}
+          onMouseLeave={() => over.set(false)}
+          hoverStyle={p.lit ? risen("raised", tone()) : p.hoverStyle}
         >
+          {p.lit ? <Glow on={over()} color={tone().light} shape={cornersOf(p.style)} /> : null}
           {p.children}
         </View>
       }
@@ -325,7 +345,7 @@ export function MenuButton(p: MenuButtonProps) {
             accessibilityLabel={t("Search this list")}
             closeOnSelect={false}
             onSelect={() => searching.set(true)}
-            style={[row, searchBox]}
+            style={[eases(), row, searchBox]}
             hoverStyle={{ backgroundColor: ink.hover }}
             focusStyle={{ backgroundColor: ink.hover }}
           >

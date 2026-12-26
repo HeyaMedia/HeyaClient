@@ -5,7 +5,7 @@ import { t } from "../../i18n";
 import { Icon } from "../../components/Icon";
 import { MenuButton, type MenuChoice } from "../../components/Menu";
 import { lyricsRomaji, lyricsTranslation } from "../../store";
-import { center, ink, rounding } from "../../theme";
+import { center, eases, ink, rounding } from "../../theme";
 import { languageName, listenerLanguage, originalLanguage } from "./language";
 import type { Sheet } from "./model";
 import type { LocalState } from "./translate";
@@ -67,7 +67,7 @@ export function Options(p: {
           const chosen = e.id === "romaji" ? lyricsRomaji : lyricsTranslation;
           chosen.update((on) => !on);
         }}
-        style={[center, { width: 28, height: 28, ...rounding.button }]}
+        style={[eases(), center, { width: 28, height: 28, ...rounding.button }]}
         hoverStyle={{ backgroundColor: ink.hover }}
       >
         <Icon name="more" size={14} color={ink.secondary} />

@@ -12,7 +12,7 @@ import { type ItemTracks, saveTrack } from "../api/tracks";
 import type { MediaFile, Stream } from "../model";
 import { current } from "../store";
 import { preferredEdition } from "../preferences";
-import { compact, ink, inset, row, type } from "../theme";
+import { compact, eases, ink, inset, row, type } from "../theme";
 import type { Cell } from "./Details";
 import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
@@ -305,7 +305,7 @@ export function PlayBar(p: { cells: PlayCell[] }) {
                   items={cell().items!}
                   onSelect={(e) => cell().choose?.(e.id)}
                   boxStyle={grow}
-                  style={box(!i())}
+                  style={[eases(), box(!i())]}
                   hoverStyle={{ backgroundColor: ink.hover }}
                 >
                   {line(cell)}

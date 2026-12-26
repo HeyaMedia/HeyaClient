@@ -33,6 +33,7 @@ import {
 } from "../api/libraryQuery";
 import {
   center,
+  eases,
   ink,
   popupGlass,
   radius,
@@ -108,11 +109,11 @@ function ToolbarMenu(p: {
       align={p.align}
       open={p.open}
       onOpenChange={p.onOpenChange}
-      style={{
+      style={[eases(), {
         minWidth: 44,
         flexShrink: p.id === "library-filter" ? 1 : 0,
         ...rounding.button,
-      }}
+      }]}
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
       hoverStyle={{ backgroundColor: ink.hover }}

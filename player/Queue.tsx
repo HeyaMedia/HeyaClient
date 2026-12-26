@@ -46,6 +46,7 @@ import {
 import {
   center,
   compact,
+  eases,
   ink,
   radius,
   raised,
@@ -466,7 +467,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
             onMouseLeave={() => over.set(false)}
             onFocusIn={() => focus.set(true)}
             onFocusOut={() => focus.set(false)}
-            style={[row, rounding.button]}
+            style={[eases(), row, rounding.button]}
             hoverStyle={{ backgroundColor: ink.hover }}
           >
             <View
@@ -555,7 +556,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               <View
                 dragValue={carried(item())}
                 dragPreview={<DragLabel text={item().title} />}
-                style={[row, { paddingLeft: 30, ...rounding.button }]}
+                style={[eases(), row, { paddingLeft: 30, ...rounding.button }]}
                 hoverStyle={{ backgroundColor: ink.hover }}
               >
                 <QueueLine played item={item()} press={() => start(queue(), slot(), true)} />

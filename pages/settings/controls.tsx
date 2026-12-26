@@ -17,6 +17,7 @@ import {
   center,
   compact,
   curve,
+  eases,
   ink,
   radius,
   raised,
@@ -139,7 +140,7 @@ export function Setting(
       onPress={() => p.state.update((v) => !v)}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusVisibleStyle={ring()}
-      style={[row, divided, {
+      style={[eases(), row, divided, {
         gap: 16,
         paddingHorizontal: 18,
         paddingVertical: 14,
@@ -241,7 +242,7 @@ export function Segment(p: {
         onChange={p.choose}
         focusVisibleStyle={ring()}
         hoverStyle={{ backgroundColor: p.on ? ink.selected : ink.hover }}
-        style={[{ cursor: "pointer" }, p.style]}
+        style={[eases(), { cursor: "pointer" }, p.style]}
       >
         {p.children}
       </Radio>
@@ -388,7 +389,7 @@ export function SwitchChoice(p: {
       onPress={() => p.change(!p.checked)}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusVisibleStyle={ring()}
-      style={[row, divided, {
+      style={[eases(), row, divided, {
         gap: 16,
         paddingHorizontal: 18,
         paddingVertical: 14,
@@ -425,7 +426,7 @@ export function Swatches<K extends string>(p: {
             onChange={() => p.choose(option.id)}
             focusVisibleStyle={ring()}
             hoverStyle={{ backgroundColor: ink.hover }}
-            style={[center, {
+            style={[eases(), center, {
               ...rounding.button,
               minWidth: 54,
               minHeight: 58,

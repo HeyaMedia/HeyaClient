@@ -18,6 +18,7 @@ import {
   center,
   curve,
   type Depth,
+  eases,
   fill,
   ink,
   pressed,
@@ -65,6 +66,13 @@ export function Tap(
   const target = focusTarget(() => !p.disabled, () => !!p.start);
   const tip = iconTip(() => p.label);
   const tone = toneScope();
+  const over = signal(false);
+  // A raised button keeps its color: another one would take its shading away at once.
+  const hover = () => {
+    if (!p.depth) return p.hover ?? { backgroundColor: ink.hover };
+    const { backgroundColor: _, ...rest } = p.hover ?? {};
+    return rest;
+  };
   return (
     <View
       role="button"
@@ -83,7 +91,11 @@ export function Tap(
         tip.press();
         p.press();
       }}
-      onMouseLeave={p.tip ? tip.leave : undefined}
+      onMouseEnter={() => over.set(true)}
+      onMouseLeave={() => {
+        over.set(false);
+        if (p.tip) tip.leave();
+      }}
       onFocus={() => {
         target.onFocus();
         tip.focus();
@@ -94,20 +106,38 @@ export function Tap(
       }}
       style={[
         { cursor: "pointer" },
-        p.depth && !p.disabled ? raised(p.depth, tone()) : null,
+        p.depth && !p.disabled ? raised(p.depth, tone()) : eases(),
         p.style,
         p.disabled && { opacity: 0.31, cursor: "default" },
       ]}
       hoverStyle={[
-        p.hover ?? { backgroundColor: ink.hover },
+        hover(),
         p.depth ? risen(p.depth, tone()) : null,
       ]}
       focusVisibleStyle={ring()}
       activeStyle={p.depth ? pressed() : { opacity: 0.72 }}
       tooltip={p.tip ? tip.tooltip() : undefined}
     >
+      {p.depth
+        ? (
+          <Glow
+            on={over() && !p.disabled}
+            color={p.depth === "primary" ? "#ffffff38" : tone().light}
+            shape={cornersOf(p.style)}
+          />
+        )
+        : null}
       {p.children}
     </View>
+  );
+}
+
+/** The corners in a style, for a layer that lies over the whole of it. */
+export function cornersOf(style: StyleProp<ViewStyle>): ViewStyle {
+  if (Array.isArray(style)) return Object.assign({}, ...style.map(cornersOf));
+  if (!style || typeof style !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(style).filter(([key]) => /^border.*(Radius|Curve)$/.test(key)),
   );
 }
 
@@ -204,7 +234,6 @@ export function Button(
       selected={p.selected}
       disabled={p.disabled}
       depth={p.primary ? "primary" : p.quiet && !p.selected ? undefined : "raised"}
-      hover={{ backgroundColor: p.primary ? ink.text : ink.raised }}
       style={[
         row,
         center,
@@ -319,18 +348,21 @@ export function Circle(
     </Tap>
   );
 }
-/** Light that fades in over a raised row. A new color for the row itself would take its shading. */
-export function Glow(p: { on: boolean }) {
+/**
+ * Light that fades in over something raised. A new color for the thing itself would take its
+ * shading. `shape` has its corners.
+ */
+export function Glow(p: { on: boolean; color?: string; shape?: ViewStyle }) {
   const tone = toneScope();
   return (
     <View
       style={[fill, {
-        ...rounding.button,
+        ...(p.shape ?? rounding.button),
         pointerEvents: "none",
-        backgroundColor: tone().lit,
+        backgroundColor: p.color ?? tone().lit,
         opacity: p.on ? 1 : 0,
         transitionProperty: "opacity",
-        transitionDuration: reduceMotion() ? 0 : 260,
+        transitionDuration: reduceMotion() ? 0 : p.shape ? 200 : 260,
       }]}
     />
   );

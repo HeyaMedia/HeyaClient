@@ -26,6 +26,7 @@ import { focusTarget } from "../shell/focus";
 import {
   center,
   curve,
+  eases,
   ink,
   pane,
   popupGlass,
@@ -816,7 +817,7 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
       }}
       focusVisibleStyle={ring()}
       hoverStyle={{ backgroundColor: ink.hover }}
-      style={{ flexShrink: 0, borderRadius: radius.round }}
+      style={[eases(), { flexShrink: 0, borderRadius: radius.round }]}
       open={open()}
       onOpenChange={(event) => set(event.open)}
       placement={film ? "top" : "bottom"}

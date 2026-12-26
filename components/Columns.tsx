@@ -2,7 +2,7 @@
 import { signal, Storage, Text, untracked, View } from "nsh";
 import { t } from "../i18n";
 
-import { compact, ink, mainWidth, rounding, row, type } from "../theme";
+import { compact, eases, ink, mainWidth, rounding, row, type } from "../theme";
 import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
 
@@ -62,7 +62,7 @@ export function ColumnsButton() {
             void Storage.setItem(key, JSON.stringify(next)).catch(() => {});
           }}
           hoverStyle={{ backgroundColor: ink.hover }}
-          style={[row, {
+          style={[eases(), row, {
             minHeight: 36,
             gap: 8,
             paddingHorizontal: 12,

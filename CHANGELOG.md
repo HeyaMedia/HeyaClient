@@ -9,6 +9,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - Posters and covers cast a shadow and rise under the pointer. The song that plays stands out in the queue.
 - The buttons of a movie, show, album, artist, book or playlist take their color from its poster or cover.
 - The labels of such a page follow the same color, and its big cover casts a soft light of it.
+- Buttons and rows light up smoothly when you point at them.
 - Song lists have fainter lines, and **Play** shows on the song that you point at.
 - The playbar, the waveform and the queue take their color from the cover of what plays.
 - The buttons for play, next and previous hold the colors of the cover, which swirl while you point at them. They dim while the music is paused.

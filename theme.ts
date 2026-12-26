@@ -666,6 +666,8 @@ export function buttonTone(vivid: readonly string[] = []) {
     flow,
     /** The same under the pointer. */
     lit: (own ? own.primary : glow) + (paper ? "26" : "2b"),
+    /** The light that a raised button gets under the pointer. */
+    light: own ? own.primary + (paper ? "26" : "2b") : ink.hover,
     /** The text of a button without a surface. */
     quiet: own ? accent : ink.text,
     /** The light on a second button, with a breath of the color. */
@@ -690,7 +692,12 @@ export const raised = (kind: Depth = "raised", tone: ButtonTone = buttonTone()):
   backgroundImage: kind === "primary" ? ink.sheenPrimary : tone.sheen,
   boxShadow: kind === "primary" ? tone.shadow : ink.raisedShadow,
   transitionProperty: "transform, box-shadow, background-color",
-  transitionDuration: reduceMotion() ? 0 : 110,
+  transitionDuration: reduceMotion() ? 0 : 200,
+});
+/** For what has no surface of its own: its light fades in and out under the pointer. */
+export const eases = (): ViewStyle => ({
+  transitionProperty: "background-color, opacity, transform",
+  transitionDuration: reduceMotion() ? 0 : 160,
 });
 /** Under the pointer. */
 export const risen = (kind: Depth = "raised", tone: ButtonTone = buttonTone()): ViewStyle => ({
