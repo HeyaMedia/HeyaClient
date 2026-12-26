@@ -1,7 +1,7 @@
 import { computed, List, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
 import { TextView } from "nsh/base";
 import type { Book } from "../../model";
-import { bookmarks, readingPlace, toggleBookmark } from "../../store";
+import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { bookFonts, compact, ink, paper, radius, reduceMotion, row, type } from "../../theme";
 import { Button, Tap } from "../Controls";
 import { Ledger } from "../Details";

@@ -1,0 +1,78 @@
+// The equalizer, the profiles of the outputs and the crossfade.
+import { bass, crossfeed } from "../preferences";
+import { computed, signal, untracked } from "nsh";
+import { type AudioOutputDevice } from "heya-native";
+import type { HeadphoneCorrection } from "../api/autoEq";
+
+// A ten-band equalizer, from 31 Hz to 16 kHz, in decibels. The native audio
+// path applies it; the browser keeps the settings only.
+export const bands = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+export const presets: Record<string, number[]> = {
+  Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "Bass boost": [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
+  Vocal: [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1],
+  Treble: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6],
+  Loudness: [5, 4, 2, 0, -1, -1, 0, 2, 4, 5],
+};
+export interface ToneEqualizer {
+  on: boolean;
+  preset: string;
+  gains: number[];
+}
+
+/** The default EQ, saved by the account's preferences. */
+export const equalizer = signal<ToneEqualizer>({ on: false, preset: "Flat", gains: presets.Flat });
+
+export interface OutputEqualizerProfile {
+  tone?: ToneEqualizer;
+  correction?: HeadphoneCorrection;
+}
+
+export const audioOutput = signal<AudioOutputDevice | null>(null);
+export const outputProfilesReady = signal(false);
+export const outputProfiles = signal<Record<string, OutputEqualizerProfile>>({});
+export const profileOutputId = computed(() => {
+  const device = audioOutput();
+  return device?.stable && outputProfilesReady() ? device.id : null;
+});
+const outputProfile = computed(() => {
+  const id = profileOutputId();
+  const profiles = outputProfiles();
+  return id && Object.hasOwn(profiles, id) ? profiles[id] : undefined;
+});
+export const outputTone = computed(() => outputProfile()?.tone ?? equalizer());
+export const outputToneSaved = computed(() => !!outputProfile()?.tone);
+export const outputCorrection = computed(() => outputProfile()?.correction);
+/** Whether something shapes the tone: what Compare leaves out. */
+export const toneShaped = computed(() =>
+  outputTone().on || !!outputCorrection()?.enabled || bass() > 0 || crossfeed()
+);
+
+export function setOutputProfile(id: string, change: Partial<OutputEqualizerProfile>) {
+  if (id !== untracked(profileOutputId)) return;
+  outputProfiles.update((profiles) => {
+    const existing = Object.hasOwn(profiles, id) ? profiles[id] : undefined;
+    const profile = { ...existing, ...change };
+    const next = { ...profiles };
+    if (profile.tone || profile.correction) next[id] = profile;
+    else delete next[id];
+    return next;
+  });
+}
+
+export function setOutputTone(tone: ToneEqualizer) {
+  const id = untracked(profileOutputId);
+  if (id && untracked(outputToneSaved)) setOutputProfile(id, { tone });
+  else equalizer.set(tone);
+}
+
+export function setOutputToneBand(index: number, gain: number) {
+  const { gains } = untracked(outputTone);
+  setOutputTone({
+    on: true,
+    preset: "Custom",
+    gains: gains.map((value, i) => i === index ? gain : value),
+  });
+}
+/** Seconds a track's end overlaps the next one's start; 0 plays tracks gaplessly. Native audio only. */
+export const crossfade = signal(0);

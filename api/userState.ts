@@ -21,8 +21,6 @@ import {
   type SectionPage,
 } from "./profile";
 import {
-  audioBookmarks,
-  bookmarks,
   continueQueue,
   fillingQueue,
   lovedAlbumsSection,
@@ -48,6 +46,7 @@ import {
   subscriptions,
   trackId,
 } from "../store";
+import { audioBookmarks, bookmarks } from "../reading";
 import { playlistSection } from "./playlists";
 import { listsSection } from "./lists";
 import { refresh as refreshHome } from "./catalog";

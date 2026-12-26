@@ -6,7 +6,6 @@ import { isFavoriteStation, listenProblem, setFavoriteStation } from "../api/rad
 import { latest } from "../api/catalog";
 import type { Station } from "../model";
 import {
-  addAudioBookmark,
   chooseRate,
   length,
   openAudiobook,
@@ -21,6 +20,7 @@ import {
   tick,
   volume,
 } from "../store";
+import { addAudioBookmark } from "../reading";
 import { center, compact, ink, popupGlass, radius, row, type } from "../theme";
 import { Circle, menuRing, Tap } from "./Controls";
 import { Icon } from "./Icon";

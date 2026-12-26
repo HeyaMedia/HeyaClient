@@ -1,7 +1,7 @@
 import { effect, Image, List, pixelRatio, Scroll, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 import type { Book } from "../../model";
-import { bookmarks, readingPlace, toggleBookmark } from "../../store";
+import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { center, compact, ink, paper, radius, row, type } from "../../theme";
 import { Tap } from "../Controls";
 import { Heading } from "../Layout";

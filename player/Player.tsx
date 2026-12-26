@@ -15,11 +15,9 @@ import {
 import { Slider } from "nsh/base";
 import { longDate, time } from "../library";
 import {
-  audioOutput,
   audioRate,
   back,
   closeNowPlaying,
-  crossfade,
   current,
   cycleRepeat,
   isLoved,
@@ -50,10 +48,10 @@ import {
   tick,
   toggleNowPlaying,
   toggleShuffle,
-  toneShaped,
   trackId,
   volume,
 } from "../store";
+import { audioOutput, crossfade, toneShaped } from "./sound";
 import { seedRadio } from "../components/PlayFrom";
 import {
   center,

@@ -14,8 +14,6 @@ import {
 import { finishAudiobookSave } from "../api/music";
 import type { Audiobook } from "../model";
 import {
-  addAudioBookmark,
-  audioBookmarks,
   chooseRate,
   current,
   openLibrary,
@@ -24,13 +22,13 @@ import {
   playing,
   position,
   rate,
-  removeAudioBookmark,
   sleep,
   spokenRates,
   start,
   stop,
   togglePause,
 } from "../store";
+import { addAudioBookmark, audioBookmarks, removeAudioBookmark } from "../reading";
 import {
   cardWidth,
   compact,

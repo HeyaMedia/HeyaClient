@@ -2,7 +2,7 @@
 import { mount, Scroll, View, windowSize } from "nsh";
 import { Compare, SoundControls } from "../components/Sound";
 import { HeadphonePicker } from "../components/OutputEqualizer";
-import { audioOutput, outputProfiles, outputProfilesReady } from "../store";
+import { audioOutput, outputProfiles, outputProfilesReady } from "../player/sound";
 import { ink } from "../theme";
 
 audioOutput.set({ id: "test", name: "USB DAC", stable: true, transport: "USB" });

@@ -3,7 +3,7 @@ import { BookFile, type OpenedBook } from "heya-native";
 import { readDocument } from "../../api/client";
 import type { ReadingLocator } from "../../api/library";
 import type { Book } from "../../model";
-import { type Place, places } from "../../store";
+import { type Place, places } from "../../reading";
 
 export type { OpenedBook };
 export type ReaderPlace = Omit<Place, "time"> & { locator?: ReadingLocator };

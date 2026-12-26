@@ -32,7 +32,6 @@ import {
   audioRate,
   audioStart,
   canAdvance,
-  crossfade,
   currentAudioOrder,
   endRevokedStream,
   length,
@@ -55,6 +54,7 @@ import {
   trackId,
   volume,
 } from "../store";
+import { crossfade } from "./sound";
 import { loudnessMode, loudnessTarget, musicQuality } from "../preferences";
 
 const pendingAudio = signal(false);

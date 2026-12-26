@@ -2,7 +2,7 @@ import { cleanup, computed, effect, openUrl, Scroll, signal, Text, untracked, Vi
 import { Input } from "nsh/base";
 import { Audio, AudioEvents } from "heya-native";
 import { autoEqLicense, type AutoEqResult, loadAutoEq, searchAutoEq } from "../api/autoEq";
-import { audioOutput, profileOutputId, setOutputProfile } from "../store";
+import { audioOutput, profileOutputId, setOutputProfile } from "../player/sound";
 import { ink, radius, row, type } from "../theme";
 import { Button, Tap } from "./Controls";
 import { Modal, modalScope } from "./Modal";

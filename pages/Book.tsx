@@ -2,7 +2,8 @@ import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
 import type { Book } from "../model";
 import { latest } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
-import { current, openLibrary, readBook, readingPlace } from "../store";
+import { current, openLibrary, readBook } from "../store";
+import { readingPlace } from "../reading";
 import {
   cardWidth,
   compact,

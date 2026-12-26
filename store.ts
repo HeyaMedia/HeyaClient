@@ -1,4 +1,5 @@
-import { bass, crossfeed, pictureLimit } from "./preferences";
+import { audioBookmarks, bookmarks, places } from "./reading";
+import { pictureLimit } from "./preferences";
 import { playlistArea, playlists } from "./api/playlists";
 import { attempt, type EditFailure, unconfirmed } from "./api/edits";
 import { batch, computed, linkedSignal, signal, Storage, untracked, type ViewRef } from "nsh";
@@ -34,8 +35,7 @@ import { type ActiveAudio, activeAudio, type AudioIntent, readAudioOrder } from 
 import { isStored, storedNeighbor } from "./api/songStore";
 import { defaultQuery, type SortField, sortLabels, startsDescending } from "./api/libraryQuery";
 import * as catalog from "./api/catalog";
-import { type AudioOutputDevice, Video } from "heya-native";
-import type { HeadphoneCorrection } from "./api/autoEq";
+import { Video } from "heya-native";
 import { history } from "./shell/history";
 import {
   caption,
@@ -154,7 +154,7 @@ export const bannerHeights = ["low", "normal", "tall"] as const;
 export const bannerTrailer = signal(false);
 /** The height of the banner on Home. */
 export const bannerHeight = signal<typeof bannerHeights[number]>("normal");
-export const saved = signal<string[]>(["interstellar", "frieren"]);
+export const saved = signal<string[]>([]);
 /** Detail sections the viewer expanded this session, by kind ("cast", "clips"…). */
 export const unfolded = signal<Record<string, boolean>>({});
 export function toggleSaved(id: string) {
@@ -377,52 +377,6 @@ export function openPerson(id: string, scopedLibrary?: string | null) {
 }
 export function readBook(book: Book) {
   nav.push(entry({ page: "reader", book }, "Books"));
-}
-
-/** Where a book was left: the reader's place, how far through the book that is, and how to say it. */
-export interface Place {
-  /** An EPUB's chapter plus the part of it read (3.4); a PDF's or comic's page index; a text's page. */
-  at: number;
-  /** How far through the book, from 0 to 1. */
-  fraction: number;
-  /** "Page 4 of 9", "38% · Chapter 6 of 15". */
-  label: string;
-  /** When it was saved, for the order of "Continue reading". */
-  time: number;
-}
-export interface Bookmark {
-  at: number;
-  label: string;
-}
-/** Places in books that no server keeps. */
-export const places = signal<Record<string, Place>>({});
-export function savePlace(id: string, place: Omit<Place, "time">) {
-  places.update((all) => ({ ...all, [id]: { ...place, time: Date.now() } }));
-}
-/** Where a book is, as Continue shows it: the server's position and fraction. */
-export function readingPlace(book: Book): { label: string; fraction: number } {
-  const r = catalog.latest(book.server);
-  if (!r) return places()[book.id] ?? { label: "", fraction: 0 };
-  const label = r.unit === "chapter" && r.position != null
-    ? "Chapter " + (r.position + 1)
-    : r.unit === "page" && r.position
-    ? "Page " + r.position
-    : "";
-  return {
-    label: r.watch_state === "unwatched" ? "" : label,
-    fraction: r.progress_fraction ?? 0,
-  };
-}
-/** Each book's bookmarks by book ID, in reading order. */
-export const bookmarks = signal<Record<string, Bookmark[]>>({});
-export function toggleBookmark(id: string, mark: Bookmark) {
-  bookmarks.update((all) => {
-    const list = all[id] ?? [];
-    const next = list.some((m) => m.at === mark.at)
-      ? list.filter((m) => m.at !== mark.at)
-      : [...list, mark].sort((a, b) => a.at - b.at);
-    return { ...all, [id]: next };
-  });
 }
 export function openStation(station: Station) {
   nav.push(entry({ page: "station", station }, "Radio"));
@@ -1208,78 +1162,6 @@ export const repeat = signal<"off" | "all" | "one">("off");
 export const shuffled = signal(false);
 export const volume = signal(0.8);
 export const queueOpen = signal(false);
-// A ten-band equalizer, from 31 Hz to 16 kHz, in decibels. The native audio
-// path applies it; the browser keeps the settings only.
-export const bands = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
-export const presets: Record<string, number[]> = {
-  Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "Bass boost": [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
-  Vocal: [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1],
-  Treble: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6],
-  Loudness: [5, 4, 2, 0, -1, -1, 0, 2, 4, 5],
-};
-export interface ToneEqualizer {
-  on: boolean;
-  preset: string;
-  gains: number[];
-}
-
-/** The default EQ, saved by the account's preferences. */
-export const equalizer = signal<ToneEqualizer>({ on: false, preset: "Flat", gains: presets.Flat });
-
-export interface OutputEqualizerProfile {
-  tone?: ToneEqualizer;
-  correction?: HeadphoneCorrection;
-}
-
-export const audioOutput = signal<AudioOutputDevice | null>(null);
-export const outputProfilesReady = signal(false);
-export const outputProfiles = signal<Record<string, OutputEqualizerProfile>>({});
-export const profileOutputId = computed(() => {
-  const device = audioOutput();
-  return device?.stable && outputProfilesReady() ? device.id : null;
-});
-const outputProfile = computed(() => {
-  const id = profileOutputId();
-  const profiles = outputProfiles();
-  return id && Object.hasOwn(profiles, id) ? profiles[id] : undefined;
-});
-export const outputTone = computed(() => outputProfile()?.tone ?? equalizer());
-export const outputToneSaved = computed(() => !!outputProfile()?.tone);
-export const outputCorrection = computed(() => outputProfile()?.correction);
-/** Whether something shapes the tone: what Compare leaves out. */
-export const toneShaped = computed(() =>
-  outputTone().on || !!outputCorrection()?.enabled || bass() > 0 || crossfeed()
-);
-
-export function setOutputProfile(id: string, change: Partial<OutputEqualizerProfile>) {
-  if (id !== untracked(profileOutputId)) return;
-  outputProfiles.update((profiles) => {
-    const existing = Object.hasOwn(profiles, id) ? profiles[id] : undefined;
-    const profile = { ...existing, ...change };
-    const next = { ...profiles };
-    if (profile.tone || profile.correction) next[id] = profile;
-    else delete next[id];
-    return next;
-  });
-}
-
-export function setOutputTone(tone: ToneEqualizer) {
-  const id = untracked(profileOutputId);
-  if (id && untracked(outputToneSaved)) setOutputProfile(id, { tone });
-  else equalizer.set(tone);
-}
-
-export function setOutputToneBand(index: number, gain: number) {
-  const { gains } = untracked(outputTone);
-  setOutputTone({
-    on: true,
-    preset: "Custom",
-    gains: gains.map((value, i) => i === index ? gain : value),
-  });
-}
-/** Seconds a track's end overlaps the next one's start; 0 plays tracks gaplessly. Native audio only. */
-export const crossfade = signal(0);
 // Native music (player/ServerAudio.tsx), where the engine is available: while it
 // plays the item, it reports the position, the file's length and the end,
 // and the local clock counts only the sleep timer.
@@ -1340,8 +1222,8 @@ function announce(text: string, tone?: "good" | "fair" | "poor", again?: () => v
   notice.set({ id: ++notices, text, tone, again });
 }
 
-function lovedMusic<S extends LovedSection>(section: S, label: string, initial: string[] = []) {
-  const ids = signal(initial);
+function lovedMusic<S extends LovedSection>(section: S, label: string) {
+  const ids = signal<string[]>([]);
   const members = computed(() => new Set(ids()));
   const store = ownedSection(
     section,
@@ -1366,7 +1248,6 @@ function lovedMusic<S extends LovedSection>(section: S, label: string, initial: 
 export const { ids: loved, has: isLoved, store: lovedSection, toggle: toggleLoved } = lovedMusic(
   "loved",
   "Loved songs",
-  ["ado/ado-zanmu/ado-zanmu-02", "9lana/9lana-doll/9lana-doll-01"],
 );
 export const {
   ids: lovedAlbums,
@@ -2322,37 +2203,6 @@ export function tuneIn(station: Station) {
   start([stationItem(station)], 0, false, {
     source: { name: station.title, open: () => openStation(station) },
   });
-}
-/** A saved place in an audiobook chapter or podcast episode. */
-export interface AudioBookmark {
-  id: string;
-  /** The audiobook or show. */
-  parent: string;
-  item: string;
-  title: string;
-  at: number;
-}
-export const audioBookmarks = signal<AudioBookmark[]>([
-  {
-    id: "audiobook-alice-in-wonderland/01@412",
-    parent: "audiobook-alice-in-wonderland",
-    item: "audiobook-alice-in-wonderland/01",
-    title: "Down the Rabbit-Hole",
-    at: 412,
-  },
-]);
-export function addAudioBookmark(item: Playable, at: number) {
-  const parent = item.audiobook?.id ?? item.podcast?.id;
-  if (!parent) return;
-  const id = item.id + "@" + Math.floor(at);
-  audioBookmarks.update((list) =>
-    list.some((b) => b.id === id)
-      ? list
-      : [{ id, parent, item: item.id, title: item.title, at: Math.floor(at) }, ...list]
-  );
-}
-export function removeAudioBookmark(id: string) {
-  audioBookmarks.update((list) => list.filter((b) => b.id !== id));
 }
 
 /** A title in Continue: a movie or episode, a book at its place, or an audiobook at its chapter. */

@@ -14,7 +14,8 @@ import type { SortField } from "../api/libraryQuery";
 import { cover, minutes, movieItem, score, seriesEpisodes } from "../library";
 import type { ScreenTitle, Title } from "../model";
 import { latest } from "../api/catalog";
-import { isWatched, nextItem, places, positions, readingPlace } from "../store";
+import { isWatched, nextItem, positions } from "../store";
+import { places, readingPlace } from "../reading";
 import {
   center,
   columns,

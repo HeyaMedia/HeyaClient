@@ -59,7 +59,6 @@ import {
   positions,
   type QueueSource,
   readBook,
-  readingPlace,
   type Resume,
   resumeAt,
   saved,
@@ -73,6 +72,7 @@ import {
   trackId,
   type WatchedUndo,
 } from "../store";
+import { readingPlace } from "../reading";
 import { addToPlaylist, createPlaylist, playlists, songPlaylists } from "../api/playlists";
 import { type EditFailure } from "../api/edits";
 import { center, compact, fill, ink, popupGlass, radius, reduceMotion, row, type } from "../theme";

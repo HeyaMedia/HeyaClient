@@ -11,7 +11,7 @@ import {
   View,
 } from "nsh";
 import type { Book } from "../../model";
-import { bookmarks, readingPlace, toggleBookmark } from "../../store";
+import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { center, compact, ink, radius, row, type } from "../../theme";
 import { Tap } from "../Controls";
 import { Heading } from "../Layout";

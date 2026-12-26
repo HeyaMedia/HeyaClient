@@ -15,7 +15,7 @@ import {
   setOutputTone,
   setOutputToneBand,
   toneShaped,
-} from "../store";
+} from "../player/sound";
 import {
   bass,
   comparing,

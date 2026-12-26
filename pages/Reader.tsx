@@ -2,7 +2,7 @@ import { cleanup, computed, Text, untracked, View } from "nsh";
 import { playbackNotice, type ReadingObservation, saveReading, serverDetail } from "../api/library";
 import { sessionVersion } from "../api/client";
 import { noteItem } from "../api/catalog";
-import { savePlace } from "../store";
+import { savePlace } from "../reading";
 import type { Book } from "../model";
 import { center, ink, type } from "../theme";
 import { ArtView } from "../components/Controls";

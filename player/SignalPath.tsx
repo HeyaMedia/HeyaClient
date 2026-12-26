@@ -1,7 +1,8 @@
 import { computed, Text, View } from "nsh";
 import type { Playable } from "../library";
 import { activeAudio } from "../api/music";
-import { audioOutput, audioRate, outputCorrection, outputTone, volume } from "../store";
+import { audioRate, volume } from "../store";
+import { audioOutput, outputCorrection, outputTone } from "./sound";
 import { bass, normalize } from "../preferences";
 import { ink, row, type } from "../theme";
 import { engineFormat, nativeActive } from "./engine";
