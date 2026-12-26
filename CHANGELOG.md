@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.2 (2026-12-26)
+
 - Music plays in the browser, with the queue, crossfade, equalizer, visualizers and media keys. Audiobooks and podcasts play too. The server converts songs that a browser cannot read.
 - The list of signed-in devices tells the browser from the app.
 - The desktop app looks for new versions, loads them and opens them with the next start. **Settings** → **This device** shows the version and what is new, and turns this off. Packages from a Linux package system, Flatpak and AppImage name the new version instead. Version 0.1.2 still needs an installation by hand.
