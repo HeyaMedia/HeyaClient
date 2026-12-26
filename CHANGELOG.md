@@ -11,6 +11,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The macOS download is now called `macos-aarch64`.
 - A song that plays no longer makes the app read Home again every few seconds. Home reads only the rows that changed, and only while it is open.
 - Adding or removing a library no longer sends the app back to Home or stops the music.
+- **Streaming** in the administration says which path converts video now, and why.
+- **Playing now** says "Plays from this device" for a song that the app had stored, not "0 B sent".
 - A library folder shows the path on the server first when Heya reads it there, with the address of the share below.
 
 ## 0.1.1 (2026-12-26)

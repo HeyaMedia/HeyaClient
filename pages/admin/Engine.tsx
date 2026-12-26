@@ -84,7 +84,7 @@ export function Conversions(p: { say: Say }) {
                 id="video-engine"
                 label="Run on"
                 items={[
-                  { id: "auto", label: "Fastest available" },
+                  { id: "auto", label: "Automatic" },
                   ...s().engines.map((e) => ({
                     id: e.id,
                     label: engine(e.engine) + (e.name ? " · " + e.name : ""),
@@ -96,7 +96,7 @@ export function Conversions(p: { say: Say }) {
                   void change.run("engine", async () => {
                     await admin.setConversions({ engine: id });
                     return id === "auto"
-                      ? "Heya picks the fastest path that works."
+                      ? "Heya uses the path that asks the least of the processor."
                       : id === "software"
                       ? "New conversions use the processor only."
                       : "New conversions try this hardware first.";

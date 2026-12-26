@@ -132,7 +132,12 @@ function Stream(p: { s: Playback; actions: Actions }) {
           </Text>
           <Text style={[type.meta, { fontSize: 12 }]}>
             {[
-              bytes(p.s.delivered_bytes) + " sent",
+              // A song that the app kept on its disk plays without a byte from the server.
+              p.s.delivered_bytes
+                ? bytes(p.s.delivered_bytes) + " sent"
+                : place()
+                ? "Plays from this device"
+                : "",
               p.s.last_segment_kbps != null ? bitrate(p.s.last_segment_kbps * 1000) + " now" : "",
               p.s.seeks ? plural(p.s.seeks, "seek") : "",
               [p.s.decoder, p.s.encoder].filter(Boolean).join(" → "),

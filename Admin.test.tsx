@@ -545,8 +545,7 @@ test("files that a scan did not find are marked as missing only after a confirma
   expect(app.shows("id:held-files")).toBe(false);
 });
 
-async function admin(page: string) {
-  const state = serverState();
+async function admin(page: string, state = serverState()) {
   const app = await open("./App.tsx", {
     ...wide,
     network: network(state),
@@ -1214,6 +1213,15 @@ test("a stream can be paused and gets a message", async () => {
     { command: "pause" },
     { command: "message", text: "Restarting in ten minutes" },
   ]);
+});
+
+test("Streaming says why a path is used, and names a song played from the device", async () => {
+  const state = serverState();
+  Object.assign(state.playback[1], { entity_kind: "track", delivered_bytes: 0 });
+  const { app } = await admin("Streaming", state);
+  await app.waitUntil(() => shown(app, "Plays from this device"));
+  expect(shown(app, "0 B sent")).toBe(false);
+  await app.waitUntil(() => shown(app, "All on the graphics card"));
 });
 
 test("ListenBrainz connects with a good token and disconnects", async () => {

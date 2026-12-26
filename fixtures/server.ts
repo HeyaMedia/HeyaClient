@@ -993,6 +993,7 @@ export function serverState() {
           encoder: "h264_videotoolbox",
           elapsed_ms: 412,
           usable: true,
+          ...{ chosen: "on_card", processor_steps: 0 },
         },
         { decoder: "hevc", encoder: "h264_videotoolbox", elapsed_ms: 1180, usable: true },
         { decoder: "hevc", encoder: "libx264", elapsed_ms: 3920, usable: true },

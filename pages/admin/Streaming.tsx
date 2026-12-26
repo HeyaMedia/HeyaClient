@@ -45,6 +45,15 @@ function Sessions(p: { say: ReturnType<typeof outcome>; sessions: Live<Playback[
   );
 }
 
+/** Why the server uses a measured path. An older server does not say. */
+const uses: Record<string, string> = {
+  on_card: "All on the graphics card",
+  least_processor: "Least work for the processor",
+  fastest: "Fastest: none keeps up",
+  processor: "No graphics card can do this",
+};
+const reasonFor = (path: { decoder: string; chosen?: string | null }) => uses[path.chosen ?? ""];
+
 function Hardware(p: { hardware: Live<Diagnostics> }) {
   const hardware = p.hardware;
   const workloads = computed(() =>
@@ -52,9 +61,7 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
       ([key, paths]) =>
         [
           key,
-          [...paths].sort((a, b) =>
-            Number(b.usable) - Number(a.usable) || a.elapsed_ms - b.elapsed_ms
-          ),
+          [...paths].sort((a, b) => Number(b.usable) - Number(a.usable)),
         ] as const,
     )
   );
@@ -80,9 +87,9 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
         ? (
           <View style={{ gap: 18 }}>
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              Heya measures software, hardware and mixed paths on the first conversion of each kind
-              and picks the fastest that works. A failed path waits three minutes before another
-              try.
+              Heya measures software, hardware and mixed paths on the first conversion of each kind.
+              Of the paths that keep up with playback it uses the one that asks the least of the
+              processor. A failed path waits three minutes before another try.
             </Text>
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
               <Badge
@@ -145,7 +152,7 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
                           {w()[0]}
                         </Text>
                         <Each of={w()[1]} key={(m) => m.decoder + ">" + m.encoder}>
-                          {(m, i) => (
+                          {(m) => (
                             <View style={[row, { gap: 10 }]}>
                               <Text
                                 style={[type.label, {
@@ -157,8 +164,15 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
                               >
                                 {m().decoder + " → " + m().encoder}
                               </Text>
-                              {i() === 0 && m().usable
-                                ? <Badge label="Fastest sample" tone="good" />
+                              {reasonFor(m())
+                                ? (
+                                  <>
+                                    <Text style={[type.meta, { fontSize: 12 }]}>
+                                      {reasonFor(m())}
+                                    </Text>
+                                    <Badge label="In use" tone="good" />
+                                  </>
+                                )
                                 : m().usable
                                 ? null
                                 : <Badge label="Failed" tone="poor" />}
