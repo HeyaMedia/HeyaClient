@@ -606,7 +606,7 @@ test("conversions, converted video and previews change from Streaming", async ()
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);
   expect(sent(app, "PUT", "/v1/admin/previews")[0]).toEqual({ generation: "all" });
   await press(app, "online-markers");
-  await app.waitFor("text:Heya looks up the times when somebody plays a movie or episode.");
+  await app.waitFor("text:Heya looks up the times online first.");
   expect(sent(app, "PUT", "/v1/admin/markers")).toEqual([{ online_markers: true }]);
 });
 
@@ -620,8 +620,12 @@ test("the two sources of the skip buttons name each other", async () => {
   await press(app, "library-online-markers");
   await app.waitFor("id:online-markers");
   expect(app.accessibility("id:online-markers")?.checked).toBe("false");
+  await press(app, "online-markers");
+  await app.waitFor("text:Heya looks up the times online first.");
   await press(app, "markers-libraries");
-  await app.waitFor("id:open-library-" + shows.id);
+  await press(app, "open-library-" + shows.id);
+  await press(app, "library-tab-settings");
+  await app.waitUntil(() => shown(app, "Asks online first"));
 });
 
 test("jobs retry and clear in bulk, and scans start and stop together", async () => {

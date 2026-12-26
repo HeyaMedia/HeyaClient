@@ -5,7 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- The two settings for skip buttons say what they do. **Find intros by comparing episodes** belongs to a library and works on your server only. **Look up intros and credits online** is one switch for the server. Each leads to the other.
+- The two settings for skip buttons say what they do. **Find intros by comparing episodes** belongs to a library. **Look up intros and credits online** is one switch for the server, and Heya asks there first. Each leads to the other.
 - The matching page of a library shows its items before it has counted them, with server 0.1.8.
 - A long list of movies, shows or music shows its titles at once. Its count and letters follow a moment later, with server 0.1.8.
 - A library folder leads with its path on the server. The network share is an extra address below it. **Watch folders** works for such a folder with server 0.1.8.

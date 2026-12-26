@@ -317,19 +317,19 @@ export function SkipMarkers(p: { say: Say }) {
             <Switch
               id="online-markers"
               name="Look up intros and credits online"
-              description="Asks TheIntroDB, SkipMeDB and AniSkip when somebody plays a title. They see the title and this server's address, but not which account plays it."
+              description="Asks TheIntroDB, SkipMeDB and AniSkip when somebody plays a title, and when a library finds intros. They see the titles and this server's address, but no account."
               on={s().online_markers}
               change={(on) =>
                 void change.run("markers", async () => {
                   await admin.setMarkers(on);
                   return on
-                    ? "Heya looks up the times when somebody plays a movie or episode."
+                    ? "Heya looks up the times online first."
                     : "Heya asks no other service. Times it already found stay in use.";
                 })}
             />
             <Text style={[type.meta, { lineHeight: 19 }]}>
               Heya always uses the chapters in your files. A library can also find intros by
-              comparing its episodes, on this server only. Turn that on in the library's settings.
+              comparing its episodes on this server. Turn that on in the library's settings.
             </Text>
             <View style={row}>
               <Button

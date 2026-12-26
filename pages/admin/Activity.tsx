@@ -142,8 +142,7 @@ const known: Work[] = [
   {
     id: "markers",
     name: "Intros and credits",
-    about:
-      "Finds intros by comparing the episodes of a season, and the credits. Works on this server only.",
+    about: "Finds intros and credits: online first if that is on, then by comparing the episodes.",
     icon: "next",
     tint: "markers",
     queue: "markers",

@@ -595,24 +595,34 @@ function PathEditor(
   );
 }
 
-/** The other source of the skip buttons, which is one setting for the whole server. */
-function OnlineLookup() {
+/** Finding intros in a library. Whether it asks online first is one setting for the whole server. */
+function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
   const state = live(admin.markers, () => 60_000);
+  const how = () =>
+    !state.data()
+      ? "For the Skip intro button."
+      : state.data()!.online_markers
+      ? "Asks online first, then compares the sound of the episodes for what is missing."
+      : "Compares the sound of the episodes on this server. Online lookup is off.";
   return (
-    <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-      <Text style={type.meta}>
-        {state.data()
-          ? "Online lookup is " + (state.data()!.online_markers ? "on." : "off.")
-          : "Heya can also look up intros online."}
-      </Text>
-      <Button
-        small
-        quiet
-        id="library-online-markers"
-        label="Online lookup settings"
-        press={() => openSection("Settings", "Streaming")}
+    <>
+      <Switch
+        id="library-markers"
+        name="Find intros by comparing episodes"
+        description={how() + " Choose when it runs under Activity."}
+        on={p.on}
+        change={p.change}
       />
-    </View>
+      <View style={row}>
+        <Button
+          small
+          quiet
+          id="library-online-markers"
+          label="Online lookup settings"
+          press={() => openSection("Settings", "Streaming")}
+        />
+      </View>
+    </>
   );
 }
 
@@ -795,18 +805,7 @@ export function SettingsTab(p: {
           )
           : null}
         {episodes && shows("general")
-          ? (
-            <>
-              <Switch
-                id="library-markers"
-                name="Find intros by comparing episodes"
-                description="Compares the sound of the episodes of each season, for the Skip intro button. Works on this server only. Choose when it runs under Activity."
-                on={markers()}
-                change={(value) => markers.set(value)}
-              />
-              <OnlineLookup />
-            </>
-          )
+          ? <IntroSettings on={markers()} change={(value) => markers.set(value)} />
           : null}
         {shows("metadata")
           ? (
