@@ -1,5 +1,6 @@
 // The equalizer, the profiles of the outputs and the crossfade.
 import { bass, crossfeed } from "../preferences";
+import { inBrowser } from "./audio";
 import { computed, signal, untracked } from "nsh";
 import { type AudioOutputDevice } from "heya-native";
 import type { HeadphoneCorrection } from "../api/autoEq";
@@ -45,7 +46,8 @@ export const outputToneSaved = computed(() => !!outputProfile()?.tone);
 export const outputCorrection = computed(() => outputProfile()?.correction);
 /** Whether something shapes the tone: what Compare leaves out. */
 export const toneShaped = computed(() =>
-  outputTone().on || !!outputCorrection()?.enabled || bass() > 0 || crossfeed()
+  outputTone().on || !!outputCorrection()?.enabled || (bass() > 0 && !inBrowser) ||
+  crossfeed()
 );
 
 export function setOutputProfile(id: string, change: Partial<OutputEqualizerProfile>) {

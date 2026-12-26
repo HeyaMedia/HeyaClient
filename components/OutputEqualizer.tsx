@@ -1,6 +1,6 @@
 import { cleanup, computed, effect, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
-import { Audio, AudioEvents } from "heya-native";
+import { Audio, AudioEvents } from "../player/audio";
 import { autoEqLicense, type AutoEqResult, loadAutoEq, searchAutoEq } from "../api/autoEq";
 import { audioOutput, profileOutputId, setOutputProfile } from "../player/sound";
 import { ink, radius, row, type } from "../theme";

@@ -1,6 +1,7 @@
 // Finds a setting by its name or by another word for it. Each line names a page
 // of Settings and what is on it, so add a line's entry with the setting itself.
 import type { SideGroup, SideLink } from "../../components/Sidebar";
+import { inBrowser } from "../../player/audio";
 
 /** What a page holds: the name on the page, and other words people look for. */
 type Entry = [name: string, words?: string];
@@ -54,7 +55,7 @@ const pages: Record<string, Entry[]> = {
     ["Even volume", "loudness normalization replaygain target level"],
     ["Headphones", "autoeq correction model sound"],
     ["Crossfeed", "headphone sound"],
-    ["Bass boost", "sound"],
+    ...(inBrowser ? [] : [["Bass boost", "sound"] as Entry]),
     ["Play radio streams", "stations"],
   ],
   Reading: [

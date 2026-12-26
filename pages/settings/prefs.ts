@@ -13,7 +13,8 @@ import {
   Storage,
   untracked,
 } from "nsh";
-import { Accessibility, Audio } from "heya-native";
+import { Accessibility } from "heya-native";
+import { Audio } from "../../player/audio";
 import { validCorrection } from "../../api/autoEq";
 import { podcastNotices, quietShows } from "../../api/podcastNotices";
 import { OutputDevice } from "../../components/OutputEqualizer";

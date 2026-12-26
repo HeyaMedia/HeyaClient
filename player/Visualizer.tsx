@@ -22,7 +22,7 @@ import {
 } from "nsh";
 import { Input, Slider } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
-import { Audio } from "heya-native";
+import { Audio, inBrowser } from "./audio";
 import classicManifest from "../ext/heya-presets/presets";
 import { time } from "../library";
 import {
@@ -694,7 +694,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const allPresets = computed<MilkdropPreset[]>(() => [...bundledList, ...userPresets()]);
   const modes = computed(() =>
-    allModes.filter((m) => m.id !== "milkdrop" || allPresets().length > 0)
+    allModes.filter((m) => m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0))
   );
   const shown = computed<Mode>(() => modes().some((m) => m.id === mode()) ? mode() : "bars");
 

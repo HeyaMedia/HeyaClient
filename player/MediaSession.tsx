@@ -5,6 +5,7 @@ import {
 } from "heya-native";
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { sized, useArt } from "../api/artwork";
+import { pageWindow } from "../api/page";
 import { songOnAir } from "../api/onAir";
 import { stationAbout } from "../components/ListeningControls";
 import type { Playable } from "../library";
@@ -98,10 +99,11 @@ const browserHandlers: Record<Action, ActionHandler> = {
 };
 
 function browserPublisher() {
-  const { navigator, MediaMetadata } = globalThis as {
-    navigator?: { mediaSession?: BrowserSession };
-    MediaMetadata?: new (init: BrowserMetadata) => BrowserMetadata;
-  };
+  // The media keys go to the window that sounds.
+  const { navigator, MediaMetadata } = pageWindow<{
+    navigator: { mediaSession?: BrowserSession };
+    MediaMetadata: new (init: BrowserMetadata) => BrowserMetadata;
+  }>() ?? {};
   const session = navigator?.mediaSession;
   if (!session) return;
   const enabled = new Set<Action>();

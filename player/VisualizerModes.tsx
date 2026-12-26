@@ -12,7 +12,8 @@ import {
   type ViewStyle,
 } from "nsh";
 import { currentWindow, isAvailable } from "nsh/desktop";
-import { Audio, type AudioLevels } from "heya-native";
+import type { AudioLevels } from "heya-native";
+import { Audio } from "./audio";
 import { artPalette } from "../api/artwork";
 import { shaderColor } from "../components/KindArt";
 import { paused, playing } from "../store";

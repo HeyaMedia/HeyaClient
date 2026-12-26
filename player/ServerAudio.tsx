@@ -1,5 +1,6 @@
 import { applySound } from "./soundSettings";
-import { Audio, AudioEvents, type AudioTrack } from "heya-native";
+import type { AudioTrack } from "heya-native";
+import { Audio, AudioEvents } from "./audio";
 import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { failure, link, sessionVersion, sourceState } from "../api/client";
 import {
@@ -428,7 +429,12 @@ export function ServerAudio() {
         retire(slot.session);
         release();
         paused.set(true);
-        notify("Audio playback needs a desktop audio output.", { tone: "poor" });
+        notify(
+          platform.os === "web"
+            ? "This browser cannot play music."
+            : "Audio playback needs a desktop audio output.",
+          { tone: "poor" },
+        );
         position.set(slot.session.resolved.position_ms / 1000);
         publish(slot);
         return;

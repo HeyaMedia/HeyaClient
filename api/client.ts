@@ -495,7 +495,7 @@ export async function signIn(address: string, name: string, password: string) {
   const credentials = {
     username: name,
     password,
-    client_name: "Heya Desktop",
+    client_name: platform.os === "web" ? "Heya in the browser" : "Heya Desktop",
   } satisfies Options<paths[typeof route]["post"]>["body"];
   const login = await send(base, "POST", route, credentials, "");
   if (!isLogin(login)) {

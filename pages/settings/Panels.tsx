@@ -3,7 +3,8 @@
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
 import { appInfo, cleanup, computed, platform, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
-import { Audio, BookFile, SongStore, Video } from "heya-native";
+import { BookFile, SongStore, Video } from "heya-native";
+import { Audio, inBrowser } from "../../player/audio";
 import { type HomeBanner, homeBanners, isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
   ambient,
@@ -938,9 +939,11 @@ const shortcuts: { title: string; rows: [string, string][] }[] = [
     title: "Now playing",
     rows: [
       ["V", "Next visualizer mode"],
-      ["← / →", "Previous or next MilkDrop preset"],
-      ["R", "A random MilkDrop preset"],
-      ["F", "Add the MilkDrop preset to favorites, or remove it"],
+      ...(inBrowser ? [] : [
+        ["← / →", "Previous or next MilkDrop preset"],
+        ["R", "A random MilkDrop preset"],
+        ["F", "Add the MilkDrop preset to favorites, or remove it"],
+      ] as [string, string][]),
       ["Esc", "Close the visualizer or the now playing view"],
     ],
   },
@@ -1137,7 +1140,7 @@ export function DeviceSettings() {
       <Group title="Playback and reading">
         <Row name="Music">
           <Value
-            text={music ? sentence(music) : "Native audio engine"}
+            text={music ? sentence(music) : inBrowser ? "This browser" : "Native audio engine"}
             tone={music ? "fair" : "good"}
           />
         </Row>

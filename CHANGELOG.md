@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Music plays in the browser, with the queue, crossfade, equalizer, visualizers and media keys. Audiobooks and podcasts play too. The server converts songs that a browser cannot read.
+- The list of signed-in devices tells the browser from the app.
+
 ## 0.1.1 (2026-12-26)
 
 - A settings page that opens while the Heya window is covered no longer stays on "Loading".

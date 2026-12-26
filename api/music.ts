@@ -1,3 +1,4 @@
+import { browserSongs } from "./browserSongs";
 import { failure, request, type Schema, server, sessionVersion } from "./client";
 import { noteItem, type PageModel, refresh } from "./catalog";
 import { type FacetPage, loadFacets } from "./facets";
@@ -177,9 +178,11 @@ const profile = {
   hls: false,
 } satisfies PlaybackProfile;
 
-/** What this device plays, and the largest bitrate for a song; 0 plays the original. */
+/** What this device plays, and the largest bitrate for a song; 0 plays the original.
+ * The server makes a copy of a song that the browser cannot play. */
 export const songProfile = (kbps = 0) => ({
   ...profile,
+  ...browserSongs(),
   max_opus_channels: 2,
   ...(kbps ? { max_kbps: kbps } : {}),
 });
@@ -274,6 +277,9 @@ export function audioPlayProblem(error: unknown): string {
       missing_source: "The audio file for this title is missing.",
       not_playable: "No audio file for this title passed inspection.",
       invalid_stream: "The selected audio cannot play from this file.",
+      too_long_to_convert:
+        "This browser cannot read the file, and it is too long to convert. Play it in the Heya app.",
+      copy_failed: "The server could not convert this audio for the browser.",
     };
     return reasons[code] ?? "This audio format cannot play on this device.";
   }

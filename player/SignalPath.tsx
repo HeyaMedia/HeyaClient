@@ -2,6 +2,7 @@ import { computed, Text, View } from "nsh";
 import type { Playable } from "../library";
 import { activeAudio } from "../api/music";
 import { audioRate, volume } from "../store";
+import { inBrowser } from "./audio";
 import { audioOutput, outputCorrection, outputTone } from "./sound";
 import { bass, normalize } from "../preferences";
 import { ink, row, type } from "../theme";
@@ -23,7 +24,7 @@ export function SignalPath(p: { item: Playable }) {
       leveling: normalize(),
       tone: outputTone(),
       correction: outputCorrection()?.enabled ? outputCorrection()!.name : undefined,
-      bass: bass(),
+      bass: inBrowser ? 0 : bass(),
       rate: audioRate(),
       volume: volume(),
     });

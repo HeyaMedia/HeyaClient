@@ -2,6 +2,7 @@
 // pane and Settings show the same controls.
 import { Canvas, cleanup, computed, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
+import { inBrowser } from "../player/audio";
 import {
   audioOutput,
   bands,
@@ -361,7 +362,7 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
   const chosen = computed(() => !!outputCorrection());
   const known = computed(() => !!profileOutputId());
   const on = () => !!outputCorrection()?.enabled;
-  const place = () => audioOutput()?.name ?? "this output";
+  const place = () => inBrowser ? "this browser" : audioOutput()?.name ?? "this output";
   return (
     <View style={card}>
       <Name
@@ -549,7 +550,7 @@ export function SoundControls(p: {
       <EqualizerCard prefix={prefix} />
       <HeadphonesCard prefix={prefix} choosing={p.choosing} chosen={p.chosen} />
       <View style={[card, { gap: 18 }]}>
-        <BassCard prefix={prefix} />
+        {inBrowser ? null : <BassCard prefix={prefix} />}
         <CrossfadeCard prefix={prefix} />
       </View>
       <LoudnessCard prefix={prefix} />

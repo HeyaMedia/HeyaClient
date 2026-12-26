@@ -3,18 +3,24 @@
 import type { AudioCorrection } from "heya-native";
 
 const RATE = 48000;
-const bandFrequencies = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-type Kind = "PK" | "LSC" | "HSC";
+export const bandFrequencies = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+export type FilterKind = "PK" | "LSC" | "HSC";
 
-/** One filter's gain at each of `at`, in hertz. */
-function filter(kind: Kind, frequency: number, q: number, db: number, at: number[]) {
+/** A filter's two polynomials at a sample rate: b0, b1, b2, a0, a1, a2. */
+export function coefficients(
+  kind: FilterKind,
+  frequency: number,
+  q: number,
+  db: number,
+  rate: number,
+) {
   const a = 10 ** (db / 40);
-  const w = 2 * Math.PI * frequency / RATE;
+  const w = 2 * Math.PI * frequency / rate;
   const cos = Math.cos(w);
   const alpha = Math.sin(w) / (2 * q);
   const k = 2 * Math.sqrt(a) * alpha;
   const sign = kind === "HSC" ? -1 : 1;
-  const [b0, b1, b2, a0, a1, a2] = kind === "PK"
+  return kind === "PK"
     ? [1 + alpha * a, -2 * cos, 1 - alpha * a, 1 + alpha / a, -2 * cos, 1 - alpha / a]
     : [
       a * (a + 1 - sign * (a - 1) * cos + k),
@@ -24,6 +30,11 @@ function filter(kind: Kind, frequency: number, q: number, db: number, at: number
       sign * -2 * (a - 1 + sign * (a + 1) * cos),
       a + 1 + sign * (a - 1) * cos - k,
     ];
+}
+
+/** One filter's gain at each of `at`, in hertz. */
+function filter(kind: FilterKind, frequency: number, q: number, db: number, at: number[]) {
+  const [b0, b1, b2, a0, a1, a2] = coefficients(kind, frequency, q, db, RATE);
   return at.map((hertz) => {
     const x = 2 * Math.PI * hertz / RATE;
     const power = (c0: number, c1: number, c2: number) =>
@@ -48,6 +59,6 @@ export const toneResponse = (gains: number[], at: number[]) =>
 /** A headphone correction, without the preamp that only makes room for it. */
 export const correctionResponse = (correction: AudioCorrection, at: number[]) =>
   sum(
-    correction.filters.map((f) => filter(f.kind as Kind, f.frequency, f.q, f.gainDb, at)),
+    correction.filters.map((f) => filter(f.kind as FilterKind, f.frequency, f.q, f.gainDb, at)),
     at,
   );

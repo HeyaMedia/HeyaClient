@@ -1,6 +1,7 @@
 // The music of a party. It takes the place of the account's own player while the party lasts.
 import { applySound } from "../player/soundSettings";
-import { Audio, AudioEvents, type AudioTrack } from "heya-native";
+import type { AudioTrack } from "heya-native";
+import { Audio, AudioEvents } from "../player/audio";
 import { batch, cleanup, effect, signal, untracked } from "nsh";
 import { resolveQueueEntries } from "../api/catalog";
 import { sessionVersion } from "../api/client";
