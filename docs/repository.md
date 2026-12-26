@@ -73,6 +73,7 @@ The server-connected suites use the combined workspace runner. Keep its database
 ## Native packaging
 
 A numeric version tag builds all packages and publishes a GitHub release. Each script in `scripts/release/` writes one set of packages.
+The release holds the desktop packages. The server's own release builds the browser client with the `web` script.
 
 | Script | Runs on | Writes | libmpv |
 | --- | --- | --- | --- |
@@ -106,4 +107,15 @@ Add notarization after that step. Windows signing needs a new step after `nsh pa
 
 The workflow stops if the tag, `nsh.json`, `main` or the changelog section do not agree.
 A manual run of the workflow builds the packages and keeps them as workflow artifacts for seven days.
-Pushes to `main` run only the fast checks. Pull requests run no workflow.
+Most pushes to `main` run only the fast checks. Pull requests run no workflow.
+
+### Build caches
+
+A tag reads the build caches of `main` and never writes one. A run on `main` fills them in two cases:
+
+- A push changes `nsh.lock`, the extension's `Cargo.lock`, `scripts/nsh` or the release workflow.
+- Someone starts **Release packages** by hand on `main`.
+
+The packages take about ten minutes less on Linux and macOS, and over twenty less on Windows, when the cache was built from the same extension source.
+Any change in `ext/heya-native` builds the extension and the app's runner again. Before a tag with such a change, start the workflow by hand on `main` and wait for it.
+Each platform keeps one cache.

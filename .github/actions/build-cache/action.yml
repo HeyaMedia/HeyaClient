@@ -1,0 +1,48 @@
+name: Build cache
+description: >
+  Restores or saves what NSH and Cargo built for this platform. Tags only
+  restore. Only runs on main save, so every tag can read the result.
+inputs:
+  save:
+    description: "'true' saves. Otherwise the action restores."
+    default: 'false'
+outputs:
+  hit:
+    description: "'true' when the cache was built from the same sources."
+    value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    # Both steps need the same paths and key: GitHub finds a cache by the two together.
+    - id: restore
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          ~/.cache/heya
+          .nsh/rust
+          .nsh/rust-describe
+          target/heya-presets
+        key: release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-${{ hashFiles('ext/heya-native/**') }}
+        restore-keys: release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-
+    # Cargo compares file times, and a checkout makes every file new. The key
+    # holds the content of these files, so an exact hit was built from them.
+    # After any other hit the times stay, and Cargo builds the extension again.
+    - if: inputs.save != 'true' && steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: find ext/heya-native -exec touch -t 202001010000 {} +
+    - if: inputs.save == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          ~/.cache/heya
+          .nsh/rust
+          .nsh/rust-describe
+          target/heya-presets
+        key: release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-${{ hashFiles('ext/heya-native/**') }}
