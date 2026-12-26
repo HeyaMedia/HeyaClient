@@ -3,7 +3,6 @@ import {
   computed,
   createAnimatedValue,
   fontScale,
-  Image,
   type JSX,
   openUrl,
   signal,
@@ -12,7 +11,6 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { useArt } from "../api/artwork";
 import { useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
 import type { Art, Episode, MediaFile, ScreenTitle } from "../model";
@@ -110,8 +108,18 @@ export function collapseBar(p: { y: AnimatedValue; at: number; children: JSX.Ele
 }
 
 // A scrolling page whose hero collapses into a compact header.
-export function CollapsingPage(p: { at: number; bar: JSX.Element; children: JSX.Element }) {
+export function CollapsingPage(p: {
+  at: number;
+  bar: JSX.Element;
+  /** A picture behind the header and the whole window. It softens as the page scrolls. */
+  art?: () => Art | undefined;
+  /** What stays in view where the window crops the picture. */
+  position?: string;
+  children: JSX.Element;
+}) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
+  const { art, position } = untracked(() => ({ art: p.art, position: p.position }));
+  if (art) useBackdrop(art, { art, sharp: sharpness(y), position, shaded: true });
   const bar = collapseBar({ y, at: p.at, children: p.bar });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
@@ -123,9 +131,12 @@ export function CollapsingPage(p: { at: number; bar: JSX.Element; children: JSX.
   );
 }
 
-// Both layers use one crop. Only opacity follows the scroll on the UI thread.
-/** The scroll offset at which the artwork has faded away. */
-const GONE = 300;
+/** The scroll offset at which only the quiet picture is left. */
+const GONE = 360;
+/** Only opacity follows the scroll, on the UI thread. */
+function sharpness(y: AnimatedValue) {
+  return y.interpolate({ inputRange: [0, GONE], outputRange: [1, 0], extrapolate: "clamp" });
+}
 
 export function Cinema(
   p: {
@@ -144,10 +155,11 @@ export function Cinema(
 ) {
   const start = untracked(current).offsets.page ?? 0;
   const y = createAnimatedValue(start);
-  const sharp = y.interpolate({ inputRange: [0, GONE], outputRange: [1, 0] });
-  const dim = y.interpolate({ inputRange: [0, GONE], outputRange: [0, 0.64] });
-  const backdrop = useArt(() => p.art ?? p.item?.backdrop);
-  useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow));
+  const sharp = sharpness(y);
+  useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow), {
+    art: () => p.art ?? p.item?.backdrop,
+    sharp,
+  });
   const bar = p.bar ? collapseBar({ y, at: 380, children: p.bar }) : undefined;
   return (
     <View style={{ flex: 1 }}>
@@ -156,19 +168,13 @@ export function Cinema(
           top: -(barHeight + (splitBar() ? 48 : 0)),
           overflow: "hidden",
           pointerEvents: "none",
+          // The picture itself lies behind the whole window (Backdrop.tsx).
+          opacity: sharp,
         }]}
       >
-        {backdrop()
-          ? (
-            <View style={[fill, { maskImage: ink.ambientMask, opacity: sharp }]}>
-              <Image src={backdrop()} style={[fill, { objectFit: "cover" }]} />
-            </View>
-          )
-          : null}
-        <View style={[fill, { opacity: sharp }]}>{p.picture}</View>
+        <View style={fill}>{p.picture}</View>
         <View style={[fill, { backgroundImage: compact() ? ink.narrowFade : ink.ambientSide }]} />
         <View style={[fill, { backgroundImage: ink.ambientDim }]} />
-        <View style={[fill, { backgroundColor: ink.page, opacity: dim }]} />
       </View>
       <Page
         flush

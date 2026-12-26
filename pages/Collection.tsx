@@ -254,7 +254,6 @@ function PassingPictures(p: { pictures: readonly Art[] }) {
     return (
       <View
         style={[fill, {
-          maskImage: ink.ambientMask,
           opacity: at().front === n ? 1 : 0,
           transitionProperty: "opacity",
           transitionDuration: reduceMotion() ? 0 : 2200,

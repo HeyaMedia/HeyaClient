@@ -289,7 +289,7 @@ const palette = computed(() => {
       ? "linear-gradient(155deg,#15112412 8%,#13121f66 50%,#101019c7)"
       : `linear-gradient(155deg,${page}12 8%,${page}66 50%,${nav}c7)`,
     ambientDim:
-      `linear-gradient(to bottom, ${page}a3 0%, ${page}00 22%, ${page}26 39%, ${page}99 55%, ${page}c9 72%, ${page}e8 100%)`,
+      `linear-gradient(to bottom, ${page}a3 0%, ${page}00 22%, ${page}26 39%, ${page}85 55%, ${page}a8 72%, ${page}c4 100%)`,
     ambientSide:
       `linear-gradient(to right, ${page}eb 0%, ${page}c9 32%, ${page}a1 48%, ${page}20 68%, ${page}00 80%)`,
     logoContrast: paper
@@ -297,8 +297,6 @@ const palette = computed(() => {
       : "drop-shadow(0px 0px 1.3px #ffffffaa) drop-shadow(0px 2px 6px #000000a0)",
     /** The bars and side panels, over the window's blurred artwork. */
     frame: solid ? nav : page + "66",
-    /** Over the blurred artwork, so text on it stays easy to read. A dark cover would turn light pages gray. */
-    backdrop: page + (paper ? "d6" : "b4"),
     /** On the blurred artwork itself: a white cover must not turn a dark page gray. */
     backdropTone: paper ? "none" : "brightness(0.55) saturate(1.5)",
     /** In place of artwork: a trace of the accent color from two corners. */

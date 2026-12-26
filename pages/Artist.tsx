@@ -399,6 +399,8 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     <Frame active="Artists" art={backdrop()}>
       <CollapsingPage
         at={360}
+        art={backdrop}
+        position="50% 30%"
         bar={
           <>
             <PathBar parts={parts()} art={artist().portrait} shape="round" />
@@ -411,11 +413,6 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         }
       >
         <View style={{ minHeight: low() ? 0 : 360, justifyContent: "flex-end" }}>
-          <View style={[fill, { left: compact() ? 0 : "14%" }]}>
-            <ArtView src={backdrop()} position="50% 30%" />
-          </View>
-          <View style={[fill, { backgroundImage: ink.shade }]} />
-          <View style={[fill, { backgroundImage: ink.fade }]} />
           <View
             style={{
               paddingHorizontal: inset(),

@@ -20,10 +20,11 @@ import { podcastNotices, quietShows } from "../../api/podcastNotices";
 import { OutputDevice } from "../../components/OutputEqualizer";
 import {
   ambient,
-  ambientStrength,
-  ambientStrengths,
   audioLanguage,
   autoplay,
+  backdropBlur,
+  backdropDefaults,
+  backdropShown,
   bannerHeight,
   bannerHeights,
   bannerTrailer,
@@ -140,7 +141,6 @@ const kept: Record<string, Signal<any>> = {
   motion,
   compactGrid,
   ambient,
-  ambientStrength,
   bannerHeight,
   bannerTrailer,
   textScale,
@@ -183,9 +183,8 @@ function valid(name: string, value: unknown) {
   if (name === "homeBanner") {
     return homeBanners.some((choice) => choice === value) ? value : undefined;
   }
-  if (name === "ambientStrength" || name === "bannerHeight") {
-    const options: readonly unknown[] = name === "bannerHeight" ? bannerHeights : ambientStrengths;
-    return options.includes(value) ? value : undefined;
+  if (name === "bannerHeight") {
+    return (bannerHeights as readonly unknown[]).includes(value) ? value : undefined;
   }
   if (name === "subtitleStyle") return isSubtitleStyle(value) ? value : undefined;
   const base = defaults[name];
@@ -247,6 +246,8 @@ export function resetSettings() {
     autoUpdates.set(true);
     podcastNotices.set(false);
     transparency.set(defaultTransparency);
+    backdropBlur.set(backdropDefaults.blur);
+    backdropShown.set(backdropDefaults.shown);
     turnDiscord(false);
     quietShows.set([]);
     outputProfiles.set({});
@@ -322,6 +323,9 @@ export function SettingsKeeper() {
         if (saved?.transparency >= 0 && saved.transparency <= 100) {
           transparency.set(saved.transparency);
         }
+        const { blur, shown } = saved?.backdrop ?? {};
+        if (blur >= 0 && blur <= 100) backdropBlur.set(blur);
+        if (shown >= 0 && shown <= 100) backdropShown.set(shown);
         if (Array.isArray(saved?.quietShows)) {
           quietShows.set(saved.quietShows.filter((id: unknown) => typeof id === "string"));
         }
@@ -344,6 +348,9 @@ export function SettingsKeeper() {
       ...(seenUpdate() ? { seenUpdate: seenUpdate() } : {}),
       ...(discord().account || discord().app ? { discord: discord() } : {}),
       ...(transparency() === undefined ? {} : { transparency: transparency() }),
+      ...(backdropBlur() === backdropDefaults.blur && backdropShown() === backdropDefaults.shown
+        ? {}
+        : { backdrop: { blur: backdropBlur(), shown: backdropShown() } }),
       ...(quietShows().length ? { quietShows: quietShows() } : {}),
       songsAhead: songsAhead(),
       songSpace: songSpace(),

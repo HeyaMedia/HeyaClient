@@ -146,9 +146,10 @@ export const activeSection = computed(() => {
 });
 export const compactGrid = signal(false);
 export const ambient = signal(true);
-export const ambientStrengths = ["soft", "normal", "strong"] as const;
-/** How much of the artwork the blurred backdrop shows. */
-export const ambientStrength = signal<typeof ambientStrengths[number]>("normal");
+/** How soft the picture behind the pages is, and how much of it shows, from 0 to 100. */
+export const backdropDefaults = { blur: 60, shown: 40 };
+export const backdropBlur = signal(backdropDefaults.blur);
+export const backdropShown = signal(backdropDefaults.shown);
 export const bannerHeights = ["low", "normal", "tall"] as const;
 /** Play a local trailer in the banner on Home, without sound at first. */
 export const bannerTrailer = signal(false);

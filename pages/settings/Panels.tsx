@@ -1,17 +1,18 @@
 // The settings pages for this app: appearance, Home rows, playback and
 // music, reading defaults, keyboard shortcuts, and this device. Each one
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
-import { cleanup, computed, platform, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, platform, type Signal, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
 import { BookFile, SongStore, Video } from "heya-native";
 import { Audio, inBrowser } from "../../player/audio";
 import { type HomeBanner, homeBanners, isSubtitleStyle, subtitleStyles } from "../../api/profile";
 import {
   ambient,
-  ambientStrength,
-  ambientStrengths,
   audioLanguage,
   autoplay,
+  backdropBlur,
+  backdropDefaults,
+  backdropShown,
   bannerHeight,
   bannerHeights,
   bannerTrailer,
@@ -352,6 +353,60 @@ function TransparencyPicker() {
   );
 }
 
+/** One property of the picture behind the pages. The page shows the change at once. */
+function BackdropSlider(p: {
+  id: string;
+  name: string;
+  description: string;
+  /** What the two ends of the slider mean. */
+  ends: [string, string];
+  state: Signal<number>;
+  usual: number;
+}) {
+  return (
+    <View style={[divided, { paddingHorizontal: 18, paddingVertical: 16, gap: 10 }]}>
+      <View style={[row, { gap: 12, maxWidth: 560 }]}>
+        <View style={{ flex: 1 }}>
+          <Label name={p.name} description={p.description} />
+        </View>
+        {p.state() !== p.usual
+          ? (
+            <Button
+              small
+              quiet
+              id={p.id + "-reset"}
+              label="Reset"
+              about={p.name}
+              press={() => p.state.set(p.usual)}
+            />
+          )
+          : null}
+      </View>
+      <Slider
+        testID={p.id}
+        accessibilityLabel={p.name}
+        style={{ height: 32, maxWidth: 460 }}
+        min={0}
+        max={100}
+        step={5}
+        value={p.state()}
+        onChange={(e) => {
+          if (typeof e.value === "number") p.state.set(e.value);
+        }}
+        trackStyle={{ height: 32, justifyContent: "center" }}
+        indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
+        rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
+        thumbStyle={{ width: 18, height: 18, borderRadius: 9, backgroundColor: ink.text }}
+        thumbClass={thumbRing()}
+      />
+      <View style={[row, { maxWidth: 460, justifyContent: "space-between" }]}>
+        <Text style={type.meta}>{p.ends[0]}</Text>
+        <Text style={type.meta}>{p.ends[1]}</Text>
+      </View>
+    </View>
+  );
+}
+
 export function AppearanceSettings() {
   return (
     <Column>
@@ -406,22 +461,29 @@ export function AppearanceSettings() {
       <Group title="Display">
         <Setting
           name="Ambient artwork"
-          description="Extend the blurred backdrop behind your library."
+          description="A picture behind every page. It is sharp behind a header, and softens as you scroll."
           state={ambient}
         />
         {ambient()
           ? (
-            <Choice
-              id="ambient-strength"
-              name="Backdrop strength"
-              description="How much of the artwork shows through."
-              options={ambientStrengths.map(sentence)}
-              value={sentence(ambientStrength())}
-              choose={(label) =>
-                ambientStrength.set(
-                  ambientStrengths.find((value) => sentence(value) === label) ?? "normal",
-                )}
-            />
+            <>
+              <BackdropSlider
+                id="backdrop-blur"
+                name="Background blur"
+                description="At 0 the picture stays sharp behind every page."
+                ends={["Off", "Soft"]}
+                state={backdropBlur}
+                usual={backdropDefaults.blur}
+              />
+              <BackdropSlider
+                id="backdrop-shown"
+                name="Background strength"
+                description="How much of the picture shows behind the pages and after you scroll."
+                ends={["Hidden", "Strong"]}
+                state={backdropShown}
+                usual={backdropDefaults.shown}
+              />
+            </>
           )
           : null}
         <Setting
