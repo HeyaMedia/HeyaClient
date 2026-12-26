@@ -529,7 +529,7 @@ test("a library names the files that its last scan could not open", async () => 
   await press(app, "unread-show");
   expect(shown(app, "/media/films/Broken Arrow (1996)/film.mkv")).toBe(true);
   expect(shown(app, "Alien (1979)  ·  has media, and none of it is in the library")).toBe(true);
-  expect(shown(app, "heat (1995)  ·  another name here differs only")).toBe(true);
+  expect(shown(app, "heat (1995)  ·  the share does not keep this name apart")).toBe(true);
 });
 
 test("files that a scan did not find are marked as missing only after a confirmation", async () => {

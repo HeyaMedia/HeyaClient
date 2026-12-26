@@ -92,6 +92,8 @@ const watchReasons: Record<string, string> = {
   permission_denied: "The server may not read a folder of this library.",
   watch_limit_reached:
     "The system allows no more watched folders. Raise fs.inotify.max_user_watches on the server.",
+  local_not_used:
+    "The folder on the server is not the one that was scanned, so nothing is watched. Scheduled scans go on.",
   watch_failed: "The system refused to watch a folder of this library.",
   not_running: "No worker is watching yet. This can take a few seconds.",
 };
@@ -192,7 +194,8 @@ function MissingMedia(
 /** Why a scan left something out, where the path alone does not tell. */
 const unreadWhy: Record<string, string> = {
   unopenable: "could not be opened",
-  case_collision: "another name here differs only in upper and lower case",
+  case_collision:
+    "the share does not keep this name apart from another one here (upper and lower case, or a dot at the end)",
   not_in_library: "has media, and none of it is in the library",
 };
 

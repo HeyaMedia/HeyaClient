@@ -90,6 +90,8 @@ const messages: Record<string, string> = {
   wrong_code: "The code is not right. Copy the newest one from the server log.",
   scan_active: "A scan is running. Wait for it to finish or cancel it first.",
   episode_library_required: "Choose a TV or anime library to compare episodes.",
+  network_watch_unsupported:
+    "A network share does not report changes. Enter the folder's path on the server first.",
   video_library_required: "Choose a movie, TV or anime library to find intros and credits.",
   music_library_required: "Choose a music library for audio analysis.",
   root_not_allowed: "That folder is outside the approved library folders (HTTP 403).",
