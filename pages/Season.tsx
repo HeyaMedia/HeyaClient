@@ -49,7 +49,6 @@ import {
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { Cinema } from "../components/Hero";
-import { Icon } from "../components/Icon";
 import { FaceTile, Section } from "../components/Details";
 import { mediaCells, PlayBar, type PlayCell, useVersion } from "../components/PlayBar";
 import { Rail } from "../components/Layout";
@@ -318,21 +317,6 @@ export function EpisodeRows(p: {
                   </View>
                 )
                 : null}
-              {isWatched()
-                ? (
-                  <View
-                    testID={"watched-tick-" + ep().id}
-                    accessible
-                    accessibilityLabel="Watched"
-                    style={[
-                      center,
-                      { width: 22, height: 22, borderRadius: 11, backgroundColor: ink.goodWash },
-                    ]}
-                  >
-                    <Icon name="check" size={13} color={ink.good} />
-                  </View>
-                )
-                : null}
             </View>
             <Text style={type.meta}>
               {[
@@ -367,6 +351,23 @@ export function EpisodeRows(p: {
               />
             )
             : null}
+          {/* The check shows the state as well, so one press marks an episode or takes it back. */}
+          <View
+            testID={isWatched() ? "watched-tick-" + ep().id : undefined}
+            style={{
+              borderRadius: radius.round,
+              backgroundColor: isWatched() ? ink.goodWash : ink.clear,
+            }}
+          >
+            <Circle
+              id={"watch-" + ep().id}
+              label={(isWatched() ? "Mark as unwatched: " : "Mark as watched: ") + item().subtitle}
+              icon="check"
+              size={18}
+              color={isWatched() ? ink.good : ink.muted}
+              press={() => toggleEpisodeWatched(item())}
+            />
+          </View>
           <MoreActions
             id={"episode-more-" + ep().id}
             label={"More actions for " + item().subtitle}

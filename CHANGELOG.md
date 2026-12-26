@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Each episode of a season has a check button. Press it to mark the episode as watched, and again to take it back.
 - The Guest DJ has a button in the playbar, left of Shuffle, and a window to choose a DJ.
 - The grid button of a rail shows all of its items below each other. It replaces the arrow that hid the rail.
 - Right-click a song in the queue, or a playlist in the side menu, for its menu. Drag a song from the queue to a playlist to add it.

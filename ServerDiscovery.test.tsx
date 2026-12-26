@@ -277,4 +277,10 @@ test("a series page loads its own detail when it opens", async () => {
   await app.waitFor("id:episode-e2");
   expect(browses("detail").map((q) => q.get("id"))).toEqual(["show"]);
   expect(app.shows("id:episode-e1")).toBe(true);
+  // One press marks the episode on the server.
+  expect(app.accessibility("id:watch-e1")?.name).toContain("Mark as watched");
+  await app.press("id:watch-e1");
+  await app.waitUntil(() =>
+    app.requests().some((r) => r.method === "PUT" && r.url.includes("/e1/"))
+  );
 });
