@@ -1,6 +1,6 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
 import { ArtTone, useArtTone } from "../components/ArtTone";
-import { capitals, number, plural, t } from "../i18n";
+import { capitals, number, plural, t, tx } from "../i18n";
 import { rowTitle } from "../i18n/server";
 import type { Book } from "../model";
 import { latest } from "../api/catalog";
@@ -82,7 +82,10 @@ export function BookPage(p: { book: Book }) {
   // The strip every detail page has under its hero.
   const cells = (): Cell[] => [
     ...(book.pages
-      ? [{ label: t("Length"), value: plural(book.pages, "{n} pages", "{n} pages") }]
+      ? [{
+        label: tx("the pages of a book", "Length"),
+        value: plural(book.pages, "{n} pages", "{n} pages"),
+      }]
       : []),
     place().fraction > 0
       ? {

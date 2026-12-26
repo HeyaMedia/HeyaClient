@@ -1,7 +1,7 @@
 // Administration › Logs: the serving process's latest log lines, newest
 // first. It follows new lines until someone pauses it.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { number, plural, t } from "../../i18n";
+import { number, plural, t, tx } from "../../i18n";
 import { clockTime } from "../../i18n/dates";
 import { curve, ink, rounding, row, slab, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
@@ -277,7 +277,7 @@ export function LogsPanel() {
               label={t("Part of the server")}
               value={part()}
               items={[
-                { id: "", label: t("All parts") },
+                { id: "", label: tx("parts of the server", "All parts") },
                 ...counts.data()!.parts.map((x) => ({
                   id: x.name,
                   label: x.name + " (" + number(x.lines) + ")",

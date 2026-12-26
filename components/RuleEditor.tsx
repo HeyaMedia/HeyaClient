@@ -2,7 +2,7 @@
 // orders and examples; the rows, inputs and menus are the same for both.
 import { computed, effect, type Signal, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
-import { inside, plural, t } from "../i18n";
+import { inside, plural, t, tx } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { describe } from "../api/client";
 import { loadFacets } from "../api/facets";
@@ -713,7 +713,7 @@ export function RuleBuilder(p: { kit: RuleKit; draft: Signal<RulePage> }) {
         />
         <Pick
           id="smart-limit"
-          label={t("Length")}
+          label={tx("how many titles a list holds", "Length")}
           value={length(draft().limit)}
           items={kit.limits.map((n) => ({
             id: String(n),

@@ -1,6 +1,6 @@
 import { computed, type JSX, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
 import { toneScope } from "./ArtTone";
-import { capitals, t } from "../i18n";
+import { capitals, t, tx } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { unfolded } from "../store";
 import type { Art, Clip, Credit, Suggestion } from "../model";
@@ -151,7 +151,7 @@ export function Fold<T>(p: {
       }]}
     >
       <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-        {open() ? t("Show less") : t("Show all")}
+        {open() ? t("Show less") : tx("the whole text", "Show all")}
       </Text>
       <View style={{ transform: [{ rotate: open() ? "-90deg" : "90deg" }] }}>
         <Icon name="right" size={13} color={ink.muted} />

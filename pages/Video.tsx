@@ -524,7 +524,7 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
       }]}
     >
       <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-        {open() ? t("Show less") : t("Show all")}
+        {open() ? t("Show less") : tx("the whole text", "Show all")}
       </Text>
       <View style={{ transform: [{ rotate: open() ? "-90deg" : "90deg" }] }}>
         <Icon name="right" size={13} color={ink.muted} />

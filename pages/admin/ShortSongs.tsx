@@ -1,6 +1,6 @@
 // The songs of a library whose file is much shorter than the matched record.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { plural, t } from "../../i18n";
+import { plural, t, tx } from "../../i18n";
 import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { notify } from "../../components/Toast";
@@ -175,7 +175,7 @@ export function ShortSongs(p: { library: string }) {
                   text: (song) => clock(song.record_length_ms),
                 },
                 {
-                  label: t("Ending"),
+                  label: tx("how the sound of a song ends", "Ending"),
                   flex: 1.1,
                   cell: (song) => (
                     <Badge
