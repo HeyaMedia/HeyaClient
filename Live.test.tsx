@@ -118,3 +118,16 @@ test("a closed page is no longer looked at, and a lost connection asks again", a
   await pass(1);
   expect(looks().at(-1)).toEqual({ type: "look", at: [] });
 });
+
+test("a scan that changes many titles does not make the app read everything each time", async () => {
+  const { say, pass, asked } = await launch();
+  const before = asked("discovery");
+  for (let i = 0; i < 25; i++) await say({ type: "resync", reason: "gap" });
+  expect(asked("discovery") - before).toBeGreaterThanOrEqual(1);
+  expect(asked("discovery") - before).toBeLessThanOrEqual(3);
+  await pass(35);
+  // Only titles were missed: a setting is not one of them.
+  const rested = asked("discovery");
+  for (let i = 0; i < 20; i++) await say({ type: "resync", reason: "gap", only: ["catalog"] });
+  expect(asked("discovery")).toBe(rested);
+});

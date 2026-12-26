@@ -121,6 +121,7 @@ export function onWritten(listener: (of: readonly string[]) => void) {
 type Call = { path: string; body: unknown };
 type Answer = { status: number; value?: unknown };
 const ANSWER_WITHIN = 5000;
+const CATCH_UP = 30_000;
 const calls: { call: Call; done: (answer: Answer | undefined) => void }[] = [];
 let callTimer: ReturnType<typeof setTimeout> | undefined;
 let messages = 0;
@@ -285,7 +286,12 @@ const arrivedShow = (value: unknown): value is ArrivedShow =>
   value.episodes.every((e) => record(e) && typeof e.title === "string");
 type SocketEvent =
   | BrowseEvent
-  | { type: "resync"; reason: "connected" | "gap" | "scope_changed"; tells?: string[] }
+  | {
+    type: "resync";
+    reason: "connected" | "gap" | "scope_changed";
+    tells?: string[];
+    only?: string[];
+  }
   | { type: "playback_ended"; playback_id: string }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "state"; of: string; status: number; value?: unknown }
@@ -445,10 +451,16 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
   switch (value.type) {
     case "resync":
       if (oneOf(["connected", "gap", "scope_changed"] as const, value.reason)) {
-        const { reason, tells } = value;
-        return Array.isArray(tells)
-          ? { type: "resync", reason, tells: tells.filter((t) => typeof t === "string") }
-          : { type: "resync", reason };
+        const { reason, tells, only } = value;
+        const words = (list: unknown) =>
+          Array.isArray(list) ? list.filter((t): t is string => typeof t === "string") : undefined;
+        const [told, missed] = [words(tells), words(only)];
+        return {
+          type: "resync",
+          reason,
+          ...(told ? { tells: told } : {}),
+          ...(missed?.length ? { only: missed } : {}),
+        };
       }
       break;
     case "catalog":
@@ -630,6 +642,7 @@ export function keepEvents() {
     function close() {
       active = false;
       clearTimeout(socketRetry);
+      clearTimeout(catching);
       stopSocket();
       stopFallback();
       socketState.set("disconnected");
@@ -642,6 +655,25 @@ export function keepEvents() {
         if (!valid()) return;
         listener(change);
       }
+    }
+    let caughtUp = 0;
+    let catching: ReturnType<typeof setTimeout> | undefined;
+    let titlesOnly = true;
+    /** Reads again what the server could not tell of: at once, and then twice a minute at most. */
+    function missed(titles: boolean) {
+      titlesOnly &&= titles;
+      catching ??= setTimeout(() => {
+        catching = undefined;
+        if (!valid()) return;
+        caughtUp = Date.now();
+        const all = !titlesOnly;
+        titlesOnly = true;
+        if (!all) return emit({ library: true });
+        podcastSync.update((n) => n + 1);
+        emit({ gap: true, profile: true });
+        tellRooms("missed");
+        doubt();
+      }, Math.max(0, caughtUp + CATCH_UP - Date.now()));
     }
     function connectSocket() {
       if (!valid()) return;
@@ -681,6 +713,11 @@ export function keepEvents() {
           if (event.type === "resync") {
             const scope = event.reason === "scope_changed";
             const reconnect = !connected && needsSync;
+            // A scan can change more titles than a message holds, every two seconds.
+            if (connected && event.reason === "gap") {
+              missed(!!event.only?.every((part) => part === "catalog"));
+              return;
+            }
             const gap = event.reason === "gap" || reconnect;
             if (!connected) {
               clearTimeout(handshake);
