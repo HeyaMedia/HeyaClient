@@ -118,7 +118,7 @@ export interface Entry {
   adminLibrary?: { id: string; grid: Entry };
 }
 let serial = 0;
-function entry(route: Route, tab: Tab): Entry {
+export function entry(route: Route, tab: Tab): Entry {
   return {
     key: ++serial,
     route,

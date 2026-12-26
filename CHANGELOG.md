@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Heya opens where you left it: the page, the player bar with your queue on every page if music played, the queue or lyrics beside it, and the side menu.
+- **Check for updates…** is in the Heya menu on macOS, in the Help menu on Windows and Linux, and under Settings > This device.
+- Music greets you with many more lines, by the time of day and the day of the week.
 - An artist's page shows all albums, singles and EPs at once.
 - Music's own search page is gone. The search at the top finds everything, now with your playlists.
 - The side menu has a new look: icons on tiles, a glow behind the page you are on, and a line that holds a group's links together. Its rows stand closer together. In Music, the links of Library start closed, and each group stays open or closed as you leave it.

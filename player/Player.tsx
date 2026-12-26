@@ -604,6 +604,11 @@ const panelOpen = () => {
   return open && (pinned || panelPage() === current().key);
 };
 
+/** Whether the queue or the lyrics are open beside music. */
+export const musicPanelShown = () => panelOpen();
+/** Lets a panel that was left open show beside the current page. */
+export const showMusicPanelHere = () => panelPage.set(untracked(current).key);
+
 function saveMusicPanel(change: Partial<MusicPanelPreference>) {
   const next = { ...untracked(musicPanel), ...change };
   musicPanel.set(next);
@@ -622,7 +627,6 @@ export function useMusicPanel() {
       pinned: saved.pinned === true,
       tab: saved.tab === "lyrics" ? "lyrics" : "queue",
     });
-    panelPage.set(untracked(current).key);
   }).catch(() => {});
   cleanup(() => {
     mounted = false;

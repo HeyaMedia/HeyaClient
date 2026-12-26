@@ -22,6 +22,7 @@ import { Bar, TabBar } from "./shell/Bar";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
+import { keepPlace, placeKnown, playerKept } from "./shell/place";
 import { KeepUpdated } from "./shell/updates";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
@@ -284,14 +285,18 @@ function LibraryContent(
     }
   }
 }
-// A saved queue that only waits to be continued shows in Music alone.
-const barOpen = computed(() => audioActive() && (!parked() || activeSection() === "Music"));
+// A saved queue that only waits to be continued shows in Music, and on every page when music
+// played as Heya closed.
+const barOpen = computed(() =>
+  audioActive() && (!parked() || playerKept() || activeSection() === "Music")
+);
 standsBeside(() => barOpen() ? sidePanelWidth() : 0);
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
 stageWhile(() => expanded() || visualizerOpen() || nowOpen());
 function Shell() {
   const inputs = navigationInputs();
   useMusicPanel();
+  keepPlace();
   // macOS's menu bar, and the menus Windows and Linux show in the bar.
   if (isAvailable) {
     const win = currentWindow();
@@ -299,7 +304,7 @@ function Shell() {
     effect(() => Menu.setApplicationMenu(appMenu(win, fullScreen())));
   }
   // A phone-width window keeps the main sections in a tab bar at the bottom.
-  const tabBar = () => phone() && restored() && !expanded() && signedIn();
+  const tabBar = () => phone() && placeKnown() && !expanded() && signedIn();
   // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
   const visualizing = computed(() =>
     audioActive() && current().views?.["now-playing"] === "visualizer"
@@ -351,7 +356,7 @@ function Shell() {
       }}
       {...inputs}
     >
-      {!restored()
+      {!placeKnown()
         ? null
         : expanded()
         ? <VideoPlayer />

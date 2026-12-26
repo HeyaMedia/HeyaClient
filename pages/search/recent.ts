@@ -128,13 +128,17 @@ export function hitOf(route: Route): RecentHit | undefined {
   }
 }
 
-/** Opens it. False when the library no longer has it. */
-export async function openRecent(hit: RecentHit): Promise<boolean> {
+/** Opens it, if `still` holds once the server has answered. False when the library no longer has it. */
+export async function openRecent(
+  hit: Pick<RecentHit, "kind" | "id">,
+  still = () => true,
+): Promise<boolean> {
   if (hit.kind === "person") {
     openPerson(hit.id);
     return true;
   }
   const model = await hydrate([hit.id]);
+  if (!still()) return true;
   if (hit.kind === "album") {
     const found = model.albumsOn("results")[0];
     if (found) openAlbum(found.artist, found.album);

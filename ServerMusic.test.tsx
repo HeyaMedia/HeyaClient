@@ -4,7 +4,7 @@
 import { expect, open, test } from "nsh/test";
 import type { MediaSource, ServerItem } from "./api/library";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
-import { signedInStorage } from "./fixtures/server";
+import { origin, signedInStorage } from "./fixtures/server";
 
 const libraries = [
   { id: "records", name: "Records", kind: "music", roots: 2 },
@@ -101,13 +101,19 @@ const box = [
     (_, n) => track("bx" + n, "al4", n + 1, "Take " + (n + 1), 60, "Unsorted"),
   ),
 ];
-async function client(width = 1440, extra: Partial<Catalog> & { songs?: boolean } = {}) {
+async function client(
+  width = 1440,
+  { storage, ...extra }: Partial<Catalog> & {
+    songs?: boolean;
+    storage?: Record<string, string>;
+  } = {},
+) {
   const catalog: Catalog = { libraries, items: [...rows, ...(extra.songs ? box : [])], ...extra };
   const app = await open("./App.tsx", {
     width,
     height: 900,
     platform: "macos",
-    storage: signedInStorage,
+    storage: { ...signedInStorage, ...storage },
     network: browseNetwork(catalog, (r) => {
       const { pathname } = new URL(r.url);
       if (pathname === "/v1/play/audio" || pathname === "/v1/play/audio/order") {
@@ -1014,6 +1020,58 @@ test("automatic lists fill themselves, and a smart playlist keeps its rules", as
   await app.waitFor("id:smart-update");
   expect(app.shows("Plays")).toBe(true);
   expect(app.shows("Description")).toBe(false);
+});
+
+const place = (more: Record<string, unknown>, account = [origin, "owner"]) => ({
+  "heya.place": JSON.stringify({
+    version: 1,
+    account: JSON.stringify(account),
+    section: { name: "Home", tab: "Home", area: "", query: "", filter: "", sort: "newest" },
+    player: false,
+    panel: false,
+    menuHidden: false,
+    ...more,
+  }),
+});
+const waiting = { queue: { active: { items: ["t1", "t3"], index: 1, position_ms: 61000 } } };
+
+test("Heya opens on Home with the bar and the queue, as it was closed", async () => {
+  const { app } = await client(1440, {
+    profile: waiting,
+    storage: {
+      ...place({ player: true, panel: true }),
+      "heya.musicPanel": '{"open":true,"pinned":false,"tab":"queue"}',
+    },
+  });
+  await app.waitFor("label:Open Amaranth");
+  expect(app.accessibility("id:tab-Home")?.selected).toBe(true);
+  expect(app.accessibility("id:play-pause")?.name).toBe("Play");
+  await app.waitFor("id:music-dock");
+  // Stopped music leaves no bar behind.
+  await app.press("id:stop");
+  await app.waitUntil(() => !app.shows("id:play-pause"));
+});
+
+test("Heya opens the album of the last time, and Back leads to its section", async () => {
+  const { app } = await client(1440, {
+    storage: place({
+      section: { name: "Music", tab: "Music", area: "Albums" },
+      record: { kind: "album", id: "al1" },
+    }),
+  });
+  await app.waitFor("text:Dark Chest of Wonders");
+  await app.press("id:back");
+  await app.waitUntil(() => app.accessibility("id:side-Albums")?.selected === true);
+});
+
+test("the place of another account does not open", async () => {
+  const { app } = await client(1440, {
+    storage: place({ section: { name: "Music", tab: "Music", area: "Albums" } }, [
+      origin,
+      "someone",
+    ]),
+  });
+  await app.waitUntil(() => app.accessibility("id:tab-Home")?.selected === true);
 });
 
 test("a saved queue waits paused in Music and plays from its place", async () => {
