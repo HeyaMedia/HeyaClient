@@ -52,6 +52,8 @@ export type FilterField =
 export interface FilterSet {
   values: Partial<Record<FilterField, { id: string; label: string }[]>>;
   watched?: string[];
+  /** Music only: played at least once, or never. */
+  played?: boolean;
   yearFrom?: number;
   yearTo?: number;
   /** 0 to 100. */
@@ -107,6 +109,8 @@ export interface LibraryOptions {
   fields: FacetField[];
   /** Every field of the Filters dialog. Empty where the server does not combine filters. */
   filterFields: FilterField[];
+  /** A music list: the dialog asks what was played instead of watched. */
+  music?: { years: boolean };
   sorts: SortField[];
   types: { id: string; label: string }[];
 }
@@ -161,7 +165,8 @@ export const startsDescending = (sort: SortField) =>
 export const countFilters = (set: FilterSet | undefined) =>
   set
     ? Object.values(set.values).filter((values) => values?.length).length +
-      (set.watched?.length ? 1 : 0) + (set.yearFrom || set.yearTo ? 1 : 0) +
+      (set.watched?.length ? 1 : 0) + (set.played == null ? 0 : 1) +
+      (set.yearFrom || set.yearTo ? 1 : 0) +
       (set.minRating ? 1 : 0) + (set.maxMinutes ? 1 : 0)
     : 0;
 
@@ -173,6 +178,7 @@ function filterParam(set: FilterSet | undefined) {
   return JSON.stringify({
     ...Object.fromEntries(chosen),
     watched: set.watched,
+    played: set.played,
     year_from: set.yearFrom,
     year_to: set.yearTo,
     min_rating: set.minRating,
@@ -200,6 +206,7 @@ export function readFilters(saved: unknown): FilterSet | undefined {
   const set: FilterSet = {
     values,
     watched: watched.length ? watched : undefined,
+    played: typeof raw.played === "boolean" ? raw.played : undefined,
     yearFrom: number(raw.yearFrom),
     yearTo: number(raw.yearTo),
     minRating: number(raw.minRating),

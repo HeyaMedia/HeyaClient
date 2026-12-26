@@ -131,3 +131,37 @@ test("the links of Library start closed and stay as the viewer left them", async
   await again.press("id:tab-Music");
   await again.waitFor("id:side-Artists");
 }, 60000);
+
+test("music lists take several filters at once, and artists none by year", async () => {
+  const app = await openMusic(window, records());
+  await app.press("id:tab-Music");
+  await app.press("id:side-Artists");
+  await app.waitFor("id:library-filters");
+  await app.press("id:library-filters");
+  await app.waitFor("id:filter-field-played");
+  expect(app.shows("id:filter-field-years")).toBe(false);
+  expect(app.shows("id:filter-field-decade")).toBe(false);
+  expect(app.shows("id:filter-field-watched")).toBe(false);
+  await app.press("id:library-filters-close");
+
+  await app.press("id:side-Albums");
+  await app.waitFor("id:library-filters");
+  await app.press("id:library-filters");
+  await app.press("id:filter-played-false");
+  await app.press("id:filter-field-genre");
+  await app.waitFor("id:filter-value-Jazz");
+  await app.press("id:filter-value-Jazz");
+  await app.press("id:filter-field-years");
+  await app.type("id:filter-year-from", "1950");
+  await app.press("id:library-filters-apply");
+  await app.waitUntil(() => !!asked(app, "albums")?.get("filters"));
+  expect(JSON.parse(asked(app, "albums")!.get("filters")!)).toEqual({
+    genre: ["Jazz"],
+    played: false,
+    year_from: 1950,
+  });
+  await app.waitFor("id:filter-chip-played");
+  expect(app.texts()).toContain("Never played");
+  await app.press("id:filter-clear-all");
+  await app.waitUntil(() => !app.shows("id:library-filter-chips"));
+}, 60000);

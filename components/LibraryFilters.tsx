@@ -19,9 +19,10 @@ import { facetValues } from "./facetValues";
 
 export type LoadValues = (field: FilterField, q: string, offset: number) => Promise<FacetPage>;
 
-type Pane = FilterField | "watched" | "years" | "rating" | "length";
+type Pane = FilterField | "watched" | "played" | "years" | "rating" | "length";
 const fixed: Partial<Record<Pane, string>> = {
   watched: "Watched",
+  played: "Played",
   years: "Years",
   rating: "Rating",
   length: "Movie length",
@@ -48,6 +49,9 @@ function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string
     const chosen = watchedValues.filter((v) => set.watched!.includes(v.id));
     out.push({ pane: "watched", text: list(chosen) });
   }
+  if (set.played != null) {
+    out.push({ pane: "played", text: set.played ? "Played" : "Never played" });
+  }
   if (set.yearFrom || set.yearTo) {
     out.push({
       pane: "years",
@@ -70,6 +74,7 @@ function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string
 /** The filters without one pane's part. */
 function withoutPane(set: FilterSet, pane: Pane): FilterSet {
   if (pane === "watched") return { ...set, watched: undefined };
+  if (pane === "played") return { ...set, played: undefined };
   if (pane === "years") return { ...set, yearFrom: undefined, yearTo: undefined };
   if (pane === "rating") return { ...set, minRating: undefined };
   if (pane === "length") return { ...set, maxMinutes: undefined };
@@ -338,13 +343,16 @@ export function LibraryFilters(p: {
   const draft = signal<FilterSet>(p.filters ?? { values: {} });
   const small = () => width() < 700;
   const has = (id: string) => p.options.types.some((t) => t.id === id);
-  const panes: Pane[] = [
-    "watched",
-    "years",
-    "rating",
-    ...(has("shows") && !has("movies") ? [] : ["length" as const]),
-    ...p.options.filterFields,
-  ];
+  const { music } = p.options;
+  const panes: Pane[] = music
+    ? ["played", ...(music.years ? ["years" as const] : []), ...p.options.filterFields]
+    : [
+      "watched",
+      "years",
+      "rating",
+      ...(has("shows") && !has("movies") ? [] : ["length" as const]),
+      ...p.options.filterFields,
+    ];
   // A narrow window shows the fields first, then one field's values.
   const pane = signal<Pane | undefined>(p.start ?? (untracked(small) ? undefined : panes[0]));
   const texts = computed(() => new Map(describeFilters(draft()).map((f) => [f.pane, f.text])));
@@ -476,7 +484,7 @@ export function LibraryFilters(p: {
           }]}
         >
           <Text style={[type.meta, { flex: 1 }]}>
-            {countFilters(draft()) ? "A title has to fit every filter." : "No filters chosen"}
+            {countFilters(draft()) ? "Only what fits every filter is shown." : "No filters chosen"}
           </Text>
           {countFilters(draft())
             ? (
@@ -491,7 +499,7 @@ export function LibraryFilters(p: {
           <Button
             primary
             id="library-filters-apply"
-            label="Show titles"
+            label={music ? "Show music" : "Show titles"}
             disabled={upsideDown()}
             press={() => p.apply(countFilters(untracked(draft)) ? untracked(draft) : undefined)}
           />
@@ -532,6 +540,20 @@ function PaneBody(p: {
           )}
         </Each>
       </View>
+    );
+  }
+  if (pane === "played") {
+    return (
+      <Choices
+        id="filter-played"
+        items={[
+          { id: "any", label: "Any" },
+          { id: "true", label: "Played" },
+          { id: "false", label: "Never played" },
+        ]}
+        value={String(p.draft.played ?? "any")}
+        choose={(id) => p.change({ ...p.draft, played: id === "any" ? undefined : id === "true" })}
+      />
     );
   }
   if (pane === "years") {

@@ -699,7 +699,13 @@ function optionsOf(c: Catalog, rows: CatalogItem[]): LibraryOptions {
   const kinds = [...new Set(rows.map((i) => i.kind))];
   return {
     filters: counts.filter((f) => f.count > 0),
-    fields: fields.filter((f) => rows.some((i) => valuesOf(i, f).length)),
+    fields: [
+      ...fields.filter((f) => rows.some((i) => valuesOf(i, f).length)),
+      // These apply together in `filters`, which this server only takes note of.
+      ...(kinds.some((k) => ["artist", "album", "track"].includes(k))
+        ? ["audio_codec", "played"] as never[]
+        : []),
+    ],
     filterFields: [],
     // Plays sort, but the profile keeps no play counts to offer it. Artist and album
     // sort albums and songs, though the server does not name them.

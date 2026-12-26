@@ -146,7 +146,8 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
           {total() != null
             ? (
               <Text style={type.mono}>
-                {total()!.toLocaleString("en-US")} {label.toLowerCase()}
+                {total()!.toLocaleString("en-US")}{" "}
+                {total() === 1 ? label.toLowerCase().slice(0, -1) : label.toLowerCase()}
               </Text>
             )
             : null}
@@ -178,6 +179,8 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
             options={options}
             total={() => undefined}
             facets={(field, q, offset) =>
+              loadFacets(p.group, page.browse?.library_id ?? undefined, field, q, offset)}
+            filterValues={(field, q, offset) =>
               loadFacets(p.group, page.browse?.library_id ?? undefined, field, q, offset)}
           />
         </View>

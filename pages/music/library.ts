@@ -1,7 +1,12 @@
 // What the Artists, Albums and Songs pages share: their filters, order and look,
 // kept on this device like those of the Movies and TV pages.
 import { computed, untracked } from "nsh";
-import { type LibraryLook, type LibraryOptions, type LibraryQuery } from "../../api/libraryQuery";
+import {
+  type FilterField,
+  type LibraryLook,
+  type LibraryOptions,
+  type LibraryQuery,
+} from "../../api/libraryQuery";
 import {
   browseOptions,
   defaultLook,
@@ -59,6 +64,9 @@ export function useMusicLibrary(group: MusicGroup, genre: string | undefined, mo
   };
 }
 
+/** What the Filters dialog offers. Artists have no year. */
+const musicFields: FilterField[] = ["genre", "decade", "audio_codec"];
+
 /** What the server offers for a music list, in the words of that list. */
 export function musicOptions(
   offered: () => Schema["LibraryOptions"] | null | undefined,
@@ -69,10 +77,18 @@ export function musicOptions(
     const all = browseOptions(offered());
     if (!all) return undefined;
     const sorts = all.sorts.filter((sort) => !leftOut.has(sort));
+    // Servers before 0.1.6 take one filter at a time and do not name this one.
+    const together = offered()!.fields.includes("played");
     return {
       ...all,
       fields: all.fields.filter((field) => !genre || field !== "genre"),
-      filterFields: [],
+      filterFields: together
+        ? musicFields.filter((field) =>
+          offered()!.fields.includes(field) && !(genre && field === "genre") &&
+          !(group === "music" && field === "decade")
+        )
+        : [],
+      music: { years: together && group !== "music" },
       sorts: sorts.length ? [sorts[0], ...named[group], ...sorts.slice(1)] : [],
       types: [],
     };
@@ -80,7 +96,7 @@ export function musicOptions(
 }
 
 export const isFiltered = (query: LibraryQuery | undefined) =>
-  !!query && (query.quick !== "all" || !!query.field);
+  !!query && (query.quick !== "all" || !!query.field || !!query.filters);
 
 /** Square covers in a grid. `size` goes from 0, the smallest, to 1. */
 export function coverGrid(available: number, size: number) {

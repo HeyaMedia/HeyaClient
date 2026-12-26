@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Artists, Albums and Songs take several filters at once: genre, years, audio format, and played or never played.
+- A library can save its pictures and details beside the media. Both are off until you turn them on in its settings, and need a server that can do it.
+
 ## 0.1.4 (2026-12-26)
 
 - The matching page can fix a library as best it can. It shows what it would do and why, starts after a yes, and takes everything back for 30 days.

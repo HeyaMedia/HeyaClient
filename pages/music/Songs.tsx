@@ -177,6 +177,8 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
           total={() => undefined}
           facets={(field, q, offset) =>
             loadFacets("songs", page.browse?.library_id ?? undefined, field, q, offset)}
+          filterValues={(field, q, offset) =>
+            loadFacets("songs", page.browse?.library_id ?? undefined, field, q, offset)}
         />
       </View>
       {/* The headings stay mounted while a new order loads, so they keep the focus. */}
