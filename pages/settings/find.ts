@@ -73,6 +73,7 @@ const pages: Record<string, Entry[]> = {
     ["Show in Discord", "rich presence status private mode share"],
     ["Space for music", "cache offline storage"],
     ["Songs to keep ready", "cache offline"],
+    ["New versions", "update upgrade automatically check release"],
     ["Reset settings", "defaults"],
   ],
   About: [["About Heya", "tmdb credits licenses"]],

@@ -1,7 +1,7 @@
 // The settings pages for this app: appearance, Home rows, playback and
 // music, reading defaults, keyboard shortcuts, and this device. Each one
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
-import { appInfo, cleanup, computed, platform, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, platform, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
 import { BookFile, SongStore, Video } from "heya-native";
 import { Audio, inBrowser } from "../../player/audio";
@@ -105,6 +105,7 @@ import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes, plural } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
 import { allowSongNotices } from "../../player/SongNotices";
+import { VersionRows } from "./Updates";
 import { podcastNotices } from "../../api/podcastNotices";
 import { notify } from "../../components/Toast";
 
@@ -1119,17 +1120,13 @@ function StoredMusic() {
 }
 
 export function DeviceSettings() {
-  const info = appInfo();
   const resetting = signal(false);
   const music = Audio.unavailableReason();
   const video = Video.unavailableReason();
   return (
     <Column>
-      <DevicePlayback />
       <Group title="App">
-        <Row name="Version">
-          <Value text={(info.name ?? "Heya") + " " + (info.version ?? "")} />
-        </Row>
+        <VersionRows />
         <Row name="Platform">
           <Value text={platforms[platform.os] ?? platform.os} />
         </Row>
@@ -1137,6 +1134,7 @@ export function DeviceSettings() {
           <Value text="Native Shell 0.10.1" />
         </Row>
       </Group>
+      <DevicePlayback />
       <Group title="Playback and reading">
         <Row name="Music">
           <Value

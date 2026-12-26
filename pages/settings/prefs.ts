@@ -48,6 +48,7 @@ import {
   outputProfilesReady,
 } from "../../player/sound";
 import {
+  autoUpdates,
   bass,
   comparing,
   crossfeed,
@@ -77,6 +78,7 @@ import {
   textSize,
   typeface,
 } from "../../components/reader/settings";
+import { seenUpdate } from "../../shell/updates";
 import { restore, restored, sessionVersion, signedIn } from "../../api/client";
 import { homeBanners, isSubtitleStyle } from "../../api/profile";
 import { discord, readDiscord, turnDiscord } from "../../player/Discord";
@@ -242,6 +244,7 @@ export function resetSettings() {
     songsAhead.set(5);
     songSpace.set(5);
     songNotices.set(false);
+    autoUpdates.set(true);
     podcastNotices.set(false);
     transparency.set(defaultTransparency);
     turnDiscord(false);
@@ -312,6 +315,8 @@ export function SettingsKeeper() {
           musicQuality.set(saved.musicQuality);
         }
         if (saved?.songNotices === true) songNotices.set(true);
+        if (saved?.autoUpdates === false) autoUpdates.set(false);
+        if (typeof saved?.seenUpdate === "string") seenUpdate.set(saved.seenUpdate);
         if (saved?.podcastNotices === true) podcastNotices.set(true);
         if (saved?.discord) discord.set(readDiscord(saved.discord));
         if (saved?.transparency >= 0 && saved.transparency <= 100) {
@@ -335,6 +340,8 @@ export function SettingsKeeper() {
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
       ...(songNotices() ? { songNotices: true } : {}),
       ...(podcastNotices() ? { podcastNotices: true } : {}),
+      ...(autoUpdates() ? {} : { autoUpdates: false }),
+      ...(seenUpdate() ? { seenUpdate: seenUpdate() } : {}),
       ...(discord().account || discord().app ? { discord: discord() } : {}),
       ...(transparency() === undefined ? {} : { transparency: transparency() }),
       ...(quietShows().length ? { quietShows: quietShows() } : {}),

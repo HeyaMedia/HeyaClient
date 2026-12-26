@@ -14,7 +14,7 @@ The packages have no certificate signature, so macOS and Windows warn you before
 
 | System | File | Video library |
 | --- | --- | --- |
-| macOS 15 or later, Apple silicon | `Heya-<version>-macos-arm64.zip` | Included |
+| macOS 15 or later, Apple silicon | `Heya-<version>-macos-aarch64.zip` | Included |
 | Windows, 64-bit | `Heya-<version>-windows-x86_64.zip` | Included |
 | Ubuntu 24.04 or later, Debian 13 or later | `heya_<version>_<arch>.deb` | Installed as a dependency |
 | Fedora | `heya-<version>-1.<arch>.rpm` | Installed as a dependency |

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Write latest.json and its signature beside the packages in DIRECTORY: the list
+# that installed apps read for their updates. NOTES is what changed. The secret
+# half of nsh.json's updater.publicKey comes in HEYA_UPDATE_KEY.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source scripts/release/common.sh
+notes=${2:?usage: $0 DIRECTORY NOTES}
+: "${HEYA_UPDATE_KEY:?set it to the secret half of the update key}"
+umask 077
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+printf '%s\n' "$HEYA_UPDATE_KEY" >"$work/update.secret"
+unset HEYA_UPDATE_KEY
+
+# The formats that Native Shell can replace. The others only get the notice.
+archives=(
+    "$out/Heya-$version-macos-aarch64.zip"
+    "$out/Heya-$version-windows-x86_64.zip"
+    "$out/Heya-$version-linux-x86_64.tar.gz"
+    "$out/Heya-$version-linux-aarch64.tar.gz"
+)
+for archive in "${archives[@]}"; do
+    [[ -f $archive ]] || { echo "Missing $(basename "$archive")." >&2; exit 1; }
+done
+# NSH refuses a key that does not belong to nsh.json's updater.publicKey.
+./scripts/nsh update-manifest "${archives[@]}" --notes "$notes" --key "$work/update.secret" \
+    --base-url "https://github.com/HeyaMedia/HeyaClient/releases/download/$version" -o "$out"

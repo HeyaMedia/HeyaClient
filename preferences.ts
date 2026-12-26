@@ -46,6 +46,9 @@ export const songSpace = signal(5);
 /** Name a new song in a system notification while another app is in front. */
 export const songNotices = signal(false);
 
+/** Look for new versions of the desktop app, and load them. */
+export const autoUpdates = signal(true);
+
 /** The bass enhancer, from 0 (off) to 1. */
 export const bass = signal(0);
 

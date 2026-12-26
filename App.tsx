@@ -21,6 +21,7 @@ import { Bar, TabBar } from "./shell/Bar";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
+import { KeepUpdated } from "./shell/updates";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { Opening } from "./pages/Opening";
@@ -449,6 +450,7 @@ function Shell() {
       <MediaSession />
       <DiscordPresence />
       {isAvailable ? <SongNotices /> : null}
+      <KeepUpdated />
       <SettingsKeeper />
       <CommandPalette />
       <ServerMessage />

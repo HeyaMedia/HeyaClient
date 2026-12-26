@@ -4,6 +4,10 @@
   "version": "0.1.1",
   "build": 1,
   "web": { "host": "./player/ass/host.js", "connect": ["*"] },
+  "updater": {
+    "github": "HeyaMedia/HeyaClient",
+    "publicKey": "gUmrh7hokTzJ05R4L5cI5JzR1sJ3Uo/nzB+yPbZcAo0="
+  },
   "dependencies": {
     "heya-native": { "path": "ext/heya-native" }
   },

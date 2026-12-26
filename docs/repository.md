@@ -98,6 +98,25 @@ macOS packages have an ad hoc signature. Windows packages have no signature.
 To sign with a certificate later, import it in the workflow and set `NSH_SIGN_IDENTITY` for `scripts/release/macos`.
 Add notarization after that step. Windows signing needs a new step after `nsh package`.
 
+### Updates of installed apps
+
+The app reads `latest.json` from the newest GitHub release. The release job writes it with `scripts/release/feed` and signs it.
+`updater.publicKey` in `nsh.json` is the public half of the key. The secret half is the repository secret `HEYA_UPDATE_KEY`.
+The job stops without a release if the secret is missing or belongs to another key.
+
+| Package | What the app does |
+| --- | --- |
+| macOS zip, Windows zip, Linux tar.gz | Loads the new version and opens it with the next start |
+| AppImage, deb, rpm, Flatpak | Names the new version and opens its download page |
+
+To change the key:
+
+1. Release one version with the new public half in `nsh.json`, signed with the old key. NSH compares the key with `nsh.json`, so give `nsh update-manifest` an `--entry` copy that still has the old half.
+2. Replace `HEYA_UPDATE_KEY` with the new secret half before the version after it.
+
+An app that skips the version in between gets no more updates. Its owner installs a newer version by hand once.
+If the key is lost, that applies to every installed app.
+
 ### Release a version
 
 1. Set `version` in `nsh.json`.

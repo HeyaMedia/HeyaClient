@@ -27,7 +27,8 @@ import {
   type Tab,
   tabs,
 } from "../store";
-import { Circle, Tap } from "../components/Controls";
+import { Button, Circle, Tap } from "../components/Controls";
+import { seenUpdate, update, updateNews, updateStep } from "./updates";
 import { signedIn, username } from "../api/client";
 import { scrollGuard } from "../components/Layout";
 import { appMenu, sidebarToggles } from "./menus";
@@ -322,6 +323,19 @@ export function Bar() {
         <PartyButton />
         {/* Native window controls take up the ends of the title bar at phone widths. */}
         {isAvailable && phone() ? null : <ServerActivity />}
+        {updateNews()
+          ? (
+            <Button
+              small
+              id="update-news"
+              label={updateStep() === "ready" ? "Update ready" : "New version"}
+              press={() => {
+                seenUpdate.set(update()!.version);
+                openSection("Settings", "This device");
+              }}
+            />
+          )
+          : null}
         <Circle
           id="settings"
           icon="settings"
