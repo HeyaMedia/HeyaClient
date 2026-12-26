@@ -6,6 +6,7 @@ import { computed, effect, platform, signal, untracked } from "nsh";
 import {
   beforeSignOut,
   link,
+  report,
   request,
   type Schema,
   sessionVersion,
@@ -193,7 +194,7 @@ async function sendListens() {
     do {
       plays = SongStore.listens(BATCH);
       if (!plays.length) return;
-      const { results } = await request("PUT", "/v1/listens", {
+      const { results } = await report("/v1/listens", {
         body: {
           listens: plays.map((play) => ({
             id: play.id,

@@ -1,6 +1,7 @@
 // One foreground stream per signed-in app.
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
 import {
+  carryReports,
   failure,
   openEventSocket,
   openEventStream,
@@ -74,9 +75,110 @@ export const eventStreamLive = computed(() => socketState() === "live");
 export const profileEventsLive = signal(false);
 /** What the server said it would tell on this connection. Older servers say nothing. */
 let tells: readonly string[] = [];
+/** The same as a signal, for the messages that take the place of a timer. */
+const offered = signal<readonly string[]>([]);
+/** The server sends what an open page looks at. */
+export const sendsLooks = computed(() => offered().includes("look"));
+let speak: ((message: object) => void) | undefined;
+const LOOKS = 16;
+type State = { status: number; value?: unknown };
+const looks = new Map<string, Set<(state: State) => void>>();
+let sayTimer: ReturnType<typeof setTimeout> | undefined;
+let said = "[]";
+/** Names what the open pages show. Nobody sees them while the app is in the background. */
+function sayLooks() {
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => {
+    if (!speak || !untracked(sendsLooks)) return;
+    const at = untracked(lifecycle) === "background" ? [] : [...looks.keys()].slice(0, LOOKS);
+    const list = JSON.stringify(at);
+    if (list === said) return;
+    said = list;
+    speak({ type: "look", at });
+  }, 50);
+}
+/** Gets the answer of an address each time it differs, until the returned function is called. */
+export function look(address: string, tell: (state: State) => void) {
+  let set = looks.get(address);
+  if (!set) looks.set(address, set = new Set());
+  set.add(tell);
+  sayLooks();
+  return () => {
+    set.delete(tell);
+    if (!set.size && looks.get(address) === set) looks.delete(address);
+    sayLooks();
+  };
+}
+const writes = new Set<(of: readonly string[]) => void>();
+/** Hears the addresses that somebody wrote to under /v1/admin. */
+export function onWritten(listener: (of: readonly string[]) => void) {
+  writes.add(listener);
+  return () => {
+    writes.delete(listener);
+  };
+}
+
+type Call = { path: string; body: unknown };
+type Answer = { status: number; value?: unknown };
+const ANSWER_WITHIN = 5000;
+const calls: { call: Call; done: (answer: Answer | undefined) => void }[] = [];
+let callTimer: ReturnType<typeof setTimeout> | undefined;
+let messages = 0;
+const waiting = new Map<number, (answers?: Answer[]) => void>();
+const companions = new Set<() => void>();
+/** Called before a message goes out, to add what would soon need a message of its own. */
+export function onTelling(add: () => void) {
+  companions.add(add);
+  return () => {
+    companions.delete(add);
+  };
+}
+/**
+ * Sends a report over the open connection, together with the others of this moment. Undefined when
+ * there is no such connection or no answer in time: the same report then goes by HTTP. The server
+ * takes a report twice without harm.
+ */
+function tell(path: string, body: unknown): Promise<Answer | undefined> {
+  if (!speak || !untracked(offered).includes("tell")) return Promise.resolve(undefined);
+  return new Promise((done) => {
+    calls.push({ call: { path, body }, done });
+    callTimer ??= setTimeout(sendCalls, 50);
+  });
+}
+carryReports(tell);
+/** Reports go over the connection. Then it also shows that this player is still there. */
+export const carriesReports = computed(() => offered().includes("tell"));
+function sendCalls() {
+  for (const add of [...companions]) add();
+  clearTimeout(callTimer);
+  callTimer = undefined;
+  while (calls.length) {
+    const batch = calls.splice(0, 8);
+    const id = ++messages;
+    const settle = (answers?: Answer[]) => {
+      if (!waiting.delete(id)) return;
+      clearTimeout(late);
+      batch.forEach(({ done }, i) => done(answers?.[i]));
+    };
+    const late = setTimeout(settle, ANSWER_WITHIN);
+    waiting.set(id, settle);
+    if (speak) speak({ type: "tell", id, calls: batch.map(({ call }) => call) });
+    else settle();
+  }
+}
+/** The connection is gone, and with it the answers. */
+function silence() {
+  speak = undefined;
+  said = "[]";
+  tells = [];
+  if (untracked(offered).length) offered.set([]);
+  if (calls.length) sendCalls();
+  for (const settle of [...waiting.values()]) settle();
+}
 /** How long a player may wait until it asks again whether its playback is still allowed. A server
  * that tells when one ended is asked seldom: a right taken away has no such moment. */
-export const playbackCheck = () => tells.includes("playback_ended") ? 60_000 : 10_000;
+export const playbackCheck = () =>
+  tells.includes("changed") ? 300_000 : tells.includes("playback_ended") ? 60_000 : 10_000;
 const doubtListeners = new Set<(playback?: string) => void>();
 /** Hears when a playback has to be checked now: the one the server says has ended, or any one
  * after messages may have been missed or the rights changed. The check itself decides. */
@@ -186,6 +288,9 @@ type SocketEvent =
   | { type: "resync"; reason: "connected" | "gap" | "scope_changed"; tells?: string[] }
   | { type: "playback_ended"; playback_id: string }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
+  | { type: "state"; of: string; status: number; value?: unknown }
+  | { type: "told"; id: number; answers: Answer[] }
+  | { type: "changed"; of: string[] }
   | { type: "queue" }
   | { type: "profile"; sections: Record<string, number>; edit_revision: string }
   | { type: "podcasts"; shows: ArrivedShow[] }
@@ -334,7 +439,7 @@ const rowsOf = <T>(value: unknown, check: (row: unknown) => row is T): value is 
   Array.isArray(value) && value.length <= 64 && value.every(check);
 
 export function decodeSocket(frame: unknown): SocketEvent | undefined {
-  if (typeof frame !== "string" || frame.length > 256 * 1024) throw new Error("event_size");
+  if (typeof frame !== "string" || frame.length > 4 * 1024 * 1024) throw new Error("event_size");
   const value: unknown = JSON.parse(frame);
   if (!record(value)) throw new Error("event_format");
   switch (value.type) {
@@ -357,6 +462,22 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
     case "activity":
       if (rowsOf(value.active, activityEntry) && rowsOf(value.recent, activityEntry)) {
         return { type: "activity", active: value.active, recent: value.recent };
+      }
+      break;
+    case "state":
+      if (typeof value.of === "string" && whole(value.status)) {
+        return { type: "state", of: value.of, status: value.status, value: value.value };
+      }
+      break;
+    case "told":
+      if (
+        whole(value.id) &&
+        rowsOf(value.answers, (row): row is Answer => record(row) && whole(row.status))
+      ) return { type: "told", id: value.id, answers: value.answers };
+      break;
+    case "changed":
+      if (rowsOf(value.of, (row): row is string => typeof row === "string")) {
+        return { type: "changed", of: value.of };
       }
       break;
     case "queue":
@@ -458,6 +579,10 @@ export function keepEvents() {
   let needsSync = false;
   const foreground = computed(() => lifecycle() !== "background" || listening());
   effect(() => {
+    lifecycle();
+    sayLooks();
+  });
+  effect(() => {
     const epoch = sessionVersion();
     const base = server();
     if (version !== epoch || endpoint !== base) {
@@ -495,7 +620,7 @@ export function keepEvents() {
       const closing = socket;
       socket = undefined;
       profileEventsLive.set(false);
-      tells = [];
+      silence();
       if (untracked(players).length) players.set([]);
       closing.onclose = null;
       closing.onerror = null;
@@ -574,7 +699,18 @@ export function keepEvents() {
             });
             if (scope || gap) emit({ scope, gap, profile: true });
             tellRooms("missed");
-            if (event.tells) tells = event.tells;
+            if (event.tells) {
+              tells = event.tells;
+              speak = (message) => {
+                try {
+                  if (socket === transport) transport.send(JSON.stringify(message));
+                } catch {
+                  // The connection is closing. Its end settles what waits.
+                }
+              };
+              offered.set(event.tells);
+              sayLooks();
+            }
             // The first connection of a launch missed nothing.
             if (scope || gap) doubt();
             if (checkRole) {
@@ -590,6 +726,12 @@ export function keepEvents() {
             // Pages with work read it from here. Telling them of each step would make
             // every open page of the administration ask twice as often while a job runs.
             activity.set({ active: event.active, recent: event.recent });
+          } else if (event.type === "state") {
+            for (const tell of [...looks.get(event.of) ?? []]) tell(event);
+          } else if (event.type === "told") {
+            waiting.get(event.id)?.(event.answers);
+          } else if (event.type === "changed") {
+            for (const listener of [...writes]) listener(event.of);
           } else if (event.type === "queue") {
             emit({ profile: true });
           } else if (event.type === "profile") {

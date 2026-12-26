@@ -37,7 +37,7 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-function url(route: string, { path, query }: RequestOptions) {
+export function url(route: string, { path, query }: RequestOptions) {
   const resource = route.replace(/\{(\w+)\}/g, (_, key: string) => {
     const value = path?.[key];
     if (value == null) throw new ApiError("invalid", 0, "invalid_input");
@@ -328,21 +328,37 @@ async function send(
       throw new ApiError("server", res.status, "server");
     }
   }
-  let code = "";
-  let detail: Record<string, unknown> = {};
+  let problem: unknown;
   try {
-    const problem = JSON.parse(text) as { code?: unknown };
-    if (typeof problem.code === "string" && /^[a-z_]{1,64}$/.test(problem.code)) {
-      code = problem.code;
-    }
-    if (problem && typeof problem === "object" && !Array.isArray(problem)) {
-      detail = problem as Record<string, unknown>;
-    }
+    problem = JSON.parse(text);
   } catch {
     // A proxy's HTML error page has no problem code.
   }
-  const kind = kindOf(res.status);
-  throw new ApiError(kind, res.status, code || kind, detail);
+  throw refusal(res.status, problem);
+}
+/** The error for an answer that is not a success, with the code that its body names. */
+export function refusal(status: number, problem: unknown) {
+  const detail = problem && typeof problem === "object" && !Array.isArray(problem)
+    ? problem as Record<string, unknown>
+    : {};
+  const code = typeof detail.code === "string" && /^[a-z_]{1,64}$/.test(detail.code)
+    ? detail.code
+    : "";
+  const kind = kindOf(status);
+  return new ApiError(kind, status, code || kind, detail);
+}
+
+type Reading = { path: string; answer: Promise<unknown> };
+let readings: Reading[] | undefined;
+/** Runs a read and says which addresses it asked, as far as it asked them at once. */
+export function readingOf<T>(load: () => Promise<T>): { answer: Promise<T>; asked: Reading[] } {
+  const outer = readings;
+  const asked: Reading[] = readings = [];
+  try {
+    return { answer: load(), asked };
+  } finally {
+    readings = outer;
+  }
 }
 
 /** Both runtimes can authenticate the upgrade through a WebSocket subprotocol. */
@@ -400,7 +416,38 @@ export function request<M extends Method, P extends Route<M>>(
   route: P,
   ...args: Arguments<paths[P][Lowercase<M>]>
 ): Promise<Result<paths[P][Lowercase<M>]>>;
-export async function request(method: Method, route: string, options: RequestOptions = {}) {
+export function request(method: Method, route: string, options: RequestOptions = {}) {
+  const notes = method === "GET" ? readings : undefined;
+  const answer = ask(method, route, options);
+  if (notes) {
+    try {
+      notes.push({ path: url(route, options), answer });
+    } catch {
+      // An address that is not complete: the request itself fails with it.
+    }
+  }
+  return answer;
+}
+let carrier:
+  | ((path: string, body: unknown) => Promise<{ status: number; value?: unknown } | undefined>)
+  | undefined;
+/** Sets what carries reports while it can. It answers undefined when it cannot. */
+export const carryReports = (by: NonNullable<typeof carrier>) => void (carrier = by);
+/** Like a PUT request, over the open connection when there is one. Only for what may arrive twice. */
+export function report<P extends Route<"PUT">>(
+  route: P,
+  ...args: Arguments<paths[P]["put"]>
+): Promise<Result<paths[P]["put"]>>;
+export async function report(route: string, options: RequestOptions = {}) {
+  const secret = untracked(token);
+  const answer = secret ? await carrier?.(url(route, options), options.body) : undefined;
+  if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
+  // A sign-in that ended is found the usual way.
+  if (!answer || answer.status === 401) return await ask("PUT", route, options);
+  if (answer.status >= 200 && answer.status < 300) return answer.value;
+  throw refusal(answer.status, answer.value);
+}
+async function ask(method: Method, route: string, options: RequestOptions) {
   const base = untracked(server);
   const secret = untracked(token);
   if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");

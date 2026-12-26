@@ -2,6 +2,7 @@ import {
   beforeSignOut,
   failure,
   passes,
+  report,
   request,
   type Schema,
   server,
@@ -88,7 +89,7 @@ export function playbackNotice(id: string) {
 /** Saves a progress observation and returns the item as the server now sees it. Send the
  * original `observed_at` on a retry: the server ignores an observation older than its own. */
 export async function saveProgress(id: string, body: Schema["Progress"] & { observed_at: string }) {
-  const item = await request("PUT", "/v1/items/{id}/progress", {
+  const item = await report("/v1/items/{id}/progress", {
     path: { id },
     query: { return_item: true },
     body,
@@ -536,6 +537,8 @@ export async function openPlay(
     }
   }
   let doubted = false;
+  /** The next check comes in time to renew the stream. */
+  const nextCheck = () => Math.max(1000, Math.min(playbackCheck(), renewalDue - Date.now()));
   const offDoubt = onPlaybackDoubt((id) => {
     if (id && id !== shown().playback.id) return;
     // Without a timer a check runs already, and it may have its answer from before the change.
@@ -565,7 +568,7 @@ export async function openPlay(
         }
       }
     }
-    if (active()) timer = setTimeout(check, doubted ? 0 : playbackCheck());
+    if (active()) timer = setTimeout(check, doubted ? 0 : nextCheck());
   }
 
   function cancelNext() {
@@ -590,7 +593,7 @@ export async function openPlay(
     onSource: (listener) => listeners.push(listener),
     monitor(stop) {
       stopPlayer = stop;
-      timer = setTimeout(check, playbackCheck());
+      timer = setTimeout(check, nextCheck());
     },
     update(seconds, end = false) {
       if (!active() || changing || !Number.isFinite(seconds)) return;

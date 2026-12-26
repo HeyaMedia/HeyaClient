@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- With server 0.1.10, the server sends what an open page shows as soon as it changes. While music or a video plays, its place, the listening time and what other devices see go out together over the open connection.
 - Heya asks the server far less. An open page of the administration reads again when something changed or while work runs, and no longer every few seconds. Figures and statistics load when you open their page.
 - The Plex import has names people look for: **Import watch state** and **Import playlists**, each with a **Preview** first. ListenBrainz and Last.fm have **Import listening history**. Searching the settings for "watched", "history" or "scrobbles" finds them.
 - Clearer names in Settings: Color theme, Background picture, Volume leveling, Songs to load ahead, Updates, Refresh metadata and Unmatched files.

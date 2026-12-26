@@ -2,9 +2,9 @@
 // panel renders: it loads at once, polls while the panel is mounted and the
 // app is in front, and stops when the panel goes away. A failed refresh keeps
 // the last good data unless the record is gone or access was denied.
-import { type Accessor, cleanup, effect, lifecycle, signal, untracked } from "nsh";
-import { type ApiError, failure, onLibraryChange, sessionVersion } from "./client";
-import { adminActivity, eventStreamLive, onRevision } from "./events";
+import { type Accessor, cleanup, computed, effect, lifecycle, signal, untracked } from "nsh";
+import { type ApiError, failure, onLibraryChange, readingOf, sessionVersion } from "./client";
+import { adminActivity, eventStreamLive, look, onRevision, onWritten, sendsLooks } from "./events";
 
 export interface Live<T> {
   data: Accessor<T | undefined>;
@@ -43,6 +43,16 @@ export const onNews = () => Infinity;
 /** For counts that only the server's work moves: `ms` while something runs, `onNews` otherwise. */
 export const whileWork = (ms: number) => () => adminActivity().length ? ms : Infinity;
 
+/** What the server can send while a page shows it. Figures are read when their page opens. */
+const lookable =
+  /^\/v1\/admin\/(?:work|queues|jobs|libraries|playback|conversions|previews|markers|library-cards|sonic|music-analysis|logs)(?:\?|$)/;
+/** Whether a write to `of` can change the answer of `path`. */
+function touches(of: string, path: string) {
+  const own = path.split("?")[0];
+  const written = of.split("?")[0];
+  return own === written || own.startsWith(written + "/") || written.startsWith(own + "/");
+}
+
 /**
  * `every` returns the interval in milliseconds, or 0 to load only on
  * `refresh`. It is read after each load, so it can follow the data. News from
@@ -69,6 +79,14 @@ export function live<T>(
   let serial = 0;
   let busy = false;
   let pending = false;
+  /** The addresses of the last read, and when it began. */
+  let paths: string[] = [];
+  let began = 0;
+  /** The address that the server sends by itself while this panel is open. */
+  const looksAt = signal("");
+  let unlook = () => {};
+  let refused = "";
+  const sent = computed(() => !!looksAt() && sendsLooks());
   /** How long the last answer took. */
   let took = 0;
   const version = untracked(sessionVersion);
@@ -103,6 +121,7 @@ export function live<T>(
     if (!valid()) return;
     if (demoted) {
       alive = false;
+      unlook();
       invalidate();
       return;
     }
@@ -120,6 +139,7 @@ export function live<T>(
   });
   const rate = () => {
     const wait = every();
+    if (sent() && wait > 0) return Infinity;
     return wait === Infinity && !eventStreamLive() ? CLOSED : wait;
   };
   /** A slow answer costs the server much, so it rests at least five times as long. */
@@ -140,6 +160,41 @@ export function live<T>(
     if (next > 0 && next < Infinity) timer = setTimeout(tick, next);
     pending = false;
   }
+  /** A write tells of itself while the page that made it already reads again. */
+  const offWritten = onWritten((of) => {
+    if (!valid() || untracked(every) <= 0) return;
+    if (!of.some((written) => paths.some((path) => touches(written, path)))) return;
+    const heard = Date.now();
+    if (busy) {
+      pending = true;
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => began >= heard ? schedule() : void tick(), 300);
+  });
+  /** Lets the server send the answer, when the panel shows it as it is. */
+  function watch(path: string) {
+    if (path === untracked(looksAt) || path === refused) return;
+    unlook();
+    unlook = path
+      ? look(path, ({ status, value }) => {
+        if (!valid()) return;
+        if (status !== 200) {
+          refused = path;
+          unlook();
+          unlook = () => {};
+          looksAt.set("");
+          if (!busy) void tick();
+          else pending = true;
+        } else if (busy) pending = true;
+        else {
+          keep(value as T);
+          loading.set(false);
+        }
+      })
+      : () => {};
+    looksAt.set(path);
+  }
   async function tick() {
     if (!valid()) return;
     // A minimized window or a background app shows nothing: skip this turn. The
@@ -147,11 +202,18 @@ export function live<T>(
     if (!untracked(loading) && untracked(lifecycle) === "background") return schedule();
     busy = true;
     const mine = ++serial;
-    const asked = Date.now();
+    const asked = began = Date.now();
     try {
-      const value = await load();
+      const read = readingOf(load);
+      if (read.asked.length) paths = read.asked.map((one) => one.path);
+      const value = await read.answer;
       if (!valid() || mine !== serial) return;
       keep(value);
+      const [only] = read.asked;
+      const plain = read.asked.length === 1 && lookable.test(only.path) && every !== onNews &&
+        untracked(every) > 0 && value === await only.answer;
+      if (!valid() || mine !== serial) return;
+      watch(plain ? only.path : "");
     } catch (e) {
       if (!valid() || mine !== serial) return;
       const reason = failure(e);
@@ -180,7 +242,9 @@ export function live<T>(
     untracked(() => {
       if (!valid() || busy) return;
       // The work ended, or the connection is back: one more read has the last state.
-      if (next === Infinity) {
+      // What the server sends by itself comes without asking.
+      if (sent()) clearTimeout(timer);
+      else if (next === Infinity) {
         clearTimeout(timer);
         timer = setTimeout(tick, 1500);
       } else schedule();
@@ -189,6 +253,8 @@ export function live<T>(
   cleanup(() => {
     alive = false;
     offEvents();
+    offWritten();
+    unlook();
     offSession();
     clearTimeout(timer);
   });

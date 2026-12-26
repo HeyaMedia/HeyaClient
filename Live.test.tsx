@@ -14,7 +14,7 @@ const job = {
   counts: null,
 };
 
-test("an open page has no timer without work, and a job does not double the others", async () => {
+async function launch() {
   const said: string[] = [];
   const app = await open("./testing/LiveApp.tsx", {
     platform: "macos",
@@ -22,10 +22,11 @@ test("an open page has no timer without work, and a job does not double the othe
     storage: signedInStorage,
     network: {
       ["GET " + origin + "/*"]: (r) =>
-        /\/v1\/admin\/(discovery|storage)$/.test(new URL(r.url).pathname)
+        /\/v1\/admin\/(discovery|storage|queues)$/.test(new URL(r.url).pathname)
           ? { body: {} }
           : { status: 404, body: { code: "not_found" } },
       ["GET " + lines]: () => ({ body: said.join("\n") }),
+      ["POST " + lines]: { status: 204 },
     },
   });
   const pass = async (seconds: number) => {
@@ -42,8 +43,15 @@ test("an open page has no timer without work, and a job does not double the othe
     await pass(seconds);
     return [asked("discovery") - before[0], asked("storage") - before[1]];
   };
+  const looks = () =>
+    app.requests().filter((r) => r.method === "POST").map((r) => JSON.parse(r.body!));
   await app.waitFor("text:Panel loaded");
   await pass(5);
+  return { app, pass, say, asked, during, looks };
+}
+
+test("an open page has no timer without work, and a job does not double the others", async () => {
+  const { app, pass, say, asked, during } = await launch();
   expect(await during(120)).toEqual([0, 0]);
 
   // Work: the server tells of it every two seconds. Only its own panel reads, at its own pace.
@@ -67,4 +75,46 @@ test("an open page has no timer without work, and a job does not double the othe
 
   await app.press("id:toggle");
   expect(await during(60)).toEqual([0, 0]);
+});
+
+test("the server sends what an open page shows, and says what somebody wrote", async () => {
+  const { app, pass, say, asked, during, looks } = await launch();
+  await say({ type: "resync", reason: "connected", tells: ["look", "changed"] });
+  const queues = "/v1/admin/queues";
+  expect(looks()).toEqual([{ type: "look", at: [queues] }]);
+  await say({ type: "activity", active: [job], recent: [] });
+  const before = asked("queues");
+  await say({ type: "state", of: queues, status: 200, value: { kind: "sent" } });
+  await app.waitFor("text:Queues sent");
+  await pass(60);
+  expect(asked("queues")).toBe(before);
+
+  // Another administrator changed the setting: one read. A write elsewhere: none.
+  const discovery = asked("discovery");
+  await say({ type: "changed", of: ["/v1/admin/discovery"] });
+  await say({ type: "changed", of: ["/v1/admin/users"] });
+  expect(asked("discovery")).toBe(discovery + 1);
+
+  // The account may no longer see it: the page asks by itself and learns why.
+  await say({ type: "state", of: queues, status: 403 });
+  expect(looks().at(-1)).toEqual({ type: "look", at: [] });
+  expect(asked("queues")).toBe(before + 1);
+
+  await app.press("id:toggle");
+  expect(await during(60)).toEqual([0, 0]);
+});
+
+test("a closed page is no longer looked at, and a lost connection asks again", async () => {
+  const { app, pass, say, asked, looks } = await launch();
+  await say({ type: "resync", reason: "connected", tells: ["look"] });
+  const before = asked("queues");
+  await say({ type: "activity", active: [job], recent: [] });
+  await say("close");
+  await pass(8);
+  expect(asked("queues")).toBeGreaterThan(before);
+  await say({ type: "resync", reason: "connected", tells: ["look"] });
+  expect(looks().filter((one) => one.at.length)).toHaveLength(2);
+  await app.press("id:toggle");
+  await pass(1);
+  expect(looks().at(-1)).toEqual({ type: "look", at: [] });
 });

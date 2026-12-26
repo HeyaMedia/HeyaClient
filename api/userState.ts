@@ -314,7 +314,7 @@ const feedInterval = 5000;
 /** While the event stream is open it tells of each change, so a check only catches what it missed. */
 const quietInterval = 15_000;
 /** The same while the stream tells of every part of the profile. */
-const toldInterval = 60_000;
+const toldInterval = 600_000;
 const settle = 2000;
 /** A page that came during an edit can be passed over, so now and then everything is read. */
 const wholeInterval = 120_000;
@@ -322,7 +322,10 @@ const wholeInterval = 120_000;
 async function pull(feed: FeedState) {
   const valid = () => feed.scope === untracked(profileScope);
   feed.last = Date.now();
-  const since = feed.last - feed.whole < wholeInterval ? feed.cursor : undefined;
+  const since =
+    feed.last - feed.whole < (untracked(profileEventsLive) ? toldInterval : wholeInterval)
+      ? feed.cursor
+      : undefined;
   // Until this answer is taken over, the next check asks for everything.
   feed.cursor = undefined;
   const { sections, cursor } = await readChanges(since);

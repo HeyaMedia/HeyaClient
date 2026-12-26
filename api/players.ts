@@ -1,7 +1,7 @@
 // The account's players: what each signed-in client plays, and commands from
 // one to another. The event stream (api/events.ts) delivers both.
 import { computed, signal } from "nsh";
-import { request, type Schema } from "./client";
+import { report, request, type Schema } from "./client";
 
 export type PlayerCommand = Schema["Command"];
 /** What reaches this player: a device's command, or a message from an administrator. */
@@ -28,8 +28,7 @@ export function remotePosition(player: RemotePlayer) {
 
 export const commandPlayer = (id: string, body: PlayerCommand) =>
   request("POST", "/v1/players/{id}/commands", { path: { id }, body });
-export const reportPlayer = (body: Schema["Playing"]) =>
-  request("PUT", "/v1/players/current", { body });
+export const reportPlayer = (body: Schema["Playing"]) => report("/v1/players/current", { body });
 
 const receivers = new Set<(command: Received) => void>();
 /** Receives the commands that other devices and administrators send to this one. */

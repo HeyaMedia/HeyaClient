@@ -1,5 +1,5 @@
 // Administration › Dashboard: what needs an administrator, who plays what, the
-// host's load, and the server's work. It refreshes every five seconds while it
+// host's load, and the server's work. Work and players come as they change while it
 // shows; a failed refresh keeps the last data with its time.
 import { computed, Text, untracked, View } from "nsh";
 import { capitals, later, plural, said, t } from "../../i18n";
@@ -759,7 +759,7 @@ export function OverviewPanel() {
   const libraries = live(admin.libraries);
   const sessions = live(admin.playback, () => 5000);
   const sonic = live(admin.sonic, whileWork(60_000));
-  const samples = live(admin.load, () => 15000);
+  const samples = live(admin.load, onNews);
   const storage = live(admin.storage, onNews);
   const say = outcome();
   const observed = () => stamp(overview.data()?.observed_at);

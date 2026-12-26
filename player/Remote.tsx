@@ -7,7 +7,7 @@ import { BarPopover } from "./BarPopover";
 import { onEscape } from "../components/Escape";
 import * as catalog from "../api/catalog";
 import { describe } from "../api/client";
-import { eventStreamLive } from "../api/events";
+import { carriesReports, eventStreamLive, onTelling } from "../api/events";
 import {
   commandPlayer,
   listening,
@@ -160,10 +160,17 @@ export function RemoteControl() {
       if (untracked(playing)) stop();
     });
   });
-  // The server drops a player after 45 seconds without a word. One that rests says so less often.
+  // The server drops a player after 45 seconds without a word. One that rests says so less often,
+  // and not at all where the open connection says it.
+  const sounds = () => untracked(() => !!playing() && !parked() && !paused());
   const beat = setInterval(() => {
-    if (untracked(playing) && !untracked(parked) || Date.now() - sent.at >= 29_000) report();
+    const quiet = Date.now() - sent.at;
+    if (sounds() ? quiet >= 14_000 : !untracked(carriesReports) && quiet >= 29_000) report();
   }, 15_000);
+  // The place in the song goes out every 15 seconds. This report travels with it.
+  cleanup(onTelling(() => {
+    if (sounds() && Date.now() - sent.at > 5000) report();
+  }));
   cleanup(onPlayerCommand((command) => untracked(() => follow(command))));
   cleanup(() => {
     clearTimeout(timer);

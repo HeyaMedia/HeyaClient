@@ -9,7 +9,7 @@ import { bytes, count, when } from "./format";
 import { Freshness, Part, Pending, Table } from "./parts";
 
 export function Processes() {
-  const samples = live(admin.resources, () => 5000);
+  const samples = live(admin.resources, onNews);
   const overview = live(admin.overview, onNews);
   const roles = (id: string) => {
     const x = overview.data()?.processes.find((q: Process) => q.id === id);

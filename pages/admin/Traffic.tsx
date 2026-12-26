@@ -3,7 +3,7 @@
 import { computed, signal, Text, View } from "nsh";
 import { capitals, plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import type { Schema } from "../../api/client";
 import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
@@ -303,7 +303,7 @@ function SignIns(p: { r: () => Report }) {
 }
 
 export function TrafficPanel() {
-  const report = live(admin.traffic, () => 5000);
+  const report = live(admin.traffic, onNews);
   return (
     <Panel wide>
       <Freshness live={report} id="traffic" />

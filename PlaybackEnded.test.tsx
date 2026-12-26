@@ -137,6 +137,7 @@ async function launch(file: string) {
         ["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => [m + " " + origin + "/*", route]),
       ),
       "GET http://socket.test/lines": () => ({ body: lines.join("\n") }),
+      "POST http://socket.test/lines": { status: 204 },
     },
   });
   const say = async (line: object | string) => {
@@ -251,4 +252,33 @@ test("a film that the server ended without a word closes at the next check", asy
   expect(app.shows("text:Playing")).toBe(true);
   await pass(24);
   await app.waitFor("text:Closed", { timeout: 3000 });
+}, 60000);
+
+test("a playing song reports over the connection, and by HTTP when no answer comes", async () => {
+  const { app, say, pass } = await playSong();
+  const calls = () =>
+    app.requests().filter((r) => r.url === "http://socket.test/lines" && r.method === "POST")
+      .map((r) => JSON.parse(r.body!) as { type: string; id: number; calls: { path: string }[] })
+      .filter((message) => message.type === "tell");
+  const puts = () =>
+    app.requests().filter((r) => r.method === "PUT" && r.url.endsWith("/v1/players/current"))
+      .length;
+  await say({ type: "resync", reason: "connected", tells: ["playback_ended", "tell"] });
+  await pass(30);
+  const [first] = calls();
+  expect(first.calls[0].path).toBe("/v1/players/current");
+  expect(calls().length).toBeGreaterThanOrEqual(2);
+  // Nobody answered, so each went by HTTP too.
+  await pass(6);
+  const alone = puts();
+  expect(alone).toBeGreaterThanOrEqual(1);
+
+  // With an answer, there is no request.
+  const told = calls().length;
+  for (let i = 0; i < 24; i++) {
+    const last = calls().at(-1)!;
+    await say({ type: "told", id: last.id, answers: last.calls.map(() => ({ status: 204 })) });
+  }
+  expect(calls().length).toBeGreaterThan(told);
+  expect(puts()).toBeLessThanOrEqual(alone + 1);
 }, 60000);

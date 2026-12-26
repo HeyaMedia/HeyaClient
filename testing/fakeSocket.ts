@@ -16,6 +16,10 @@ class FakeSocket {
   say(data: string) {
     if (this.readyState === 1) this.onmessage?.({ data });
   }
+  /** What the app says goes to the test as a request. */
+  send(data: string) {
+    void fetch(socketLines, { method: "POST", body: data });
+  }
   close() {
     this.readyState = 3;
   }
