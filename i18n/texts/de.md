@@ -41,6 +41,7 @@ Sprich die Person mit „du“ an. Schreib kurz, freundlich und direkt. Für Sch
 | Quality | Qualität |
 | Conversion | Konvertierung |
 | Direct play | Direkte Wiedergabe |
+| Remux | Containerwechsel |
 | Stream | Stream |
 | Server | Server |
 | Client | Client |
@@ -85,7 +86,10 @@ Sprich die Person mit „du“ an. Schreib kurz, freundlich und direkt. Für Sch
 | Favorite (music recommendation) | Daumen hoch |
 | Favorites (radio, visualizer) | Favoriten |
 | Artist | Interpret |
-| Player | Player (Bedienelement) / Wiedergabegerät |
+| Player (software) | Player |
+| Player (device) | Wiedergabegerät |
+| Reader (book and comic view) | Lesemodus |
+| Reader (audiobook credit) | Sprecher |
 | Skip recap | Rückblick überspringen |
 | Skip marker | Zeitmarke zum Überspringen |
 | Subtitle style | Untertitelstil |

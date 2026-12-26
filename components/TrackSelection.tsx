@@ -10,7 +10,7 @@ import {
   untracked,
   View,
 } from "nsh";
-import { plural, t } from "../i18n";
+import { number, plural, t } from "../i18n";
 import type { BrowseQuery } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import type { Playable } from "../library";
@@ -113,7 +113,7 @@ export function useTrackSelection(
           end - start,
           "That is {n} songs. Select up to {longest} at a time.",
           "That is {n} songs. Select up to {longest} at a time.",
-          { longest: longest.toLocaleString() },
+          { longest: number(longest) },
         ),
       );
       return;
@@ -190,7 +190,7 @@ export function useTrackSelection(
           total,
           "This list has {n} songs. Heya selects all of up to {most}.",
           "This list has {n} songs. Heya selects all of up to {most}.",
-          { most: most.toLocaleString() },
+          { most: number(most) },
         ),
       );
       return;

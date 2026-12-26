@@ -392,7 +392,7 @@ export const hoursOf = (ms: number) => {
   const all = Math.max(1, Math.round(ms / 60000));
   const hours = Math.floor(all / 60);
   return [
-    hours ? t("{n} hr", { n: hours.toLocaleString() }) : "",
+    hours ? t("{n} hr", { n: number(hours) }) : "",
     all % 60 || !hours ? t("{n} min", { n: all % 60 }) : "",
   ].filter(Boolean).join(" ");
 };

@@ -1,5 +1,5 @@
 import { effect, Scroll, signal, Text, View } from "nsh";
-import { t } from "../i18n";
+import { t, tx } from "../i18n";
 import { serverDetail } from "../api/library";
 import { longDate, type Playable, time, trackQuality } from "../library";
 import { ink, row, type } from "../theme";
@@ -79,7 +79,10 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
           ? (title.disc ? (t("Disc {disc}", { disc: title.disc }) + " · ") : "") + title.number
           : "",
       ],
-      [t("Work"), music()?.works.map((w) => w.title).filter(Boolean).join(", ") ?? ""],
+      [
+        tx("a composition", "Work"),
+        music()?.works.map((w) => w.title).filter(Boolean).join(", ") ?? "",
+      ],
       [t("Movement"), music()?.works.map(movement).filter(Boolean).join(", ") ?? ""],
       [t("Released"), date ? longDate(date) : String(title?.year ?? p.item.album?.year ?? "")],
       [t("Original"), original && original !== date ? longDate(original) : ""],

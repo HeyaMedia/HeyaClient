@@ -1,7 +1,7 @@
 // The list of songs of a playlist, a genre or the library, with its search and its order.
 import { hoursOf } from "../../library";
 import { cleanup, computed, effect, List, signal, Storage, Text, untracked, View } from "nsh";
-import { capitals, t } from "../../i18n";
+import { capitals, number, t } from "../../i18n";
 import { Rows, useBrowseList } from "../../api/browseList";
 import {
   type BrowseQuery,
@@ -319,10 +319,10 @@ export function ServerTracks(p: {
               />
             }
             facts={[
-              { label: capitals(t("Songs")), value: known() ? size().toLocaleString() : "…" },
+              { label: capitals(t("Songs")), value: known() ? number(size()) : "…" },
               ...(runtime() ? [{ label: capitals(t("Runtime")), value: hoursOf(runtime()!) }] : []),
               ...(missing()
-                ? [{ label: capitals(t("Not in your library")), value: missing().toLocaleString() }]
+                ? [{ label: capitals(t("Not in your library")), value: number(missing()) }]
                 : []),
             ]}
             query={typed()}

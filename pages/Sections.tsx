@@ -1,7 +1,7 @@
 // The server's ordered sections, shared by Home and the section dashboards:
 // each layout maps to the same tiles, and an unknown one shows posters.
 import { computed, untracked } from "nsh";
-import { plural, t } from "../i18n";
+import { number, plural, t } from "../i18n";
 import { rowTitle, rowTitleInside } from "../i18n/server";
 import type { Schema } from "../api/client";
 import { cardWidth, compact, inset, roomWidth, tileWidth } from "../theme";
@@ -262,7 +262,7 @@ export function SectionRail(p: {
     <Rail
       id={s().id}
       title={rowTitle(s())}
-      note={suggestions(s().id) ? undefined : s().total.toLocaleString()}
+      note={suggestions(s().id) ? undefined : number(s().total)}
       items={cards()}
       keyOf={(item) => item.id}
       unseen={arrivals(s().id) ? unseen : unseenOutsideArrivals}

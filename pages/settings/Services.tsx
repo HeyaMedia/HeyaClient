@@ -1,7 +1,7 @@
 // Settings › Import and export: the services outside Heya that an account connects.
 // Each service has a card with its own connection, state and results. Plex comes first.
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
-import { later, plural, said, sentences, t } from "../../i18n";
+import { later, number, plural, said, sentences, t } from "../../i18n";
 import { failure, type Schema } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { rights } from "../../api/rights";
@@ -217,7 +217,6 @@ function ImportHistory(p: { service: Service }) {
         ? t("Could not read the import. {message}", { message: lost.message })
         : t("Adds what you played elsewhere, for the songs in your libraries.");
     }
-    const number = (n: number) => n.toLocaleString("en");
     if (job.state === "running") {
       return [
         job.read

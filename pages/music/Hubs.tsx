@@ -1,7 +1,7 @@
 // The two library pages behind the sidebar's headings, laid out as Hibiki lays
 // them out: a card for each page underneath, then a rail with a taste of it.
 import { computed, type JSX, Text, untracked, View } from "nsh";
-import { capitals, inside, later, said, t } from "../../i18n";
+import { capitals, inside, later, number, said, t } from "../../i18n";
 import { type BrowseList, useBrowseList } from "../../api/browseList";
 import { type BrowseQuery, type PageModel, songPage } from "../../api/catalog";
 import { Button, Tap } from "../../components/Controls";
@@ -98,7 +98,7 @@ function HubCard(p: { link: SideLink; width: number; press: () => void }) {
             </Text>
           )}
       </View>
-      {p.link.count != null ? <Text style={type.time}>{p.link.count.toLocaleString()}</Text> : null}
+      {p.link.count != null ? <Text style={type.time}>{number(p.link.count)}</Text> : null}
     </Tap>
   );
 }
@@ -150,7 +150,7 @@ function Hub(p: {
               id="library-ledger"
               facts={links().map((link) => ({
                 label: capitals(link.name),
-                value: link.count == null ? "…" : link.count.toLocaleString(),
+                value: link.count == null ? "…" : number(link.count),
               }))}
             />
           </View>

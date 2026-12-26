@@ -308,12 +308,12 @@ export const playbackAction = (a: string): [string, Tone] =>
   playbackActions()[a] ?? [a.replace(/_/g, " "), "quiet"];
 
 const reasons: Record<string, string> = {
-  container: "container",
+  container: later("container"),
   video_codec: later("video codec"),
   audio_codec: later("audio codec"),
   channels: later("audio channels"),
-  bitrate: "bitrate",
-  resolution: "resolution",
+  bitrate: later("bitrate"),
+  resolution: later("resolution"),
   hdr: later("HDR"),
   bit_depth: later("10-bit video"),
   hls_video_format: later("HLS video format"),

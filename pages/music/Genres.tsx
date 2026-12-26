@@ -23,8 +23,9 @@ const searches = new WeakMap<object, string>();
 
 function GenreChip(p: { genre: MusicGenre; large?: boolean }) {
   const { genre } = p;
-  const amount = genre.count.toLocaleString("en-US") + " " + genre.of +
-    (genre.count === 1 ? "" : "s");
+  const amount = genre.of === "album"
+    ? plural(genre.count, "{n} album", "{n} albums")
+    : plural(genre.count, "{n} artist", "{n} artists");
   return (
     <Tap
       depth="raised"

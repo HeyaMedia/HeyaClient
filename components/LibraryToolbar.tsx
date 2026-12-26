@@ -13,7 +13,7 @@ import {
   windowSize,
 } from "nsh";
 import { Input, Menu, type MenuProps, MenuSeparator, Slider, Submenu } from "nsh/base";
-import { inside, later, plural, said, t } from "../i18n";
+import { inside, later, number, plural, said, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import type { FacetPage } from "../api/facets";
 import {
@@ -750,7 +750,7 @@ export function LibraryToolbar(p: ToolbarProps) {
                   accessibilityLabel={plural(count()!, "{n} results", "{n} results")}
                   style={[type.mono, { color: ink.secondary, letterSpacing: 0.2 }]}
                 >
-                  {count()!.toLocaleString()}
+                  {number(count()!)}
                 </Text>
               </View>
             )

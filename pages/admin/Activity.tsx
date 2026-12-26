@@ -388,7 +388,7 @@ function WorkRow(p: {
       )}
       {/* One width for every action, so that the buttons of all rows line up. */}
       <View style={[row, { gap: 6, marginLeft: narrow() ? 48 : 0 }]}>
-        <View style={{ width: 112, alignItems: "stretch" }}>
+        <View style={{ width: 128, alignItems: "stretch" }}>
           <Button
             small
             id={action().id + work.id}

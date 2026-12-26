@@ -2,7 +2,7 @@
 // they are printed for. Many of them are not artists of their own here.
 import { playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
-import { capitals, plural, t } from "../../i18n";
+import { capitals, plural, t, tx } from "../../i18n";
 import {
   creditTotals,
   listPeople,
@@ -595,7 +595,7 @@ export function WorkPage(p: { work: string }) {
         ? (
           <Page flush id="music-work" restoreAfterLayout>
             <Head
-              eyebrow={t("Work")}
+              eyebrow={tx("a composition", "Work")}
               title={work().title}
               note={plural(
                 [recordings().length, count(recordings().length)],

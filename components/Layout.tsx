@@ -14,7 +14,7 @@ import {
   windowSize,
 } from "nsh";
 import { toneScope } from "./ArtTone";
-import { capitals, said, t } from "../i18n";
+import { capitals, number, said, t } from "../i18n";
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
 import {
@@ -513,6 +513,7 @@ export function FilterBar(
   // page, which jumps a detail page down to its season picker.
   let scroll: ScrollRef | undefined;
   const found = (key: string) => p.counts?.[key];
+  const shownCount = (n: number | string) => typeof n === "number" ? number(n) : n;
   let viewport = 0;
   let chip = { x: 0, width: 0 };
   const show = () => {
@@ -550,7 +551,7 @@ export function FilterBar(
           >
             <Tap
               label={opt().label +
-                (found(opt().key) === undefined ? "" : ", " + found(opt().key)!.toLocaleString())}
+                (found(opt().key) === undefined ? "" : ", " + shownCount(found(opt().key)!))}
               id={"filter-" + opt().key}
               selected={opt().key === p.active}
               press={() => p.choose(opt().key)}
@@ -577,7 +578,7 @@ export function FilterBar(
                 ? null
                 : (
                   <Text style={[type.time, { marginLeft: 7, color: ink.muted }]}>
-                    {found(opt().key)!.toLocaleString()}
+                    {shownCount(found(opt().key)!)}
                   </Text>
                 )}
             </Tap>

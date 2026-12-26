@@ -1,5 +1,5 @@
 import { computed, List, signal, Storage, Text, untracked, View } from "nsh";
-import { capitals, later, plural, said, t } from "../i18n";
+import { capitals, later, number, plural, said, t } from "../i18n";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { Page, Rail, softEnds } from "../components/Layout";
 import { Card } from "../components/Cards";
@@ -565,7 +565,7 @@ function CollectionRail(
     <Rail
       id={p.section.id}
       title={p.section.title}
-      note={p.section.total.toLocaleString()}
+      note={number(p.section.total)}
       itemWidth={tile()}
       items={pages.rows()}
       keyOf={(c) => c.id}

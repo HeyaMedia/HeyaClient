@@ -1,6 +1,6 @@
 import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Menu } from "nsh/base";
-import { capitals, plural, t } from "../i18n";
+import { capitals, number, plural, t } from "../i18n";
 import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
 import { artPalette } from "../api/palettes";
@@ -473,7 +473,7 @@ export function SearchSort(
 
 /** A count of results: "500+" where the server stopped counting. */
 export const found = (r: { total: number; total_capped?: boolean }) =>
-  r.total.toLocaleString() + (r.total_capped ? "+" : "");
+  number(r.total) + (r.total_capped ? "+" : "");
 
 export function SearchHeading(p: { title: string; total: string; children?: JSX.Element }) {
   return (

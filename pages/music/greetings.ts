@@ -107,10 +107,19 @@ export function greetings(now: Date): Line[] {
 }
 
 let last = "";
+const moment = (now: Date) => {
+  const day = { weekday: weekday(now.getDay()) };
+  const period = periodOf(now);
+  if (period === "morning") return t("{weekday} morning", day);
+  if (period === "afternoon") return t("{weekday} afternoon", day);
+  if (period === "evening") return t("{weekday} evening", day);
+  return t("{weekday} night", day);
+};
+
 /** A greeting for now, and never the same twice in a row. */
 export function greet(now = new Date(), random = Math.random) {
   const lines = greetings(now).filter(([title]) => title !== last);
   const [title, text] = lines[Math.floor(random() * lines.length)];
   last = title;
-  return { title, text, when: weekday(now.getDay()) + " " + periodOf(now) };
+  return { title, text, when: moment(now) };
 }

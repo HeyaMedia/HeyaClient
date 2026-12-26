@@ -1,7 +1,7 @@
 // The search page before the first letter: what was opened from it, tiles to
 // browse the library by, and rows of things that were not touched for a while.
 import { computed, effect, signal, Text, untracked, View } from "nsh";
-import { t } from "../../i18n";
+import { number, t } from "../../i18n";
 import { artPalette } from "../../api/palettes";
 import { describe } from "../../api/client";
 import {
@@ -268,8 +268,7 @@ function Tile(p: { tile: SearchTile; named: boolean }) {
   });
   const color = () => tileGround(p.tile.color ? [p.tile.color] : found(), p.tile.value);
   const round = () => p.tile.section === "music" && p.tile.kind === "genre";
-  const note = () =>
-    p.named ? sectionOf(p.tile).title : p.tile.count ? p.tile.count.toLocaleString() : "";
+  const note = () => p.named ? sectionOf(p.tile).title : p.tile.count ? number(p.tile.count) : "";
   return (
     <Tap
       id={"tile-" + p.tile.section + "-" + p.tile.value}

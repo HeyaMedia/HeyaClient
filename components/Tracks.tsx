@@ -86,10 +86,10 @@ function QualityChip(p: { text: string }) {
 
 const trackSortLabels = {
   title: later("title"),
-  artist: "artist",
-  album: "album",
-  year: "year",
-  duration: "length",
+  artist: later("artist"),
+  album: later("album"),
+  year: later("year"),
+  duration: later("length"),
   added: later("recently added"),
 };
 export type TrackSortKey = keyof typeof trackSortLabels;

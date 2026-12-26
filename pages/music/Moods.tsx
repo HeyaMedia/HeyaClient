@@ -1,7 +1,7 @@
 // Songs by how they sound and how fast they are. A mood or tempo opens as a
 // list of rules, so it can become a smart playlist.
 import { computed, signal, Text, View } from "nsh";
-import { plural, t } from "../../i18n";
+import { number, plural, t } from "../../i18n";
 import { describe, request, type Schema } from "../../api/client";
 import { live } from "../../api/live";
 import {
@@ -103,9 +103,7 @@ function SoundSection(
   );
   const covered = () => {
     const page = data.data();
-    return page?.songs
-      ? p.basis((page.measured ?? 0).toLocaleString(), songs(page.songs))
-      : undefined;
+    return page?.songs ? p.basis(number(page.measured ?? 0), songs(page.songs)) : undefined;
   };
   return (
     <View testID={"sound-" + p.field} style={{ gap: 14 }}>

@@ -1,7 +1,7 @@
 // A mix: the card that opens it, and its page with the songs that Play plays.
 import { hoursOf } from "../../library";
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
-import { capitals, later, said, t } from "../../i18n";
+import { capitals, later, number, said, t } from "../../i18n";
 import { fromServer } from "../../i18n/server";
 import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
@@ -326,7 +326,7 @@ export function MixPage(p: {
               facts={[
                 {
                   label: capitals(t("Songs")),
-                  value: songs() ? all().length.toLocaleString() : "…",
+                  value: songs() ? number(all().length) : "…",
                 },
                 ...(length() ? [{ label: capitals(t("Runtime")), value: hoursOf(length()) }] : []),
               ]}

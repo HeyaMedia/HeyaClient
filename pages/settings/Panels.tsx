@@ -158,12 +158,13 @@ const scales: [string, number][] = [
   ["130%", 1.3],
 ];
 
-const swatches = appearanceChoices.accent.map((id) => ({
-  id,
-  label: said(sentence(id)),
-  color: accentPresets[id].accent,
-  check: accentPresets[id].onPrimary,
-}));
+const swatches = () =>
+  appearanceChoices.accent.map((id) => ({
+    id,
+    label: said(sentence(id)),
+    color: accentPresets[id].accent,
+    check: accentPresets[id].onPrimary,
+  }));
 
 function AppearancePreview() {
   const progress = signal(42);
@@ -497,7 +498,7 @@ export function AppearanceSettings() {
         <Swatches
           name={t("Accent color")}
           options={[
-            ...swatches,
+            ...swatches(),
             {
               id: "custom" as const,
               label: t("Your own"),

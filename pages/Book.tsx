@@ -1,6 +1,6 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
 import { ArtTone, useArtTone } from "../components/ArtTone";
-import { capitals, plural, t } from "../i18n";
+import { capitals, number, plural, t } from "../i18n";
 import { rowTitle } from "../i18n/server";
 import type { Book } from "../model";
 import { latest } from "../api/catalog";
@@ -180,7 +180,7 @@ export function BookPage(p: { book: Book }) {
                 <Rail
                   id={s().shelf}
                   title={rowTitle(s())}
-                  note={s().total.toLocaleString()}
+                  note={number(s().total)}
                   more={() => openLibrary(s().more)}
                   items={detail.model()?.titlesOn(s().shelf) ?? []}
                   keyOf={(item) => item.id}
