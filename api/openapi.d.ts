@@ -1317,7 +1317,7 @@ export interface paths {
         };
         /**
          * Open the read-only authenticated WebSocket event stream
-         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended or admin-only activity). Refresh authorized resources on connect and resync.
+         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended or admin-only activity). Refresh authorized resources on connect and resync.
          */
         get: operations["liveEvents"];
         put?: never;
@@ -5890,15 +5890,15 @@ export interface components {
             /** @description The picture that this server shows. It can return 404 when there is none. */
             url: string;
         };
-        /** @description A picture whose colors are asked for. */
         Asked: {
+            /** @description The default is `day`. */
+            range?: components["schemas"]["Range"] | null;
+        };
+        /** @description A picture whose colors are asked for. */
+        AskedPicture: {
             /** Format: uuid */
             id: string;
             role: components["schemas"]["Role"];
-        };
-        Asked2: {
-            /** @description The default is `day`. */
-            range?: components["schemas"]["Range"] | null;
         };
         Assign: {
             files: components["schemas"]["FileChoice"][];
@@ -10589,7 +10589,7 @@ export interface components {
         };
         PalettesBody: {
             /** @description At most 100 pictures. */
-            items: components["schemas"]["Asked"][];
+            items: components["schemas"]["AskedPicture"][];
         };
         /** @description What the name of a file says on its own. */
         Parsed: {
