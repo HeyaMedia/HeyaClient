@@ -5583,9 +5583,6 @@ export interface components {
         Access: {
             ticket?: string | null;
         };
-        Access2: {
-            ticket: string;
-        };
         AccountChanges: {
             admin?: boolean | null;
             /**
@@ -13270,6 +13267,9 @@ export interface components {
              *     for 10 minutes.
              */
             url: string;
+        };
+        SampleAccess: {
+            ticket: string;
         };
         Saved: {
             empty?: string | null;
