@@ -65,8 +65,11 @@ const names =
   /^(Heya|Plex|Jellyfin|Subsonic|Trickplay|NFO|ListenBrainz|Last\.fm|MusicBrainz|AcoustID|TMDB|TVDB|TVmaze|OMDb|AniDB|Apple Music|iTunes|Discord|OpenSubtitles|FFmpeg|FFprobe|VideoToolbox|NVIDIA|Intel Quick Sync|AMD AMF|Dolby (Vision|Atmos|Digital|TrueHD)|LRCLIB|SponsorBlock|TheXEM|IMDb|TheTVDB|macOS|Windows|Linux|Fanart\.tv|Deezer|Wikipedia|Spotify|YouTube|Bandcamp)$/;
 /** Their arguments are keys: pages keep their English names inside the program. */
 const keyed = /^(openSection|openArea|settingsPath|requestText|request)$/;
+/** Shadows, gradients, transitions and shader code. */
+const styling =
+  /^(inset |(linear|radial|conic)-gradient\()|#[0-9a-f]{3,8}\b.*\dpx|\dpx .*(#[0-9a-f]{3,8}\b|\{…\})|^(opacity|transform|box-shadow|background-color)(, [a-z-]+)*$|\bvec[234]f\b/s;
 const looksLikeText = (text) =>
-  !names.test(text) &&
+  !names.test(text) && !styling.test(text) &&
   /[A-Za-z]{2}/.test(text) &&
   (/^[^A-Za-z]*[A-Z][a-z]+(?![A-Za-z]*[-_/.][a-z])/.test(text) ||
     /[A-Za-z]{2,}[,.…:]? [A-Za-z{]/.test(text) ||

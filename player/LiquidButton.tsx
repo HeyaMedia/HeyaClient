@@ -51,9 +51,12 @@ fn shade(uv: vec2f) -> vec4f {
  * without a cost otherwise. `rest` dims them. Without a graphics chip the button keeps its color. */
 export function LiquidButton(p: { moves: boolean; rest?: boolean }) {
   const tone = toneScope();
-  const rest = createAnimatedValue(untracked(() => p.rest) ? 1 : 0);
+  let at = untracked(() => p.rest) ? 1 : 0;
+  const rest = createAnimatedValue(at);
   effect(() => {
     const to = p.rest ? 1 : 0;
+    if (to === at) return;
+    at = to;
     void rest.timing(to, { duration: untracked(reduceMotion) ? 0 : 220 });
   });
   return (
