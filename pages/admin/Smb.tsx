@@ -29,13 +29,17 @@ export function pathLabel(path: LibraryPath) {
   return "smb://" + address + port + "/" + path.share + (path.path ? "/" + path.path : "");
 }
 
-/** Says which of a share's two addresses is read, and why. */
+/** Where the server reads the folder: its own path of a share when that is in use, or the address. */
+export const readLabel = (path: LibraryPath) =>
+  path.local?.in_use && path.local_path ? path.local_path : pathLabel(path);
+
+/** Names the other address of a share, and why that one is not read. */
 export function localPathNote(path: LibraryPath) {
   if (!path.local_path) return "";
   const now = path.local;
   if (!now) return "Local path " + path.local_path + " is not checked yet. Heya reads the share.";
   return now.in_use
-    ? "Reads " + path.local_path + " on the server, because the files there match the share."
+    ? pathLabel(path)
     : "Reads the share, not " + path.local_path + ". " + (now.reason ?? "");
 }
 

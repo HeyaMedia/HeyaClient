@@ -1,5 +1,5 @@
 // How a Plex server names the folders of the libraries here. Heya finds most by itself.
-import { pathLabel } from "./Smb";
+import { readLabel } from "./Smb";
 import { computed, signal, Text, untracked, View } from "nsh";
 import { libraries } from "../../api/admin";
 import {
@@ -29,7 +29,7 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
   const none = computed(() => state.data()?.length === 0);
   const paths = () =>
     (here.data() ?? []).flatMap((l) =>
-      l.paths.map((path) => ({ id: path.id, library: l.name, path: pathLabel(path) }))
+      l.paths.map((path) => ({ id: path.id, library: l.name, path: readLabel(path) }))
     );
   /** Sends every folder entered by hand; the server keeps those it found itself. */
   async function save(

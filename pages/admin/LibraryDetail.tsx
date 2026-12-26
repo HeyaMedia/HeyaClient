@@ -18,8 +18,8 @@ import {
   localPathNote,
   pathDraft,
   PathFields,
-  pathLabel,
   pathProblem,
+  readLabel,
   readPath,
   storageLabel,
 } from "./Smb";
@@ -398,7 +398,12 @@ function OverviewTab(p: {
         }
       >
         <Each of={l().paths} key={(path) => path.id}>
-          {(path) => <Text style={type.mono}>{pathLabel(path())}</Text>}
+          {(path) => (
+            <View style={{ gap: 2 }}>
+              <Text style={type.mono}>{readLabel(path())}</Text>
+              {path().local?.in_use ? <Text style={type.meta}>{localPathNote(path())}</Text> : null}
+            </View>
+          )}
         </Each>
       </Part>
     </View>
@@ -666,7 +671,7 @@ export function SettingsTab(p: {
     const id = untracked(l).id;
     confirm.ask({
       title: "Remove folder?",
-      text: "Remove " + pathLabel(path) + " from this library. Media files stay in place.",
+      text: "Remove " + readLabel(path) + " from this library. Media files stay in place.",
       action: "Remove folder",
       run: async () => {
         try {
@@ -907,7 +912,7 @@ export function SettingsTab(p: {
                 }]}
               >
                 <View style={{ flex: 1, minWidth: 200, gap: 5 }}>
-                  <Text style={type.mono}>{pathLabel(path())}</Text>
+                  <Text style={type.mono}>{readLabel(path())}</Text>
                   <Text style={type.meta}>
                     {path().storage === "local"
                       ? "Local folder"
@@ -1036,7 +1041,7 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
               label="Folder"
               items={[
                 { id: "", label: "All folders" },
-                ...p.library().paths.map((path) => ({ id: path.id, label: pathLabel(path) })),
+                ...p.library().paths.map((path) => ({ id: path.id, label: readLabel(path) })),
               ]}
               value={folder()}
               choose={(id) => selectView("issues-folder", id, "", "issues-folder-" + id)}
@@ -1097,7 +1102,7 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
               flex: 1.5,
               text: (issue) => {
                 const path = p.library().paths.find((root) => root.id === issue.library_path_id);
-                return path ? pathLabel(path) : "—";
+                return path ? readLabel(path) : "—";
               },
             },
             { label: "Path", flex: 2, text: (issue) => issue.path },

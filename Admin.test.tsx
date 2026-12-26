@@ -288,6 +288,20 @@ test("library registration accepts local and SMB folders and reports SMB failure
   expect(state.libraries.some((library) => library.name === "Lost")).toBe(false);
 });
 
+test("a share that the server reads from its own disk leads with that path", async () => {
+  const { app, shows, smb } = await libraries();
+  Object.assign(smb, {
+    local_path: "/srv/shows",
+    local: { in_use: true, checked_at: "2026-12-26T12:00:00Z", files: 12 },
+  });
+  await press(app, "open-library-" + shows.id);
+  await app.waitUntil(() => shown(app, "/srv/shows"));
+  expect(shown(app, "smb://nas.local/media/TV Shows")).toBe(true);
+  await press(app, "library-tab-settings");
+  await press(app, "remove-path-" + smb.id);
+  expect(shown(app, "Remove /srv/shows from this library.")).toBe(true);
+});
+
 test("empty SMB folders can move or be removed, and an indexed folder keeps its location", async () => {
   const { app, state, shows, smb } = await libraries();
   const paths = adminLibraries + "/" + shows.id + "/paths";
