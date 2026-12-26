@@ -45,14 +45,15 @@ function Sessions(p: { say: ReturnType<typeof outcome>; sessions: Live<Playback[
   );
 }
 
+type Path = Diagnostics["benchmarks"][string][number];
 /** Why the server uses a measured path. An older server does not say. */
-const uses: Record<string, string> = {
+const uses: Record<NonNullable<Path["chosen"]>, string> = {
   on_card: "All on the graphics card",
   least_processor: "Least work for the processor",
   fastest: "Fastest: none keeps up",
   processor: "No graphics card can do this",
 };
-const reasonFor = (path: { decoder: string; chosen?: string | null }) => uses[path.chosen ?? ""];
+const reasonFor = (path: Path) => path.chosen && uses[path.chosen];
 
 function Hardware(p: { hardware: Live<Diagnostics> }) {
   const hardware = p.hardware;

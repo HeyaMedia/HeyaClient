@@ -6501,6 +6501,8 @@ export interface components {
              */
             track_id?: string | null;
         };
+        /** @description Why a path is used. */
+        Choice: "on_card" | "least_processor" | "fastest" | "processor";
         ChoiceResult: {
             /** Format: uuid */
             id: string;
@@ -7068,7 +7070,7 @@ export interface components {
             active: {
                 [key: string]: number;
             };
-            /** @description Measured paths in probe order. Lower elapsed_ms is faster among usable paths. */
+            /** @description Measured paths, the least work for the processor first. `chosen` marks the one in use. */
             benchmarks: {
                 [key: string]: components["schemas"]["Measurement"][];
             };
@@ -9329,7 +9331,10 @@ export interface components {
              * @description HTTP requests answered since the previous sample.
              */
             requests: number;
-            /** Format: uint32 */
+            /**
+             * Format: uint32
+             * @description Streams that play. Paused ones and songs loaded ahead do not count.
+             */
             streams: number;
             /** Format: int32 */
             video_jobs: number;
@@ -9707,10 +9712,17 @@ export interface components {
             pending: number;
         };
         Measurement: {
+            /** @description Why this path is used while the server is idle. Null when another one is. */
+            chosen?: components["schemas"]["Choice"] | null;
             decoder: string;
             /** Format: uint64 */
             elapsed_ms: number;
             encoder: string;
+            /**
+             * Format: uint8
+             * @description How many of decoding, filters and encoding the processor does.
+             */
+            processor_steps: number;
             /** @description The FFmpeg sample succeeded. Load and recent failures affect selection separately. */
             usable: boolean;
         };
@@ -10952,7 +10964,7 @@ export interface components {
             player?: components["schemas"]["PlaybackPlayer"] | null;
             /**
              * Format: int64
-             * @description Where the account last reported to be in the title.
+             * @description Where the player is in the title, or where the account last reported to be.
              */
             position_ms?: number | null;
             /** Format: int32 */
