@@ -7,6 +7,7 @@ import * as catalog from "./api/catalog";
 import { alike } from "./api/alike";
 import type { Artist } from "./model";
 import { clearArtwork } from "./api/artwork";
+import { forgetAnswers } from "./api/live";
 import { rereadProfile } from "./api/userState";
 import { pickingList } from "./components/ListButton";
 import { Button, Tap } from "./components/Controls";
@@ -286,12 +287,19 @@ function Shell() {
   );
   cleanup(onLibraryChange(resetLibrary));
   catalog.watchCatalog(() => {
+    // The page, the music and the queue stay. A title that is gone says so on its own page, and a
+    // song that the server refuses is skipped.
     rereadProfile();
     clearArtwork();
-    resetLibrary(false);
+    forgetAnswers();
   }, () => {
     const page = current();
-    return { key: page.key, id: recordId(page.route), home: activeSection() === "Home" };
+    return {
+      key: page.key,
+      id: recordId(page.route),
+      home: activeSection() === "Home",
+      covered: expanded(),
+    };
   });
   // Settings can change what Home shows. The menus follow at once, Home when it opens.
   let lastSection = "";

@@ -25,8 +25,13 @@ interface Kept {
   version: number;
 }
 /** The last answer of each polled read, by its function or its name. */
-const kept = new WeakMap<() => unknown, Kept>();
+let kept = new WeakMap<() => unknown, Kept>();
 const named = new Map<string, Kept>();
+/** Forgets the last answers, as when the account may no longer see all of them. */
+export function forgetAnswers() {
+  kept = new WeakMap();
+  named.clear();
+}
 
 /**
  * `every` returns the interval in milliseconds, or 0 to load only on

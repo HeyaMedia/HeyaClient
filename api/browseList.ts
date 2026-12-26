@@ -11,6 +11,7 @@ import {
   browseRevision,
   build,
   noteProgress,
+  onGrantsChange,
   type PageModel,
   rememberedPage,
 } from "./catalog";
@@ -393,7 +394,11 @@ export function useBrowseRecords(query: () => BrowseQuery | undefined, place?: o
   return { ...list, model };
 }
 
-const partsKept = new WeakMap<object, Map<string, PageModel>>();
+let partsKept = new WeakMap<object, Map<string, PageModel>>();
+onGrantsChange(() => {
+  kept.clear();
+  partsKept = new WeakMap();
+});
 
 /** One row of a page, read by itself and kept with the page for Back. Rows are
  * made inside a list, where writing a signal would make all of them again, so

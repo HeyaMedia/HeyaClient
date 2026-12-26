@@ -9,6 +9,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The list of signed-in devices tells the browser from the app.
 - The desktop app looks for new versions, loads them and opens them with the next start. **Settings** → **This device** shows the version and what is new, and turns this off. Packages from a Linux package system, Flatpak and AppImage name the new version instead. Version 0.1.2 still needs an installation by hand.
 - The macOS download is now called `macos-aarch64`.
+- A song that plays no longer makes the app read Home again every few seconds. Home reads only the rows that changed, and only while it is open.
+- Adding or removing a library no longer sends the app back to Home or stops the music.
+- A library folder shows the path on the server first when Heya reads it there, with the address of the share below.
 
 ## 0.1.1 (2026-12-26)
 

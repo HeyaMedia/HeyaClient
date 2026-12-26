@@ -1,6 +1,6 @@
 import { browserSongs } from "./browserSongs";
 import { failure, request, type Schema, server, sessionVersion } from "./client";
-import { noteItem, type PageModel, refresh } from "./catalog";
+import { noteItem, type PageModel } from "./catalog";
 import { type FacetPage, loadFacets } from "./facets";
 import type { FacetValue } from "./libraryQuery";
 import type { Playable } from "../library";
@@ -442,7 +442,6 @@ export async function playAudio(
   let forgotten = false;
   let closing: Promise<void> | undefined;
   let lastSave = Date.now();
-  let lastPlayedAt = resolved.item.last_played_at;
   let place: {
     unit: "ms";
     position: number;
@@ -466,8 +465,6 @@ export async function playAudio(
           const item = await saveProgress(id, body);
           if (current() && item) {
             noteItem(item);
-            if (item.last_played_at && item.last_played_at !== lastPlayedAt) void refresh();
-            lastPlayedAt = item.last_played_at;
           }
         }
       } catch {

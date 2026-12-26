@@ -24,6 +24,7 @@ async function launch() {
       ["GET " + origin + "/*"]: (r) => {
         const path = new URL(r.url).pathname;
         if (path === "/v1/browse/revision") return { body: revision };
+        if (path === "/v1/profile/plays/months") return { body: { months: [], sources: [] } };
         const answer = get(r);
         return path === "/v1/browse"
           ? { ...answer, body: { ...answer.body as object, revision } }
@@ -40,7 +41,7 @@ async function launch() {
   const profile = (sections: Record<string, number>) =>
     say({ type: "profile", sections, edit_revision: "1" });
   await app.waitFor("id:tab-Movies");
-  return { app, asked, say, profile };
+  return { app, asked, say, profile, revision };
 }
 const changes = "/v1/profile/changes";
 const revisions = "/v1/browse/revision";
@@ -94,4 +95,66 @@ test("an open History reads itself again when a play was recorded", async () => 
   // Another change leaves the page alone.
   await profile({ queue: 2, history: 2 });
   expect(asked(plays)).toBe(before + 1);
+});
+
+const film = "00000000-0000-4000-8000-000000000001";
+const library = "00000000-0000-4000-8000-0000000000aa";
+const watch = (kind: string, finished: boolean) => ({
+  type: "watch",
+  changes: [{
+    id: film,
+    library_id: library,
+    kind,
+    position: 1000,
+    finished,
+    continue_hidden: false,
+  }],
+  up_next: [],
+});
+const browse = "/v1/browse";
+
+test("a playing song reads nothing, and Home waits for a film's place until it opens", async () => {
+  const { app, asked, say } = await launch();
+  const home = () =>
+    app.requests().filter((r) => {
+      const url = new URL(r.url);
+      return url.pathname === browse && url.searchParams.get("view") === "home";
+    }).length;
+  await app.clock!.runFor(5000);
+  const quiet = asked(browse);
+  for (let i = 0; i < 4; i++) await say(watch("track", false));
+  expect(asked(browse)).toBe(quiet);
+  await app.press("id:tab-Movies");
+  await app.clock!.runFor(3000);
+  const before = home();
+  for (let i = 0; i < 4; i++) await say(watch("movie", false));
+  expect(home()).toBe(before);
+  await app.press("id:tab-Home");
+  await app.clock!.runFor(3000);
+  const opened = home();
+  expect(opened).toBeGreaterThan(before);
+  // Nothing changed since, so another visit reads nothing.
+  await app.press("id:tab-Movies");
+  await app.press("id:tab-Home");
+  await app.clock!.runFor(3000);
+  expect(home()).toBe(opened);
+});
+
+test("other libraries leave the page, its place and the music alone", async () => {
+  const { app, asked, say, revision } = await launch();
+  await app.press("id:settings");
+  await app.press("id:side-Playback");
+  await app.waitFor("text:Crossfade");
+  const before = asked(browse);
+  revision.grants = "2";
+  await say({ type: "resync", reason: "scope_changed" });
+  await app.clock!.runFor(3000);
+  expect(asked(browse)).toBeGreaterThan(before);
+  expect(app.shows("Crossfade")).toBe(true);
+  // The new rights count from now on: nothing is thrown away a second time.
+  const settled = asked(browse);
+  await say({ type: "resync", reason: "gap" });
+  await app.clock!.runFor(3000);
+  expect(app.shows("Crossfade")).toBe(true);
+  expect(asked(browse) - settled).toBeLessThanOrEqual(2);
 });

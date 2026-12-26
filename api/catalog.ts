@@ -18,6 +18,8 @@ import {
   advanceBrowseClock,
   type BrowseClock,
   emptyBrowseClock,
+  homeRowsOf,
+  onlyPlaying,
   scopedBrowseRevision,
 } from "./browseScope";
 import { type BrowseEvent, eventStreamLive, onRevision, type WatchChange } from "./events";
@@ -474,6 +476,15 @@ let homeRead: Promise<void> | undefined;
 // observe those notices once the authoritative Home refresh is published.
 let browseClock = emptyBrowseClock;
 let grantGeneration = 0;
+const grantListeners = new Set<() => void>();
+/** Hears that the account may open other libraries or titles than before. What earlier pages kept
+ * has to go then. */
+export function onGrantsChange(listener: () => void) {
+  grantListeners.add(listener);
+  return () => {
+    grantListeners.delete(listener);
+  };
+}
 // What a scan or the matcher changed while a page was open. The page stays as
 // it is, and the next page someone opens shows the changes.
 let held: BrowseEvent[] = [];
@@ -530,14 +541,13 @@ export const person = (id: string) => library.creditPerson(id, creditsOf(id));
 export async function refresh(discard = false) {
   if (!untracked(signedIn)) return;
   if (discard) {
+    // The open page stays, and reads itself again. Only what is remembered goes.
     grantGeneration++;
+    rememberedPages.clear();
+    for (const listener of [...grantListeners]) listener();
     void wipePages();
     homeRead = undefined;
-    batch(() => {
-      loaded.set(false);
-      written.set({});
-      data.set(build([], []));
-    });
+    written.set({});
   }
   const version = untracked(sessionVersion);
   if (homeRead) {
@@ -568,11 +578,64 @@ export function refreshPlayed(item: ServerItem) {
       up_next: [],
     }], untracked(data).page);
   }
-  return refresh();
+  const watching = item.kind === "track" ? "artists" : "watching";
+  for (const row of ["for-you", watching]) staleRows.add(row);
+  if (!homeShown()) return Promise.resolve(void visibleClock.set(browseClock));
+  // Rows that could not be read stay marked, for the next event or visit.
+  return refreshRows().catch(() => {});
+}
+
+// Rows of Home that a played title changed. Home reads them when it is on the screen.
+const staleRows = new Set<string>();
+let homeShown = () => true;
+let rowsRead: Promise<void> | undefined;
+async function refreshRows(): Promise<void> {
+  if (homeRead) await homeRead;
+  // Requests during a read share its one follow-up.
+  if (rowsRead) await rowsRead;
+  if (rowsRead) return rowsRead;
+  const sections = untracked(data).page?.home?.sections;
+  const there = (id: string) => sections?.some((section) => section.id === id);
+  // The first title to continue adds a row, and only the whole page says where it belongs.
+  if (!sections || homeLater || staleRows.has("watching") && !there("watching")) return refresh();
+  // The other rows depend on the libraries. Without titles for them a play does not add them.
+  const rows = [...staleRows].filter(there);
+  staleRows.clear();
+  const seen = browseClock;
+  const mine = serial;
+  const version = untracked(sessionVersion);
+  const read = (async () => {
+    const answers = await Promise.all(rows.map((id) => homePart(id)));
+    const before = untracked(data).page;
+    if (!before || mine !== serial || version !== untracked(sessionVersion)) return;
+    let page = before;
+    rows.forEach((id, i) => {
+      const answer = answers[i].page;
+      if (answer) page = withPart(page, id, answer);
+    });
+    const next = grown(before, page);
+    keepPage(homeKey, page);
+    batch(() => {
+      data.set(next);
+      visibleClock.set(seen);
+      applyProgress?.(next, true);
+    });
+  })();
+  rowsRead = read;
+  try {
+    await read;
+  } catch (e) {
+    for (const id of rows) staleRows.add(id);
+    throw e;
+  } finally {
+    if (rowsRead === read) rowsRead = undefined;
+  }
 }
 
 // Home is out of date and waits until it opens. No other page shows its rows.
 let homeLater = false;
+// The menus are out of date too: something more than a played title changed.
+let menusLater = false;
 /** Reads the menus again now, and Home when it opens. */
 export async function refreshMenus() {
   homeLater = true;
@@ -583,6 +646,7 @@ export async function refreshMenus() {
 async function refreshShell() {
   // A Home still loading would put its older clock back.
   if (homeRead) await homeRead;
+  menusLater = false;
   const seen = browseClock;
   const version = untracked(sessionVersion);
   const mine = serial;
@@ -741,6 +805,8 @@ function grown(before: BrowsePage, page: BrowsePage) {
 const homeKey = "home";
 // Home as the last launch left it is on the screen, and its first answer is still to come.
 let fromDisk = false;
+// The rights that the titles in `data` were read with.
+let dataGrants = 0;
 let diskReadFor = -1;
 /** Shows the pages that the last launch kept, once the server confirms the account's grants.
  * A server that does not answer cannot, and then the last pages are better than none. */
@@ -797,11 +863,13 @@ async function showKept(current: () => boolean) {
 async function loadHome() {
   let seen = browseClock;
   const version = untracked(sessionVersion);
+  const scope = grantGeneration;
   const mine = ++serial;
   const current = () => mine === serial && version === untracked(sessionVersion);
   clearTimeout(again);
   rowsComing.clear();
-  homeLater = false;
+  homeLater = menusLater = false;
+  staleRows.clear();
   const kept = showKept(current).catch(() => {});
   try {
     let next = await homePart("outline");
@@ -841,6 +909,7 @@ async function loadHome() {
       }
     }
     fromDisk = false;
+    dataGrants = scope;
     if (next.page) keepPage(homeKey, next.page);
     batch(() => {
       data.set(next);
@@ -855,6 +924,13 @@ async function loadHome() {
     await kept;
     if (!current()) return;
     homeLater = true;
+    // Titles that were read with other rights do not stay without the server's word.
+    if (dataGrants !== grantGeneration && untracked(loaded)) {
+      batch(() => {
+        loaded.set(false);
+        data.set(build([], []));
+      });
+    }
     const wait = (!untracked(loaded) || fromDisk) && passes(e);
     batch(() => {
       bannerComes.set(false);
@@ -1135,12 +1211,16 @@ export async function mixSongs(id: string): Promise<library.Playable[]> {
  * open page and the record it shows. */
 export function watchCatalog(
   revoke: () => void,
-  place: () => { key: string | number; id?: string; home?: boolean },
+  place: () => { key: string | number; id?: string; home?: boolean; covered?: boolean },
 ) {
-  const key = computed(() => place().key);
+  // A page under the video player is not on the screen. It counts as opened when the player closes.
+  const covered = () => !!untracked(place).covered;
+  const key = computed(() => place().key + (place().covered ? " covered" : ""));
+  homeShown = () => !!untracked(place).home && !covered();
   // Changes of the open record, and the first titles of a kind, show at once.
   const shows = (event: BrowseEvent) => {
-    if (event.type !== "catalog" || editedLately()) return true;
+    if (event.type === "watch") return !covered() && !onlyPlaying(event);
+    if (editedLately()) return true;
     const id = untracked(place).id;
     const totals = untracked(data).page?.totals;
     return event.changes.some((row) =>
@@ -1148,13 +1228,18 @@ export function watchCatalog(
       totals?.[row.kind === "series" ? "tv" : row.kind] === 0
     );
   };
+  const played = (events: BrowseEvent[]) => {
+    const rows = homeRowsOf(events);
+    if (!rows) homeLater = menusLater = true;
+    else for (const row of rows) staleRows.add(row);
+  };
   const foreground = computed(() => lifecycle() !== "background");
   effect(() => {
     if (!signedIn() || !loaded() || !foreground()) return;
     // When the server last confirmed the revision.
     let verified = 0;
     const rev = sessionVersion();
-    const grants = untracked(data).page?.revision?.grants;
+    let grants = untracked(data).page?.revision?.grants;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let active = true;
     const valid = () => active && untracked(sessionVersion) === rev;
@@ -1172,8 +1257,6 @@ export function watchCatalog(
       const notices = changes;
       changes = [];
       checking = true;
-      // Only Home shows its rows. Elsewhere the menus are enough, and Home reads them when it opens.
-      const later = !notices.length && !untracked(place).home;
       pending = resync = checkScope = false;
       try {
         // A Home on its way may already hold what this tick would read.
@@ -1191,16 +1274,23 @@ export function watchCatalog(
         if (quiet) holdAll();
         if (full || discard || (unknownContent && !quiet)) {
           browseClock = advanceBrowseClock(browseClock);
+          homeLater = menusLater = true;
         } else if (notices.length) {
           browseClock = advanceBrowseClock(browseClock, notices, untracked(data).page);
+          played(notices);
         }
         if (discard) revoke();
-        if (later && !discard) {
-          homeLater = true;
-          if (browseClock !== untracked(visibleClock)) await refreshShell();
-        } else if (discard || homeLater || browseClock !== untracked(visibleClock)) {
-          await refresh(discard);
-        }
+        // Only Home shows its rows. Elsewhere the menus are enough, and Home reads its rows when
+        // it opens. A played title changes no menu.
+        if (discard) {
+          grants = latest.grants;
+          await refresh(true);
+        } else if (homeShown()) {
+          if (homeLater) await refresh();
+          else if (staleRows.size) await refreshRows();
+          else if (browseClock !== untracked(visibleClock)) visibleClock.set(browseClock);
+        } else if (menusLater) await refreshShell();
+        else if (browseClock !== untracked(visibleClock)) visibleClock.set(browseClock);
       } catch {
         /* Network outages retain the current screen and retry on the next tick. */
         resync ||= full || notices.length > 0;
@@ -1219,6 +1309,13 @@ export function watchCatalog(
     const unsubscribe = onRevision(({ library, added, browse, scope, gap }) => {
       if ((!library && !added.length && !browse && !scope && !gap) || !valid()) return;
       if (!scope && !(browse && shows(browse)) && !editedLately()) {
+        // A playing song tells of itself every few seconds, and says the same each time.
+        if (browse?.type === "watch" && onlyPlaying(browse)) {
+          const known = new Set(
+            held.filter(onlyPlaying).flatMap((event) => event.changes.map((row) => row.library_id)),
+          );
+          if (browse.changes.every((row) => known.has(row.library_id))) return;
+        }
         if (!browse || heldAll || held.length >= 64) holdAll();
         else held.push(browse);
         return;
@@ -1244,12 +1341,15 @@ export function watchCatalog(
       const waiting = heldAll || held.length > 0;
       // The stream does not tell of everything, such as a new name of a library.
       const stale = verified > 0 && Date.now() - verified > 300_000;
-      if (!waiting && !stale && !(homeLater && untracked(place).home)) return;
+      const home = homeShown() && (homeLater || staleRows.size > 0);
+      if (!waiting && !stale && !home) return;
       // Move the clock now: what the opened page reads from here on is up to date.
       if (waiting) {
         browseClock = heldAll
           ? advanceBrowseClock(browseClock)
           : advanceBrowseClock(browseClock, held, untracked(data).page);
+        if (heldAll) homeLater = menusLater = true;
+        else played(held);
       }
       checkScope ||= heldAll || stale;
       held = [];

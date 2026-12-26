@@ -47,6 +47,24 @@ export const emptyBrowseClock: BrowseClock = {
 };
 const key = (library: string, section: Section) => `${library}/${section}`;
 
+/** Whether an event only tells that a song moved on. The event itself carries the place. */
+export const onlyPlaying = (event: BrowseEvent) =>
+  event.type === "watch" && !event.up_next.length &&
+  event.changes.every((row) => row.kind === "track" && !row.finished);
+
+/** The rows of Home that a played title can change, or nothing when it can change all of Home. */
+export function homeRowsOf(events: readonly BrowseEvent[]): string[] | undefined {
+  const rows = new Set<string>();
+  for (const event of events) {
+    if (event.type !== "watch") return;
+    for (const row of event.changes) {
+      rows.add("for-you").add(row.kind === "track" ? "artists" : "watching");
+    }
+    if (event.up_next.length) rows.add("for-you").add("watching");
+  }
+  return [...rows];
+}
+
 /** A bounded set of section marks per library, shared by mounted and cached pages. */
 export function advanceBrowseClock(
   clock: BrowseClock,

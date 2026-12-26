@@ -1,9 +1,13 @@
 /** What the latest few history entries had loaded, so Back shows it again without a request. */
 export function keptRuns<T>(limit = 6) {
-  const runs = new WeakMap<object, T>();
+  let runs = new WeakMap<object, T>();
   const order: object[] = [];
   return {
     get: (place: object) => runs.get(place),
+    clear() {
+      runs = new WeakMap();
+      order.length = 0;
+    },
     forget(place: object) {
       runs.delete(place);
       const at = order.indexOf(place);
