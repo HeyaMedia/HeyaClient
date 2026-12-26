@@ -51,12 +51,12 @@ Skriv kort, klart og venligt. Brug »du« og »din« i beskeder, og brug korte b
 | Sign out | Log ud |
 | Settings | Indstillinger |
 | Appearance | Udseende |
-| Home | Hjem |
+| Home | Forside |
 | Search | Søg (søgning som navneord) |
 | Filter | Filter (filtrer som handling) |
 | Sort | Sorter |
 | Rating | Bedømmelse |
-| Loved | Synes godt om |
+| Loved | Synes godt om (handling og regel). Brug Favoritsange, Favoritalbum og Favoritkunstnere som menupunkter. |
 | Thumbs up | Tommel op |
 | Collection | Samling |
 | Match | Match |
@@ -68,6 +68,7 @@ Skriv kort, klart og venligt. Brug »du« og »din« i beskeder, og brug korte b
 | Scan | Scan (scanning som navneord) |
 | Job | Job |
 | Task | Opgave |
+| Work (Activity tab) | Opgaver |
 | Schedule | Tidsplan (planlæg som handling) |
 | Cache | Cache |
 | Trickplay | Trickplay |
@@ -86,7 +87,7 @@ Skriv kort, klart og venligt. Brug »du« og »din« i beskeder, og brug korte b
 | Now playing | Afspilles nu |
 | Audio output | Lydudgang |
 | Crossfade | Overblænding |
-| Volume leveling | Lydstyrkeudjævning |
+| Volume leveling | Lydnormalisering |
 | Preset | Forvalg |
 | Visualizer | Musikvisualisering |
-| Sleep timer | Sleeptimer |
+| Sleep timer | Slumretimer |
