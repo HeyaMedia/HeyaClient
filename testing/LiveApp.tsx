@@ -6,6 +6,7 @@ import { restore } from "../api/client";
 import { keepEvents, onRevision } from "../api/events";
 import { live, onNews, whileWork } from "../api/live";
 import { Button } from "../components/Controls";
+import { MatchQueue } from "../pages/admin/MatchQueue";
 
 function Panel() {
   const news = live(discovery, onNews);
@@ -39,6 +40,7 @@ function LiveApp() {
   const open = signal(true);
   const twice = signal(false);
   const upkeep = signal(false);
+  const review = signal(false);
   /** How often the pages with titles were told to read again. */
   const gaps = signal(0);
   onRevision(({ gap }) => gap && gaps.update((n) => n + 1));
@@ -49,6 +51,8 @@ function LiveApp() {
       {ready() && open() ? <Panel /> : null}
       {ready() && twice() ? <Twice /> : null}
       {ready() && upkeep() ? <Upkeep /> : null}
+      {ready() && review() ? <MatchQueue library="a-1" name="Films" open={() => {}} /> : null}
+      <Button id="review" label="Review" press={() => review.update((on) => !on)} />
       <Button id="upkeep" label="Upkeep" press={() => upkeep.update((on) => !on)} />
       <Text>{"Titles read again " + gaps()}</Text>
       <Button id="twice" label="Twice" press={() => twice.update((on) => !on)} />

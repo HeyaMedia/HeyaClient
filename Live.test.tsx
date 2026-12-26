@@ -1,6 +1,7 @@
 // An open page asks again only when something happened.
 import { expect, open, test } from "nsh/test";
 import { canBeSent } from "./api/live";
+import { reviewQueue } from "./fixtures/matching";
 import { origin, signedInStorage } from "./fixtures/server";
 
 const lines = "http://socket.test/lines";
@@ -19,6 +20,8 @@ async function launch() {
   const said: string[] = [];
   let answers = 0;
   let upkeep = "resting";
+  let reading = true;
+  const review = reviewQueue(3, 0, 0);
   const app = await open("./testing/LiveApp.tsx", {
     platform: "macos",
     clock: {},
@@ -27,6 +30,13 @@ async function launch() {
       ["GET " + origin + "/*"]: (r) =>
         r.url.endsWith("/v1/admin/database")
           ? { body: { kind: upkeep } }
+          : new URL(r.url).pathname === "/v1/admin/libraries/a-1/review"
+          ? {
+            body: (({ rows, ...page }) => ({
+              ...page,
+              rows: rows.map((row) => ({ ...row, candidates_pending: reading })),
+            }))(review.page(new URL(r.url))),
+          }
           : r.url.endsWith("/v1/admin/sonic")
           ? { body: { kind: "answer " + ++answers } }
           : /\/v1\/admin\/(discovery|storage|queues)$/.test(new URL(r.url).pathname)
@@ -54,7 +64,16 @@ async function launch() {
     app.requests().filter((r) => r.method === "POST").map((r) => JSON.parse(r.body!));
   await app.waitFor("text:Panel loaded");
   await pass(5);
-  return { app, pass, say, asked, during, looks, setUpkeep: (kind: string) => (upkeep = kind) };
+  return {
+    app,
+    pass,
+    say,
+    asked,
+    during,
+    looks,
+    setUpkeep: (kind: string) => (upkeep = kind),
+    allRead: () => (reading = false),
+  };
 }
 
 test("an open page has no timer without work, and a job does not double the others", async () => {
@@ -301,4 +320,49 @@ test("the progress of running work is sent, and nobody looks while it rests", as
   expect(last - read).toBeLessThanOrEqual(1);
   await pass(20);
   expect(asked("database")).toBe(last);
+});
+
+test("matches that are still read are asked for once the server has them", async () => {
+  const { app, pass, say, allRead } = await launch();
+  const pages = () =>
+    app.requests().filter((r) => new URL(r.url).pathname === "/v1/admin/libraries/a-1/review")
+      .length;
+  const tells = ["look", "changed", "changed_own"];
+  const review = "/v1/admin/libraries/a-1/review";
+  await say({ type: "resync", reason: "connected", tells });
+  await app.press("id:review");
+  await pass(3);
+  const first = pages();
+  expect(first).toBeGreaterThan(0);
+  await pass(10);
+  expect(pages()).toBe(first);
+  // Another library says nothing here, and three items that end together are one read.
+  await say({ type: "changed", of: ["/v1/admin/libraries/b-2/review"] });
+  expect(pages()).toBe(first);
+  allRead();
+  for (let i = 0; i < 3; i++) await say({ type: "changed", of: [review] });
+  await pass(5);
+  const after = pages();
+  expect(after).toBeGreaterThan(first);
+  expect(after - first).toBeLessThanOrEqual(2);
+  // Everything is there, so nobody asks again.
+  await say({ type: "changed", of: [review] });
+  await pass(30);
+  expect(pages()).toBe(after);
+});
+
+test("an older server is asked a few times for matches that are still read", async () => {
+  const { app, pass, say } = await launch();
+  const pages = () =>
+    app.requests().filter((r) => new URL(r.url).pathname === "/v1/admin/libraries/a-1/review")
+      .length;
+  await say({ type: "resync", reason: "connected", tells: ["look", "changed"] });
+  await app.press("id:review");
+  await pass(3);
+  const first = pages();
+  await pass(30);
+  expect(pages() - first).toBeGreaterThanOrEqual(4);
+  const last = pages();
+  await pass(30);
+  expect(pages()).toBe(last);
 });

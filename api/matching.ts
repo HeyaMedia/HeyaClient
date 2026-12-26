@@ -2,6 +2,7 @@
 // file belongs to (/v1/admin/libraries/{id}/review and /files).
 import { request, type Schema, server } from "./client";
 import { untracked } from "nsh";
+import { onWritten, tellsOwnChanges } from "./events";
 
 export type Candidate = Schema["Candidate"];
 export type Edition = Schema["CandidateEdition"];
@@ -10,6 +11,16 @@ export type FileChoice = Schema["FileChoice"];
 export type MatchPart = Schema["MatchPart"];
 
 const slow = { timeout: 60_000 };
+/** The server says when it has read suggestions that a page did not wait for. It came with
+ * the word about own changes. */
+export const tellsSuggestions = tellsOwnChanges;
+/** It reads for 20 seconds at most, and says nothing when it found nothing new. */
+export const suggestionsWithin = 21_000;
+/** Hears that the matches of a library changed. */
+export const onSuggestions = (library: string, hear: () => void) =>
+  onWritten((of) => {
+    if (of.includes(`/v1/admin/libraries/${library}/review`)) hear();
+  });
 /** Items with candidates, where none was certain enough. */
 type Choice = { kind?: string; group?: string };
 /** With `counts_pending` the rows came before their counts: `undecidedCounts` has those. */

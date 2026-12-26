@@ -743,20 +743,34 @@ export function MatchQueue(p: {
       total.set(sizes.total);
     });
   }
-  // The rows arrive before the server has read every record, so ask a few more times.
+  // The rows arrive before the server has read every record. It says when it has read more; an
+  // older server is asked a few more times.
   function again(offset: number, page: ReviewRow[], asks: number) {
-    if (!alive || asks >= 6) return;
+    sooner = undefined;
+    const told = untracked(matching.tellsSuggestions);
+    if (!alive || asks >= (told ? 1 : 6)) return;
     if (!page.some((r) => r.candidates_pending || r.candidates.some((c) => c.details_pending))) {
       return;
     }
-    timer = setTimeout(async () => {
-      const asked = turn;
-      const next = await read(offset).catch(() => undefined);
-      if (!alive || !next || asked !== turn) return;
-      merge(next.rows);
-      again(offset, next.rows, asks + 1);
-    }, asks ? 2500 : 1000);
+    const readIn = (ms: number, asks: number) => {
+      timer = setTimeout(async () => {
+        const asked = turn;
+        const next = await read(offset).catch(() => undefined);
+        if (!alive || !next || asked !== turn) return;
+        merge(next.rows);
+        again(offset, next.rows, asks);
+      }, ms);
+    };
+    readIn(told ? matching.suggestionsWithin : asks ? 2500 : 1000, asks + 1);
+    // Several items that end together are one read.
+    sooner = () => {
+      sooner = undefined;
+      clearTimeout(timer);
+      readIn(1000, 0);
+    };
   }
+  let sooner: (() => void) | undefined;
+  cleanup(matching.onSuggestions(p.library, () => sooner?.()));
   // An answer for an earlier choice of kind or group is too late.
   let turn = 0;
   let moved = false;

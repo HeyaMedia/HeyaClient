@@ -157,8 +157,13 @@ export function MatchRun(p: {
   effect(() => {
     if (!pending()) return;
     const now = untracked(item)!;
-    const timer = setInterval(() => p.again(now), 1500);
-    return () => clearInterval(timer);
+    const told = matching.tellsSuggestions();
+    const timer = setInterval(() => p.again(now), told ? matching.suggestionsWithin : 1500);
+    const off = matching.onSuggestions(p.library, () => p.again(now));
+    return () => {
+      clearInterval(timer);
+      off();
+    };
   });
 
   const yes = () => {
