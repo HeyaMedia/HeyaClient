@@ -8,7 +8,7 @@ const slow = { timeout: 15000 };
 serverTest(
   "a track chosen in a movie's bar is kept by the server",
   async () => {
-    const app = await serverApp("./App.tsx", { platform: "macos" });
+    const app = await serverApp("./testing/MutedApp.tsx", { platform: "macos" });
     const name = (id: string) => app.accessibility("id:" + id)?.name ?? "";
     const film = seededItem("two-voices");
     await app.waitFor("id:search", slow);

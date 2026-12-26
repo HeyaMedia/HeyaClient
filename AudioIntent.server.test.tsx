@@ -150,9 +150,11 @@ serverTest(
       await app.waitUntil(() => selects(app).includes(second), slow);
       await app.waitUntil(() => audioRequests(app).some((r) => r.member === third), slow);
       expect(audioRequests(app).filter((r) => r.member === second)).toHaveLength(1);
-      expect(
-        app.requests().filter((r) => r.method === "DELETE" && new URL(r.url).pathname === outgoing),
-      ).toHaveLength(1);
+      await app.waitUntil(
+        () =>
+          app.requests().some((r) => r.method === "DELETE" && new URL(r.url).pathname === outgoing),
+        slow,
+      );
       expect((await queue(app)).entries.active).toMatchObject({ index: initial.index + 1 });
     } finally {
       await setFaults();

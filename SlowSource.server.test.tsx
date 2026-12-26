@@ -37,7 +37,11 @@ serverTest(
   "a film waits for files that go away in the middle, goes on by itself and is not finished",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const app = await serverApp("./testing/MutedApp.tsx", {
+      platform: "macos",
+      width: 1300,
+      height: 840,
+    });
     const episode = seededItem("harbor-signal-s1e1");
     await openSeries(app, seededItem("harbor-signal"));
     await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
@@ -74,7 +78,11 @@ serverTest(
   "a line that is too slow offers a lower quality",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const app = await serverApp("./testing/MutedApp.tsx", {
+      platform: "macos",
+      width: 1300,
+      height: 840,
+    });
     const episode = seededItem("harbor-signal-s1e1");
     // The test before this one leaves a place in the episode.
     const { status } = await serverRequest(
@@ -117,7 +125,11 @@ serverTest(
   "the next episode starts although the server restarted",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const app = await serverApp("./testing/MutedApp.tsx", {
+      platform: "macos",
+      width: 1300,
+      height: 840,
+    });
     const episode = seededItem("harbor-signal-s1e1");
     await openSeries(app, seededItem("harbor-signal"));
     await app.waitFor("id:episode-" + episode, { timeout: 10_000 });
@@ -140,7 +152,11 @@ serverTest(
   "a jump past the buffer says soon that the files are away, and goes on there",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const app = await serverApp("./testing/MutedApp.tsx", {
+      platform: "macos",
+      width: 1300,
+      height: 840,
+    });
     const episode = seededItem("harbor-signal-s1e1");
     await serverRequest(
       "PUT",
@@ -196,7 +212,11 @@ serverTest(
   "the next episode waits for files that are away and starts by itself",
   async () => {
     if (serverTarget() !== "macos") return;
-    const app = await serverApp("./App.tsx", { platform: "macos", width: 1300, height: 840 });
+    const app = await serverApp("./testing/MutedApp.tsx", {
+      platform: "macos",
+      width: 1300,
+      height: 840,
+    });
     const episode = seededItem("harbor-signal-s1e1");
     await openSeries(app, seededItem("harbor-signal"));
     await app.waitFor("id:episode-" + episode, { timeout: 10_000 });

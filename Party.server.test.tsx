@@ -121,7 +121,7 @@ serverTest(
     await inTime("the film starts for both", 700);
 
     // What the friend writes shows over the film, and T answers without leaving it.
-    await friend("POST", at + "/messages", { text: "Best sound of the year" });
+    await friend("POST", at + "/messages", { kind: "text", text: "Best sound of the year" });
     await app.waitUntil(
       () => app.texts().some((text) => text.includes("Best sound of the year")),
       slow,

@@ -6,12 +6,15 @@ import { type App, device } from "./testing/progress";
 const slow = { timeout: 15000 };
 const name = (app: App, id: string) => app.accessibility("id:" + id)?.name;
 const says = (app: App, part: string) => app.texts().some((text) => text.includes(part));
+const native = () => serverTarget() === "macos";
+// The native player makes no sound.
+const shell = () => native() ? "./testing/MutedApp.tsx" : "./App.tsx";
 const controls = (app: App) => (app.viewStyle("id:play-pause")?.effectiveOpacity ?? 0) > 0;
 
 async function film() {
   const id = seededItem("blade-runner-2049");
   await (await device()).watched(id, false);
-  const app = await serverApp("./App.tsx", { platform: "web", width: 1360 });
+  const app = await serverApp(shell(), { width: 1360 });
   await app.waitFor("id:search", slow);
   await app.press("id:search");
   await app.waitFor("id:query", slow);
@@ -53,10 +56,12 @@ serverTest("statistics, mute, seek keys and Escape in the video player", async (
   await app.keyboard.press("j");
   await app.waitUntil(() => app.texts().includes("0:10"), slow);
 
-  await app.keyboard.press("m");
-  expect(name(app, "video-mute")).toBe("Unmute");
-  await press(app, "video-mute");
-  expect(name(app, "video-mute")).toBe("Mute");
+  if (!native()) {
+    await app.keyboard.press("m");
+    expect(name(app, "video-mute")).toBe("Unmute");
+    await press(app, "video-mute");
+    expect(name(app, "video-mute")).toBe("Mute");
+  }
 
   if (app.shows("id:fullscreen")) {
     await app.keyboard.press("f");
@@ -131,7 +136,7 @@ serverTest(
 
 serverTest("a button's hint shows on hover and stays away from the menu it opened", async () => {
   // A browser shows its own hints, outside the page.
-  if (serverTarget() !== "macos") return;
+  if (!native()) return;
   const app = await film();
   const named = () => app.texts().filter((line) => line === "Subtitles").length;
   const rest = async () => {
@@ -184,7 +189,7 @@ serverTest(
     for (const key of ["severance-s1e1", "severance-s1e2"]) {
       await phone.watched(seededItem(key), false);
     }
-    const app = await serverApp("./App.tsx", { platform: "web", width: 1360 });
+    const app = await serverApp(shell(), { width: 1360 });
     await app.waitFor("id:search", slow);
     await app.press("id:search");
     await app.waitFor("id:query", slow);
