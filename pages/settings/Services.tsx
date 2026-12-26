@@ -180,6 +180,8 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
 const importErrors: Record<string, string> = {
   token_refused: "The service refused the connection.",
   not_connected: "The service is not connected.",
+  account_disabled: "This account was turned off while the import ran.",
+  interrupted: "The import was interrupted several times and stopped. Start it again.",
   service_unavailable: "The service did not answer. Try again later.",
 };
 

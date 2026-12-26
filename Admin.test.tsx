@@ -75,6 +75,27 @@ test("library pages and tabs restore in history, including scan options in Setti
   expect(app.accessibility("id:library-tab-settings")?.selected).toBe(true);
 });
 
+test("the dashboard names the imports that run", async () => {
+  const state = serverState();
+  state.imports.push({
+    source: "listenbrainz",
+    username: "viewer",
+    started_at: "2026-12-20T12:00:00Z",
+    read: 1200,
+    total: 5000,
+    added: 900,
+  });
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, "Dashboard");
+  await app.waitFor("id:import-listenbrainz");
+  expect(shown(app, "Import from ListenBrainz · viewer")).toBe(true);
+  expect(shown(app, "Read 1,200 of 5,000 · 900 added")).toBe(true);
+});
+
 test("an empty root list allows any absolute local folder", async () => {
   const state = serverState();
   state.roots = [];

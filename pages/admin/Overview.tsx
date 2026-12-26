@@ -385,9 +385,31 @@ function Queues(p: { o: () => Overview }) {
           )}
         </Each>
       </View>
+      <Each of={p.o().imports} key={(x) => x.source + x.username}>
+        {(x) => (
+          <View testID={"import-" + x().source} style={{ gap: 5 }}>
+            <Text style={[type.label, { fontSize: 13 }]}>
+              {importNames[x().source] + " · " + x().username}
+            </Text>
+            <Text style={[type.meta, { fontSize: 12 }]}>
+              {(x().read
+                ? "Read " + count(x().read) + (x().total ? " of " + count(x().total) : "") +
+                  " · " + count(x().added) + " added"
+                : "Starting") + " · since " + when(x().started_at)}
+            </Text>
+          </View>
+        )}
+      </Each>
     </Card>
   );
 }
+
+const importNames: Record<Overview["imports"][number]["source"], string> = {
+  listenbrainz: "Import from ListenBrainz",
+  lastfm: "Import from Last.fm",
+  plex_lists: "Playlists from Plex",
+  plex_plays: "Plays from Plex",
+};
 
 function Metadata(p: { o: () => Overview }) {
   const sound = () => p.o().metadata.fingerprints;

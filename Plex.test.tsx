@@ -328,7 +328,7 @@ test("a playlist that fails says why, and the import does not claim it", async (
   expect(app.shows("id:plex-show")).toBe(false);
 }, 40000);
 
-test("a server restart in the middle of an import leads back to the choice", async () => {
+test("an import the server no longer has leads back to the choice", async () => {
   const from = plex();
   from.s.connection = { server_id: uuid(10), remote_name: "listener", error: null };
   const { app, says } = await start(from);
@@ -339,7 +339,7 @@ test("a server restart in the middle of an import leads back to the choice", asy
   await app.press("id:plex-preview");
   await says("Reading");
   from.s.run = null;
-  await says("The server restarted and lost this import.");
+  await says("The server no longer has this import.");
   await app.waitFor("id:plex-list-7");
 }, 30000);
 

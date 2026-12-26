@@ -1174,6 +1174,7 @@ export function serverState() {
     queues,
     jobs,
     scans,
+    imports: [] as Schema["RunningImport"][],
     schedules,
     runs,
     lookups,
@@ -1216,6 +1217,7 @@ function overview(s: ServerState): Overview {
       },
       schedules: s.schedules,
     },
+    imports: s.imports,
     processes: [
       {
         id: http,

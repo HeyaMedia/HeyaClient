@@ -82,7 +82,7 @@ A numeric version tag builds all packages and publishes a GitHub release. Each s
 | `web DIRECTORY` | Linux or macOS with LLVM and the `wasm32-unknown-unknown` target | `heya-web-<version>.tar.gz` | Not used |
 
 The Linux build needs Clang, CMake, pkg-config and the GTK 4, WebKitGTK 6.0 and ALSA development packages.
-Run `make artwork presets` before a script in a new checkout. The [release workflow](../.github/workflows/release.yml) lists the build packages for each system.
+Run `make presets` before a script in a new checkout. The [release workflow](../.github/workflows/release.yml) lists the build packages for each system.
 
 To package the committed tree on a Mac:
 

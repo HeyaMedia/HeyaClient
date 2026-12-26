@@ -9,7 +9,7 @@ The first public version of the new Heya client.
 
 ### Installing
 
-- The offline sample library is gone. The app needs a Heya server and an account on it.
+- The app needs a Heya server and an account on it.
 - Packages for macOS, Windows and Linux: Flatpak, AppImage, deb, rpm and tar.gz.
 
 ### Watching
@@ -278,6 +278,7 @@ The first public version of the new Heya client.
 
 ### Settings and administration
 
+- The dashboard shows who imports what right now. An import goes on after a restart of the server.
 - A folder that another library already reads is refused with the name of that library. Libraries that share a folder from before say so.
 - The import of earlier plays counts double reports and plays without a readable title or time.
 - A library folder on a share can have a local path too. The folder says which of the two Heya reads, and why.

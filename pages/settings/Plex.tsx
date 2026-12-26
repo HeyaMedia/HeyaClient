@@ -119,10 +119,9 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
     } catch (e) {
       if (!alive || untracked(run)?.id !== id) return;
       if (failure(e).status === 404) {
-        // Runs live in the server's memory.
         run.set(null);
         void lists.refresh();
-        return error.set("The server restarted and lost this import. Finished playlists stay.");
+        return error.set("The server no longer has this import. Finished playlists stay.");
       }
       error.set(plexReason(e));
       timer = setTimeout(() => void look(id), 3000);
