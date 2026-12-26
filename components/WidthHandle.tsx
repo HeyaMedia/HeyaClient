@@ -49,6 +49,7 @@ export function WidthHandle(p: { of: "side" | "panel" }) {
   return (
     <View
       testID={"resize-" + of}
+      role="adjustable"
       accessibilityLabel={of === "side" ? "Width of the side menu" : "Width of the panel"}
       accessibilityValue={{ now: Math.round(now()) }}
       focusable

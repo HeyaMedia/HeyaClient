@@ -48,10 +48,10 @@ const tabs = (n: number) => Array<string>(n).fill("tab");
 // Tab stops in Settings, counted from the selected side item: ⌘, and a side
 // item chosen with Return focus it, so these routes are the same on every host.
 const THIS_DEVICE = 2; // ⌘, (Appearance) › This device in the side list
-const PICTURE = 17; // This device › the twelve Administration pages, the path, its three tabs, Automatic video quality
-const RESET = 23; // This device › the same, then the other groups of choices, notifications, Reset
+const PICTURE = 18; // This device › the twelve Administration pages, the edge of the side menu, the path, its three tabs, Automatic video quality
+const RESET = 24; // This device › the same, then the other groups of choices, notifications, Reset
 const ACCOUNTS = 8; // ⌘, › Users in the side list
-const CREATE_USER = 10; // Users › the six Server pages, the path (two), the tabs, Create account
+const CREATE_USER = 11; // Users › the six Server pages, the edge of the side menu, the path (two), the tabs, Create account
 /** Tabs until `there`. What stands before a card changes too often to count. */
 async function tabUntil(app: App, there: () => boolean | Promise<boolean>) {
   for (let i = 0; i < 80; i++) {
