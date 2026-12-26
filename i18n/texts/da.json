@@ -3718,6 +3718,7 @@
     "other": "Fjern {n} titler…"
   },
   "Remove {parts}? If you keep them, Heya stops writing to Plex.": "Vil du fjerne {parts}? Hvis du beholder dem, stopper Heya med at overføre ændringer til Plex.",
+  "Remove {path} from this library. Your media files stay where they are.": "Fjern {path} fra biblioteket. Dine mediefiler bliver liggende.",
   "Remove {title}": "Fjern {title}",
   "Remove {title} and your progress in its episodes? To keep your progress, unsubscribe instead. You can add the feed again later.": "Vil du fjerne {title} og oplysningerne om, hvor langt du er nået i afsnittene? Afmeld kun abonnementet, hvis du vil bevare din afspilningsstatus. Du kan tilføje feedet igen senere.",
   "Remove {title} from favorites": "Fjern {title} fra favoritter",

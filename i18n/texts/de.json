@@ -3718,6 +3718,7 @@
     "other": "{n} Einträge entfernen …"
   },
   "Remove {parts}? If you keep them, Heya stops writing to Plex.": "Diese Songs entfernen: {parts}? Wenn du sie behältst, überträgt Heya keine Änderungen mehr an Plex.",
+  "Remove {path} from this library. Your media files stay where they are.": "{path} aus dieser Mediathek entfernen. Deine Mediendateien bleiben, wo sie sind.",
   "Remove {title}": "„{title}“ entfernen",
   "Remove {title} and your progress in its episodes? To keep your progress, unsubscribe instead. You can add the feed again later.": "„{title}“ samt deinem Fortschritt in den Folgen entfernen? Wenn du deinen Fortschritt behalten willst, beende nur das Abo. Du kannst den Feed später wieder hinzufügen.",
   "Remove {title} from favorites": "„{title}“ aus den Favoriten entfernen",
