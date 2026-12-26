@@ -93,6 +93,7 @@ import {
   isAccent,
   light,
   motion,
+  squircles,
   surface,
   systemSolid,
   transparency,
@@ -248,6 +249,7 @@ export function resetSettings() {
     autoUpdates.set(true);
     podcastNotices.set(false);
     transparency.set(defaultTransparency);
+    squircles.set(true);
     backdropBlur.set(backdropDefaults.blur);
     backdropShown.set(backdropDefaults.shown);
     turnDiscord(false);
@@ -322,6 +324,7 @@ export function SettingsKeeper() {
         if (typeof saved?.seenUpdate === "string") seenUpdate.set(saved.seenUpdate);
         if (saved?.podcastNotices === true) podcastNotices.set(true);
         if (saved?.discord) discord.set(readDiscord(saved.discord));
+        if (saved?.squircles === false) squircles.set(false);
         if (saved?.transparency >= 0 && saved.transparency <= 100) {
           transparency.set(saved.transparency);
         }
@@ -349,6 +352,7 @@ export function SettingsKeeper() {
       ...(autoUpdates() ? {} : { autoUpdates: false }),
       ...(seenUpdate() ? { seenUpdate: seenUpdate() } : {}),
       ...(discord().account || discord().app ? { discord: discord() } : {}),
+      squircles: squircles(),
       ...(transparency() === undefined ? {} : { transparency: transparency() }),
       ...(backdropBlur() === backdropDefaults.blur && backdropShown() === backdropDefaults.shown
         ? {}

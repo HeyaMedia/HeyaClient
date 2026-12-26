@@ -58,6 +58,7 @@ import {
   radius,
   reduceMotion,
   ring,
+  rounding,
   row,
   tv,
   type,
@@ -122,7 +123,7 @@ function Option(p: {
           paddingVertical: 12,
           paddingHorizontal: 14,
           backgroundColor: p.selected ? ink.selected : ink.clear,
-          borderRadius: radius.button,
+          ...rounding.button,
         },
       ]}
     >
@@ -177,7 +178,7 @@ function SubtitleChoice<T extends string>(p: {
             style={{
               paddingVertical: 7,
               paddingHorizontal: 12,
-              borderRadius: radius.button,
+              ...rounding.button,
               backgroundColor: p.value === choice() ? ink.selected : ink.clear,
             }}
           >
@@ -212,7 +213,7 @@ function Timing(p: {
           label: p.label,
         })}
       press={() => move(by)}
-      style={{ paddingVertical: 7, paddingHorizontal: 9, borderRadius: radius.button }}
+      style={{ paddingVertical: 7, paddingHorizontal: 9, ...rounding.button }}
     >
       <Text style={type.label}>{signed(by)}</Text>
     </Tap>
@@ -232,7 +233,7 @@ function Timing(p: {
         style={[center, {
           minWidth: 68,
           paddingVertical: 7,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: p.value ? ink.selected : ink.clear,
         }]}
       >
@@ -305,7 +306,7 @@ function UpNext(p: {
         gap: 14,
         padding: 12,
         width: Math.min(width() - 2 * inset(), compact() ? 320 : 410),
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundColor: ink.glass,
         borderWidth: 1,
         borderColor: ink.rule,
@@ -404,7 +405,7 @@ function QualityChoices(p: {
           maxWidth: "100%",
           maxHeight: "92%",
           padding: 6,
-          borderRadius: radius.card,
+          ...rounding.card,
           borderWidth: 1,
           borderColor: ink.rule,
           backgroundColor: ink.raised,
@@ -438,7 +439,7 @@ function QualityChoices(p: {
                   gap: 12,
                   paddingVertical: 9,
                   paddingHorizontal: 12,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                   cursor: "pointer",
                 }]}
                 hoverStyle={{ backgroundColor: ink.hover }}
@@ -487,7 +488,7 @@ function VideoMenu(p: {
         ...(p.badge
           ? {
             backgroundColor: ink.glass,
-            borderRadius: radius.button,
+            ...rounding.button,
             paddingVertical: 6,
             paddingHorizontal: 9,
           }
@@ -604,7 +605,7 @@ function TrackPanel(p: {
           backgroundColor: ink.surface,
           padding: 18,
           gap: 12,
-          borderRadius: radius.card,
+          ...rounding.card,
           borderWidth: 1,
           borderColor: ink.rule,
         }}
@@ -1531,7 +1532,7 @@ function VideoTitle(p: { item: Playable }) {
                 margin: 18,
                 padding: 18,
                 gap: 10,
-                borderRadius: radius.card,
+                ...rounding.card,
                 backgroundColor: ink.glass,
                 borderWidth: 1,
                 borderColor: ink.rule,
@@ -1577,7 +1578,7 @@ function VideoTitle(p: { item: Playable }) {
               marginBottom: 12,
               paddingVertical: 8,
               paddingHorizontal: 14,
-              borderRadius: radius.card,
+              ...rounding.card,
               backgroundColor: ink.glass,
               borderWidth: 1,
               borderColor: ink.rule,

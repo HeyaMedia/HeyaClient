@@ -13,7 +13,7 @@ import {
 import { live } from "../../api/live";
 import { Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { center, ink, radius, row, type } from "../../theme";
+import { center, curve, ink, rounding, row, type } from "../../theme";
 import { Sheet } from "../../components/Sheet";
 import { Field, Notice, Pending } from "./parts";
 
@@ -145,7 +145,7 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
                 gap: 12,
                 minHeight: 44,
                 paddingHorizontal: 10,
-                borderRadius: radius.button,
+                ...rounding.button,
               }]}
             >
               <View
@@ -153,6 +153,7 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
                   width: 18,
                   height: 18,
                   borderRadius: 9,
+                  borderCurve: curve(),
                   borderWidth: 1,
                   borderColor: local() === x().id ? ink.accent : ink.muted,
                 }]}

@@ -13,7 +13,7 @@ import {
   type LibraryOptions,
 } from "../api/libraryQuery";
 import { Choices } from "../pages/admin/parts";
-import { center, ink, radius, ring, row, type, width } from "../theme";
+import { center, ink, radius, ring, rounding, row, type, width } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Modal, modalScope } from "./Modal";
@@ -196,7 +196,7 @@ function ValueRow(p: { id: string; label: string; note?: string; on: boolean; pr
         height: 44,
         gap: 12,
         paddingHorizontal: 12,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: p.on ? ink.selected : ink.clear,
       }]}
     >
@@ -227,7 +227,7 @@ function Search(p: { label: string; change: (text: string) => void }) {
       style={[row, {
         paddingHorizontal: 12,
         gap: 8,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.glass,
       }]}
       focusWithinStyle={ring()}
@@ -330,7 +330,7 @@ function YearInput(p: { id: string; label: string; value?: number; set: (n?: num
         style={{
           height: 44,
           paddingHorizontal: 12,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: ink.glass,
           fontSize: 15,
           color: ink.text,
@@ -404,7 +404,7 @@ export function LibraryFilters(p: {
                 gap: 8,
                 paddingHorizontal: 12,
                 paddingVertical: 6,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: here() ? ink.selected : ink.clear,
               }]}
             >

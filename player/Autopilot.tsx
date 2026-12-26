@@ -12,7 +12,7 @@ import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
 import { notify } from "../components/Toast";
 import { queueSection, serverQueue } from "../store";
-import { ink, radius, row, type } from "../theme";
+import { ink, rounding, row, type } from "../theme";
 import { BarPopover } from "./BarPopover";
 
 type Mode = NonNullable<QueueEntry["dj"]>;
@@ -164,7 +164,7 @@ function ModeList(p: { close: () => void }) {
                 gap: 12,
                 paddingHorizontal: 12,
                 paddingVertical: 9,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: on() ? ink.selected : ink.clear,
               }]}
             >

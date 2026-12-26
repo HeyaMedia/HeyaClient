@@ -17,7 +17,7 @@ import { Tap } from "../../components/Controls";
 import { Heading, Page } from "../../components/Layout";
 import { LiquidArt } from "../../components/PlaylistArt";
 import { openSection } from "../../store";
-import { compact, fill, gap, ink, inset, mainWidth, radius, row, type } from "../../theme";
+import { compact, fill, gap, ink, inset, mainWidth, rounding, row, type } from "../../theme";
 import { Retry } from "../../components/Retry";
 
 type Facets = Schema["FacetPage"];
@@ -45,7 +45,7 @@ function SoundCard(p: { list: SoundList; count: number }) {
         width: cardWidth(),
         aspectRatio: 1.5,
         overflow: "hidden",
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundImage: ink.artFallback,
       }]}
     >

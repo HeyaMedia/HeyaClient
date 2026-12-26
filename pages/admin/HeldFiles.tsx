@@ -6,7 +6,7 @@ import { describe, failure } from "../../api/client";
 import { live, whileWork } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { Retry } from "../../components/Retry";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { count, when } from "./format";
 import { confirmation, More, narrow, Notice, outcome } from "./parts";
 
@@ -141,7 +141,7 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
                     gap: 12,
                     padding: 14,
                     backgroundColor: ink.surface,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                   }}
                 >
                   <View style={[row, { gap: 12, flexWrap: "wrap", minHeight: 40 }]}>

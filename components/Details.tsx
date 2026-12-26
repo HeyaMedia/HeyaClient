@@ -3,7 +3,19 @@ import { capitals, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { unfolded } from "../store";
 import type { Art, Clip, Credit, Suggestion } from "../model";
-import { center, compact, fill, ink, inset, radius, reduceMotion, row, type } from "../theme";
+import {
+  center,
+  compact,
+  curve,
+  fill,
+  ink,
+  inset,
+  radius,
+  reduceMotion,
+  rounding,
+  row,
+  type,
+} from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Heading, scrollGuard } from "./Layout";
@@ -211,7 +223,11 @@ export function SlimItem(p: {
   const body = (
     <View style={[row, { gap: 10, padding: 4, opacity: p.dim ? 0.62 : 1 }]}>
       <View
-        style={[center, box, { borderRadius: p.shape === "round" ? 20 : 5, overflow: "hidden" }]}
+        style={[center, box, {
+          borderRadius: p.shape === "round" ? 20 : 5,
+          borderCurve: curve(),
+          overflow: "hidden",
+        }]}
       >
         {p.art
           ? <ArtView src={p.art} position="50% 20%" />
@@ -233,7 +249,7 @@ export function SlimItem(p: {
   );
   return p.press
     ? (
-      <Tap id={p.id} label={p.label} press={p.press} style={{ borderRadius: radius.button }}>
+      <Tap id={p.id} label={p.label} press={p.press} style={{ ...rounding.button }}>
         {body}
       </Tap>
     )
@@ -308,13 +324,13 @@ export function FaceTile(p: { credit: Credit; prefix: string; press: () => void 
         : p.credit.name}
       press={p.press}
       hover={{ opacity: 0.84 }}
-      style={{ gap: 9, borderRadius: radius.art }}
+      style={{ gap: 9, ...rounding.art }}
     >
       <View
         style={[center, {
           width: "100%",
           aspectRatio: 2 / 3,
-          borderRadius: radius.art,
+          ...rounding.art,
           overflow: "hidden",
         }]}
       >
@@ -347,10 +363,10 @@ export function ClipCard(p: { clip: Clip }) {
       label={t("Watch {title} on YouTube", { title: p.clip.title })}
       press={() => void openUrl(watchUrl(p.clip))}
       hover={{ opacity: 0.84 }}
-      style={{ gap: 9, borderRadius: radius.art }}
+      style={{ gap: 9, ...rounding.art }}
     >
       <View
-        style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: radius.art, overflow: "hidden" }}
+        style={{ width: "100%", aspectRatio: 16 / 9, ...rounding.art, overflow: "hidden" }}
       >
         <ArtView src={p.clip.thumb} fallback={p.clip.kind} />
         <View
@@ -383,6 +399,7 @@ export function ClipCard(p: { clip: Clip }) {
                 width: 34,
                 height: 34,
                 borderRadius: 17,
+                borderCurve: curve(),
                 backgroundColor: ink.artPill,
                 borderColor: ink.track,
                 borderWidth: 1,
@@ -407,7 +424,7 @@ export function Elsewhere(p: { item: Suggestion }) {
       style={{ opacity: 0.66 }}
     >
       <View
-        style={{ width: "100%", aspectRatio: 2 / 3, borderRadius: radius.art, overflow: "hidden" }}
+        style={{ width: "100%", aspectRatio: 2 / 3, ...rounding.art, overflow: "hidden" }}
       >
         <ArtView src={p.item.poster} radius={radius.art} fallback={p.item.title} />
         <View
@@ -495,7 +512,15 @@ export function PersonChip(
         },
       ]}
     >
-      <View style={[center, { width: 42, height: 42, borderRadius: 21, overflow: "hidden" }]}>
+      <View
+        style={[center, {
+          width: 42,
+          height: 42,
+          borderRadius: 21,
+          borderCurve: curve(),
+          overflow: "hidden",
+        }]}
+      >
         {p.photo
           ? <ArtView src={p.photo} position="50% 20%" />
           : (

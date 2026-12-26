@@ -4,7 +4,7 @@ import { later, said, t } from "../../i18n";
 import { fromServer } from "../../i18n/server";
 import { Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { ink, radius, type } from "../../theme";
+import { ink, rounding, type } from "../../theme";
 import type { Sheet } from "./model";
 
 const timings: Record<string, string> = {
@@ -50,7 +50,7 @@ export function OtherLyrics(p: {
                 id={"lyrics-other-" + other.key}
                 label={t("Show the lyrics from {name}", { name: fromServer(other.name) })}
                 press={() => p.pick(other.key)}
-                style={{ padding: 10, gap: 2, borderRadius: radius.button, cursor: "pointer" }}
+                style={{ padding: 10, gap: 2, ...rounding.button, cursor: "pointer" }}
                 hover={{ backgroundColor: ink.hover }}
               >
                 <Text style={type.body}>{fromServer(other.name)}</Text>

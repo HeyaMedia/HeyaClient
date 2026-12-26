@@ -4,7 +4,7 @@ import type { FoundRow, TreeRow } from "../../../api/editor";
 import { Tap } from "../../../components/Controls";
 import { Icon } from "../../../components/Icon";
 import { Retry } from "../../../components/Retry";
-import { ink, radius, row as line, type } from "../../../theme";
+import { ink, rounding, row as line, type } from "../../../theme";
 import { type Line, rowName, type Tree } from "./tree";
 
 const states: Record<string, string> = {
@@ -70,7 +70,7 @@ function RowTap(p: {
               height: 34,
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: radius.button,
+              ...rounding.button,
             }}
           >
             <View style={{ transform: [{ rotate: p.open ? "90deg" : "0deg" }] }}>
@@ -91,7 +91,7 @@ function RowTap(p: {
           minHeight: p.under ? 46 : 34,
           gap: 8,
           paddingHorizontal: 9,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: p.chosen ? ink.selected : ink.clear,
         }]}
       >

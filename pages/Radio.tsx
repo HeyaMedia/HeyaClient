@@ -41,6 +41,7 @@ import {
   inset,
   mainWidth,
   radius,
+  rounding,
   row,
   type,
   within,
@@ -325,7 +326,7 @@ function StationTile(p: { station: Station; id?: string }) {
             minHeight: 44,
             gap: 4,
             paddingHorizontal: 2,
-            borderRadius: radius.button,
+            ...rounding.button,
           }]}
           hover={{ opacity: 0.75 }}
         >
@@ -661,7 +662,7 @@ function NowPlayingCard(p: { station: Station }) {
         {
           gap: compact() ? 14 : 20,
           padding: compact() ? 14 : 18,
-          borderRadius: radius.card,
+          ...rounding.card,
           backgroundColor: ink.surface,
           borderWidth: 1,
           borderColor: ink.rule,

@@ -2,7 +2,7 @@
 import { computed, Text, View } from "nsh";
 import { plural } from "../i18n";
 import { newCount } from "../api/newEpisodes";
-import { ink, type } from "../theme";
+import { curve, ink, type } from "../theme";
 
 export function NewBadge(p: { over?: boolean }) {
   const any = computed(() => !!newCount());
@@ -18,6 +18,7 @@ export function NewBadge(p: { over?: boolean }) {
               height: 18,
               paddingHorizontal: 5,
               borderRadius: 9,
+              borderCurve: curve(),
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: ink.accent,

@@ -76,7 +76,19 @@ import {
 import { readingPlace } from "../reading";
 import { addToPlaylist, createPlaylist, playlists, songPlaylists } from "../api/playlists";
 import { type EditFailure } from "../api/edits";
-import { center, compact, fill, ink, popupGlass, radius, reduceMotion, row, type } from "../theme";
+import {
+  center,
+  compact,
+  curve,
+  fill,
+  ink,
+  popupGlass,
+  radius,
+  reduceMotion,
+  rounding,
+  row,
+  type,
+} from "../theme";
 import { BookCover } from "./BookCover";
 import { ArtView, Button, iconTip, menuRing, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
@@ -290,7 +302,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
       popupStyle={menuSurface()}
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
-      style={{ borderRadius: radius.button }}
+      style={{ ...rounding.button }}
       trigger={
         <View
           testID="selection-add-to-playlist"
@@ -298,7 +310,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
             minHeight: 34,
             gap: 7,
             paddingHorizontal: 10,
-            borderRadius: radius.button,
+            ...rounding.button,
           }, focus.style()]}
           hoverStyle={{ backgroundColor: ink.hover }}
         >
@@ -365,7 +377,7 @@ export function NameField(p: {
           paddingHorizontal: 12,
           height: 44,
           justifyContent: "center",
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: ink.page,
           borderWidth: 1,
           borderColor: p.error() ? ink.poor : ink.rule,
@@ -923,7 +935,7 @@ export function Card(p: {
         p.node?.(node);
       }}
       hover={preview ? { opacity: 1 } : lift()}
-      style={[reduceMotion() ? undefined : motion, { gap: 10, borderRadius: radius.art }]}
+      style={[reduceMotion() ? undefined : motion, { gap: 10, ...rounding.art }]}
     >
       <View
         onMouseEnter={() => over.set(true)}
@@ -932,6 +944,7 @@ export function Card(p: {
           aspectRatio: !p.shape || p.shape === "poster" ? 2 / 3 : 1,
           width: "100%",
           borderRadius: round() ? 500 : radius.art,
+          borderCurve: curve(),
           overflow: "hidden",
         }}
       >
@@ -1003,6 +1016,7 @@ export function Card(p: {
                           width: 27,
                           height: 27,
                           borderRadius: 14,
+                          borderCurve: curve(),
                           backgroundColor: ink.artPill,
                         }]}
                       >
@@ -1017,6 +1031,7 @@ export function Card(p: {
                           width: 27,
                           height: 27,
                           borderRadius: 14,
+                          borderCurve: curve(),
                           backgroundColor: ink.artPill,
                         }]}
                       >
@@ -1540,13 +1555,13 @@ function ContinueTile(p: {
         press={p.open}
         node={(n) => (main = n)}
         hover={{}}
-        style={{ gap: 10, borderRadius: radius.art }}
+        style={{ gap: 10, ...rounding.art }}
       >
         <View
           style={{
             width: "100%",
             aspectRatio: 16 / 9,
-            borderRadius: radius.art,
+            ...rounding.art,
             overflow: "hidden",
             backgroundColor: ink.surface,
           }}
@@ -1554,7 +1569,14 @@ function ContinueTile(p: {
           {p.jacket
             ? (
               <View style={[fill, row, { padding: 12, alignItems: "stretch" }]}>
-                <View style={{ aspectRatio: p.jacket, borderRadius: 6, overflow: "hidden" }}>
+                <View
+                  style={{
+                    aspectRatio: p.jacket,
+                    borderRadius: 6,
+                    borderCurve: curve(),
+                    overflow: "hidden",
+                  }}
+                >
                   {p.art}
                 </View>
               </View>

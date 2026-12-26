@@ -44,7 +44,19 @@ import {
   togglePause,
   tuneIn,
 } from "../store";
-import { cardWidth, compact, gap, ink, inset, mainWidth, radius, ring, row, type } from "../theme";
+import {
+  cardWidth,
+  compact,
+  gap,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  ring,
+  rounding,
+  row,
+  type,
+} from "../theme";
 import { Notice, Pick } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
@@ -67,7 +79,7 @@ export function SearchField(p: {
         paddingRight: 4,
         gap: 10,
         height: 46,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.glass,
       }]}
       focusWithinStyle={ring()}
@@ -388,7 +400,7 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
             minHeight: 44,
             gap: 4,
             paddingHorizontal: 2,
-            borderRadius: radius.button,
+            ...rounding.button,
           }]}
           hover={{ opacity: 0.75 }}
         >

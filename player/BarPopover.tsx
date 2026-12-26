@@ -3,7 +3,7 @@ import { type JSX, type Signal, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
 import { menuRing } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
-import { center, ink, pane, popupGlass, radius } from "../theme";
+import { center, ink, pane, popupGlass, radius, rounding } from "../theme";
 
 export function BarPopover(p: {
   id: string;
@@ -32,7 +32,7 @@ export function BarPopover(p: {
       popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(p.width, windowSize().width - 24),
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         ...pane("panel", true),

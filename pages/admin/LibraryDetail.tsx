@@ -1,6 +1,6 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
-import { compact, ink, radius, row, type } from "../../theme";
+import { compact, ink, rounding, row, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
 import { settingsPath } from "../settings/path";
@@ -318,7 +318,7 @@ function ScanResult(p: { scan: Attempt }) {
   return (
     <View
       testID={"scan-attempt-" + p.scan.id}
-      style={{ gap: 10, padding: 14, backgroundColor: ink.surface, borderRadius: radius.button }}
+      style={{ gap: 10, padding: 14, backgroundColor: ink.surface, ...rounding.button }}
     >
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Badge id={"attempt-stage-" + p.scan.id} label={state()[0]} tone={state()[1]} />
@@ -1089,7 +1089,7 @@ export function SettingsTab(p: {
                   gap: 10,
                   flexWrap: "wrap",
                   padding: 12,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                   backgroundColor: ink.surface,
                 }]}
               >
@@ -1379,7 +1379,7 @@ export function LibraryDetail(p: {
                       minHeight: 44,
                       // All four fit a phone's width.
                       paddingHorizontal: compact() ? 9 : 14,
-                      borderRadius: radius.button,
+                      ...rounding.button,
                       backgroundColor: tab === item().id ? ink.selected : ink.page,
                     }]}
                   >

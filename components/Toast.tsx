@@ -1,6 +1,6 @@
 import { Clipboard, effect, keymap, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { t } from "../i18n";
-import { center, ink, pane, radius, reduceMotion, row, type } from "../theme";
+import { center, ink, pane, reduceMotion, rounding, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
 // A short confirmation near the bottom of the page ("Added to queue"), with
@@ -141,7 +141,7 @@ function Toast(p: { note: Note }) {
           minHeight: 52,
           paddingLeft: 16,
           paddingRight: 4,
-          borderRadius: radius.button,
+          ...rounding.button,
           borderWidth: 1,
           borderColor: p.note.tone ? ink[p.note.tone] : ink.rule,
           ...pane("panel"),
@@ -169,7 +169,7 @@ function Toast(p: { note: Note }) {
               dismiss();
               action.run();
             }}
-            style={[center, { paddingHorizontal: 12, minHeight: 40, borderRadius: radius.button }]}
+            style={[center, { paddingHorizontal: 12, minHeight: 40, ...rounding.button }]}
           >
             <Text style={[type.label, { color: ink.accent }]}>{action.label}</Text>
           </Tap>

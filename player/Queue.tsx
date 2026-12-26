@@ -31,7 +31,17 @@ import {
   toggleShuffle,
   trackId,
 } from "../store";
-import { center, compact, ink, radius, reduceMotion, row, shownPanel, type } from "../theme";
+import {
+  center,
+  compact,
+  ink,
+  radius,
+  reduceMotion,
+  rounding,
+  row,
+  shownPanel,
+  type,
+} from "../theme";
 import { TrackDetails } from "../components/TrackDetails";
 import { DragLabel, SongEntries } from "../components/Tracks";
 import { DropLine, Love, PlaylistName } from "../components/SongTools";
@@ -161,7 +171,7 @@ function RowButton(p: { id: string; label: string; icon: SymbolName; press: () =
       label={p.label}
       press={p.press}
       tip
-      style={[center, { width: 26, height: 36, borderRadius: radius.button }]}
+      style={[center, { width: 26, height: 36, ...rounding.button }]}
     >
       <Icon name={p.icon} size={14} color={ink.muted} />
     </Tap>
@@ -186,7 +196,7 @@ function QueueLine(
         minHeight: 54,
         gap: 10,
         paddingRight: 4,
-        borderRadius: radius.button,
+        ...rounding.button,
       }]}
     >
       <View style={{ width: 40, height: 40, opacity: p.played ? 0.5 : 1 }}>
@@ -536,7 +546,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               <View
                 dragValue={carried(item())}
                 dragPreview={<DragLabel text={item().title} />}
-                style={[row, { borderRadius: radius.button, backgroundColor: ink.selected }]}
+                style={[row, { ...rounding.button, backgroundColor: ink.selected }]}
               >
                 <View style={[center, { width: 30 }]}>
                   <Icon name={paused() ? "pause" : "play"} size={13} color={ink.accent} />

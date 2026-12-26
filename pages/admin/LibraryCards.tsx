@@ -11,7 +11,7 @@ import { Icon, KindIcon, type SymbolName } from "../../components/Icon";
 import { KindArt } from "../../components/KindArt";
 import { Modal } from "../../components/Modal";
 import type { Art } from "../../model";
-import { center, fill, ink, radius, row, tint, type } from "../../theme";
+import { center, curve, fill, ink, rounding, row, tint, type } from "../../theme";
 import { Split } from "./charts";
 import { bytes, count, named, type Tone, when } from "./format";
 import { SettingsTab } from "./LibraryDetail";
@@ -120,7 +120,7 @@ export function LibraryTotals(p: {
       style={{
         gap: 16,
         padding: 18,
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundColor: ink.surface,
         borderWidth: 1,
         borderColor: ink.rule,
@@ -207,7 +207,7 @@ export function LibraryCard(p: {
       onMouseLeave={() => over.set(false)}
       style={{
         width: p.width ?? "100%",
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundColor: ink.surface,
         borderWidth: 1,
         borderColor: ink.rule,
@@ -240,7 +240,7 @@ export function LibraryCard(p: {
         <View style={[fill, { justifyContent: "flex-end", padding: 12, pointerEvents: "none" }]}>
           <View style={[row, { gap: 10 }]}>
             {/* The icon keeps its color on a picture of the same color. */}
-            <View style={{ borderRadius: 10, backgroundColor: "#08080bb3" }}>
+            <View style={{ borderRadius: 10, borderCurve: curve(), backgroundColor: "#08080bb3" }}>
               <KindIcon name={kindIcons[l().kind]} tint={l().kind} />
             </View>
             <Text
@@ -349,7 +349,7 @@ export function LibraryCard(p: {
               { id: "settings", label: t("Scan options") },
             ]}
             onSelect={(e) => p.open(e.id)}
-            style={[center, { width: 36, height: 36, borderRadius: radius.button }]}
+            style={[center, { width: 36, height: 36, ...rounding.button }]}
             hoverStyle={{ backgroundColor: ink.raised }}
           >
             <Icon name="more" size={18} color={ink.secondary} />

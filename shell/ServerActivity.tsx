@@ -15,7 +15,7 @@ import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { ago, count, named, span } from "../pages/admin/format";
 import { openSection } from "../store";
-import { center, ink, pane, popupGlass, radius, row, type, width } from "../theme";
+import { center, ink, pane, popupGlass, radius, rounding, row, type, width } from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
@@ -464,7 +464,7 @@ function ActivityPanel(p: {
             minHeight: 44,
             justifyContent: "space-between",
             paddingHorizontal: 11,
-            borderRadius: radius.button,
+            ...rounding.button,
           }]}
         >
           <Text style={[type.label, { color: ink.accent }]}>{t("View all jobs")}</Text>
@@ -525,7 +525,7 @@ function ActivityControl(p: { above: boolean }) {
       popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(400, Math.max(260, width() - 24)),
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         ...pane("panel", true),

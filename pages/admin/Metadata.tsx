@@ -3,7 +3,7 @@
 // (HTTP 409) refreshes the candidates and keeps the dialog open.
 import { effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { inside, plural, t } from "../../i18n";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
@@ -134,7 +134,7 @@ function Choose(
               style={[row, {
                 gap: 12,
                 padding: 12,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: ink.raised,
                 flexWrap: "wrap",
               }]}
@@ -540,7 +540,7 @@ export function ReviewEditor(p: {
                           style={[row, {
                             padding: 12,
                             gap: 10,
-                            borderRadius: radius.button,
+                            ...rounding.button,
                             backgroundColor: entity() === hit().id ? ink.selected : ink.raised,
                             flexWrap: "wrap",
                           }]}

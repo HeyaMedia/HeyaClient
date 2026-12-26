@@ -1,7 +1,7 @@
 import { context, type JSX, signal, Text, View, type ViewRef } from "nsh";
 import { Dialog } from "nsh/base";
 import { capitals, inside, t } from "../i18n";
-import { center, ink, pane, radius, reduceMotion, row, type, width } from "../theme";
+import { center, ink, pane, reduceMotion, rounding, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
 
@@ -81,7 +81,7 @@ export function Modal(p: {
         width: Math.min(p.width ?? 520, width() - 32),
         height: p.height ?? (p.tall ? "78%" : undefined),
         ...pane("dialog"),
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         overflow: "hidden",
@@ -156,7 +156,7 @@ function Choice(
       style={[row, center, {
         paddingHorizontal: 14,
         minHeight: 39,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.glass,
       }]}
     >

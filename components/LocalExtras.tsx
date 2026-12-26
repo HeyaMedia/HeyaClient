@@ -25,7 +25,7 @@ import type { Schema } from "../api/client";
 import { live } from "../api/live";
 import { seasonName, time } from "../library";
 import { paused as mainPaused, volume } from "../store";
-import { center, fill, ink, radius, row, thumbRing, type, width } from "../theme";
+import { center, curve, fill, ink, rounding, row, thumbRing, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Rail } from "./Layout";
@@ -61,7 +61,7 @@ function Picture(p: { extra: Extra; accent: string }) {
         width: "100%",
         aspectRatio: 16 / 9,
         overflow: "hidden",
-        borderRadius: radius.art,
+        ...rounding.art,
         backgroundColor: ink.raised,
       }]}
     >
@@ -71,6 +71,7 @@ function Picture(p: { extra: Extra; accent: string }) {
           width: 38,
           height: 38,
           borderRadius: 19,
+          borderCurve: curve(),
           backgroundColor: image() ? ink.artPill : ink.surface,
         }]}
       >
@@ -129,7 +130,7 @@ export function LocalExtras(p: { id: string; accent: string }) {
                   names: said(names[extra.type]),
                 })}
                 press={() => open.set(extra)}
-                style={{ gap: 9, borderRadius: radius.art }}
+                style={{ gap: 9, ...rounding.art }}
                 hover={{ opacity: 0.85 }}
               >
                 <Picture extra={extra} accent={p.accent} />
@@ -193,7 +194,7 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
         <View
           style={[center, {
             height: picture(),
-            borderRadius: radius.card,
+            ...rounding.card,
             overflow: "hidden",
             backgroundColor: "#000",
           }]}
@@ -228,7 +229,13 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
             trackStyle={{ height: 40, justifyContent: "center" }}
             indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
             rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
-            thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
+            thumbStyle={{
+              width: 12,
+              height: 12,
+              backgroundColor: ink.text,
+              borderRadius: 6,
+              borderCurve: curve(),
+            }}
             thumbClass={thumbRing()}
           />
           <Text style={type.time}>{time(length())}</Text>

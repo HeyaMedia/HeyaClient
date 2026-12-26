@@ -43,12 +43,14 @@ import { notify } from "../components/Toast";
 import {
   center,
   compact,
+  curve,
   fill,
   ink,
   inset,
   radius,
   reduceMotion,
   ring,
+  rounding,
   row,
   thumbRing,
   type,
@@ -546,7 +548,13 @@ function StarfieldSlider(p: {
         trackStyle={{ height: 32, justifyContent: "center" }}
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
-        thumbStyle={{ width: 14, height: 14, borderRadius: 7, backgroundColor: ink.text }}
+        thumbStyle={{
+          width: 14,
+          height: 14,
+          borderRadius: 7,
+          borderCurve: curve(),
+          backgroundColor: ink.text,
+        }}
         thumbClass={thumbRing()}
       />
     </View>
@@ -1035,7 +1043,13 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         label={paused() ? t("Play") : t("Pause")}
         press={togglePause}
         hover={{ backgroundColor: ink.text }}
-        style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+        style={[center, {
+          width: 42,
+          height: 42,
+          borderRadius: 22,
+          borderCurve: curve(),
+          backgroundColor: ink.accent,
+        }]}
       >
         <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
       </Tap>
@@ -1076,7 +1090,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             paddingHorizontal: 14,
             gap: 9,
             minHeight: 39,
-            borderRadius: radius.button,
+            ...rounding.button,
             backgroundColor: browserOpen() ? ink.selected : ink.glass,
           },
         ]}
@@ -1138,7 +1152,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             paddingHorizontal: 12,
             gap: 7,
             minHeight: 39,
-            borderRadius: radius.button,
+            ...rounding.button,
             backgroundColor: cycleSeconds() > 0 ? ink.selected : ink.glass,
           },
         ]}
@@ -1164,7 +1178,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         backgroundColor: ink.surface,
         borderWidth: 1,
         borderColor: ink.rule,
-        borderRadius: radius.card,
+        ...rounding.card,
         overflow: "hidden",
       }}
     >
@@ -1214,7 +1228,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
               gap: 8,
               paddingHorizontal: 12,
               minHeight: 42,
-              borderRadius: radius.button,
+              ...rounding.button,
               backgroundColor: ink.raised,
             },
           ]}
@@ -1306,7 +1320,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                   {
                     paddingHorizontal: 10,
                     minHeight: 32,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                     backgroundColor: cycleSeconds() === s() ? ink.selected : ink.glass,
                   },
                 ]}
@@ -1391,7 +1405,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                         minHeight: 40,
                         paddingHorizontal: 10,
                         gap: 8,
-                        borderRadius: radius.button,
+                        ...rounding.button,
                         backgroundColor: selected() ? ink.selected : ink.clear,
                       },
                     ]}
@@ -1491,7 +1505,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                       center,
                       {
                         flex: 1,
-                        borderRadius: radius.card,
+                        ...rounding.card,
                         overflow: "hidden",
                         backgroundColor: ink.stage,
                         borderWidth: 1,
@@ -1509,7 +1523,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                           gap: 8,
                           paddingHorizontal: 24,
                           paddingVertical: 18,
-                          borderRadius: radius.card,
+                          ...rounding.card,
                           backgroundColor: ink.darkGlass,
                           borderWidth: 1,
                           borderColor: ink.rule,

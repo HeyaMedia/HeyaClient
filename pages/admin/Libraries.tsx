@@ -1,7 +1,7 @@
 import { scanAll, stopScans } from "./ScanTracker";
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "../../i18n";
-import { ink, inset, mainWidth, radius, row, type } from "../../theme";
+import { ink, inset, mainWidth, rounding, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Page } from "../../components/Layout";
 import { backToLibraries, current, type Entry, openAdminLibrary } from "../../store";
@@ -108,7 +108,7 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
                 style={{
                   gap: 12,
                   padding: 14,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                   backgroundColor: ink.raised,
                 }}
               >

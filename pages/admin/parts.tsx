@@ -2,7 +2,18 @@
 // fields, switches, confirmation, and dense tables that stack in narrow windows.
 import { type JSX, List, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { Input, RadioGroup } from "nsh/base";
-import { center, ink, inset, mainWidth, radius, ring, row, type } from "../../theme";
+import {
+  center,
+  curve,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  ring,
+  rounding,
+  row,
+  type,
+} from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Modal, modalScope } from "../../components/Modal";
 import { MenuButton } from "../../components/Menu";
@@ -85,7 +96,7 @@ export function Notice(p: { text: string; tone?: Tone; id?: string; action?: JSX
           paddingHorizontal: 14,
           paddingVertical: 10,
           minHeight: 48,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: tone().wash,
           borderLeftWidth: 3,
           borderColor: tone().color,
@@ -205,7 +216,7 @@ export function Field(p: {
           paddingHorizontal: 12,
           height: tall || 44,
           justifyContent: "center",
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: ink.page,
           borderWidth: 1,
           borderColor: p.error ? ink.poor : ink.rule,
@@ -281,7 +292,7 @@ export function Switch(p: {
           paddingHorizontal: 14,
           paddingVertical: 11,
           minHeight: 48,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: ink.raised,
           cursor: "pointer",
         },
@@ -299,6 +310,7 @@ export function Switch(p: {
           width: 38,
           height: 22,
           borderRadius: 11,
+          borderCurve: curve(),
           padding: 3,
           backgroundColor: p.on ? ink.primary : ink.track,
           alignItems: p.on ? "flex-end" : "flex-start",
@@ -309,6 +321,7 @@ export function Switch(p: {
             width: 16,
             height: 16,
             borderRadius: 8,
+            borderCurve: curve(),
             backgroundColor: p.on ? ink.onPrimary : ink.secondary,
           }}
         />
@@ -332,7 +345,7 @@ export function Step(
       style={[center, {
         width: 36,
         height: 36,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.page,
         opacity: p.disabled ? 0.4 : 1,
       }]}
@@ -372,6 +385,7 @@ export function Choices(
           padding: 3,
           flexWrap: "wrap",
           borderRadius: radius.button + 3,
+          borderCurve: curve(),
           backgroundColor: ink.surface,
         }]}
       >
@@ -389,7 +403,7 @@ export function Choices(
               style={[row, {
                 height: 36,
                 paddingHorizontal: 13,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: item().id === p.value ? ink.selected : ink.clear,
               }]}
             >
@@ -732,7 +746,7 @@ export function Explain(p: { id: string; text: string[] }) {
         gap: 13,
         alignItems: "flex-start",
         padding: 16,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.surface,
       }]}
     >
@@ -799,7 +813,7 @@ export function Fold(p: {
         id={p.id + "-fold"}
         label={open() ? t("Hide {part}", { part: p.title }) : t("Show {part}", { part: p.title })}
         press={() => open.update((on) => !on)}
-        style={[row, { gap: 12, minHeight: 48, padding: 8, borderRadius: radius.button }]}
+        style={[row, { gap: 12, minHeight: 48, padding: 8, ...rounding.button }]}
       >
         <View style={{ transform: [{ rotate: open() ? "90deg" : "0deg" }] }}>
           <Icon name="right" size={14} color={ink.muted} />
@@ -868,7 +882,7 @@ export function Card(
         minWidth: 0,
         padding: 16,
         gap: 12,
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundColor: ink.surface,
         borderWidth: 1,
         borderColor: p.tone && p.tone !== "quiet" ? tones[p.tone].wash : ink.rule,
@@ -958,7 +972,7 @@ export function Pick(
         gap: 8,
         height: 36,
         paddingHorizontal: 12,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.glass,
       }]}
       hoverStyle={{ backgroundColor: ink.raised }}

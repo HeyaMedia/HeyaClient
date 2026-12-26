@@ -150,6 +150,8 @@ const lightAccents: Record<keyof typeof accentPresets, { accent: string; primary
 };
 
 const cornersByStyle = {
+  // An eased corner looks smaller than a round one of the same radius.
+  squircle: { art: 13, card: 18, button: 12, round: 100 },
   rounded: { art: 10, card: 14, button: 10, round: 100 },
   square: { art: 2, card: 4, button: 3, round: 4 },
 };
@@ -207,11 +209,14 @@ export function accentColors(name: AccentName) {
   };
 }
 export type SurfaceName = keyof typeof surfaces;
-export type CornerName = keyof typeof cornersByStyle;
+export type CornerShape = keyof typeof cornersByStyle;
+export const cornerShapes = Object.keys(cornersByStyle) as CornerShape[];
+/** What the account keeps. `squircles` tells the two rounded shapes apart. */
+export type CornerName = Exclude<CornerShape, "squircle">;
 export const appearanceChoices = {
   accent: Object.keys(accentPresets) as AccentPreset[],
   surface: Object.keys(surfaces) as SurfaceName[],
-  corners: Object.keys(cornersByStyle) as CornerName[],
+  corners: ["rounded", "square"] as CornerName[],
   motion: ["system", "reduced"] as const,
 };
 
@@ -231,6 +236,19 @@ export const stageWhile = (on: () => boolean) => stage.set({ on });
 /** The light surface is on screen. */
 export const light = computed(() => surface() === "light" && !stage().on());
 export const corners = signal<CornerName>("rounded");
+/** Rounded corners ease into their edges, as on app icons. Kept on this device: apps before
+ * 0.1.5 refuse all settings of an account that hold a corner they do not know. */
+export const squircles = signal(true);
+export const cornerShape = computed<CornerShape>(() =>
+  corners() === "square" ? "square" : squircles() ? "squircle" : "rounded"
+);
+export function shapeCorners(shape: CornerShape) {
+  corners.set(shape === "square" ? "square" : "rounded");
+  if (shape !== "square") squircles.set(shape === "squircle");
+}
+/** The curve of a corner. A pill or a circle has no room to ease, and stays one. */
+export const curve = () =>
+  cornerShape() === "squircle" ? "continuous" as const : "circular" as const;
 export const motion = signal<(typeof appearanceChoices.motion)[number]>("system");
 export const reduceMotion = computed(() => motion() === "reduced" || systemReduceMotion());
 
@@ -546,7 +564,13 @@ export const type = live(computed(() => ({
   },
 } satisfies Record<string, TextStyle>)));
 
-export const radius = Object.assign(live(() => cornersByStyle[corners()]), { swatch: 100 });
+export const radius = Object.assign(live(() => cornersByStyle[cornerShape()]), { swatch: 100 });
+/** The radius of a corner with its shape: `style={{ ...rounding.card }}`. */
+export const rounding = live(() => {
+  const { art, card, button } = cornersByStyle[cornerShape()];
+  const shaped = (borderRadius: number) => ({ borderRadius, borderCurve: curve() });
+  return { art: shaped(art), card: shaped(card), button: shaped(button) };
+});
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 export const center: ViewStyle = { justifyContent: "center", alignItems: "center" };
 export const fill: ViewStyle = { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 };

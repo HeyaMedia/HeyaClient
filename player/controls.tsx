@@ -14,7 +14,18 @@ import {
   togglePause,
   volume,
 } from "../store";
-import { center, compact, ink, radius, reduceMotion, row, thumbRing, type, width } from "../theme";
+import {
+  center,
+  compact,
+  curve,
+  ink,
+  reduceMotion,
+  rounding,
+  row,
+  thumbRing,
+  type,
+  width,
+} from "../theme";
 import { Circle, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { nudgeVolume, toggleMute as toggleAudioMute } from "../shell/menus";
@@ -44,7 +55,13 @@ export function Play() {
         tip
         id="play-pause"
         press={togglePause}
-        style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+        style={[center, {
+          width: 42,
+          height: 42,
+          borderRadius: 22,
+          borderCurve: curve(),
+          backgroundColor: ink.accent,
+        }]}
         hover={{ backgroundColor: ink.text }}
       >
         <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
@@ -63,6 +80,7 @@ export function Play() {
                 width: 50,
                 height: 50,
                 borderRadius: 25,
+                borderCurve: curve(),
                 borderWidth: 2,
                 borderColor: ink.rule,
                 borderTopColor: ink.accent,
@@ -264,7 +282,7 @@ export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: numb
               minHeight: 26,
               flexShrink: 1,
               justifyContent: "center",
-              borderRadius: radius.button,
+              ...rounding.button,
             }}
           >
             <Text style={[type.meta, { color: ink.accent, numberOfLines: 1 }]}>{label()}</Text>

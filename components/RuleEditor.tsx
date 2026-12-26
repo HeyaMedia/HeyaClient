@@ -10,7 +10,7 @@ import type { FacetValue, FilterField } from "../api/libraryQuery";
 import type { SmartField, SmartRule, SmartRules } from "../api/smart";
 import { findSeeds } from "../pages/music/Stations";
 import { playing, trackId } from "../store";
-import { center, ink, radius, ring, row, type } from "../theme";
+import { center, ink, radius, ring, rounding, row, type } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
@@ -158,7 +158,7 @@ const box = () => ({
   caretColor: ink.accent,
   placeholderColor: ink.muted,
   backgroundColor: ink.glass,
-  borderRadius: radius.button,
+  ...rounding.button,
 });
 
 export function Pick(p: {
@@ -178,7 +178,7 @@ export function Pick(p: {
         minHeight: 40,
         gap: 8,
         paddingHorizontal: 12,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.glass,
       }]}
     >
@@ -290,7 +290,7 @@ function SeedPicker(p: { rule: Draft; choose: (seed: Draft["seed"]) => void }) {
                     paddingHorizontal: 12,
                     paddingVertical: 7,
                     gap: 2,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                   }}
                 >
                   <Text style={[type.label, { numberOfLines: 1 }]}>{seed().title}</Text>
@@ -490,7 +490,7 @@ function RuleRow(p: { kit: RuleKit; draft: Signal<RulePage>; rule: Draft }) {
         flexWrap: "wrap",
         gap: 8,
         padding: 8,
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         alignItems: "flex-start",

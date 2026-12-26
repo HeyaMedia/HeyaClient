@@ -25,7 +25,7 @@ import {
   queueSourceForPage,
   start,
 } from "../store";
-import { compact, fill, ink, popupGlass, radius, row, type } from "../theme";
+import { compact, curve, fill, ink, popupGlass, radius, rounding, row, type } from "../theme";
 import { AlbumCard } from "./music/Cards";
 import { artistQueue, artistSongs } from "./music/play";
 import { AudiobookCard } from "./podcasts/Cards";
@@ -228,7 +228,7 @@ export function TopResult(p: { hit: SearchHit }) {
         minWidth: compact() ? undefined : 440,
         maxWidth: "100%",
         minHeight: 196,
-        borderRadius: radius.card,
+        ...rounding.card,
         overflow: "hidden",
         backgroundColor: ink.surface,
       }}
@@ -251,7 +251,7 @@ export function TopResult(p: { hit: SearchHit }) {
           padding: 18,
           minHeight: 196,
           alignItems: "center",
-          borderRadius: radius.card,
+          ...rounding.card,
         }]}
         hover={{ backgroundColor: "#ffffff0f" }}
       >
@@ -358,7 +358,7 @@ export function TopResult(p: { hit: SearchHit }) {
                     gap: 12,
                     height: 49,
                     paddingHorizontal: 8,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                   }]}
                   hover={{ backgroundColor: ink.surface }}
                 >
@@ -422,7 +422,7 @@ export function SearchSort(
       align="end"
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
-      style={{ borderRadius: radius.button }}
+      style={{ ...rounding.button }}
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
       trigger={
@@ -433,7 +433,7 @@ export function SearchSort(
             gap: 8,
             minHeight: 44,
             paddingHorizontal: 14,
-            borderRadius: radius.button,
+            ...rounding.button,
             backgroundColor: ink.glass,
           }, focus.style()]}
         >
@@ -555,7 +555,15 @@ export function Hit(p: { id: string; title: string; note: string; art?: Art; pre
         },
       ]}
     >
-      <View style={{ width: 42, height: 42, borderRadius: 21, overflow: "hidden" }}>
+      <View
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 21,
+          borderCurve: curve(),
+          overflow: "hidden",
+        }}
+      >
         <ArtView src={p.art} radius={21} />
       </View>
       <View style={{ gap: 2, maxWidth: 260 }}>

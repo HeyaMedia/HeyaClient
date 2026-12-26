@@ -8,7 +8,7 @@ import { channelName, codecName } from "../../../api/play";
 import { Button, Tap } from "../../../components/Controls";
 import { Facts } from "../../../components/Details";
 import { bitrate, languageName, time } from "../../../library";
-import { ink, radius, row, type } from "../../../theme";
+import { ink, rounding, row, type } from "../../../theme";
 import { bytes } from "../format";
 import { ItemFiles } from "../Matching";
 import { Badge, More, Pending } from "../parts";
@@ -89,7 +89,7 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
       style={{
         padding: 14,
         gap: 12,
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
       }}
@@ -218,7 +218,7 @@ export function Files(p: {
                     gap: 14,
                     minHeight: 48,
                     paddingHorizontal: 14,
-                    borderRadius: radius.card,
+                    ...rounding.card,
                     borderWidth: 1,
                     borderColor: ink.rule,
                   }]}

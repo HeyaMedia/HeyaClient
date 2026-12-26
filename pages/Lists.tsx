@@ -49,6 +49,7 @@ import {
   mainWidth,
   radius,
   roomWidth,
+  rounding,
   row,
   tileWidth,
   type,
@@ -688,7 +689,7 @@ export function SavedPage(p: { listKey?: string }) {
                           gap: 8,
                           minHeight: 44,
                           paddingHorizontal: 14,
-                          borderRadius: radius.button,
+                          ...rounding.button,
                           backgroundColor: ink.glass,
                         },
                       ]}

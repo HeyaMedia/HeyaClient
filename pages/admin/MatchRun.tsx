@@ -22,7 +22,7 @@ import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { cover } from "../../library";
 import type { Art } from "../../model";
-import { center, ink, radius, row, type } from "../../theme";
+import { center, ink, rounding, row, type } from "../../theme";
 import { count, named } from "./format";
 import { compared, facts, songTime } from "./matchParts";
 import { narrow } from "./parts";
@@ -304,7 +304,7 @@ export function MatchRun(p: {
                                 paddingHorizontal: 12,
                                 paddingVertical: 8,
                                 gap: 2,
-                                borderRadius: radius.button,
+                                ...rounding.button,
                                 backgroundColor: picked() === i() ? ink.selected : ink.raised,
                               }}
                             >
@@ -407,7 +407,7 @@ function Half(p: {
         minWidth: 0,
         gap: 14,
         padding: 18,
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundColor: ink.raised,
       }}
     >
@@ -547,7 +547,7 @@ function Files(p: { item: ReviewRow; known?: Known; sound: Samples }) {
                       ? t("Stop {path}", { path: name(f().path) })
                       : t("Listen to {path}", { path: name(f().path) })}
                     press={() => p.sound.toggle(untracked(f).file_id)}
-                    style={[center, { width: 24, height: 24, borderRadius: radius.button }]}
+                    style={[center, { width: 24, height: 24, ...rounding.button }]}
                   >
                     <Icon
                       name={p.sound.file() === f().file_id ? "pause" : "play"}

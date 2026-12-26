@@ -22,7 +22,7 @@ import {
   volume,
 } from "../store";
 import { addAudioBookmark } from "../reading";
-import { center, compact, ink, popupGlass, radius, row, type } from "../theme";
+import { center, compact, ink, popupGlass, radius, rounding, row, type } from "../theme";
 import { Circle, menuRing, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { MenuRow, menuSurface } from "./Menu";
@@ -232,7 +232,7 @@ function Place(p: { item: Playable }) {
           minWidth: 0,
           height: 30,
           paddingHorizontal: 6,
-          borderRadius: radius.button,
+          ...rounding.button,
         }]}
       >
         <Text style={[type.mono, { color: ink.accent }]}>
@@ -254,7 +254,7 @@ function Place(p: { item: Playable }) {
       id="open-show"
       label={t("Open {title}", { title: p.item.podcast?.title ?? p.item.subtitle })}
       press={() => p.item.podcast && openTitle(p.item.podcast)}
-      style={[row, { height: 30, paddingHorizontal: 6, borderRadius: radius.button }]}
+      style={[row, { height: 30, paddingHorizontal: 6, ...rounding.button }]}
     >
       <Text style={[type.mono, { numberOfLines: 1 }]}>
         {capitals(t("{left} min left", { left: Math.ceil(left() / 60) }))}

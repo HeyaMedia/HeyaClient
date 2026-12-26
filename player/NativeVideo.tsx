@@ -34,7 +34,7 @@ import {
 import { readSeekFrame, sessionVersion } from "../api/client";
 import type { PlaySource, ServerPlayback } from "../api/library";
 import { discardNext, reachedEnd } from "../api/play";
-import { fill, ink, row, thumbRing, type } from "../theme";
+import { curve, fill, ink, row, thumbRing, type } from "../theme";
 import type { RendererStats } from "./Stats";
 
 // The native player: a libmpv session (ext/heya-native/src/video*) that
@@ -465,7 +465,13 @@ export function VideoTimeline(p: {
           trackStyle={{ height: 40, justifyContent: "center" }}
           indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
           rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
-          thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
+          thumbStyle={{
+            width: 12,
+            height: 12,
+            backgroundColor: ink.text,
+            borderRadius: 6,
+            borderCurve: curve(),
+          }}
           thumbClass={thumbRing()}
         />
         <Each of={marks()} key={(c) => String(c.time)}>
@@ -498,6 +504,7 @@ export function VideoTimeline(p: {
                 alignItems: "center",
                 backgroundColor: ink.glass,
                 borderRadius: 9,
+                borderCurve: curve(),
                 padding: 4,
                 gap: 4,
               }}

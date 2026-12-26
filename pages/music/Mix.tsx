@@ -17,7 +17,7 @@ import type { Playable } from "../../library";
 import type { Art } from "../../model";
 import { PlaylistName } from "../../components/SongTools";
 import { current, openSection, type QueueSource, start } from "../../store";
-import { compact, fill, ink, inset, mixPalettes, radius, type } from "../../theme";
+import { compact, fill, ink, inset, mixPalettes, radius, rounding, type } from "../../theme";
 import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
 
@@ -162,7 +162,7 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
     aspectRatio: 1,
     width: "100%" as const,
     overflow: "hidden" as const,
-    borderRadius: radius.card,
+    ...rounding.card,
     backgroundImage: ink.artFallback,
   });
   const play = () => {
@@ -296,7 +296,7 @@ export function MixPage(p: {
                     width: compact() ? 104 : 224,
                     aspectRatio: 1,
                     flexShrink: 0,
-                    borderRadius: radius.card,
+                    ...rounding.card,
                     overflow: "hidden",
                   }}
                 >

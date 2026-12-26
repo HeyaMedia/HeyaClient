@@ -3,7 +3,7 @@
 import { signal, Text, View } from "nsh";
 import { capitals, t } from "../i18n";
 import { Button } from "../components/Controls";
-import { ink, radius, row, type } from "../theme";
+import { ink, rounding, row, type } from "../theme";
 
 const life = 60_000;
 const serverMessage = signal<{ text: string; from: string } | null>(null);
@@ -45,7 +45,7 @@ export function ServerMessage() {
                 paddingLeft: 18,
                 paddingRight: 10,
                 paddingVertical: 12,
-                borderRadius: radius.card,
+                ...rounding.card,
                 borderWidth: 1,
                 borderColor: ink.accent,
                 backgroundColor: ink.raised,

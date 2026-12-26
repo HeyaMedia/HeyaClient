@@ -2,7 +2,7 @@
 import { signal, Storage, Text, untracked, View } from "nsh";
 import { t } from "../i18n";
 
-import { compact, ink, mainWidth, radius, row, type } from "../theme";
+import { compact, ink, mainWidth, rounding, row, type } from "../theme";
 import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
 
@@ -66,7 +66,7 @@ export function ColumnsButton() {
             minHeight: 36,
             gap: 8,
             paddingHorizontal: 12,
-            borderRadius: radius.button,
+            ...rounding.button,
             borderWidth: 1,
             borderColor: ink.rule,
           }]}

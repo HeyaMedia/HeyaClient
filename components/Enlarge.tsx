@@ -5,7 +5,7 @@ import { Dialog } from "nsh/base";
 import { t } from "../i18n";
 import { sized } from "../api/artwork";
 import type { Art } from "../model";
-import { center, fill, ink, reduceMotion, width } from "../theme";
+import { center, curve, fill, ink, reduceMotion, width } from "../theme";
 import { ArtView, Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
 
@@ -24,7 +24,7 @@ export function Enlarge(
             id="enlarge-art"
             label={t("Show the picture of {name} in full", { name: p.name })}
             press={() => open.set(true)}
-            style={[fill, { borderRadius: p.radius }]}
+            style={[fill, { borderRadius: p.radius, borderCurve: curve() }]}
           >
             {picture()}
           </Tap>

@@ -13,7 +13,7 @@ import {
 import { capitals, later, t } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
-import { center, compact, ink, radius, row, type } from "../../theme";
+import { center, compact, curve, ink, rounding, row, type } from "../../theme";
 import { Tap } from "../Controls";
 import { Heading } from "../Layout";
 import { type OpenedBook, pageImages, pageStart, type ReaderPlace } from "./file";
@@ -166,7 +166,7 @@ export function ComicReader(
           {
             minHeight: 44,
             paddingHorizontal: 12,
-            borderRadius: radius.button,
+            ...rounding.button,
             backgroundColor: rtl() ? ink.selected : ink.surface,
           },
         ]}
@@ -269,7 +269,12 @@ export function ComicReader(
                 label={t("Page {value}", { value: i() + 1 })}
                 selected={shownPages().includes(i())}
                 press={() => go(groups().findIndex((g) => g.includes(i())))}
-                style={[center, { gap: 3, paddingHorizontal: 5, borderRadius: 6 }]}
+                style={[center, {
+                  gap: 3,
+                  paddingHorizontal: 5,
+                  borderRadius: 6,
+                  borderCurve: curve(),
+                }]}
               >
                 <View
                   style={{

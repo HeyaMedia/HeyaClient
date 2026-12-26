@@ -3,7 +3,7 @@ import { TextView } from "nsh/base";
 import { capitals, later, plural, t } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
-import { bookFonts, compact, ink, paper, radius, reduceMotion, row, type } from "../../theme";
+import { bookFonts, compact, ink, paper, reduceMotion, rounding, row, type } from "../../theme";
 import { Button, Tap } from "../Controls";
 import { Ledger } from "../Details";
 import { Heading } from "../Layout";
@@ -417,7 +417,7 @@ export function EpubReader(
                           gap: 8,
                           minHeight: 44,
                           paddingHorizontal: 12,
-                          borderRadius: radius.button,
+                          ...rounding.button,
                         }]}
                       >
                         <Text style={[type.label, { color: colors().link }]}>

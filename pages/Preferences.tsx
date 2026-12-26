@@ -5,7 +5,7 @@ import { createAnimatedValue, signal, Text, untracked, View } from "nsh";
 import { later, said, t } from "../i18n";
 import { Input } from "nsh/base";
 import { current, openSection } from "../store";
-import { center, compact, ink, inset, radius, row, type } from "../theme";
+import { center, compact, curve, ink, inset, radius, rounding, row, type } from "../theme";
 import { Button, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { Page } from "../components/Layout";
@@ -207,6 +207,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
         gap: 3,
         padding: 3,
         borderRadius: radius.button + 3,
+        borderCurve: curve(),
         backgroundColor: ink.surface,
       }]}
     >
@@ -221,7 +222,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
             style={[row, {
               height: 36,
               paddingHorizontal: 13,
-              borderRadius: radius.button,
+              ...rounding.button,
               backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.clear,
             }]}
           >
@@ -341,7 +342,7 @@ function SettingsSearch() {
         gap: 9,
         paddingHorizontal: 11,
         height: 42,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.page,
         borderWidth: 1,
         borderColor: ink.rule,
@@ -408,6 +409,7 @@ function Index(p: { groups: SideGroup[] }) {
                         width: 32,
                         height: 32,
                         borderRadius: radius.button - 2,
+                        borderCurve: curve(),
                         backgroundColor: ink.selected,
                       }]}
                     >

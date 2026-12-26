@@ -31,6 +31,7 @@ import {
   mixPalettes,
   radius,
   roomWidth,
+  rounding,
   row,
   tileWidth,
   type,
@@ -102,7 +103,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
                 style={[row, center, {
                   minHeight: 40,
                   paddingHorizontal: 10,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                 }]}
                 hover={{ backgroundColor: ink.surface }}
               >
@@ -204,7 +205,7 @@ function RecentCard(p: { recent: Recent }) {
           gap: 12,
           padding: 8,
           paddingRight: 46,
-          borderRadius: radius.card,
+          ...rounding.card,
           backgroundColor: ink.surface,
         }]}
         hover={{ backgroundColor: ink.raised }}
@@ -272,7 +273,7 @@ function Tile(p: { tile: SearchTile; named: boolean }) {
       id={"tile-" + p.tile.section + "-" + p.tile.value}
       label={p.tile.label + ", " + sectionOf(p.tile).title}
       press={() => openTile(p.tile)}
-      style={{ height: 112, borderRadius: radius.card, overflow: "hidden" }}
+      style={{ height: 112, ...rounding.card, overflow: "hidden" }}
     >
       <View
         onMouseEnter={() => over.set(true)}

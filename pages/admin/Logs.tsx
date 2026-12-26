@@ -3,7 +3,7 @@
 import { computed, signal, Text, untracked, View } from "nsh";
 import { number, plural, t } from "../../i18n";
 import { clockTime } from "../../i18n/dates";
-import { ink, radius, row, type } from "../../theme";
+import { curve, ink, rounding, row, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { copyText, notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
@@ -143,6 +143,7 @@ function Entry(p: { lines: LogLine[]; line: LogLine; open: boolean; toggle: () =
             style={[type.time, mono, {
               paddingHorizontal: 7,
               borderRadius: 9,
+              borderCurve: curve(),
               overflow: "hidden",
               color: ink.text,
               backgroundColor: ink.raised,
@@ -420,7 +421,7 @@ export function LogsPanel() {
             testID="log-lines"
             style={{
               paddingVertical: 8,
-              borderRadius: radius.card,
+              ...rounding.card,
               backgroundColor: ink.surface,
               borderWidth: 1,
               borderColor: ink.rule,

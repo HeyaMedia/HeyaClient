@@ -13,7 +13,7 @@ import type { SymbolName } from "../components/Icon";
 import { FilterBar, Page } from "../components/Layout";
 import type { Art } from "../model";
 import { openAlbum, openAudiobook, openSection, openTitle, start } from "../store";
-import { compact, ink, inset, mainWidth, radius, row, type } from "../theme";
+import { compact, curve, ink, inset, mainWidth, radius, rounding, row, type } from "../theme";
 import { Split } from "./admin/charts";
 import { count } from "./admin/format";
 import { hoursOf } from "../library";
@@ -129,7 +129,7 @@ function Panel(
         minWidth: 0,
         gap: 14,
         padding: 16,
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         backgroundColor: ink.surface,
@@ -473,7 +473,7 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
               gap: 12,
               padding: 8,
               minHeight: 56,
-              borderRadius: radius.button,
+              ...rounding.button,
             }] as const;
             const inside = () => (
               <>
@@ -492,6 +492,7 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
                     height: poster ? 50 : 42,
                     overflow: "hidden",
                     borderRadius: p.kind === "artist" ? radius.round : 6,
+                    borderCurve: curve(),
                   }}
                 >
                   <ArtView src={e().art} fallbackIcon={p.icon} />

@@ -31,7 +31,18 @@ import {
   startsDescending,
   type ViewMode,
 } from "../api/libraryQuery";
-import { center, ink, popupGlass, radius, ring, row, thumbRing, type, width } from "../theme";
+import {
+  center,
+  ink,
+  popupGlass,
+  radius,
+  ring,
+  rounding,
+  row,
+  thumbRing,
+  type,
+  width,
+} from "../theme";
 import { Circle, menuRing, Tap, Tip } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { facetValues } from "./facetValues";
@@ -98,7 +109,7 @@ function ToolbarMenu(p: {
       style={{
         minWidth: 44,
         flexShrink: p.id === "library-filter" ? 1 : 0,
-        borderRadius: radius.button,
+        ...rounding.button,
       }}
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
@@ -115,7 +126,7 @@ function ToolbarMenu(p: {
             minHeight: 44,
             minWidth: 44,
             paddingHorizontal: p.label ? 9 : 8,
-            borderRadius: radius.button,
+            ...rounding.button,
             backgroundColor: p.active ? ink.selected : p.label ? ink.glass : ink.clear,
           }, focus.style()]}
         >
@@ -261,7 +272,7 @@ function FacetSearch(p: { field: FacetField; search: (text: string) => void }) {
       style={[row, {
         paddingHorizontal: 12,
         gap: 8,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.glass,
       }]}
       focusWithinStyle={ring()}
@@ -337,7 +348,7 @@ function FacetPicker(p: {
                 height: 44,
                 gap: 10,
                 paddingHorizontal: 12,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: p.selected(value().id) ? ink.selected : ink.clear,
               }]}
             >
@@ -362,7 +373,7 @@ function FacetPicker(p: {
               press={more}
               style={[center, {
                 minHeight: 44,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: ink.glass,
               }]}
             >
@@ -407,7 +418,7 @@ function PosterSize(
       <View
         testID="library-size"
         accessibilityLabel={name()}
-        style={[row, { borderRadius: radius.button, backgroundColor: ink.glass }]}
+        style={[row, { ...rounding.button, backgroundColor: ink.glass }]}
       >
         <Each of={choices} key={(choice) => String(choice.size)}>
           {(choice) => {
@@ -426,7 +437,7 @@ function PosterSize(
                   minWidth: 44,
                   height: 44,
                   paddingHorizontal: 8,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                   backgroundColor: picked() ? ink.selected : ink.clear,
                 }]}
               >

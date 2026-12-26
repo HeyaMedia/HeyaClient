@@ -5,7 +5,7 @@ import { failure } from "../../api/client";
 import { allowDevice, digits, type WaitingDevice, waitingDevice } from "../../api/deviceCodes";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { Field, Notice } from "./parts";
 
 function refusal(e: unknown) {
@@ -103,7 +103,7 @@ export function AllowDevice(p: { close: () => void; allowed: (name: string) => v
                 gap: 2,
                 paddingHorizontal: 14,
                 paddingVertical: 10,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: ink.page,
               }}
             >

@@ -11,7 +11,7 @@ test("Appearance changes the preview's accent, page color, and card radius live"
   await app.press("id:settings");
   expect(app.viewStyle(action)?.backgroundColor).toBe("#c3aeffff");
   expect(app.viewStyle(preview)?.backgroundColor).toBe("#0d0e13ff");
-  expect(app.viewStyle(preview)?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(app.viewStyle(preview)?.cornerRadii).toEqual([18, 18, 18, 18]);
 
   await app.press("id:accent-blue");
   expect(app.accessibility("id:accent-blue")?.checked).toBe("true");
@@ -20,6 +20,11 @@ test("Appearance changes the preview's accent, page color, and card radius live"
   await app.press("id:surface-Midnight");
   expect(app.viewStyle(preview)?.backgroundColor).toBe("#000000ff");
   expect(app.spanStyle(preview + " >> text:Harbor Lights").color).toBe("#f9f8ffff");
+  expect(app.accessibility("id:corners-Squircle")?.selected).toBe(true);
+  await app.press("id:corners-Rounded");
+  expect(app.accessibility("id:corners-Rounded")?.selected).toBe(true);
+  expect(app.viewStyle(preview)?.cornerRadii).toEqual([14, 14, 14, 14]);
+  await app.waitUntil(() => JSON.parse(app.storage()["heya.device"] ?? "{}").squircles === false);
   await app.press("id:corners-Square");
   expect(app.viewStyle(preview)?.cornerRadii).toEqual([4, 4, 4, 4]);
   expect(app.viewStyle(action)?.cornerRadii).toEqual([3, 3, 3, 3]);
@@ -62,7 +67,7 @@ test("Appearance restores saved choices on launch and resets them from This devi
   await relaunched.press("id:side-Appearance");
   expect(relaunched.viewStyle(action)?.backgroundColor).toBe("#c3aeffff");
   expect(relaunched.viewStyle(preview)?.backgroundColor).toBe("#0d0e13ff");
-  expect(relaunched.viewStyle(preview)?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(relaunched.viewStyle(preview)?.cornerRadii).toEqual([18, 18, 18, 18]);
   expect(relaunched.accessibility("id:reduce-motion")?.checked).toBe("false");
   await relaunched.waitUntil(() => saved().join() === "violet,dark,rounded,system");
 });
@@ -78,7 +83,7 @@ test("Appearance falls back for unknown saved values", async () => {
   await app.press("id:settings");
   expect(app.viewStyle(action)?.backgroundColor).toBe("#c3aeffff");
   expect(app.viewStyle(preview)?.backgroundColor).toBe("#0d0e13ff");
-  expect(app.viewStyle(preview)?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(app.viewStyle(preview)?.cornerRadii).toEqual([18, 18, 18, 18]);
   expect(app.accessibility("id:transparency-50")?.selected).toBe(true);
   expect(app.accessibility("id:reduce-motion")?.checked).toBe("false");
   expect(app.accessibility("id:accent-violet")?.role).toBe("radio");

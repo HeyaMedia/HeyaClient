@@ -37,7 +37,19 @@ import {
   start,
   trackId,
 } from "../../store";
-import { cardWidth, center, compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
+import {
+  cardWidth,
+  center,
+  compact,
+  curve,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  rounding,
+  row,
+  type,
+} from "../../theme";
 import { Notice, Pick } from "../admin/parts";
 import { SearchField } from "../Discover";
 import { AlbumCard } from "./Cards";
@@ -98,7 +110,7 @@ function Line(p: {
         gap: 14,
         minHeight: 64,
         paddingHorizontal: 10,
-        borderRadius: radius.button,
+        ...rounding.button,
       }]}
     >
       <View
@@ -106,6 +118,7 @@ function Line(p: {
           width: 42,
           height: 42,
           borderRadius: p.round ? radius.round : 8,
+          borderCurve: curve(),
           backgroundColor: ink.raised,
         }]}
       >
@@ -347,6 +360,7 @@ function Head(p: {
           width: size(),
           height: size(),
           borderRadius: p.round ? radius.round : radius.card,
+          borderCurve: curve(),
           backgroundColor: ink.raised,
           borderWidth: 1,
           borderColor: ink.rule,

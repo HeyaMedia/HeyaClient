@@ -1,7 +1,7 @@
 import { Text, View, type ViewRef } from "nsh";
 import { t } from "../i18n";
 import type { Letter } from "../api/libraryQuery";
-import { ink, radius, type } from "../theme";
+import { ink, rounding, type } from "../theme";
 import { Tap } from "./Controls";
 
 /** The rail's width: a whole touch target beside the grid. */
@@ -62,7 +62,7 @@ export function LetterRail(
               justifyContent: "center",
               alignItems: "flex-end",
               paddingRight: 14,
-              borderRadius: radius.button,
+              ...rounding.button,
             }}
           >
             <Text

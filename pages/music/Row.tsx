@@ -2,7 +2,7 @@ import { Text, View } from "nsh";
 import { ArtView, Tap } from "../../components/Controls";
 import type { SymbolName } from "../../components/Icon";
 import type { Art } from "../../model";
-import { compact, ink, radius, row, type } from "../../theme";
+import { compact, ink, rounding, row, type } from "../../theme";
 
 export const musicRowHeight = 61;
 
@@ -24,7 +24,7 @@ export function MusicRow(p: {
         label={p.label}
         press={p.press}
         hover={{ backgroundColor: ink.hover }}
-        style={[row, { flex: 1, gap: 14, paddingHorizontal: 12, borderRadius: radius.button }]}
+        style={[row, { flex: 1, gap: 14, paddingHorizontal: 12, ...rounding.button }]}
       >
         <View style={{ width: 44, height: 44 }}>
           <ArtView src={p.art} radius={6} fallbackIcon={p.icon} />

@@ -8,7 +8,19 @@ import type { Domain } from "../model";
 import type { ScreenTitle, Title } from "../model";
 import { caption, cover, landscape, movieItem, seriesEpisodes } from "../library";
 import { nextItem, openTitle, playRandom, playVideo } from "../store";
-import { compact, fill, ink, inset, mainWidth, radius, reduceMotion, row, type } from "../theme";
+import {
+  compact,
+  curve,
+  fill,
+  ink,
+  inset,
+  mainWidth,
+  radius,
+  reduceMotion,
+  rounding,
+  row,
+  type,
+} from "../theme";
 
 /** What narrows a spin. A field left out leaves the draw open. */
 export interface RouletteFilters {
@@ -235,7 +247,7 @@ export function Roulette(p: {
                 style={{
                   width: POSTER,
                   height: TALL,
-                  borderRadius: radius.card,
+                  ...rounding.card,
                   overflow: "hidden",
                   backgroundColor: ink.raised,
                   opacity: landed() >= 0 && i !== landed() ? 0.3 : 1,
@@ -257,6 +269,7 @@ export function Roulette(p: {
             width: POSTER + 16,
             height: TALL + 16,
             borderRadius: radius.card + 6,
+            borderCurve: curve(),
             borderWidth: 2,
             borderColor: ink.accent,
             opacity: empty() ? 0 : 1,
@@ -337,7 +350,7 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
       testID="roulette-pick"
       style={[compact() ? { gap: 16 } : [row, { gap: 22, alignItems: "flex-start" }], {
         padding: 18,
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         backgroundColor: ink.raised,
@@ -348,7 +361,7 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
           width: compact() ? "100%" : "40%",
           maxWidth: compact() ? undefined : 380,
           aspectRatio: 16 / 9,
-          borderRadius: radius.card,
+          ...rounding.card,
           overflow: "hidden",
           backgroundColor: ink.page,
         }}

@@ -4,7 +4,7 @@ import { Popover } from "nsh/base";
 import { t } from "../i18n";
 import { type Playable, trackQuality } from "../library";
 import { queue, start } from "../store";
-import { center, ink, pane, popupGlass, radius, row, type } from "../theme";
+import { center, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
 import { Circle, menuRing, Tap } from "../components/Controls";
 import { Facts, Section } from "../components/Details";
 import { onEscape } from "../components/Escape";
@@ -172,7 +172,7 @@ export function AudioInfo() {
       popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(400, windowSize().width - 24),
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         ...pane("panel", true),

@@ -2,7 +2,7 @@ import { computed, signal, Text, View } from "nsh";
 import { ArtView } from "./Controls";
 import { Icon } from "./Icon";
 import type { Art } from "../model";
-import { bookFonts, center, fill, ink, row, type } from "../theme";
+import { bookFonts, center, curve, fill, ink, row, type } from "../theme";
 
 // A typographic jacket for books and recordings without a scanned cover.
 // Use the same cloth color on a book and its audiobook.
@@ -29,6 +29,7 @@ export function BookCover(
             {
               overflow: "hidden",
               borderRadius: p.radius ?? 0,
+              borderCurve: curve(),
               backgroundImage: cloth(),
               paddingHorizontal: width() * 0.09,
               paddingTop: p.square ? 24 : 0,

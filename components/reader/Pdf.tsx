@@ -3,7 +3,7 @@ import { Input } from "nsh/base";
 import { capitals, later, t } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
-import { center, compact, ink, paper, radius, row, type } from "../../theme";
+import { center, compact, ink, paper, rounding, row, type } from "../../theme";
 import { Tap } from "../Controls";
 import { Heading } from "../Layout";
 import { type OpenedBook, pageImages, pageStart, type ReaderPlace } from "./file";
@@ -133,7 +133,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
                     {
                       gap: 6,
                       padding: 6,
-                      borderRadius: radius.button,
+                      ...rounding.button,
                       backgroundColor: i() === index() ? ink.selected : ink.clear,
                     },
                   ]}
@@ -180,7 +180,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
         id="zoom-reset"
         label={t("Zoom {zoom}%, show the whole page", { zoom: Math.round(zoom() * 100) })}
         press={() => zoom.set(1)}
-        style={[center, { minWidth: 54, height: 44, borderRadius: radius.button }]}
+        style={[center, { minWidth: 54, height: 44, ...rounding.button }]}
       >
         <Text style={[type.mono, { color: ink.text }]}>{Math.round(zoom() * 100)}%</Text>
       </Tap>
@@ -212,7 +212,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
               fontSize: 14,
               color: ink.text,
               backgroundColor: ink.surface,
-              borderRadius: radius.button,
+              ...rounding.button,
               caretColor: ink.accent,
             }}
           />

@@ -14,7 +14,7 @@ import { notify } from "../../components/Toast";
 import { TrackRow } from "../../components/Tracks";
 import { type Playable } from "../../library";
 import { openSection, queueSourceForPage, start } from "../../store";
-import { compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
+import { compact, ink, inset, mainWidth, rounding, row, type } from "../../theme";
 import { forgetMixSongs, MixCard, type MixEntry, MixPage, serverMix } from "./Mix";
 import { shuffle, tracksOf } from "./play";
 
@@ -216,7 +216,7 @@ export function DiscoverMusic() {
             color: ink.text,
             paddingHorizontal: 12,
             backgroundColor: ink.raised,
-            borderRadius: radius.card,
+            ...rounding.card,
           }}
         />
         <Button

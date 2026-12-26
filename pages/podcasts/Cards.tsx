@@ -13,12 +13,13 @@ import {
   cardWidth,
   center,
   compact,
+  curve,
   fill,
   gap,
   ink,
   inset,
   mainWidth,
-  radius,
+  rounding,
   row,
   type,
 } from "../../theme";
@@ -95,7 +96,7 @@ export function EpisodeRow(p: {
               flex: 1,
               minWidth: 0,
               gap: 14,
-              borderRadius: radius.button,
+              ...rounding.button,
               paddingHorizontal: 12,
               minHeight: 60,
               paddingVertical: 11,
@@ -266,9 +267,9 @@ export function ListenCard(p: { item: Playable }) {
       label={t("Resume {title} at {item}", { title: p.item.title, item: time(heard(p.item)) })}
       press={() => resume(p.item)}
       hover={{ opacity: 0.86 }}
-      style={{ gap: 10, borderRadius: radius.art }}
+      style={{ gap: 10, ...rounding.art }}
     >
-      <View style={{ width: "100%", aspectRatio: 1, borderRadius: radius.art, overflow: "hidden" }}>
+      <View style={{ width: "100%", aspectRatio: 1, ...rounding.art, overflow: "hidden" }}>
         <ArtView src={p.item.image} fallback={p.item.subtitle} />
         <View
           style={[fill, {
@@ -302,6 +303,7 @@ export function ListenCard(p: { item: Playable }) {
                     width: 31,
                     height: 31,
                     borderRadius: 18,
+                    borderCurve: curve(),
                     backgroundColor: ink.artPill,
                     borderColor: ink.track,
                     borderWidth: 1,

@@ -16,8 +16,8 @@ import {
   gap,
   ink,
   inset,
-  radius,
   roomWidth,
+  rounding,
   row,
   tileWidth,
   type,
@@ -168,7 +168,7 @@ function Credits(p: {
               {
                 width: compact() ? 132 : 196,
                 aspectRatio: 2 / 3,
-                borderRadius: radius.card,
+                ...rounding.card,
                 overflow: "hidden",
               },
             ]}

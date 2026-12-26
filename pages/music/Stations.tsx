@@ -24,8 +24,8 @@ import {
   ink,
   inset,
   mainWidth,
-  radius,
   ring,
+  rounding,
   row,
   type,
 } from "../../theme";
@@ -67,7 +67,7 @@ function StationCard(p: { station: ReturnType<typeof stations>[number] }) {
         padding: compact() ? 11 : 14,
         gap: 11,
         justifyContent: "space-between",
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: p.station.tint + "45",
         backgroundColor: ink.surface,
@@ -300,7 +300,7 @@ export function BuildMix() {
           gap: 4,
           maxWidth: "100%",
           padding: 4,
-          borderRadius: radius.card,
+          ...rounding.card,
           backgroundColor: ink.surface,
         }]}
       >
@@ -318,7 +318,7 @@ export function BuildMix() {
                 minHeight: 44,
                 minWidth: compact() ? 60 : 75,
                 paddingHorizontal: compact() ? 8 : 13,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: selected() === kind().id ? ink.selected : ink.clear,
               }]}
             >
@@ -361,7 +361,7 @@ export function BuildMix() {
         style={{
           minHeight: 44,
           paddingHorizontal: 13,
-          borderRadius: radius.button,
+          ...rounding.button,
           borderWidth: 1,
           borderColor: ink.rule,
           backgroundColor: ink.raised,
@@ -399,7 +399,7 @@ export function BuildMix() {
               gap: 10,
               paddingHorizontal: 12,
               paddingVertical: 6,
-              borderRadius: radius.button,
+              ...rounding.button,
               backgroundColor: ink.surface,
             }]}
           >

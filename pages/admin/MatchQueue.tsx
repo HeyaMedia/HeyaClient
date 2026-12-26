@@ -14,7 +14,7 @@ import { mostItems, removals } from "../../api/trash";
 import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
-import { center, ink, radius, row, type } from "../../theme";
+import { center, ink, rounding, row, type } from "../../theme";
 import { AcceptedAlbums } from "./AcceptedAlbums";
 import { BestGuess } from "./BestGuess";
 import { count, named } from "./format";
@@ -98,7 +98,7 @@ function Candidate(p: {
         gap: 14,
         padding: 10,
         alignItems: "flex-start",
-        borderRadius: radius.button,
+        ...rounding.button,
         borderWidth: 1,
         borderColor: p.item.sure ? ink.good : ink.rule,
         backgroundColor: ink.raised,
@@ -147,7 +147,7 @@ function Waiting(p: {
       testID={"undecided-" + p.item.id}
       onFocusIn={p.focus}
       style={{
-        borderRadius: radius.button,
+        ...rounding.button,
         borderWidth: 1,
         borderColor: p.open ? ink.rule : "transparent",
         backgroundColor: p.picked ? ink.selected : p.open ? ink.surface : "transparent",
@@ -163,7 +163,7 @@ function Waiting(p: {
           selected={p.picked}
           disabled={!(best() || p.removable) || !p.item.enabled}
           press={p.pick}
-          style={[center, { width: 36, height: 44, borderRadius: radius.button }]}
+          style={[center, { width: 36, height: 44, ...rounding.button }]}
         >
           <TickBox on={p.picked} />
         </Tap>
@@ -175,7 +175,7 @@ function Waiting(p: {
               ? t("Hide the suggestions for {title}", { title: p.item.title })
               : t("Show the suggestions for {title}", { title: p.item.title })}
             press={p.toggle}
-            style={[row, { gap: 14, minHeight: 52, padding: 4, borderRadius: radius.button }]}
+            style={[row, { gap: 14, minHeight: 52, padding: 4, ...rounding.button }]}
           >
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text style={[type.label, { numberOfLines: 1 }]}>{p.item.title}</Text>
@@ -413,7 +413,7 @@ function Aside(p: {
                     : t("Select {title}", { title: r().title })}
                   selected={picked().has(r().id)}
                   press={() => pick(untracked(r).id)}
-                  style={[center, { width: 36, height: 44, borderRadius: radius.button }]}
+                  style={[center, { width: 36, height: 44, ...rounding.button }]}
                 >
                   <TickBox on={picked().has(r().id)} />
                 </Tap>
@@ -521,7 +521,7 @@ function ClearOnes(p: {
                 : t("Leave out {title}", { title: r().title })}
               selected={!without().has(r().id)}
               press={() => flip(untracked(r).id)}
-              style={[row, { gap: 14, minHeight: 52, padding: 6, borderRadius: radius.button }]}
+              style={[row, { gap: 14, minHeight: 52, padding: 6, ...rounding.button }]}
             >
               <TickBox on={!without().has(r().id)} />
               <View

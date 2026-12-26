@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { sized } from "../api/artwork";
 import { request } from "../api/client";
 import { current } from "../store";
-import { center, ink, radius, reduceMotion, row, width } from "../theme";
+import { center, ink, reduceMotion, rounding, row, width } from "../theme";
 import { ArtView, Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
 import { scrollGuard } from "./Layout";
@@ -96,7 +96,7 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
                 style={{
                   width: 112,
                   height: 63,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                   overflow: "hidden",
                   opacity: i() === at() ? 1 : 0.5,
                   borderWidth: 2,

@@ -4,7 +4,7 @@ import { computed, createAnimatedValue, effect, signal, Text, type TextStyle, Vi
 import { t } from "../../i18n";
 import { Tap } from "../../components/Controls";
 import { audioRate, paused } from "../../store";
-import { ink, radius, reduceMotion, row, type } from "../../theme";
+import { ink, reduceMotion, rounding, row, type } from "../../theme";
 import { type Line, type Part, rightToLeft, units, type Word } from "./model";
 import type { Translated } from "./translate";
 
@@ -187,7 +187,7 @@ export function LyricLine(
       press={p.press}
       selected={p.sung.active()}
       hover={{ backgroundColor: ink.hover }}
-      style={{ borderRadius: radius.card, paddingHorizontal: 10, paddingVertical: p.size * 0.4 }}
+      style={{ ...rounding.card, paddingHorizontal: 10, paddingVertical: p.size * 0.4 }}
     >
       {/* Sized by scale, so that a line wraps the same whether it is sung or not. */}
       <View

@@ -26,7 +26,7 @@ import {
   ink,
   inset,
   mainWidth,
-  radius,
+  rounding,
   row,
   tileWidth,
   type,
@@ -81,7 +81,7 @@ function HubCard(p: { link: SideLink; width: number; press: () => void }) {
         backgroundColor: ink.raised,
         borderWidth: 1,
         borderColor: ink.rule,
-        borderRadius: radius.card,
+        ...rounding.card,
       }]}
     >
       <Icon name={icons[p.link.name] ?? "music"} size={20} color={ink.accent} />

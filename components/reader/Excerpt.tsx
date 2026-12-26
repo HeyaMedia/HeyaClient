@@ -1,7 +1,7 @@
 import { signal, Text, View } from "nsh";
 import { capitals, t } from "../../i18n";
 import type { Book } from "../../model";
-import { gap, ink, row, type } from "../../theme";
+import { curve, gap, ink, row, type } from "../../theme";
 import { Button } from "../Controls";
 import { Page } from "../Layout";
 import { Retry } from "../Retry";
@@ -42,6 +42,7 @@ export function Excerpt(p: { book: Book; notice?: string; retry?: () => void }) 
                 gap: 14,
                 padding: 14,
                 borderRadius: 10,
+                borderCurve: curve(),
                 backgroundColor: ink.surface,
                 flexWrap: "wrap",
               }]}

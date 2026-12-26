@@ -16,7 +16,18 @@ import {
 import { capitals, said, t } from "../i18n";
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
-import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
+import {
+  compact,
+  gap,
+  ink,
+  inset,
+  radius,
+  reduceMotion,
+  rounding,
+  row,
+  type,
+  width,
+} from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { StripArrows, stripStop } from "./StripArrows";
@@ -385,7 +396,7 @@ export function Rail<T>(p: {
                     width: p.itemWidth,
                     aspectRatio: 1,
                     flexShrink: 0,
-                    borderRadius: radius.card,
+                    ...rounding.card,
                     backgroundColor: ink.surface,
                   }}
                 />

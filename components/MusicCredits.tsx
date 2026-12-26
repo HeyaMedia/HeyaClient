@@ -5,7 +5,7 @@ import { type Schema, sessionVersion } from "../api/client";
 import { serverDetail } from "../api/library";
 import type { Playable } from "../library";
 import { openSection, trackId } from "../store";
-import { compact, ink, row, type } from "../theme";
+import { compact, curve, ink, row, type } from "../theme";
 import { Button, Tap } from "./Controls";
 import { Section } from "./Details";
 
@@ -220,6 +220,7 @@ export function AlbumCredits(p: { music: MusicDetail; tracks: Playable[]; artist
                             marginLeft: -9,
                             marginRight: 9,
                             borderRadius: 8,
+                            borderCurve: curve(),
                           }]}
                         >
                           <Text style={[type.label, { color: ink.text, flexShrink: 1 }]}>

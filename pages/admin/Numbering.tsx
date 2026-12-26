@@ -8,7 +8,7 @@ import * as matching from "../../api/matching";
 import { ArtView, Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { playFile } from "../../store";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { confirmation, More, narrow, Notice, outcome, Part, Pending, TickBox } from "./parts";
 import { card } from "./matchParts";
 
@@ -196,7 +196,7 @@ function SeasonFiles(p: {
                   style={{
                     gap: 12,
                     padding: 14,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                     borderWidth: 1,
                     borderColor: on() ? ink.accent : ink.rule,
                     backgroundColor: ink.raised,

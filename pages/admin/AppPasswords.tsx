@@ -8,7 +8,7 @@ import type { Schema } from "../../api/client";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { copyText } from "../../components/Toast";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
 import { when } from "./format";
 import { Field, Notice } from "./parts";
@@ -36,7 +36,7 @@ function Detail(p: { id: string; label: string; value: string; error: (text: str
         gap: 12,
         paddingVertical: 10,
         paddingHorizontal: 14,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.surface,
         borderWidth: 1,
         borderColor: ink.rule,

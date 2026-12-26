@@ -5,7 +5,7 @@
 import { Nearby, type NearbyServer } from "heya-native";
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
 import { plural, sentences, t } from "../../i18n";
-import { center, ink, radius, row, type } from "../../theme";
+import { center, curve, ink, rounding, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import {
   type ApiError,
@@ -786,7 +786,7 @@ function SignedIn() {
           {
             gap: 16,
             padding: 18,
-            borderRadius: radius.card,
+            ...rounding.card,
             backgroundColor: ink.surface,
             borderWidth: 1,
             borderColor: ink.rule,
@@ -795,7 +795,13 @@ function SignedIn() {
         ]}
       >
         <View
-          style={[center, { width: 56, height: 56, borderRadius: 28, backgroundImage: ink.avatar }]}
+          style={[center, {
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            borderCurve: curve(),
+            backgroundImage: ink.avatar,
+          }]}
         >
           <Text style={[type.section, { color: ink.onPrimary }]}>
             {(username() || "?").charAt(0).toUpperCase()}

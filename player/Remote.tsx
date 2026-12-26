@@ -48,7 +48,7 @@ import {
   volume,
 } from "../store";
 import { showServerMessage } from "./ServerMessage";
-import { compact, ink, radius, row, thumbRing, type } from "../theme";
+import { compact, ink, rounding, row, thumbRing, type } from "../theme";
 
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 /** The server's ID of what plays here. Radio and podcasts have none. */
@@ -287,7 +287,7 @@ export function DeviceList(p: { close: () => void }) {
               gap: 12,
               minHeight: 48,
               paddingHorizontal: 10,
-              borderRadius: radius.button,
+              ...rounding.button,
               backgroundColor: chosen(device().id) ? ink.selected : ink.clear,
             }]}
           >

@@ -15,7 +15,7 @@ import type { BrowseQuery } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import type { Playable } from "../library";
 import { queueSourceForPage, start, trackId } from "../store";
-import { ink, radius, row, type } from "../theme";
+import { ink, rounding, row, type } from "../theme";
 import { addNext, addSongs, addToQueue, loveSongs, PlaylistPicker } from "./Cards";
 import { Button } from "./Controls";
 import { collectTracks, readTracks } from "./MusicTracks";
@@ -267,7 +267,7 @@ export function TrackSelectionBar(
                     flexWrap: "wrap",
                     gap: 6,
                     padding: 8,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                     backgroundColor: ink.raised,
                   }]}
                 >

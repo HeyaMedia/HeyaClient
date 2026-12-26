@@ -21,7 +21,7 @@ import { Modal } from "../../components/Modal";
 import { Sheet } from "../../components/Sheet";
 import { notify } from "../../components/Toast";
 import * as catalog from "../../api/catalog";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { when } from "../admin/format";
 import { confirmation, Notice, TickBox } from "../admin/parts";
 import { Row } from "./controls";
@@ -185,7 +185,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
       gap: 14,
       alignItems: "flex-start",
       padding: 14,
-      borderRadius: radius.card,
+      ...rounding.card,
       backgroundColor: ink.surface,
     }] as const;
     const choice = computed(ready);

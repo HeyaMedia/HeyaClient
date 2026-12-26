@@ -38,12 +38,14 @@ import {
 import {
   center,
   compact,
+  curve,
   factsWidth,
   fill,
   ink,
   inset,
   radius,
   roomWidth,
+  rounding,
   row,
   tileWidth,
   type,
@@ -151,7 +153,7 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
                   width: single ? "100%" : ("48.2%" as const),
                   maxWidth: single ? 260 : undefined,
                   backgroundColor: ink.surface,
-                  borderRadius: radius.card,
+                  ...rounding.card,
                   borderWidth: 1,
                   borderColor: ink.rule,
                   padding: 12,
@@ -593,10 +595,16 @@ function CastGrid(p: { cast: Credit[]; title: string; count: number; extra?: JSX
                   ? t("{name} as {character}", { name: c().name, character: c().character! })
                   : c().name}
                 press={() => openPerson(c().person)}
-                style={[row, { gap: 12, padding: 6, borderRadius: radius.card }]}
+                style={[row, { gap: 12, padding: 6, ...rounding.card }]}
               >
                 <View
-                  style={[center, { width: 52, height: 52, borderRadius: 26, overflow: "hidden" }]}
+                  style={[center, {
+                    width: 52,
+                    height: 52,
+                    borderRadius: 26,
+                    borderCurve: curve(),
+                    overflow: "hidden",
+                  }]}
                 >
                   {c().photo
                     ? <ArtView src={c().photo} position="50% 20%" />

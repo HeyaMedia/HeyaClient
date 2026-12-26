@@ -11,7 +11,7 @@ import { type Kind, kinds, type User } from "../../api/types";
 import { Button, Tap } from "../../components/Controls";
 import { Icon, KindIcon } from "../../components/Icon";
 import { Modal, modalScope } from "../../components/Modal";
-import { ink, radius, row, tint, tintWash, type } from "../../theme";
+import { ink, rounding, row, tint, tintWash, type } from "../../theme";
 import { count, named } from "./format";
 import { kindIcons } from "./LibraryCards";
 import { Choices, confirmation, Notice, Switch } from "./parts";
@@ -123,7 +123,7 @@ function LibraryChip(p: { library: AdminLibrary; on: boolean; change: () => void
         minHeight: 40,
         paddingHorizontal: 12,
         maxWidth: "100%",
-        borderRadius: radius.button,
+        ...rounding.button,
         borderWidth: 1,
         borderColor: p.on ? tint(kind()) : ink.rule,
         backgroundColor: p.on ? tintWash(kind()) : ink.raised,

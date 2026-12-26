@@ -5,7 +5,7 @@ import * as editor from "../../../api/editor";
 import { live } from "../../../api/live";
 import { ArtView, Button, Tap } from "../../../components/Controls";
 import { count, languageName } from "../../../library";
-import { center, ink, radius, row, type } from "../../../theme";
+import { center, ink, radius, rounding, row, type } from "../../../theme";
 import { Choices, Notice, Pending } from "../parts";
 
 const slotNames: Record<string, string> = {
@@ -248,13 +248,13 @@ function Tile(p: {
         if (!p.selected) p.press?.();
       }}
       hover={{ opacity: p.selected ? 1 : 0.8 }}
-      style={{ width: p.width, gap: 6, borderRadius: radius.button }}
+      style={{ width: p.width, gap: 6, ...rounding.button }}
     >
       <View
         style={[center, {
           width: p.width,
           height: p.width / p.ratio,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: ink.raised,
           borderWidth: 2,
           borderColor: p.selected ? ink.accent : ink.clear,

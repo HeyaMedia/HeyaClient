@@ -47,7 +47,7 @@ import {
   ink,
   inset,
   mainWidth,
-  radius,
+  rounding,
   row,
   tileWidth,
   type,
@@ -615,7 +615,7 @@ function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
         gap: 14,
         height: 72,
         paddingHorizontal: 12,
-        borderRadius: radius.button,
+        ...rounding.button,
         borderBottomWidth: 1,
         borderColor: ink.rule,
       }]}

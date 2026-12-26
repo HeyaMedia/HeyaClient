@@ -11,7 +11,7 @@ import { ClipCard, initials, Section } from "../components/Details";
 import { Rail } from "../components/Layout";
 import type { Artist } from "../model";
 import { openTitle, react, reactions } from "../store";
-import { cardWidth, center, compact, ink, radius, roomWidth, row, type } from "../theme";
+import { cardWidth, center, compact, curve, ink, roomWidth, rounding, row, type } from "../theme";
 
 type BandArtist = Schema["BandArtist"];
 
@@ -97,6 +97,7 @@ function Person(p: { person: BandArtist; open: (id: string) => Promise<void> }) 
           width: 44,
           height: 44,
           borderRadius: 22,
+          borderCurve: curve(),
           overflow: "hidden",
           backgroundColor: ink.raised,
         }]}
@@ -121,7 +122,7 @@ function Person(p: { person: BandArtist; open: (id: string) => Promise<void> }) 
     width: compact() ? "100%" as const : 268,
     gap: 12,
     padding: 10,
-    borderRadius: radius.card,
+    ...rounding.card,
     backgroundColor: ink.surface,
   }];
   return (

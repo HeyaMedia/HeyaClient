@@ -10,7 +10,7 @@ import { Icon } from "../../components/Icon";
 import { MenuButton } from "../../components/Menu";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
-import { center, ink, radius, row, type } from "../../theme";
+import { center, ink, rounding, row, type } from "../../theme";
 import { Field, Notice } from "../admin/parts";
 
 const naming = signal<{ id: string; title: string } | undefined>(undefined);
@@ -28,7 +28,7 @@ export function StationMenu(p: { directory?: string; title: string }) {
             accessibilityLabel={t("More for {title}", { title: p.title })}
             items={[{ id: "also", label: t("Also find it as…"), icon: "plus" }]}
             onSelect={() => naming.set({ id: p.directory!, title: p.title })}
-            style={[center, { width: 44, height: 44, borderRadius: radius.button }]}
+            style={[center, { width: 44, height: 44, ...rounding.button }]}
             hoverStyle={{ backgroundColor: ink.hover }}
           >
             <Icon name="more" size={18} color={ink.secondary} />

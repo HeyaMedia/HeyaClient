@@ -29,7 +29,7 @@ import { capitals, inside, later, plural, said, t } from "../i18n";
 import { monthYear, shortWeekday, weekday, weekdayDay } from "../i18n/dates";
 import { landscape } from "../library";
 import { openSection, openTitle } from "../store";
-import { compact, fill, ink, inset, mainWidth, radius, row, type } from "../theme";
+import { compact, fill, ink, inset, mainWidth, radius, rounding, row, type } from "../theme";
 import { Choices, Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
@@ -92,7 +92,7 @@ function AiringRow(p: { airing: Airing; id: string; past?: boolean }) {
         paddingVertical: 8,
         paddingHorizontal: 8,
         marginHorizontal: -8,
-        borderRadius: radius.card,
+        ...rounding.card,
       }]}
     >
       <View style={{ width: compact() ? 104 : 136, aspectRatio: 16 / 9 }}>
@@ -355,7 +355,7 @@ function Month(p: { mine: boolean }) {
                         gap: 5,
                         padding: 7,
                         overflow: "hidden",
-                        borderRadius: radius.button,
+                        ...rounding.button,
                         backgroundColor: cell().day ? ink.surface : ink.clear,
                         borderWidth: 1,
                         borderColor: cell().day === today ? ink.accent : ink.clear,
@@ -433,7 +433,7 @@ function MissingRow(p: { item: MissingSeries }) {
         paddingVertical: 8,
         paddingHorizontal: 8,
         marginHorizontal: -8,
-        borderRadius: radius.card,
+        ...rounding.card,
       }]}
     >
       <View style={{ width: compact() ? 104 : 136, aspectRatio: 16 / 9 }}>
@@ -686,7 +686,7 @@ export function ComingRail() {
                 press={() => open(a)}
                 disabled={!a.title_record}
                 hover={{ opacity: 0.86 }}
-                style={{ gap: 10, borderRadius: radius.art }}
+                style={{ gap: 10, ...rounding.art }}
               >
                 <View style={{ width: "100%", aspectRatio: 16 / 9 }}>
                   <ArtView src={art(a)} radius={radius.art} fallbackIcon="tv" />

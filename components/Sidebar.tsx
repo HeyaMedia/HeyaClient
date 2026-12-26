@@ -8,9 +8,11 @@ import { openSection, type Tab } from "../store";
 import {
   center,
   compact,
+  curve,
   ink,
   radius,
   reduceMotion,
+  rounding,
   row,
   shownSide,
   sidebarHidden,
@@ -135,6 +137,7 @@ function TileIcon(p: { name: SymbolName; chosen?: boolean; disabled?: boolean })
         height: 27,
         marginHorizontal: -4,
         borderRadius: 8,
+        borderCurve: curve(),
         backgroundImage: p.chosen ? ink.tileChosen : ink.tile,
         opacity: p.disabled ? 0.45 : 1,
       }]}
@@ -188,7 +191,7 @@ function PageHeading(p: {
   return (
     <View
       style={[row, {
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundImage: p.selected ? ink.chosen : undefined,
       }]}
     >
@@ -204,7 +207,7 @@ function PageHeading(p: {
           gap: 12,
           paddingLeft: 12,
           minHeight: rowHeight(),
-          borderRadius: radius.button,
+          ...rounding.button,
         }]}
       >
         {p.selected ? <ChosenBar /> : null}
@@ -220,7 +223,7 @@ function PageHeading(p: {
         style={[center, {
           width: tv() ? 56 : 38,
           minHeight: rowHeight(),
-          borderRadius: radius.button,
+          ...rounding.button,
         }]}
       >
         <Chevron shut={shut(p.group)} />
@@ -313,7 +316,7 @@ export function Sidebar(p: {
                                   gap: 12,
                                   paddingHorizontal: 12,
                                   minHeight: rowHeight(),
-                                  borderRadius: radius.button,
+                                  ...rounding.button,
                                 },
                               ]}
                             >
@@ -375,7 +378,7 @@ export function Sidebar(p: {
                                   }
                                 }}
                                 style={{
-                                  borderRadius: radius.button,
+                                  ...rounding.button,
                                   backgroundColor: over() ? ink.selected : ink.clear,
                                 }}
                               >
@@ -411,7 +414,7 @@ export function Sidebar(p: {
                                       paddingRight: 12,
                                       minHeight: group().icon ? linkHeight() : rowHeight(),
                                       paddingVertical: pointed ? 5 : 6,
-                                      borderRadius: radius.button,
+                                      ...rounding.button,
                                       backgroundImage: selected() ? ink.chosen : undefined,
                                     },
                                   ]}
@@ -423,6 +426,7 @@ export function Sidebar(p: {
                                           height: 34,
                                           width: 34,
                                           borderRadius: 6,
+                                          borderCurve: curve(),
                                           overflow: "hidden",
                                         }}
                                       >

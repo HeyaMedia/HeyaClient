@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { Circle } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon, type SymbolName } from "../components/Icon";
-import { ink, reduceMotion, row, width } from "../theme";
+import { curve, ink, reduceMotion, row, width } from "../theme";
 import { Avatar, Write } from "./parts";
 import {
   actionText,
@@ -70,6 +70,7 @@ function Line(p: { line: RoomMessage; age: number }) {
         paddingLeft: action() ? 13 : 8,
         paddingRight: 14,
         borderRadius: 18,
+        borderCurve: curve(),
         backgroundColor: ink.artPill,
         opacity: [1, 0.85, 0.6][p.age] ?? 0.6,
       }]}

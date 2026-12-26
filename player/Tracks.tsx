@@ -10,7 +10,7 @@ import {
   type SubtitleTarget,
 } from "../api/subtitles";
 import { Tap } from "../components/Controls";
-import { ink, radius, type } from "../theme";
+import { ink, rounding, type } from "../theme";
 
 const explanations: Record<string, string> = {
   // An administrator reads this too, and can go there.
@@ -60,7 +60,7 @@ function Choice(
         paddingVertical: 12,
         paddingHorizontal: 14,
         gap: 4,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: p.selected ? ink.selected : ink.clear,
       }}
     >

@@ -6,7 +6,7 @@ import { hydrate } from "../api/catalog";
 import { describe } from "../api/client";
 import type { KnownForTitle } from "../api/person";
 import { openTitle } from "../store";
-import { compact, ink, radius, type } from "../theme";
+import { compact, ink, radius, rounding, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Rail } from "./Layout";
 import { notify } from "./Toast";
@@ -37,7 +37,7 @@ function Known(p: { item: KnownForTitle; width: number }) {
       <View
         style={{
           height: Math.round(p.width * 1.5),
-          borderRadius: radius.art,
+          ...rounding.art,
           overflow: "hidden",
           opacity: owned ? 1 : 0.55,
         }}
@@ -64,7 +64,7 @@ function Known(p: { item: KnownForTitle; width: number }) {
         id={"known-" + p.item.tmdb_id}
         label={label}
         press={() => void openById(p.item.item_id!)}
-        style={{ borderRadius: radius.art }}
+        style={{ ...rounding.art }}
       >
         {body}
       </Tap>

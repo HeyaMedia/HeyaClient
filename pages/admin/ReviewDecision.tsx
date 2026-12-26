@@ -6,7 +6,7 @@ import { fromServer } from "../../i18n/server";
 import type { MatchAssessment, ReviewRow } from "../../api/libraryReview";
 import type { Schema } from "../../api/client";
 import { ArtView, Button } from "../../components/Controls";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { named, problem } from "./format";
 
 /** The item has a record that Heya shows, and no other one is on its way. */
@@ -128,7 +128,7 @@ export function Sides(p: { item: ReviewRow; match?: MatchAssessment }) {
                 minWidth: 190,
                 gap: 5,
                 padding: 14,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: ink.raised,
               }}
             >
@@ -170,7 +170,7 @@ export function Suggestion(p: {
         style={[row, {
           gap: 14,
           padding: 14,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: ink.raised,
           flexWrap: "wrap",
         }]}

@@ -4,7 +4,7 @@ import { fromServer } from "../i18n/server";
 import type { VideoStats } from "heya-native";
 import { bitrate, time } from "../library";
 import { playing, position } from "../store";
-import { barHeight, compact, ink, inset, radius, row, type } from "../theme";
+import { barHeight, compact, ink, inset, rounding, row, type } from "../theme";
 import { Button, Circle } from "../components/Controls";
 import { copyText } from "../components/Toast";
 import type { MediaFile } from "../model";
@@ -239,7 +239,7 @@ export function Stats(p: {
         maxHeight: "78%",
         padding: 14,
         gap: 7,
-        borderRadius: radius.card,
+        ...rounding.card,
         backgroundColor: ink.glass,
         borderWidth: 1,
         borderColor: ink.rule,

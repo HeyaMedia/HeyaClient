@@ -6,7 +6,7 @@ import { ArtView, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { describe } from "../api/client";
-import { center, ink, light, pane, radius, row, tint, type TintName, type } from "../theme";
+import { center, curve, ink, light, pane, radius, row, tint, type TintName, type } from "../theme";
 import {
   partySource,
   type Person,
@@ -74,6 +74,7 @@ export function Faces(p: { people: Person[]; size?: number }) {
             style={{
               marginLeft: i() ? -9 : 0,
               borderRadius: 20,
+              borderCurve: curve(),
               borderWidth: 2,
               borderColor: ink.raised,
             }}

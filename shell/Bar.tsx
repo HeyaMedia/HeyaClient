@@ -7,10 +7,12 @@ import mark from "../assets/mark.svg";
 import {
   barHeight,
   center,
+  curve,
   ink,
   menuInBar,
   phone,
   radius,
+  rounding,
   row,
   sidebarHidden,
   splitBar,
@@ -74,7 +76,7 @@ function Links() {
                   : 14,
                 minWidth: width() < 650 ? 48 : 0,
                 minHeight: tv() ? 56 : 44,
-                borderRadius: radius.button,
+                ...rounding.button,
               },
             ]}
           >
@@ -142,7 +144,7 @@ export function TabBar() {
                 minWidth: 0,
                 height: 52,
                 gap: 3,
-                borderRadius: radius.button,
+                ...rounding.button,
               }]}
             >
               <Icon
@@ -370,6 +372,7 @@ export function Bar() {
                     width: 32,
                     height: 32,
                     borderRadius: 16,
+                    borderCurve: curve(),
                     backgroundColor: ink.accent,
                     backgroundImage: ink.avatar,
                   },

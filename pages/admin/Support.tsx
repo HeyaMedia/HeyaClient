@@ -20,7 +20,7 @@ import { Button } from "../../components/Controls";
 import { Facts } from "../../components/Details";
 import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { bytes, count, engine, when } from "./format";
 import { Badge, Card, Notice, Pairs, Panel, Part } from "./parts";
 
@@ -222,7 +222,7 @@ export function SupportPanel() {
                 ))}
               </View>
               <View
-                style={{ padding: 18, borderRadius: radius.button, backgroundColor: ink.surface }}
+                style={{ padding: 18, ...rounding.button, backgroundColor: ink.surface }}
               >
                 <Facts
                   rows={[

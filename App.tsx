@@ -94,7 +94,7 @@ import {
   ink,
   inset,
   phone,
-  radius,
+  rounding,
   row,
   stageWhile,
   standsBeside,
@@ -421,7 +421,7 @@ function Shell() {
                               padding: 16,
                               borderWidth: 1,
                               borderColor: ink.rule,
-                              borderRadius: radius.button,
+                              ...rounding.button,
                               gap: 16,
                               // Solid: a message is read over lyrics and pictures too.
                               backgroundColor: ink.raised.slice(0, 7),
@@ -443,7 +443,7 @@ function Shell() {
                                 style={[row, center, {
                                   paddingHorizontal: 14,
                                   minHeight: 39,
-                                  borderRadius: radius.button,
+                                  ...rounding.button,
                                   backgroundColor: ink.primary,
                                 }]}
                               >

@@ -8,7 +8,7 @@ import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Heading, Page, Rail } from "../../components/Layout";
 import { current, openSection } from "../../store";
-import { cardWidth, ink, inset, mainWidth, radius, row, type } from "../../theme";
+import { cardWidth, curve, ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { Notice } from "../admin/parts";
 import { SearchField } from "../Discover";
 import { AlbumCard, ArtistTile } from "./Cards";
@@ -40,6 +40,7 @@ function GenreChip(p: { genre: MusicGenre; large?: boolean }) {
         borderWidth: 1,
         borderColor: ink.rule,
         borderRadius: p.large ? radius.card : radius.round,
+        borderCurve: curve(),
       }]}
     >
       <Icon name="music" size={15} color={ink.accent} />

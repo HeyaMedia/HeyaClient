@@ -13,7 +13,19 @@ import {
 } from "nsh";
 import { Tooltip } from "nsh/base";
 import { useArt } from "../api/artwork";
-import { center, fill, ink, radius, reduceMotion, ring, row, tv, type } from "../theme";
+import {
+  center,
+  curve,
+  fill,
+  ink,
+  radius,
+  reduceMotion,
+  ring,
+  rounding,
+  row,
+  tv,
+  type,
+} from "../theme";
 import { current, rememberFocus, restoreFocus } from "../store";
 import type { Art } from "../model";
 import { Icon, type SymbolName } from "./Icon";
@@ -138,6 +150,7 @@ export function Tip(p: { label: string; open?: boolean; disabled?: boolean }) {
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 6,
+        borderCurve: curve(),
         borderWidth: 1,
         borderColor: ink.rule,
         backgroundColor: ink.raised,
@@ -181,7 +194,7 @@ export function Button(
           paddingHorizontal: p.small ? 14 : 21,
           gap: 9,
           minHeight: p.small ? 39 : 46,
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: p.primary
             ? ink.accent
             : p.selected
@@ -292,6 +305,7 @@ export function ArtView(p: {
         {
           overflow: "hidden",
           borderRadius: p.radius ?? 0,
+          borderCurve: curve(),
           backgroundColor: p.transparent ? ink.clear : ink.surface,
         },
       ]}

@@ -5,7 +5,7 @@ import { describe } from "../api/client";
 import { live } from "../api/live";
 import { chooseTrackFile, type TrackFile, trackFiles } from "../api/music";
 import { bytes, time } from "../library";
-import { ink, radius, row, type } from "../theme";
+import { ink, rounding, row, type } from "../theme";
 import { Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { notify } from "./Toast";
@@ -63,7 +63,7 @@ export function SongFiles(p: { id: string }) {
                     gap: 12,
                     paddingHorizontal: 12,
                     paddingVertical: 9,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                     backgroundColor: f().file_id === playing() ? ink.selected : ink.clear,
                   }]}
                 >

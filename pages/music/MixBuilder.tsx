@@ -17,7 +17,7 @@ import type { Playable } from "../../library";
 import { PlaylistName } from "../../components/SongTools";
 import { addToQueue, saveSongs } from "../../components/Cards";
 import { playing, type QueueSource, start, trackId } from "../../store";
-import { center, compact, ink, inset, radius, ring, row, type } from "../../theme";
+import { center, compact, ink, inset, radius, ring, rounding, row, type } from "../../theme";
 
 import { findSeeds } from "./Stations";
 
@@ -172,7 +172,7 @@ function SeedSearch() {
             caretColor: ink.accent,
             placeholderColor: ink.muted,
             backgroundColor: ink.glass,
-            borderRadius: radius.button,
+            ...rounding.button,
           }}
         />
         {now() && !full()
@@ -197,7 +197,7 @@ function SeedSearch() {
       {status() ? <Text accessibilityLiveRegion="polite" style={type.meta}>{status()}</Text> : null}
       {found().length
         ? (
-          <View style={{ padding: 6, borderRadius: radius.card, backgroundColor: ink.surface }}>
+          <View style={{ padding: 6, ...rounding.card, backgroundColor: ink.surface }}>
             <Each of={found()} key={(choice) => choice.key}>
               {(choice) => (
                 <Tap
@@ -210,7 +210,7 @@ function SeedSearch() {
                     minHeight: 44,
                     gap: 12,
                     paddingHorizontal: 10,
-                    borderRadius: radius.button,
+                    ...rounding.button,
                   }]}
                 >
                   <Icon name="plus" size={14} color={ink.accent} />
@@ -404,7 +404,7 @@ export function MixBuilder() {
                       minHeight: 40,
                       gap: 8,
                       paddingHorizontal: 12,
-                      borderRadius: radius.button,
+                      ...rounding.button,
                       backgroundColor: ink.glass,
                     }]}
                   >

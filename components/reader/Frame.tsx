@@ -2,7 +2,7 @@ import { type JSX, keymap, Text, untracked, View } from "nsh";
 import { capitals, inside, said, t } from "../../i18n";
 import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
-import { center, compact, fill, ink, radius, row, type } from "../../theme";
+import { center, compact, curve, fill, ink, radius, rounding, row, type } from "../../theme";
 import { Circle, Tap } from "../Controls";
 
 export function readerPanel() {
@@ -250,7 +250,7 @@ export function PanelRow(p: {
             paddingVertical: 8,
             paddingLeft: 12 + (p.depth ?? 0) * 16,
             paddingRight: 10,
-            borderRadius: radius.button,
+            ...rounding.button,
             backgroundColor: p.current ? ink.selected : ink.clear,
           },
         ]}
@@ -301,7 +301,7 @@ export function Segments(p: {
         alignSelf: "flex-start",
         gap: 2,
         padding: 2,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.surface,
       }]}
     >
@@ -318,6 +318,7 @@ export function Segments(p: {
                 minHeight: 40,
                 paddingHorizontal: 12,
                 borderRadius: radius.button - 2,
+                borderCurve: curve(),
                 backgroundColor: item() === p.active ? ink.selected : ink.clear,
               },
             ]}
@@ -347,7 +348,7 @@ export function Glyph(
       label={p.label}
       press={p.press}
       disabled={p.disabled}
-      style={[center, { width: 40, height: 44, borderRadius: radius.button }]}
+      style={[center, { width: 40, height: 44, ...rounding.button }]}
     >
       <Text style={[type.label, { fontSize: 19, fontWeight: 500 }]}>{p.glyph}</Text>
     </Tap>

@@ -6,7 +6,7 @@ import { describe, failure } from "../../api/client";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { Notice } from "./parts";
 
 export type FolderPlace = { path?: string; share?: string };
@@ -178,7 +178,7 @@ function FolderRow(p: {
         minHeight: 44,
         paddingHorizontal: 12,
         paddingVertical: 6,
-        borderRadius: radius.button,
+        ...rounding.button,
         opacity: p.disabled ? 0.5 : 1,
       }]}
     >

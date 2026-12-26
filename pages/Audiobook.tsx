@@ -39,6 +39,7 @@ import {
   inset,
   mainWidth,
   radius,
+  rounding,
   row,
   type,
   within,
@@ -589,7 +590,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                               gap: 14,
                               minHeight: 52,
                               paddingHorizontal: 12,
-                              borderRadius: radius.button,
+                              ...rounding.button,
                             },
                           ]}
                         >

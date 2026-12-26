@@ -26,7 +26,7 @@ import {
   trackId,
 } from "../store";
 import { focusTarget } from "../shell/focus";
-import { center, compact, ink, radius, ring, row, tv, type } from "../theme";
+import { center, compact, curve, ink, ring, rounding, row, tv, type } from "../theme";
 import {
   Action,
   Actions,
@@ -54,7 +54,7 @@ export function DragLabel(p: { text: string }) {
         maxWidth: 280,
         paddingHorizontal: 12,
         paddingVertical: 8,
-        borderRadius: radius.button,
+        ...rounding.button,
         borderWidth: 1,
         borderColor: ink.rule,
         backgroundColor: ink.raised,
@@ -138,7 +138,7 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
         paddingRight: align === "right" ? 12 : 0,
         gap: 2,
-        borderRadius: radius.button,
+        ...rounding.button,
       }]}
     >
       {label(text, { color: direction(key) ? ink.accent : ink.muted })}
@@ -435,7 +435,7 @@ export function TrackRow(p: {
         hoverStyle={{ backgroundColor: ink.hover }}
         style={[row, {
           gap: beside(),
-          borderRadius: radius.button,
+          ...rounding.button,
           backgroundColor: selected() || active() ? ink.selected : ink.clear,
         }]}
       >
@@ -469,7 +469,7 @@ export function TrackRow(p: {
               flex: 1,
               minWidth: 0,
               gap: between(),
-              borderRadius: radius.button,
+              ...rounding.button,
               minHeight: 52,
               paddingVertical: 8,
               cursor: "pointer",
@@ -634,6 +634,7 @@ export function MissingRow(p: { song: MissingSong }) {
           width: 44,
           height: 44,
           borderRadius: 6,
+          borderCurve: curve(),
           borderWidth: 1,
           borderColor: ink.rule,
         }]}

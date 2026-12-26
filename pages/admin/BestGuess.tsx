@@ -8,7 +8,7 @@ import { live } from "../../api/live";
 import * as matching from "../../api/matching";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { count, named } from "./format";
 import { facts, Half } from "./matchParts";
 import { Fold, Meter, narrow, outcome } from "./parts";
@@ -187,7 +187,7 @@ export function BestGuess(p: {
             style={{
               gap: 14,
               padding: 18,
-              borderRadius: radius.card,
+              ...rounding.card,
               borderWidth: 1,
               borderColor: ink.rule,
               backgroundColor: ink.raised,

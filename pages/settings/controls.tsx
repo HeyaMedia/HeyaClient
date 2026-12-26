@@ -13,7 +13,7 @@ import {
 } from "nsh";
 import { capitals, said, t } from "../../i18n";
 import { Radio, RadioGroup } from "nsh/base";
-import { center, compact, ink, radius, ring, row, type } from "../../theme";
+import { center, compact, curve, ink, radius, ring, rounding, row, type } from "../../theme";
 import { Icon } from "../../components/Icon";
 import { focusTarget } from "../../shell/focus";
 import { current, restoreFocus } from "../../store";
@@ -48,7 +48,7 @@ export function Group(
         : null}
       <View
         style={{
-          borderRadius: radius.card,
+          ...rounding.card,
           backgroundColor: ink.surface,
           borderWidth: 1,
           borderColor: ink.rule,
@@ -85,6 +85,7 @@ export function Knob(p: { on: boolean }) {
         width: 42,
         height: 24,
         borderRadius: 12,
+        borderCurve: curve(),
         padding: 3,
         flexShrink: 0,
         backgroundColor: p.on ? ink.primary : ink.track,
@@ -96,6 +97,7 @@ export function Knob(p: { on: boolean }) {
           width: 18,
           height: 18,
           borderRadius: 9,
+          borderCurve: curve(),
           backgroundColor: p.on ? ink.onPrimary : ink.secondary,
         }}
       />
@@ -157,6 +159,7 @@ export function Segments(
         gap: 3,
         padding: 3,
         borderRadius: radius.button + 3,
+        borderCurve: curve(),
         backgroundColor: ink.page,
       }]}
     >
@@ -173,7 +176,7 @@ export function Segments(
               {
                 height: 34,
                 paddingHorizontal: compact() ? 10 : 14,
-                borderRadius: radius.button,
+                ...rounding.button,
                 backgroundColor: opt() === p.value ? ink.selected : ink.clear,
               },
             ]}
@@ -326,6 +329,7 @@ export function Keys(p: { combo: string }) {
                         paddingHorizontal: 7,
                         paddingVertical: 4,
                         borderRadius: 6,
+                        borderCurve: curve(),
                         backgroundColor: ink.raised,
                         borderWidth: 1,
                         borderBottomWidth: 2,
@@ -403,7 +407,7 @@ export function Swatches<K extends string>(p: {
             focusVisibleStyle={ring()}
             hoverStyle={{ backgroundColor: ink.hover }}
             style={[center, {
-              borderRadius: radius.button,
+              ...rounding.button,
               minWidth: 54,
               minHeight: 58,
               cursor: "pointer",

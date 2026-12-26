@@ -9,7 +9,7 @@ import * as matching from "../../api/matching";
 import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
-import { ink, radius, row, type } from "../../theme";
+import { curve, ink, rounding, row, type } from "../../theme";
 import { Badge, Choices, Field, More, Notice, outcome, Part, Pending, TickBox } from "./parts";
 import { card, facts } from "./matchParts";
 
@@ -37,6 +37,7 @@ function Num(p: { id: string; label: string; value: string; change: (v: string) 
           height: 34,
           textAlign: "center",
           borderRadius: 7,
+          borderCurve: curve(),
           borderWidth: 1,
           borderColor: digits(p.value) === undefined ? ink.poor : ink.rule,
           backgroundColor: ink.page,
@@ -306,7 +307,7 @@ function AssignFiles(p: {
                     style={[row, {
                       gap: 14,
                       padding: 10,
-                      borderRadius: radius.button,
+                      ...rounding.button,
                       backgroundColor: ink.raised,
                     }]}
                   >

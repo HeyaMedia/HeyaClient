@@ -24,12 +24,14 @@ import {
 import {
   center,
   compact,
+  curve,
   gap,
   ink,
   inset,
   low,
   radius,
   roomWidth,
+  rounding,
   row,
   type,
   width,
@@ -200,6 +202,7 @@ export function EpisodeRows(p: {
             borderTopWidth: i() && !isUpNext() ? 1 : 0,
             borderColor: ink.rule,
             borderRadius: isUpNext() ? radius.card : 0,
+            borderCurve: curve(),
             overflow: isUpNext() ? "hidden" : undefined,
             backgroundColor: isUpNext() ? ink.selected : ink.clear,
             alignItems: "center",
@@ -235,7 +238,7 @@ export function EpisodeRows(p: {
               paddingVertical: 12,
               paddingHorizontal: 8,
               gap: compact() ? 12 : 16,
-              borderRadius: radius.card,
+              ...rounding.card,
               alignItems: "flex-start",
             },
           ]}
@@ -261,7 +264,7 @@ export function EpisodeRows(p: {
             style={{
               width: compact() ? 96 : 184,
               aspectRatio: 16 / 9,
-              borderRadius: radius.art,
+              ...rounding.art,
               overflow: "hidden",
             }}
           >
@@ -1066,13 +1069,13 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
                 if (e.id !== episode.id) openEpisode(series, e);
               }}
               hover={{ opacity: 0.84 }}
-              style={{ gap: 9, borderRadius: radius.art }}
+              style={{ gap: 9, ...rounding.art }}
             >
               <View
                 style={{
                   width: "100%",
                   aspectRatio: 16 / 9,
-                  borderRadius: radius.art,
+                  ...rounding.art,
                   borderWidth: 2,
                   borderColor: e.id === episode.id ? accent() : ink.clear,
                   overflow: "hidden",

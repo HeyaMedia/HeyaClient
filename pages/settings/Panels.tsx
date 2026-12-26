@@ -60,7 +60,9 @@ import {
   appearanceChoices,
   bookFonts,
   compact,
-  corners,
+  cornerShape,
+  cornerShapes,
+  curve,
   defaultTransparency,
   hueOf,
   ink,
@@ -71,7 +73,9 @@ import {
   type PaperName,
   radius,
   ring,
+  rounding,
   row,
+  shapeCorners,
   surface,
   systemSolid,
   thumbRing,
@@ -135,6 +139,7 @@ const choiceNames: Record<string, string> = {
   midnight: later("Midnight"),
   dim: later("Dim"),
   light: later("Light"),
+  squircle: later("Squircle"),
   rounded: later("Rounded"),
   square: later("Square"),
   low: later("Low"),
@@ -170,7 +175,7 @@ function AppearancePreview() {
         {
           gap: compact() ? 14 : 22,
           padding: compact() ? 14 : 18,
-          borderRadius: radius.card,
+          ...rounding.card,
           borderWidth: 1,
           borderColor: ink.rule,
           backgroundColor: ink.page,
@@ -183,7 +188,7 @@ function AppearancePreview() {
             flex: 1,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: radius.art,
+            ...rounding.art,
             backgroundImage: "linear-gradient(160deg, #f0a34a 0%, #a4483f 55%, #2c1a33 100%)",
           }}
         >
@@ -260,12 +265,18 @@ function HuePicker() {
           if (typeof e.value === "number") accent.set(accentOfHue(Math.round(e.value)));
         }}
         trackStyle={{ height: 36, justifyContent: "center" }}
-        indicatorStyle={{ height: 12, borderRadius: 6, backgroundImage: spectrum }}
+        indicatorStyle={{
+          height: 12,
+          borderRadius: 6,
+          borderCurve: curve(),
+          backgroundImage: spectrum,
+        }}
         rangeStyle={{ backgroundColor: ink.clear }}
         thumbStyle={{
           width: 22,
           height: 22,
           borderRadius: 11,
+          borderCurve: curve(),
           borderWidth: 3,
           borderColor: "#ffffff",
           backgroundColor: ink.primary,
@@ -330,7 +341,13 @@ function TransparencyPicker() {
           trackStyle={{ height: 32, justifyContent: "center" }}
           indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
           rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
-          thumbStyle={{ width: 18, height: 18, borderRadius: 9, backgroundColor: ink.text }}
+          thumbStyle={{
+            width: 18,
+            height: 18,
+            borderRadius: 9,
+            borderCurve: curve(),
+            backgroundColor: ink.text,
+          }}
           thumbClass={thumbRing()}
         />
         <View style={[row, { maxWidth: 460, justifyContent: "space-between" }]}>
@@ -354,7 +371,7 @@ function TransparencyPicker() {
         style={{
           width: 230,
           height: 132,
-          borderRadius: radius.card,
+          ...rounding.card,
           overflow: "hidden",
           backgroundImage:
             "linear-gradient(120deg, #ffffff 0%, #ffcf5c 22%, #ff5d6c 45%, #7a4bff 68%, #17c3b2 100%)",
@@ -365,7 +382,7 @@ function TransparencyPicker() {
         <View
           style={{
             ...pane("menu"),
-            borderRadius: radius.card,
+            ...rounding.card,
             borderWidth: 1,
             borderColor: ink.rule,
             padding: 14,
@@ -423,7 +440,13 @@ function BackdropSlider(p: {
         trackStyle={{ height: 32, justifyContent: "center" }}
         indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
-        thumbStyle={{ width: 18, height: 18, borderRadius: 9, backgroundColor: ink.text }}
+        thumbStyle={{
+          width: 18,
+          height: 18,
+          borderRadius: 9,
+          borderCurve: curve(),
+          backgroundColor: ink.text,
+        }}
         thumbClass={thumbRing()}
       />
       <View style={[row, { maxWidth: 460, justifyContent: "space-between" }]}>
@@ -499,13 +522,13 @@ export function AppearanceSettings() {
         <Choice
           id="corners"
           name={t("Corners")}
-          description={t("Applies to cards and controls.")}
-          options={appearanceChoices.corners.map(sentence)}
-          value={sentence(corners())}
+          description={t(
+            "Applies to cards and controls. Squircle corners ease into the edges, as on app icons.",
+          )}
+          options={cornerShapes.map(sentence)}
+          value={sentence(cornerShape())}
           choose={(label) =>
-            corners.set(
-              appearanceChoices.corners.find((value) => sentence(value) === label) ?? "rounded",
-            )}
+            shapeCorners(cornerShapes.find((value) => sentence(value) === label) ?? "squircle")}
         />
         <TransparencyPicker />
         <SwitchChoice
@@ -695,7 +718,7 @@ export function HomeSettings() {
                 accessibilityState={{ selected: r().shown, checked: r().shown }}
                 onPress={() => toggle(r().id)}
                 focusVisibleStyle={ring()}
-                style={{ borderRadius: 14, cursor: "pointer" }}
+                style={{ borderRadius: 14, borderCurve: curve(), cursor: "pointer" }}
               >
                 <Knob on={r().shown} />
               </View>
@@ -927,7 +950,7 @@ export function ReadingSettings() {
           accessibilityLabel={t("Reading preview")}
           style={{
             padding: 26,
-            borderRadius: radius.card,
+            ...rounding.card,
             backgroundColor: page().page,
             borderWidth: 1,
             borderColor: page().rule,

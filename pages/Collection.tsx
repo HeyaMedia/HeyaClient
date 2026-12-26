@@ -53,6 +53,7 @@ import {
   mainWidth,
   radius,
   reduceMotion,
+  rounding,
   row,
   type as text,
 } from "../theme";
@@ -588,7 +589,7 @@ function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
         gap: 14,
         height: 72,
         paddingHorizontal: 12,
-        borderRadius: radius.button,
+        ...rounding.button,
         borderBottomWidth: 1,
         borderColor: ink.rule,
         opacity: missing() ? 0.6 : 1,
@@ -666,7 +667,7 @@ function Gap(p: { item: Item; number: number }) {
         : t("{number}, {title}, not in your library", { number: p.number, title: p.item.title })}
       style={{
         aspectRatio: 2 / 3,
-        borderRadius: radius.art,
+        ...rounding.art,
         overflow: "hidden",
         borderWidth: 1,
         borderStyle: "dashed",

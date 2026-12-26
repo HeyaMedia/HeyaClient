@@ -2,12 +2,17 @@
 import { Text, View } from "nsh";
 import { plural, t } from "../../i18n";
 import type * as matching from "../../api/matching";
-import { ink, radius, type } from "../../theme";
+import { curve, ink, radius, type } from "../../theme";
 import { count } from "./format";
 import { narrow } from "./parts";
 
 export const card = {
-  borderRadius: radius.card,
+  get borderRadius() {
+    return radius.card;
+  },
+  get borderCurve() {
+    return curve();
+  },
   borderWidth: 1,
   borderColor: ink.rule,
   backgroundColor: ink.surface,

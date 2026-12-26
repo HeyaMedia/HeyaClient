@@ -16,7 +16,7 @@ import {
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
 import { t } from "../i18n";
-import { ink, pane, popupGlass, radius, row, type } from "../theme";
+import { curve, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
 import { menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 
@@ -44,7 +44,7 @@ export interface MenuChoice {
 /** A menu's surface. Call it in the prop, so that an open page follows the theme. */
 export const menuSurface = (): ViewStyle => ({
   ...pane("menu", true),
-  borderRadius: radius.card,
+  ...rounding.card,
   padding: 6,
   borderWidth: 1,
   borderColor: ink.rule,
@@ -60,6 +60,9 @@ const searchBox: ViewStyle = {
   paddingHorizontal: 12,
   get borderRadius() {
     return radius.button;
+  },
+  get borderCurve() {
+    return curve();
   },
   get backgroundColor() {
     return ink.glass;
@@ -118,7 +121,7 @@ export const lineStyle = (
   minHeight: 36,
   paddingVertical: 7,
   paddingHorizontal: 12,
-  borderRadius: radius.button,
+  ...rounding.button,
   opacity: p.disabled ? 0.45 : 1,
   backgroundColor: p.checked && p.single ? ink.selected : ink.clear,
 }];
@@ -286,7 +289,7 @@ export function MenuButton(p: MenuButtonProps) {
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
       open={open()}
-      style={[{ borderRadius: radius.button }, p.boxStyle]}
+      style={[{ ...rounding.button }, p.boxStyle]}
       onFocusIn={focus.focus}
       onFocusOut={focus.blur}
       onOpenChange={(e) => {

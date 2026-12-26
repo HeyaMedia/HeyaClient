@@ -6,7 +6,7 @@ import { HoverCard } from "nsh/base";
 import { said, t } from "../i18n";
 import type { Art } from "../model";
 import { openSection, type Screen } from "../store";
-import { center, compact, ink, popupGlass, radius, row, type } from "../theme";
+import { center, compact, ink, popupGlass, rounding, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { lineStyle, MenuButton, MenuLine, menuSurface } from "./Menu";
@@ -52,7 +52,7 @@ export function Neighbors(p: { part: PathPart; id: string; size?: number; color?
       accessibilityLabel={t("Choose another {what}", { what: said(p.part.what) ?? t("page") })}
       items={p.part.places!.map(({ current, ...place }) => ({ ...place, checked: !!current }))}
       onSelect={(e) => p.part.choose?.(e.id)}
-      style={[center, { width: 28, height: 28, borderRadius: radius.button }]}
+      style={[center, { width: 28, height: 28, ...rounding.button }]}
       hoverStyle={{ backgroundColor: ink.hover }}
     >
       <View style={{ transform: [{ rotate: "90deg" }] }}>
@@ -106,7 +106,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
             minHeight: 32,
             justifyContent: "center",
             paddingHorizontal: 7,
-            borderRadius: radius.button,
+            ...rounding.button,
           }}
         >
           <Text

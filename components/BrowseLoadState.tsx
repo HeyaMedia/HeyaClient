@@ -5,6 +5,7 @@ import {
   center,
   columns,
   compact,
+  curve,
   gap,
   ink,
   inset,
@@ -35,6 +36,7 @@ export function Block(
         height: p.height,
         aspectRatio: p.aspectRatio,
         borderRadius: p.radius ?? radius.button,
+        borderCurve: curve(),
         backgroundColor: p.raised ? ink.raised : ink.surface,
       }}
     />

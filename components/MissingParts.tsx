@@ -3,7 +3,7 @@ import { openById } from "./KnownFor";
 import { computed, Text, View } from "nsh";
 import { capitals, plural, t } from "../i18n";
 import type { MissingPart, MissingParts as MissingPartsAnswer } from "../api/collections";
-import { compact, ink, radius, row, type } from "../theme";
+import { compact, ink, radius, rounding, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 
@@ -27,7 +27,7 @@ function Part(p: { part: MissingPart; width: number }) {
       <View
         style={{
           height: Math.round(p.width * 1.5),
-          borderRadius: radius.art,
+          ...rounding.art,
           overflow: "hidden",
           opacity: 0.55,
         }}

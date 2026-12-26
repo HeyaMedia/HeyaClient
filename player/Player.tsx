@@ -60,12 +60,14 @@ import { seedRadio } from "../components/PlayFrom";
 import {
   center,
   compact,
+  curve,
   fill,
   ink,
   inset,
   low,
   panelWidth,
   radius,
+  rounding,
   row,
   shownPanel,
   thumbRing,
@@ -143,7 +145,13 @@ function Timeline() {
         trackStyle={{ height: 40, justifyContent: "center" }}
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
-        thumbStyle={{ width: 12, height: 12, backgroundColor: ink.text, borderRadius: 6 }}
+        thumbStyle={{
+          width: 12,
+          height: 12,
+          backgroundColor: ink.text,
+          borderRadius: 6,
+          borderCurve: curve(),
+        }}
         thumbClass={thumbRing()}
       />
       <Text style={type.time}>{time(length())}</Text>
@@ -211,6 +219,7 @@ function NowPlaying() {
             width: compact() ? 40 : 56,
             aspectRatio: 1,
             borderRadius: 7,
+            borderCurve: curve(),
             backgroundColor: p().serverAudio ? ink.selected : ink.clear,
           },
         ]}
@@ -796,7 +805,13 @@ export function IdleBar(p: { shuffle: () => void }) {
       tip
       id="play-pause"
       press={play}
-      style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
+      style={[center, {
+        width: 42,
+        height: 42,
+        borderRadius: 22,
+        borderCurve: curve(),
+        backgroundColor: ink.accent,
+      }]}
       hover={{ backgroundColor: ink.text }}
     >
       <Icon name="play" color={ink.onPrimary} size={19} />
@@ -818,6 +833,7 @@ export function IdleBar(p: { shuffle: () => void }) {
             width: compact() ? 40 : 56,
             aspectRatio: 1,
             borderRadius: 7,
+            borderCurve: curve(),
             backgroundColor: ink.selected,
           }]}
         >
@@ -965,7 +981,7 @@ export function NowPlayingView() {
                     <View
                       style={[center, {
                         flex: 1,
-                        borderRadius: radius.card,
+                        ...rounding.card,
                         backgroundColor: ink.selected,
                       }]}
                     >

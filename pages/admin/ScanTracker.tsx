@@ -6,7 +6,7 @@ import type { AdminLibrary } from "../../api/admin";
 import { describe } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { Button } from "../../components/Controls";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { jobFinal, jobState, problem, scanState, stage, type Tone } from "./format";
 import { Badge, confirmation, Freshness, Meter, Notice, Part, Pending, Switch } from "./parts";
 
@@ -69,7 +69,7 @@ export function ScanTracker(
   return (
     <View
       testID={"tracker-" + p.job}
-      style={{ gap: 8, padding: 12, borderRadius: radius.button, backgroundColor: ink.raised }}
+      style={{ gap: 8, padding: 12, ...rounding.button, backgroundColor: ink.raised }}
     >
       <Pending live={status} id={"tracker-" + p.job} what={t("the scan job")} />
       <If when={view()}>

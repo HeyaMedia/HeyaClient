@@ -2,7 +2,7 @@ import { Text, View } from "nsh";
 import { later, plural, said, t } from "../../i18n";
 import { Button } from "../../components/Controls";
 import type { MatchAssessment } from "../../api/libraryReview";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import type { Schema } from "../../api/client";
 import type { Hit } from "../../api/types";
 import { named, type Tone } from "./format";
@@ -142,7 +142,7 @@ export function MatchEvidence(p: {
   ].filter(([, value]) => !!value);
   return (
     <View
-      style={{ padding: 14, gap: 10, borderRadius: radius.button, backgroundColor: ink.raised }}
+      style={{ padding: 14, gap: 10, ...rounding.button, backgroundColor: ink.raised }}
     >
       <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
         <Text style={type.label}>{t("Why this match")}</Text>

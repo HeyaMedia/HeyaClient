@@ -17,7 +17,7 @@ import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
 import { FilterMenu } from "../components/FilterMenu";
 import { FilterBar } from "../components/Layout";
 import { openAlbum, openAudiobook, openSeason, openSection, openTitle } from "../store";
-import { compact, ink, inset, radius, row, type } from "../theme";
+import { compact, ink, inset, rounding, row, type } from "../theme";
 import { Choices, confirmation, Field, More, outcome } from "./admin/parts";
 import { month, monthYear, weekdayDate } from "../i18n/dates";
 import { hoursOf } from "../library";
@@ -108,7 +108,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
     minWidth: 0,
     gap: 14,
     padding: 8,
-    borderRadius: radius.button,
+    ...rounding.button,
   }] as const;
   const inside = () => (
     <>

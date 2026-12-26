@@ -14,7 +14,7 @@ import {
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
-import { ink, radius, row, type } from "../../theme";
+import { ink, rounding, row, type } from "../../theme";
 import { Notice } from "../admin/parts";
 
 /** Why a chosen server is not connected. */
@@ -48,7 +48,7 @@ function Server(p: { server: FoundServer; disabled: boolean; press: () => void }
         minHeight: 58,
         paddingHorizontal: 14,
         paddingVertical: 8,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.surface,
       }]}
     >

@@ -29,7 +29,19 @@ import {
   setLoudness,
   setLoudnessTarget,
 } from "../preferences";
-import { center, compact, fill, ink, radius, ring, row, thumbRing, type } from "../theme";
+import {
+  center,
+  compact,
+  curve,
+  fill,
+  ink,
+  radius,
+  ring,
+  rounding,
+  row,
+  thumbRing,
+  type,
+} from "../theme";
 import { Knob, Segments } from "../pages/settings/controls";
 import { Button, Tap, Tip } from "./Controls";
 import { chooseHeadphones } from "./OutputEqualizer";
@@ -78,7 +90,7 @@ export function Compare() {
       style={[center, {
         minHeight: 39,
         paddingHorizontal: 14,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: comparing() ? ink.selected : ink.glass,
         opacity: toneShaped() || comparing() ? 1 : 0.31,
         cursor: "pointer",
@@ -184,6 +196,7 @@ function Curve() {
                   width: 16,
                   height: 12,
                   borderRadius: 6,
+                  borderCurve: curve(),
                   backgroundColor: outputTone().on ? ink.accent : ink.muted,
                 }}
                 thumbClass={thumbRing()}
@@ -263,6 +276,9 @@ const card = {
   get borderRadius() {
     return radius.card;
   },
+  get borderCurve() {
+    return curve();
+  },
   get backgroundColor() {
     return ink.frame;
   },
@@ -291,7 +307,7 @@ function EqualizerCard(p: { prefix: string }) {
           selected={tone().on}
           press={() => setOutputTone({ ...tone(), on: !tone().on })}
           hover={{ opacity: 0.85 }}
-          style={{ borderRadius: 12 }}
+          style={{ borderRadius: 12, borderCurve: curve() }}
         >
           <Knob on={tone().on} />
         </Tap>
@@ -317,7 +333,7 @@ function EqualizerCard(p: { prefix: string }) {
                 style={[center, {
                   minHeight: 32,
                   paddingHorizontal: 13,
-                  borderRadius: radius.button,
+                  ...rounding.button,
                   borderWidth: 1,
                   borderColor: on() ? ink.accent : ink.rule,
                   backgroundColor: on() ? ink.selected : ink.clear,

@@ -66,11 +66,13 @@ import {
 import {
   appearanceChoices,
   center,
+  curve,
   ink,
   inset,
   pane,
   radius,
   reduceMotion,
+  rounding,
   row,
   surface,
   type,
@@ -683,7 +685,7 @@ function PaletteDialog() {
           width: "100%",
           maxWidth: 620,
           ...pane("panel"),
-          borderRadius: radius.card,
+          ...rounding.card,
           borderWidth: 1,
           borderColor: ink.rule,
           overflow: "hidden",
@@ -708,7 +710,7 @@ function PaletteDialog() {
         itemClass="focus:bg-white/15 hover:bg-white/5"
         itemStyle={{
           minHeight: 42,
-          borderRadius: radius.button,
+          ...rounding.button,
           paddingHorizontal: 10,
           color: ink.text,
         }}
@@ -722,6 +724,7 @@ function PaletteDialog() {
                   width: 30,
                   height: 30,
                   borderRadius: corner,
+                  borderCurve: curve(),
                   overflow: "hidden",
                   backgroundColor: ink.glass,
                 }]}

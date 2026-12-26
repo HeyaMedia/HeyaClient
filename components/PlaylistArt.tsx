@@ -12,7 +12,7 @@ import {
 import { watchPalettes } from "../api/palettes";
 import type { Art } from "../model";
 import { shadeOf, toHsl } from "../player/VisualizerModes";
-import { compact, fill, radius, reduceMotion } from "../theme";
+import { compact, fill, radius, reduceMotion, rounding } from "../theme";
 import { Collage } from "./Cards";
 import { ArtView } from "./Controls";
 
@@ -273,7 +273,7 @@ export function PlaylistArt(p: {
         width: p.size ?? (compact() ? 104 : 184),
         aspectRatio: 1,
         flexShrink: 0,
-        borderRadius: radius.card,
+        ...rounding.card,
         overflow: "hidden",
       }}
     >

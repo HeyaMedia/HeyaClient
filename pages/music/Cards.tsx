@@ -33,7 +33,7 @@ import {
   toggleLovedAlbum,
   trackId,
 } from "../../store";
-import { cardWidth, compact, fill, ink, radius, row, type } from "../../theme";
+import { cardWidth, compact, fill, ink, rounding, row, type } from "../../theme";
 import { MusicRow } from "./Row";
 import { artistQueue, artistSongs, releasesOf, serverShuffle, shuffle, tracksIn } from "./play";
 
@@ -91,7 +91,7 @@ export function AlbumCard(
         style={[motion, {
           width: "100%",
           aspectRatio: 1,
-          borderRadius: radius.art,
+          ...rounding.art,
           overflow: "hidden",
         }]}
       >
@@ -257,7 +257,7 @@ export function ArtistTile(
           width: "100%",
           aspectRatio: 1,
           overflow: "hidden",
-          borderRadius: radius.art,
+          ...rounding.art,
         }]}
         hover={lift()}
       >

@@ -28,7 +28,18 @@ import {
   toggleLovedArtist,
   trackId,
 } from "../store";
-import { compact, headline, ink, inset, low, mainWidth, radius, row, type } from "../theme";
+import {
+  compact,
+  headline,
+  ink,
+  inset,
+  low,
+  mainWidth,
+  radius,
+  rounding,
+  row,
+  type,
+} from "../theme";
 import { Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
@@ -445,7 +456,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       width: low() ? 104 : 168,
                       aspectRatio: 1,
                       flexShrink: 0,
-                      borderRadius: radius.card,
+                      ...rounding.card,
                       overflow: "hidden",
                     }}
                   >

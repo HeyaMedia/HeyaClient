@@ -2,7 +2,7 @@ import { Text, View } from "nsh";
 import { capitals, inside, t } from "../i18n";
 import { Tap } from "./Controls";
 import { Icon } from "./Icon";
-import { center, ink, inset, radius, row, type } from "../theme";
+import { center, ink, inset, rounding, row, type } from "../theme";
 import { Retry } from "./Retry";
 
 export function SeeAll(p: { id: string; label: string; press: () => void }) {
@@ -15,7 +15,7 @@ export function SeeAll(p: { id: string; label: string; press: () => void }) {
         gap: 4,
         minHeight: 44,
         paddingHorizontal: 10,
-        borderRadius: radius.button,
+        ...rounding.button,
       }]}
     >
       <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>{t("See all")}</Text>
@@ -79,7 +79,7 @@ export function PageEnd(p: { state: Growing }) {
               left: inset(),
               right: inset(),
               bottom: 20,
-              borderRadius: radius.button,
+              ...rounding.button,
               backgroundColor: ink.raised,
             }}
           >

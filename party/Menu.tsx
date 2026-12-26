@@ -23,7 +23,19 @@ import { copyText } from "../components/Toast";
 import { time } from "../library";
 import { DeviceList } from "../player/Remote";
 import { focusTarget } from "../shell/focus";
-import { center, ink, pane, popupGlass, radius, ring, row, type, width } from "../theme";
+import {
+  center,
+  curve,
+  ink,
+  pane,
+  popupGlass,
+  radius,
+  ring,
+  rounding,
+  row,
+  type,
+  width,
+} from "../theme";
 import { act, Avatar, Faces, Head, personColor, Write } from "./parts";
 import { stepAside } from "./Player";
 import {
@@ -77,7 +89,7 @@ function Invited(p: { to: Invitation }) {
   return (
     <View
       testID={"party-invitation-" + p.to.room_id}
-      style={{ gap: 10, padding: 12, borderRadius: radius.button, backgroundColor: ink.selected }}
+      style={{ gap: 10, padding: 12, ...rounding.button, backgroundColor: ink.selected }}
     >
       <View style={[row, { gap: 12 }]}>
         <Faces people={p.to.people} />
@@ -213,7 +225,7 @@ function Face(p: { who: Member; chosen: boolean; press?: () => void }) {
     gap: 5,
     width: 66,
     paddingVertical: 6,
-    borderRadius: radius.button,
+    ...rounding.button,
     backgroundColor: p.chosen ? ink.selected : ink.clear,
   });
   const inside = () => (
@@ -364,7 +376,7 @@ function Now() {
       style={[row, {
         gap: 12,
         padding: 10,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.ghost,
       }]}
     >
@@ -461,7 +473,7 @@ function ChatLine(p: { line: RoomMessage; place?: () => number }) {
               id={"party-ahead-" + p.line.id}
               label={t("Show a message from further ahead")}
               press={() => opened.set(true)}
-              style={{ paddingVertical: 3, borderRadius: radius.button }}
+              style={{ paddingVertical: 3, ...rounding.button }}
             >
               <Text style={[type.meta, { fontSize: 13 }]}>
                 {t("From further ahead. Press to show.")}
@@ -511,7 +523,7 @@ function Apart() {
         paddingLeft: 12,
         paddingRight: 6,
         minHeight: 50,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.selected,
       }]}
     >
@@ -550,7 +562,7 @@ function Waiting() {
         paddingLeft: 12,
         paddingRight: 6,
         minHeight: 50,
-        borderRadius: radius.button,
+        ...rounding.button,
         backgroundColor: ink.selected,
       }]}
     >
@@ -695,7 +707,13 @@ function Together(p: { place?: () => number }) {
                 label={t("Messages over the picture")}
                 selected={filmChat()}
                 press={() => filmChat.update((v) => !v)}
-                style={[row, { gap: 6, minHeight: 28, paddingHorizontal: 6, borderRadius: 8 }]}
+                style={[row, {
+                  gap: 6,
+                  minHeight: 28,
+                  paddingHorizontal: 6,
+                  borderRadius: 8,
+                  borderCurve: curve(),
+                }]}
               >
                 <Text style={[type.meta, { fontSize: 12 }]}>{t("Over the picture")}</Text>
                 <Icon
@@ -800,7 +818,7 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
       popupMacos={popupGlass()}
       popupStyle={{
         width: Math.min(384, width() - 24),
-        borderRadius: radius.card,
+        ...rounding.card,
         borderWidth: 1,
         borderColor: ink.rule,
         ...pane("panel", true),
