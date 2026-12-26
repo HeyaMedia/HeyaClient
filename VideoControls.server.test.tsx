@@ -14,7 +14,7 @@ const controls = (app: App) => (app.viewStyle("id:play-pause")?.effectiveOpacity
 async function film() {
   const id = seededItem("blade-runner-2049");
   await (await device()).watched(id, false);
-  const app = await serverApp(shell(), { width: 1360 });
+  const app = await serverApp(shell(), { platform: native() ? "macos" : "web", width: 1360 });
   await app.waitFor("id:search", slow);
   await app.press("id:search");
   await app.waitFor("id:query", slow);
@@ -189,7 +189,7 @@ serverTest(
     for (const key of ["severance-s1e1", "severance-s1e2"]) {
       await phone.watched(seededItem(key), false);
     }
-    const app = await serverApp(shell(), { width: 1360 });
+    const app = await serverApp(shell(), { platform: native() ? "macos" : "web", width: 1360 });
     await app.waitFor("id:search", slow);
     await app.press("id:search");
     await app.waitFor("id:query", slow);

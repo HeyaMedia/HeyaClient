@@ -540,6 +540,8 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
   const series = () => p.series;
   const season = () => series().seasons[p.season];
   const detail = () => detailOf(season());
+  // The object is new after every answer. A branch on it would build the episodes again.
+  const hasDetail = computed(() => !!detail());
   const previous = () => detail()?.view.previous_id;
   const following = () => detail()?.view.next_id;
   const playback = computed(() => detailPlayback(series(), season(), season()));
@@ -746,7 +748,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
         </View>
       </Heading>
       <View style={{ paddingHorizontal: inset(), paddingTop: 14, gap: 20 }}>
-        {detail()
+        {hasDetail()
           ? (
             <Each of={detail()!.view.sections} key={(section) => section.id}>
               {(section) =>

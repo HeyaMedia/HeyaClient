@@ -34,6 +34,7 @@ import { Choices, confirmation, Notice, Pending, TickBox } from "../admin/parts"
 import { PlexServers } from "../admin/PlexServers";
 import { Group, Row } from "./controls";
 import { ImportRows } from "./ImportRows";
+import { PlexPlays } from "./PlexPlays";
 import { PlexSignIn } from "./PlexSignIn";
 
 const songs = (n: number) => plural(n, "song");
@@ -462,7 +463,14 @@ function PlexRows() {
   let kept: Live<PlexCard | undefined> | undefined;
   const state = kept = live(
     () => plexCard(),
-    () => kept?.data()?.run?.state === "running" ? 3000 : 0,
+    () => {
+      const now = kept?.data();
+      const plays = now?.play_preview?.state;
+      return now?.run?.state === "running" ||
+          ["waiting", "reading", "importing"].includes(plays ?? "")
+        ? 3000
+        : 0;
+    },
   );
   const ask = confirmation();
   const dialog = signal<"" | "connect" | "import">("");
@@ -578,6 +586,16 @@ function PlexRows() {
               press={() => dialog.set("import")}
             />
           </Row>
+        )
+        : null}
+      {loaded()
+        ? (
+          <PlexPlays
+            connected={connected() && !refused()}
+            now={card()?.play_preview}
+            last={card()?.plays}
+            changed={() => void state.refresh()}
+          />
         )
         : null}
       {rights()?.admin

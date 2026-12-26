@@ -1,7 +1,7 @@
 // The banner on Home follows the account's choice of what it shows.
 import { expect } from "nsh/test";
 import { device, shown } from "./testing/progress";
-import { serverApp, serverTest } from "./testing/server";
+import { seededItem, serverApp, serverTest } from "./testing/server";
 
 const slow = { timeout: 15000 };
 
@@ -29,6 +29,9 @@ serverTest("the banner shows albums, and Play starts the one that shows", async 
 serverTest(
   "Settings offers a height and trailers only while a banner shows titles",
   async () => {
+    // Tonight shows what the account has started.
+    const phone = await device();
+    await phone.progress(seededItem("blade-runner"), 90_000);
     const app = await home("tonight");
     await app.press("id:settings");
     await app.waitFor("id:area-Home", slow);

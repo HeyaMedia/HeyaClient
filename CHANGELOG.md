@@ -276,6 +276,7 @@ The first public version of the new Heya client.
 - A list opened in Movies or TV keeps the sidebar and shows all its titles.
 - The sidebar of Movies and TV shows your lists and all collections.
 - Libraries, lists and search results keep their place when you mark a title as watched.
+- Movie and show pages no longer build their sections again after every mark, so menus and buttons stay open under the pointer.
 
 ### Settings and administration
 
@@ -284,6 +285,7 @@ The first public version of the new Heya client.
 - The import of earlier plays counts double reports and plays without a readable title or time.
 - A library folder on a share can have a local path too. The folder says which of the two Heya reads, and why.
 - Sign in to Plex and choose your server from a list. Heya connects by itself, and nobody types an address or a token.
+- Bring what you watched and listened to in Plex: marks, places to resume from and plays. You see the numbers first and choose movies, episodes or songs. Nothing in Plex changes, and you can take the import back.
 - After a Plex import, the page says that Heya looks for changes every hour.
 - The Plex import says clearly when it has only looked at your playlists and nothing is imported yet. The Plex card offers that import again after you close the window, and shows at the end how many playlists and songs came in.
 - Settings › Import and export holds everything about Plex and your own Last.fm profile. Administrators find the addresses of Plex servers there under Advanced, and can set up Last.fm there. The Last.fm API account of the server also moved from Users to Metadata.

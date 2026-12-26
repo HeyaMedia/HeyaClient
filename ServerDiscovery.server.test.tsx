@@ -30,7 +30,7 @@ serverTest("Home uses the server's bounded shelves and artwork", async () => {
   expect(app.requests().some((r) => new URL(r.url).searchParams.has("flat"))).toBe(false);
   expect(shows(app, "RECENTLY ADDED MOVIES")).toBe(true);
   expect(app.shows("id:top-" + seededItem("severance"))).toBe(true);
-  expect(app.shows("id:hero-play")).toBe(true);
+  await wait(app, "hero-play");
   expect(app.requests().some((r) => new URL(r.url).pathname.endsWith("/artwork/backdrop"))).toBe(
     true,
   );

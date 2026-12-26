@@ -742,6 +742,8 @@ function Seasons(p: { series: Series }) {
 export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const title = p.item;
   const detail = () => detailOf(p.item);
+  // The object is new after every answer. A branch on it would build the page's sections again.
+  const hasDetail = computed(() => !!detail());
   const playback = computed(() => detail() ? detailPlayback(p.item, p.item) : undefined);
   const action = () => playback()?.action;
   const version = useVersion(() => title.files, () => title.server?.video_versions);
@@ -795,14 +797,15 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
       })
       : []),
   ]);
-  const facets = () => hasFacets(title, file());
+  // Branches of the page hang on these, so each is a kept yes or no.
+  const facets = computed(() => hasFacets(title, file()));
   // Missing episodes and local extras follow a series' seasons.
   const seasonSection = () =>
     title.kind === "movie"
       ? undefined
       : detail()?.view.sections.find((s) => s.layout === "seasons" || s.layout === "episodes")?.id;
-  const hasSeasons = () => seasonSection() !== undefined;
-  const hasMain = () =>
+  const hasSeasons = computed(() => seasonSection() !== undefined);
+  const hasMain = computed(() =>
     detail() ? !!detail()!.view.sections.length : (
       title.kind !== "movie" ||
       !!title.cast?.length ||
@@ -810,7 +813,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
       members.length > 1 ||
       !!byDirector.length ||
       !!related.length
-    );
+    )
+  );
   const menu = () => (
     <ItemMenu
       id={title.id}
@@ -958,7 +962,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                   {title.server && (title.kind === "movie" || !hasSeasons())
                     ? <LocalExtras id={title.server.id} accent={accent()} />
                     : null}
-                  {detail()
+                  {hasDetail()
                     ? (
                       <Each of={detail()!.view.sections} key={(section) => section.id}>
                         {(section) => (

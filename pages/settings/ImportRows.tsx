@@ -1,4 +1,4 @@
-// The songs of a list from another service: which were found here, and a choice for the others.
+// The titles that another service names: which were found here, and a choice for the others.
 import { cleanup, signal, Text, untracked, View } from "nsh";
 import {
   type ImportRow,
@@ -9,6 +9,7 @@ import {
   type RowSource,
 } from "../../api/imports";
 import { Button } from "../../components/Controls";
+import { minutes } from "../../library";
 import { ink, row, type } from "../../theme";
 import { count } from "../admin/format";
 import { Choices, More, Notice } from "../admin/parts";
@@ -22,11 +23,25 @@ export interface Counts {
 const length = (ms?: number | null) =>
   ms == null
     ? ""
+    : ms >= 3600000
+    ? minutes(Math.round(ms / 60000))
     : Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
 const facts = (
-  t: { artist: string; album: string; duration_ms?: number | null; year?: number | null },
+  t: {
+    artist: string;
+    album: string;
+    duration_ms?: number | null;
+    year?: number | null;
+    episode_number?: number | null;
+  },
 ) =>
-  [t.artist, t.album, t.year ? String(t.year) : "", length(t.duration_ms)].filter(Boolean)
+  [
+    t.artist,
+    t.album,
+    t.episode_number != null ? "Episode " + t.episode_number : "",
+    t.year ? String(t.year) : "",
+    length(t.duration_ms),
+  ].filter(Boolean)
     .join("  ·  ");
 const proofs: Record<string, string> = {
   path: "Same file",
@@ -53,6 +68,8 @@ function Title(p: { title: string; about: string }) {
 export function ImportRows(p: {
   source: RowSource;
   counts: Counts;
+  /** What the filter is called. */
+  name?: string;
   /** A choice was made, so the counts are to be read again. */
   changed: () => void;
 }) {
@@ -143,7 +160,7 @@ export function ImportRows(p: {
     <View testID="import-rows" style={{ gap: 12 }}>
       <Choices
         id="import-filter"
-        name="Songs to show"
+        name={p.name ?? "Songs to show"}
         items={[
           tab("found", "Found"),
           tab("unsure", "Unsure"),
@@ -173,7 +190,13 @@ export function ImportRows(p: {
               <View style={[row, { gap: 12, minHeight: 40, flexWrap: "wrap" }]}>
                 <Title title={r().title} about={facts(r())} />
                 {r().state === "found"
-                  ? <Text style={type.meta}>{proofs[r().proof ?? ""] ?? "Found"}</Text>
+                  ? (
+                    <Text style={type.meta}>
+                      {r().proof === "text" && r().kind !== "track"
+                        ? "Same title"
+                        : proofs[r().proof ?? ""] ?? "Found"}
+                    </Text>
+                  )
                   : r().state === "missing"
                   ? <Text style={type.meta}>Not in your libraries</Text>
                   : null}
@@ -210,7 +233,15 @@ export function ImportRows(p: {
         )
         : error()
         ? null
-        : <Text style={type.meta}>{reading() ? "Loading…" : empty[filter()]}</Text>}
+        : (
+          <Text style={type.meta}>
+            {reading()
+              ? "Loading…"
+              : p.counts[filter()]
+              ? "Your account sees the number only, not the names."
+              : empty[filter()]}
+          </Text>
+        )}
     </View>
   );
 }

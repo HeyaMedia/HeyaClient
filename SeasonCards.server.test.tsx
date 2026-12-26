@@ -30,10 +30,13 @@ serverTest("a season card plays and marks its season from the poster and the men
     slow,
   );
   await eventually(async () => await watched() === 7);
+  // The answer changes the card and does not build it again under the pointer.
+  await app.wait(700);
+  expect(app.shows(season + "-preview-watched")).toBe(true);
 
   await app.rightClick(season);
   for (const label of ["Play", "Play from start", "Open", "Mark as unwatched"]) {
-    expect(app.shows("id:action-" + label)).toBe(true);
+    await app.waitFor("id:action-" + label, slow);
   }
   // The show's own page has no link to itself.
   expect(app.shows("id:action-Go to series")).toBe(false);
@@ -41,6 +44,7 @@ serverTest("a season card plays and marks its season from the poster and the men
   expect(shown(app, "Marked Season 1 as unwatched")).toBe(true);
   await eventually(async () => await watched() === 0);
 
+  await app.waitFor("id:action-Open", { state: "gone" });
   await app.hover(season);
   await app.waitFor(season + "-preview-play", slow);
   await app.press(season + "-preview-play");
