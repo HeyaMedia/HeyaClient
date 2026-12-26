@@ -2,6 +2,7 @@ import {
   type AnimatedValue,
   computed,
   createAnimatedValue,
+  fontScale,
   Image,
   type JSX,
   openUrl,
@@ -230,7 +231,7 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
     <View>
       {p.featured
         ? (
-          <Text style={style}>
+          <Text style={[...style, { numberOfLines: 1 }]}>
             {((p.label ?? "Featured") + "  ·  " + eyebrow(p.item)).toUpperCase()}
           </Text>
         )
@@ -260,16 +261,25 @@ export interface HeroPlayback {
 /** Whether the row of buttons has room for words on the watched button. */
 const roomy = () => windowSize().width >= 1240;
 
+/** The height of a title's logo, or of its name in the banner. */
+const titleHeight = () => low() ? 64 : compact() ? 88 : 132;
+/** The height of so many lines of text. */
+const lines = (n: number) => n * 22 * Math.max(1, fontScale());
+/** What the parts of the banner take together. Text lines and the name keep their room. */
+const bannerParts = () => titleHeight() + lines(6) + (low() ? 126 : compact() ? 270 : 190);
+
 /** The least height of the top of a title's page, or of the banner on Home. */
-export const heroHeight = (featured = false) =>
-  Math.round(
-    (low()
-      ? windowSize().height * 0.49
-      : compact()
-      ? 450
-      : Math.min(510, Math.max(382, windowSize().height * 0.49))) *
-      (featured ? { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()] : 1),
-  );
+export const heroHeight = (featured = false) => {
+  const height = low()
+    ? windowSize().height * 0.49
+    : compact()
+    ? 450
+    : Math.min(510, Math.max(382, windowSize().height * 0.49));
+  if (!featured) return Math.round(height);
+  // The rows below stay where they are, whichever title the banner shows.
+  const chosen = height * { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()];
+  return Math.round(Math.max(bannerParts(), chosen));
+};
 
 export function Hero(p: {
   item: ScreenTitle;
@@ -362,7 +372,7 @@ export function Hero(p: {
                 role="header"
                 style={{
                   width: Math.min(width() * 0.74, 365),
-                  height: low() ? 64 : compact() ? 88 : 132,
+                  height: titleHeight(),
                   marginBottom: -4,
                   filter: ink.logoContrast,
                 }}
@@ -387,6 +397,21 @@ export function Hero(p: {
                 />
               </View>
             )
+            : featured
+            ? (
+              <View style={{ height: titleHeight(), marginBottom: -4, justifyContent: "flex-end" }}>
+                <Text
+                  role="header"
+                  style={[type.display, {
+                    fontSize: low() || compact() ? 28 : 40,
+                    lineHeight: low() || compact() ? 32 : 44,
+                    numberOfLines: low() || compact() ? 2 : 3,
+                  }]}
+                >
+                  {item().title}
+                </Text>
+              </View>
+            )
             : (
               <Text
                 role="header"
@@ -398,7 +423,9 @@ export function Hero(p: {
                 {item().title}
               </Text>
             )}
-          <View style={[row, { gap: 11, flexWrap: "wrap" }]}>
+          <View
+            style={[row, { gap: 11, flexWrap: "wrap", minHeight: featured ? lines(1) : undefined }]}
+          >
             {item().year ? <Text style={type.label}>{item().year}</Text> : null}
             {item().rating
               ? (
@@ -459,18 +486,33 @@ export function Hero(p: {
               </Text>
             )
             : null}
-          <Text
-            style={[
-              type.body,
-              {
-                maxWidth: compact() ? "100%" : Math.min(featured ? 490 : 600, width() * 0.48),
-                numberOfLines: featured ? 3 : 5,
-              },
-            ]}
+          <View
+            testID={featured ? "hero-text" : undefined}
+            style={{
+              gap: featured ? 12 : low() ? 10 : 16,
+              height: featured ? lines(4) : undefined,
+            }}
           >
-            {item().summary}
-          </Text>
-          {subtitle() ? <Text style={type.label}>{subtitle()}</Text> : null}
+            <Text
+              style={[
+                type.body,
+                {
+                  maxWidth: compact() ? "100%" : Math.min(featured ? 490 : 600, width() * 0.48),
+                  // The episode takes the place of two lines in the banner.
+                  numberOfLines: !featured ? 5 : subtitle() ? 2 : 4,
+                },
+              ]}
+            >
+              {item().summary}
+            </Text>
+            {subtitle()
+              ? (
+                <Text style={[type.label, featured ? { numberOfLines: 1 } : {}]}>
+                  {subtitle()}
+                </Text>
+              )
+              : null}
+          </View>
           <View style={[row, { gap: 10, marginTop: 4, flexWrap: "wrap" }]}>
             {action()
               ? (

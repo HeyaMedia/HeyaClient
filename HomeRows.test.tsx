@@ -105,3 +105,48 @@ test("the rows stay where they are when the banner arrives", async () => {
   await app.wait(100);
   expect(Math.abs(app.layout("text:NEW")!.y - before)).toBeLessThan(2);
 });
+
+test("the rows stay where they are when the banner changes its title", async () => {
+  const catalog = {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: [
+      { id: "a", kind: "movie", library_id: "l", title: "Alien", year: 1979 },
+      {
+        id: "b",
+        kind: "movie",
+        library_id: "l",
+        title: "A film with a name that needs more than one line in the banner of Home",
+        year: 1986,
+        overview: "Many words about it. ".repeat(40),
+      },
+    ],
+  } as unknown as Catalog;
+  const network = browseNetwork(catalog);
+  const get = network["GET " + origin + "/*"];
+  const row = { id: "new", title: "New", layout: "posters", total: 1, more: null, shelf: "new" };
+  network["GET " + origin + "/*"] = (r) => {
+    const url = new URL(r.url);
+    const part = url.searchParams.get("part");
+    const answer = get(r);
+    if (url.pathname !== "/v1/browse" || !part) return answer;
+    const home = {
+      hero: part === "banner" ? ["a", "b"] : [],
+      empty: null,
+      sections: part === "banner" ? [] : [{ ...row, pending: part === "outline" }],
+    };
+    return { ...answer, body: { ...(answer.body as object), shelves: { new: ["a", "b"] }, home } };
+  };
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 800,
+    platform: "macos",
+    storage: signedInStorage,
+    network,
+  });
+  await app.waitFor("id:next-feature");
+  await app.waitFor("text:NEW");
+  const before = app.layout("text:NEW")!.y;
+  await app.press("id:next-feature");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Many words")));
+  expect(Math.abs(app.layout("text:NEW")!.y - before)).toBeLessThan(2);
+});
