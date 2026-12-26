@@ -3617,6 +3617,7 @@
   "React": "Reageren",
   "Reactivity": "Gevoeligheid",
   "Read": "Lezen",
+  "Read @ how much of the book is read": "Gelezen",
   "Read by {reader}": "Voorgelezen door {reader}",
   "Read directly on the server": "Direct gelezen op de server",
   "Read error": "Leesfout",

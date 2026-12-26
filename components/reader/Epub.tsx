@@ -1,6 +1,6 @@
 import { computed, List, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
 import { TextView } from "nsh/base";
-import { capitals, later, plural, t } from "../../i18n";
+import { capitals, later, plural, t, tx } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { bookFonts, compact, ink, paper, reduceMotion, rounding, row, type } from "../../theme";
@@ -177,7 +177,11 @@ export function EpubReader(
           <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 10 }}>
             <Ledger
               cells={[
-                { label: t("Read"), value: percent() + "%", color: ink.accent },
+                {
+                  label: tx("how much of the book is read", "Read"),
+                  value: percent() + "%",
+                  color: ink.accent,
+                },
                 { label: t("Chapter"), value: chapter() + 1 + " / " + count },
               ]}
             />

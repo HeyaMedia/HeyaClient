@@ -3579,6 +3579,7 @@
   "React": "Reagieren",
   "Reactivity": "Reaktionsstärke",
   "Read": "Lesen",
+  "Read @ how much of the book is read": "Gelesen",
   "Read by {reader}": "Gelesen von {reader}",
   "Read directly on the server": "Direkt auf dem Server lesen",
   "Read error": "Lesefehler",

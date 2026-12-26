@@ -1,5 +1,5 @@
 import { type JSX, keymap, Text, untracked, View } from "nsh";
-import { capitals, inside, plain, said, t } from "../../i18n";
+import { capitals, inside, plain, said, t, tx } from "../../i18n";
 import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
 import { center, compact, curve, fill, ink, radius, rounding, row, type } from "../../theme";
@@ -208,7 +208,7 @@ function Meter(p: { fraction: number }) {
     <View
       accessible
       role="progressbar"
-      accessibilityLabel={t("Read")}
+      accessibilityLabel={tx("how much of the book is read", "Read")}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(p.fraction * 100) }}
       style={{ height: 3, borderRadius: 2, backgroundColor: ink.track, overflow: "hidden" }}
     >
