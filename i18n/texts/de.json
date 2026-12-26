@@ -4457,6 +4457,7 @@
   "Start the playlist early.": "Starte die Playlist ruhig schon jetzt.",
   "Start your own": "Selbst starten",
   "Started": "Gestartet",
+  "Started @ when a task began, above a time": "Gestartet",
   "Started {attemptedAt}": "Gestartet: {attemptedAt}",
   "Started {startedAt}": "Gestartet: {startedAt}",
   "Started {time}": "Gestartet: {time}",

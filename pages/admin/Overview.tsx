@@ -9,6 +9,7 @@ import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
+import { type CleanUpQuestion, cleanUpQuestions } from "../../api/cleanUp";
 import { type Live, live, onNews, whileWork } from "../../api/live";
 import type {
   AdminLibrary,
@@ -37,6 +38,7 @@ import {
 } from "./parts";
 import { Trend } from "./charts";
 import { Playing } from "./Playing";
+import { questionText } from "./CleanUp";
 import { lowDisk } from "./Storage";
 import { action, ago, bytes, count, lookupState, named, stage, stamp, when } from "./format";
 import { Retry } from "../../components/Retry";
@@ -71,7 +73,7 @@ interface Need {
   page: string;
 }
 /** What an administrator should look at, the most urgent first. */
-function needs(o: Overview, disks?: StorageReport): Need[] {
+function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] = []): Need[] {
   const list: (Need | false | undefined)[] = [
     !o.processes.some((x) => x.online && x.worker) && {
       id: "worker",
@@ -87,6 +89,12 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
       }),
       tone: "poor",
       page: "Storage",
+    })),
+    ...questions.map((q): Need => ({
+      id: "clean-up-" + q.id,
+      text: questionText(q),
+      tone: "fair",
+      page: "Clean up",
     })),
     o.counts.failed_scans_24h > 0 && {
       id: "scans",
@@ -665,7 +673,7 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
                   }),
               },
               {
-                label: t("Started"),
+                label: tx("when a task began, above a time", "Started"),
                 text: (j) => (j.attempted_at ? ago(stamp(j.attempted_at)) : "—"),
               },
               { label: "ID", flex: 0.6, figure: true, text: (j) => "#" + j.id },
@@ -764,6 +772,7 @@ export function OverviewPanel() {
   const sonic = live(admin.sonic, whileWork(60_000));
   const samples = live(admin.load, onNews);
   const storage = live(admin.storage, onNews);
+  const questions = live(cleanUpQuestions, onNews);
   const say = outcome();
   const observed = () => stamp(overview.data()?.observed_at);
   return (
@@ -772,7 +781,7 @@ export function OverviewPanel() {
       <Pending live={overview} id="overview" what={t("the dashboard")} />
       {say.view("dashboard-outcome")}
       <If when={overview.data()}>
-        {(o) => <Attention needs={() => needs(o(), storage.data())} />}
+        {(o) => <Attention needs={() => needs(o(), storage.data(), questions.data())} />}
       </If>
       <Part
         id="now-playing"

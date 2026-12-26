@@ -4457,6 +4457,7 @@
   "Start the playlist early.": "Tyvstart på weekendens playliste.",
   "Start your own": "Start din egen",
   "Started": "I gang",
+  "Started @ when a task began, above a time": "Startet",
   "Started {attemptedAt}": "Startet {attemptedAt}",
   "Started {startedAt}": "Startet {startedAt}",
   "Started {time}": "Startet {time}",
