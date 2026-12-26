@@ -3500,6 +3500,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/network/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try from outside whether a port leads to this server
+         * @description heya.media tells the public IPv4 address and calls the port there, for up to 8 seconds. It learns the address and the port and stores neither. `open` null means that it cannot tell: it asked from the same home and got no answer, or the port is 443, where most servers speak TLS only.
+         */
+        post: operations["adminTryPort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/network/addresses": {
         parameters: {
             query?: never;
@@ -5185,6 +5205,26 @@ export interface paths {
          * @description Send a new random `challenge` and the address that you call, as it stands in the list. The signature is Ed25519 over the lines `heya-server-proof-v1`, `server_id`, `challenge` and `url`, joined by one line feed each, without one at the end. `not_here` means that the address is not one of this server, or is for home and the request does not come from home. Do not follow a redirect. Needs no sign-in.
          */
         post: operations["serverProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/server/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answer the check of a port from outside
+         * @description For heya.media, and only while an administrator checks a port. At any other time it is `not_found`.
+         */
+        get: operations["serverReach"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12738,6 +12778,10 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
+        Question: {
+            /** @description 32 bytes as 64 lower-case hex digits. */
+            challenge: string;
+        };
         Queue: {
             /** Format: int64 */
             discarded: number;
@@ -12929,6 +12973,24 @@ export interface components {
         };
         /** @enum {string} */
         Range: "hour" | "day" | "week" | "month";
+        /** @description What heya.media says about this server. */
+        Reach: {
+            /**
+             * Format: ip
+             * @description The public IPv4 address. Null when heya.media cannot tell.
+             */
+            address?: string | null;
+            /**
+             * @description Whether this server answered at the port. Null means that nobody can
+             *     tell from there.
+             */
+            open?: boolean | null;
+            /**
+             * @description heya.media asked from the same public address. Then `open` shows that
+             *     the router forwards the port, and not that others get through.
+             */
+            same_address?: boolean | null;
+        };
         Reader: {
             /** Format: uuid */
             file_id: string;
@@ -15643,6 +15705,13 @@ export interface components {
             state: string;
             /** Format: int32 */
             year?: number | null;
+        };
+        TryPort: {
+            /**
+             * Format: uint16
+             * @description The public port at the router: 80, 443, or from 1024.
+             */
+            port: number;
         };
         Typed: {
             /** @description The six digits that the device shows. */
@@ -32537,6 +32606,84 @@ export interface operations {
             };
         };
     };
+    adminTryPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TryPort"];
+            };
+        };
+        responses: {
+            /** @description What heya.media says about this server. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reach"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_port. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include check_running, offline. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminServerAddresses: {
         parameters: {
             query?: never;
@@ -39184,6 +39331,45 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serverReach: {
+        parameters: {
+            query: {
+                /** @description 32 bytes as 64 lower-case hex digits. */
+                challenge: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description plain text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain; charset=utf-8": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
