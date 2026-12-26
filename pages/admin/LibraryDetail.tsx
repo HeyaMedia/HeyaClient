@@ -604,6 +604,10 @@ export function SettingsTab(p: {
   const markers = signal(initial.detect_markers);
   const local = signal(initial.use_local_data);
   const collections = signal(initial.auto_collections);
+  // Servers before 0.1.7 cannot save beside the media, and do not name these.
+  const saves = (initial.save_pictures as boolean | undefined) !== undefined;
+  const pictures = signal(!!initial.save_pictures);
+  const nfo = signal(!!initial.save_nfo);
   const episodes = initial.kind === "tv" || initial.kind === "anime";
   const interval = signal<AdminLibrary["metadata_refresh_days"]>(
     initial.metadata_refresh_days ?? 0,
@@ -618,6 +622,7 @@ export function SettingsTab(p: {
     enrich() !== l().enrich || watch() !== l().watch ||
     markers() !== l().detect_markers ||
     local() !== l().use_local_data || collections() !== l().auto_collections ||
+    pictures() !== !!l().save_pictures || nfo() !== !!l().save_nfo ||
     interval() !== (l().metadata_refresh_days ?? 0) ||
     language() !== l().metadata_language;
 
@@ -630,6 +635,8 @@ export function SettingsTab(p: {
     markers.set(saved.detect_markers);
     local.set(saved.use_local_data);
     collections.set(saved.auto_collections);
+    pictures.set(!!saved.save_pictures);
+    nfo.set(!!saved.save_nfo);
     interval.set(saved.metadata_refresh_days ?? 0);
     language.set(saved.metadata_language);
     error.set("");
@@ -655,6 +662,10 @@ export function SettingsTab(p: {
         auto_collections: untracked(collections) === saved.auto_collections
           ? undefined
           : untracked(collections),
+        save_pictures: untracked(pictures) === !!saved.save_pictures
+          ? undefined
+          : untracked(pictures),
+        save_nfo: untracked(nfo) === !!saved.save_nfo ? undefined : untracked(nfo),
         metadata_refresh_days: untracked(interval) === (saved.metadata_refresh_days ?? 0)
           ? undefined
           : untracked(interval),
@@ -772,6 +783,26 @@ export function SettingsTab(p: {
                 on={local()}
                 change={(value) => local.set(value)}
               />
+              {saves
+                ? (
+                  <>
+                    <Switch
+                      id="library-save-pictures"
+                      name="Save pictures beside the media"
+                      description="Puts posters, covers and seek bar pictures into the folders of your media. Heya needs permission to write there."
+                      on={pictures()}
+                      change={(value) => pictures.set(value)}
+                    />
+                    <Switch
+                      id="library-save-nfo"
+                      name="Save details beside the media"
+                      description="Writes NFO files that other programs can read. In files of other programs, Heya only adds what is missing."
+                      on={nfo()}
+                      change={(value) => nfo.set(value)}
+                    />
+                  </>
+                )
+                : null}
               <Switch
                 id="library-enrich"
                 name="Metadata lookups"

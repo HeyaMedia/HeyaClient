@@ -30,6 +30,7 @@ const verbs = new Map([
   ["artwork_warm", "Preparing artwork"],
   ["sonic_analysis", "Analyzing"],
   ["detect_markers", "Finding markers"],
+  ["save_beside", "Saving beside the media"],
   ["metadata_matching", "Matching metadata"],
 ]);
 // Short, so a queued group fits one pill: "Hibiki loudness ×13".

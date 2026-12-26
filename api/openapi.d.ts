@@ -5695,6 +5695,10 @@ export interface components {
             metadata_refresh_days: 0 | 30 | 60 | 90;
             name: string;
             paths: components["schemas"]["LibraryPath"][];
+            /** @description Save details in NFO files beside the media. Off unless turned on. */
+            save_nfo: boolean;
+            /** @description Save pictures and seek-bar pictures beside the media. Off unless turned on. */
+            save_pictures: boolean;
             /** Format: date-time */
             scanned_at?: string | null;
             scheduled: boolean;
@@ -9113,6 +9117,16 @@ export interface components {
              */
             metadata_refresh_days?: 0 | 30 | 60 | 90 | null;
             name?: string | null;
+            /**
+             * @description Save details in NFO files beside the media. Adds what is missing in the
+             *     files of other programs.
+             */
+            save_nfo?: boolean | null;
+            /**
+             * @description Save pictures and seek-bar pictures beside the media. Needs write
+             *     access to the folder, and a local folder for an SMB path.
+             */
+            save_pictures?: boolean | null;
             scheduled?: boolean | null;
             /**
              * @description Read NFO files and pictures beside the media. Takes effect for NFO
@@ -15347,7 +15361,7 @@ export interface components {
              */
             closes_at?: string | null;
             /** @enum {string} */
-            kind: "library_scans" | "maintenance" | "music_analysis" | "skip_markers" | "audio_preparation" | "video_preparation" | "artwork";
+            kind: "library_scans" | "maintenance" | "music_analysis" | "skip_markers" | "audio_preparation" | "video_preparation" | "artwork" | "saving";
             /** @description True inside the window, and always without one. */
             open: boolean;
             /**

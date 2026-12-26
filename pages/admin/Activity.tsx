@@ -149,6 +149,16 @@ const known: Work[] = [
     kinds: ["detect_markers"],
   },
   {
+    id: "beside",
+    name: "Saving beside the media",
+    about:
+      "Puts pictures and NFO files into your media folders, for the libraries that ask for it.",
+    icon: "folder",
+    tint: "files",
+    queue: "beside",
+    kinds: ["save_beside"],
+  },
+  {
     id: "maintenance",
     name: "Cleanup and schedules",
     about: "Removes old records and starts the work that runs on a schedule.",

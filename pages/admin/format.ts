@@ -250,6 +250,7 @@ const kindNames: Record<string, string> = {
   library_scan: "Library scan",
   markers: "Skip markers",
   detect_markers: "Find skip markers",
+  save_beside: "Save beside the media",
   metadata_refresh: "Metadata refresh",
   maintenance: "Maintenance",
   probe: "Queue check",
@@ -290,6 +291,7 @@ const queueNames: Record<string, string> = {
   sonic_now: "Analysis of upcoming songs",
   video_preparation: "Video previews",
   markers: "Intros and credits",
+  beside: "Saving beside the media",
   maintenance: "Cleanup and schedules",
   default: "Other work",
 };

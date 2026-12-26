@@ -948,6 +948,20 @@ test("Network lets new devices find the server on the home network", async () =>
   expect(app.shows("id:discovery-local")).toBe(false);
 });
 
+test("a library saves beside the media, where the server can", async () => {
+  const { app, state } = await admin("Libraries");
+  const [films] = state.libraries;
+  await press(app, "open-library-" + films.id);
+  await press(app, "library-tab-settings");
+  await press(app, "library-save-pictures");
+  await press(app, "library-save-nfo");
+  await press(app, "library-save");
+  await app.waitUntil(() => sent(app, "PATCH", adminLibraries + "/" + films.id).length > 0);
+  expect(sent(app, "PATCH", adminLibraries + "/" + films.id)).toEqual([
+    { save_pictures: true, save_nfo: true },
+  ]);
+});
+
 test("a library stops reading local files and making collections", async () => {
   const { app, state } = await admin("Libraries");
   const films = state.libraries.find((library) => library.kind === "movies" && library.enrich)!;
