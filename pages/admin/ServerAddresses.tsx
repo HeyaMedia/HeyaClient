@@ -1,7 +1,7 @@
 // Administration › Network › Server addresses: where devices reach this server, and whether a
 // port of the router leads to it.
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
-import { later, said, sentences, t } from "../../i18n";
+import { later, said, sentences, t, tx } from "../../i18n";
 import {
   type Address,
   canTry,
@@ -202,7 +202,7 @@ function Addresses() {
             <View style={[row, { gap: 14, alignItems: "flex-end", flexWrap: "wrap" }]}>
               <Choices
                 id="address-place"
-                label={t("Works")}
+                label={tx("where an address can be reached", "Works")}
                 items={places()}
                 value={chosen()}
                 choose={(id) => place.set(id as Place)}
