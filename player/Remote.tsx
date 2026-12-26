@@ -2,6 +2,7 @@
 // follows the commands of other devices, and controls them in turn.
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
+import { t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import { BarPopover } from "./BarPopover";
 import { onEscape } from "../components/Escape";
@@ -60,7 +61,7 @@ function playingId() {
 
 async function playHere(from?: number) {
   await queueSection.load();
-  if (!untracked(serverQueue)) return notify("The queue is empty.");
+  if (!untracked(serverQueue)) return notify(t("The queue is empty."));
   await resumeServerQueue(from);
 }
 
@@ -182,7 +183,12 @@ export function RemoteControl() {
 
 const send = (player: RemotePlayer, command: PlayerCommand) =>
   void commandPlayer(player.id, command).catch((e) =>
-    notify("Could not control " + playerName(player) + ". " + describe(e))
+    notify(
+      t("Could not control {player}. {describe}", {
+        player: playerName(player),
+        describe: describe(e),
+      }),
+    )
   );
 
 /** The device that is about to take over from this one. */
@@ -197,7 +203,7 @@ function moveTo(id: string) {
   const item = local ? playingId() : remote?.item;
   const inQueue = !!item && !!serverQueue()?.items.includes(item);
   if ((local || remote) && !inQueue) {
-    return notify("Only the music queue can move between devices.");
+    return notify(t("Only the music queue can move between devices."));
   }
   const seconds = local ? position() : remote ? remotePosition(remote) : undefined;
   if (target.this) return void playHere(seconds);
@@ -205,7 +211,7 @@ function moveTo(id: string) {
   setTimeout(() => {
     if (untracked(handedTo) !== id) return;
     handedTo.set(null);
-    notify(playerName(target) + " did not start to play.");
+    notify(t("{target} did not start to play.", { target: playerName(target) }));
   }, 12_000);
   send(target, {
     command: "start",
@@ -221,7 +227,7 @@ export function Devices() {
     <>
       <BarPopover
         id="devices"
-        label="Play on another device"
+        label={t("Play on another device")}
         icon="devices"
         on={!playing() && !!remotePlayer()}
         open={devicesOpen}
@@ -240,17 +246,21 @@ export function DeviceList(p: { close: () => void }) {
   const rows = () => {
     const known = players().filter((player) => !player.this);
     return [
-      { id: "", name: "This device", state: here() ? (paused() ? "Paused" : "Playing") : "Ready" },
+      {
+        id: "",
+        name: t("This device"),
+        state: here() ? (paused() ? t("Paused") : t("Playing")) : t("Ready"),
+      },
       ...known.map((player) => ({
         id: player.id,
         name: playerName(player),
         state: handedTo() === player.id
-          ? "Starting…"
+          ? t("Starting…")
           : !player.item
-          ? "Ready"
+          ? t("Ready")
           : player.paused
-          ? "Paused"
-          : "Playing",
+          ? t("Paused")
+          : t("Playing"),
       })),
     ];
   };
@@ -258,13 +268,13 @@ export function DeviceList(p: { close: () => void }) {
   return (
     <View testID="device-list" style={{ padding: 8, gap: 2 }}>
       <Text role="header" style={[type.label, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-        Play the queue on
+        {t("Play the queue on")}
       </Text>
       <Each of={rows()} key={(device) => device.id}>
         {(device) => (
           <Tap
             id={"device-" + (device().id || "this")}
-            label={"Play on " + device().name}
+            label={t("Play on {name}", { name: device().name })}
             selected={chosen(device().id)}
             press={() => {
               p.close();
@@ -304,7 +314,7 @@ export function DeviceList(p: { close: () => void }) {
       {!otherPlayers().length
         ? (
           <Text style={[type.meta, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-            Open Heya on another device with this account, and it appears here.
+            {t("Open Heya on another device with this account, and it appears here.")}
           </Text>
         )
         : null}
@@ -355,30 +365,31 @@ export function RemoteBar() {
             <ArtView src={item()?.image} radius={7} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={[type.title, { numberOfLines: 1 }]}>{item()?.title ?? "Playing"}</Text>
+            <Text style={[type.title, { numberOfLines: 1 }]}>{item()?.title ?? t("Playing")}</Text>
             <Text style={[type.meta, { numberOfLines: 1, color: ink.accent }]}>
-              {(player()?.paused ? "Paused on " : "Playing on ") +
-                (player() ? playerName(player()) : "")}
+              {player()?.paused
+                ? t("Paused on {player}", { player: playerName(player()) })
+                : t("Playing on {player}", { player: player() ? playerName(player()) : "" })}
             </Text>
           </View>
         </View>
         <Circle
           id="remote-previous"
-          label="Previous"
+          label={t("Previous")}
           icon="prev"
           size={18}
           press={on({ command: "previous" })}
         />
         <Circle
           id="remote-play-pause"
-          label={player()?.paused ? "Play" : "Pause"}
+          label={player()?.paused ? t("Play") : t("Pause")}
           icon={player()?.paused ? "play" : "pause"}
           filled
           press={() => send(player(), { command: player().paused ? "play" : "pause" })}
         />
         <Circle
           id="remote-next"
-          label="Next"
+          label={t("Next")}
           icon="next"
           size={18}
           press={on({ command: "next" })}
@@ -387,7 +398,7 @@ export function RemoteBar() {
           <View style={[row, { flex: 1, justifyContent: "flex-end", gap: 6 }]}>
             <Icon name="volume" size={18} color={ink.secondary} />
             <Slider
-              accessibilityLabel="Volume on the other device"
+              accessibilityLabel={t("Volume on the other device")}
               style={{ width: 92, height: 32 }}
               min={0}
               max={1}
@@ -409,7 +420,7 @@ export function RemoteBar() {
             <Button
               small
               id="play-here"
-              label="Play here"
+              label={t("Play here")}
               press={() => moveTo(players().find((p) => p.this)?.id ?? "")}
             />
           </View>
@@ -419,7 +430,7 @@ export function RemoteBar() {
             <Button
               small
               id="play-here"
-              label="Play here"
+              label={t("Play here")}
               press={() => moveTo(players().find((p) => p.this)?.id ?? "")}
             />
           )
@@ -431,7 +442,7 @@ export function RemoteBar() {
             <Text style={type.time}>{time(seconds())}</Text>
             <Slider
               testID="remote-timeline"
-              accessibilityLabel="Playback position on the other device"
+              accessibilityLabel={t("Playback position on the other device")}
               style={{ flex: 1, height: 28 }}
               min={0}
               max={total()}

@@ -1,5 +1,6 @@
 // Administration › Network: whether new devices find this server on the home network.
 import { signal, View } from "nsh";
+import { t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live, onNews } from "../../api/live";
 import { Group, SwitchChoice } from "../settings/controls";
@@ -22,22 +23,24 @@ export function Discovery() {
     void change.run("discovery", async () => {
       await admin.setDiscovery(enabled);
       return enabled
-        ? "New devices on your home network can now find this server."
-        : "New devices need the address of this server.";
+        ? t("New devices on your home network can now find this server.")
+        : t("New devices need the address of this server.");
     });
   }
   return (
     <View style={{ gap: 12 }}>
       {say.view("discovery-outcome")}
-      <Pending live={state} id="discovery" what="the home network setting" />
+      <Pending live={state} id="discovery" what={t("the home network setting")} />
       {state.data()
         ? (
-          <Group title="Home network">
+          <Group title={t("Home network")}>
             <SwitchChoice
               id="discovery"
-              name="Let devices find this server"
-              description={"Announces the server as " + state.data()!.name +
-                " on your home network. People still sign in with their account."}
+              name={t("Let devices find this server")}
+              description={t(
+                "Announces the server as {name} on your home network. People still sign in with their account.",
+                { name: state.data()!.name },
+              )}
               checked={state.data()!.enabled}
               change={choose}
             />
@@ -49,7 +52,9 @@ export function Discovery() {
           <Notice
             id="discovery-local"
             tone="fair"
-            text="Other devices cannot reach this server, so it is not announced. Set it to listen on its network address instead of 127.0.0.1."
+            text={t(
+              "Other devices cannot reach this server, so it is not announced. Set it to listen on its network address instead of 127.0.0.1.",
+            )}
           />
         )
         : null}

@@ -665,7 +665,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                 : shelf().next === null && total() !== undefined
                 ? (
                   <Text style={[type.mono, { paddingVertical: 12 }]}>
-                    {total() + (total() === 1 ? " EPISODE" : " EPISODES")}
+                    {capitals(plural(total() ?? 0, "{n} episode", "{n} episodes"))}
                   </Text>
                 )
                 : null}

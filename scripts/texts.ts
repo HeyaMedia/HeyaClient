@@ -8,6 +8,8 @@ const help = `scripts/texts COMMAND
   status              Show how much of each language is done.
   sheet LANGUAGE      Print the texts without a translation, with place, hint and plural forms.
                       --all prints every text with its present translation.
+                      --count=400 prints the first 400, --from=400 leaves out the first 400.
+  add LANGUAGE FILE…  Put the translations of small JSON files into the language, then check it.
   tidy [LANGUAGE…]    Sort the files. Give a changed English text its old translation back.
   accept FILE…        Take the rest of the unwrapped texts in FILE as names or keys.
   open FILE…          List the unwrapped texts in FILE.`;
@@ -65,7 +67,7 @@ const looksLikeText = (text) =>
   /[A-Za-z]{2}/.test(text) &&
   (/^[^A-Za-z]*[A-Z][a-z]+(?![A-Za-z]*[-_/.][a-z])/.test(text) ||
     /[A-Za-z]{2,}[,.…:]? [A-Za-z{]/.test(text) ||
-    /^ [a-z]{2,}|[a-z]{2,} $/.test(text) || /^[A-Z][A-Z ]{3,}$/.test(text));
+    /^ [a-z]{2,}|[a-z]{2,} $/.test(text) || /^ ?[A-Z][A-Z ]{3,}$/.test(text));
 const quietProps = new Set([
   "id",
   "testID",
@@ -233,6 +235,7 @@ function compare(code) {
         continue;
       }
       const forms = languages[code].forms;
+      const wideOne = [0, 21].some((n) => languages[code].plural(n) === "one");
       for (const form of forms) if (!value[form]) say(key, `has no form "${form}"`);
       for (const form of Object.keys(value)) {
         if (!forms.includes(form)) say(key, `has a form "${form}" that this language does not use`);
@@ -243,11 +246,14 @@ function compare(code) {
         for (const name of has) {
           if (!wanted.has(name)) say(key, `"${form}" has an unknown {${name}}`);
         }
-        // A form for exactly one can leave the number out: "one song".
+        // A form for exactly one can leave the number out: "one song". In Russian it also counts
+        // 21, and in French 0, so there the number has to stay.
         for (const name of wanted) {
           if (!has.has(name) && name !== "n") say(key, `"${form}" lacks {${name}}`);
         }
-        if (!has.has("n") && wanted.has("n") && form !== "one") say(key, `"${form}" lacks {n}`);
+        if (!has.has("n") && wanted.has("n") && (form !== "one" || wideOne)) {
+          say(key, `"${form}" lacks {n}`);
+        }
       }
       continue;
     }
@@ -289,6 +295,14 @@ const saveList = () => {
   list.accepted = Object.fromEntries(sorted);
   Deno.writeTextFileSync(listFile, JSON.stringify(list, null, 2) + "\n");
 };
+
+/** Saves a language in the order of its English texts. */
+function write(code, { [made]: by, ...rest }) {
+  const sorted = Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1));
+  const file = { ...(by ? { [made]: by } : {}), ...Object.fromEntries(sorted) };
+  Deno.writeTextFileSync(folder + code + ".json", JSON.stringify(file, null, 2) + "\n");
+  return sorted;
+}
 
 const [command, ...args] = Deno.args;
 const all = Object.keys(languages);
@@ -351,16 +365,32 @@ if (command === "check") {
       places: entry.places.slice(0, 3).map((p) => `${p.file}:${p.line} (${p.about})`),
     });
   }
-  for (const line of out) console.log(JSON.stringify(line));
+  const option = (name) => Number(args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]);
+  const from = option("from") || 0;
+  for (const line of out.slice(from, from + (option("count") || out.length))) {
+    console.log(JSON.stringify(line));
+  }
+  console.error(`${out.length} texts in all`);
+} else if (command === "add" && chosen.length === 1) {
+  const [code] = chosen;
+  const file = readLanguage(code);
+  for (const name of args.filter((a) => a !== code)) {
+    for (const [key, text] of Object.entries(JSON.parse(Deno.readTextFileSync(name)))) {
+      if (texts.has(key)) file[key] = text;
+      else console.log(`${name}: this text does not exist: ${JSON.stringify(key)}`);
+    }
+  }
+  write(code, file);
+  const { missing, wrong } = compare(code);
+  for (const text of wrong) console.log(text);
+  console.log(`${code}: ${missing.length} missing, ${wrong.length} wrong`);
+  if (wrong.length) Deno.exit(1);
 } else if (command === "tidy") {
   for (const code of codes) {
     const { own, unused, changed } = compare(code);
     for (const { now, text } of changed) own[now] = text;
     for (const key of unused) delete own[key];
-    const { [made]: by, ...rest } = own;
-    const sorted = Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1));
-    const file = { ...(by ? { [made]: by } : {}), ...Object.fromEntries(sorted) };
-    Deno.writeTextFileSync(folder + code + ".json", JSON.stringify(file, null, 2) + "\n");
+    const sorted = write(code, own);
     console.log(
       `${code}: ${sorted.length} texts, ${changed.length} moved to a changed text, ${unused.length} old ones removed`,
     );

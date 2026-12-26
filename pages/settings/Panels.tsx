@@ -106,6 +106,9 @@ import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
 import { capitals, later, plural, said, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
+import { chooseLanguage, chosenLanguage, offersLanguages } from "../../i18n/choice";
+import { type Language, languages } from "../../i18n/rules";
 import { allowSongNotices } from "../../player/SongNotices";
 import { VersionRows } from "./Updates";
 import { podcastNotices } from "../../api/podcastNotices";
@@ -431,10 +434,39 @@ function BackdropSlider(p: {
   );
 }
 
+/** Each language under its own name, so a person finds it in any language. */
+function LanguageSetting() {
+  const names = () => [
+    { id: "system", label: t("Same as this device") },
+    { id: "en", label: "English" },
+    ...Object.entries(languages).map(([id, { name }]) => ({ id, label: name })),
+  ];
+  const chosen = () => chosenLanguage() ?? "system";
+  return (
+    <Group title={t("Language")}>
+      <Row
+        name={t("Language")}
+        description={t(
+          "The language of menus and messages on this device. Each library has its own language for titles and descriptions.",
+        )}
+      >
+        <Pick
+          id="program-language"
+          label={t("Language")}
+          value={names().find((l) => l.id === chosen())?.label ?? chosen()}
+          items={names().map((l) => ({ ...l, checked: l.id === chosen() }))}
+          choose={(id) => void chooseLanguage(id === "system" ? undefined : id as Language | "en")}
+        />
+      </Row>
+    </Group>
+  );
+}
+
 export function AppearanceSettings() {
   return (
     <Column>
       <AppearancePreview />
+      {offersLanguages() ? <LanguageSetting /> : null}
       <Group title={t("Theme")}>
         <Swatches
           name={t("Accent color")}
@@ -758,7 +790,7 @@ export function PlaybackSettings() {
             id="language-audio"
             label={t("Language")}
             value={preferenceCode(audioLanguage())}
-            items={languageList().audio.map((l) => ({ id: l.code, label: l.label }))}
+            items={languageList().audio.map((l) => ({ id: l.code, label: fromServer(l.label) }))}
             choose={(code) => choosePlaybackLanguage("audio", code)}
           />
         </Row>
@@ -767,7 +799,10 @@ export function PlaybackSettings() {
             id="language-subtitles"
             label={t("Language")}
             value={preferenceCode(subtitles())}
-            items={languageList().subtitles.map((l) => ({ id: l.code, label: l.label }))}
+            items={languageList().subtitles.map((l) => ({
+              id: l.code,
+              label: fromServer(l.label),
+            }))}
             choose={(code) => choosePlaybackLanguage("subtitles", code)}
           />
         </Row>

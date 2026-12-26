@@ -3,6 +3,7 @@
  * One loop follows the account's change feed; lists, playlists, Loved songs
  * and the queue change only through operations (api/profile.ts). */
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
+import { later, t } from "../i18n";
 import { describe, failure, passes, sessionVersion, signedIn } from "./client";
 import { eventStreamLive, keepEvents, onRevision, profileEventsLive } from "./events";
 import { remotePlayer } from "./players";
@@ -72,8 +73,8 @@ const applyChanges = (base: Values, delta: ReturnType<typeof changes>) => {
 /** How long saving may fail, as while the server restarts, before the listener hears of it. */
 const patience = 60_000;
 const unsaved = {
-  settings: "Could not save your settings yet. Heya keeps trying.",
-  profile: "Could not save your profile yet. Heya keeps trying.",
+  settings: later("Could not save your settings yet. Heya keeps trying."),
+  profile: later("Could not save your profile yet. Heya keeps trying."),
 };
 const dirty = (delta: ReturnType<typeof changes>) =>
   !!(Object.keys(delta.set).length || delta.remove.length);
@@ -187,7 +188,9 @@ export function syncSection<K extends ProfileSection>(
         if (valid() && result.revision !== revision) accept(result, base);
       } catch (e) {
         if (valid() && revision === undefined && ![401, 404, 0].includes(failure(e).status)) {
-          playbackError.set("Could not load your profile. " + describe(e));
+          playbackError.set(
+            t("Could not load your profile. {describe}", { describe: describe(e) }),
+          );
         }
       } finally {
         settled();
@@ -234,7 +237,7 @@ export function syncSection<K extends ProfileSection>(
               if (keys.length > 1) return;
               refused.set(keys[0], JSON.stringify((value as Values)[keys[0]]));
               playbackError.set(
-                "The server does not take one of your settings. The others are saved.",
+                t("The server does not take one of your settings. The others are saved."),
               );
               return;
             }
@@ -263,8 +266,8 @@ export function syncSection<K extends ProfileSection>(
         rejected = snapshot(untracked(read));
         playbackError.set(
           preferences
-            ? "Could not save your settings. Change a setting to retry."
-            : "Could not save your profile. " + describe(e),
+            ? t("Could not save your settings. Change a setting to retry.")
+            : t("Could not save your profile. {describe}", { describe: describe(e) }),
         );
       } finally {
         settled();

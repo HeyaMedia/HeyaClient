@@ -1,7 +1,9 @@
 // The server's ordered sections, shared by Home and the section dashboards:
 // each layout maps to the same tiles, and an unknown one shows posters.
 import { computed, untracked } from "nsh";
-import { inside, plural, t } from "../i18n";
+import { plural, t } from "../i18n";
+import { rowTitle, rowTitleInside } from "../i18n/server";
+import type { Schema } from "../api/client";
 import { cardWidth, compact, inset, roomWidth, tileWidth } from "../theme";
 import { cover, seasonName } from "../library";
 import { Rail } from "../components/Layout";
@@ -37,6 +39,7 @@ import { SeeAll } from "../components/BrowseControls";
 export interface SectionShape {
   id: string;
   title: string;
+  title_say?: Schema["Say"] | null;
   layout: string;
   total: number;
 }
@@ -258,7 +261,7 @@ export function SectionRail(p: {
   return (
     <Rail
       id={s().id}
-      title={s().title}
+      title={rowTitle(s())}
       note={suggestions(s().id) ? undefined : s().total.toLocaleString()}
       items={cards()}
       keyOf={(item) => item.id}
@@ -266,7 +269,7 @@ export function SectionRail(p: {
       itemWidth={tile()}
       more={p.more}
       extra={p.more
-        ? <SeeAll id={"see-all-" + s().id} label={s().title} press={p.more} />
+        ? <SeeAll id={"see-all-" + s().id} label={rowTitle(s())} press={p.more} />
         : undefined}
       onEnd={pages.more}
       end={pages.done() ? undefined : (
@@ -274,7 +277,7 @@ export function SectionRail(p: {
           testID={s().id + "-loading"}
           width={tile()}
           height={height()}
-          label={t("Loading more {title}", { title: inside(s().title) })}
+          label={t("Loading more {title}", { title: rowTitleInside(s()) })}
         />
       )}
       cell={(item) =>

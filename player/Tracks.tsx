@@ -1,5 +1,6 @@
 import { cleanup, effect, signal, Text, untracked, View } from "nsh";
 import { later, plural, said, sentences, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { describe, failure, sessionVersion } from "../api/client";
 import {
   type Candidate,
@@ -198,7 +199,7 @@ export function FindSubtitles(
               {(item) => (
                 <Choice
                   id={"subtitle-language-" + item().code}
-                  label={item().label}
+                  label={fromServer(item().label)}
                   selected={language() === item().code}
                   press={() => {
                     language.set(item().code);
@@ -215,7 +216,8 @@ export function FindSubtitles(
             <Choice
               id="subtitle-language"
               label={t("Language · {label}", {
-                label: ready()?.languages.find((l) => l.code === language())?.label ?? "",
+                label: fromServer(ready()?.languages.find((l) => l.code === language())?.label) ??
+                  "",
               })}
               press={() => picking.set(true)}
             />

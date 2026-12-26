@@ -2,6 +2,7 @@
 // `ServerListening` plays each public audio address without the session.
 // It saves the listener's place during playback, on pause, switch, and stop.
 import { AudioPlayer, batch, cleanup, computed, effect, signal, untracked } from "nsh";
+import { t } from "../i18n";
 import {
   type ApiError,
   describe,
@@ -614,7 +615,12 @@ function keep(item: Playable & { episode: ServerEpisode }, seconds: number, ende
   const session = untracked(sessionVersion);
   write(item, { seconds, finished }).catch((e) => {
     if (session !== untracked(sessionVersion) || failure(e).kind === "unauthorized") return;
-    playbackError.set("Could not save your place in " + item.title + ". " + describe(e));
+    playbackError.set(
+      t("Could not save your place in {title}. {describe}", {
+        title: item.title,
+        describe: describe(e),
+      }),
+    );
   });
 }
 
@@ -674,7 +680,7 @@ export function ServerListening() {
     if (!record || liked.includes(record.id) === record.favorite) return;
     const on = liked.includes(record.id);
     void saveFavorite(record.id, on).catch((e) =>
-      playbackError.set("Could not save the favorite. " + describe(e))
+      playbackError.set(t("Could not save the favorite. {describe}", { describe: describe(e) }))
     );
   });
 
@@ -739,7 +745,10 @@ export function ServerListening() {
       if (!mine()) return;
       paused.set(true);
       playbackError.set(
-        "Could not play " + p.title + ". " + (e.message || "The episode's audio is unavailable."),
+        t("Could not play {title}. {message}", {
+          title: p.title,
+          message: e.message || t("The episode's audio is unavailable."),
+        }),
       );
     });
     heard = untracked(position);
@@ -784,7 +793,7 @@ function clampSpokenRate(requested: number) {
     queueMicrotask(() => {
       if (rate() > MAX_RATE) {
         rate.set(MAX_RATE);
-        notify("Playback speed is capped at 2.0× on this player.");
+        notify(t("Playback speed is capped at 2.0× on this player."));
       }
     });
   }

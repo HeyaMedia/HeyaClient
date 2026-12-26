@@ -1,5 +1,6 @@
 import { cleanup, computed, Text, untracked, View } from "nsh";
 import { capitals, sentences, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { playbackNotice, type ReadingObservation, saveReading, serverDetail } from "../api/library";
 import { sessionVersion } from "../api/client";
 import { noteItem } from "../api/catalog";
@@ -88,7 +89,7 @@ export function Reader(p: { book: Book }) {
     if (error instanceof Unavailable) {
       return sentences(error.message, id ? "" : t("The excerpt shows here instead."));
     }
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = fromServer(error instanceof Error ? error.message : String(error));
     return t("{title} could not be opened: {reason}", { title: book.title, reason });
   };
   const show = ({ selected, file }: { selected: Book; file: OpenedBook }) =>

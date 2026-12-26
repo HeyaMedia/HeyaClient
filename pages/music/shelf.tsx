@@ -44,7 +44,7 @@ const previewCovers = (seen?: { songs: Playable[] }) => [
 
 // The built-in playlists are always there, also while they have no songs.
 const autoCards = (): ShelfPlaylist[] =>
-  autoLists.map((auto) => {
+  autoLists().map((auto) => {
     const seen = autoPreview(auto.id);
     const covers = previewCovers(seen);
     return {

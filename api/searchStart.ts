@@ -1,6 +1,7 @@
 // What the search page offers before the first letter: tiles to browse by, and
 // a few rows of the library that change from day to day.
 import { signal, untracked } from "nsh";
+import { later, said, t } from "../i18n";
 import type { Art, Title } from "../model";
 import { build } from "./catalog";
 import { request, type Schema, sessionVersion } from "./client";
@@ -28,8 +29,8 @@ export interface SearchStart {
 }
 
 const rowTitles: Record<string, string> = {
-  unwatched: "Not watched yet",
-  not_heard: "Not heard for a while",
+  unwatched: later("Not watched yet"),
+  not_heard: later("Not heard for a while"),
 };
 /** The server's answer, with its items as the titles that cards show. */
 function received(answer: Schema["SearchStart"]): SearchStart {
@@ -42,12 +43,14 @@ function received(answer: Schema["SearchStart"]): SearchStart {
       image: tile.kind === "country" ? undefined : (image_url ?? undefined) as Art | undefined,
     })),
     rows: answer.rows.map((row) => {
-      const found = new Map(build([], row.items as ServerItem[]).all.map((t) => [t.id, t]));
+      const found = new Map(
+        build([], row.items as ServerItem[]).all.map((entry) => [entry.id, entry]),
+      );
       return {
         id: row.id,
         title: row.title_item
-          ? "More with " + row.title_item.title
-          : rowTitles[row.id] ?? "From your library",
+          ? t("More with {title}", { title: row.title_item.title })
+          : said(rowTitles[row.id]) ?? t("From your library"),
         items: row.items.flatMap((item) => found.get(item.id) ?? []),
       };
     }),

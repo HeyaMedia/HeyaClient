@@ -3,6 +3,7 @@
 import { computed, effect, type Signal, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { inside, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { describe } from "../api/client";
 import { loadFacets } from "../api/facets";
 import type { FacetValue, FilterField } from "../api/libraryQuery";
@@ -318,7 +319,7 @@ function Pill(p: { id: string; value: Value; count?: number; on?: boolean; press
   return (
     <Tap
       id={p.id}
-      label={p.value.label +
+      label={fromServer(p.value.label) +
         (p.count == null ? "" : (", " + plural(p.count, "{n} title", "{n} titles")))}
       selected={p.on}
       press={p.press}
@@ -332,7 +333,7 @@ function Pill(p: { id: string; value: Value; count?: number; on?: boolean; press
       }]}
     >
       <Text style={[type.label, { fontSize: 12.5 }, p.on ? { color: ink.accent } : null]}>
-        {p.value.label}
+        {fromServer(p.value.label)}
       </Text>
       {p.count == null
         ? null

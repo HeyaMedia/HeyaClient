@@ -5,6 +5,7 @@ import { expect, open, test } from "nsh/test";
 import type { MediaSource, ServerItem } from "./api/library";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
+import { openArea } from "./testing/settings";
 
 const libraries = [
   { id: "records", name: "Records", kind: "music", roots: 2 },
@@ -1177,4 +1178,41 @@ test("a song goes on where this device left it, and by itself after a reload", a
   });
   await goes.app.waitUntil(() => sent(goes.app).length > 0);
   expect(sent(goes.app)[0]).toMatchObject({ item: "t3", context: "queue", intent: "resume" });
+});
+
+test("another language redraws the pages, and the song, the queue and Back stay", async () => {
+  const { app, shown, asked, queueOps } = await client(1440, {
+    songs: true,
+    storage: { "heya.language": "en" },
+  });
+  await app.press("id:tab-Music");
+  await app.press("id:side-Artists");
+  await app.press("id:artist-a1");
+  await app.press("id:album-al1");
+  await app.waitFor("id:album-play");
+  await app.press("id:album-play");
+  await app.waitFor("id:play-pause");
+  await app.waitUntil(() => asked("/v1/play/audio") === 1);
+  await app.press("id:open-queue");
+  await app.waitFor("id:queue-row-0");
+  const [starts, changes] = [asked("/v1/play/audio"), queueOps().length];
+  await app.press("id:settings");
+  await openArea(app, "Appearance");
+  // The panel makes room for Settings, so it opens again here.
+  if (!app.shows("id:queue-row-0")) await app.press("id:open-queue");
+  await app.waitFor("id:queue-row-0");
+  await app.press("id:program-language");
+  await app.press("text:Deutsch");
+  await app.waitUntil(() => shown("Deutsch"));
+  await app.waitFor("id:appearance-preview");
+  // The player outlives the redraw: no second start, and the queue is not sent again.
+  expect(asked("/v1/play/audio")).toBe(starts);
+  expect(queueOps().length).toBe(changes);
+  expect(app.shows("id:play-pause")).toBe(true);
+  expect(app.shows("id:queue-row-0")).toBe(true);
+  await app.press("id:back");
+  await app.waitFor("id:album-play");
+  if (!app.shows("id:queue-row-0")) await app.press("id:open-queue");
+  await app.waitFor("id:queue-row-0");
+  expect(asked("/v1/play/audio")).toBe(starts);
 });

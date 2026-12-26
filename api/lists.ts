@@ -5,6 +5,7 @@
 // duplicates, order, counts and limits. Fixture mode keeps sample lists on
 // this device. The legacy single "My list" stays in the `saved` section.
 import { computed, effect, signal, untracked } from "nsh";
+import { t } from "../i18n";
 import {
   describe,
   failure,
@@ -64,7 +65,8 @@ export const savedName = (row: SavedRow) =>
     : row.kind === "audiobook"
     ? row.book.title
     : row.kind === "season"
-    ? row.series.title + " · " + (row.season.title ?? "Season " + row.season.number)
+    ? row.series.title + " · " +
+      (row.season.title ?? t("Season {number}", { number: row.season.number }))
     : row.episode.title;
 
 // Keep only presentation choices. A change of account never reuses media or profile data.
@@ -132,14 +134,18 @@ export function refreshLists(): Promise<void> {
 function editError(e: unknown, name?: string) {
   const f = failure(e);
   if (e instanceof ProfileUncertain || e instanceof ProfileExpired) return e.message;
-  if (f.code === "name_taken") return "A list named “" + (name ?? "").trim() + "” already exists.";
-  if (f.code === "invalid_name") {
-    return "The server refused this name. Use 1 to 80 characters with no control characters, other than “My list”.";
+  if (f.code === "name_taken") {
+    return t("A list named “{name}” already exists.", { name: (name ?? "").trim() });
   }
-  if (f.code === "not_found") return "This list or title is no longer available.";
-  if (f.status === 400) return "The server refused the change. A list holds up to 500 titles.";
+  if (f.code === "invalid_name") {
+    return t(
+      "The server refused this name. Use 1 to 80 characters with no control characters, other than “My list”.",
+    );
+  }
+  if (f.code === "not_found") return t("This list or title is no longer available.");
+  if (f.status === 400) return t("The server refused the change. A list holds up to 500 titles.");
   if (e instanceof ProfileConflict) {
-    return "This list changed on another device. Check it and try again.";
+    return t("This list changed on another device. Check it and try again.");
   }
   return describe(e);
 }
@@ -174,7 +180,7 @@ async function edit<T>(
     if (tell) {
       notify(result.error!, {
         tone: e instanceof ProfileConflict ? "fair" : "poor",
-        action: again ? { label: "Try again", run: () => void again() } : undefined,
+        action: again ? { label: t("Try again"), run: () => void again() } : undefined,
       });
     }
     return result;
@@ -196,8 +202,8 @@ export async function createList(
       });
       notify(
         itemTitle
-          ? "Created “" + list.name + "” and added " + itemTitle
-          : "Created list “" + list.name + "”",
+          ? t("Created “{name}” and added {itemTitle}", { name: list.name, itemTitle })
+          : t("Created list “{name}”", { name: list.name }),
         {
           tone: "good",
         },
@@ -214,14 +220,17 @@ export async function renameList(
   opts?: { quiet?: boolean },
 ): Promise<ListResult> {
   const before = untracked(entries)[id];
-  if (!before) return { ok: false, error: "This list no longer exists." };
+  if (!before) return { ok: false, error: t("This list no longer exists.") };
   return edit(
     () => listsSection.run({ op: "rename", id, name: rawName }),
     (reply) => {
       const list = answered(reply, id, { ...before, name: rawName.trim() });
       if (!opts?.quiet && list.name !== before.name) {
-        notify("Renamed list to “" + list.name + "”", {
-          action: { label: "Undo", run: () => void renameList(id, before.name, { quiet: true }) },
+        notify(t("Renamed list to “{name}”", { name: list.name }), {
+          action: {
+            label: t("Undo"),
+            run: () => void renameList(id, before.name, { quiet: true }),
+          },
         });
       }
       return { ok: true, list };
@@ -260,7 +269,12 @@ export async function pinList(list: NamedList, on: boolean): Promise<void> {
   );
   if (!res.ok) return;
   await listsSection.load();
-  notify(on ? list.name + " is on Home" : "Took " + list.name + " off Home", { tone: "good" });
+  notify(
+    on
+      ? t("{name} is on Home", { name: list.name })
+      : t("Took {name} off Home", { name: list.name }),
+    { tone: "good" },
+  );
 }
 
 /** Undo for Delete: a new list with the same name and titles. */
@@ -269,10 +283,15 @@ async function restoreList(entry: ListEntry) {
     ? await createSmartList(entry.name, entry.rules)
     : await createList(entry.name, entry.items);
   if (!result.ok) {
-    notify("Could not restore “" + entry.name + "”. " + result.error, {
-      tone: "poor",
-      action: result.again ? { label: "Try again", run: () => void result.again!() } : undefined,
-    });
+    notify(
+      t("Could not restore “{name}”. {error}", { name: entry.name, error: result.error ?? "" }),
+      {
+        tone: "poor",
+        action: result.again
+          ? { label: t("Try again"), run: () => void result.again!() }
+          : undefined,
+      },
+    );
   } else if (entry.pinned != null && result.list) {
     await edit(
       () => listsSection.run({ op: "pin", id: result.list!.id }),
@@ -288,7 +307,7 @@ async function restoreList(entry: ListEntry) {
  * nothing is deleted, and the error says so; the list then shows as it is. */
 export async function deleteList(id: string): Promise<ListResult<void>> {
   const seen = untracked(entries)[id];
-  if (!seen) return { ok: false, error: "This list no longer exists." };
+  if (!seen) return { ok: false, error: t("This list no longer exists.") };
   const clicked = listsSection.latest()?.revision ?? "0";
   // The guard names the revision when the edit's turn comes, if this list
   // is still what the person saw, so this device's earlier edits pass.
@@ -310,8 +329,8 @@ export async function deleteList(id: string): Promise<ListResult<void>> {
           : undefined),
       ),
     () => {
-      notify("Deleted list “" + seen.name + "”", {
-        action: { label: "Undo", run: () => void restoreList(seen) },
+      notify(t("Deleted list “{name}”", { name: seen.name }), {
+        action: { label: t("Undo"), run: () => void restoreList(seen) },
       });
       return { ok: true };
     },
@@ -326,7 +345,7 @@ async function addToList(
   opts?: { quiet?: boolean; before?: string | null },
 ): Promise<ListResult> {
   const seen = untracked(entries)[listId];
-  if (!seen) return { ok: false, error: "This list no longer exists." };
+  if (!seen) return { ok: false, error: t("This list no longer exists.") };
   const before = opts?.before ?? null;
   return edit(
     () =>
@@ -347,17 +366,26 @@ async function addToList(
     (reply) => {
       const list = answered(reply, listId, seen);
       if (!opts?.quiet) {
-        notify((titleName ? "Added " + titleName + " to " : "Added to ") + list.name, {
-          action: {
-            label: "Undo",
-            run: () => void removeFromList(listId, titleId, titleName, { quiet: true }),
+        notify(
+          titleName
+            ? t("Added {titleName} to {name}", { titleName, name: list.name })
+            : t("Added to {name}", { name: list.name }),
+          {
+            action: {
+              label: t("Undo"),
+              run: () => void removeFromList(listId, titleId, titleName, { quiet: true }),
+            },
           },
-        });
+        );
       }
       return { ok: true, list };
     },
     (e) =>
-      "Could not add " + (titleName ?? "this title") + " to " + seen.name + ". " + editError(e),
+      t("Could not add {titleName} to {name}. {editError}", {
+        titleName: titleName ?? t("this title"),
+        name: seen.name,
+        editError: editError(e),
+      }),
     true,
   );
 }
@@ -369,7 +397,7 @@ export async function removeFromList(
   opts?: { quiet?: boolean },
 ): Promise<ListResult> {
   const seen = untracked(entries)[listId];
-  if (!seen) return { ok: false, error: "This list no longer exists." };
+  if (!seen) return { ok: false, error: t("This list no longer exists.") };
   // Undo puts the title back before the one that follows it now.
   const before = seen.items[seen.items.indexOf(titleId) + 1] ?? null;
   return edit(
@@ -386,16 +414,25 @@ export async function removeFromList(
     (reply) => {
       const list = answered(reply, listId, seen);
       if (!opts?.quiet) {
-        notify((titleName ? "Removed " + titleName + " from " : "Removed from ") + list.name, {
-          action: {
-            label: "Undo",
-            run: () => void addToList(listId, titleId, titleName, { quiet: true, before }),
+        notify(
+          titleName
+            ? t("Removed {titleName} from {name}", { titleName, name: list.name })
+            : t("Removed from {name}", { name: list.name }),
+          {
+            action: {
+              label: t("Undo"),
+              run: () => void addToList(listId, titleId, titleName, { quiet: true, before }),
+            },
           },
-        });
+        );
       }
       return { ok: true, list };
     },
-    (e) => "Could not remove " + (titleName ?? "this title") + ". " + editError(e),
+    (e) =>
+      t("Could not remove {titleName}. {editError}", {
+        titleName: titleName ?? t("this title"),
+        editError: editError(e),
+      }),
     true,
   );
 }
@@ -466,7 +503,7 @@ export function useListDirectory(
 /** Why a list cannot have this name, or "". A server knows the names in use and checks them itself. */
 export function listNameProblem(raw: string): string {
   const trimmed = raw.trim();
-  if (!trimmed) return "Enter a list name.";
-  if ([...trimmed].length > 80) return "Use 80 characters or fewer.";
+  if (!trimmed) return t("Enter a list name.");
+  if ([...trimmed].length > 80) return t("Use 80 characters or fewer.");
   return "";
 }

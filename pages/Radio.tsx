@@ -426,8 +426,9 @@ function Browse() {
   return (
     <Page flush>
       <Heading
-        eyebrow={"LIBRARY  ·  " + stationCount() +
-          (stationCount() === 1 ? " STATION" : " STATIONS")}
+        eyebrow={capitals(
+          t("Library") + "  ·  " + plural(stationCount(), "{n} station", "{n} stations"),
+        )}
         title={t("Internet radio")}
         action={addButton()}
       />

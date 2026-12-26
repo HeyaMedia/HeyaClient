@@ -1,5 +1,6 @@
 import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../i18n";
+import { fromServer, rowTitle } from "../i18n/server";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
 import {
   bytes,
@@ -239,9 +240,10 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
 }
 
 const streams = (list: Stream[]) =>
-  list.map((s) => [s.language, s.title, s.codec, s.channels].filter(Boolean).join(" ")).join(
-    "  ·  ",
-  );
+  list.map((s) => [fromServer(s.language), s.title, s.codec, s.channels].filter(Boolean).join(" "))
+    .join(
+      "  ·  ",
+    );
 
 function ledger(entry: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell[] {
   const cells: PlayCell[] = [];
@@ -277,7 +279,7 @@ function ledger(entry: ScreenTitle, file?: MediaFile, accent = ink.accent): Play
       });
     }
     if (entry.network) {
-      cells.push({ label: t("Network"), value: entry.network, note: entry.status });
+      cells.push({ label: t("Network"), value: entry.network, note: fromServer(entry.status) });
     }
     const air = entry.airing?.next ?? entry.airing?.last;
     if (air) {
@@ -607,7 +609,7 @@ function CastGrid(p: { cast: Credit[]; title: string; count: number; extra?: JSX
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{c().name}</Text>
                   <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-                    {c().character ?? c().job ?? ""}
+                    {c().character ?? fromServer(c().job) ?? ""}
                   </Text>
                 </View>
               </Tap>
@@ -637,7 +639,7 @@ function Cast(p: { item: ScreenTitle; title?: string; count?: number }) {
             ? t("{name} as {character}", { name: c.name, character: c.character })
             : c.name}
           title={c.name}
-          note={c.character ?? c.job}
+          note={c.character ?? fromServer(c.job)}
           art={c.photo}
           initials={initials(c.name)}
           shape="round"
@@ -677,13 +679,15 @@ function ServerSection(
         byId.get(id) ?? []
       );
     };
-    return <SeasonGrid series={series()} title={s().title} count={s().total} seasons={seasons()} />;
+    return (
+      <SeasonGrid series={series()} title={rowTitle(s())} count={s().total} seasons={seasons()} />
+    );
   }
   if (s().layout === "episodes") {
     const episodes = computed(() => p.detail.episodes(s()));
     return episodes()[0]
       ? (
-        <Section flush title={s().title} count={s().total}>
+        <Section flush title={rowTitle(s())} count={s().total}>
           <EpisodeRows
             series={episodes()[0].series}
             season={episodes()[0].season}
@@ -694,14 +698,14 @@ function ServerSection(
       : null;
   }
   if (s().layout === "cast" && p.item.cast?.length) {
-    return <Cast item={p.item} title={s().title} count={s().total} />;
+    return <Cast item={p.item} title={rowTitle(s())} count={s().total} />;
   }
   if (s().layout === "extras" && p.item.clips?.length) {
     return (
       <ClipGroups
         clips={p.item.clips}
         accent={titleTone(p.item)}
-        title={s().title}
+        title={rowTitle(s())}
         count={s().total}
       />
     );
@@ -714,7 +718,7 @@ function ServerSection(
       openLibrary({
         ...more,
         library_id: more.library_id ?? undefined,
-        collection_label: s().title,
+        collection_label: rowTitle(s()),
       });
     }
   };
@@ -723,14 +727,16 @@ function ServerSection(
     <Rail
       flush
       id={s().id}
-      title={s().title}
+      title={rowTitle(s())}
       note={plural(s().total, "{n} title", "{n} titles")}
       items={p.detail.titles(s())}
       itemWidth={poster()}
       keyOf={(entry) => entry.id}
       cell={(entry) => <TitleCard item={entry} prefix={s().id} />}
       more={hasMore() ? open : undefined}
-      extra={hasMore() ? <SeeAll id={"see-all-" + s().id} label={s().title} press={open} /> : null}
+      extra={hasMore()
+        ? <SeeAll id={"see-all-" + s().id} label={rowTitle(s())} press={open} />
+        : null}
     />
   );
 }

@@ -1,5 +1,6 @@
 // Signed-in sessions hydrate preferences by account. Hardware profiles
 // and the TV layout belong to this client in both modes.
+import { chooseLanguage } from "../../i18n/choice";
 import {
   batch,
   cleanup,
@@ -236,6 +237,7 @@ function resetKept() {
 }
 /** Puts every setting back to its default, the TV layout too; the next write saves that. */
 export function resetSettings() {
+  void chooseLanguage();
   batch(() => {
     resetKept();
     tvLayout.set(false);

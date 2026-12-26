@@ -1,6 +1,7 @@
 // The account's players: what each signed-in client plays, and commands from
 // one to another. The event stream (api/events.ts) delivers both.
 import { computed, signal } from "nsh";
+import { t } from "../i18n";
 import { report, request, type Schema } from "./client";
 
 export type PlayerCommand = Schema["Command"];
@@ -18,7 +19,7 @@ export const remotePlayer = computed(() => {
   const open = otherPlayers().filter((player) => player.item);
   return open.find((player) => !player.paused) ?? open[0];
 });
-export const playerName = (player: RemotePlayer) => player.name || "Another device";
+export const playerName = (player: RemotePlayer) => player.name || t("Another device");
 
 /** The position now, in seconds. */
 export function remotePosition(player: RemotePlayer) {

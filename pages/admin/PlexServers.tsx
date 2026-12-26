@@ -1,5 +1,6 @@
 // Settings › Import and export › Plex › Advanced: the Plex servers of this Heya server, for administrators.
 import { signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import {
   addPlexServer,
   changePlexServer,
@@ -13,7 +14,6 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { row, type } from "../../theme";
 import { Row } from "../settings/controls";
-import { plural } from "./format";
 import { PlexFolders } from "./PlexFolders";
 import { confirmation, Field, Notice, Pending } from "./parts";
 
@@ -29,10 +29,10 @@ function EditServer(p: { server?: PlexServer; close: () => void; done: () => voi
     const called = untracked(name).trim();
     if (!/^https?:\/\/[^/\s]+/.test(address)) {
       return error.set(
-        "Enter the address with http:// or https://, such as http://192.168.1.2:32400.",
+        t("Enter the address with http:// or https://, such as http://192.168.1.2:32400."),
       );
     }
-    if (!called) return error.set("Give the server a name.");
+    if (!called) return error.set(t("Give the server a name."));
     busy.set(true);
     error.set("");
     try {
@@ -47,23 +47,23 @@ function EditServer(p: { server?: PlexServer; close: () => void; done: () => voi
       busy.set(false);
     }
   }
-  const title = before ? "Change Plex server" : "Add Plex server";
+  const title = before ? t("Change Plex server") : t("Add Plex server");
   return (
     <Modal form label={title} title={title} closeId="close-plex-server" close={p.close}>
       <View style={{ gap: 16 }}>
         <Text style={type.body}>
-          Heya asks the address whether it is a Plex server before it saves it.
+          {t("Heya asks the address whether it is a Plex server before it saves it.")}
         </Text>
         <Field
           id="plex-server-name"
-          label="Name"
-          placeholder="For example, Home"
+          label={t("Name")}
+          placeholder={t("For example, Home")}
           value={name()}
           change={(v) => name.set(v)}
         />
         <Field
           id="plex-server-url"
-          label="Address"
+          label={t("Address")}
           placeholder="http://192.168.1.2:32400"
           autoComplete="url"
           value={url()}
@@ -75,7 +75,7 @@ function EditServer(p: { server?: PlexServer; close: () => void; done: () => voi
           <Button
             id="plex-server-save"
             primary
-            label={busy() ? "Checking…" : "Save"}
+            label={busy() ? t("Checking…") : t("Save")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -93,11 +93,17 @@ export function PlexServers(p: { changed: () => void }) {
   const ask = confirmation();
   const remove = (s: PlexServer) =>
     ask.ask({
-      title: "Remove " + s.name,
-      text: "Remove this Plex server? " +
-        (s.accounts ? plural(s.accounts, "account") + " will be disconnected from it. " : "") +
-        "Imported playlists stay, but no longer take changes from Plex.",
-      action: "Remove",
+      title: t("Remove {name}", { name: s.name }),
+      text: s.accounts
+        ? plural(
+          s.accounts,
+          "Remove this Plex server? {n} account will be disconnected from it. Imported playlists stay, but no longer take changes from Plex.",
+          "Remove this Plex server? {n} accounts will be disconnected from it. Imported playlists stay, but no longer take changes from Plex.",
+        )
+        : t(
+          "Remove this Plex server? Imported playlists stay, but no longer take changes from Plex.",
+        ),
+      action: t("Remove"),
       run: async () => {
         await removePlexServer(s.id);
         await state.refresh();
@@ -106,7 +112,7 @@ export function PlexServers(p: { changed: () => void }) {
     });
   return (
     <>
-      <Pending live={state} id="plex-servers" what="Plex servers" />
+      <Pending live={state} id="plex-servers" what={t("Plex servers")} />
       {state.data()
         ? (
           <View>
@@ -115,27 +121,32 @@ export function PlexServers(p: { changed: () => void }) {
                 <Row
                   id={"plex-server-" + s().id}
                   name={s().name}
-                  description={s().url + "  ·  " + plural(s().accounts, "account")}
+                  description={plural(
+                    s().accounts,
+                    "{url}  ·  {n} account",
+                    "{url}  ·  {n} accounts",
+                    { url: s().url },
+                  )}
                 >
                   <View style={[row, { gap: 8 }]}>
                     <Button
                       small
                       id={"plex-server-folders-" + s().id}
-                      label="Folders"
+                      label={t("Folders")}
                       about={s().name}
                       press={() => folders.set(untracked(s))}
                     />
                     <Button
                       small
                       id={"plex-server-edit-" + s().id}
-                      label="Change"
+                      label={t("Change")}
                       about={s().name}
                       press={() => editing.set(untracked(s))}
                     />
                     <Button
                       small
                       id={"plex-server-remove-" + s().id}
-                      label="Remove"
+                      label={t("Remove")}
                       about={s().name}
                       press={() => remove(untracked(s))}
                     />
@@ -144,13 +155,13 @@ export function PlexServers(p: { changed: () => void }) {
               )}
             </Each>
             <Row
-              name="Add a server by its address"
-              description="A Plex server at home, or one with an https address."
+              name={t("Add a server by its address")}
+              description={t("A Plex server at home, or one with an https address.")}
             >
               <Button
                 small
                 id="plex-server-add"
-                label="Add"
+                label={t("Add")}
                 press={() => editing.set("new")}
               />
             </Row>

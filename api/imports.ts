@@ -1,5 +1,6 @@
 // Lists from other services (/v1/services), such as the playlists of a Plex server.
 import { signal } from "nsh";
+import { later, said } from "../i18n";
 import { failure, request, type Schema } from "./client";
 import { opId } from "./profile";
 
@@ -140,53 +141,60 @@ export const setPlexRoots = async (
     .roots;
 
 const reasons: Record<string, string> = {
-  not_connected: "Connect Plex first.",
-  token_refused: "Plex no longer accepts the connection. Connect again.",
-  remote_user_changed: "The Plex server knows this account as someone else now. Connect again.",
-  server_unreachable: "The Plex server does not answer. Check that it runs, then try again.",
-  service_unavailable: "plex.tv does not answer. Try again later.",
-  no_access: "This Plex account has no access to the server.",
-  not_this_server: "Another Plex server answers at this address. Ask an administrator to check it.",
-  wrong_machine: "Another Plex server answers at the address that Plex names for this one.",
-  ask_admin: "An administrator has to add this server first.",
-  not_plex: "No Plex server answers at this address.",
-  already_added: "This Plex server is here already.",
-  needs_https: "An address outside your home network must start with https://.",
-  too_soon: "Wait a few seconds, then ask for a new code.",
-  busy: "Another import from Plex is running. Wait until it is done.",
-  linked_elsewhere: "The playlist here takes changes from another Plex playlist already.",
-  smart_playlist: "A smart playlist here cannot take songs from Plex.",
-  too_long: "This playlist is too long to import.",
-  empty: "This playlist is empty.",
-  unreadable: "Plex sent an answer that Heya cannot read.",
-  remote_changed: "The playlist changed in Plex while Heya read it. Try again.",
-  incomplete: "Plex did not send the whole playlist. Try again.",
-  remote_missing: "This playlist is no longer in Plex.",
-  failed: "Heya could not import this playlist. Try again.",
-  interrupted: "This import was interrupted. Start it again.",
-  changed: "The playlist changed in Plex again. Look at the new numbers.",
+  not_connected: later("Connect Plex first."),
+  token_refused: later("Plex no longer accepts the connection. Connect again."),
+  remote_user_changed: later(
+    "The Plex server knows this account as someone else now. Connect again.",
+  ),
+  server_unreachable: later("The Plex server does not answer. Check that it runs, then try again."),
+  service_unavailable: later("plex.tv does not answer. Try again later."),
+  no_access: later("This Plex account has no access to the server."),
+  not_this_server: later(
+    "Another Plex server answers at this address. Ask an administrator to check it.",
+  ),
+  wrong_machine: later("Another Plex server answers at the address that Plex names for this one."),
+  ask_admin: later("An administrator has to add this server first."),
+  not_plex: later("No Plex server answers at this address."),
+  already_added: later("This Plex server is here already."),
+  needs_https: later("An address outside your home network must start with https://."),
+  too_soon: later("Wait a few seconds, then ask for a new code."),
+  busy: later("Another import from Plex is running. Wait until it is done."),
+  linked_elsewhere: later("The playlist here takes changes from another Plex playlist already."),
+  smart_playlist: later("A smart playlist here cannot take songs from Plex."),
+  too_long: later("This playlist is too long to import."),
+  empty: later("This playlist is empty."),
+  unreadable: later("Plex sent an answer that Heya cannot read."),
+  remote_changed: later("The playlist changed in Plex while Heya read it. Try again."),
+  incomplete: later("Plex did not send the whole playlist. Try again."),
+  remote_missing: later("This playlist is no longer in Plex."),
+  failed: later("Heya could not import this playlist. Try again."),
+  interrupted: later("This import was interrupted. Start it again."),
+  changed: later("The playlist changed in Plex again. Look at the new numbers."),
 };
-export const plexCode = (code?: string | null) => reasons[code ?? ""] ?? "";
+export const plexCode = (code?: string | null) => said(reasons[code ?? ""]) ?? "";
 export function plexReason(e: unknown) {
   const f = failure(e);
-  return reasons[f.code] ?? f.message;
+  return said(reasons[f.code]) ?? f.message;
 }
 const linkReasons: Record<string, string> = {
-  not_linked: "This playlist is no longer connected to the one in Plex. Import it again.",
-  unsupported: "Heya cannot write this playlist to the other service.",
-  smart_playlist:
+  not_linked: later("This playlist is no longer connected to the one in Plex. Import it again."),
+  unsupported: later("Heya cannot write this playlist to the other service."),
+  smart_playlist: later(
     "This is a smart playlist in Plex. Plex fills it by itself, so Heya cannot write to it.",
-  read_only: "Your Plex account may not change this playlist.",
-  storage_unavailable:
+  ),
+  read_only: later("Your Plex account may not change this playlist."),
+  storage_unavailable: later(
     "A folder of your libraries does not answer, or files wait for an administrator. Heya writes nothing to Plex until that is solved.",
-  empty_answer: "The playlist is suddenly empty in Plex. Heya changed nothing.",
-  remote_changed: "The playlist changed in Plex at the same moment. Try again.",
-  write_unfinished:
+  ),
+  empty_answer: later("The playlist is suddenly empty in Plex. Heya changed nothing."),
+  remote_changed: later("The playlist changed in Plex at the same moment. Try again."),
+  write_unfinished: later(
     "A write to this playlist stopped before it was finished. Press Check now, and Heya finishes it first.",
-  write_failed: "The write to Plex stopped. Press Check now, and Heya finishes it.",
-  busy: "Heya is working on this playlist right now. Try again in a minute.",
-  sync_failed: "Something went wrong between Heya and Plex. Try again.",
+  ),
+  write_failed: later("The write to Plex stopped. Press Check now, and Heya finishes it."),
+  busy: later("Heya is working on this playlist right now. Try again in a minute."),
+  sync_failed: later("Something went wrong between Heya and Plex. Try again."),
 };
 /** The same, for a playlist that is linked to one in Plex. */
-export const linkCode = (code?: string | null) => linkReasons[code ?? ""] ?? plexCode(code);
-export const linkReason = (e: unknown) => linkReasons[failure(e).code] ?? plexReason(e);
+export const linkCode = (code?: string | null) => said(linkReasons[code ?? ""]) ?? plexCode(code);
+export const linkReason = (e: unknown) => said(linkReasons[failure(e).code]) ?? plexReason(e);

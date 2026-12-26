@@ -1,5 +1,6 @@
 // Settings › Import and export › Plex: the connection, and playlists brought from there.
 import { cleanup, computed, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, sentences, t } from "../../i18n";
 import {
   disconnectPlex,
   importLists,
@@ -29,7 +30,7 @@ import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import { playlistSection, songPlaylists } from "../../api/playlists";
 import { ink, radius, row, type } from "../../theme";
-import { count, plural, when } from "../admin/format";
+import { count, when } from "../admin/format";
 import { Choices, confirmation, Notice, Pending, TickBox } from "../admin/parts";
 import { PlexServers } from "../admin/PlexServers";
 import { Group, Row } from "./controls";
@@ -37,30 +38,31 @@ import { ImportRows } from "./ImportRows";
 import { PlexPlays } from "./PlexPlays";
 import { PlexSignIn } from "./PlexSignIn";
 
-const songs = (n: number) => plural(n, "song");
+const songs = (n: number) => plural(n, "{n} song", "{n} songs");
 const states: Record<RunList["state"], string> = {
-  waiting: "Waits",
-  reading: "Reading",
-  matching: "Looking for the songs",
-  done: "Done",
-  stopped: "Stopped",
-  failed: "Failed",
+  waiting: later("Waits"),
+  reading: later("Reading"),
+  matching: later("Looking for the songs"),
+  done: later("Done"),
+  stopped: later("Stopped"),
+  failed: later("Failed"),
 };
 function progress(l: RunList) {
-  if (l.state === "failed") return plexCode(l.error) || "This playlist could not be read.";
+  if (l.state === "failed") return plexCode(l.error) || t("This playlist could not be read.");
   if (l.state === "reading" || l.state === "matching") {
-    return states[l.state] + (l.of ? "  ·  " + count(l.read) + " of " + count(l.of) : "");
+    return said(states[l.state]) +
+      (l.of ? ("  ·  " + t("{read} of {of}", { read: count(l.read), of: count(l.of) })) : "");
   }
-  if (l.state !== "done") return states[l.state];
+  if (l.state !== "done") return said(states[l.state]);
   return [
-    count(l.found) + " found",
-    l.unsure ? count(l.unsure) + " unsure" : "",
-    l.missing ? count(l.missing) + " missing" : "",
-    l.left_out ? count(l.left_out) + " left out" : "",
+    plural(l.found, "{n} found", "{n} found"),
+    l.unsure ? plural(l.unsure, "{n} unsure", "{n} unsure") : "",
+    l.missing ? plural(l.missing, "{n} missing", "{n} missing") : "",
+    l.left_out ? plural(l.left_out, "{n} left out", "{n} left out") : "",
   ].filter(Boolean).join("  ·  ");
 }
 
-const staysText = "They stay linked to Plex. Heya looks for changes every hour.";
+const staysText = later("They stay linked to Plex. Heya looks for changes every hour.");
 const readyLists = (run?: Run | null) => run?.lists.filter((l) => l.state === "done") ?? [];
 const sumOf = (run: Run | null | undefined, of: "found" | "unsure" | "missing") =>
   readyLists(run).reduce((n, l) => n + l[of], 0);
@@ -68,18 +70,31 @@ const sumOf = (run: Run | null | undefined, of: "found" | "unsure" | "missing") 
 function madeText(run?: Run | null) {
   const lists = readyLists(run).length;
   const left = sumOf(run, "unsure") + sumOf(run, "missing");
-  return plural(lists, "playlist") + " with " + plural(sumOf(run, "found"), "song") +
-    (lists === 1 ? " is here." : " are here.") +
-    (left ? " " + plural(left, "song") + (left === 1 ? " was" : " were") + " not found." : "");
+  return sentences(
+    plural(
+      lists,
+      "{n} playlist with {songs} is here.",
+      "{n} playlists with {songs} are here.",
+      { songs: songs(sumOf(run, "found")) },
+    ),
+    left ? plural(left, "{n} song was not found.", "{n} songs were not found.") : "",
+  );
 }
 /** "45 playlists looked at: 3,210 found, 12 unsure, 40 missing." */
 function readyText(run?: Run | null) {
   const lists = readyLists(run);
-  return plural(lists.length, "playlist") + " looked at: " + [
-    count(sumOf(run, "found")) + " found",
-    sumOf(run, "unsure") ? count(sumOf(run, "unsure")) + " unsure" : "",
-    sumOf(run, "missing") ? count(sumOf(run, "missing")) + " missing" : "",
-  ].filter(Boolean).join(", ") + ".";
+  return plural(
+    lists.length,
+    "{n} playlist looked at: {value}.",
+    "{n} playlists looked at: {value}.",
+    {
+      value: [
+        plural(sumOf(run, "found"), "{n} found", "{n} found"),
+        sumOf(run, "unsure") ? plural(sumOf(run, "unsure"), "{n} unsure", "{n} unsure") : "",
+        sumOf(run, "missing") ? plural(sumOf(run, "missing"), "{n} missing", "{n} missing") : "",
+      ].filter(Boolean).join(", "),
+    },
+  );
 }
 
 /** Choose playlists, look at what was found, then import them. */
@@ -122,7 +137,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
       if (failure(e).status === 404) {
         run.set(null);
         void lists.refresh();
-        return error.set("The server no longer has this import. Finished playlists stay.");
+        return error.set(t("The server no longer has this import. Finished playlists stay."));
       }
       error.set(plexReason(e));
       timer = setTimeout(() => void look(id), 3000);
@@ -180,9 +195,13 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
     });
   const about = (l: RemoteList) =>
     [
-      l.count ? "About " + (l.kind === "video" ? plural(l.count, "title") : songs(l.count)) : "",
-      l.smart ? "Smart playlist, brought as it is now" : "",
-      l.link ? "Here as " + l.link.list_name : "",
+      l.count
+        ? t("About {value}", {
+          value: l.kind === "video" ? plural(l.count, "{n} title", "{n} titles") : songs(l.count),
+        })
+        : "",
+      l.smart ? t("Smart playlist, brought as it is now") : "",
+      l.link ? t("Here as {list}", { list: l.link.list_name }) : "",
       l.reason ? plexCode(l.reason) : "",
     ].filter(Boolean).join("  ·  ");
   /** A playlist here with the same name can take the songs. */
@@ -197,12 +216,14 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
     if (done.length < 2) return "";
     const sum = (of: "found" | "unsure" | "missing" | "left_out") =>
       done.reduce((n, l) => n + l[of], 0);
-    return "Together: " + progress({
-      ...done[0]!,
-      found: sum("found"),
-      unsure: sum("unsure"),
-      missing: sum("missing"),
-      left_out: sum("left_out"),
+    return t("Together: {progress}", {
+      progress: progress({
+        ...done[0]!,
+        found: sum("found"),
+        unsure: sum("unsure"),
+        missing: sum("missing"),
+        left_out: sum("left_out"),
+      }),
     });
   };
   const counted = () => readyText(run());
@@ -210,21 +231,25 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
     <Button
       id={id}
       primary
-      label={busy() ? "Starting…" : "Import " + plural(ready().length, "playlist")}
+      label={busy()
+        ? t("Starting…")
+        : plural(ready().length, "Import {n} playlist", "Import {n} playlists")}
       disabled={busy()}
       press={() => void bring()}
     />
   );
   /** Leaving a finished preview is easily taken for a finished import. */
   const leave = () => {
-    if (untracked(waits)) notify("Nothing is imported yet. The Plex card still offers the import.");
+    if (untracked(waits)) {
+      notify(t("Nothing is imported yet. The Plex card still offers the import."));
+    }
     p.close();
   };
   const chooser = () => (
     <View style={{ gap: 12 }}>
-      <Pending live={lists} id="plex-lists" what="your Plex playlists" />
+      <Pending live={lists} id="plex-lists" what={t("your Plex playlists")} />
       {lists.data()?.length === 0
-        ? <Text style={type.body}>This Plex account has no playlists.</Text>
+        ? <Text style={type.body}>{t("This Plex account has no playlists.")}</Text>
         : null}
       {all().length > 1
         ? (
@@ -232,7 +257,9 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
             <Button
               small
               id="plex-all"
-              label={full() ? "Choose none" : "Choose all " + count(all().length)}
+              label={full()
+                ? t("Choose none")
+                : t("Choose all {all}", { all: count(all().length) })}
               press={() => picked.set(new Set(untracked(full) ? [] : untracked(all)))}
             />
           </View>
@@ -300,7 +327,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
                 small
                 quiet
                 id={"plex-songs-" + l().remote_id}
-                label={open() === l().remote_id ? "Hide songs" : "Show songs"}
+                label={open() === l().remote_id ? t("Hide songs") : t("Show songs")}
                 about={l().name}
                 press={() => open.set(untracked(open) === l().remote_id ? "" : l().remote_id)}
               />
@@ -312,10 +339,10 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
           ? (
             <Choices
               id={"plex-into-" + l().remote_id}
-              name={"Where the songs of " + l().name + " go"}
+              name={t("Where the songs of {name} go", { name: l().name })}
               items={[
-                { id: "", label: "New playlist" },
-                { id: twin(l())!.id, label: "Your playlist " + twin(l())!.name },
+                { id: "", label: t("New playlist") },
+                { id: twin(l())!.id, label: t("Your playlist {name}", { name: twin(l())!.name }) },
               ]}
               value={into()[l().remote_id] ?? ""}
               choose={(id) => into.update((all) => ({ ...all, [untracked(l).remote_id]: id }))}
@@ -338,27 +365,35 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
   const waits = computed(() => preview() && !running() && !!ready().length);
   const heading = () =>
     choosing()
-      ? "Choose the playlists to import. The preview shows what Heya finds before anything is made."
+      ? t(
+        "Choose the playlists to import. The preview shows what Heya finds before anything is made.",
+      )
       : running()
-      ? preview() ? "Heya reads the playlists and looks for their songs." : "Importing…"
+      ? preview() ? t("Heya reads the playlists and looks for their songs.") : t("Importing…")
       : preview()
       ? ready().length
-        ? "This is a preview. Press Import to make the playlists here. Missing songs join them once their files are in your libraries."
-        : "None of these playlists can be imported."
+        ? t(
+          "This is a preview. Press Import to make the playlists here. Missing songs join them once their files are in your libraries.",
+        )
+        : t("None of these playlists can be imported.")
       : run()?.state === "stopped"
-      ? "Stopped. Finished playlists stay."
+      ? t("Stopped. Finished playlists stay.")
       : !ready().length
-      ? "No playlist was imported."
+      ? t("No playlist was imported.")
       : ready().length < run()!.lists.length
-      ? madeText(run()) + " The other playlists say why they are not. " + staysText
-      : madeText(run()) + " " + staysText;
+      ? sentences(
+        madeText(run()),
+        t("The other playlists say why they are not."),
+        said(staysText),
+      )
+      : sentences(madeText(run()), said(staysText));
   return (
     <Modal
       tall
       width={760}
-      label="Import playlists from Plex"
-      title="Import playlists"
-      eyebrow="PLEX"
+      label={t("Import playlists from Plex")}
+      title={t("Import playlists")}
+      eyebrow={capitals(t("Plex"))}
       closeId="close-plex-import"
       close={leave}
     >
@@ -369,14 +404,14 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
               ? (
                 <Button
                   id="plex-stop"
-                  label="Stop"
+                  label={t("Stop")}
                   disabled={busy()}
                   press={() => void begin(() => stopRun(untracked(run)!.id))}
                 />
               )
               : null}
             {!choosing() && !running() && preview()
-              ? <Button id="plex-again" quiet label="Choose other playlists" press={again} />
+              ? <Button id="plex-again" quiet label={t("Choose other playlists")} press={again} />
               : null}
             {choosing()
               ? (
@@ -384,10 +419,10 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
                   id="plex-preview"
                   primary
                   label={busy()
-                    ? "Starting…"
+                    ? t("Starting…")
                     : picked().size
-                    ? "Preview " + plural(picked().size, "playlist")
-                    : "Choose a playlist"}
+                    ? plural(picked().size, "Preview {n} playlist", "Preview {n} playlists")
+                    : t("Choose a playlist")}
                   disabled={busy() || !picked().size}
                   press={() => void examine()}
                 />
@@ -399,7 +434,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
                 <Button
                   id="plex-show"
                   primary
-                  label="Show playlists"
+                  label={t("Show playlists")}
                   press={() => {
                     p.close();
                     openSection("Music", "Playlists");
@@ -423,7 +458,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
             >
               <View style={{ flex: 1, minWidth: 260, gap: 4 }}>
                 <Text role="header" testID="plex-waits" style={type.section}>
-                  Nothing is imported yet
+                  {t("Nothing is imported yet")}
                 </Text>
                 <Text style={type.body}>{counted()}</Text>
               </View>
@@ -450,8 +485,10 @@ export function PlexPanel() {
       {plexOpen() ? <PlexRows /> : (
         <Row
           id="plex"
-          name="Import playlists"
-          description="Bringing playlists from Plex is built, but not yet tried with a real Plex server. It opens after that."
+          name={t("Import playlists")}
+          description={t(
+            "Bringing playlists from Plex is built, but not yet tried with a real Plex server. It opens after that.",
+          )}
         />
       )}
     </Group>
@@ -501,24 +538,30 @@ function PlexRows() {
   const about = () => {
     const now = connection();
     if (!now) {
-      return "Sign in with Plex and choose your server, to bring your playlists here.";
+      return t("Sign in with Plex and choose your server, to bring your playlists here.");
     }
     return [
       plexCode(now.error) ||
-      "Connected to " + now.server_name + (now.remote_name ? " as " + now.remote_name : ""),
-      now.checked_at ? "Checked " + when(now.checked_at) : "",
+      (now.remote_name
+        ? t("Connected to {server} as {remote}", {
+          server: now.server_name,
+          remote: now.remote_name,
+        })
+        : t("Connected to {server}", { server: now.server_name })),
+      now.checked_at ? t("Checked {checkedAt}", { checkedAt: when(now.checked_at) }) : "",
     ].filter(Boolean).join("  ·  ");
   };
   const disconnect = () =>
     ask.ask({
-      title: "Disconnect Plex",
-      text: "Forget the connection to Plex? Imported playlists stay here, but no longer take " +
-        "changes from Plex.",
-      action: "Disconnect",
+      title: t("Disconnect Plex"),
+      text: t(
+        "Forget the connection to Plex? Imported playlists stay here, but no longer take changes from Plex.",
+      ),
+      action: t("Disconnect"),
       run: async () => {
         await disconnectPlex();
         await state.refresh();
-        notify("Plex is disconnected.", { tone: "good" });
+        notify(t("Plex is disconnected."), { tone: "good" });
       },
     });
   return (
@@ -530,7 +573,7 @@ function PlexRows() {
           </View>
         )
         : (
-          <Row id="plex" name="Connection" description={about()}>
+          <Row id="plex" name={t("Connection")} description={about()}>
             {connected()
               ? (
                 <View style={[row, { gap: 8 }]}>
@@ -539,19 +582,19 @@ function PlexRows() {
                       <Button
                         small
                         id="plex-reconnect"
-                        label="Sign in again"
+                        label={t("Sign in again")}
                         press={() => dialog.set("connect")}
                       />
                     )
                     : null}
-                  <Button small id="plex-disconnect" label="Disconnect" press={disconnect} />
+                  <Button small id="plex-disconnect" label={t("Disconnect")} press={disconnect} />
                 </View>
               )
               : (
                 <Button
                   small
                   id="plex-connect"
-                  label="Sign in with Plex"
+                  label={t("Sign in with Plex")}
                   press={() => dialog.set("connect")}
                 />
               )}
@@ -561,28 +604,32 @@ function PlexRows() {
         ? (
           <Row
             id="plex-playlists"
-            name="Import playlists"
+            name={t("Import playlists")}
             description={kind() === "look"
-              ? "Heya looks at your playlists. Nothing is imported yet."
+              ? t("Heya looks at your playlists. Nothing is imported yet.")
               : kind()
-              ? "An import is running."
+              ? t("An import is running.")
               : waits()
-              ? "Nothing is imported yet. " + readyText(card()?.run)
+              ? t("Nothing is imported yet. {run}", { run: readyText(card()?.run) })
               : done()
-              ? madeText(card()?.run) + " " + staysText
-              : "Copy your Plex playlists to Heya. Nothing in Plex changes."}
+              ? sentences(madeText(card()?.run), said(staysText))
+              : t("Copy your Plex playlists to Heya. Nothing in Plex changes.")}
           >
             <Button
               small
               id="plex-import-open"
               primary={waits()}
               label={kind() === "look"
-                ? "Show progress"
+                ? t("Show progress")
                 : kind()
-                ? "Show import"
+                ? t("Show import")
                 : waits()
-                ? "Import " + plural(readyLists(card()?.run).length, "playlist")
-                : "Import…"}
+                ? plural(
+                  readyLists(card()?.run).length,
+                  "Import {n} playlist",
+                  "Import {n} playlists",
+                )
+                : t("Import…")}
               press={() => dialog.set("import")}
             />
           </Row>
@@ -602,14 +649,16 @@ function PlexRows() {
         ? (
           <Row
             id="plex-advanced"
-            name="Advanced"
-            description="For administrators: servers that Plex does not list, and which folders there are the same as here."
+            name={t("Advanced")}
+            description={t(
+              "For administrators: servers that Plex does not list, and which folders there are the same as here.",
+            )}
           >
             <Button
               small
               id="plex-advanced-open"
-              label={advanced() ? "Hide" : "Show"}
-              about="Advanced"
+              label={advanced() ? t("Hide") : t("Show")}
+              about={t("Advanced")}
               press={() => advanced.update((on) => !on)}
             />
           </Row>
@@ -620,7 +669,7 @@ function PlexRows() {
         ? (
           <PlexSignIn
             close={close}
-            done={() => notify("Plex is connected.", { tone: "good" })}
+            done={() => notify(t("Plex is connected."), { tone: "good" })}
           />
         )
         : null}

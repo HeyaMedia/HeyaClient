@@ -2,7 +2,8 @@
 // and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
-import { capitals, plural, said, t } from "../i18n";
+import { capitals, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { Path, type PathPart, sectionPart } from "../components/Path";
 
 import { ApiError } from "../api/client";
@@ -276,7 +277,7 @@ export function ListsOverview() {
               {t("All lists")}
             </Text>
             <Text style={type.mono}>
-              {totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}
+              {totalLists() == null ? "" : capitals(plural(totalLists()!, "{n} list", "{n} lists"))}
             </Text>
           </View>
           <Button
@@ -539,9 +540,12 @@ export function SavedPage(p: { listKey?: string }) {
   });
   const layout = computed(() => server.first()?.page?.saved);
   const options = () =>
-    (layout()?.filters ?? []).map((g) => ({ id: g.id!, title: g.title + " · " + g.total }));
+    (layout()?.filters ?? []).map((g) => ({
+      id: g.id!,
+      title: fromServer(g.title) + " · " + g.total,
+    }));
   const choices = () => layout()?.sorts ?? [];
-  const selectedSort = () => said(choices().find((o) => o.id === sort())?.label) ?? "";
+  const selectedSort = () => fromServer(choices().find((o) => o.id === sort())?.label) ?? "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
   effect(() => {
@@ -649,13 +653,13 @@ export function SavedPage(p: { listKey?: string }) {
                   role="header"
                   style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
                 >
-                  {list()?.name ?? layout()?.title ?? t("My list")}
+                  {list()?.name ?? fromServer(layout()?.title) ?? t("My list")}
                 </Text>
                 {!key ? <MyListsStrip count={savedTotal()} scope={scope} /> : null}
               </View>
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 <Text style={[type.mono, compact() ? { width: "100%" } : { flex: 1 }]}>
-                  {tally() == null ? "" : tally() + (tally() === 1 ? " TITLE" : " TITLES")}
+                  {tally() == null ? "" : capitals(plural(tally()!, "{n} title", "{n} titles"))}
                 </Text>
                 {choices().length
                   ? (
@@ -664,7 +668,11 @@ export function SavedPage(p: { listKey?: string }) {
                         selectedSort: selectedSort(),
                       })}
                       testID="sort"
-                      items={choices().map((o) => ({ ...o, checked: o.id === sort() }))}
+                      items={choices().map((o) => ({
+                        ...o,
+                        label: fromServer(o.label),
+                        checked: o.id === sort(),
+                      }))}
                       onSelect={(e) => {
                         if (page.sort !== e.id) {
                           page.offsets.results = 0;

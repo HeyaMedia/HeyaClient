@@ -1,5 +1,6 @@
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
 import { capitals, later, plural, t } from "../i18n";
+import { rowTitle } from "../i18n/server";
 import { audiobookChapter, minutes, nextAudiobookChapter, type Playable, time } from "../library";
 import { describe, sessionVersion } from "../api/client";
 import { audiobooks, latest, noteItem } from "../api/catalog";
@@ -676,7 +677,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
             ? (
               <View style={{ marginTop: -20 }}>
                 <Rail
-                  title={section()?.title ?? t("More audiobooks")}
+                  title={section() ? rowTitle(section()!) : t("More audiobooks")}
                   id="more-audiobooks"
                   note={plural(moreCount(), "{n} audiobook", "{n} audiobooks")}
                   more={moreBooks}

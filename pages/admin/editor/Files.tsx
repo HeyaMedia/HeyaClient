@@ -1,5 +1,6 @@
 import { computed, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../../../i18n";
+import { fromServer } from "../../../i18n/server";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 import { live } from "../../../api/live";
@@ -121,7 +122,7 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
       {f().state !== "ok"
         ? (
           <Badge
-            label={f().problem ||
+            label={fromServer(f().problem) ||
               (f().state === "missing" ? t("Not found on the disk") : t("Error"))}
             tone="poor"
           />

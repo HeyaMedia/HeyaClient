@@ -13,6 +13,7 @@ import {
   windowSize,
 } from "nsh";
 import { capitals, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { useArt } from "../api/artwork";
 import { HeroLayer, HeroShade, useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
@@ -227,7 +228,11 @@ export function titlePath(entry: ScreenTitle): PathPart[] {
 
 function eyebrow(entry: ScreenTitle) {
   if (entry.kind === "movie") return [t("Movie"), entry.collection].filter(Boolean).join("  ·  ");
-  return [entry.kind === "anime" ? t("Anime") : t("Series"), entry.network, entry.status].filter(
+  return [
+    entry.kind === "anime" ? t("Anime") : t("Series"),
+    entry.network,
+    fromServer(entry.status),
+  ].filter(
     Boolean,
   ).join(
     "  ·  ",
@@ -241,7 +246,8 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
   const rest = () =>
     p.item.kind === "movie"
       ? (p.item.collectionId ? "" : p.item.collection ?? "")
-      : [p.item.kind === "anime" ? t("Anime") : "", p.item.network, p.item.status].filter(Boolean)
+      : [p.item.kind === "anime" ? t("Anime") : "", p.item.network, fromServer(p.item.status)]
+        .filter(Boolean)
         .join("  ·  ");
   return (
     <View>

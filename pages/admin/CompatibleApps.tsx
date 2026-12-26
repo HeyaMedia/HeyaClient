@@ -1,12 +1,12 @@
 // Administration › Network: whether apps made for Jellyfin or Subsonic may use this server.
 import { computed, View } from "nsh";
+import { later, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { server } from "../../api/client";
 import { live, onNews } from "../../api/live";
 import { refreshRights } from "../../api/rights";
 import { Group, SwitchChoice } from "../settings/controls";
 import { changes } from "./changes";
-import { plural } from "./format";
 import { outcome } from "./parts";
 
 type Kind = admin.AppKind;
@@ -20,33 +20,39 @@ const kinds: {
   {
     id: "jellyfin",
     name: "Jellyfin",
-    signIn: "with a Heya account.",
+    signIn: later("Apps made for {name} sign in at {server} with a Heya account."),
     load: () => admin.compatibleApps("jellyfin"),
   },
   {
     id: "subsonic",
     name: "Subsonic",
-    signIn: "with a password that each person makes in Settings, Server. They play music only.",
+    signIn: later(
+      "Apps made for {name} sign in at {server} with a password that each person makes in Settings, Server. They play music only.",
+    ),
     load: () => admin.compatibleApps("subsonic"),
   },
 ];
 
-function AppSwitch(p: { kind: typeof kinds[number]; say: ReturnType<typeof outcome> }) {
+function AppSwitch(p: { kind: (typeof kinds)[number]; say: ReturnType<typeof outcome> }) {
   const { id, name, signIn, load } = p.kind;
   const state = live(load, onNews);
   const change = changes(p.say, () => state.refresh());
   const known = computed(() => !!state.data());
-  const title = "Let " + name + " apps use this server";
+  const title = t("Let {name} apps use this server", { name });
   const about = () =>
-    "Apps made for " + name + " sign in at " + server() + " " + signIn +
-    (state.data()?.sign_ins ? " " + plural(state.data()!.sign_ins, "app") + " signed in now." : "");
+    sentences(
+      said(signIn, { name, server: server() }),
+      state.data()?.sign_ins
+        ? plural(state.data()!.sign_ins, "{n} app signed in now.", "{n} apps signed in now.")
+        : "",
+    );
   const choose = (enabled: boolean) =>
     void change.run(id, async () => {
       await admin.setCompatibleApps(id, enabled);
       refreshRights();
       return enabled
-        ? "Apps made for " + name + " can now sign in."
-        : "Apps made for " + name + " can no longer use this server.";
+        ? t("Apps made for {name} can now sign in.", { name })
+        : t("Apps made for {name} can no longer use this server.", { name });
     });
   return (
     <>
@@ -70,7 +76,7 @@ export function CompatibleApps() {
   return (
     <View style={{ gap: 12 }}>
       {say.view("apps-outcome")}
-      <Group title="Other apps">
+      <Group title={t("Other apps")}>
         {kinds.map((kind) => <AppSwitch kind={kind} say={say} />)}
       </Group>
     </View>

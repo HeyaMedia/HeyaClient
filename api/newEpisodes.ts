@@ -2,6 +2,7 @@
 // number, and a note when one arrives while the app is open.
 import { cleanup, effect, Notifications, signal, untracked } from "nsh";
 import { focusedWindow, isAvailable } from "nsh/desktop";
+import { plural, t } from "../i18n";
 import { request, type Schema, sessionVersion, signedIn } from "./client";
 import { type ArrivedShow, podcastNews, podcastSync } from "./events";
 import { noticesFor, podcastNotices, quietShows } from "./podcastNotices";
@@ -39,9 +40,22 @@ export function arrivalText(shows: ArrivedShow[]) {
   const count = shows.reduce((sum, show) => sum + show.count, 0);
   const [first] = shows;
   if (!first) return "";
-  if (count === 1) return "New episode of " + first.title + ": " + (first.episodes[0]?.title ?? "");
-  return count + " new episodes of " +
-    (shows.length === 1 ? first.title + "." : shows.length + " podcasts.");
+  if (count === 1) {
+    return t("New episode of {show}: {episode}", {
+      show: first.title,
+      episode: first.episodes[0]?.title ?? "",
+    });
+  }
+  return (shows.length === 1
+    ? plural(count, "{n} new episodes of {title}.", "{n} new episodes of {title}.", {
+      title: first.title,
+    })
+    : plural(
+      count,
+      "{n} new episodes of {shows} podcasts.",
+      "{n} new episodes of {shows} podcasts.",
+      { shows: shows.length },
+    ));
 }
 
 /** Opens a followed show's page. */
@@ -96,7 +110,7 @@ export function NewEpisodes() {
       const text = arrivalText(news.shows);
       if (!text) return;
       notify(text, {
-        action: { label: "Show", run: () => openSection("Podcasts", "New episodes") },
+        action: { label: t("Show"), run: () => openSection("Podcasts", "New episodes") },
       });
       if (!isAvailable || !untracked(podcastNotices) || focusedWindow()) return;
       for (const show of news.shows) sent.set("podcast:" + show.id, show);

@@ -1,6 +1,7 @@
 // How a Plex server names the folders of the libraries here. Heya finds most by itself.
 import { readLabel } from "./Smb";
 import { computed, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { libraries } from "../../api/admin";
 import {
   plexReason,
@@ -14,7 +15,6 @@ import { Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { center, ink, radius, row, type } from "../../theme";
 import { Sheet } from "../../components/Sheet";
-import { count } from "./format";
 import { Field, Notice, Pending } from "./parts";
 
 export function PlexFolders(p: { server: PlexServer; close: () => void }) {
@@ -63,10 +63,10 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
     // Plex on Windows names its folders with a drive.
     const root = typed.replace(/(?<=.)[/\\]+$/, "");
     if (!/^(\/|[A-Za-z]:|\\\\)/.test(root)) {
-      return error.set("Enter the whole folder as Plex names it, such as /data/music.");
+      return error.set(t("Enter the whole folder as Plex names it, such as /data/music."));
     }
     const library_path_id = untracked(local);
-    if (!library_path_id) return error.set("Choose the same folder in Heya.");
+    if (!library_path_id) return error.set(t("Choose the same folder in Heya."));
     void save((all) => [
       ...all.filter((r) => r.remote_root !== root),
       { remote_root: root, library_path_id },
@@ -86,24 +86,28 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
     >
       <View style={{ flex: 1, minWidth: 220, gap: 3 }}>
         <Text style={type.label}>{r().remote_root}</Text>
-        <Text style={type.meta}>{"is " + r().path + "  ·  " + r().library}</Text>
+        <Text style={type.meta}>
+          {t("is {path}  ·  {library}", { path: r().path, library: r().library })}
+        </Text>
         {r().example
           ? (
             <Text style={[type.meta, { numberOfLines: 2 }]}>
-              {"For example, " + r().example!.local}
+              {t("For example, {local}", { local: r().example!.local })}
             </Text>
           )
           : null}
       </View>
       <Text style={type.meta}>
-        {r().by_hand ? "Entered by hand" : count(r().agreed) + " files agree"}
+        {r().by_hand
+          ? t("Entered by hand")
+          : plural(r().agreed, "{n} files agree", "{n} files agree")}
       </Text>
       {r().by_hand
         ? (
           <Button
             small
             quiet
-            label="Remove"
+            label={t("Remove")}
             id={"plex-root-remove-" + r().remote_root}
             about={r().remote_root}
             disabled={busy()}
@@ -120,15 +124,15 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
     <View style={{ gap: 14 }}>
       <Field
         id="plex-root-remote"
-        label="Folder in Plex"
+        label={t("Folder in Plex")}
         placeholder="/data/music"
         autoComplete="off"
         value={remote()}
         change={(v) => remote.set(v)}
       />
       <View style={{ gap: 6 }}>
-        <Text style={type.meta}>The same folder in Heya</Text>
-        <Pending live={here} id="plex-root-paths" what="your libraries" />
+        <Text style={type.meta}>{t("The same folder in Heya")}</Text>
+        <Pending live={here} id="plex-root-paths" what={t("your libraries")} />
         <Each of={paths()} key={(x) => x.id}>
           {(x) => (
             <Tap
@@ -174,9 +178,9 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
     <Modal
       tall
       width={720}
-      label={"Folders of " + name}
-      title="Folders"
-      eyebrow={name.toUpperCase()}
+      label={t("Folders of {name}", { name })}
+      title={t("Folders")}
+      eyebrow={capitals(name)}
       closeId="close-plex-folders"
       close={p.close}
       unsaved={() => untracked(adding) && !!untracked(remote).trim()}
@@ -188,7 +192,7 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
               <Button
                 quiet
                 id="plex-root-cancel"
-                label="Cancel"
+                label={t("Cancel")}
                 disabled={busy()}
                 press={() => {
                   adding.set(false);
@@ -198,7 +202,7 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
               <Button
                 primary
                 id="plex-root-save"
-                label={busy() ? "Saving…" : "Save"}
+                label={busy() ? t("Saving…") : t("Save")}
                 disabled={busy()}
                 press={add}
               />
@@ -207,21 +211,22 @@ export function PlexFolders(p: { server: PlexServer; close: () => void }) {
           : (
             <Button
               id="plex-root-add"
-              label="Add a folder"
+              label={t("Add a folder")}
               disabled={!state.data()}
               press={() => adding.set(true)}
             />
           )}
       >
         <Text style={type.body}>
-          Heya finds a song by its file. For that it must know which folder in Plex is which folder
-          here. It learns this from the first import. Add a folder by hand when songs stay missing.
+          {t(
+            "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.",
+          )}
         </Text>
         {error() ? <Notice id="plex-root-error" tone="poor" text={error()} /> : null}
         {adding() ? form() : (
           <View>
-            <Pending live={state} id="plex-roots" what="the folders" />
-            {none() ? <Text style={type.meta}>No folders are known yet.</Text> : null}
+            <Pending live={state} id="plex-roots" what={t("the folders")} />
+            {none() ? <Text style={type.meta}>{t("No folders are known yet.")}</Text> : null}
             <Each of={state.data() ?? []} key={(r) => r.remote_root}>{(r) => line(r)}</Each>
           </View>
         )}

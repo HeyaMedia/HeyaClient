@@ -9,6 +9,7 @@ import { saveChapterProgress, saveProgress } from "./library";
 import type { ListenRecorder } from "./songStore";
 import type { PlaybackProfile, PlaybackSession } from "./types";
 import { signal, untracked } from "nsh";
+import { t } from "../i18n";
 
 export type Analysis = Schema["TrackAnalysis"];
 /**
@@ -178,7 +179,7 @@ function audioOrder(
 ): AudioSelection & Pick<Schema["AudioOrder"], "member"> {
   const { kind, id, purpose, revision } = order.context;
   if (kind !== "album" && kind !== "audiobook" && kind !== "track" && kind !== "queue") {
-    throw new Error("The server returned an unknown audio playback order.");
+    throw new Error(t("The server returned an unknown audio playback order."));
   }
   return {
     context: {
@@ -211,23 +212,24 @@ export function serverAway(error: unknown) {
 export function audioPlayProblem(error: unknown): string {
   const { status, code, message } = failure(error);
   if (status === 409 && code === "rescan_required") {
-    return "The audio file changed on the server. Try again once the library has been scanned.";
+    return t("The audio file changed on the server. Try again once the library has been scanned.");
   }
   if (status === 503 && code === "transcoder_unavailable") {
-    return "The server cannot convert this audio right now. Try again in a moment.";
+    return t("The server cannot convert this audio right now. Try again in a moment.");
   }
-  if (status === 404) return "This audio is unavailable.";
+  if (status === 404) return t("This audio is unavailable.");
   if (status === 422) {
     const reasons: Record<string, string> = {
-      encrypted: "This audio file is encrypted.",
-      missing_source: "The audio file for this title is missing.",
-      not_playable: "No audio file for this title passed inspection.",
-      invalid_stream: "The selected audio cannot play from this file.",
-      too_long_to_convert:
+      encrypted: t("This audio file is encrypted."),
+      missing_source: t("The audio file for this title is missing."),
+      not_playable: t("No audio file for this title passed inspection."),
+      invalid_stream: t("The selected audio cannot play from this file."),
+      too_long_to_convert: t(
         "This browser cannot read the file, and it is too long to convert. Play it in the Heya app.",
-      copy_failed: "The server could not convert this audio for the browser.",
+      ),
+      copy_failed: t("The server could not convert this audio for the browser."),
     };
-    return reasons[code] ?? "This audio format cannot play on this device.";
+    return reasons[code] ?? t("This audio format cannot play on this device.");
   }
   return message;
 }
@@ -446,7 +448,7 @@ export async function playAudio(
   if (!current() || !urls) {
     void close().catch(() => {});
     if (!current()) return;
-    throw new Error("Invalid playback response");
+    throw new Error(t("Invalid playback response"));
   }
   let trackedProgress = false;
   let finishedLast = false;

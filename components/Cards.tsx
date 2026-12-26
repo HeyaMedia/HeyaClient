@@ -14,6 +14,7 @@ import {
 } from "nsh";
 import { ContextMenu, Input, Menu, Submenu } from "nsh/base";
 import { capitals, plural, sentences, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import {
   createList,
   ensureLists,
@@ -205,7 +206,7 @@ export function toggleWatched(subject: ScreenTitle) {
   );
 }
 /** "Season 2", or the season's own name. */
-export const seasonTitle = (s: Season) => s.title ?? seasonName(s.number);
+export const seasonTitle = (s: Season) => fromServer(s.title) ?? seasonName(s.number);
 const seasonIndex = (series: Series, season: Season) =>
   series.seasons.findIndex((s) => s.id === season.id);
 /** Marks a season watched or unwatched and says so, with Undo. */

@@ -1,4 +1,5 @@
 import { Storage } from "nsh";
+import { t } from "../i18n";
 import type { AudioCorrection, AudioCorrectionFilter } from "heya-native";
 
 const repository = "jaakkopasanen/AutoEq";
@@ -57,7 +58,7 @@ function parseParametricEq(source: string): AudioCorrection {
     `^Filter\\s+(\\d+):\\s*(ON|OFF)\\s+(PK|LSC|HSC)\\s+Fc\\s+${number}\\s+Hz\\s+Gain\\s+${number}\\s+dB\\s+Q\\s+${number}$`,
     "i",
   );
-  const invalid = () => Error("This AutoEQ result has unsupported parametric filters.");
+  const invalid = () => Error(t("This AutoEQ result has unsupported parametric filters."));
   for (const rawLine of source.replace(/^\ufeff/, "").split(/\r?\n/)) {
     const line = rawLine.split("#", 1)[0].trim();
     if (!line || line.startsWith(";")) continue;
@@ -168,7 +169,7 @@ async function text(url: string, limit: number) {
       redirect: "error",
       credentials: "omit",
     });
-    if (!response.ok || !response.body) throw Error("AutoEQ is unavailable.");
+    if (!response.ok || !response.body) throw Error(t("AutoEQ is unavailable."));
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8", { fatal: true });
     let received = 0;
@@ -179,7 +180,7 @@ async function text(url: string, limit: number) {
       received += value.byteLength;
       if (received > limit) {
         abort.abort();
-        throw Error("The AutoEQ download is too large.");
+        throw Error(t("The AutoEQ download is too large."));
       }
       output += decoder.decode(value, { stream: true });
     }
@@ -228,7 +229,7 @@ async function refreshIndex(old: Index | null): Promise<Index> {
   } catch {
     retryAt = now + 60_000;
     if (old) return old;
-    throw Error("AutoEQ is unavailable. Connect to the internet and try again.");
+    throw Error(t("AutoEQ is unavailable. Connect to the internet and try again."));
   }
 }
 
@@ -259,7 +260,7 @@ export async function loadAutoEq(result: AutoEqResult): Promise<HeadphoneCorrect
     try {
       source = await text(url, 64 * 1024);
     } catch {
-      throw Error("This AutoEQ profile could not download. Try again when online.");
+      throw Error(t("This AutoEQ profile could not download. Try again when online."));
     }
     profile = parseParametricEq(source);
     const next = [{ url, profile }, ...entries.filter((entry) => entry?.url !== url).slice(0, 23)];

@@ -2,6 +2,7 @@ import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
 import { capitals, later, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { albumQueue, count, longDate, type Playable, runtime, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
 import { artists, hydrate, hydrateAll } from "../api/catalog";
@@ -489,7 +490,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       icon="play"
                       id="play-artist"
                       label={working("artist") ? t("Starting…") : t("Play")}
-                      detail={songCount() + " SONGS"}
+                      detail={capitals(plural(songCount(), "{n} song", "{n} songs"))}
                       press={play}
                     />
                     <Button
@@ -749,7 +750,9 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
             <View style={{ gap: low() ? 5 : 12, flex: 1, alignItems: "flex-start" }}>
               <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
                 <Path parts={parts().slice(0, 2)} accent={ink.accent} />
-                <Text style={[type.mono, { fontSize: 10 }]}>{capitals(album().type)}</Text>
+                <Text style={[type.mono, { fontSize: 10 }]}>
+                  {capitals(fromServer(album().type))}
+                </Text>
               </View>
               <Text role="header" style={headline(album().title, low() ? type.page : undefined)}>
                 {album().title}
@@ -768,7 +771,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 <Button
                   id="album-play"
                   label={t("Play")}
-                  detail={tracks().length + (tracks().length === 1 ? " SONG" : " SONGS")}
+                  detail={capitals(plural(tracks().length, "{n} song", "{n} songs"))}
                   primary
                   small={tight()}
                   icon="play"

@@ -1,5 +1,6 @@
 // Settings › Import and export › Plex: sign in on Plex's own page, then choose one of the servers there.
 import { cleanup, computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { t } from "../../i18n";
 import { failure } from "../../api/client";
 import {
   choosePlexServer,
@@ -19,14 +20,18 @@ import { Notice } from "../admin/parts";
 /** Why a chosen server is not connected. */
 const refusal = (code?: string | null) =>
   code === "token_refused"
-    ? "This server refuses the Plex account. Choose another server, or use another account."
+    ? t("This server refuses the Plex account. Choose another server, or use another account.")
     : plexCode(code);
 const about = (s: FoundServer) =>
   s.reason ? plexCode(s.reason) : [
-    s.owned ? "Your server" : s.owner ? "Shared by " + s.owner : "Shared with you",
-    s.local ? "On this network" : s.home ? "At home" : "Remote",
-    s.known ? "Already added here" : "",
-    s.online ? "" : "Seems to be off",
+    s.owned
+      ? t("Your server")
+      : s.owner
+      ? t("Shared by {owner}", { owner: s.owner })
+      : t("Shared with you"),
+    s.local ? t("On this network") : s.home ? t("At home") : t("Remote"),
+    s.known ? t("Already added here") : "",
+    s.online ? "" : t("Seems to be off"),
   ].filter(Boolean).join("  ·  ");
 
 function Server(p: { server: FoundServer; disabled: boolean; press: () => void }) {
@@ -95,9 +100,9 @@ export function PlexSignIn(p: { close: () => void; done: () => void }) {
         p.done();
         return p.close();
       case "expired":
-        return error.set("The code is no longer valid. Get a new one.");
+        return error.set(t("The code is no longer valid. Get a new one."));
       default:
-        error.set(plexCode(now.error) || "The sign-in did not work. Get a new code.");
+        error.set(plexCode(now.error) || t("The sign-in did not work. Get a new code."));
     }
   }
   async function look(id: string) {
@@ -138,15 +143,21 @@ export function PlexSignIn(p: { close: () => void; done: () => void }) {
   const words = () =>
     choosing()
       ? servers().length
-        ? connecting() ? "Connecting to the server…" : "Choose the server to bring things from."
-        : "This Plex account reaches no server. Sign in with another account, or share a server with this one in Plex."
+        ? connecting()
+          ? t("Connecting to the server…")
+          : t("Choose the server to bring things from.")
+        : t(
+          "This Plex account reaches no server. Sign in with another account, or share a server with this one in Plex.",
+        )
       : waiting()
-      ? "Sign in on the Plex page that opened in your browser. This window goes on by itself."
-      : "Plex opens in your browser and asks you to sign in. Heya never sees your Plex password.";
+      ? t("Sign in on the Plex page that opened in your browser. This window goes on by itself.")
+      : t(
+        "Plex opens in your browser and asks you to sign in. Heya never sees your Plex password.",
+      );
   return (
     <Modal
-      label="Sign in with Plex"
-      title={choosing() && servers().length ? "Choose your server" : "Sign in with Plex"}
+      label={t("Sign in with Plex")}
+      title={choosing() && servers().length ? t("Choose your server") : t("Sign in with Plex")}
       closeId="close-plex-connect"
       close={p.close}
     >
@@ -155,7 +166,7 @@ export function PlexSignIn(p: { close: () => void; done: () => void }) {
         {waiting()
           ? (
             <View style={{ gap: 6 }}>
-              <Text style={type.meta}>If Plex asks for a code, enter this one:</Text>
+              <Text style={type.meta}>{t("If Plex asks for a code, enter this one:")}</Text>
               <Text
                 testID="plex-code"
                 style={[type.mono, { fontSize: 28, letterSpacing: 6, color: ink.text }]}
@@ -188,7 +199,7 @@ export function PlexSignIn(p: { close: () => void; done: () => void }) {
                 small
                 quiet
                 id="plex-other"
-                label="Use another Plex account"
+                label={t("Use another Plex account")}
                 disabled={connecting()}
                 press={() => void start()}
               />
@@ -197,7 +208,7 @@ export function PlexSignIn(p: { close: () => void; done: () => void }) {
             ? (
               <Button
                 id="plex-open"
-                label="Open the page again"
+                label={t("Open the page again")}
                 press={() => void openUrl(untracked(asked)!.url)}
               />
             )
@@ -205,7 +216,7 @@ export function PlexSignIn(p: { close: () => void; done: () => void }) {
               <Button
                 id="plex-continue"
                 primary
-                label={busy() ? "One moment…" : asked() ? "Get a new code" : "Open Plex"}
+                label={busy() ? t("One moment…") : asked() ? t("Get a new code") : t("Open Plex")}
                 disabled={busy()}
                 press={() => void start()}
               />

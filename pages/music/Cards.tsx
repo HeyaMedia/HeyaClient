@@ -1,6 +1,7 @@
 // The cards of an album and an artist, and a rail of releases.
 import { Text, View } from "nsh";
 import { capitals, plural, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import {
   Action,
   Actions,
@@ -71,7 +72,7 @@ export function AlbumCard(
           ? [p.artist.title, p.album.year].filter(Boolean).join("  ·  ")
           : p.artist.title}
         facts={[
-          { id: "type", text: p.album.type === "Album" ? "" : p.album.type, width: 52 },
+          { id: "type", text: p.album.type === "Album" ? "" : fromServer(p.album.type), width: 52 },
           { id: "songs", text: plural(tracksIn(p.album), "{n} song", "{n} songs"), width: 76 },
           { id: "year", text: String(p.album.year || ""), width: 44 },
           { id: "added", text: added() ? shortDate(added()!) : "", width: 104 },
@@ -118,7 +119,7 @@ export function AlbumCard(
                   },
                 ]}
               >
-                {capitals(p.album.type)}
+                {capitals(fromServer(p.album.type))}
               </Text>
             )
             : <View />}

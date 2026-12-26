@@ -25,6 +25,7 @@ import {
 import { Dialog, Menu, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { capitals, inside, later, plural, said, sentences, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { Video } from "heya-native";
 import { bitrate, type Playable, time } from "../library";
 import {
@@ -1098,7 +1099,7 @@ function VideoTitle(p: { item: Playable }) {
         : "";
       return {
         id: option.id,
-        label: option.label,
+        label: fromServer(option.label),
         checked,
         detail: [
           checked && activePicture()

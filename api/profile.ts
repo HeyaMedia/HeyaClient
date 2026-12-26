@@ -1,5 +1,5 @@
 import { computed, signal, untracked } from "nsh";
-import { later } from "../i18n";
+import { later, t } from "../i18n";
 import { ApiError, describe, failure, onLibraryChange, request, sessionVersion } from "./client";
 import type { Schema } from "./client";
 import { type AccentName, isAccent } from "../theme";
@@ -446,7 +446,7 @@ export class ProfileConflict<S extends OwnedSection = OwnedSection> extends ApiE
     readonly reason = "",
   ) {
     super("conflict", 409, "conflict");
-    if (!state) this.message = "Another device changed this. Check it and try again.";
+    if (!state) this.message = t("Another device changed this. Check it and try again.");
   }
 }
 
@@ -454,7 +454,7 @@ export class ProfileConflict<S extends OwnedSection = OwnedSection> extends ApiE
 export class ProfileExpired<S extends OwnedSection = OwnedSection> extends ApiError {
   constructor(readonly state?: SectionState<S>) {
     super("server", 410, "operation_expired");
-    this.message = "The server could not confirm this edit. Check the result and try again.";
+    this.message = t("The server could not confirm this edit. Check the result and try again.");
   }
 }
 
@@ -468,7 +468,7 @@ export class ProfileUncertain extends ApiError {
     readonly body: Schema["Input"],
   ) {
     super(cause.kind, cause.status, cause.code, cause.detail);
-    this.message = "The server did not confirm this change. It may already be saved.";
+    this.message = t("The server did not confirm this change. It may already be saved.");
   }
 }
 

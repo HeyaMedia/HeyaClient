@@ -1,5 +1,6 @@
 // Places and bookmarks in books, audiobooks and podcast episodes.
 import { signal } from "nsh";
+import { t } from "./i18n";
 import * as catalog from "./api/catalog";
 import { type Playable } from "./library";
 import type { Book } from "./model";
@@ -29,9 +30,9 @@ export function readingPlace(book: Book): { label: string; fraction: number } {
   const r = catalog.latest(book.server);
   if (!r) return places()[book.id] ?? { label: "", fraction: 0 };
   const label = r.unit === "chapter" && r.position != null
-    ? "Chapter " + (r.position + 1)
+    ? t("Chapter {position}", { position: r.position + 1 })
     : r.unit === "page" && r.position
-    ? "Page " + r.position
+    ? t("Page {position}", { position: r.position })
     : "";
   return {
     label: r.watch_state === "unwatched" ? "" : label,

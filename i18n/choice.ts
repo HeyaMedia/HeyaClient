@@ -9,6 +9,8 @@ export const languagesReleased = false;
 
 /** The choice; undefined follows the system. */
 export const chosenLanguage = signal<Shown | undefined>(undefined);
+/** Whether Settings offers the choice. A choice that is already saved can always be changed. */
+export const offersLanguages = () => languagesReleased || chosenLanguage() !== undefined;
 /** Whether the saved choice and its texts are there, so the first page shows in its language. */
 export const languageKnown = signal(false);
 

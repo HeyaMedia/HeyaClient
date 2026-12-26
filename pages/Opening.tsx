@@ -2,6 +2,7 @@
 // such as the cover and the title, at the place where the finished page has it.
 import { Text, View } from "nsh";
 import { capitals, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { Block, BrowseLoadState } from "../components/BrowseLoadState";
 import { ArtView } from "../components/Controls";
 import { Cinema, CollapsingPage, Hero } from "../components/Hero";
@@ -81,7 +82,7 @@ function OpeningAlbum(p: { artist: Artist; album: Album }) {
           </View>
           <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
             <Text style={[type.mono, { color: ink.accent }]}>
-              {capitals(p.album.type + "  ·  " + p.artist.title)}
+              {capitals(fromServer(p.album.type) + "  ·  " + p.artist.title)}
             </Text>
             <Text role="header" style={compact() ? type.section : type.display}>
               {p.album.title}

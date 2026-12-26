@@ -1,5 +1,6 @@
 import { Text, View } from "nsh";
 import { capitals, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { describe } from "../api/client";
 import type { Album, Artist } from "../model";
 import { openAlbum, openTitle, start } from "../store";
@@ -59,7 +60,7 @@ export function AlbumHero(p: {
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 14, alignItems: "flex-start" }}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            {capitals([t("Music"), p.album.type].filter(Boolean).join("  ·  "))}
+            {capitals([t("Music"), fromServer(p.album.type)].filter(Boolean).join("  ·  "))}
           </Text>
           <Text role="header" style={[headline(p.album.title), { numberOfLines: 3 }]}>
             {p.album.title}

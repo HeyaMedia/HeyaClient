@@ -4,6 +4,7 @@
 // The list lives here for the session; favorites also show in the store's
 // `favorites`, which the playbar's heart reads.
 import { batch, computed, signal, untracked } from "nsh";
+import { later, said, t } from "../i18n";
 import {
   type ApiError,
   describe,
@@ -21,22 +22,35 @@ export type RadioStation = Schema["RadioStation"];
 export type NewStation = Schema["StationInput"];
 
 const reasons: Record<string, string> = {
-  invalid_source_url: "The server did not accept this address. Use a public address (HTTP 400).",
-  source_limit:
+  invalid_source_url: later(
+    "The server did not accept this address. Use a public address (HTTP 400).",
+  ),
+  source_limit: later(
     "You reached the limit of 128 stations or 64 podcasts. Remove one first (HTTP 409).",
-  invalid_feed: "This address is not an RSS or Atom podcast feed the server can read (HTTP 422).",
-  feed_too_large: "The feed is larger than 32 MiB, so the server stopped reading it (HTTP 422).",
-  feed_unavailable: "The server could not download the feed. Check the address (HTTP 502).",
-  feed_timeout: "The feed took longer than eight seconds to answer. Try again later (HTTP 504).",
-  feed_rate_limited:
+  ),
+  invalid_feed: later(
+    "This address is not an RSS or Atom podcast feed the server can read (HTTP 422).",
+  ),
+  feed_too_large: later(
+    "The feed is larger than 32 MiB, so the server stopped reading it (HTTP 422).",
+  ),
+  feed_unavailable: later("The server could not download the feed. Check the address (HTTP 502)."),
+  feed_timeout: later(
+    "The feed took longer than eight seconds to answer. Try again later (HTTP 504).",
+  ),
+  feed_rate_limited: later(
     "The server reads one feed every ten seconds per account. Try again in a moment (HTTP 429).",
-  feed_import_busy: "The server is reading other feeds. Try again in a moment (HTTP 429).",
-  directory_unavailable: "The public directory did not answer. Try again in a moment (HTTP 502).",
-  feed_recently_fetched:
+  ),
+  feed_import_busy: later("The server is reading other feeds. Try again in a moment (HTTP 429)."),
+  directory_unavailable: later(
+    "The public directory did not answer. Try again in a moment (HTTP 502).",
+  ),
+  feed_recently_fetched: later(
     "This show was checked less than a minute ago. Try again in a minute (HTTP 429).",
+  ),
 };
 /** A failure of a radio or podcast request in words. */
-export const listenProblem = (e: unknown) => reasons[failure(e).code] ?? describe(e);
+export const listenProblem = (e: unknown) => said(reasons[failure(e).code]) ?? describe(e);
 
 /**
  * Why the server would refuse `text` as a public address, or "". A feed needs
@@ -44,18 +58,18 @@ export const listenProblem = (e: unknown) => reasons[failure(e).code] ?? describ
  */
 export function addressProblem(text: string, stream = false) {
   const url = text.trim();
-  if (!url) return "Enter the address.";
-  const start = stream ? "http:// or https://" : "https://";
+  if (!url) return t("Enter the address.");
+  const start = stream ? t("http:// or https://") : "https://";
   if (!(stream ? /^https?:\/\//i : /^https:\/\//i).test(url)) {
-    return "Use an address that starts with " + start + ".";
+    return t("Use an address that starts with {start}.", { start });
   }
   const match = /^https?:\/\/([^/?#\s]+)([^#\s]*)$/i.exec(url);
   if (!match || match[1].includes("@") || url.length > 2048) {
-    return "Check the address. It must be a public " + start + " address.";
+    return t("Check the address. It must be a public {start} address.", { start });
   }
   const port = /:(\d+)$/.exec(match[1])?.[1];
   if (!stream && port && port !== "443") {
-    return "Use the standard HTTPS port. The server opens only port 443.";
+    return t("Use the standard HTTPS port. The server opens only port 443.");
   }
   return "";
 }

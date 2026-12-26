@@ -1,6 +1,7 @@
 // The titles a person is best known for, with those outside the library.
 import { signal, Text, untracked, View } from "nsh";
 import { plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { hydrate } from "../api/catalog";
 import { describe } from "../api/client";
 import type { KnownForTitle } from "../api/person";
@@ -28,7 +29,7 @@ export async function openById(id: string) {
 
 function Known(p: { item: KnownForTitle; width: number }) {
   const owned = !!p.item.item_id;
-  const part = p.item.character || p.item.job || "";
+  const part = p.item.character || fromServer(p.item.job) || "";
   const label = [p.item.title, p.item.year, part, owned ? "" : t("not in your library")]
     .filter(Boolean).join(", ");
   const body = (

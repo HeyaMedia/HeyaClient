@@ -14,6 +14,7 @@ import {
 } from "nsh";
 import { Input, Menu, type MenuProps, MenuSeparator, Slider, Submenu } from "nsh/base";
 import { inside, later, plural, said, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import type { FacetPage } from "../api/facets";
 import {
   countFilters,
@@ -240,7 +241,7 @@ function FacetMenuValues(p: FacetMenuProps & { requested: () => boolean }) {
             {(value) => (
               <Choice
                 id={"facet-" + value().id}
-                label={value().label}
+                label={fromServer(value().label)}
                 note={String(value().count)}
                 checked={p.selected(value().id)}
                 run={() => p.select(value())}
@@ -329,7 +330,7 @@ function FacetPicker(p: {
           {(value) => (
             <Tap
               id={"facet-" + value().id}
-              label={value().label + ", " + value().count}
+              label={fromServer(value().label) + ", " + value().count}
               selected={p.selected(value().id)}
               press={() => p.select(value())}
               style={[row, {
@@ -340,7 +341,9 @@ function FacetPicker(p: {
                 backgroundColor: p.selected(value().id) ? ink.selected : ink.clear,
               }]}
             >
-              <Text style={[type.label, { flex: 1, numberOfLines: 1 }]}>{value().label}</Text>
+              <Text style={[type.label, { flex: 1, numberOfLines: 1 }]}>
+                {fromServer(value().label)}
+              </Text>
               <Text style={type.mono}>{value().count}</Text>
             </Tap>
           )}
@@ -546,7 +549,7 @@ export function LibraryToolbar(p: ToolbarProps) {
     const { field, quick } = p.query();
     return field
       ? (field.field === "keyword" ? t("Keyword") : said(fieldLabels[field.field])) + ": " +
-        field.label
+        fromServer(field.label)
       : quickLabel(quick);
   };
   const active = () => !!p.query().field || p.query().quick !== "all";
@@ -666,14 +669,14 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <ToolbarMenu
                 id="library-type"
-                name={t("Type: {label}", { label: said(typeOption()?.label) ?? "" })}
-                label={said(typeOption()?.label)}
+                name={t("Type: {label}", { label: fromServer(typeOption()?.label) ?? "" })}
+                label={fromServer(typeOption()?.label)}
               >
                 <Each of={p.options()?.types ?? []} key={({ id }) => id}>
                   {(entry) => (
                     <Choice
                       id={"library-type-" + entry().id}
-                      label={entry().label}
+                      label={fromServer(entry().label)}
                       checked={entry().id === typeOption()?.id}
                       run={() => p.setQuery({ ...p.query(), type: entry().id })}
                     />

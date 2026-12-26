@@ -3,6 +3,7 @@ import { pictureLimit } from "./preferences";
 import { playlistArea, playlists } from "./api/playlists";
 import { attempt, type EditFailure, unconfirmed } from "./api/edits";
 import { batch, computed, linkedSignal, signal, Storage, untracked, type ViewRef } from "nsh";
+import { later, said, t } from "./i18n";
 import {
   describe,
   failure,
@@ -60,7 +61,15 @@ import type {
 import type { Audiobook, Station } from "./model";
 import { stationItem } from "./library";
 
-export const tabs = ["Home", "Movies", "TV", "Music", "Books", "Podcasts", "Radio"] as const;
+export const tabs = [
+  later("Home"),
+  later("Movies"),
+  "TV",
+  later("Music"),
+  later("Books"),
+  later("Podcasts"),
+  later("Radio"),
+] as const;
 export type Tab = (typeof tabs)[number];
 export type Screen = Tab | "Search" | "Settings" | "Profile" | "My list";
 export type Route =
@@ -166,7 +175,7 @@ export const horizontal = new Set<object>();
 
 export function openSection(name: Screen, area = "") {
   const previous = current();
-  const tab = tabs.find((t) => t === name) ?? previous.tab;
+  const tab = tabs.find((subject) => subject === name) ?? previous.tab;
   if (
     previous.route.page === "section" && previous.route.name === name && previous.area === area &&
     !previous.adminLibrary && !previous.views?.["now-playing"]
@@ -240,10 +249,10 @@ const libraryTabs: Record<string, Tab> = {
   audiobooks: "Books",
 };
 const libraryAreas: Record<string, string> = {
-  music: "Artists",
-  albums: "Albums",
-  songs: "Songs",
-  audiobooks: "Audiobooks",
+  music: later("Artists"),
+  albums: later("Albums"),
+  songs: later("Songs"),
+  audiobooks: later("Audiobooks"),
 };
 
 export function openLibrary(destination: LibraryDestination) {
@@ -436,38 +445,40 @@ export function itemWatched(item: Playable) {
 export function episodeLabel(item: Playable) {
   const e = item.episode;
   if (e?.server) return episodeCode(e.server);
-  const t = item.video;
-  if (!e || !t || t.kind === "movie") return "";
-  const season = t.seasons.find((s) => s.episodes.some((x) => x.id === e.id));
+  const subject = item.video;
+  if (!e || !subject || subject.kind === "movie") return "";
+  const season = subject.seasons.find((s) => s.episodes.some((x) => x.id === e.id));
   return season ? "S" + season.number + " E" + e.number : "";
 }
 /** The player's item for a movie or one episode. A server episode's label uses the server's numbers. */
-export function videoItem(t: ScreenTitle, episode?: Episode, file?: MediaFile): Playable {
-  if (t.kind === "movie" || !t.server) return movieItem(t, episode, file);
+export function videoItem(subject: ScreenTitle, episode?: Episode, file?: MediaFile): Playable {
+  if (subject.kind === "movie" || !subject.server) return movieItem(subject, episode, file);
   if (!episode) {
     return {
-      id: t.id,
-      title: t.title,
-      subtitle: caption(t),
-      video: t,
-      image: landscape(t),
+      id: subject.id,
+      title: subject.title,
+      subtitle: caption(subject),
+      video: subject,
+      image: landscape(subject),
       duration: 0,
     };
   }
   return {
-    ...movieItem(t, episode),
-    subtitle: [episodeCode(episode.server), absoluteCode(t, episode.server), episode.title]
+    ...movieItem(subject, episode),
+    subtitle: [episodeCode(episode.server), absoluteCode(subject, episode.server), episode.title]
       .filter(Boolean).join("  ·  "),
   };
 }
 /** "No. 29" for an anime episode past the first season, as fans and release names count. */
-function absoluteCode(t: ScreenTitle, r?: Episode["server"]) {
+function absoluteCode(subject: ScreenTitle, r?: Episode["server"]) {
   const number = r?.absolute_number;
-  return t.kind === "anime" && number && number !== r?.number ? "No. " + number : "";
+  return subject.kind === "anime" && number && number !== r?.number
+    ? t("No. {number}", { number })
+    : "";
 }
 /** A server title's watch state; for a series, whether every available episode is finished. */
-export function isWatched(t: ScreenTitle) {
-  if (t.server) return catalog.latest(t.server).watch_state === "watched";
+export function isWatched(subject: ScreenTitle) {
+  if (subject.server) return catalog.latest(subject.server).watch_state === "watched";
   return false;
 }
 // Writes to one item reach the server in order, even on a slow connection.
@@ -565,12 +576,14 @@ export function markSeasonWatched(series: Series, season: number, on: boolean) {
   return Promise.resolve(undefined);
 }
 /** Marks a movie, or every available episode of a series, watched or unwatched. */
-export function markWatched(t: ScreenTitle, on: boolean) {
-  if (t.server) {
+export function markWatched(subject: ScreenTitle, on: boolean) {
+  if (subject.server) {
     return markServerWatched(
-      t.id,
+      subject.id,
       on,
-      t.kind === "movie" ? [] : t.seasons.flatMap((s) => [s.id, ...s.episodes.map((e) => e.id)]),
+      subject.kind === "movie"
+        ? []
+        : subject.seasons.flatMap((s) => [s.id, ...s.episodes.map((e) => e.id)]),
     );
   }
   return Promise.resolve(undefined);
@@ -584,9 +597,9 @@ export function markItemWatched(item: Playable, on: boolean) {
   return Promise.resolve(undefined);
 }
 /** The episode the server picked for a series or season, loaded or not, as the player's item. */
-function nextFrom(t: Series, n?: NextEpisode | null) {
-  if (!n) return videoItem(t);
-  const loaded = t.seasons.flatMap((s) => s.episodes).find((e) => e.id === n.id);
+function nextFrom(subject: Series, n?: NextEpisode | null) {
+  if (!n) return videoItem(subject);
+  const loaded = subject.seasons.flatMap((s) => s.episodes).find((e) => e.id === n.id);
   const episode: Episode = loaded ?? {
     id: n.id,
     number: n.number ?? 0,
@@ -594,7 +607,7 @@ function nextFrom(t: Series, n?: NextEpisode | null) {
     minutes: Math.round((n.duration_ms ?? 0) / 60000),
     server: {
       id: n.id,
-      library_id: t.server!.library_id,
+      library_id: subject.server!.library_id,
       kind: n.kind,
       title: n.title,
       children: 0,
@@ -606,33 +619,39 @@ function nextFrom(t: Series, n?: NextEpisode | null) {
       resume_position: n.position,
     },
   };
-  return videoItem(t, episode);
+  return videoItem(subject, episode);
 }
 /** What Play starts: a movie, or the server's next episode of a series. */
-export function nextItem(t: ScreenTitle) {
-  if (t.server) {
-    return t.kind === "movie" ? movieItem(t) : nextFrom(t, catalog.latest(t.server).next);
+export function nextItem(subject: ScreenTitle) {
+  if (subject.server) {
+    return subject.kind === "movie"
+      ? movieItem(subject)
+      : nextFrom(subject, catalog.latest(subject.server).next);
   }
-  return movieItem(t);
+  return movieItem(subject);
 }
 /** What Play starts in a season: the server's pick. */
-export function seasonNext(t: Series, s: Season): Playable | undefined {
-  if (t.server) return s.server ? nextFrom(t, catalog.latest(s.server).next) : undefined;
-  const items = s.episodes.map((e) => movieItem(t, e));
+export function seasonNext(subject: Series, s: Season): Playable | undefined {
+  if (subject.server) {
+    return s.server ? nextFrom(subject, catalog.latest(s.server).next) : undefined;
+  }
+  const items = s.episodes.map((e) => movieItem(subject, e));
   return items.find((i) => resumeAt(i) > 0) ?? items.find((i) => !itemWatched(i));
 }
 /** Whether every episode of a season is watched: the server's state. */
-export function seasonWatched(t: Series, s: Season) {
+export function seasonWatched(subject: Series, s: Season) {
   if (s.server) return catalog.latest(s.server).watch_state === "watched";
-  return s.episodes.length > 0 && s.episodes.every((e) => itemWatched(movieItem(t, e)));
+  return s.episodes.length > 0 && s.episodes.every((e) => itemWatched(movieItem(subject, e)));
 }
 /** Whether Play can start: the server found a usable file for the movie or the next episode. */
-export function canPlay(t: ScreenTitle, item: Playable, file?: MediaFile) {
-  if (!t.server) return t.kind === "movie" || !!item.episode;
-  if (t.kind === "movie") return t.server.playable !== false && file?.available !== false;
+export function canPlay(subject: ScreenTitle, item: Playable, file?: MediaFile) {
+  if (!subject.server) return subject.kind === "movie" || !!item.episode;
+  if (subject.kind === "movie") {
+    return subject.server.playable !== false && file?.available !== false;
+  }
   if (!item.episode) return false;
   // The server's own flag for its pick, else the episode's record.
-  const next = catalog.latest(t.server).next;
+  const next = catalog.latest(subject.server).next;
   if (next?.id === item.episode.id && next.playable != null) return next.playable;
   return item.episode.server?.playable !== false;
 }
@@ -850,7 +869,7 @@ async function streamPlay(
     const web = platform.os === "web";
     if (!web && !Video.available()) {
       return void playbackError.set(
-        "Video plays in the Heya desktop app. This copy was made without its player.",
+        t("Video plays in the Heya desktop app. This copy was made without its player."),
       );
     }
     const session = await openPlay(choice, {
@@ -930,36 +949,45 @@ export const playForParty = (
   shown: Playable,
   wanted: () => boolean,
 ) => streamPlay({ item, intent: "start", ...(file_id ? { file_id } : {}) }, shown, false, wanted);
-const contextOf = (t: ScreenTitle, season?: Season): PlayContext | undefined =>
-  t.kind === "movie"
+const contextOf = (subject: ScreenTitle, season?: Season): PlayContext | undefined =>
+  subject.kind === "movie"
     ? undefined
     : season?.server
     ? { kind: "season", id: season.id }
-    : { kind: "series", id: t.id };
+    : { kind: "series", id: subject.id };
 /**
  * Plays a movie, or an episode of a series. On a server, the request names the
  * movie or the episode and its context: a season stops at the season's end.
  */
-export function playVideo(t: ScreenTitle, item = nextItem(t), fromStart = false, season?: Season) {
-  if (t.server) {
-    const episode = t.kind === "movie" ? undefined : item.episode?.server?.id;
-    if (t.kind !== "movie" && !episode) {
-      return playbackError.set("This series has no episodes yet.");
+export function playVideo(
+  subject: ScreenTitle,
+  item = nextItem(subject),
+  fromStart = false,
+  season?: Season,
+) {
+  if (subject.server) {
+    const episode = subject.kind === "movie" ? undefined : item.episode?.server?.id;
+    if (subject.kind !== "movie" && !episode) {
+      return playbackError.set(t("This series has no episodes yet."));
     }
-    const choice: PlayRequest = t.kind === "movie"
+    const choice: PlayRequest = subject.kind === "movie"
       ? {
-        item: t.id,
+        item: subject.id,
         intent: fromStart ? "start" : "resume",
         // An edition picked on the title's page; otherwise the server picks.
         ...(untracked(current).edition ? { file_id: untracked(current).edition } : {}),
       }
-      : { item: episode!, intent: fromStart ? "start" : "episode", context: contextOf(t, season) };
+      : {
+        item: episode!,
+        intent: fromStart ? "start" : "episode",
+        context: contextOf(subject, season),
+      };
     void streamPlay(choice, item);
     return;
   }
-  const items = t.kind === "movie"
+  const items = subject.kind === "movie"
     ? [item]
-    : seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
+    : seriesEpisodes(subject).map(({ episode }) => movieItem(subject, episode));
   start(
     items,
     Math.max(
@@ -978,15 +1006,15 @@ export function playFile(episode: string, file: string, title: string) {
   );
 }
 /** Plays an episode the server draws from a series or a season. */
-export function playRandom(t: Series, season?: Season) {
+export function playRandom(subject: Series, season?: Season) {
   void streamPlay(
-    { item: season?.id ?? t.id, intent: "random", context: contextOf(t, season) },
-    videoItem(t),
+    { item: season?.id ?? subject.id, intent: "random", context: contextOf(subject, season) },
+    videoItem(subject),
   );
 }
 /** Plays what a detail page's Play names: the root title, season or episode, resumed or from the start. The server picks the episode. */
 export function playRoot(
-  t: ScreenTitle,
+  subject: ScreenTitle,
   root: string,
   intent: "resume" | "start" | "episode",
   season?: Season,
@@ -996,32 +1024,39 @@ export function playRoot(
 ) {
   const selected = untracked(current).edition;
   const version = versions?.find((v) => v.file_id === selected);
-  const file = version?.file_id ?? (!versions && t.kind === "movie" ? selected : undefined);
+  const file = version?.file_id ?? (!versions && subject.kind === "movie" ? selected : undefined);
   void streamPlay(
     {
       item: version?.item_id ?? root,
       intent,
       context: context ??
-        (version?.series_id ? { kind: "series", id: version.series_id } : contextOf(t, season)),
+        (version?.series_id
+          ? { kind: "series", id: version.series_id }
+          : contextOf(subject, season)),
       ...(file ? { file_id: file } : {}),
     },
-    (untracked(partyControls) && t.kind !== "movie" &&
-      (season ? seasonNext(t, season) : nextItem(t))) || videoItem(t),
+    (untracked(partyControls) && subject.kind !== "movie" &&
+      (season ? seasonNext(subject, season) : nextItem(subject))) || videoItem(subject),
   );
 }
 /** Plays a season to its end: the episode in progress or the next unwatched one. A watched season, or `fromStart`, begins at the first. */
-export function playSeason(t: Series, season: Season, fromStart = false) {
-  const first = fromStart || seasonWatched(t, season);
-  if (season.server) return playRoot(t, season.id, first ? "start" : "resume", season);
+export function playSeason(subject: Series, season: Season, fromStart = false) {
+  const first = fromStart || seasonWatched(subject, season);
+  if (season.server) return playRoot(subject, season.id, first ? "start" : "resume", season);
   const episode = season.episodes[0];
   if (!episode) return;
-  playVideo(t, (first ? undefined : seasonNext(t, season)) ?? movieItem(t, episode), first, season);
+  playVideo(
+    subject,
+    (first ? undefined : seasonNext(subject, season)) ?? movieItem(subject, episode),
+    first,
+    season,
+  );
 }
 export function endRevokedStream() {
   stop();
   if (!untracked(signedIn)) return;
   nav.reset(entry({ page: "section", name: "Home" }, "Home"));
-  playbackError.set("Playback ended. The server closed the session or access changed.");
+  playbackError.set(t("Playback ended. The server closed the session or access changed."));
   void catalog.refresh(true);
 }
 
@@ -1115,8 +1150,9 @@ export function advance(by: number) {
       const waiting = untracked(parked);
       if (!waiting && untracked(link) === "offline") {
         return announce(
-          "The " + (by > 0 ? "next" : "previous") +
-            " song is not on this device. The server does not answer.",
+          by > 0
+            ? t("The next song is not on this device. The server does not answer.")
+            : t("The previous song is not on this device. The server does not answer."),
         );
       }
       const command = waiting
@@ -1137,7 +1173,10 @@ export function advance(by: number) {
       }
     }).catch((e) => {
       if (moves.turn === audioTurn && !playStored(by)) {
-        announce("Could not read the playback order. " + describe(e), "poor");
+        announce(
+          t("Could not read the playback order. {describe}", { describe: describe(e) }),
+          "poor",
+        );
       }
     });
     return;
@@ -1241,7 +1280,11 @@ function lovedMusic<S extends LovedSection>(section: S, label: string) {
     const flip = () => ids.update((list) => (on ? list.filter((i) => i !== id) : [id, ...list]));
     return attempt(
       () => store.run(on ? { op: "remove", item: id } : { op: "add", items: [id] }, flip),
-      (e) => `Could not update ${label}. ` + (unconfirmed(e) || describe(e)),
+      (e) =>
+        t("Could not update {label}. {unconfirmed}", {
+          label: said(label),
+          unconfirmed: unconfirmed(e) || describe(e),
+        }),
     );
   }
   return { ids, has, store, toggle };
@@ -1249,20 +1292,20 @@ function lovedMusic<S extends LovedSection>(section: S, label: string) {
 
 export const { ids: loved, has: isLoved, store: lovedSection, toggle: toggleLoved } = lovedMusic(
   "loved",
-  "Loved songs",
+  later("Loved songs"),
 );
 export const {
   ids: lovedAlbums,
   has: isLovedAlbum,
   store: lovedAlbumsSection,
   toggle: toggleLovedAlbum,
-} = lovedMusic("loved_albums", "Loved albums");
+} = lovedMusic("loved_albums", later("Loved albums"));
 export const {
   ids: lovedArtists,
   has: isLovedArtist,
   store: lovedArtistsSection,
   toggle: toggleLovedArtist,
-} = lovedMusic("loved_artists", "Loved artists");
+} = lovedMusic("loved_artists", later("Loved artists"));
 let ordered: Playable[] = [];
 // Shuffle reorders what comes after the playing item; turning it off
 // restores the original order around the same item. The server shuffles a
@@ -1301,7 +1344,9 @@ async function shuffleShared(now: Playable) {
     undefined,
     false,
   );
-  if (failed) return announce("Could not shuffle the queue. " + failed.text, "poor");
+  if (failed) {
+    return announce(t("Could not shuffle the queue. {text}", { text: failed.text }), "poor");
+  }
   shuffled.set(true);
 }
 // Turning shuffle off on a shared queue: the server restores the order it
@@ -1321,7 +1366,9 @@ async function unshuffleShared(now: Playable) {
     },
     false,
   );
-  if (failed) return announce("Could not turn shuffle off. " + failed.text, "poor");
+  if (failed) {
+    return announce(t("Could not turn shuffle off. {text}", { text: failed.text }), "poor");
+  }
   shuffled.set(false);
 }
 // Music reactions beside the heart: thumbs up or down per track.
@@ -1425,9 +1472,9 @@ function sendQueue(
   tell = true,
 ): Promise<EditFailure | null> {
   const words = (e: unknown) => {
-    if (failure(e).code === "unsupported_queue_item") return "Play podcast episodes in Listen.";
+    if (failure(e).code === "unsupported_queue_item") return t("Play podcast episodes in Listen.");
     return unconfirmed(e) ||
-      (e instanceof ProfileConflict ? "The queue changed on another device." : describe(e));
+      (e instanceof ProfileConflict ? t("The queue changed on another device.") : describe(e));
   };
   return attempt(() => queueSection.run(op, edit, retry), words).then((failed) => {
     if (failed && tell) tellQueue(failed);
@@ -1437,7 +1484,7 @@ function sendQueue(
 function tellQueue(failed: EditFailure) {
   const again = failed.again;
   announce(
-    "Could not change the queue. " + failed.text,
+    t("Could not change the queue. {text}", { text: failed.text }),
     "poor",
     again ? () => void again().then((next) => next && tellQueue(next)) : undefined,
   );
@@ -1590,7 +1637,7 @@ export async function resumeServerQueue(seek?: number) {
     turn !== audioTurn || version !== untracked(sessionVersion) || entry !== untracked(serverQueue)
   ) return;
   const items = placed.filter((p): p is Playable => !!p);
-  if (!items.length) return announce("The saved queue is no longer available.", "poor");
+  if (!items.length) return announce(t("The saved queue is no longer available."), "poor");
   const index = Math.max(0, items.indexOf(placed[entry.index]!));
   shared.items = items;
   shared.current = trackId(items[index]);
@@ -1672,7 +1719,12 @@ export function refreshAudioOrder(): Promise<ActiveAudio | null> {
     activeAudio.set(updated);
     return updated;
   }).catch((e) => {
-    if (owns()) announce("Could not read the playback order. " + describe(e), "poor");
+    if (owns()) {
+      announce(
+        t("Could not read the playback order. {describe}", { describe: describe(e) }),
+        "poor",
+      );
+    }
     return null;
   }).finally(() => {
     if (pendingAudioOrder?.done === done) pendingAudioOrder = undefined;
@@ -1759,7 +1811,7 @@ async function startServerAudio(
     const entry = untracked(serverQueue);
     if (!owns()) return;
     if (!entry || entry.items[entry.index] !== id) {
-      announce("The queue changed before playback could start.", "poor");
+      announce(t("The queue changed before playback could start."), "poor");
       return;
     }
     const placed = await entries(entry.items, items);
@@ -1811,7 +1863,9 @@ async function startServerAudio(
       beginPlayback(items, index, fromStart, { intent: request, seek }, source);
     } else tellQueue(failed);
   } catch (e) {
-    if (owns()) announce("Could not load the queue. " + describe(e), "poor");
+    if (owns()) {
+      announce(t("Could not load the queue. {describe}", { describe: describe(e) }), "poor");
+    }
   } finally {
     endSelection();
   }

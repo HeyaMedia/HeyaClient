@@ -1,5 +1,6 @@
 // Settings › Import and export › Plex: what was watched and listened to there.
 import { cleanup, computed, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, later, plural, said, t } from "../../i18n";
 import { failure } from "../../api/client";
 import {
   importPlays,
@@ -21,12 +22,16 @@ import { Sheet } from "../../components/Sheet";
 import { notify } from "../../components/Toast";
 import * as catalog from "../../api/catalog";
 import { ink, radius, row, type } from "../../theme";
-import { count, plural, when } from "../admin/format";
+import { when } from "../admin/format";
 import { confirmation, Notice, TickBox } from "../admin/parts";
 import { Row } from "./controls";
 import { ImportRows } from "./ImportRows";
 
-const names: Record<PlayKind, string> = { movie: "Movies", episode: "Episodes", track: "Songs" };
+const names: Record<PlayKind, string> = {
+  movie: later("Movies"),
+  episode: later("Episodes"),
+  track: later("Songs"),
+};
 const working = (now?: PlayImport | null) =>
   !!now && ["waiting", "reading", "importing"].includes(now.state);
 type Of = Exclude<keyof PlayNumbers, "kind">;
@@ -37,23 +42,26 @@ const facts = (parts: (string | false | 0)[]) => parts.filter(Boolean).join("  �
 const brings = (kinds: PlayNumbers[]) => {
   const n = (of: Of) => sum(kinds, of);
   return facts([
-    n("watched") && plural(n("watched"), "title") + " marked as played",
-    n("resume") && plural(n("resume"), "place") + " to resume from",
-    n("plays_dated") && plural(n("plays_dated"), "play") + " with a date",
-    n("plays_only_counted") && plural(n("plays_only_counted"), "play") + " only counted",
+    n("watched") &&
+    plural(n("watched"), "{n} title marked as played", "{n} titles marked as played"),
+    n("resume") && plural(n("resume"), "{n} place to resume from", "{n} places to resume from"),
+    n("plays_dated") && plural(n("plays_dated"), "{n} play with a date", "{n} plays with a date"),
+    n("plays_only_counted") &&
+    plural(n("plays_only_counted"), "{n} play only counted", "{n} plays only counted"),
   ]);
 };
 /** What stays as it is, in one line. */
 const stays = (k: PlayNumbers) =>
   facts([
-    k.newer_here && count(k.newer_here) + " newer in Heya and kept",
-    k.already_here && count(k.already_here) + " here already",
+    k.newer_here &&
+    plural(k.newer_here, "{n} newer in Heya and kept", "{n} newer in Heya and kept"),
+    k.already_here && plural(k.already_here, "{n} here already", "{n} here already"),
   ]);
 const open = (k: PlayNumbers) =>
   facts([
-    k.unsure && count(k.unsure) + " unsure",
-    k.missing && count(k.missing) + " not in your libraries",
-    k.left_out && count(k.left_out) + " left out",
+    k.unsure && plural(k.unsure, "{n} unsure", "{n} unsure"),
+    k.missing && plural(k.missing, "{n} not in your libraries", "{n} not in your libraries"),
+    k.left_out && plural(k.left_out, "{n} left out", "{n} left out"),
   ]);
 
 function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
@@ -96,7 +104,9 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
         now.set(null);
         return error.set(
           importing
-            ? "The server restarted while it imported. Start a new preview: nothing arrives twice."
+            ? t(
+              "The server restarted while it imported. Start a new preview: nothing arrives twice.",
+            )
             : playsCode("preview_gone"),
         );
       }
@@ -131,27 +141,31 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
   const heading = () => {
     switch (state()) {
       case undefined:
-        return "What you watched, where you stopped, and your history, for movies, series and music. The preview shows the numbers before anything is imported.";
+        return t(
+          "What you watched, where you stopped, and your history, for movies, series and music. The preview shows the numbers before anything is imported.",
+        );
       case "waiting":
       case "reading":
-        return "Heya reads Plex. Nothing is imported yet.";
+        return t("Heya reads Plex. Nothing is imported yet.");
       case "ready":
         return kinds().length
-          ? "This is a preview. Choose what to import, then press Import. Start it while nothing is playing: it can take some seconds, and saving your place in a movie waits that long."
-          : "Plex knows nothing that you watched or listened to.";
+          ? t(
+            "This is a preview. Choose what to import, then press Import. Start it while nothing is playing: it can take some seconds, and saving your place in a movie waits that long.",
+          )
+          : t("Plex knows nothing that you watched or listened to.");
       case "importing":
-        return "Importing… You can close this window. The import goes on.";
+        return t("Importing… You can close this window. The import goes on.");
       case "done":
         return brings(kinds())
-          ? "Imported: " + brings(kinds()) + "."
-          : "Everything was here already. Nothing changed.";
+          ? t("Imported: {kinds}.", { kinds: brings(kinds()) })
+          : t("Everything was here already. Nothing changed.");
       default:
         return playsCode(now()?.error_code);
     }
   };
   const leave = () => {
     if (untracked(ready) && untracked(wanted)) {
-      notify("Nothing is imported yet. The Plex card still offers the import.");
+      notify(t("Nothing is imported yet. The Plex card still offers the import."));
     }
     p.close();
   };
@@ -161,8 +175,8 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
     const on = () => !without().has(k().kind);
     const body = () => (
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={type.label}>{names[k().kind]}</Text>
-        {line(brings([k()]) || "Nothing new")}
+        <Text style={type.label}>{said(names[k().kind])}</Text>
+        {line(brings([k()]) || t("Nothing new"))}
         {line(stays(k()), true)}
         {line(open(k()), true)}
       </View>
@@ -181,8 +195,8 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
           ? (
             <Tap
               id={"plex-plays-take-" + k().kind}
-              label={"Import " + names[k().kind].toLowerCase()}
-              about={brings([k()]) || "Nothing new"}
+              label={t("Import {names}", { names: inside(said(names[k().kind])) })}
+              about={brings([k()]) || t("Nothing new")}
               selected={on()}
               press={() => toggle(untracked(k).kind)}
               hover={{ backgroundColor: ink.raised }}
@@ -202,16 +216,16 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
     missing: sum(kinds(), "missing"),
     left_out: sum(kinds(), "left_out"),
   });
-  const rules =
-    "Nothing in Plex changes. Nothing here becomes less watched, and a newer mark or place in Heya stays. " +
-    "Imported plays are not sent on to Last.fm or ListenBrainz.";
+  const rules = t(
+    "Nothing in Plex changes. Nothing here becomes less watched, and a newer mark or place in Heya stays. Imported plays are not sent on to Last.fm or ListenBrainz.",
+  );
   return (
     <Modal
       tall
       width={760}
-      label="Import watch state from Plex"
-      title="Import watch state"
-      eyebrow="PLEX"
+      label={t("Import watch state from Plex")}
+      title={t("Import watch state")}
+      eyebrow={capitals(t("Plex"))}
       closeId="close-plex-plays"
       close={leave}
     >
@@ -222,7 +236,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
               ? (
                 <Button
                   id="plex-plays-stop"
-                  label="Stop"
+                  label={t("Stop")}
                   disabled={busy()}
                   press={() => void begin(() => stopPlays(untracked(now)!.id))}
                 />
@@ -233,7 +247,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
                 <Button
                   id="plex-plays-look"
                   primary
-                  label={busy() ? "Starting…" : state() ? "Preview again" : "Preview"}
+                  label={busy() ? t("Starting…") : state() ? t("Preview again") : t("Preview")}
                   disabled={busy()}
                   press={() => void begin(lookAtPlays)}
                 />
@@ -245,12 +259,12 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
                   id="plex-plays-import"
                   primary
                   label={busy()
-                    ? "Starting…"
+                    ? t("Starting…")
                     : !chosen().length
-                    ? "Choose what to import"
+                    ? t("Choose what to import")
                     : wanted()
-                    ? "Import"
-                    : "Nothing to import"}
+                    ? t("Import")
+                    : t("Nothing to import")}
                   disabled={busy() || !wanted()}
                   press={() =>
                     void begin(() =>
@@ -260,7 +274,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
               )
               : null}
             {state() === "done"
-              ? <Button id="plex-plays-done" primary label="Done" press={leave} />
+              ? <Button id="plex-plays-done" primary label={t("Done")} press={leave} />
               : null}
           </>
         }
@@ -269,7 +283,11 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
         {error() ? <Notice id="plex-plays-error" tone="poor" text={error()} /> : null}
         {counted()
           // The server counts each library when its turn comes, so the total still grows.
-          ? <Text style={type.meta}>{plural(now()!.done, "title") + " read"}</Text>
+          ? (
+            <Text style={type.meta}>
+              {plural(now()!.done, "{n} title read", "{n} titles read")}
+            </Text>
+          )
           : null}
         <View style={{ gap: 10 }}>
           <Each of={ready() || state() === "done" ? kinds() : []} key={(k) => k.kind}>
@@ -279,8 +297,9 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
         {ready() && kinds().length && !now()!.history
           ? (
             <Text testID="plex-plays-undated" style={type.meta}>
-              Plex gave no dates for your plays. The marks, places and numbers come over, but no
-              entries for your history.
+              {t(
+                "Plex gave no dates for your plays. The marks, places and numbers come over, but no entries for your history.",
+              )}
             </Text>
           )
           : null}
@@ -293,14 +312,14 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
                   small
                   quiet
                   id="plex-plays-titles"
-                  label={titles() ? "Hide titles" : "Show titles"}
+                  label={titles() ? t("Hide titles") : t("Show titles")}
                   press={() => titles.update((on) => !on)}
                 />
               </View>
               {titles()
                 ? (
                   <ImportRows
-                    name="Titles to show"
+                    name={t("Titles to show")}
                     counts={counts()}
                     source={playRows(untracked(now)!.id, (next) => now.set(next))}
                     changed={() => {}}
@@ -330,32 +349,53 @@ export function PlexPlays(p: {
   const about = () => {
     if (busy()) {
       return p.now!.state === "importing"
-        ? "An import is running."
-        : "Heya reads Plex. Nothing is imported yet.";
+        ? t("An import is running.")
+        : t("Heya reads Plex. Nothing is imported yet.");
     }
-    if (waits()) return "Nothing is imported yet. Ready: " + brings(p.now!.kinds) + ".";
-    if (p.last?.undone_at) return "The import was undone " + when(p.last.undone_at) + ".";
+    if (waits()) {
+      return t("Nothing is imported yet. Ready: {kinds}.", { kinds: brings(p.now!.kinds) });
+    }
+    if (p.last?.undone_at) {
+      return t("The import was undone {undoneAt}.", { undoneAt: when(p.last.undone_at) });
+    }
     if (p.last) {
-      return "Imported " + when(p.last.at) + ": " +
-        (brings(p.last.kinds) || "everything was here already") + ".";
+      return t("Imported {at}: {kinds}.", {
+        at: when(p.last.at),
+        kinds: brings(p.last.kinds) || t("everything was here already"),
+      });
     }
-    return "What you watched, where you stopped, and your history, for movies, series and music. Nothing in Plex changes.";
+    return t(
+      "What you watched, where you stopped, and your history, for movies, series and music. Nothing in Plex changes.",
+    );
   };
   const takeBack = () =>
     ask.ask({
-      title: "Undo the import",
-      text: "Undo everything that came from Plex this way, also from earlier imports? " +
-        "Titles that you played or changed here since keep their state.",
-      action: "Undo import",
+      title: t("Undo the import"),
+      text: t(
+        "Undo everything that came from Plex this way, also from earlier imports? Titles that you played or changed here since keep their state.",
+      ),
+      action: t("Undo import"),
       run: async () => {
         const done = await undoPlays();
         p.changed();
         void catalog.refresh();
         notify(
-          "Undone: " + plural(done.plays, "play") + " and " + plural(done.marks, "title") +
-            "." + (done.changed_since
-              ? " " + plural(done.changed_since, "title") + " changed here since and stayed."
-              : ""),
+          done.changed_since
+            ? plural(
+              done.plays,
+              "Undone: {n} play and {marks}. {changedSince} changed here since and stayed.",
+              "Undone: {n} plays and {marks}. {changedSince} changed here since and stayed.",
+              {
+                marks: plural(done.marks, "{n} title", "{n} titles"),
+                changedSince: plural(done.changed_since, "{n} title", "{n} titles"),
+              },
+            )
+            : plural(
+              done.plays,
+              "Undone: {n} play and {marks}.",
+              "Undone: {n} plays and {marks}.",
+              { marks: plural(done.marks, "{n} title", "{n} titles") },
+            ),
           { tone: "good" },
         );
       },
@@ -364,7 +404,7 @@ export function PlexPlays(p: {
     <View>
       {p.connected || undo()
         ? (
-          <Row id="plex-plays" name="Import watch state" description={about()}>
+          <Row id="plex-plays" name={t("Import watch state")} description={about()}>
             <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
               {undo()
                 ? (
@@ -372,8 +412,8 @@ export function PlexPlays(p: {
                     small
                     quiet
                     id="plex-plays-undo"
-                    label="Undo import"
-                    about="The import of what you played in Plex"
+                    label={t("Undo import")}
+                    about={t("The import of what you played in Plex")}
                     press={takeBack}
                   />
                 )
@@ -384,7 +424,11 @@ export function PlexPlays(p: {
                     small
                     id="plex-plays-open"
                     primary={waits()}
-                    label={busy() ? "Show progress" : waits() ? "Continue import" : "Import…"}
+                    label={busy()
+                      ? t("Show progress")
+                      : waits()
+                      ? t("Continue import")
+                      : t("Import…")}
                     press={() => shown.set(true)}
                   />
                 )

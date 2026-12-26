@@ -44,13 +44,30 @@ All translations were made by a machine. The line `"$made": "machine"` says so. 
 4. Run `scripts/texts check <language>`. It needs Deno.
 5. Open a pull request with this one file.
 
+## Rules for a translation
+
+- Write like a friendly person: short, clear and informal. Use the words that Plex, Jellyfin, Netflix or Spotify use.
+- Keep buttons and menu items as short as the English text. They have little room.
+- Keep the names in braces, and their number. Their order can change.
+- The part after ` @ ` is a hint. Do not translate it.
+- A plural text is an object with the forms of the sheet: `{ "one": "…", "other": "…" }`.
+- Keep `{n}` in the form `one` when that form also counts other numbers, as in Russian (21) or French (0).
+- A word in braces can be a name or another translated text. Write the sentence so that the word stands alone.
+  For example, German says `Konnte nicht geladen werden: {what}`, not `{what} konnte nicht geladen werden`.
+- Keep spaces and line breaks at the ends. Keep names of products, codecs, services and keys.
+- A text with the hint `other words people search for` lists words that somebody types in the search.
+  Give the words of the language, not a word for word translation.
+- Use the quotation marks, dashes and spaces of the language.
+
 ## Add a language
 
 1. Add its name, plural rule and number marks to `i18n/rules.ts`.
 2. Add its file to the list in `i18n/index.ts`.
 3. Create `i18n/texts/<language>.json` with `{}`, and `<language>.md` with the tone and the fixed words.
-4. Run `scripts/texts sheet <language>`. It prints each text with its place, hint and plural forms.
-5. Translate the texts. Run `scripts/texts tidy <language>` and `scripts/texts check <language>`.
+4. Run `scripts/texts sheet <language> --count=400`. It prints texts with their place, hint and plural forms.
+5. Write the translations as JSON into a small file. Run `scripts/texts add <language> FILE`.
+6. Repeat both steps until no text is missing. Run `scripts/texts tidy <language>`.
+7. Let a second person, or a second model, read all texts: `scripts/texts sheet <language> --all`.
 
 ## When an English text changes
 

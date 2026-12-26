@@ -1,4 +1,4 @@
-// Texts that the server writes in English and that never change. Pages show them with
+// Texts that the server, or native code, writes in English and that never change. Pages show them with
 // `fromServer`. A text that somebody typed stays as it is, unless it reads the same.
 import { inside, later, said, t } from ".";
 import { month } from "./dates";
@@ -266,10 +266,37 @@ const fixed = new Set<string>([
   later("The year is the same."),
   later("There is no year to compare."),
   later("The runtime is not known yet."),
+  // Messages of the player and the reader inside the desktop app.
+  later("PDF pages draw only in the macOS app."),
+  later("CBR archives are not supported. Convert the file to CBZ."),
+  later("The page is too large for the strip."),
+  later("The reader stopped."),
+  later("The book is closed."),
+  later("The book has no chapters."),
+  later("The book has no pages."),
+  later("The page has no readable image."),
+  later("The file is not a readable PDF."),
+  later("The page could not be drawn."),
+  later("The book has no package document."),
+  later("The book has no reading order."),
+  later("The chapter has no body."),
+  later("The archive is damaged."),
+  later("The file is not a ZIP archive."),
+  later("ZIP64 archives are not supported."),
+  later("The archive has no page images."),
+  later("The stream ended early."),
+  later("Stream interrupted"),
+  later("The selected track is unavailable."),
+  later("The selected subtitles could not load."),
+  later("System default"),
 ]);
 
 /** Sentences of the server with a value inside, for the places that get no separate value. */
 const sentences = [
+  later("The reader cannot open {format} files."),
+  later("The document has no page {n}."),
+  later("The comic has no page {n}."),
+  later("The book has no chapter {n}."),
   later("Season {n}"),
   later("Episode {n}"),
   later("Chapter {n}"),

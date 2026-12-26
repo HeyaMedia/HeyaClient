@@ -5,6 +5,7 @@
 // Errors carry a kind, the HTTP status and the server's problem code, never
 // the request headers, so a message or log line cannot reveal the token.
 import { batch, computed, platform, signal, Storage, untracked, UrlScheme } from "nsh";
+import { later, said, t } from "../i18n";
 import type { components, paths } from "./openapi";
 
 export type Schema = components["schemas"];
@@ -72,78 +73,152 @@ export type Failure =
   | "server";
 
 const messages: Record<string, string> = {
-  address: "Enter the server address, such as http://192.168.1.20:3070.",
-  offline: "The server does not answer. Check the address and that the server runs.",
-  timeout: "The server took too long to answer. Try again.",
-  unauthorized: "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
-  invalid_session:
+  address: later("Enter the server address, such as http://192.168.1.20:3070."),
+  offline: later("The server does not answer. Check the address and that the server runs."),
+  timeout: later("The server took too long to answer. Try again."),
+  unauthorized: later(
     "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
-  token_refused: "ListenBrainz does not accept that token. Copy it again from its settings page.",
-  player_unreachable: "That player is not connected any more.",
-  forbidden: "The server refused this request (HTTP 403).",
-  admin_required:
+  ),
+  invalid_session: later(
+    "The server rejected the session (HTTP 401). Sign in again in Settings › Server.",
+  ),
+  token_refused: later(
+    "ListenBrainz does not accept that token. Copy it again from its settings page.",
+  ),
+  player_unreachable: later("That player is not connected any more."),
+  forbidden: later("The server refused this request (HTTP 403)."),
+  admin_required: later(
     "The server refused this request (HTTP 403): this account is not a server administrator.",
-  invalid_credentials:
+  ),
+  invalid_credentials: later(
     "Check your username and password or ask the administrator to check your access.",
-  too_many_attempts:
+  ),
+  too_many_attempts: later(
     "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).",
-  wrong_code: "The code is not right. Copy the newest one from the server log.",
-  scan_active: "A scan is running. Wait for it to finish or cancel it first.",
-  episode_library_required: "Choose a TV or anime library to compare episodes.",
-  network_watch_unsupported:
+  ),
+  wrong_code: later("The code is not right. Copy the newest one from the server log."),
+  scan_active: later("A scan is running. Wait for it to finish or cancel it first."),
+  episode_library_required: later("Choose a TV or anime library to compare episodes."),
+  network_watch_unsupported: later(
     "A network share does not report changes. Enter the folder's path on the server first.",
-  video_library_required: "Choose a movie, TV or anime library to find intros and credits.",
-  music_library_required: "Choose a music library for audio analysis.",
-  root_not_allowed: "That folder is outside the approved library folders (HTTP 403).",
-  conflict: "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",
-  room_changed: "The party changed in the same moment. Look again, then try once more.",
-  room_ended: "This party is over, or you are not in it any more.",
-  room_full: "This party is full. 16 people can be in it.",
-  queue_full: "The party's queue is full. It holds 500 titles.",
-  length_unknown: "The server does not know yet how long this title is. Try again later.",
-  in_another_room: "You joined a party on another device at the same moment.",
-  too_fast: "That was a lot at once. Wait a moment, then try again.",
-  party_link: "This is not a link to a party. Copy the whole link again.",
-  party_empty: "Nothing plays in this party.",
-  already_exists: "That name is already in use (HTTP 409).",
-  stream_limit:
+  ),
+  video_library_required: later("Choose a movie, TV or anime library to find intros and credits."),
+  music_library_required: later("Choose a music library for audio analysis."),
+  root_not_allowed: later("That folder is outside the approved library folders (HTTP 403)."),
+  conflict: later(
+    "The server changed in the meantime (HTTP 409). The list was refreshed. Try again.",
+  ),
+  room_changed: later("The party changed in the same moment. Look again, then try once more."),
+  room_ended: later("This party is over, or you are not in it any more."),
+  room_full: later("This party is full. 16 people can be in it."),
+  queue_full: later("The party's queue is full. It holds 500 titles."),
+  length_unknown: later("The server does not know yet how long this title is. Try again later."),
+  in_another_room: later("You joined a party on another device at the same moment."),
+  too_fast: later("That was a lot at once. Wait a moment, then try again."),
+  party_link: later("This is not a link to a party. Copy the whole link again."),
+  party_empty: later("Nothing plays in this party."),
+  already_exists: later("That name is already in use (HTTP 409)."),
+  stream_limit: later(
     "This account already plays on as many devices as it may. Stop one of them first (HTTP 409).",
-  quality_not_allowed:
+  ),
+  quality_not_allowed: later(
     "This account may not play the file in this quality, and the server cannot make a smaller version. An administrator can change that (HTTP 403).",
-  conversion_not_allowed:
+  ),
+  conversion_not_allowed: later(
     "This device cannot play the file as it is, and this account may not have it converted. An administrator can change that (HTTP 403).",
-  download_not_allowed: "This account may not keep files on a device (HTTP 403).",
-  edit_not_allowed: "This account may not correct titles (HTTP 403).",
-  sign_in_required: "Sign in again with your password to change this (HTTP 403).",
-  activity_not_allowed: "This account may not see what others play (HTTP 403).",
-  age_excludes_editing:
+  ),
+  download_not_allowed: later("This account may not keep files on a device (HTTP 403)."),
+  edit_not_allowed: later("This account may not correct titles (HTTP 403)."),
+  sign_in_required: later("Sign in again with your password to change this (HTTP 403)."),
+  activity_not_allowed: later("This account may not see what others play (HTTP 403)."),
+  age_excludes_editing: later(
     "An account with an age limit cannot correct titles, because an editor sees every title (HTTP 400).",
-  admin_limit: "An administrator cannot have limits (HTTP 400).",
-  clears_limits:
+  ),
+  admin_limit: later("An administrator cannot have limits (HTTP 400)."),
+  clears_limits: later(
     "This account has streaming limits, and an administrator cannot have any (HTTP 409).",
-  cannot_remove_own_admin_access:
+  ),
+  cannot_remove_own_admin_access: later(
     "One administrator who can sign in has to stay, and nobody can take their own role away (HTTP 409).",
-  not_retryable: "This item cannot be retried in its current state (HTTP 409).",
-  job_finalized: "This job already finished (HTTP 409).",
-  run_schedule_again:
+  ),
+  not_retryable: later("This item cannot be retried in its current state (HTTP 409)."),
+  job_finalized: later("This job already finished (HTTP 409)."),
+  run_schedule_again: later(
     "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).",
-  task_active: "This task is already queued or running (HTTP 409).",
-  match_required: "Choose a metadata match before refreshing this item.",
-  invalid_candidate: "This choice is out of date (HTTP 409). The candidates were refreshed.",
-  enrichment_disabled:
+  ),
+  task_active: later("This task is already queued or running (HTTP 409)."),
+  match_required: later("Choose a metadata match before refreshing this item."),
+  invalid_candidate: later("This choice is out of date (HTTP 409). The candidates were refreshed."),
+  enrichment_disabled: later(
     "Metadata lookups are off for this library (HTTP 409). Turn on Metadata in its settings.",
-  missing: "The server cannot find this record (HTTP 404). Someone may have removed it.",
-  not_found: "The server cannot find this record (HTTP 404). Someone may have removed it.",
-  invalid: "The server did not accept this input (HTTP 400).",
-  invalid_input: "The server did not accept this input (HTTP 400).",
-  operation_expired: "The server could not confirm this edit. Check the result and try again.",
-  stale_cursor: "Your profile changed on the server. It was read again.",
-  lyrics_pending: "The lyrics services have not answered yet (HTTP 503).",
-  lyrics_unavailable: "The lyrics services cannot be reached (HTTP 503).",
-  busy: "The server is busy. Try again in a moment (HTTP 429).",
-  unavailable: "The server cannot reach its database. Try again later (HTTP 503).",
-  service_unavailable:
+  ),
+  missing: later("The server cannot find this record (HTTP 404). Someone may have removed it."),
+  not_found: later("The server cannot find this record (HTTP 404). Someone may have removed it."),
+  invalid: later("The server did not accept this input (HTTP 400)."),
+  invalid_input: later("The server did not accept this input (HTTP 400)."),
+  operation_expired: later(
+    "The server could not confirm this edit. Check the result and try again.",
+  ),
+  stale_cursor: later("Your profile changed on the server. It was read again."),
+  lyrics_pending: later("The lyrics services have not answered yet (HTTP 503)."),
+  lyrics_unavailable: later("The lyrics services cannot be reached (HTTP 503)."),
+  busy: later("The server is busy. Try again in a moment (HTTP 429)."),
+  unavailable: later("The server cannot reach its database. Try again later (HTTP 503)."),
+  conversion_failed: later("The server could not convert this file. Try another quality."),
+  needs_conversion: later(
+    "This device cannot play the file as it is. It has to be converted first.",
+  ),
+  not_a_track: later("This action is only for songs."),
+  not_permitted: later("This account may not do that (HTTP 403)."),
+  no_waveform: later("The server could not read the sound of this song."),
+  no_sound: later("The server could not read the sound of this file."),
+  too_many_items: later("That is too much at once. Choose fewer titles."),
+  too_many_entries: later("This list is too long. Import it in smaller parts."),
+  too_many: later("That is too much at once. Choose fewer."),
+  invalid_language: later("The server does not know this language."),
+  artwork_missing: later("There is no picture for this title."),
+  invalid_lyrics: later("The server cannot read these lyrics. Check the times."),
+  loves_off: later("Turn on loved songs for this service first."),
+  metadata_unavailable: later(
+    "The metadata service cannot be reached. Try again later (HTTP 503).",
+  ),
+  payload_too_large: later("This file is too large (HTTP 413)."),
+  token_limit: later(
+    "This account has 50 tokens, which is the most it can have. Remove one first.",
+  ),
+  event_limit: later("This account has too many open connections. Close Heya on another device."),
+  not_the_host: later("Only the host of the party can do this."),
+  web_unavailable: later("The server has no web page to show."),
+  dry_run_first: later("Run the preview again first. The one you saw is out of date."),
+  file_unavailable: later("This file cannot be read now. Check that its folder is there."),
+  fix_over: later("This run is already over."),
+  fix_running: later("Another run is still going. Wait for it to finish."),
+  item_changed: later("This title changed in the meantime. Look at it again, then try once more."),
+  match_busy_or_disabled: later(
+    "A lookup is already running, or metadata is off for this library.",
+  ),
+  missing_lookup_evidence: later("There is not enough to search for. Choose a match by hand."),
+  numbered_season_required: later("Only an episode with a season number can be looked up."),
+  record_pending: later(
+    "The metadata service is still preparing this record. Try again in a moment.",
+  ),
+  review_changed: later("This item changed in the meantime. The list was refreshed."),
+  title_unchanged: later("This is already the title."),
+  undo_taken: later("This change cannot be undone any more."),
+  wrong_record_kind: later("This record is of another kind, such as a show for a movie."),
+  changed_meanwhile: later(
+    "Somebody changed this in the meantime. Look at it again, then try once more.",
+  ),
+  folder_failed: later("The server could not read this folder."),
+  invalid_network: later("This is not a network address. Write it like 192.168.1.0/24."),
+  job_held: later("This job waits because its queue is paused."),
+  not_clearable: later("These jobs cannot be cleared."),
+  reindex_running: later("The database is already rebuilding an index."),
+  vacuum_running: later("The database is already cleaning up."),
+  statistics_unavailable: later("The database does not keep these numbers."),
+  service_unavailable: later(
     "The server cannot reach its files or its database. Try again later (HTTP 503).",
+  ),
 };
 
 export class ApiError extends Error {
@@ -156,9 +231,11 @@ export class ApiError extends Error {
     readonly detail: Record<string, unknown> = {},
   ) {
     super(
-      messages[code] ??
-        messages[kind] ??
-        "The server reported an error" + (status ? " (HTTP " + status + ")." : "."),
+      said(messages[code]) ??
+        said(messages[kind]) ??
+        (status
+          ? t("The server reported an error (HTTP {status}).", { status })
+          : t("The server reported an error.")),
     );
     this.name = "ApiError";
   }
@@ -588,7 +665,7 @@ export async function signIn(address: string, name: string, password: string) {
   const credentials = {
     username: name,
     password,
-    client_name: platform.os === "web" ? "Heya in the browser" : "Heya Desktop",
+    client_name: platform.os === "web" ? t("Heya in the browser") : t("Heya Desktop"),
   } satisfies Options<paths[typeof route]["post"]>["body"];
   const login = await send(base, "POST", route, credentials, "");
   if (!isLogin(login)) {

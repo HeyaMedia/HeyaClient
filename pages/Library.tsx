@@ -19,6 +19,7 @@ import {
 import { Path, sectionPart } from "../components/Path";
 import { Input } from "nsh/base";
 import { capitals, later, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { describe, server as serverAddress, username } from "../api/client";
 import { ListEnd, PageEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
@@ -283,7 +284,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
         </View>
         <CollectionState answer={films} />
         {p.ordered
-          ? <Text style={type.mono}>{total() + (total() === 1 ? " TITLE" : " TITLES")}</Text>
+          ? <Text style={type.mono}>{capitals(plural(total(), "{n} title", "{n} titles"))}</Text>
           : (
             <LibraryToolbar
               query={query}
@@ -754,7 +755,7 @@ function SearchPage() {
             {term()
               ? (
                 <FilterBar
-                  items={choices().map((f) => f.title)}
+                  items={choices().map((f) => fromServer(f.title))}
                   keys={choices().map((f) => f.id)}
                   counts={counts()}
                   active={filter()}
@@ -870,7 +871,7 @@ function SearchPage() {
               {(preview) => (
                 <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>
                   <SearchHeading
-                    title={preview().section.title}
+                    title={fromServer(preview().section.title)}
                     total={found(preview().section)}
                   >
                     {preview().section.more
@@ -954,7 +955,9 @@ function SearchPage() {
             keyboardShouldPersistTaps="handled"
             onLoadMore={hits.loadMore}
             footer={<ListEnd state={hits} />}
-            header={<SearchHeading title={section()!.title} total={found(section()!)} />}
+            header={
+              <SearchHeading title={fromServer(section()!.title)} total={found(section()!)} />
+            }
           >
             {(hit) => (
               <View style={{ height: searchRowHeight() }}>

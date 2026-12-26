@@ -701,7 +701,7 @@ function CollectionsGrid(p: { tab: Domain }) {
         <View style={{ gap: 6 }}>
           <Text role="header" style={type.page}>{t("Collections")}</Text>
           <Text style={type.mono}>
-            {total() == null ? "" : total() + (total() === 1 ? " COLLECTION" : " COLLECTIONS")}
+            {total() == null ? "" : capitals(plural(total()!, "{n} collection", "{n} collections"))}
           </Text>
         </View>
         <View style={[row, { gap: 8 }]}>
@@ -810,7 +810,7 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
         <Text style={type.page}>{title()}</Text>
         <Text style={type.mono}>
-          {bookCount() + (bookCount() === 1 ? " AUDIOBOOK" : " AUDIOBOOKS")}
+          {capitals(plural(bookCount(), "{n} audiobook", "{n} audiobooks"))}
         </Text>
       </View>
       {!booksPage.ready()

@@ -1,5 +1,6 @@
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, later, plural, said, t } from "../i18n";
+import { capitals, inside, later, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { creditsOf, person } from "../api/catalog";
 import { age, castIndex, cover, creditPerson, longDate } from "../library";
 import { useBrowseRecords } from "../api/browseList";
@@ -114,7 +115,7 @@ function Credits(p: {
   const role = () => groups.includes(page.filter) ? page.filter : "All";
   const cells = () => {
     const cells: Cell[] = [
-      { label: t("Profession"), value: said(department() ?? roles[0] ?? "Acting") },
+      { label: t("Profession"), value: fromServer(department() ?? roles[0] ?? "Acting") },
       {
         label: t("In library"),
         value: String(credits.length),
@@ -222,7 +223,7 @@ function Credits(p: {
             ? (
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                 <Each of={links()} key={(l) => l.kind}>
-                  {(l) => <LinkChip name={l().label} url={l().url} />}
+                  {(l) => <LinkChip name={fromServer(l().label)} url={l().url} />}
                 </Each>
               </View>
             )
@@ -256,7 +257,7 @@ function Credits(p: {
             : !credits.filter((c) => role() === "All" || roleOf(c) === role()).length
             ? (
               <Empty
-                title={t("No {role} credits", { role: inside(said(role())) })}
+                title={t("No {role} credits", { role: inside(fromServer(role())) })}
                 text={t("Switch back to All to see every title.")}
                 action={t("Show all")}
                 press={() => selectFilter("All", "All")}

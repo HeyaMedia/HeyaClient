@@ -1,5 +1,6 @@
 // This device's choices for system notifications about new episodes.
 import { signal } from "nsh";
+import { plural } from "../i18n";
 import type { ArrivedShow } from "./events";
 
 /** Off until the user turns them on in Settings. */
@@ -16,6 +17,8 @@ export function noticesFor(shows: ArrivedShow[], quiet: string[]) {
   return shows.filter((show) => !quiet.includes(show.id)).map((show) => ({
     id: "podcast:" + show.id,
     title: show.title,
-    body: show.count === 1 ? show.episodes[0]?.title ?? "" : show.count + " new episodes",
+    body: show.count === 1
+      ? show.episodes[0]?.title ?? ""
+      : plural(show.count, "{n} new episodes", "{n} new episodes"),
   }));
 }

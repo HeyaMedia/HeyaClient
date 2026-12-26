@@ -2,6 +2,7 @@
 import { computed, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { capitals, plural, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import { alsoAhead, hydrate } from "../../api/catalog";
 import { describe, failure, request, type Schema, sessionVersion } from "../../api/client";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../../api/music";
@@ -160,7 +161,7 @@ export function DiscoverMusic() {
       const response = matches
         ? {
           ids: matches.map((m) => m.id),
-          reason: matches[0]?.reason ?? t("Similar sound"),
+          reason: fromServer(matches[0]?.reason) ?? t("Similar sound"),
           approximate: matches[0]?.approximate,
         }
         : await findMusic(text);

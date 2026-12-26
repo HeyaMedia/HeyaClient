@@ -41,6 +41,7 @@ import {
 } from "./play";
 import type { PlaybackQuality } from "./types";
 import { type Accessor, batch, signal, untracked } from "nsh";
+import { t } from "../i18n";
 
 export {
   type ChapterRecord,
@@ -94,7 +95,7 @@ export async function saveProgress(id: string, body: Schema["Progress"] & { obse
     query: { return_item: true },
     body,
   });
-  if (!item) throw new Error("Missing progress response");
+  if (!item) throw new Error(t("Missing progress response"));
   return serverItem(item);
 }
 export type ReadingObservation = {
@@ -116,7 +117,7 @@ export function saveReading(id: string, observation: ReadingObservation) {
       notice.set({ session: version, id, message: "" });
     } catch {
       if (version === untracked(sessionVersion)) {
-        notice.set({ session: version, id, message: "Could not save your reading position." });
+        notice.set({ session: version, id, message: t("Could not save your reading position.") });
       }
     }
   });
@@ -131,7 +132,7 @@ export async function serverDetail(id: string) {
   // Let the departing screen register its final save before looking it up.
   await Promise.resolve();
   await Promise.all([pending.get(id), pending.get(version + "/" + id)]);
-  if (version !== untracked(sessionVersion)) throw new Error("Session changed");
+  if (version !== untracked(sessionVersion)) throw new Error(t("Session changed"));
   const detail = await request("GET", "/v1/items/{id}", { path: { id } });
   return {
     ...detail,
@@ -155,7 +156,13 @@ export async function saveChapterProgress(
   observed_at: string,
 ) {
   const version = untracked(sessionVersion);
-  const book = await saveProgress(id, { unit: "ms", chapter_id, position, finished, observed_at });
+  const book = await saveProgress(id, {
+    unit: "ms",
+    chapter_id,
+    position,
+    finished,
+    observed_at,
+  });
   if (version !== untracked(sessionVersion)) return;
   noteItem(book);
   chaptersChanged(id, version);
@@ -169,7 +176,7 @@ export async function markAudiobook(id: string, finished: boolean, chapter_id?: 
     body: { finished, chapter_id },
   });
   if (version !== untracked(sessionVersion)) return;
-  if (!result) throw new Error("Missing watched response");
+  if (!result) throw new Error(t("Missing watched response"));
   const item = { ...serverItem(result), changed: result.changed, undo: result.undo };
   noteItem(item);
   chaptersChanged(id, version);
@@ -244,7 +251,7 @@ const sourceOf = (origin: string, r: PlayResponse, hls: boolean): PlaySource | u
   if (!urls) return;
   const part = r.parts.find((p) => p.index === r.part_index);
   const subtitle = urls.subtitleUrl
-    ? r.subtitle_tracks.find((t) => t.id === r.playback.plan.subtitle)
+    ? r.subtitle_tracks.find((entry) => entry.id === r.playback.plan.subtitle)
     : undefined;
   const duration = (part?.duration_ms ?? r.playback.plan.duration_ms) / 1000;
   return {
@@ -279,13 +286,13 @@ export async function openPlay(
   const opened = await play(choice, profile);
   function checkedSource(answer: PlayResponse) {
     const next = sourceOf(origin, answer, hls);
-    if (!next) throw new Error("Invalid playback response");
+    if (!next) throw new Error(t("Invalid playback response"));
     return next;
   }
   let first: PlaySource;
   try {
     first = checkedSource(opened);
-    if (!current()) throw new Error("Playback account changed");
+    if (!current()) throw new Error(t("Playback account changed"));
   } catch (e) {
     if (opened.playback?.id && current()) void endPlayback(opened.playback.id).catch(() => {});
     throw e;
@@ -335,7 +342,7 @@ export async function openPlay(
   function revoke() {
     if (revoked || closed) return;
     revoked = true;
-    notify("Playback ended. The server closed the session or access changed.");
+    notify(t("Playback ended. The server closed the session or access changed."));
     stopPlayer?.();
   }
   function endOnce(id: string | undefined) {
@@ -364,7 +371,7 @@ export async function openPlay(
     return operations;
   }
 
-  const saveWarning = "Could not save your place. Check the server connection.";
+  const saveWarning = t("Could not save your place. Check the server connection.");
   function save() {
     const s = shown();
     if (
@@ -731,12 +738,12 @@ export async function openPlay(
             candidate.part_index !== offered.part_index ||
             candidate.playback.plan.quality !== quality
           ) {
-            throw new Error("The server returned a different playback or quality.");
+            throw new Error(t("The server returned a different playback or quality."));
           }
           await new Promise<void>((resolve, reject) => {
             finishQuality = (error) => error ? reject(new Error(error)) : resolve();
             timeout = setTimeout(
-              () => finishQuality?.("The new stream took too long to start."),
+              () => finishQuality?.(t("The new stream took too long to start.")),
               20_000,
             );
             qualitySwitch.set({ candidate });
@@ -748,7 +755,13 @@ export async function openPlay(
           observed = new Date().toISOString();
           dirty = true;
         } catch (e) {
-          if (active()) notify("Could not change video quality. " + playProblem(e, web).message);
+          if (active()) {
+            notify(
+              t("Could not change video quality. {message}", {
+                message: playProblem(e, web).message,
+              }),
+            );
+          }
         } finally {
           clearTimeout(timeout);
           finishQuality = undefined;

@@ -195,8 +195,10 @@ const languageNames: Record<string, string> = {
   lit: later("Lithuanian"),
   cat: later("Catalan"),
 };
-export const knownLanguage = (code: string): string | undefined =>
-  said(languageNames[code.toLowerCase().split(/[-_]/)[0]!]);
+const englishName = (code: string) => languageNames[code.toLowerCase().split(/[-_]/)[0]!];
+export const knownLanguage = (code: string): string | undefined => said(englishName(code));
+/** The English name, for data that outlives a change of the program's language. */
+export const languageKey = (code: string) => englishName(code) ?? code.toUpperCase();
 /** A language's name from its code; a region after the code, as in "da-DK", is left out. */
 export const languageName = (code: string) => knownLanguage(code) ?? code.toUpperCase();
 
@@ -381,7 +383,7 @@ export function creditPerson(id: string, seen: Appearance[]): Person {
     id,
     name: seen[0]?.credit.name ?? id,
     photo: seen.find((a) => a.credit.photo)?.credit.photo,
-    department: seen.some((a) => a.credit.character) ? t("Acting") : seen[0]?.credit.job,
+    department: seen.some((a) => a.credit.character) ? "Acting" : seen[0]?.credit.job,
   };
 }
 

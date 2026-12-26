@@ -1,5 +1,6 @@
 import { computed, type JSX, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
 import { capitals, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { unfolded } from "../store";
 import type { Art, Clip, Credit, Suggestion } from "../model";
 import { center, compact, fill, ink, inset, radius, reduceMotion, row, type } from "../theme";
@@ -330,7 +331,7 @@ export function FaceTile(p: { credit: Credit; prefix: string; press: () => void 
       <View style={{ gap: 3 }}>
         <Text style={[type.title, { fontSize: 14, numberOfLines: 1 }]}>{p.credit.name}</Text>
         <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
-          {p.credit.character ?? p.credit.job ?? ""}
+          {p.credit.character ?? fromServer(p.credit.job) ?? ""}
         </Text>
       </View>
     </Tap>

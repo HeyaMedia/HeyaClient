@@ -22,7 +22,7 @@ import { Bar, TabBar } from "./shell/Bar";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
-import { shownLanguage } from "./i18n";
+import { shownLanguage, t } from "./i18n";
 import { keepLanguage, languageKnown } from "./i18n/choice";
 import { keepPlace, placeKnown, playerKept } from "./shell/place";
 import { KeepUpdated } from "./shell/updates";
@@ -113,16 +113,16 @@ function Content(props: { route: Route }) {
         : !catalog.ready()
         ? (
           <View style={[center, { flex: 1, gap: 16, paddingHorizontal: inset() }]}>
-            <Text style={type.body}>{catalog.status().error || "Loading your library…"}</Text>
+            <Text style={type.body}>{catalog.status().error || t("Loading your library…")}</Text>
             {catalog.status().trying
-              ? <Text style={type.meta}>Heya keeps trying until the server answers.</Text>
+              ? <Text style={type.meta}>{t("Heya keeps trying until the server answers.")}</Text>
               : null}
             {catalog.status().error
               ? (
                 <Button
                   id="catalog-retry"
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={catalog.status().retry}
                 />
               )
@@ -171,7 +171,7 @@ function CatalogRoute(props: { route: Route }) {
     const model = context();
     if (!model) return;
     if (r.page === "detail") {
-      const title = model.all.find((t) => t.id === id);
+      const title = model.all.find((subject) => subject.id === id);
       if (title) return { page: "detail", title };
     }
     if (r.page === "album") {
@@ -219,7 +219,7 @@ function CatalogRoute(props: { route: Route }) {
           </Each>
         )
         : answered()
-        ? <Text style={type.body}>This item is no longer available.</Text>
+        ? <Text style={type.body}>{t("This item is no longer available.")}</Text>
         : failed()
         ? <PageStatus state={remote} />
         : <Opening route={r} state={remote} />}
@@ -396,10 +396,10 @@ function Shell() {
                               ? <NowPlayingView />
                               : (
                                 <View style={[center, { flex: 1, gap: 12 }]}>
-                                  <Text style={type.body}>Nothing is playing.</Text>
+                                  <Text style={type.body}>{t("Nothing is playing.")}</Text>
                                   <Button
                                     id="close-now-playing"
-                                    label="Close now playing"
+                                    label={t("Close now playing")}
                                     press={closeNowPlaying}
                                   />
                                 </View>
@@ -429,14 +429,14 @@ function Shell() {
                           ]}
                         >
                           <Text style={[type.body, { flex: 1 }]}>
-                            {playbackError() || "Opening video…"}
+                            {playbackError() || t("Opening video…")}
                           </Text>
                           {playbackError() && playbackRetry()
                             ? (
                               // A changed file can play again after a scan: Try again takes the focus.
                               <Tap
                                 id="playback-retry"
-                                label="Try again"
+                                label={t("Try again")}
                                 press={() => playbackRetry()!()}
                                 node={(node) => queueMicrotask(() => node.focus())}
                                 hover={{ backgroundColor: ink.text }}
@@ -448,13 +448,19 @@ function Shell() {
                                 }]}
                               >
                                 <Text style={[type.label, { color: ink.onPrimary }]}>
-                                  Try again
+                                  {t("Try again")}
                                 </Text>
                               </Tap>
                             )
                             : null}
                           {playbackError()
-                            ? <Button small label="Dismiss" press={() => playbackError.set("")} />
+                            ? (
+                              <Button
+                                small
+                                label={t("Dismiss")}
+                                press={() => playbackError.set("")}
+                              />
+                            )
                             : null}
                         </View>
                       )

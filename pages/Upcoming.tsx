@@ -444,7 +444,7 @@ function MissingRow(p: { item: MissingSeries }) {
         <Text style={[type.meta, { numberOfLines: 2, color: ink.secondary }]}>{summary}</Text>
       </View>
       {total
-        ? <Text style={type.mono}>{total + (total === 1 ? " EPISODE" : " EPISODES")}</Text>
+        ? <Text style={type.mono}>{capitals(plural(total, "{n} episode", "{n} episodes"))}</Text>
         : null}
     </Tap>
   );

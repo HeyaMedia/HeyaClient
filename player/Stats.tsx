@@ -1,5 +1,6 @@
 import { Scroll, Text, View } from "nsh";
 import { capitals, later, said, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import type { VideoStats } from "heya-native";
 import { bitrate, time } from "../library";
 import { playing, position } from "../store";
@@ -149,7 +150,7 @@ function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
   return [
     [
       t("Selection"),
-      option?.label ?? (plan.quality === "auto" ? t("Automatic") : plan.quality ?? ""),
+      fromServer(option?.label) ?? (plan.quality === "auto" ? t("Automatic") : plan.quality ?? ""),
     ],
     [t("Source video"), summary.video ?? ""],
     [t("Source audio"), summary.audio ?? ""],

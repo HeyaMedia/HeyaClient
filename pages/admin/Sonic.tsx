@@ -3,6 +3,7 @@
 // The jobs themselves are in the "sonic" queue under Activity.
 import { signal, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -179,7 +180,7 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
               id="analysis-models"
               title={t("Models")}
               note={missing().length
-                ? count(missing().length) + " MISSING"
+                ? capitals(plural(missing().length, "{n} missing", "{n} missing"))
                 : capitals(t("All installed"))}
               extra={missing().length
                 ? (
@@ -211,7 +212,7 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                 empty={t("This server uses no analysis models.")}
                 columns={[
                   { label: t("Model"), flex: 1.3, text: (m) => m.name },
-                  { label: t("Used for"), flex: 1.8, text: (m) => m.purpose },
+                  { label: t("Used for"), flex: 1.8, text: (m) => fromServer(m.purpose) },
                   {
                     label: t("Size"),
                     flex: 0.7,

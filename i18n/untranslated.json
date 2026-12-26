@@ -1,56 +1,93 @@
 {
-  "waiting": [
-    "App.tsx",
-    "api/admin.ts",
-    "api/artworkCache.ts",
-    "api/autoEq.ts",
-    "api/catalog.ts",
-    "api/client.ts",
-    "api/countries.ts",
-    "api/editor.ts",
-    "api/facets.ts",
-    "api/files.ts",
-    "api/imports.ts",
-    "api/library.ts",
-    "api/libraryReview.ts",
-    "api/lists.ts",
-    "api/matching.ts",
-    "api/music.ts",
-    "api/newEpisodes.ts",
-    "api/onAir.ts",
-    "api/palettes.ts",
-    "api/play.ts",
-    "api/players.ts",
-    "api/playlistSync.ts",
-    "api/playlists.ts",
-    "api/plays.ts",
-    "api/plexPlays.ts",
-    "api/podcastNotices.ts",
-    "api/podcasts.ts",
-    "api/profile.ts",
-    "api/radio.ts",
-    "api/searchStart.ts",
-    "api/sessions.ts",
-    "api/smart.ts",
-    "api/songAnalysis.ts",
-    "api/songStore.ts",
-    "api/subtitles.ts",
-    "api/userState.ts",
-    "pages/admin/CompatibleApps.tsx",
-    "pages/admin/Discovery.tsx",
-    "pages/admin/Network.tsx",
-    "pages/admin/PlexFolders.tsx",
-    "pages/admin/PlexServers.tsx",
-    "pages/settings/Plex.tsx",
-    "pages/settings/PlexPlays.tsx",
-    "pages/settings/PlexSignIn.tsx",
-    "player/Remote.tsx",
-    "preferences.ts",
-    "reading.ts",
-    "store.ts",
-    "theme.ts"
-  ],
+  "waiting": [],
   "accepted": {
+    "api/admin.ts": [
+      "DELETE"
+    ],
+    "api/artworkCache.ts": [
+      "Artwork stays in memory: "
+    ],
+    "api/autoEq.ts": [
+      ") by ",
+      "AutoEQ in-ear",
+      "Bruel & Kjaer 4620",
+      "Bruel & Kjaer 5128",
+      "GRAS RA0045",
+      "HMS II.3",
+      "HMS II.3 {…}",
+      "Harman over-ear 2018",
+      "Headphone.com Legacy",
+      "Innerfidelity",
+      "Invalid AutoEQ index.",
+      "Invalid AutoEQ revision.",
+      "Invalid AutoEQ source.",
+      "JM-1 with Harman treble",
+      "Published target",
+      "Regan Cipher",
+      "Super Review",
+      "^Filter\\s+(\\d+):\\s*(ON|OFF)\\s+(PK|LSC|HSC)\\s+Fc\\s+{…}\\s+Hz\\s+Gain\\s+{…}\\s+dB\\s+Q\\s+{…}$",
+      "^Preamp:\\s*{…}\\s+dB$"
+    ],
+    "api/catalog.ts": [
+      " covered",
+      "Album",
+      "Expected a catalogue page"
+    ],
+    "api/client.ts": [
+      "ApiError",
+      "Bearer ",
+      "Content-Type",
+      "DELETE",
+      "Invalid artwork path",
+      "POST"
+    ],
+    "api/countries.ts": [
+      "Ascension and Tristan Da Cunha Saint Helena",
+      "Bolivarian Republic of Venezuela",
+      "Bolivia",
+      "Brunei",
+      "Brunei Darussalam",
+      "Cocos Islands",
+      "Cocos Keeling Islands",
+      "DR Congo",
+      "Democratic Peoples Republic of Korea",
+      "Democratic Republic of The Congo",
+      "Dutch Part Sint Maarten",
+      "Falkland Islands",
+      "Falkland Islands Malvinas",
+      "Iran",
+      "Islamic Republic of Iran",
+      "Lao Peoples Democratic Republic",
+      "Laos",
+      "Moldova",
+      "North Korea",
+      "North Macedonia",
+      "Palestine",
+      "Plurinational State of Bolivia",
+      "Republic of Korea",
+      "Republic of Moldova",
+      "Republic of North Macedonia",
+      "Russia",
+      "Russian Federation",
+      "Saint Helena",
+      "Sint Maarten",
+      "South Korea",
+      "State of Palestine",
+      "Syria",
+      "Syrian Arab Republic",
+      "Taiwan",
+      "Taiwan, Republic of China",
+      "Tanzania",
+      "United Arab Emirates",
+      "United Kingdom",
+      "United Kingdom of Great Britain and Northern Ireland",
+      "United Republic of Tanzania",
+      "United States",
+      "United States of America",
+      "Venezuela",
+      "Viet Nam",
+      "Vietnam"
+    ],
     "api/directory.ts": [
       "Ambient",
       "Blues",
@@ -74,9 +111,35 @@
       "Sports",
       "Talk"
     ],
+    "api/facets.ts": [
+      "Expected a facet page"
+    ],
+    "api/files.ts": [
+      "(dynamic-range: high)"
+    ],
     "api/libraryQuery.ts": [
       "Atmos",
       "NFKD"
+    ],
+    "api/play.ts": [
+      "Dolby Digital Plus",
+      "External",
+      "FLAC",
+      "Forced",
+      "HEVC",
+      "Opus",
+      "TrueHD",
+      "VobSub",
+      "WebVTT"
+    ],
+    "api/podcasts.ts": [
+      "All",
+      "Invalid podcast episode filter."
+    ],
+    "api/profile.ts": [
+      "Large",
+      "Medium",
+      "Small"
     ],
     "components/Backdrop.tsx": [
       "linear-gradient(to bottom, #000000 0%, "
@@ -123,6 +186,9 @@
       "Sans",
       "Scroll",
       "Serif"
+    ],
+    "library.ts": [
+      "Acting"
     ],
     "pages/Artist.tsx": [
       "Albums",
@@ -307,6 +373,7 @@
       "Ctrl",
       "Ctrl B",
       "Dark",
+      "English",
       "Esc",
       "Fit height",
       "Fit width",
@@ -364,6 +431,10 @@
     "player/sound.ts": [
       "Flat"
     ],
+    "preferences.ts": [
+      "Medium",
+      "Outline"
+    ],
     "shell/Bar.tsx": [
       "Books",
       "Heya",
@@ -395,6 +466,40 @@
       "Profile",
       "Search",
       "Settings"
+    ],
+    "store.ts": [
+      "Audiobooks",
+      "Books",
+      "Home",
+      "Libraries",
+      "Library",
+      "Movies",
+      "Music",
+      "My list",
+      "Podcasts",
+      "Radio",
+      "Settings"
+    ],
+    "theme.ts": [
+      "'Iowan Old Style', 'New York', Georgia, serif",
+      "-apple-system, 'SF Pro Text', system-ui, sans-serif",
+      "0 0 10px {…}99",
+      "linear-gradient(135deg, {…}2b 0%, {…}00 42%, {…}00 64%, {…}1c 100%)",
+      "linear-gradient(145deg, {…})",
+      "linear-gradient(145deg, {…}52, {…}1f)",
+      "linear-gradient(to bottom, #08080b00 0%, #08080b8c 22%, #08080bd9 100%)",
+      "linear-gradient(to bottom, #08080b00 34%, #08080bc9 100%)",
+      "linear-gradient(to bottom, #08080b00 36%, #08080b99 64%, #08080bf2 100%)",
+      "linear-gradient(to bottom, {…}00 10%, {…}9c 35%, {…}de 54%, {…} 78%)",
+      "linear-gradient(to bottom, {…}00 45%, {…}52 70%, {…} 100%)",
+      "linear-gradient(to bottom, {…}a3 0%, {…}00 22%, {…}26 39%, {…}85 55%, {…}a8 72%, {…}c4 100%)",
+      "linear-gradient(to bottom, {…}a3, {…}e0 66%, {…}f7)",
+      "linear-gradient(to right, #00000026, #00000000)",
+      "linear-gradient(to right, #ffffff26, #ffffff00)",
+      "linear-gradient(to right, {…} 16%, {…}e0 34%, {…}b8 56%, {…}40 78%, {…}00 94%)",
+      "linear-gradient(to right, {…}3d 0%, {…}1a 55%, {…}08 100%)",
+      "linear-gradient(to right, {…}eb 0%, {…}c9 32%, {…}a1 48%, {…}20 68%, {…}00 80%)",
+      "linear-gradient(to right,#00000065,#ffffff25 35%,#00000040 80%,#00000000)"
     ]
   }
 }

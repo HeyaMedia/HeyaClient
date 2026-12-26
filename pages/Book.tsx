@@ -1,5 +1,6 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../i18n";
+import { rowTitle } from "../i18n/server";
 import type { Book } from "../model";
 import { latest } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
@@ -176,7 +177,7 @@ export function BookPage(p: { book: Book }) {
             {(s) => (
               <Rail
                 id={s().shelf}
-                title={s().title}
+                title={rowTitle(s())}
                 note={s().total.toLocaleString()}
                 more={() => openLibrary(s().more)}
                 items={detail.model()?.titlesOn(s().shelf) ?? []}

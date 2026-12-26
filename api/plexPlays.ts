@@ -1,4 +1,5 @@
 // What an account watched and listened to in Plex, brought here by hand (/v1/services/plex/plays).
+import { later, said } from "../i18n";
 import { request, type Schema } from "./client";
 import { type ImportRow, plexCode, plexReason, type RowSource } from "./imports";
 
@@ -49,15 +50,16 @@ export function playRows(id: string, counted: (now: PlayImport) => void): RowSou
 }
 
 const reasons: Record<string, string> = {
-  stopped: "Stopped. Nothing was imported.",
-  preview_gone: "The server no longer has these numbers. Start a new preview.",
-  filter_ignored:
+  stopped: later("Stopped. Nothing was imported."),
+  preview_gone: later("The server no longer has these numbers. Start a new preview."),
+  filter_ignored: later(
     "This Plex server cannot say which titles were played. Update it, then try again.",
-  too_long: "Plex names more titles than Heya can take over at once.",
-  incomplete: "Plex did not send everything. Try again.",
-  failed: "Something went wrong, and nothing was imported. Try again.",
+  ),
+  too_long: later("Plex names more titles than Heya can take over at once."),
+  incomplete: later("Plex did not send everything. Try again."),
+  failed: later("Something went wrong, and nothing was imported. Try again."),
 };
 export const playsCode = (code?: string | null) =>
-  reasons[code ?? ""] || plexCode(code) || reasons.failed!;
+  said(reasons[code ?? ""]) || plexCode(code) || said(reasons.failed!);
 export const playsReason = (e: unknown) =>
-  reasons[(e as { code?: string } | null)?.code ?? ""] ?? plexReason(e);
+  said(reasons[(e as { code?: string } | null)?.code ?? ""]) ?? plexReason(e);

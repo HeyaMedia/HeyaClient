@@ -5,6 +5,7 @@
 import { knownLanguage } from "../library";
 import { Video } from "heya-native";
 import { untracked } from "nsh";
+import { later, plural, said, t } from "../i18n";
 import { describe, failure, request, type Schema, sessionVersion } from "./client";
 import { type ServerItem, serverItem } from "./itemRecords";
 import type { PlayProfile } from "./files";
@@ -248,25 +249,27 @@ export const languageChoices = () => request("GET", "/v1/languages");
 /** Why a play request failed, for the viewer. A 404 never says whether the title exists. */
 export function playProblem(e: unknown, web = false): { message: string; retry: boolean } {
   const f = failure(e);
-  if (f.status === 404) return { message: "This title is not available.", retry: false };
+  if (f.status === 404) return { message: t("This title is not available."), retry: false };
   if (f.status === 409 && f.code === "no_next") {
-    return { message: "Nothing plays next.", retry: false };
+    return { message: t("Nothing plays next."), retry: false };
   }
   if (f.status === 409 && f.code === "no_previous") {
-    return { message: "This is the first episode.", retry: false };
+    return { message: t("This is the first episode."), retry: false };
   }
   if (f.status === 409 && f.code === "playback_changed") {
-    return { message: "Playback changed. Try again from the current position.", retry: true };
+    return { message: t("Playback changed. Try again from the current position."), retry: true };
   }
   if (f.status === 409 && f.code === "sequence_changed") {
     return {
-      message: "Up Next changed on the server. Reopen this title to get the current episode order.",
+      message: t(
+        "Up Next changed on the server. Reopen this title to get the current episode order.",
+      ),
       retry: false,
     };
   }
   if (f.status === 410 && f.code === "playback_expired") {
     return {
-      message: "The playback session expired. Try again to continue watching.",
+      message: t("The playback session expired. Try again to continue watching."),
       retry: true,
     };
   }
@@ -275,52 +278,59 @@ export function playProblem(e: unknown, web = false): { message: string; retry: 
   // Of the conflicts left, rescan_required says that the file changed. The others answer /next.
   if (f.status === 409 && f.code !== "confirmation_required" && f.code !== "autoplay_disabled") {
     return {
-      message: "The file changed on the server. Try again once the library has been scanned.",
+      message: t("The file changed on the server. Try again once the library has been scanned."),
       retry: true,
     };
   }
   if (f.status === 503 && f.code === "transcoder_unavailable") {
     return {
-      message: "The server cannot convert this video right now. Try again in a moment.",
+      message: t("The server cannot convert this video right now. Try again in a moment."),
       retry: true,
     };
   }
   if (f.status === 422) {
     const why: Record<string, string> = {
-      invalid_stream: "The selected track cannot play from this file.",
-      encrypted: "This file is encrypted, so it cannot play.",
-      not_playable: "No file of this title passed inspection.",
-      missing_source: "The file for this title is missing.",
-      invalid_track: "That track is not available for this file.",
-      quality_unavailable: "That quality is unavailable for this file.",
-      dolby_vision_profile_5:
+      invalid_stream: t("The selected track cannot play from this file."),
+      encrypted: t("This file is encrypted, so it cannot play."),
+      not_playable: t("No file of this title passed inspection."),
+      missing_source: t("The file for this title is missing."),
+      invalid_track: t("That track is not available for this file."),
+      quality_unavailable: t("That quality is unavailable for this file."),
+      dolby_vision_profile_5: t(
         "Dolby Vision profile 5 needs a Dolby Vision player or a server that can convert it, and neither is available here. Try another version.",
-      unsupported_dolby_vision:
+      ),
+      unsupported_dolby_vision: t(
         "This Dolby Vision version needs a compatible display. Try another version.",
-      unsupported_subtitle: "This subtitle format cannot play here. Choose another subtitle track.",
+      ),
+      unsupported_subtitle: t(
+        "This subtitle format cannot play here. Choose another subtitle track.",
+      ),
     };
     if (web && (f.code === "no_compatible_output" || f.code === "invalid_profile")) {
       return {
-        message: "This file needs the Heya desktop app: the browser cannot play its format.",
+        message: t("This file needs the Heya desktop app: the browser cannot play its format."),
         retry: false,
       };
     }
-    return { message: why[f.code] ?? "This title cannot play on this device.", retry: false };
+    return { message: why[f.code] ?? t("This title cannot play on this device."), retry: false };
   }
   return { message: describe(e), retry: false };
 }
 
 /** A track's name for the menus: its language and what its label adds, else its kind and number. */
-export function trackLabel(t: PlayTrack, kind: "audio" | "subtitles") {
-  const code = t.language?.toLowerCase() ?? "";
+export function trackLabel(subject: PlayTrack, kind: "audio" | "subtitles") {
+  const code = subject.language?.toLowerCase() ?? "";
   const language = knownLanguage(code);
   // A label such as "European" or "Commentary" does not say the language.
-  if (t.label) {
-    return language && !t.label.toLowerCase().includes(language.toLowerCase())
-      ? language + " · " + t.label
-      : t.label;
+  if (subject.label) {
+    return language && !subject.label.toLowerCase().includes(language.toLowerCase())
+      ? language + " · " + subject.label
+      : subject.label;
   }
-  return language || code.toUpperCase() || (kind === "audio" ? "Audio " : "Subtitles ") + t.id;
+  return language || code.toUpperCase() ||
+    (kind === "audio"
+      ? t("Audio {id}", { id: subject.id })
+      : t("Subtitles {id}", { id: subject.id }));
 }
 // FFmpeg names codecs for machines; these are the names players show.
 const codecNames: Record<string, string> = {
@@ -344,25 +354,30 @@ const codecNames: Record<string, string> = {
   mp3: "MP3",
 };
 export const codecName = (code?: string) => code ? codecNames[code] ?? code.toUpperCase() : "";
-const channelNames: Record<number, string> = { 1: "Mono", 2: "Stereo", 6: "5.1", 8: "7.1" };
+const channelNames: Record<number, string> = {
+  1: later("Mono"),
+  2: later("Stereo"),
+  6: "5.1",
+  8: "7.1",
+};
 /** Sound channels, as people say them ("5.1"). */
 export const channelName = (count?: number | null) =>
-  count ? channelNames[count] ?? count + " channels" : "";
+  count ? said(channelNames[count]) ?? plural(count, "{n} channels", "{n} channels") : "";
 /**
  * A track's second line: its codec, its channels and the flags that set it apart, unless its
  * label says them.
  */
-export function trackNote(t: PlayTrack) {
-  const label = t.label ?? "";
-  const channels = channelName(t.channels);
+export function trackNote(subject: PlayTrack) {
+  const label = subject.label ?? "";
+  const channels = channelName(subject.channels);
   // The provider's release says more about a downloaded subtitle than its codec.
-  if (t.downloaded) return t.downloaded.release || "Downloaded";
+  if (subject.downloaded) return subject.downloaded.release || t("Downloaded");
   return [
-    t.commentary && !/comment/i.test(label) ? "Commentary" : "",
-    codecName(t.codec ?? undefined),
+    subject.commentary && !/comment/i.test(label) ? t("Commentary") : "",
+    codecName(subject.codec ?? undefined),
     label.includes(channels) ? "" : channels,
-    t.forced && !label.includes("Forced") ? "Forced" : "",
-    t.external && !label.includes("External") ? "External" : "",
+    subject.forced && !label.includes("Forced") ? t("Forced") : "",
+    subject.external && !label.includes("External") ? t("External") : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -372,7 +387,7 @@ export function versionLabel(v: PlayVersion) {
   const picture = [v.height ? v.height + "p" : "", v.hdr ? "HDR" : ""].filter(Boolean).join(" ");
   return v.cut
     ? [v.cut, picture].filter(Boolean).join(" · ")
-    : picture || "Version " + (v.part_index + 1);
+    : picture || t("Version {n}", { n: v.part_index + 1 });
 }
 
 // Earlier clients saved labels; the server reads both. New choices save codes.
@@ -388,15 +403,15 @@ export const preferenceCode = (value: string) => legacy[value] ?? value;
 /** The choices Settings offers before the server's list arrives, and in fixture mode. */
 export const fallbackLanguages: Languages = {
   audio: [
-    { code: "original", label: "Original" },
-    { code: "eng", label: "English" },
-    { code: "dan", label: "Danish" },
-    { code: "jpn", label: "Japanese" },
+    { code: "original", label: later("Original") },
+    { code: "eng", label: later("English") },
+    { code: "dan", label: later("Danish") },
+    { code: "jpn", label: later("Japanese") },
   ],
   subtitles: [
-    { code: "off", label: "Off" },
-    { code: "forced", label: "Forced only" },
-    { code: "eng", label: "English" },
-    { code: "dan", label: "Danish" },
+    { code: "off", label: later("Off") },
+    { code: "forced", label: later("Forced only") },
+    { code: "eng", label: later("English") },
+    { code: "dan", label: later("Danish") },
   ],
 };

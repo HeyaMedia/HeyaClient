@@ -1,5 +1,6 @@
 // The account's playlists: reading, naming, pinning and their songs.
 import { signal, untracked } from "nsh";
+import { t } from "../i18n";
 import { describe, failure } from "./client";
 import type { SmartRules } from "./smart";
 import { ownedSection, ProfileConflict, type ProfileOperation } from "./profile";
@@ -57,15 +58,19 @@ function playlistError(e: unknown, name?: string) {
   const f = failure(e);
   if (unconfirmed(e)) return unconfirmed(e);
   if (f.code === "name_taken") {
-    return "You already have a playlist named " + (name ?? "").trim() + ".";
+    return t("You already have a playlist named {name}.", { name: (name ?? "").trim() });
   }
   if (f.code === "invalid_name") {
-    return "The server refused this name. Use 1 to 120 characters with no control characters, other than Loved songs.";
+    return t(
+      "The server refused this name. Use 1 to 120 characters with no control characters, other than Loved songs.",
+    );
   }
-  if (f.code === "not_found") return "This playlist or song is no longer available.";
-  if (f.status === 400) return "The server refused the change. A playlist holds up to 500 songs.";
+  if (f.code === "not_found") return t("This playlist or song is no longer available.");
+  if (f.status === 400) {
+    return t("The server refused the change. A playlist holds up to 500 songs.");
+  }
   if (e instanceof ProfileConflict) {
-    return "This playlist changed on another device. Check it and try again.";
+    return t("This playlist changed on another device. Check it and try again.");
   }
   return describe(e);
 }
@@ -73,7 +78,9 @@ function playlistError(e: unknown, name?: string) {
 /** Adds songs by `trackId`. Resolves to null, or to why it failed. */
 export async function addToPlaylist(id: string, tracks: string[]): Promise<EditFailure | null> {
   const add = (p: Playlist) => {
-    const fresh = tracks.filter((t, i) => !p.tracks.includes(t) && tracks.indexOf(t) === i);
+    const fresh = tracks.filter((subject, i) =>
+      !p.tracks.includes(subject) && tracks.indexOf(subject) === i
+    );
     return fresh.length
       ? { ...p, tracks: [...p.tracks, ...fresh], count: p.count + fresh.length }
       : p;
@@ -183,7 +190,7 @@ export async function deletePlaylist(
 ): Promise<Playlist | EditFailure> {
   const all = untracked(playlists);
   const index = all.findIndex((p) => p.id === id);
-  if (index < 0) return { text: "This playlist no longer exists." };
+  if (index < 0) return { text: t("This playlist no longer exists.") };
   const list = all[index];
   const drop = () => playlists.set(untracked(playlists).filter((p) => p.id !== id));
   const clicked = playlistSection.latest()?.revision ?? "0";
@@ -225,7 +232,7 @@ export function followingTrack(id: string, track: string) {
 
 // `track` placed before `before`, or last.
 const placed = (p: Playlist, track: string, before: string | null) => {
-  const tracks = p.tracks.filter((t) => t !== track);
+  const tracks = p.tracks.filter((subject) => subject !== track);
   const at = before ? tracks.indexOf(before) : -1;
   tracks.splice(at >= 0 ? at : tracks.length, 0, track);
   return { ...p, tracks, count: p.count + (tracks.length - p.tracks.length) };
@@ -235,7 +242,11 @@ const placed = (p: Playlist, track: string, before: string | null) => {
 export async function removeFromPlaylist(id: string, track: string): Promise<EditFailure | null> {
   const drop = (p: Playlist) =>
     p.tracks.includes(track)
-      ? { ...p, tracks: p.tracks.filter((t) => t !== track), count: Math.max(0, p.count - 1) }
+      ? {
+        ...p,
+        tracks: p.tracks.filter((subject) => subject !== track),
+        count: Math.max(0, p.count - 1),
+      }
       : p;
   return attempt(
     () => playlistSection.run({ op: "remove", id, item: track }, () => reshape(id, drop)),
@@ -273,7 +284,7 @@ export async function moveInPlaylist(
     () => playlistSection.run({ op: "move", id, item: track, before }, () => reshape(id, move)),
     (e) =>
       e instanceof ProfileConflict
-        ? "This playlist changed on another device, so the song stayed in its place."
+        ? t("This playlist changed on another device, so the song stayed in its place.")
         : playlistError(e),
   );
 }

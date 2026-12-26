@@ -3,6 +3,7 @@
 import { computed, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { capitals, inside, later, said, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import type { FacetPage } from "../api/facets";
 import {
   countFilters,
@@ -44,8 +45,8 @@ function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string
   const out: { pane: Pane; text: string }[] = [];
   const list = (values: { label: string }[]) =>
     values.length > 2
-      ? values[0].label + " +" + (values.length - 1)
-      : values.map((v) => v.label).join(" " + t("or") + " ");
+      ? fromServer(values[0].label) + " +" + (values.length - 1)
+      : values.map((v) => fromServer(v.label)).join(" " + t("or") + " ");
   if (set.watched?.length) {
     const chosen = watchedValues().filter((v) => set.watched!.includes(v.id));
     out.push({ pane: "watched", text: list(chosen) });
@@ -285,7 +286,7 @@ function Values(p: {
         {(value) => (
           <ValueRow
             id={"filter-value-" + value().id}
-            label={value().label}
+            label={fromServer(value().label)}
             note={value().count == null ? undefined : String(value().count)}
             on={on(value().id)}
             press={() => {

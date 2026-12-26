@@ -2,6 +2,7 @@
 // episode open a menu when there is something to choose; the rest is text.
 import { Scroll, signal, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 
 import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
@@ -76,7 +77,7 @@ export function mediaCells(p: {
     [...new Set(streams.filter(known).map((s) => s.language))]
       .flatMap((name) => {
         const id = code(kind, name);
-        return id ? [{ id, label: name }] : [];
+        return id ? [{ id, name, label: fromServer(name) }] : [];
       });
   const cells: PlayCell[] = [];
   if (file.resolution || p.versions) {
@@ -103,13 +104,13 @@ export function mediaCells(p: {
   if (sound?.codec) {
     const items = languages("audio", sounds).map((i) => ({
       ...i,
-      note: trackFacts(sounds.find((a) => a.language === i.label)),
+      note: trackFacts(sounds.find((a) => a.language === i.name)),
     }));
     const own = p.tracks?.remembered.audio ?? false;
     const all = exact ? rows("audio", exact.audio_tracks, own) : [];
     cells.push({
       label: t("Audio"),
-      value: known(sound) ? sound.language : sound.codec,
+      value: known(sound) ? fromServer(sound.language) : sound.codec,
       note: [known(sound) ? sound.codec : "", sound.channels].filter(Boolean).join(" · "),
       ...(all.length > 1
         ? {
@@ -134,7 +135,9 @@ export function mediaCells(p: {
   const wanted = rule?.subtitles ?? undefined;
   const text = p.tracks?.subtitle_tracks.find((entry) => entry.selected);
   const held = text
-    ? { label: label("subtitles", text.language) ?? trackLabel(text, "subtitles") }
+    ? {
+      label: fromServer(label("subtitles", text.language)) ?? trackLabel(text, "subtitles"),
+    }
     : texts.find((entry) => entry.id === wanted);
   // A title from a list comes without its subtitle tracks. Its own answer brings them.
   const unknown = !!p.item && !p.tracks && !file.subtitles.length;
@@ -159,7 +162,7 @@ export function mediaCells(p: {
       : text
       ? trackNote(text)
       : wanted && !["off", "forced"].includes(wanted) && !held
-      ? t("No {label}", { label: label("subtitles", wanted) ?? wanted })
+      ? t("No {label}", { label: fromServer(label("subtitles", wanted)) ?? wanted })
       : held || p.tracks || wanted === "off"
       ? undefined
       : texts.length > 1

@@ -1,6 +1,7 @@
 /** Both sources build the same screen models. All identities are local Heya
  * IDs, even when two libraries share a metadata match. */
 import { batch, computed, effect, lifecycle, signal, untracked } from "nsh";
+import { plural } from "../i18n";
 import {
   ApiError,
   describe,
@@ -80,11 +81,11 @@ function fileInfo(file: MediaSource): MediaFile {
       .filter((s) => s.codec_type === kind)
       .map((s) => ({
         codec: codecName(s.codec_name),
-        language: library.languageName(s.tags?.language ?? ""),
+        language: library.languageKey(s.tags?.language ?? ""),
         title: s.tags?.title,
         // FFmpeg writes "5.1(side)" for where the rear speakers stand.
         channels: s.channel_layout?.replace("(side)", "") ||
-          (s.channels ? s.channels + (s.channels === 1 ? " channel" : " channels") : undefined),
+          (s.channels ? plural(s.channels, "{n} channel", "{n} channels") : undefined),
       }));
   return {
     id: file.id,
@@ -249,11 +250,11 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
           type: a.release_type ?? "Album",
           cover: posterOf(a),
           quality: a.quality ?? undefined,
-          tracks: parts(a.id).map((t) => ({
-            id: t.id,
-            title: t.title,
-            server: t,
-            seconds: (t.duration_ms ?? 0) / 1000,
+          tracks: parts(a.id).map((subject) => ({
+            id: subject.id,
+            title: subject.title,
+            server: subject,
+            seconds: (subject.duration_ms ?? 0) / 1000,
           })),
         }),
       );
@@ -297,12 +298,12 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
   const all: Title[] = [...screens, ...music, ...reading];
   const albums = music.flatMap((artist) => artist.albums.map((album) => ({ artist, album })));
   const shelfIds = (key: string) => page?.shelves[key] ?? [];
-  const byTitle = new Map(all.map((t) => [t.id, t]));
-  const byAlbum = new Map(albums.map((t) => [t.album.id, t]));
+  const byTitle = new Map(all.map((subject) => [subject.id, subject]));
+  const byAlbum = new Map(albums.map((subject) => [subject.album.id, subject]));
   const titlesOn = (key: string) => shelfIds(key).flatMap((id) => byTitle.get(id) ?? []);
   const albumsOn = (key: string) => shelfIds(key).flatMap((id) => byAlbum.get(id) ?? []);
   const tracks = albums.flatMap(({ artist, album }) => library.albumQueue(artist, album));
-  const byTrack = new Map(tracks.map((t) => [t.serverAudio!.id, t]));
+  const byTrack = new Map(tracks.map((subject) => [subject.serverAudio!.id, subject]));
   const tracksOn = (key: string) => shelfIds(key).flatMap((id) => byTrack.get(id) ?? []);
   const byEpisode = new Map(
     tv.flatMap((series) =>
@@ -334,7 +335,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
   const view = page?.detail;
   if (view) {
     const target = byTitle.get(view.item_id) ??
-      tv.flatMap((t) => t.seasons).find((s) => s.id === view.item_id) ??
+      tv.flatMap((subject) => subject.seasons).find((s) => s.id === view.item_id) ??
       byEpisode.get(view.item_id)?.episode;
     if (target) {
       details.set(target, {

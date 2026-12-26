@@ -16,6 +16,7 @@ import {
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Slider } from "nsh/base";
 import { t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { Video, type VideoChapter, VideoEvents, type VideoTrack } from "heya-native";
 import { languageName, time } from "../library";
 import {
@@ -381,7 +382,7 @@ export function NativeVideo(p: { session: NativeSession }) {
           s.error.set(
             s.remote
               ? t("The stream stopped. Check the server connection or reopen the title.")
-              : e.message,
+              : fromServer(e.message),
           );
         }}
       />

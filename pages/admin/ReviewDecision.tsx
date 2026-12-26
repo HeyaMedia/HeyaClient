@@ -2,6 +2,7 @@
 // which title it is. The words for its state and its reason are here too.
 import { Text, View } from "nsh";
 import { later, said, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import type { MatchAssessment, ReviewRow } from "../../api/libraryReview";
 import type { Schema } from "../../api/client";
 import { ArtView, Button } from "../../components/Controls";
@@ -49,7 +50,7 @@ const reasons: Record<string, string> = {
 export const why = (item: ReviewRow) =>
   item.reason === "ready"
     ? ""
-    : said(reasons[item.reason]) ?? (item.reason_text || problem(item.reason));
+    : said(reasons[item.reason]) ?? (fromServer(item.reason_text) || problem(item.reason));
 
 /** The counters above the list: what there is to do, and only where there is something. */
 export const tallies = (counts: Schema["ReviewCounts"]) =>
@@ -186,7 +187,9 @@ export function Suggestion(p: {
           <Text style={type.meta}>
             {[named(hit.kind), hit.year, hit.artist, hit.note].filter(Boolean).join("  ·  ")}
           </Text>
-          {hit.why.length ? <Text style={type.meta}>{hit.why.join(" ")}</Text> : null}
+          {hit.why.length
+            ? <Text style={type.meta}>{hit.why.map(fromServer).join(" ")}</Text>
+            : null}
         </View>
         <Button
           primary

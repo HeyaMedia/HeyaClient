@@ -2,6 +2,7 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { capitals, plural, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import * as matching from "../../api/matching";
@@ -356,7 +357,7 @@ function FileTick(p: { file: matching.LooseFile; on: boolean; press: () => void 
           {base(p.file.path)}
         </Text>
         <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
-          {p.file.items.map((i) => i.label).join(", ") || p.file.reason_text || ""}
+          {p.file.items.map((i) => i.label).join(", ") || fromServer(p.file.reason_text) || ""}
         </Text>
       </View>
       {p.file.assigned ? <Badge label={t("By hand")} tone="accent" /> : null}

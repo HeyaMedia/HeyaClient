@@ -1,6 +1,7 @@
 import { greet } from "./music/greetings";
 import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, plural, t } from "../i18n";
+import { capitals, plural, t } from "../i18n";
+import { rowTitle, rowTitleInside } from "../i18n/server";
 import { useBrowsePart, useBrowseRecords } from "../api/browseList";
 import { hydrate, type PageModel, total } from "../api/catalog";
 import { describe, type Schema, sessionVersion } from "../api/client";
@@ -474,7 +475,7 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
         latelyArt()}
       groups={sections(p.model)}
       onSelect={(name, id) => {
-        const auto = id ? autoAt(id) : autoLists.find((list) => list.name === name);
+        const auto = id ? autoAt(id) : autoLists().find((list) => list.name === name);
         if (auto) return openSection("Music", autoArea(auto));
         // A chip on narrow windows gives only the name.
         const list = id
@@ -542,7 +543,7 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
     <Rail
       mono
       id={p.shelf.shelf}
-      title={p.shelf.title}
+      title={rowTitle(p.shelf)}
       note={isAlbums()
         ? plural(p.shelf.total, "{n} release", "{n} releases")
         : plural(p.shelf.total, "{n} artist", "{n} artists")}
@@ -553,7 +554,7 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
         openLibrary({
           ...p.shelf.more,
           library_id: p.shelf.more.library_id ?? undefined,
-          sort_label: p.shelf.title,
+          sort_label: rowTitle(p.shelf),
         })}
       onEnd={pages.more}
       end={pages.done() ? undefined : (
@@ -561,7 +562,7 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
           testID={p.shelf.shelf + "-loading"}
           width={tile()}
           height={tile()}
-          label={t("Loading more {title}", { title: inside(p.shelf.title) })}
+          label={t("Loading more {title}", { title: rowTitleInside(p.shelf) })}
         />
       )}
       cell={(item) =>
@@ -875,7 +876,7 @@ export function Music() {
             <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
               <Text style={type.page}>{t("Stations")}</Text>
               <Text style={type.mono}>
-                {serverMixes().length + (serverMixes().length === 1 ? " MIX" : " MIXES")}
+                {capitals(plural(serverMixes().length, "{n} mix", "{n} mixes"))}
               </Text>
             </View>
             <MixRow />

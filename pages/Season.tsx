@@ -1,5 +1,6 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
 import { capitals, later, plural, t } from "../i18n";
+import { fromServer, rowTitle } from "../i18n/server";
 import type { Art, Episode, Season, Series } from "../model";
 import { landscape, longDate, type Playable, seasonName, time } from "../library";
 import {
@@ -437,7 +438,7 @@ export function SeasonGrid(
       <View style={[row, { flexWrap: "wrap", gap: 18, rowGap: 24, alignItems: "flex-start" }]}>
         <Each of={p.seasons ?? p.series.seasons} key={(s) => s.id}>
           {(s) => {
-            const title = () => s().title ?? seasonName(s().number);
+            const title = () => fromServer(s().title) ?? seasonName(s().number);
             const episodes = () => {
               const counted = record(s().server);
               const available = counted?.total_count ?? s().episodes.length;
@@ -529,7 +530,9 @@ function Heading(p: {
 /** TV > show, and on an episode's page the season with its neighbors. */
 function pathOf(series: Series, season: Season, episode?: Episode): PathPart[] {
   const seasons = seasonsOf(series);
-  const name = season.number || !season.title ? seasonName(season.number) : season.title;
+  const name = season.number || !season.title
+    ? seasonName(season.number)
+    : fromServer(season.title);
   return [
     { id: "go-to-tv", label: "TV", open: () => openSection("TV") },
     { id: "go-to-series", label: series.title, open: () => openTitle(series) },
@@ -581,7 +584,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
   // Many services give a first season the name of its show.
   const title = () =>
     season().title && season().title !== series().title
-      ? season().title!
+      ? fromServer(season().title!)
       : seasonName(season().number);
   const duration = computed(() => {
     const timed = season().episodes.filter((e) => e.minutes);
@@ -780,7 +783,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               {(section) =>
                 section().layout === "episodes"
                   ? (
-                    <Section flush title={section().title} count={section().total}>
+                    <Section flush title={rowTitle(section())} count={section().total}>
                       <EpisodeRows
                         series={series()}
                         season={season()}

@@ -2,6 +2,7 @@
 import { expect, test } from "nsh/test";
 import { capitals, later, number, parts, plural, said, showLanguage, t, tx } from "./i18n";
 import { bestLanguage, languages } from "./i18n/rules";
+import { fromServer, rowTitle } from "./i18n/server";
 
 test("English is the text in the code", () => {
   expect(t("Play {title}", { title: "One {n}" })).toBe("Play One {n}");
@@ -47,4 +48,22 @@ test("numbers and capitals follow the language, and a missing text is English", 
   expect(t("Play {title}", { title: "X" })).toBe("[!!! Pláý X ~~~~~ !!!]");
   await showLanguage("en");
   expect(number(1234)).toBe("1,234");
+});
+
+test("fixed labels of the server are translated, and names stay as they are", async () => {
+  expect(fromServer("Top rated")).toBe("Top rated");
+  expect(rowTitle({
+    title: "Most played in May",
+    title_say: { code: "most_played_in_month", values: { month: 5, year: 2025 } },
+  })).toBe("Most played in May");
+  await showLanguage("pseudo");
+  expect(fromServer("Top rated")).toBe("[!!! Töp ráťéd ~~~~ !!!]");
+  expect(fromServer("Season 12")?.includes("12")).toBe(true);
+  expect(fromServer("The year is 1999, not 2001.")?.startsWith("[!!!")).toBe(true);
+  expect(fromServer("Season of the Witch")).toBe("Season of the Witch");
+  expect(
+    rowTitle({ title: "Road trip", title_say: { code: "name", values: { name: "Road trip" } } }),
+  )
+    .toBe("Road trip");
+  await showLanguage("en");
 });

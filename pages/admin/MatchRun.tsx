@@ -13,6 +13,7 @@ import {
   View,
 } from "nsh";
 import { capitals, plural, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import { hydrate } from "../../api/catalog";
 import type { ReviewRow } from "../../api/libraryReview";
 import * as matching from "../../api/matching";
@@ -440,7 +441,7 @@ function Reasons(p: { hit: matching.Candidate }) {
               color: against(text()) ? ink.fair : ink.secondary,
             }]}
           >
-            {text()}
+            {fromServer(text())}
           </Text>
         )}
       </Each>

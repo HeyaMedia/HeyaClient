@@ -1,6 +1,7 @@
 // The audio and subtitle choices of a library, a series or a film.
 import { signal, Text, View } from "nsh";
 import { t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
 import { fallbackLanguages, languageChoices, type Languages } from "../api/play";
@@ -34,7 +35,7 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
       value={rule()?.[kind] ?? same}
       items={[
         { id: same, label: p.wider },
-        ...list()[kind].map((l) => ({ id: l.code, label: l.label })),
+        ...list()[kind].map((l) => ({ id: l.code, label: fromServer(l.label) })),
       ]}
       choose={(code) =>
         save(

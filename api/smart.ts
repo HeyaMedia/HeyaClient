@@ -1,6 +1,8 @@
 // Songs picked by rules (GET /v1/browse?view=smart): the server's automatic
 // lists and the rules of the smart playlist page.
 import { computed, signal, untracked } from "nsh";
+import { later, said, t } from "../i18n";
+import { fromServer } from "../i18n/server";
 import type { Playable } from "../library";
 import { playlists, playlistSection } from "./playlists";
 import { browse, type BrowseQuery } from "./catalog";
@@ -16,20 +18,25 @@ export interface AutoList {
   text: string;
   mark: "clock" | "plus" | "leaf";
 }
-export const autoLists: AutoList[] = [
+export const autoLists = (): AutoList[] => [
   {
     id: "fresh",
-    name: "Fresh Music",
-    text: "Favorites you haven't heard this month",
+    name: t("Fresh Music"),
+    text: t("Favorites you haven't heard this month"),
     mark: "leaf",
   },
   {
     id: "recently_played",
-    name: "Recently Played",
-    text: "The songs you heard last",
+    name: t("Recently Played"),
+    text: t("The songs you heard last"),
     mark: "clock",
   },
-  { id: "recently_added", name: "Recently Added", text: "New songs in the library", mark: "plus" },
+  {
+    id: "recently_added",
+    name: t("Recently Added"),
+    text: t("New songs in the library"),
+    mark: "plus",
+  },
 ];
 export type SoundField = "mood" | "tempo";
 /** The songs of one mood or tempo band, picked by a rule. */
@@ -41,31 +48,31 @@ export interface SoundList {
   mark?: undefined;
 }
 const soundText: Record<string, string> = {
-  relaxed: "Songs that sound calm",
-  happy: "Songs that sound cheerful",
-  sad: "Songs that sound wistful",
-  aggressive: "Songs that sound intense",
-  party: "Songs that sound like a party",
-  acoustic: "Songs with acoustic instruments",
-  electronic: "Songs with electronic instruments",
-  instrumental: "Songs without a singer",
+  relaxed: later("Songs that sound calm"),
+  happy: later("Songs that sound cheerful"),
+  sad: later("Songs that sound wistful"),
+  aggressive: later("Songs that sound intense"),
+  party: later("Songs that sound like a party"),
+  acoustic: later("Songs with acoustic instruments"),
+  electronic: later("Songs with electronic instruments"),
+  instrumental: later("Songs without a singer"),
 };
-const moodNames: Record<string, string> = { sad: "Melancholy" };
+const moodNames: Record<string, string> = { sad: later("Melancholy") };
 /** The list behind a value of the mood or tempo facets. */
 export function soundList(field: SoundField, value: string, label?: string): SoundList {
   const [from, to] = value.split("-").map(Number);
-  const name = label ?? moodNames[value] ??
+  const name = fromServer(label) ?? said(moodNames[value]) ??
     (field === "mood"
       ? value.charAt(0).toUpperCase() + value.slice(1)
       : to >= 300
-      ? from + " BPM and over"
+      ? t("{from} BPM and over", { from })
       : from <= 30
-      ? "Under " + (to + 1) + " BPM"
+      ? t("Under {to} BPM", { to: to + 1 })
       : from + "–" + to + " BPM");
   return {
     id: field + "/" + value,
     name,
-    text: field === "mood" ? soundText[value] ?? "Songs by mood" : "Songs by tempo",
+    text: field === "mood" ? said(soundText[value]) ?? t("Songs by mood") : t("Songs by tempo"),
     rules: {
       match: "all",
       rules: [field === "mood" ? { field, text: value } : { field, from, to }],
@@ -81,7 +88,7 @@ export function soundAt(area: string): SoundList | undefined {
   const [, field, value] = /^auto\/(mood|tempo)\/([a-z0-9-]+)$/.exec(area) ?? [];
   return field ? soundList(field as SoundField, value) : undefined;
 }
-export const autoAt = (area: string) => autoLists.find((list) => autoArea(list) === area);
+export const autoAt = (area: string) => autoLists().find((list) => autoArea(list) === area);
 
 export const smartQuery = (rules: SmartRules): BrowseQuery => ({
   view: "smart",
@@ -124,7 +131,7 @@ export function loadAutoLists() {
   const version = untracked(sessionVersion);
   if (readFor !== version) previews.set({});
   readFor = version;
-  for (const { id } of autoLists) loadPreview(id);
+  for (const { id } of autoLists()) loadPreview(id);
   const own = untracked(playlistSection.ready) ? Promise.resolve() : playlistSection.load();
   void Promise.resolve(own).then(() => {
     if (version !== untracked(sessionVersion)) return;
@@ -132,4 +139,4 @@ export function loadAutoLists() {
   }).catch(() => {});
 }
 /** Whether the cards of every automatic list have been read. */
-export const autoListsRead = computed(() => autoLists.every((list) => autoPreview(list.id)));
+export const autoListsRead = computed(() => autoLists().every((list) => autoPreview(list.id)));

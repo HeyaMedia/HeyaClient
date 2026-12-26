@@ -274,7 +274,7 @@ function ShelfPage(p: { shelf: "latest" | "continuing" }) {
       title={latest ? t("New episodes") : t("In progress")}
       note={list.total() === undefined
         ? ""
-        : list.total() + (list.total() === 1 ? " EPISODE" : " EPISODES")}
+        : capitals(plural(list.total()!, "{n} episode", "{n} episodes"))}
       items={items}
       loaded={list.loaded()}
       loading={list.loading()}

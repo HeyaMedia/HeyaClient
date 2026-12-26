@@ -1,6 +1,7 @@
 // The other lyrics that the server has for a song. One press shows them instead.
 import { Scroll, Text, View } from "nsh";
 import { later, said, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import { Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { ink, radius, type } from "../../theme";
@@ -35,7 +36,9 @@ export function OtherLyrics(p: {
       <Modal
         label={t("Other lyrics")}
         title={t("Other lyrics")}
-        eyebrow={p.sheet.source ? t("Showing {name}", { name: p.sheet.source.name }) : undefined}
+        eyebrow={p.sheet.source
+          ? t("Showing {name}", { name: fromServer(p.sheet.source.name) })
+          : undefined}
         closeId="lyrics-other-close"
         close={p.close}
         width={440}
@@ -45,12 +48,12 @@ export function OtherLyrics(p: {
             {p.sheet.others.map((other) => (
               <Tap
                 id={"lyrics-other-" + other.key}
-                label={t("Show the lyrics from {name}", { name: other.name })}
+                label={t("Show the lyrics from {name}", { name: fromServer(other.name) })}
                 press={() => p.pick(other.key)}
                 style={{ padding: 10, gap: 2, borderRadius: radius.button, cursor: "pointer" }}
                 hover={{ backgroundColor: ink.hover }}
               >
-                <Text style={type.body}>{other.name}</Text>
+                <Text style={type.body}>{fromServer(other.name)}</Text>
                 {about(other) ? <Text style={type.meta}>{about(other)}</Text> : null}
               </Tap>
             ))}
