@@ -3,7 +3,7 @@
 import { Text, View } from "nsh";
 import { later, plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { row, type } from "../../theme";
 import { bytes, count, engine, span } from "./format";
 import { ServerFacts } from "./Overview";
@@ -17,9 +17,9 @@ const names: Record<string, string> = {
 const readable = (name?: string) => name ? said(names[name]) ?? name : "—";
 
 export function SystemPanel() {
-  const overview = live(admin.overview, () => 30_000);
+  const overview = live(admin.overview, onNews);
   const report = live(admin.diagnostics);
-  const system = live(admin.system, () => 60_000);
+  const system = live(admin.system, onNews);
   const s = system.data;
   const lasted = (seconds?: number | null) => seconds == null ? "—" : span(seconds);
   const engines = () => (report.data()?.video_candidates ?? []).filter((e) => e !== "software");

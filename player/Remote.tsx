@@ -160,7 +160,10 @@ export function RemoteControl() {
       if (untracked(playing)) stop();
     });
   });
-  const beat = setInterval(report, 15_000);
+  // The server drops a player after 45 seconds without a word. One that rests says so less often.
+  const beat = setInterval(() => {
+    if (untracked(playing) && !untracked(parked) || Date.now() - sent.at >= 29_000) report();
+  }, 15_000);
   cleanup(onPlayerCommand((command) => untracked(() => follow(command))));
   cleanup(() => {
     clearTimeout(timer);

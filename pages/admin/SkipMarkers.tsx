@@ -8,7 +8,7 @@ import { Ledger } from "../../components/Details";
 import { openAdminLibrary } from "../../store";
 import * as admin from "../../api/admin";
 import type { Schema } from "../../api/client";
-import { live } from "../../api/live";
+import { live, onNews, whileWork } from "../../api/live";
 import { changes } from "./changes";
 import { WorkNow } from "./WorkNow";
 import {
@@ -30,8 +30,8 @@ const known = (c: Counted) => c.chapters + c.detected + c.online;
 
 export function SkipMarkersPanel() {
   const say = outcome();
-  const online = live(admin.markers, () => 60_000);
-  const libraries = live(admin.libraries, () => 60_000);
+  const online = live(admin.markers, whileWork(60_000));
+  const libraries = live(admin.libraries, onNews);
   const change = changes(say, () => online.refresh());
   const start = changes(say, () => libraries.refresh());
   const videos = () =>

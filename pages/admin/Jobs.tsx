@@ -8,7 +8,7 @@ import { Button } from "../../components/Controls";
 import { current, pushView, selectView } from "../../store";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
-import { type Live, live } from "../../api/live";
+import { type Live, live, whileWork } from "../../api/live";
 import type { Job, QueueStatus } from "../../api/types";
 import {
   Badge,
@@ -60,7 +60,7 @@ export function JobList(
   });
   const first = live(
     () => admin.jobs({ ...filter(), limit: 50 }),
-    () => 5000,
+    whileWork(5000),
     () => t("jobs {stringify}", { stringify: JSON.stringify(filter()) }),
   );
   const libraries = live(admin.libraries);

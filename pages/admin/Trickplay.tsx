@@ -6,7 +6,7 @@ import { ink, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import * as admin from "../../api/admin";
-import { type Live, live } from "../../api/live";
+import { type Live, live, whileWork } from "../../api/live";
 import { changes, type Say } from "./changes";
 import { WorkNow } from "./WorkNow";
 import {
@@ -175,7 +175,7 @@ function Previews(p: { say: Say; state: Live<State> }) {
 
 export function TrickplayPanel() {
   const say = outcome();
-  const state = live(admin.previews, () => 60_000);
+  const state = live(admin.previews, whileWork(60_000));
   const sum = (of: (l: LibraryPreviews) => number) =>
     (state.data()?.libraries ?? []).reduce((n, l) => n + of(l), 0);
   /** The server tells the two sources apart. */

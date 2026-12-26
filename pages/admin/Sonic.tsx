@@ -9,7 +9,7 @@ import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import { failure } from "../../api/client";
-import { live } from "../../api/live";
+import { live, onNews, whileWork } from "../../api/live";
 import type { SonicLibrary } from "../../api/types";
 import {
   Badge,
@@ -143,7 +143,7 @@ const providers = (l: SonicLibrary) =>
 
 /** The analysis models, how many tracks run at once, and description search. */
 function Analysis(p: { say: ReturnType<typeof outcome> }) {
-  const state = live(admin.musicAnalysis, () => 60_000);
+  const state = live(admin.musicAnalysis, onNews);
   const change = changes(p.say, () => state.refresh());
   const missing = () => state.data()?.models.filter((m) => !m.installed) ?? [];
   return (
@@ -272,7 +272,7 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
 
 export function SonicPanel() {
   const say = outcome();
-  const status = live(admin.sonic, () => 30_000);
+  const status = live(admin.sonic, whileWork(30_000));
   const analyzing = signal<SonicLibrary | null>(null);
   const totals = () => {
     const list = status.data() ?? [];

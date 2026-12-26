@@ -10,7 +10,7 @@ import * as admin from "../../api/admin";
 import { sized } from "../../api/artwork";
 import type { AdminLibrary, LibraryPathInput } from "../../api/admin";
 import { describe } from "../../api/client";
-import { live } from "../../api/live";
+import { live, onNews, whileWork } from "../../api/live";
 import { type Kind, kinds } from "../../api/types";
 import { Choices, Field, Freshness, narrow, Notice, outcome, Panel, Part, Pending } from "./parts";
 import { byKind, EditLibrary, LibraryCard, LibraryTotals, summary } from "./LibraryCards";
@@ -187,13 +187,13 @@ export function LibrariesPanel() {
   const actions = actionsByGrid.get(grid) ?? libraryActions();
   actionsByGrid.set(grid, actions);
   const { started, say } = actions;
-  const libraries = live(admin.libraries, () => 10000);
+  const libraries = live(admin.libraries, whileWork(10_000));
   const roots = live(admin.roots);
   // The server measures sizes rarely, so this does not need to ask often.
-  const storage = live(admin.storage, () => 60000);
+  const storage = live(admin.storage, onNews);
   const sizes = computed(() => new Map(storage.data()?.libraries.map((s) => [s.id, s])));
   // Only the grid shows them, not the page of one library.
-  const cards = detail ? undefined : live(admin.libraryCards, () => 60000);
+  const cards = detail ? undefined : live(admin.libraryCards, whileWork(60_000));
   const numbers = computed(() => new Map(cards?.data()?.libraries.map((c) => [c.id, c])));
   // One picture per library and visit: a later answer does not change it under the reader.
   function picture(id: string) {

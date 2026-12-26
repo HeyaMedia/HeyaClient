@@ -4,7 +4,7 @@ import { computed, type JSX, Text, View } from "nsh";
 import { capitals, later, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { Live } from "../../api/live";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import type { SupportReport } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { ink, radius, row, type } from "../../theme";
@@ -182,7 +182,7 @@ const words = { good: later("Good"), fair: later("Look at this"), poor: later("B
 
 /** The checks of the report, with what the metadata service says about its sources. */
 export function healthOf(report: Live<SupportReport>) {
-  const stopped = live(admin.stoppedProviders, () => 30_000);
+  const stopped = live(admin.stoppedProviders, onNews);
   return computed(() => {
     const data = report.data();
     if (!data) return [];
@@ -272,7 +272,7 @@ const shown = 5;
 
 /** The addresses with the longest answer times since the server started. */
 export function SlowRequests(p: { extra?: JSX.Element }) {
-  const traffic = live(admin.traffic, () => 30_000);
+  const traffic = live(admin.traffic, onNews);
   const rows = computed(() =>
     [...(traffic.data()?.requests.routes ?? [])]
       .filter((r) => r.route)

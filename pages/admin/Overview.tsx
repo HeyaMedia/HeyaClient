@@ -9,7 +9,7 @@ import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
-import { type Live, live } from "../../api/live";
+import { type Live, live, onNews, whileWork } from "../../api/live";
 import type {
   AdminLibrary,
   Attempt,
@@ -620,7 +620,7 @@ function ActiveScans(p: { running: () => number }) {
 function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
   const jobs = live(
     () => admin.jobs({ state: "running", limit: 50 }),
-    () => 5000,
+    whileWork(5000),
     () => t("running jobs"),
   );
   const library = (
@@ -755,12 +755,12 @@ function Activity(p: { recent: () => Event[] | undefined }) {
 }
 
 export function OverviewPanel() {
-  const overview = live(admin.overview, () => 30_000);
+  const overview = live(admin.overview, whileWork(30_000));
   const libraries = live(admin.libraries);
   const sessions = live(admin.playback, () => 5000);
-  const sonic = live(admin.sonic, () => 60_000);
+  const sonic = live(admin.sonic, whileWork(60_000));
   const samples = live(admin.load, () => 15000);
-  const storage = live(admin.storage, () => 60_000);
+  const storage = live(admin.storage, onNews);
   const say = outcome();
   const observed = () => stamp(overview.data()?.observed_at);
   return (

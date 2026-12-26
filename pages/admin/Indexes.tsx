@@ -5,7 +5,7 @@ import { sentences, t } from "../../i18n";
 import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { changes } from "./changes";
 import { Badge, Freshness, outcome, Part, Pending, Table } from "./parts";
 import { bytes, when, working } from "./format";
@@ -14,7 +14,7 @@ const SHOWN = 12;
 
 export function Indexes() {
   const say = outcome();
-  const state = live(admin.indexes, (): number => rebuilding() ? 2000 : 60_000);
+  const state = live(admin.indexes, (): number => rebuilding() ? 2000 : onNews());
   const change = changes(say, () => state.refresh());
   const rebuilding = () => {
     const last = state.data()?.reindex;

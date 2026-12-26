@@ -10,7 +10,7 @@ import { Modal } from "../../components/Modal";
 import { copyText } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import type { User } from "../../api/types";
 import {
   Badge,
@@ -225,8 +225,8 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
 export function AccountsPanel() {
   const say = outcome();
   const confirm = confirmation();
-  const users = live(admin.users, () => 15000);
-  const sessions = live(admin.sessions, () => 15000);
+  const users = live(admin.users, onNews);
+  const sessions = live(admin.sessions, () => 60_000);
   const libraries = live(admin.libraries);
   const tab = signal("accounts");
   const dialog = signal<{ kind: "create" | "password" | "edit"; user?: User } | null>(null);

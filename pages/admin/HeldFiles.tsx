@@ -3,7 +3,7 @@ import { computed, List, signal, Text, untracked, View } from "nsh";
 import { later, plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
-import { live } from "../../api/live";
+import { live, whileWork } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { Retry } from "../../components/Retry";
 import { ink, radius, row, type } from "../../theme";
@@ -39,7 +39,7 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
   const id = untracked(() => p.library);
   const state = live(
     () => admin.heldFiles(id, { limit: pageSize }),
-    () => 60_000,
+    whileWork(60_000),
     () => t("held files {id}", { id }),
   );
   const extra = signal<Held["files"]>([]);

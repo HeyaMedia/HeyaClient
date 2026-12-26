@@ -1,17 +1,17 @@
 // Administration › Network: whether new devices find this server on the home network.
 import { signal, View } from "nsh";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { Group, SwitchChoice } from "../settings/controls";
 import { changes } from "./changes";
 import { Notice, outcome, Pending } from "./parts";
 
 export function Discovery() {
   const say = outcome();
-  const state = live(admin.discovery, () => 5000);
-  const change = changes(say, () => state.refresh());
   // The server needs a few seconds before a new choice takes effect.
   const settled = signal(true);
+  const state = live(admin.discovery, () => settled() ? onNews() : 3000);
+  const change = changes(say, () => state.refresh());
   const hidden = () => {
     const now = state.data();
     return !!now && now.enabled && !now.announcing && settled();

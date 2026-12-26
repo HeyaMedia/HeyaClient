@@ -5,12 +5,12 @@ import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, whileWork } from "../../api/live";
 import { Badge } from "./parts";
 import { count } from "./format";
 
 export function WorkNow(p: { queue: string }) {
-  const queues = live(admin.queues, () => 10_000);
+  const queues = live(admin.queues, whileWork(10_000));
   const queue = () => queues.data()?.find((q) => q.name === p.queue);
   const state = (): [string, "quiet" | "good" | "fair" | "accent"] =>
     queue()!.paused

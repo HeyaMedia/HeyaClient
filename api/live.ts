@@ -2,9 +2,9 @@
 // panel renders: it loads at once, polls while the panel is mounted and the
 // app is in front, and stops when the panel goes away. A failed refresh keeps
 // the last good data unless the record is gone or access was denied.
-import { type Accessor, cleanup, lifecycle, signal, untracked } from "nsh";
+import { type Accessor, cleanup, effect, lifecycle, signal, untracked } from "nsh";
 import { type ApiError, failure, onLibraryChange, sessionVersion } from "./client";
-import { onRevision } from "./events";
+import { adminActivity, eventStreamLive, onRevision } from "./events";
 
 export interface Live<T> {
   data: Accessor<T | undefined>;
@@ -32,6 +32,16 @@ export function forgetAnswers() {
   kept = new WeakMap();
   named.clear();
 }
+
+/** How often a read without a timer asks while the connection that tells of news is closed. */
+const CLOSED = 30_000;
+/**
+ * For what changes only when somebody changes it. The page reads it when it opens, after its own
+ * changes, and once when the connection is back. It has no timer while the connection is open.
+ */
+export const onNews = () => Infinity;
+/** For counts that only the server's work moves: `ms` while something runs, `onNews` otherwise. */
+export const whileWork = (ms: number) => () => adminActivity().length ? ms : Infinity;
 
 /**
  * `every` returns the interval in milliseconds, or 0 to load only on
@@ -108,18 +118,26 @@ export function live<T>(
       Math.max(150, untracked(at) + (gap || scope ? 1500 : soon()) - Date.now()),
     );
   });
+  const rate = () => {
+    const wait = every();
+    return wait === Infinity && !eventStreamLive() ? CLOSED : wait;
+  };
   /** A slow answer costs the server much, so it rests at least five times as long. */
   const pause = () => {
-    const wait = untracked(every);
+    const wait = untracked(rate);
     return wait > 0 ? Math.max(wait, took * 5) : 0;
   };
   /** The pause after news. Jobs that end one after the other would keep every panel busy. */
-  const soon = () => Math.max(1500, pause() / 2);
+  const soon = () => {
+    const wait = pause();
+    return wait === Infinity ? 1500 : Math.max(1500, wait / 2);
+  };
 
   function schedule() {
     clearTimeout(timer);
     const wait = valid() ? pause() : 0;
-    if (wait > 0) timer = setTimeout(tick, pending ? Math.min(wait, soon()) : wait);
+    const next = pending ? Math.min(wait, soon()) : wait;
+    if (next > 0 && next < Infinity) timer = setTimeout(tick, next);
     pending = false;
   }
   async function tick() {
@@ -151,6 +169,23 @@ export function live<T>(
       }
     }
   }
+  let planned: number | undefined;
+  effect(() => {
+    // The interval may depend on the first answer.
+    if (loading()) return;
+    const next = rate();
+    const before = planned;
+    planned = next;
+    if (before === undefined || next === before) return;
+    untracked(() => {
+      if (!valid() || busy) return;
+      // The work ended, or the connection is back: one more read has the last state.
+      if (next === Infinity) {
+        clearTimeout(timer);
+        timer = setTimeout(tick, 1500);
+      } else schedule();
+    });
+  });
   cleanup(() => {
     alive = false;
     offEvents();

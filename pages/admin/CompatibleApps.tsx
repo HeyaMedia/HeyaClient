@@ -2,7 +2,7 @@
 import { computed, View } from "nsh";
 import * as admin from "../../api/admin";
 import { server } from "../../api/client";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { refreshRights } from "../../api/rights";
 import { Group, SwitchChoice } from "../settings/controls";
 import { changes } from "./changes";
@@ -33,7 +33,7 @@ const kinds: {
 
 function AppSwitch(p: { kind: typeof kinds[number]; say: ReturnType<typeof outcome> }) {
   const { id, name, signIn, load } = p.kind;
-  const state = live(load, () => 30_000);
+  const state = live(load, onNews);
   const change = changes(p.say, () => state.refresh());
   const known = computed(() => !!state.data());
   const title = "Let " + name + " apps use this server";

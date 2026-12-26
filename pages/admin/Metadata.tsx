@@ -31,7 +31,7 @@ import { SubtitleAccount } from "./SubtitleAccount";
 import { Translation } from "./Translation";
 import { Field } from "./parts";
 import { describe, failure } from "../../api/client";
-import { live } from "../../api/live";
+import { live, whileWork } from "../../api/live";
 import { current as historyEntry, pushView, selectView } from "../../store";
 import type { Hit, Lookup } from "../../api/types";
 import {
@@ -1027,7 +1027,7 @@ export function MetadataPanel() {
     }
   }
   // The whole server's lookups; the list below holds one page of one state.
-  const overview = live(admin.overview, () => 60_000);
+  const overview = live(admin.overview, whileWork(60_000));
   const totals = () => {
     const counts = overview.data()?.metadata.lookup_counts;
     const total = (...states: string[]) =>

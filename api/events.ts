@@ -587,9 +587,9 @@ export function keepEvents() {
           } else if (event.type === "playback_ended") {
             doubt(event.playback_id);
           } else if (event.type === "activity") {
-            const previousActivity = untracked(activity);
+            // Pages with work read it from here. Telling them of each step would make
+            // every open page of the administration ask twice as often while a job runs.
             activity.set({ active: event.active, recent: event.recent });
-            if (previousActivity) emit({ admin: true, jobs: true });
           } else if (event.type === "queue") {
             emit({ profile: true });
           } else if (event.type === "profile") {

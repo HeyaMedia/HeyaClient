@@ -8,7 +8,7 @@ import { Ledger } from "../../components/Details";
 import { Icon } from "../../components/Icon";
 import * as admin from "../../api/admin";
 import type { StorageReport } from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { type Slice, Split } from "./charts";
 import { Badge, Freshness, Panel, Part, Pending, Table } from "./parts";
 import { bytes, count, named, when } from "./format";
@@ -109,7 +109,7 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
 }
 
 export function StoragePanel() {
-  const report = live(admin.storage, () => 60_000);
+  const report = live(admin.storage, onNews);
   const media = () => report.data()?.libraries.reduce((n, l) => n + l.bytes, 0) ?? 0;
   const own = () => report.data()?.folders.reduce((n, f) => n + f.bytes, 0) ?? 0;
   return (

@@ -17,7 +17,7 @@ import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import type { AdminLibrary, Attempt, Issue, LibraryPath, LibraryPathInput } from "../../api/admin";
 import { describe, failure } from "../../api/client";
-import { type Live, live } from "../../api/live";
+import { type Live, live, onNews, whileWork } from "../../api/live";
 import { libraryState, ScanTracker, StartScan } from "./ScanTracker";
 import { LibraryReview } from "./Metadata";
 import { MatchDialogs } from "./FixMatch";
@@ -123,7 +123,7 @@ function MissingMedia(
   const id = untracked(p.library).id;
   const missing = live(
     () => admin.missingFiles(id),
-    () => 30_000,
+    whileWork(30_000),
     () => t("missing files {id}", { id }),
   );
   const confirm = confirmation();
@@ -254,7 +254,7 @@ function UnreadMedia(p: { id: string }) {
   const id = untracked(() => p.id);
   const unread = live(
     () => admin.unreadPaths(id),
-    () => 60_000,
+    whileWork(60_000),
     () => t("unread paths {id}", { id }),
   );
   const open = signal(false);
@@ -685,7 +685,7 @@ function PathEditor(
 
 /** Finding intros in a library. Whether it asks online first is one setting for the whole server. */
 function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
-  const state = live(admin.markers, () => 60_000);
+  const state = live(admin.markers, onNews);
   const how = () =>
     !state.data()
       ? t("For the Skip intro button.")

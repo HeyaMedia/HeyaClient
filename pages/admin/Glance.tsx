@@ -3,7 +3,7 @@
 import { computed, Text, View } from "nsh";
 import { plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { type Cell, Ledger } from "../../components/Details";
 import { openSection } from "../../store";
@@ -31,7 +31,7 @@ function Open(p: { area: string }) {
 }
 
 function Disks() {
-  const report = live(admin.storage, () => 60_000);
+  const report = live(admin.storage, onNews);
   const used = (d: admin.StorageReport["disks"][number]) =>
     d.total_bytes ? (d.total_bytes - d.available_bytes) / d.total_bytes * 100 : 0;
   const media = () => (report.data()?.libraries ?? []).reduce((n, l) => n + l.bytes, 0);
@@ -107,7 +107,7 @@ function Disks() {
 }
 
 function Troubles() {
-  const summary = live(() => admin.logSummary({ level: "warn" }), () => 30_000);
+  const summary = live(() => admin.logSummary({ level: "warn" }), onNews);
   const columns = computed(() => summary.data() ? logColumns(summary.data()!, false) : []);
   const total = (i: number) => columns().reduce((n, c) => n + (c.values?.[i] ?? 0), 0);
   return (
@@ -146,9 +146,9 @@ function Troubles() {
 }
 
 export function GlancePanel() {
-  const report = live(admin.diagnostics, () => 60_000);
-  const overview = live(admin.overview, () => 15_000);
-  const system = live(admin.system, () => 60_000);
+  const report = live(admin.diagnostics, onNews);
+  const overview = live(admin.overview, onNews);
+  const system = live(admin.system, onNews);
   const health = healthOf(report);
   const troubled = () => health().filter((c) => c.tone).length;
   const waiting = () => (overview.data()?.queues ?? []).reduce((n, q) => n + q.waiting, 0);

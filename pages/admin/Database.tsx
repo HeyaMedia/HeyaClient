@@ -5,7 +5,7 @@ import { t } from "../../i18n";
 import { ink, row, tint, type TintName, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { Split } from "./charts";
 import { changes } from "./changes";
 import { Card, Figure, Freshness, outcome, Part, Pending, Table } from "./parts";
@@ -23,7 +23,7 @@ const groups = (): Record<string, [string, TintName]> => ({
 
 export function DatabaseUpkeep() {
   const say = outcome();
-  const state = live(admin.database, (): number => tidying() ? 2000 : 30_000);
+  const state = live(admin.database, (): number => tidying() ? 2000 : onNews());
   const change = changes(say, () => state.refresh());
   const tidying = () => {
     const last = state.data()?.vacuum?.state;

@@ -9,7 +9,7 @@ import * as admin from "../../api/admin";
 import { shared } from "../../api/catalog";
 import { describe, failure, type Schema, username } from "../../api/client";
 import { type AdminActivity, adminActivity } from "../../api/events";
-import { type Live, live } from "../../api/live";
+import { type Live, live, whileWork } from "../../api/live";
 import type { WorkKind, WorkQueue } from "../../api/admin";
 import type { Schedule } from "../../api/types";
 import { Button } from "../../components/Controls";
@@ -763,19 +763,19 @@ const alone = (s: Schedule): Work => ({
 
 // Its counts cover every job that the server still keeps, not only current work.
 function JobsTab(p: { say: ReturnType<typeof outcome>; failed?: boolean }) {
-  const queues = live(admin.queues, () => 5000);
+  const queues = live(admin.queues, whileWork(5000));
   return <JobList say={p.say} queues={queues} failed={p.failed} />;
 }
 
 function HistoryTab() {
-  const runs = live(() => admin.runs(undefined, 50), () => 10000, () => "runs");
+  const runs = live(() => admin.runs(undefined, 50), whileWork(10_000), () => "runs");
   return <RunHistory first={runs} />;
 }
 
 export function ActivityPanel() {
   const say = outcome();
   const confirm = confirmation();
-  const now = live(admin.work, () => 5000);
+  const now = live(admin.work, whileWork(5000));
   const queues = () => now.data()?.queues ?? [];
   const page = untracked(current);
   const tab = () => page.views?.["activity"] ?? "work";

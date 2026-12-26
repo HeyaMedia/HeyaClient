@@ -2,7 +2,7 @@
 import { Text } from "nsh";
 import { capitals, t } from "../../i18n";
 import * as admin from "../../api/admin";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import type { Process } from "../../api/types";
 import { type } from "../../theme";
 import { bytes, count, when } from "./format";
@@ -10,7 +10,7 @@ import { Freshness, Part, Pending, Table } from "./parts";
 
 export function Processes() {
   const samples = live(admin.resources, () => 5000);
-  const overview = live(admin.overview, () => 30_000);
+  const overview = live(admin.overview, onNews);
   const roles = (id: string) => {
     const x = overview.data()?.processes.find((q: Process) => q.id === id);
     return x

@@ -4,7 +4,7 @@ import { computed, signal, Text, View } from "nsh";
 import { capitals, plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { Schema } from "../../api/client";
-import { live } from "../../api/live";
+import { live, onNews } from "../../api/live";
 import { openSection } from "../../store";
 import { ink, row, tint, type } from "../../theme";
 import { Columns, Trend } from "./charts";
@@ -30,7 +30,7 @@ const ranges = (): { id: Range; label: string }[] => [
 ];
 
 function Charts(p: { range: Range }) {
-  const state = live(loads[p.range], () => 60_000);
+  const state = live(loads[p.range], onNews);
   const all = () => state.data()?.points ?? [];
   const step = () => (state.data()?.step_seconds ?? 60) * 1000;
   const points = (read: (s: Sample) => number | null | undefined) =>
@@ -135,7 +135,7 @@ function Charts(p: { range: Range }) {
 }
 
 function JobHours(p: { week: boolean }) {
-  const state = live(jobs[p.week ? "week" : "day"], () => 60_000);
+  const state = live(jobs[p.week ? "week" : "day"], onNews);
   const columns = computed(() => {
     const found = state.data();
     if (!found) return [];
