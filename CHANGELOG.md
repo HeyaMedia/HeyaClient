@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.3 (2026-12-26)
+
 - The drawn covers of playlists and mixes get their colors sooner. The app asks for all of a page in one request, and does not ask again for colors that it has. This needs a server of version 0.1.3.
 - The app asks the server less often whether the playing song or film is still allowed. This needs a server of version 0.1.3 too.
 
