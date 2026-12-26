@@ -908,16 +908,17 @@ test("an artist with more than a hundred releases loads the rest as its page nea
   await app.press("id:tab-Music");
   await app.press("id:side-Artists");
   await app.press("id:artist-a9");
-  // The page is short enough to show its end, so the next hundred follow at once.
+  // Every release of the first hundred shows, without a button for the rest.
+  await app.waitFor("id:album-r5");
+  expect(app.shows("id:releases-all")).toBe(false);
+  expect(app.shows("id:album-r0")).toBe(false);
+  await app.scroll("id:page", 20000);
   await app.waitUntil(() => browses("detail").length === 2);
   expect(browses("detail").map((q) => [q.get("id"), q.get("offset")])).toEqual([
     ["a9", "0"],
     ["a9", "100"],
   ]);
   await app.waitUntil(() => app.texts().includes("105"));
-  // Three rows show at first, and the rest on request.
-  expect(app.shows("id:album-r0")).toBe(false);
-  await app.press("id:releases-all");
   await app.waitFor("id:album-r0");
   expect(app.texts().includes("Release 0")).toBe(true);
   expect(app.shows("id:next-page")).toBe(false);

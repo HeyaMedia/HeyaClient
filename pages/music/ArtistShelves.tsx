@@ -4,7 +4,7 @@ import { hydrate } from "../../api/catalog";
 import { sessionVersion } from "../../api/client";
 import { similar } from "../../api/music";
 import { ArtistActions, lift, motion } from "../../components/Cards";
-import { ArtView, Button, Tap } from "../../components/Controls";
+import { ArtView, Tap } from "../../components/Controls";
 import { initials, Section } from "../../components/Details";
 import { FilterBar, FoldButton, isFolded, Rail } from "../../components/Layout";
 import type { Album, Artist } from "../../model";
@@ -25,7 +25,7 @@ import { AlbumCard } from "./Cards";
 
 const firstRows = 3;
 const batch = 40;
-/** An artist's releases of one kind. A long list starts with three rows. */
+/** All of an artist's releases of one kind. The first three rows show at once. */
 export function ReleaseGrid(p: {
   id: string;
   title: string;
@@ -38,21 +38,14 @@ export function ReleaseGrid(p: {
   const start = () => across() * firstRows;
   // Whoever opens an album and comes back finds the same rows.
   const drawn = signal(page.offsets[key] ?? 0);
-  const all = computed(() => drawn() > 0);
   const shown = computed(() => p.items.slice(0, Math.max(start(), drawn())));
-  const long = computed(() => p.items.length > start());
   // Hundreds of covers come in parts, so the page answers meanwhile.
-  function grow() {
-    const next = Math.min(p.items.length, Math.max(start(), untracked(drawn)) + batch);
-    drawn.set(next);
-    page.offsets[key] = p.items.length;
-    if (next < p.items.length) setTimeout(() => untracked(all) && grow(), 30);
-  }
-  function toggle() {
-    if (!untracked(all)) return grow();
-    drawn.set(0);
-    delete page.offsets[key];
-  }
+  effect(() => {
+    const now = shown().length;
+    if (now >= p.items.length) return;
+    const timer = setTimeout(() => drawn.set(page.offsets[key] = now + batch), 30);
+    return () => clearTimeout(timer);
+  });
   const open = computed(() => !isFolded(p.id));
   return (
     <Section
@@ -63,32 +56,17 @@ export function ReleaseGrid(p: {
     >
       {open()
         ? (
-          <View style={{ gap: 14 }}>
-            <View
-              testID={p.id}
-              style={{ flexDirection: "row", flexWrap: "wrap", gap: gap() }}
-            >
-              <Each of={shown()} key={(t) => t.album.id}>
-                {(t) => (
-                  <View style={{ width: tileWidth(room(), across()) }}>
-                    <AlbumCard album={t().album} artist={t().artist} />
-                  </View>
-                )}
-              </Each>
-            </View>
-            {long()
-              ? (
-                <View style={{ alignItems: "flex-start" }}>
-                  <Button
-                    small
-                    quiet
-                    id={p.id + "-all"}
-                    label={all() ? "Show fewer" : "Show all " + p.items.length}
-                    press={toggle}
-                  />
+          <View
+            testID={p.id}
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: gap() }}
+          >
+            <Each of={shown()} key={(t) => t.album.id}>
+              {(t) => (
+                <View style={{ width: tileWidth(room(), across()) }}>
+                  <AlbumCard album={t().album} artist={t().artist} />
                 </View>
-              )
-              : null}
+              )}
+            </Each>
           </View>
         )
         : <View />}
