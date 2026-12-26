@@ -166,10 +166,15 @@ export function Cinema(
   return (
     <View style={{ flex: 1 }}>
       <View
-        style={[fill, {
+        style={{
+          position: "absolute",
           top: -(barHeight + (splitBar() ? 48 : 0)),
+          bottom: 0,
+          left: 0,
+          // As wide as the window, so that it goes on under the queue beside the page.
+          width: windowSize().width,
           pointerEvents: "none",
-        }]}
+        }}
       >
         {/* One layer, so that the picture and its shades end together. */}
         <HeroLayer y={y} end={end}>
