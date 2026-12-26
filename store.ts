@@ -33,6 +33,7 @@ import { nativePlaybackProfile, webPlaybackProfile } from "./api/files";
 import { type PlayContext, playProblem, type PlayRequest, preferenceCode } from "./api/play";
 import { type ActiveAudio, activeAudio, type AudioIntent, readAudioOrder } from "./api/music";
 import { isStored, storedNeighbor } from "./api/songStore";
+import { songPlace } from "./api/songPlace";
 import { defaultQuery, type SortField, sortLabels, startsDescending } from "./api/libraryQuery";
 import * as catalog from "./api/catalog";
 import { Video } from "heya-native";
@@ -1521,14 +1522,18 @@ async function follow(entry: QueueEntry) {
 export const parked = signal<Playable | null>(null);
 let parkedAt = 0;
 
-/** Shows the account's saved queue in the player, paused at its place. */
+/** Shows the account's saved queue in the player, paused at its place. After a reload
+ * in the middle of a song, the song goes on. */
 export async function parkServerQueue() {
   const entry = untracked(serverQueue);
   // A queue that is about to play does not wait first.
   if (!entry || openingQueue || untracked(selectingAudio)) return;
   const turn = audioTurn;
   const version = untracked(sessionVersion);
-  const placed = await entries(entry.items);
+  const [placed, last] = await Promise.all([
+    entries(entry.items),
+    songPlace(entry.items[entry.index], entry.index),
+  ]);
   if (
     turn !== audioTurn || version !== untracked(sessionVersion) ||
     entry !== untracked(serverQueue) || (untracked(playing) && !untracked(parked))
@@ -1539,13 +1544,22 @@ export async function parkServerQueue() {
   shared.items = items;
   shared.current = trackId(items[index]);
   continuingQueuePage = undefined;
+  const song = alwaysBegins(items[index]) && trackId(items[index]) === entry.items[entry.index];
+  const known = queuedAt / 1000;
+  // A place far from this device's own is from another device that played on.
+  const own = song && last && (!known || Math.abs(known - last.seconds) < 30) &&
+      last.seconds < items[index].duration - 3
+    ? last
+    : undefined;
   batch(() => {
     localPodcastQueue.set(false);
     beginPlayback(items, index, false, undefined, null);
-    paused.set(true);
+    paused.set(!own?.goesOn);
     parked.set(items[index]);
-    if (alwaysBegins(items[index])) position.set(queuedAt / 1000);
+    if (alwaysBegins(items[index])) position.set(known);
+    // The server knows its own place. Any other is sent along when the song starts.
     parkedAt = untracked(position);
+    if (own) position.set(own.seconds);
   });
 }
 

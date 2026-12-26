@@ -1138,3 +1138,43 @@ test("a saved queue waits paused in Music and plays from its place", async () =>
   expect(app.accessibility("id:play-pause")?.name).toBe("Resume queue");
   expect(app.shows("id:previous-item")).toBe(true);
 });
+
+test("a song goes on where this device left it, and by itself after a reload", async () => {
+  const active = { items: ["t1", "t3", "t4"], index: 1, position_ms: 0 };
+  const left = (extra: object) => ({
+    "heya.song-place": JSON.stringify({
+      song: "t3",
+      index: 1,
+      seconds: 95,
+      playing: false,
+      account: origin + "/owner",
+      at: Date.now(),
+      ...extra,
+    }),
+  });
+  const sent = (app: Awaited<ReturnType<typeof client>>["app"]) =>
+    app.requests()
+      .filter((r) => r.method === "POST" && new URL(r.url).pathname === "/v1/play/audio")
+      .map((r) => JSON.parse(r.body!));
+  const waits = await client(1440, {
+    profile: { queue: { active } },
+    storage: left({}),
+  });
+  await waits.app.press("id:tab-Music");
+  await waits.app.waitFor("1:35");
+  expect(sent(waits.app)).toEqual([]);
+  // Another song of the queue, or another account, does not take the place.
+  const other = await client(1440, {
+    profile: { queue: { active } },
+    storage: left({ song: "t1", index: 0, playing: true }),
+  });
+  await other.app.press("id:tab-Music");
+  await other.app.waitFor("label:Open Amaranth");
+  expect(other.app.shows("1:35")).toBe(false);
+  const goes = await client(1440, {
+    profile: { queue: { active } },
+    storage: left({ playing: true }),
+  });
+  await goes.app.waitUntil(() => sent(goes.app).length > 0);
+  expect(sent(goes.app)[0]).toMatchObject({ item: "t3", context: "queue", intent: "resume" });
+});

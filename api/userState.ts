@@ -31,6 +31,7 @@ import {
   paused,
   playbackError,
   playing,
+  position,
   queue,
   queueIndex,
   queueSection,
@@ -50,6 +51,8 @@ import { audioBookmarks, bookmarks } from "../reading";
 import { playlistSection } from "./playlists";
 import { listsSection } from "./lists";
 import { refresh as refreshHome } from "./catalog";
+import { activeAudio } from "./music";
+import { keepSongPlace } from "./songPlace";
 
 export { rereadProfile } from "./profile";
 
@@ -458,6 +461,16 @@ export function keepProfile() {
     (v) => audioBookmarks.set(Object.entries(v).map(([id, a]) => ({ ...a, id }))),
   );
   followChanges();
+  effect(() => {
+    const saved = serverQueue();
+    const item = playing();
+    const audio = activeAudio();
+    // While a song opens, its position is not known yet.
+    if (!signedIn() || parked() || !saved || !item || audio?.item.kind !== "track") return;
+    const song = trackId(item);
+    if (audio.item.id !== song || saved.items[saved.index] !== song) return;
+    keepSongPlace({ song, index: saved.index, seconds: position(), playing: !paused() });
+  });
   // The saved queue waits in the player, paused, unless another device has something open.
   let offered = -1;
   effect(() => {

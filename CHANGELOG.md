@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- After a restart, the song in the player goes on where it was, also past its middle. If the app was away for a moment only, such as for an update, the music goes on by itself.
 - The Guest DJ is now called Autopilot. Its modes say what they do: More like this, Two extras, Smooth path, One more by them, Artist takeover and Same era. The button opens a panel above itself instead of a window.
 - Artists, Albums and Songs take several filters at once: genre, years, audio format, and played or never played.
 - A library can save its pictures and details beside the media. Both are off until you turn them on in its settings, and need a server that can do it.
