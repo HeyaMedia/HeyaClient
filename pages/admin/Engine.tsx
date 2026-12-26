@@ -1,7 +1,8 @@
 // Administration › Streaming: how many conversions run at once and on which
 // hardware, the disk space for converted video, timeline previews and markers.
 import { signal, Text, untracked, View } from "nsh";
-import { type } from "../../theme";
+import { row, type } from "../../theme";
+import { openSection } from "../../store";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
@@ -15,6 +16,7 @@ import {
   outcome,
   Part,
   Pending,
+  Switch,
   Table,
 } from "./parts";
 import { bytes, count, engine, named, plural } from "./format";
@@ -312,27 +314,32 @@ export function SkipMarkers(p: { say: Say }) {
       <If when={state.data()}>
         {(s) => (
           <View style={{ gap: 8 }}>
-            <Choices
+            <Switch
               id="online-markers"
-              label="Find intros, recaps and credits"
-              items={[
-                { id: "local", label: "In my files only" },
-                { id: "online", label: "Also online" },
-              ]}
-              value={s().online_markers ? "online" : "local"}
-              choose={(id) =>
+              name="Look up intros and credits online"
+              description="Asks TheIntroDB, SkipMeDB and AniSkip when somebody plays a title. They see the title and this server's address, but not which account plays it."
+              on={s().online_markers}
+              change={(on) =>
                 void change.run("markers", async () => {
-                  await admin.setMarkers(id === "online");
-                  return id === "online"
-                    ? "Heya looks up the times when someone plays a movie or episode."
+                  await admin.setMarkers(on);
+                  return on
+                    ? "Heya looks up the times when somebody plays a movie or episode."
                     : "Heya asks no other service. Times it already found stay in use.";
                 })}
             />
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              Heya reads chapters and compares the sound of episodes in a season. Online, it also
-              asks TheIntroDB, SkipMeDB and AniSkip. They see the title and this server's address,
-              but not which account plays it.
+              Heya always uses the chapters in your files. A library can also find intros by
+              comparing its episodes, on this server only. Turn that on in the library's settings.
             </Text>
+            <View style={row}>
+              <Button
+                small
+                quiet
+                id="markers-libraries"
+                label="Open libraries"
+                press={() => openSection("Settings", "Libraries")}
+              />
+            </View>
           </View>
         )}
       </If>

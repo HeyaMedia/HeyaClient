@@ -142,11 +142,13 @@ const known: Work[] = [
   {
     id: "markers",
     name: "Intros and credits",
-    about: "Finds the intro and credits of each season.",
+    about:
+      "Finds intros by comparing the episodes of a season, and the credits. Works on this server only.",
     icon: "next",
     tint: "markers",
     queue: "markers",
     kinds: ["detect_markers"],
+    more: { label: "Online lookup settings", page: "Streaming" },
   },
   {
     id: "beside",

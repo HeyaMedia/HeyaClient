@@ -3,7 +3,14 @@ import { compact, ink, radius, row, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
 import { settingsPath } from "../settings/path";
-import { backToLibraries, current, type Entry, pushView, selectView } from "../../store";
+import {
+  backToLibraries,
+  current,
+  type Entry,
+  openSection,
+  pushView,
+  selectView,
+} from "../../store";
 import { Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
@@ -304,7 +311,10 @@ function OverviewTab(p: {
         }
         case "markers": {
           const { job_id } = await admin.detectMarkers(id);
-          p.say.say("Marker detection queued as job " + job_id + ". Follow it in Activity.");
+          p.say.say(
+            (l().kind === "movies" ? "Finding credits" : "Finding intros") + " is queued as job " +
+              job_id + ". Follow it in Activity.",
+          );
           break;
         }
         case "metadata": {
@@ -358,7 +368,7 @@ function OverviewTab(p: {
             ? (
               <Button
                 id={"markers-" + l().id}
-                label={l().kind === "movies" ? "Find credits" : "Find intros and credits"}
+                label={l().kind === "movies" ? "Find credits now" : "Find intros now"}
                 disabled={!!busy()}
                 press={() => void run("markers")}
               />
@@ -585,6 +595,27 @@ function PathEditor(
   );
 }
 
+/** The other source of the skip buttons, which is one setting for the whole server. */
+function OnlineLookup() {
+  const state = live(admin.markers, () => 60_000);
+  return (
+    <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+      <Text style={type.meta}>
+        {state.data()
+          ? "Online lookup is " + (state.data()!.online_markers ? "on." : "off.")
+          : "Heya can also look up intros online."}
+      </Text>
+      <Button
+        small
+        quiet
+        id="library-online-markers"
+        label="Online lookup settings"
+        press={() => openSection("Settings", "Streaming")}
+      />
+    </View>
+  );
+}
+
 export function SettingsTab(p: {
   library: () => AdminLibrary;
   roots: () => string[];
@@ -765,13 +796,16 @@ export function SettingsTab(p: {
           : null}
         {episodes && shows("general")
           ? (
-            <Switch
-              id="library-markers"
-              name="Find intros and credits"
-              description="Compares the episodes of each season, for the Skip intro button. Choose when it runs under Activity."
-              on={markers()}
-              change={(value) => markers.set(value)}
-            />
+            <>
+              <Switch
+                id="library-markers"
+                name="Find intros by comparing episodes"
+                description="Compares the sound of the episodes of each season, for the Skip intro button. Works on this server only. Choose when it runs under Activity."
+                on={markers()}
+                change={(value) => markers.set(value)}
+              />
+              <OnlineLookup />
+            </>
           )
           : null}
         {shows("metadata")

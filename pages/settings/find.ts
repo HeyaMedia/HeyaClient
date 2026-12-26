@@ -92,7 +92,7 @@ const pages: Record<string, Entry[]> = {
     ["Scheduled scans"],
     ["Use NFO files and local pictures", "metadata"],
     ["Create collections automatically"],
-    ["Find intros and credits", "markers skip"],
+    ["Find intros by comparing episodes", "markers skip credits"],
     ["Remove library", "delete"],
   ],
   Metadata: [
@@ -115,6 +115,7 @@ const pages: Record<string, Entry[]> = {
     ["Playback sessions", "streams stop message"],
     ["Hardware conversion", "transcode gpu encoder ffmpeg"],
     ["Converted video", "cache transcode space"],
+    ["Look up intros and credits online", "markers skip buttons introdb aniskip"],
   ],
   Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],
   System: [
