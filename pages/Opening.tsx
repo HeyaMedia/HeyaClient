@@ -3,11 +3,10 @@
 import { Text, View } from "nsh";
 import { Block, BrowseLoadState } from "../components/BrowseLoadState";
 import { ArtView } from "../components/Controls";
-import { Cinema, Hero } from "../components/Hero";
-import { Page } from "../components/Layout";
+import { Cinema, CollapsingPage, Hero } from "../components/Hero";
 import type { Album, Artist, ScreenTitle } from "../model";
 import type { Route } from "../store";
-import { compact, fill, ink, inset, radius, row, type } from "../theme";
+import { compact, ink, inset, radius, row, type } from "../theme";
 import { Frame } from "./Music";
 
 type Load = { problem: () => string; retry: () => void };
@@ -60,7 +59,13 @@ function Rows() {
 function OpeningAlbum(p: { artist: Artist; album: Album }) {
   return (
     <Frame active="Albums" art={p.album.cover}>
-      <Page flush>
+      <CollapsingPage
+        at={300}
+        art={() => p.artist.backdrop}
+        glow={() => p.album.cover}
+        position="50% 25%"
+        bar={null}
+      >
         <View
           testID="opening"
           style={[row, {
@@ -88,7 +93,7 @@ function OpeningAlbum(p: { artist: Artist; album: Album }) {
           </View>
         </View>
         <Rows />
-      </Page>
+      </CollapsingPage>
     </Frame>
   );
 }
@@ -97,13 +102,8 @@ function OpeningArtist(p: { artist: Artist }) {
   const back = () => p.artist.backdrop ?? p.artist.portrait;
   return (
     <Frame active="Artists" art={back()}>
-      <Page flush>
+      <CollapsingPage at={360} art={back} position="50% 30%" bar={null}>
         <View testID="opening" style={{ minHeight: 360, justifyContent: "flex-end" }}>
-          <View style={[fill, { left: compact() ? 0 : "14%" }]}>
-            <ArtView src={back()} position="50% 30%" />
-          </View>
-          <View style={[fill, { backgroundImage: ink.shade }]} />
-          <View style={[fill, { backgroundImage: ink.fade }]} />
           <View
             style={[row, {
               gap: 26,
@@ -130,7 +130,7 @@ function OpeningArtist(p: { artist: Artist }) {
           </View>
         </View>
         <Rows />
-      </Page>
+      </CollapsingPage>
     </Frame>
   );
 }

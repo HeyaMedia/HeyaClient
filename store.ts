@@ -147,7 +147,7 @@ export const activeSection = computed(() => {
 export const compactGrid = signal(false);
 export const ambient = signal(true);
 /** How soft the picture behind the pages is, and how much of it shows, from 0 to 100. */
-export const backdropDefaults = { blur: 40, shown: 65 };
+export const backdropDefaults = { blur: 55, shown: 50 };
 export const backdropBlur = signal(backdropDefaults.blur);
 export const backdropShown = signal(backdropDefaults.shown);
 export const bannerHeights = ["low", "normal", "tall"] as const;

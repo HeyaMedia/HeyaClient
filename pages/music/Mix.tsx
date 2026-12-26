@@ -15,7 +15,7 @@ import type { Art } from "../../model";
 import { PlaylistName } from "../../components/SongTools";
 import { current, openSection, type QueueSource, start } from "../../store";
 import { compact, fill, ink, inset, mixPalettes, radius, type } from "../../theme";
-import { PlaylistHero } from "./PlaylistHero";
+import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
 
 /** A mix as its card and its page show it. */
@@ -224,6 +224,11 @@ export function MixPage(p: {
   shuffle: (songs: Playable[], source: QueueSource) => void;
 }) {
   const page = untracked(current);
+  const y = usePlaylistBackdrop(
+    () => p.mix.backdrop,
+    () => p.mix.picture ?? p.mix.covers[0],
+    page.offsets.songs ?? 0,
+  );
   const songs = signal<Playable[] | undefined>(undefined);
   const failed = signal("");
   const typed = signal("");
@@ -267,6 +272,7 @@ export function MixPage(p: {
         estimatedItemSize={62}
         style={{ flex: 1 }}
         contentOffset={{ y: page.offsets.songs ?? 0 }}
+        scrollValue={y}
         onScroll={(e) => {
           page.offsets.songs = e.offset.y;
         }}
@@ -277,8 +283,6 @@ export function MixPage(p: {
               title={p.mix.title}
               eyebrow={"MIX  ·  " + p.mix.eyebrow.toUpperCase()}
               about={p.mix.about}
-              backdrop={p.mix.backdrop}
-              cover={p.mix.picture ?? p.mix.covers[0]}
               art={
                 <View
                   testID="mix-art"

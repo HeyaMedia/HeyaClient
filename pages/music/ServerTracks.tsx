@@ -18,6 +18,7 @@ import { collectTracks } from "../../components/MusicTracks";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { pickedSongs, PlaylistArt } from "../../components/PlaylistArt";
 import { Retry } from "../../components/Retry";
+import type { Art } from "../../model";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
 import {
   MissingRow,
@@ -38,7 +39,7 @@ import {
 import { compact, inset, type } from "../../theme";
 import { Notice } from "../admin/parts";
 import { playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./PlaylistEdit";
-import { PlaylistHero } from "./PlaylistHero";
+import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { smartArea, startSmart } from "./Smart";
 import { playlistRadio, shuffle } from "./play";
 import { coversOf, trackCover } from "./shelf";
@@ -220,6 +221,16 @@ export function ServerTracks(p: {
   const covers = computed(() => coversOf(songIds()));
   const chosen = computed(() => pickedSongs(artKey(), songIds()));
   const picked = computed(() => chosen().map(trackCover));
+  // The first artist with a wide picture, kept while a search shows other songs.
+  let seen: Art | undefined;
+  const wide = computed(() =>
+    seen ??= state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist?.backdrop
+  );
+  const y = usePlaylistBackdrop(
+    wide,
+    () => own()?.cover ?? picked()[0],
+    page.offsets.songs ?? 0,
+  );
   // The length of the whole playlist, kept while a search shows part of it.
   let whole: number | undefined;
   const runtime = computed(() => {
@@ -273,6 +284,7 @@ export function ServerTracks(p: {
       estimatedItemSize={62}
       style={{ flex: 1 }}
       contentOffset={{ y: page.offsets.songs ?? 0 }}
+      scrollValue={y}
       onScroll={(e) => {
         page.offsets.songs = e.offset.y;
       }}
@@ -291,9 +303,6 @@ export function ServerTracks(p: {
               : smart()
               ? "SMART PLAYLIST"
               : "PLAYLIST"}
-            backdrop={state.rows().slice(0, 12).find((song) => song.artist?.backdrop)?.artist
-              ?.backdrop}
-            cover={own()?.cover ?? picked()[0]}
             art={
               <PlaylistArt
                 id={artKey()}

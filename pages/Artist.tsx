@@ -26,8 +26,8 @@ import {
   toggleLovedArtist,
   trackId,
 } from "../store";
-import { compact, fill, headline, ink, inset, low, mainWidth, radius, row, type } from "../theme";
-import { ArtView, Button, Circle } from "../components/Controls";
+import { compact, headline, ink, inset, low, mainWidth, radius, row, type } from "../theme";
+import { Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
 import {
@@ -568,7 +568,6 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     return detail && trackNotes(detail, tracks().map(trackId), artist().title);
   });
   const credited = computed(() => !!music?.());
-  const backdrop = computed(() => artist().backdrop ?? artist().portrait);
   // Another edition has its own order, so its rows count from one.
   const printed = computed(() =>
     printedNumbers(
@@ -686,6 +685,10 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     <Frame active="Albums" art={album().cover}>
       <CollapsingPage
         at={300}
+        // The artist's photo stays behind the album, as Hibiki shows it.
+        art={() => artist().backdrop}
+        glow={() => album().cover}
+        position="50% 25%"
         bar={
           <>
             <PathBar parts={parts()} art={album().cover} shape="square" />
@@ -705,31 +708,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
           </>
         }
       >
-        {/* The artist's photo stays behind the album, faded, as Hibiki shows it. */}
         <View>
-          {backdrop()
-            ? (
-              <>
-                <View
-                  style={[fill, {
-                    left: compact() ? 0 : "30%",
-                    opacity: 0.6,
-                    maskImage: compact()
-                      ? undefined
-                      : "linear-gradient(to right, #00000000 0%, #000000 45%)",
-                  }]}
-                >
-                  <ArtView
-                    src={backdrop()}
-                    position="50% 25%"
-                    transparent
-                  />
-                </View>
-                <View style={[fill, { backgroundImage: ink.shade }]} />
-                <View style={[fill, { backgroundImage: ink.fade }]} />
-              </>
-            )
-            : null}
           <View
             style={[
               row,

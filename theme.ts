@@ -298,7 +298,7 @@ const palette = computed(() => {
     /** The bars and side panels, over the window's blurred artwork. */
     frame: solid ? nav : page + "66",
     /** On the blurred artwork itself: a white cover must not turn a dark page gray. */
-    backdropTone: paper ? "none" : "brightness(0.65) saturate(1.25)",
+    backdropTone: paper ? "none" : "brightness(0.6) saturate(1.25)",
     /** In place of artwork: a trace of the accent color from two corners. */
     glow:
       `linear-gradient(135deg, ${tint.primary}2b 0%, ${page}00 42%, ${page}00 64%, ${tint.primary}1c 100%)`,

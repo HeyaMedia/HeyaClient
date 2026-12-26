@@ -57,10 +57,10 @@ const veil = () => 1 - backdropShown() / 100 * (light() ? 0.5 : 1);
 
 export function Backdrop() {
   const top = computed(() => pages()[pages().length - 1]);
-  // A page without artwork shows what is playing, or keeps the last picture.
+  // A page without artwork shows that of its section, what is playing, or the last picture.
   let last: Art | undefined;
   const chosen = computed(() => {
-    const now = top()?.art() || playing()?.image;
+    const now = pages().map((page) => page.art()).findLast((art) => !!art) || playing()?.image;
     last = signedIn() ? now ?? last : undefined;
     return now ?? last;
   });
@@ -163,7 +163,7 @@ function Sharp(p: { hero: HeroPicture }) {
           />
         )
         : null}
-      {hero.shaded ? <HeroShade /> : null}
+      {hero.shaded && src() ? <HeroShade /> : null}
     </HeroLayer>
   );
 }

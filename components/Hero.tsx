@@ -115,13 +115,20 @@ export function CollapsingPage(p: {
   bar: JSX.Element;
   /** A picture behind the header and the whole window. It softens as the page scrolls. */
   art?: () => Art | undefined;
+  /** What shows blurred where there is no such picture, such as a cover. */
+  glow?: () => Art | undefined;
   /** What stays in view where the window crops the picture. */
   position?: string;
   children: JSX.Element;
 }) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
-  const { art, at, position } = untracked(() => ({ art: p.art, at: p.at, position: p.position }));
-  if (art) useBackdrop(art, { art, y, position, end: () => at, shaded: true });
+  const { art, at, glow, position } = untracked(() => ({
+    art: p.art,
+    at: p.at,
+    glow: p.glow,
+    position: p.position,
+  }));
+  if (art) useBackdrop(() => art() ?? glow?.(), { art, y, position, end: () => at, shaded: true });
   const bar = collapseBar({ y, at: p.at, children: p.bar });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>

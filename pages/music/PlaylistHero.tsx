@@ -1,16 +1,33 @@
 // The head of a playlist page, laid out as Hibiki lays it out: artwork over a
 // backdrop, the actions, a strip of facts and a search field.
-import { Image, type JSX, Text, View } from "nsh";
+import { createAnimatedValue, type JSX, Text, View } from "nsh";
 import { Input } from "nsh/base";
-import { useArt } from "../../api/artwork";
+import { useBackdrop } from "../../components/Backdrop";
 import { Circle } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import type { Art } from "../../model";
-import { ambient } from "../../store";
-import { compact, fill, ink, inset, radius, reduceTransparency, row, type } from "../../theme";
+import { compact, ink, inset, radius, row, type } from "../../theme";
 
-// The picture fades into the page's own backdrop.
-const faded = "linear-gradient(to bottom, #000000 0%, #000000d9 45%, #00000000 100%)";
+const headHeight = () => compact() ? 260 : 380;
+/**
+ * The picture behind the head of a playlist: sharp when it is a wide one, else a blurred cover.
+ * Returns what the list tells its scroll offset.
+ */
+export function usePlaylistBackdrop(
+  wide: () => Art | undefined,
+  cover: () => Art | undefined,
+  start: number,
+) {
+  const y = createAnimatedValue(start);
+  useBackdrop(() => wide() ?? cover(), {
+    art: wide,
+    y,
+    end: headHeight,
+    position: "50% 30%",
+    shaded: true,
+  });
+  return y;
+}
 
 /** Labels over large values, between two rules. */
 export function FactStrip(p: { facts: { label: string; value: string }[]; id?: string }) {
@@ -52,10 +69,6 @@ export function PlaylistHero(p: {
   eyebrow: string;
   about?: string;
   tags?: string[];
-  /** A wide picture, shown sharp. */
-  backdrop?: Art;
-  /** A cover to blur where there is no backdrop. */
-  cover?: Art;
   art: JSX.Element;
   actions: JSX.Element;
   facts: { label: string; value: string }[];
@@ -64,22 +77,9 @@ export function PlaylistHero(p: {
   kind?: string;
   search: (text: string) => void;
 }) {
-  const wide = useArt(() => p.backdrop);
-  const cover = useArt(() => p.cover);
   return (
     <View style={{ gap: compact() ? 12 : 16, paddingBottom: 10 }}>
-      <View style={{ minHeight: compact() ? 0 : 380, justifyContent: "flex-end" }}>
-        {ambient() && !reduceTransparency() && (wide() || cover())
-          ? (
-            <View style={[fill, { overflow: "hidden", pointerEvents: "none", maskImage: faded }]}>
-              <Image
-                src={wide() || cover()}
-                blurRadius={wide() ? 0 : 34}
-                style={[fill, { objectFit: "cover", objectPosition: "50% 30%", opacity: 0.6 }]}
-              />
-            </View>
-          )
-          : null}
+      <View style={{ minHeight: compact() ? 0 : headHeight(), justifyContent: "flex-end" }}>
         <View
           style={[row, {
             paddingHorizontal: inset(),
