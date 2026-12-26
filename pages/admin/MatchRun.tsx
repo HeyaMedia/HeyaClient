@@ -1,6 +1,17 @@
 // The waiting matches one after the other: your files beside the suggestion, and one press
 // for each. The list (MatchQueue.tsx) holds the items and sends the choices.
-import { cleanup, computed, effect, keymap, Scroll, signal, Text, untracked, View } from "nsh";
+import {
+  cleanup,
+  computed,
+  effect,
+  type JSX,
+  keymap,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+} from "nsh";
 import { hydrate } from "../../api/catalog";
 import type { ReviewRow } from "../../api/libraryReview";
 import * as matching from "../../api/matching";
