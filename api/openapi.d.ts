@@ -8026,7 +8026,10 @@ export interface components {
         };
         ImportWanted: {
             remote_id: string;
-            /** @description Where an import puts the list. A list that is linked needs none. */
+            /**
+             * @description Where an import puts the list. A list that is linked needs none.
+             * @default null
+             */
             target?: components["schemas"]["ImportTarget"] | null;
         };
         Imported: {
@@ -12733,7 +12736,8 @@ export interface components {
             started_at: string;
             /**
              * Format: int64
-             * @description Listens the service reports. Null until it answers.
+             * @description Listens the service reports, or the lists of a Plex list import. Null
+             *     until it is known.
              */
             total?: number | null;
             username: string;
