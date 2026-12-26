@@ -1960,6 +1960,13 @@ function upkeep(
         const last_result = { titles, files, bytes_freed: null, failed: false };
         Object.assign(part, { titles: 0, files: 0, last_run_at, last_result });
       }
+      if (body.part === "unused_data") {
+        const part = e.cleanUp.parts.find((x) => x.id === "unused_data")!;
+        const { files, bytes } = part;
+        const last_result = { titles: null, files, bytes_freed: bytes, failed: false };
+        const kinds = part.kinds.filter((x) => x.kind === "beside_media");
+        Object.assign(part, { files: 0, bytes: 0, kinds, last_run_at, last_result });
+      }
       return { status: 202, body: { job_id: 1204 } };
     }
     case "PUT admin/discovery":

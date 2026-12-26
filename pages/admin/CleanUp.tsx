@@ -237,7 +237,7 @@ function about(part: CleanUpPart, days: number) {
       );
     case "unused_data":
       return t(
-        "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.",
+        "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.",
       );
     case "optimize_database":
       return t(
@@ -297,7 +297,7 @@ function PartRow(p: {
       case "missing_files":
         return t("Remove…");
       case "unused_data":
-        return "";
+        return t("Delete…");
       case "optimize_database":
         return t("Optimize");
       case "trash":
@@ -346,19 +346,17 @@ function PartRow(p: {
           )
           : null}
       </View>
-      {part().id === "unused_data" ? null : (
-        <View style={row}>
-          <Button
-            small
-            id={"clean-up-start-" + part().id}
-            label={label()}
-            about={said(names[part().id])}
-            disabled={empty() || (part().id !== "trash" &&
-              (!!p.busy || p.running || part().running))}
-            press={p.start}
-          />
-        </View>
-      )}
+      <View style={row}>
+        <Button
+          small
+          id={"clean-up-start-" + part().id}
+          label={label()}
+          about={said(names[part().id])}
+          disabled={empty() || (part().id !== "trash" &&
+            (!!p.busy || p.running || part().running))}
+          press={p.start}
+        />
+      </View>
     </View>
   );
 }
@@ -382,28 +380,43 @@ function Parts(p: { state: Live<CleanUp>; say: Say }) {
       await state.refresh();
     }
   }
-  function press({ id, titles, files }: CleanUpPart) {
+  function press({ id, titles, files, bytes: size }: CleanUpPart) {
     if (id === "trash") return openSection("Settings", "Libraries");
     if (id === "optimize_database") return void start(id);
-    if (id === "unused_data") return;
-    confirm.ask({
-      title: titles
-        ? plural(
-          titles,
-          "Remove {n} missing title from the library?",
-          "Remove {n} missing titles from the library?",
-        )
-        : plural(
-          files ?? 0,
-          "Remove {n} missing file from the library?",
-          "Remove {n} missing files from the library?",
-        ),
-      text: t(
-        "Heya does not wait for the days you set. No media file is touched. Plays, marks, ratings and playlists stay, and are back when the files are.",
-      ),
-      action: t("Remove"),
-      run: () => start(id),
-    });
+    confirm.ask(
+      id === "missing_files"
+        ? {
+          title: titles
+            ? plural(
+              titles,
+              "Remove {n} missing title from the library?",
+              "Remove {n} missing titles from the library?",
+            )
+            : plural(
+              files ?? 0,
+              "Remove {n} missing file from the library?",
+              "Remove {n} missing files from the library?",
+            ),
+          text: t(
+            "Heya does not wait for the days you set. No media file is touched. Plays, marks, ratings and playlists stay, and are back when the files are.",
+          ),
+          action: t("Remove"),
+          run: () => start(id),
+        }
+        : {
+          title: plural(
+            files ?? 0,
+            "Delete {n} unused file ({size})?",
+            "Delete {n} unused files ({size})?",
+            { size: bytes(size ?? 0) },
+          ),
+          text: t(
+            "Heya made it for files that are gone, and makes it again if they return. No media file is touched.",
+          ),
+          action: t("Delete"),
+          run: () => start(id),
+        },
+    );
   }
   return (
     <>

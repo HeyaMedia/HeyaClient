@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Administration › Clean up can delete unused data: pictures, previews and loudness that Heya made for files that are gone. It says how many files and how much before you confirm. No media file is touched.
+
 ## 0.1.7 (2026-12-27)
 
 - The app speaks 21 more languages. It follows the language of your device, so it can change after this update. Settings › Appearance › **Language** changes it, and a button beside it goes back to English. A machine made the translations, so [corrections are welcome](docs/translations.md).

@@ -584,12 +584,15 @@ test("Clean up says what went and asks before it removes missing titles from the
   const { app, state } = await admin("Clean up");
   await app.waitFor("text:Heya cleans up every night. Last time: yesterday, 700 MB freed.");
   expect(shown(app, "1,441 titles are gone from your disks")).toBe(true);
-  // Heya only counts unused data, so far.
-  expect(app.shows("id:clean-up-start-unused_data")).toBe(false);
+  await press(app, "clean-up-start-unused_data");
+  await app.waitFor("text:Delete 18,310 unused files (4.2 GB)?");
+  expect(sent(app, "POST", cleanUp)).toEqual([]);
+  await press(app, "confirm-action");
+  await app.waitFor("text:Nothing is unused");
   await press(app, "clean-up-start-missing_files");
   await app.waitFor("text:Remove 1,441 missing titles from the library?");
   expect(shown(app, "No media file is touched.")).toBe(true);
-  expect(sent(app, "POST", cleanUp)).toEqual([]);
+  expect(sent(app, "POST", cleanUp)).toEqual([{ part: "unused_data" }]);
   await press(app, "confirm-action");
   await app.waitFor("text:Nothing is missing");
   await press(app, "missing-days-0");
@@ -603,6 +606,7 @@ test("Clean up says what went and asks before it removes missing titles from the
   await app.waitFor("text:Heya is cleaning up now. You can leave this page.");
   expect(app.enabled("id:clean-up-now")).toBe(false);
   expect(sent(app, "POST", cleanUp)).toEqual([
+    { part: "unused_data" },
     { part: "missing_files" },
     { part: "optimize_database" },
     { part: "all" },
