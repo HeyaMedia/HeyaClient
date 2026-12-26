@@ -162,7 +162,7 @@ export function live<T>(
   }
   /** A write tells of itself while the page that made it already reads again. */
   const offWritten = onWritten((of) => {
-    if (!valid() || untracked(every) <= 0) return;
+    if (!valid() || untracked(every) <= 0 || untracked(sent)) return;
     if (!of.some((written) => paths.some((path) => touches(written, path)))) return;
     const heard = Date.now();
     if (busy) {
