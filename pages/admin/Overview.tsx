@@ -573,10 +573,12 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
 }
 
 function ActiveScans(p: { running: () => number }) {
+  const idle = whileWork(5000);
   const scans: Live<Attempt[]> = live(
     () => admin.scans({ active: true }),
-    // Once a second while scans run; otherwise at the overview's pace.
-    () => ((untracked(scans.data)?.length ?? 0) > 0 || p.running() > 0 ? 1000 : 5000),
+    // Once a second while scans run, and not at all while the server rests.
+    () => ((untracked(scans.data)?.length ?? 0) > 0 || p.running() > 0 ? 1000 : idle()),
+    () => "active scans",
   );
   return (
     <Part

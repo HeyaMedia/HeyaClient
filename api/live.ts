@@ -45,7 +45,8 @@ export const whileWork = (ms: number) => () => adminActivity().length ? ms : Inf
 
 /** What the server can send while a page shows it. Figures are read when their page opens. */
 const lookable =
-  /^\/v1\/admin\/(?:work|queues|jobs|libraries|playback|conversions|previews|markers|library-cards|sonic|music-analysis|logs)(?:\?|$)/;
+  /^\/v1\/admin\/(?:work|queues|jobs|runs|libraries(?:\/[^/?]+\/(?:missing(?:\/held)?|unread))?|playback|sessions|conversions|video-cache|hardware|overview|previews|markers|library-cards|sonic|music-analysis|logs(?:\/summary)?)(?:\?|$)/;
+export const canBeSent = (path: string) => lookable.test(path);
 /** Whether a write to `of` can change the answer of `path`. */
 function touches(of: string, path: string) {
   const own = path.split("?")[0];
@@ -210,7 +211,7 @@ export function live<T>(
       if (!valid() || mine !== serial) return;
       keep(value);
       const [only] = read.asked;
-      const plain = read.asked.length === 1 && lookable.test(only.path) && every !== onNews &&
+      const plain = read.asked.length === 1 && canBeSent(only.path) && every !== onNews &&
         untracked(every) > 0 && value === await only.answer;
       if (!valid() || mine !== serial) return;
       watch(plain ? only.path : "");

@@ -1,5 +1,6 @@
 // An open page asks again only when something happened.
 import { expect, open, test } from "nsh/test";
+import { canBeSent } from "./api/live";
 import { origin, signedInStorage } from "./fixtures/server";
 
 const lines = "http://socket.test/lines";
@@ -130,4 +131,19 @@ test("a scan that changes many titles does not make the app read everything each
   const rested = asked("discovery");
   for (let i = 0; i < 20; i++) await say({ type: "resync", reason: "gap", only: ["catalog"] });
   expect(asked("discovery")).toBe(rested);
+});
+
+test("the app asks the server to send only what it can send", () => {
+  const sent = "work runs?limit=50 jobs?state=running overview hardware video-cache sessions " +
+    "logs?limit=9 logs/summary?level=warn libraries libraries/a-1/missing " +
+    "libraries/a-1/missing/held?limit=20 libraries/a-1/unread";
+  for (const path of sent.split(" ")) {
+    expect([path, canBeSent("/v1/admin/" + path)]).toEqual([path, true]);
+  }
+  const read =
+    "jobs/7 libraries/a-1 libraries/a-1/files libraries/a-1/missing/other sessions/s-1 " +
+    "logs/verbosity storage users";
+  for (const path of read.split(" ")) {
+    expect([path, canBeSent("/v1/admin/" + path)]).toEqual([path, false]);
+  }
 });

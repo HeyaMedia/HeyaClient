@@ -1679,6 +1679,8 @@ export function browseAnswer(
       return c.stats ? { body: c.stats(url.searchParams) } : no(500, "server_error");
     }
     if (section === "history") return { body: { entries: [], next: null } };
+    if (section === "plays") return { body: { entries: [], next: null } };
+    if (section === "plays/months") return { body: { months: [], sources: [] } };
     // Lists, playlists, Loved songs and the queue: a read-only stand-in.
     // The feed answers with every section once and with no changes after.
     // The queue and Loved songs take their operations, and playlists take

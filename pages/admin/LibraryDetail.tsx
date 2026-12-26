@@ -522,9 +522,10 @@ function HistoryTab(p: { library: () => AdminLibrary }) {
   const paging = signal(false);
   const pageError = signal("");
   const more = signal<boolean | undefined>(saved?.more);
+  const idle = whileWork(10_000);
   const first: Live<Attempt[]> = live(
     () => admin.scans({ library_id: libraryId, limit: pageSize }),
-    () => untracked(first.data)?.some((scan) => !scan.finished_at) ? 1000 : 10000,
+    () => untracked(first.data)?.some((scan) => !scan.finished_at) ? 1000 : idle(),
   );
   const rows = computed(() => {
     const latest = first.data();
