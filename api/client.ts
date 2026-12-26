@@ -55,6 +55,7 @@ const keys = {
   server: "heya.server",
   token: "heya.token",
   username: "heya.username",
+  others: "heya.servers",
 };
 
 export type Failure =
@@ -210,8 +211,9 @@ const token = signal("");
 // Playback and navigation can outlive a login even when the server address stays the same.
 export const sessionVersion = signal(0);
 const listeners = new Set<(keepSettings: boolean) => void>();
-const signOutListeners = new Set<() => Promise<void>>();
-export function beforeSignOut(listener: () => Promise<void>) {
+const signOutListeners = new Set<(staying: boolean) => Promise<void>>();
+/** Runs while the session still works. `staying`: only the server in use changes, and the session goes on. */
+export function beforeSignOut(listener: (staying: boolean) => Promise<void>) {
   signOutListeners.add(listener);
   return () => {
     signOutListeners.delete(listener);
@@ -234,6 +236,33 @@ function setToken(value: string) {
 }
 /** The username used to sign in, shown beside the server. */
 export const username = signal("");
+type KeptServer = { address: string; username: string; token: string };
+const kept = signal<KeptServer[]>([]);
+/** The other servers this device is signed in to. Each one has its own session. */
+export const otherServers = computed(() =>
+  kept().filter((other) => other.address !== server() || !token()).map((other) => ({
+    address: other.address,
+    username: other.username,
+  }))
+);
+async function keepServers(list: KeptServer[]) {
+  kept.set(list);
+  await (list.length
+    ? Storage.setItem(keys.others, JSON.stringify(list))
+    : Storage.removeItem(keys.others)).catch(() => {});
+}
+/** The kept servers with the one in use and without `address`, which comes into use. */
+function serversBut(address: string) {
+  const now = {
+    address: untracked(server),
+    username: untracked(username),
+    token: untracked(token),
+  };
+  const list = untracked(kept).filter((other) =>
+    other.address !== address && other.address !== now.address
+  );
+  return now.token && now.address !== address ? [...list, now] : list;
+}
 /** Hands the session to native code that asks the server itself. It must not keep or log it. */
 export function withSession(use: (server: string, username: string, token: string) => boolean) {
   const [base, name, secret] = [untracked(server), untracked(username), untracked(token)];
@@ -444,20 +473,35 @@ function isLogin(value: unknown): value is Schema["Login"] {
     typeof value.token === "string" && value.token.length > 0;
 }
 
+function readServers(text: string | null): KeptServer[] {
+  try {
+    const list: unknown = JSON.parse(text ?? "[]");
+    return Array.isArray(list)
+      ? list.filter((other) =>
+        [other?.address, other?.username, other?.token].every((v) => typeof v === "string" && v)
+      )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 let restoring: Promise<void> | undefined;
 /** Reads the saved server and session once. It sends nothing: the first panel that needs the server uses them. */
 export function restore() {
   restoring ??= (async () => {
-    const [base, secret, name] = await Promise.all([
+    const [base, secret, name, others] = await Promise.all([
       Storage.getItem(keys.server),
       Storage.getItem(keys.token),
       Storage.getItem(keys.username),
-    ]).catch(() => [null, null, null]);
+      Storage.getItem(keys.others),
+    ]).catch(() => [null, null, null, null]);
     if (secret && !base) {
       await Storage.removeItem(keys.token).catch(() => {});
     }
     batch(() => {
       if (name) username.set(name);
+      kept.set(readServers(others));
       // The server that serves the browser client is the one to sign in to.
       const page = platform.os === "web" ? UrlScheme.url() : null;
       const address = base ?? (page?.startsWith("http") ? new URL(page).origin : "");
@@ -501,19 +545,57 @@ export async function signIn(address: string, name: string, password: string) {
   if (!isLogin(login)) {
     throw new ApiError("server", 200, "server");
   }
+  await use({ address: base, username: name, token: login.token });
+}
+
+/** Makes this the server in use. The one before it stays signed in and is kept beside it. */
+async function use(next: KeptServer) {
+  if (untracked(token)) {
+    await Promise.allSettled([...signOutListeners].map((listener) => listener(true)));
+  }
+  const others = serversBut(next.address);
   batch(() => {
-    server.set(base);
-    setToken(login.token);
+    kept.set(others);
+    server.set(next.address);
+    setToken(next.token);
     restored.set(true);
-    username.set(name);
+    username.set(next.username);
     changed(true);
     link.set("online");
   });
+  await keepServers(others);
   await Promise.all([
-    Storage.setItem(keys.server, base),
-    Storage.setItem(keys.token, login.token),
-    Storage.setItem(keys.username, name),
+    Storage.setItem(keys.server, next.address),
+    Storage.setItem(keys.token, next.token),
+    Storage.setItem(keys.username, next.username),
   ]).catch(() => {});
+}
+
+const sessionRoute = "/v1/sessions/current" satisfies Route<"GET"> & Route<"DELETE">;
+
+/** Changes to another kept server. Nothing changes when it does not answer. */
+export async function switchServer(address: string) {
+  const next = untracked(kept).find((other) => other.address === address);
+  if (!next) return;
+  try {
+    await send(next.address, "GET", sessionRoute, undefined, next.token, 8000);
+  } catch (e) {
+    const error = failure(e);
+    if (error.kind === "unauthorized") {
+      await keepServers(untracked(kept).filter((other) => other !== next));
+    }
+    // A server that answers with a fault of its own can still be looked at.
+    if (["unauthorized", "offline", "timeout"].includes(error.kind)) throw error;
+  }
+  await use(next);
+}
+
+/** Ends the session on another kept server and forgets it. */
+export async function removeServer(address: string) {
+  const other = untracked(kept).find((one) => one.address === address);
+  if (!other) return;
+  await keepServers(untracked(kept).filter((one) => one !== other));
+  await send(other.address, "DELETE", sessionRoute, undefined, other.token).catch(() => {});
 }
 
 /**
@@ -523,7 +605,7 @@ export async function signIn(address: string, name: string, password: string) {
  */
 export async function signOut() {
   const version = untracked(sessionVersion);
-  await Promise.allSettled([...signOutListeners].map((listener) => listener()));
+  await Promise.allSettled([...signOutListeners].map((listener) => listener(false)));
   if (version !== untracked(sessionVersion)) return true;
   let confirmed = true;
   try {

@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Settings › Server keeps several servers signed in. Switch between them there, without signing out.
 - Drag the inner edge of the side menu, or of the queue and lyrics panel, to change its width. A double click brings back the usual width.
 - The top bar, side menu and playbar have no hard edges: their tint fades into the page, and rows fade out as they scroll toward them.
 - When an NFO file and the names or tags disagree, the review shows what each of them says. For songs, one press keeps the matches of the whole album.

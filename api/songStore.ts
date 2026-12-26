@@ -174,10 +174,10 @@ export function KeepSongs() {
   });
   return null;
 }
-beforeSignOut(async () => {
+beforeSignOut(async (staying) => {
   if (!untracked(opened)) return;
   await sendListens();
-  SongStore.signOut();
+  if (!staying) SongStore.signOut();
 });
 
 const LISTEN_EVERY = 15_000;

@@ -14,10 +14,13 @@ import {
   forget,
   link,
   needsAdministrator,
+  otherServers,
+  removeServer,
   request,
   server,
   signIn,
   signOut,
+  switchServer,
   username,
 } from "../../api/client";
 import { live } from "../../api/live";
@@ -122,8 +125,80 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
 /** The server at the typed address has no account yet, so the form creates the first one. */
 export const firstAccount = signal(false);
 
-export function SignInForm() {
-  const address = signal(untracked(server));
+const bare = (address: string) => address.replace(/^https?:\/\//, "");
+
+/** The servers this device is signed in to, and the way to change between them. */
+function Servers(p: { add?: () => void }) {
+  const busy = signal("");
+  const error = signal("");
+  async function change(address: string) {
+    if (untracked(busy)) return;
+    busy.set(address);
+    error.set("");
+    try {
+      await switchServer(address);
+      farewell.set("");
+      notify("Heya now uses " + bare(address) + ".", { tone: "good" });
+    } catch (e) {
+      const f = failure(e);
+      error.set(
+        f.kind === "unauthorized"
+          ? "Your session on " + bare(address) + " has ended. Add the server again to sign in."
+          : bare(address) + " does not answer, so nothing changed.",
+      );
+    } finally {
+      busy.set("");
+    }
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      <Group title="Servers">
+        {p.add
+          ? (
+            <Row name={bare(server())} description={"Signed in as " + username()}>
+              <Badge id="server-in-use" label="In use" tone="good" />
+            </Row>
+          )
+          : null}
+        <Each of={otherServers()} key={(s) => s.address}>
+          {(s) => (
+            <Row name={bare(s().address)} description={"Signed in as " + s().username}>
+              <Button
+                small
+                id={"switch-" + s().address}
+                label={busy() === s().address ? "Switching…" : "Switch"}
+                disabled={!!busy()}
+                press={() => void change(s().address)}
+              />
+              <Button
+                small
+                quiet
+                id={"remove-" + s().address}
+                label="Sign out"
+                about={bare(s().address)}
+                disabled={!!busy()}
+                press={() => void removeServer(s().address)}
+              />
+            </Row>
+          )}
+        </Each>
+      </Group>
+      {error() ? <Notice id="switch-error" tone="poor" text={error()} /> : null}
+      {p.add
+        ? (
+          <View style={row}>
+            <Button small id="add-server" icon="plus" label="Add a server" press={p.add} />
+          </View>
+        )
+        : null}
+    </View>
+  );
+}
+
+/** `added`: the form adds a server beside the one in use, and calls this after the sign-in. */
+export function SignInForm(p: { added?: () => void }) {
+  const adding = !!untracked(() => p.added);
+  const address = signal(adding ? "" : untracked(server));
   const name = signal(untracked(username));
   const password = signal("");
   const again = signal("");
@@ -173,6 +248,7 @@ export function SignInForm() {
       await signIn(untracked(address), account.username, account.password);
       password.set("");
       farewell.set("");
+      p.added?.();
     } catch (e) {
       const f = failure(e);
       if (first && f.kind === "missing") {
@@ -191,6 +267,7 @@ export function SignInForm() {
   }
   return (
     <View style={{ gap: 16 }}>
+      {!adding && otherServers().length ? <Servers /> : null}
       {link() === "expired"
         ? (
           <Notice
@@ -290,7 +367,7 @@ export function SignInForm() {
             />
           )
           : null}
-        {server()
+        {!adding && server()
           ? (
             <Button
               id="forget-server"
@@ -613,6 +690,7 @@ function Devices(p: { leave: () => Promise<void> }) {
 function SignedIn() {
   const leaving = signal(false);
   const changing = signal(false);
+  const adding = signal(false);
   async function leave() {
     leaving.set(true);
     const confirmed = await signOut();
@@ -660,6 +738,7 @@ function SignedIn() {
           />
         </View>
       </View>
+      <Servers add={() => adding.set(true)} />
       <Access />
       <Devices leave={() => leave()} />
       <Tokens />
@@ -679,6 +758,19 @@ function SignedIn() {
         />
       </View>
       {changing() ? <ChangePassword close={() => changing.set(false)} /> : null}
+      {adding()
+        ? (
+          <Modal
+            form
+            label="Add a server"
+            title="Add a server"
+            closeId="close-add-server"
+            close={() => adding.set(false)}
+          >
+            <SignInForm added={() => adding.set(false)} />
+          </Modal>
+        )
+        : null}
     </View>
   );
 }
