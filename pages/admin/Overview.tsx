@@ -2,7 +2,7 @@
 // host's load, and the server's work. Work and players come as they change while it
 // shows; a failed refresh keeps the last data with its time.
 import { computed, Text, untracked, View } from "nsh";
-import { capitals, later, plural, said, t } from "../../i18n";
+import { capitals, later, plural, said, t, tx } from "../../i18n";
 import { ink, rounding, row, slab, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
@@ -366,13 +366,13 @@ function Queues(p: { o: () => Overview }) {
       <View style={{ gap: 7 }}>
         <View style={[row, { gap: 8 }]}>
           <View style={{ flex: 1 }} />
-          <Text style={[type.mono, { fontSize: 9.5, width: 46, textAlign: "right" }]}>
+          <Text style={[type.mono, { fontSize: 9.5, width: 56, textAlign: "right" }]}>
             {capitals(t("Wait"))}
           </Text>
-          <Text style={[type.mono, { fontSize: 9.5, width: 30, textAlign: "right" }]}>
-            {capitals(t("Run"))}
+          <Text style={[type.mono, { fontSize: 9.5, width: 46, textAlign: "right" }]}>
+            {capitals(tx("jobs that run now, a narrow column", "Run"))}
           </Text>
-          <Text style={[type.mono, { fontSize: 9.5, width: 30, textAlign: "right" }]}>
+          <Text style={[type.mono, { fontSize: 9.5, width: 46, textAlign: "right" }]}>
             {capitals(t("Fail"))}
           </Text>
         </View>
@@ -397,7 +397,7 @@ function Queues(p: { o: () => Overview }) {
               <Text
                 style={[type.time, {
                   fontSize: 12.5,
-                  width: 46,
+                  width: 56,
                   textAlign: "right",
                   color: x().waiting ? ink.text : ink.muted,
                 }]}
@@ -407,7 +407,7 @@ function Queues(p: { o: () => Overview }) {
               <Text
                 style={[type.time, {
                   fontSize: 12.5,
-                  width: 30,
+                  width: 46,
                   textAlign: "right",
                   color: x().running ? ink.accent : ink.muted,
                 }]}
@@ -417,7 +417,7 @@ function Queues(p: { o: () => Overview }) {
               <Text
                 style={[type.time, {
                   fontSize: 12.5,
-                  width: 30,
+                  width: 46,
                   textAlign: "right",
                   color: x().discarded ? ink.poor : ink.muted,
                 }]}

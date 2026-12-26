@@ -1,6 +1,6 @@
 // The page of a smart list's rules: what to pick on top, the titles found now below.
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
-import { capitals, plural, t } from "../i18n";
+import { capitals, plural, t, tx } from "../i18n";
 import { Path } from "../components/Path";
 import { softEnds } from "../components/Layout";
 import { useBrowseList } from "../api/browseList";
@@ -156,7 +156,13 @@ const kit = (): RuleKit => ({
       not: t("is not"),
     },
     { id: "status", label: t("Series status"), kind: "facet", is: t("is"), not: t("is not") },
-    { id: "network", label: t("Network"), kind: "facet", is: t("is"), not: t("is not") },
+    {
+      id: "network",
+      label: tx("a TV channel", "Network"),
+      kind: "facet",
+      is: t("is"),
+      not: t("is not"),
+    },
     { id: "studio", label: t("Studio"), kind: "facet", is: t("is"), not: t("is not") },
     { id: "collection", label: t("Collection"), kind: "facet", is: t("is"), not: t("is not") },
     { id: "country", label: t("Country"), kind: "facet", is: t("is"), not: t("is not") },

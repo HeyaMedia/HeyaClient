@@ -267,7 +267,7 @@ export const filterFieldLabels: Record<FilterField, string> = {
   year: later("Year"),
   content_rating: later("Content rating"),
   status: later("Series status"),
-  network: later("Network"),
+  network: later("Network", "a TV channel"),
   studio: later("Studio"),
   country: later("Country"),
   collection: later("Collection"),

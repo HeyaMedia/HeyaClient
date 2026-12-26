@@ -1,6 +1,6 @@
 import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
 import { toneScope, useArtTone } from "../components/ArtTone";
-import { capitals, plural, t } from "../i18n";
+import { capitals, plural, t, tx } from "../i18n";
 import { fromServer, rowTitle } from "../i18n/server";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
 import {
@@ -286,7 +286,11 @@ function ledger(entry: ScreenTitle, file?: MediaFile, accent = ink.accent): Play
       });
     }
     if (entry.network) {
-      cells.push({ label: t("Network"), value: entry.network, note: fromServer(entry.status) });
+      cells.push({
+        label: tx("a TV channel", "Network"),
+        value: entry.network,
+        note: fromServer(entry.status),
+      });
     }
     const air = entry.airing?.next ?? entry.airing?.last;
     if (air) {

@@ -1,7 +1,7 @@
 // Administration › Activity: the form for a schedule in local time, and the
 // history of task runs.
 import { computed, signal, untracked } from "nsh";
-import { plural, sentences, t } from "../../i18n";
+import { plural, sentences, t, tx } from "../../i18n";
 import { shortWeekday } from "../../i18n/dates";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
@@ -77,7 +77,7 @@ export function scheduleForm(schedule: Schedule) {
     <>
       <Choices
         id="schedule-every"
-        label={t("Run")}
+        label={tx("how often a task runs", "Run")}
         items={[
           { id: "hours", label: t("Hourly") },
           { id: "day", label: t("Daily") },
@@ -120,7 +120,7 @@ export function scheduleForm(schedule: Schedule) {
         ? (
           <Choices
             id="schedule-weekday"
-            label={t("On")}
+            label={tx("before the days of the week", "On")}
             items={[1, 2, 3, 4, 5, 6, 0].map((n) => ({
               id: String(n),
               label: shortWeekday(n),

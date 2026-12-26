@@ -1,7 +1,7 @@
 // Administration › Trickplay: the small pictures along the timeline. Where they
 // come from, how many are missing, and when Heya makes those.
 import { Text, View } from "nsh";
-import { plural, t } from "../../i18n";
+import { plural, t, tx } from "../../i18n";
 import { ink, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -161,7 +161,7 @@ function Previews(p: { say: Say; state: Live<State> }) {
                     <Badge
                       label={!l.eligible ? t("No video") : l.failed
                         // Translators: the previews of all files that can be read are ready.
-                        ? t("All that work")
+                        ? tx("every readable file is ready", "All that work")
                         : t("Complete")}
                       tone={l.eligible ? "good" : "quiet"}
                     />
