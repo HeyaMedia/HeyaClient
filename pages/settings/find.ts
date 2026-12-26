@@ -2,6 +2,7 @@
 // of Settings and what is on it, so add a line's entry with the setting itself.
 import type { SideGroup, SideLink } from "../../components/Sidebar";
 import { later, said } from "../../i18n";
+import { offersLanguages } from "../../i18n/choice";
 import { inBrowser } from "../../player/audio";
 
 /** What a page holds: the name on the page, and other words people look for. */
@@ -22,6 +23,10 @@ const pages: Record<string, Entry[]> = {
     [
       later("Signed-in devices"),
       later("sessions sign out log out", "other words people search for"),
+    ],
+    [
+      later("Allow a device"),
+      later("television code quick connect", "other words people search for"),
     ],
     [later("Music apps"), later("subsonic password phone app", "other words people search for")],
     [later("API tokens"), later("keys apps access", "other words people search for")],
@@ -60,6 +65,10 @@ const pages: Record<string, Entry[]> = {
     ],
   ],
   Appearance: [
+    [
+      later("Language"),
+      later("translation translate english", "other words people search for"),
+    ],
     [later("Accent color"), later("colour theme", "other words people search for")],
     [
       later("Color theme"),
@@ -296,7 +305,9 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
       // The page itself matches by its own name.
       const area = page.key ?? page.name;
       const own: Entry[] = [[page.name]];
-      const rest = (pages[area] ?? []).filter(([name]) => name !== page.name);
+      const rest = (pages[area] ?? []).filter(([name]) =>
+        name !== page.name && (name !== "Language" || offersLanguages())
+      );
       const also = pages[area]?.find(([name]) => name === page.name)?.[1];
       if (also) own[0][1] = also;
       return [...own, ...rest].flatMap(([name, other]) => {

@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Sign a television in without typing a password. Apps such as Infuse and other Jellyfin apps show six digits: enter them in the settings under **Server**, **Allow a device**. Heya shows which device asks before you allow it. Needs server 0.1.11.
 - Files that make no sense can go. Select them under **Metadata**, where they wait for a match, and press **Remove**: Heya shows every file and who used it, then moves them to a trash on the same disk. **Put back** under Libraries returns them. Heya never deletes them. Needs server 0.1.11.
 - While the server scans a large library, the app reads its pages again twice a minute at most, and no longer every two seconds.
 - With server 0.1.10, the server sends what an open page shows as soon as it changes. While music or a video plays, its place, the listening time and what other devices see go out together over the open connection.

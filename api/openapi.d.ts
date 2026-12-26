@@ -892,6 +892,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/devices/codes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show the device that waits with this code
+         * @description A television shows six digits for five minutes. Show the user what asks before they allow it.
+         */
+        get: operations["waitingDevice"];
+        put?: never;
+        /** Sign the device with this code in to the current account */
+        post: operations["allowDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/app-passwords": {
         parameters: {
             query?: never;
@@ -3452,6 +3473,27 @@ export interface paths {
         put?: never;
         /** Choose a candidate from this item's current result */
         post: operations["adminSelectLookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show which networks are home and which proxies are trusted */
+        get: operations["adminNetwork"];
+        /**
+         * Set the home networks and the trusted proxies
+         * @description Send both lists whole. An entry is an address or a network, such as `192.168.1.0/24`. With `invalid_network`, `value` holds the entry that is wrong. `changed_meanwhile` means that `revision` is not the latest one. The change counts at once.
+         */
+        put: operations["adminSetNetwork"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8287,6 +8329,11 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        IgnoredProxy: {
+            address: string;
+            /** Format: date-time */
+            at: string;
+        };
         /** @description What a person chooses for one entry. */
         ImportChoice: {
             /** @constant */
@@ -10737,6 +10784,28 @@ export interface components {
         Named: {
             name: string;
         };
+        Network: {
+            /** @description The networks that an administrator named. Empty means `home_usual`. */
+            home: string[];
+            /** @description What counts as home while `home` is empty. */
+            home_usual: string[];
+            /**
+             * @description The last sender of forwarding headers that is no trusted proxy, since
+             *     this process started. Such requests do not count as home.
+             */
+            ignored_proxy?: components["schemas"]["IgnoredProxy"] | null;
+            /**
+             * @description Proxies whose `X-Forwarded-For`, `-Proto` and `-Host` count. Empty means
+             *     that these headers never count.
+             */
+            proxies: string[];
+            /**
+             * Format: uint64
+             * @description Send it back with a change.
+             */
+            revision: number;
+            you: components["schemas"]["You"];
+        };
         NetworkAnnouncement: {
             /** @description False while off, and on a server that only its own computer reaches. */
             announcing: boolean;
@@ -12308,6 +12377,8 @@ export interface components {
             code: string;
             /** @description With `folder_in_use`: the library that has the folder. */
             library?: string | null;
+            /** @description With `invalid_network`: the entry that is wrong. */
+            value?: string | null;
         };
         Process: {
             cron: boolean;
@@ -14026,6 +14097,14 @@ export interface components {
             /** Format: uint64 */
             tracks_at_once: number;
         };
+        SetNetwork: {
+            /** @description At most 64. */
+            home: string[];
+            /** @description At most 64. */
+            proxies: string[];
+            /** Format: uint64 */
+            revision: number;
+        };
         /** @description What an administrator sets of [`Permissions`]. */
         SetPermissions: {
             may_download: boolean;
@@ -15474,6 +15553,23 @@ export interface components {
              */
             until: number;
         };
+        /** @description A device that waits to be allowed. */
+        WaitingDevice: {
+            /** @description Where the device asks from. */
+            address?: string | null;
+            /** @description The app's name, as the device says it. */
+            app?: string | null;
+            code: string;
+            /** @description The device's name, as the device says it. */
+            device?: string | null;
+            /**
+             * Format: date-time
+             * @description The code ends then.
+             */
+            expires_at: string;
+            /** @description Whether that is a home network of the server. */
+            home: boolean;
+        };
         WaitingJobs: {
             comeback: components["schemas"]["Comeback"];
             /**
@@ -15755,6 +15851,13 @@ export interface components {
             offset?: number | null;
             /** @description Part of the title, ignoring case. */
             q?: string | null;
+        };
+        /** @description How the server sees this very request. */
+        You: {
+            address?: string | null;
+            home: boolean;
+            /** @description The trusted proxy that the request came through. */
+            proxy?: string | null;
         };
     };
     responses: never;
@@ -18849,6 +18952,112 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    waitingDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A device that waits to be allowed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingDevice"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include too_many_attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    allowDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include too_many_attempts. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31814,6 +32023,129 @@ export interface operations {
                 };
             };
             /** @description Problem codes include invalid_candidate, enrichment_disabled, undo_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Network"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNetwork"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Network"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_network, too_many. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include changed_meanwhile. */
             409: {
                 headers: {
                     [name: string]: unknown;

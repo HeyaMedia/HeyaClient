@@ -38,6 +38,7 @@ import { passwordError } from "./Accounts";
 import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
 import { when } from "./format";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
+import { AllowDevice } from "./AllowDevice";
 import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
 import { rights } from "../../api/rights";
@@ -586,6 +587,7 @@ function ChangePassword(p: { close: () => void }) {
 function Devices(p: { leave: () => Promise<void> }) {
   const sessions = live(() => listSessions());
   const ask = confirmation();
+  const allowing = signal(false);
   const name = (s: DeviceSession) => s.client_name?.trim() || t("Unknown device");
   const others = () => (sessions.data() ?? []).filter((s) => !s.current).length;
   const sorted = () =>
@@ -648,6 +650,19 @@ function Devices(p: { leave: () => Promise<void> }) {
       });
   return (
     <>
+      {allowing()
+        ? (
+          <AllowDevice
+            close={() => allowing.set(false)}
+            allowed={(name) => {
+              allowing.set(false);
+              notify(t("{name} is signed in within a few seconds.", { name }), { tone: "good" });
+              // The device fetches its sign-in by itself, a moment later.
+              setTimeout(() => void sessions.refresh(), 6000);
+            }}
+          />
+        )
+        : null}
       <Pending live={sessions} id="sessions" what={t("signed-in devices")} />
       {sessions.data()
         ? (
@@ -682,6 +697,17 @@ function Devices(p: { leave: () => Promise<void> }) {
                 </Row>
               )}
             </Each>
+            <Row
+              name={t("Sign in with a code")}
+              description={t("A television shows six digits. Enter them here, without a password.")}
+            >
+              <Button
+                small
+                id="device-allow"
+                label={t("Allow a device")}
+                press={() => allowing.set(true)}
+              />
+            </Row>
             {others()
               ? (
                 <Row
