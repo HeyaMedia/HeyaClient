@@ -2749,6 +2749,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/files/{id}/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make 30 seconds of a file to listen to
+         * @description Counts as no play and leaves no history. The file needs no title.
+         */
+        post: operations["adminMakeSample"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/{id}/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a sample by its ticket */
+        get: operations["fileSample"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/libraries/{id}/short-songs": {
         parameters: {
             query?: never;
@@ -3189,6 +3226,28 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/libraries/{id}/review/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the newest run that fixes matches, with counts and examples */
+        get: operations["adminReviewFix"];
+        put?: never;
+        /**
+         * Look at what could be fixed, or fix what a run found
+         * @description Start with `dry_run`. It changes nothing and goes on after the answer: read it again until its state is `found`. Then send its `run` without `dry_run`. The library's undo takes the run as `undo`, for 30 days.
+         */
+        post: operations["adminFixMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pause, resume or end a run */
+        patch: operations["adminSteerFix"];
         trace?: never;
     };
     "/v1/admin/metadata/providers": {
@@ -5524,6 +5583,9 @@ export interface components {
         Access: {
             ticket?: string | null;
         };
+        Access2: {
+            ticket: string;
+        };
         AccountChanges: {
             admin?: boolean | null;
             /**
@@ -6350,6 +6412,8 @@ export interface components {
         };
         /** @description One record that an item or file could be. */
         Candidate: {
+            /** @description For a song, the first album that has it. */
+            album?: string | null;
             artist?: string | null;
             /**
              * Format: uuid
@@ -6358,9 +6422,28 @@ export interface components {
             choice: string;
             /** @description The record is still being read. Ask again for the rest. */
             details_pending: boolean;
+            /**
+             * Format: int64
+             * @description Length of the file here, for a song.
+             */
+            duration_here_ms?: number | null;
+            /**
+             * Format: int64
+             * @description Length of a song that is a candidate.
+             */
+            duration_ms?: number | null;
+            /**
+             * @description The songs of an album candidate, of the edition that is nearest to the
+             *     files here. Only with `songs=true`.
+             */
+            edition?: components["schemas"]["CandidateEdition"] | null;
             kind: string;
             /** @description What tells records of one name apart, such as type, country or comment. */
             note?: string | null;
+            /**
+             * @description The cover of a music candidate can be missing at its address: then the
+             *     address answers 404.
+             */
             poster?: string | null;
             /** Format: uuid */
             provider_id?: string | null;
@@ -6406,6 +6489,26 @@ export interface components {
              * @description Year of the candidate, for an album.
              */
             year_there?: number | null;
+        };
+        /** @description The edition of a candidate that is nearest to the album here. */
+        CandidateEdition: {
+            country?: string | null;
+            date?: string | null;
+            /** @description Medium of the first disc, such as "CD". */
+            media?: string | null;
+            songs: components["schemas"]["CandidateSong"][];
+            title: string;
+        };
+        CandidateSong: {
+            /** Format: uint32 */
+            disc: number;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** @description A file here has this title and this length. */
+            here: boolean;
+            /** Format: uint32 */
+            position: number;
+            title: string;
         };
         Card: {
             /** Format: int64 */
@@ -7351,7 +7454,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.fix_started" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -7769,6 +7872,10 @@ export interface components {
             code: string;
             password: string;
             username: string;
+        };
+        Fixes: {
+            /** @description The newest run of the library. */
+            fix?: components["schemas"]["MatchFix"] | null;
         };
         Folder: {
             name: string;
@@ -9714,6 +9821,87 @@ export interface components {
         };
         /** @enum {string} */
         MatchConfidence: "unmatched" | "position_only" | "unverified" | "supported" | "verified_ids" | "conflicting";
+        MatchFix: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            examined: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /**
+             * Format: int64
+             * @description Titles that it would fix, those that it fixed, and those of them that
+             *     were taken back.
+             */
+            fixable: number;
+            /** Format: int64 */
+            fixed: number;
+            kind?: string | null;
+            /** @description Why the others are left alone. */
+            left: components["schemas"]["MatchFixPart"][];
+            paused: boolean;
+            /** @description What speaks for the records, the best reason first. */
+            rules: components["schemas"]["MatchFixPart"][];
+            /**
+             * Format: uuid
+             * @description Send this to fix what was found, and later to the library's undo.
+             */
+            run: string;
+            /** @description looking, found, fixing, done or cancelled. */
+            state: string;
+            /**
+             * Format: int64
+             * @description Titles that wait, and how many of them the run has looked at.
+             */
+            total: number;
+            /** Format: int64 */
+            undone: number;
+        };
+        MatchFixAction: ("pause" | "resume") | "cancel";
+        MatchFixExample: {
+            artist?: string | null;
+            /** Format: uuid */
+            id: string;
+            record_artist?: string | null;
+            record_title?: string | null;
+            /** Format: int32 */
+            record_year?: number | null;
+            /** @description fixed, changed or failed, once the run came to it. */
+            result?: string | null;
+            title: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        MatchFixPart: {
+            /**
+             * @description Of `rules`: songs, most_songs, song_count, length, only or edition. Of
+             *     `left`: no_candidates, several_candidates, same_name, kind_mismatch,
+             *     title_differs, artist_differs, year_differs, songs_differ,
+             *     length_differs, namesake, changed or unread.
+             */
+            code: string;
+            /** Format: int64 */
+            count: number;
+            /** @description Up to 20. */
+            examples: components["schemas"]["MatchFixExample"][];
+            kind: string;
+        };
+        MatchFixStart: {
+            /** @description Only look, and change nothing. */
+            dry_run: boolean;
+            /** @description movie, series, artist, album, track, book or audiobook. With `dry_run`. */
+            kind?: string | null;
+            /**
+             * Format: uuid
+             * @description The run whose findings are carried out. Without `dry_run`.
+             */
+            run?: string | null;
+        };
+        MatchFixSteer: {
+            action: components["schemas"]["MatchFixAction"];
+            /** Format: uuid */
+            run: string;
+        };
         MatchPart: {
             date?: string | null;
             /** Format: int32 */
@@ -12651,6 +12839,8 @@ export interface components {
             /** @description Local item UUID, or text in the title of the item, its parent or its series or artist. */
             q?: string | null;
             scope?: string | null;
+            /** @description Add the songs of each album candidate, with their lengths. */
+            songs?: boolean | null;
         };
         ReviewMatch: {
             already_linked: boolean;
@@ -12689,6 +12879,11 @@ export interface components {
             /** Format: uuid */
             entity_id?: string | null;
             evidence: string;
+            /**
+             * Format: uuid
+             * @description The first file of the item, to listen to a sample of it.
+             */
+            file_id?: string | null;
             /** Format: int64 */
             files: number;
             /** @description The folder that holds the files of the item. */
@@ -13061,6 +13256,20 @@ export interface components {
              * @description The longest one run may take. Null has no limit.
              */
             seconds?: number | null;
+        };
+        Sample: {
+            /** Format: uint64 */
+            expires_in_seconds: number;
+            /**
+             * Format: int64
+             * @description Where in the file the sample begins.
+             */
+            start_ms: number;
+            /**
+             * @description Resolve against the server origin. It needs no other sign-in, and works
+             *     for 10 minutes.
+             */
+            url: string;
         };
         Saved: {
             empty?: string | null;
@@ -27655,6 +27864,146 @@ export interface operations {
             };
         };
     };
+    adminMakeSample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sample"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include no_sound, rescan_required. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    fileSample: {
+        parameters: {
+            query: {
+                ticket: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    /** @description bytes */
+                    "Accept-Ranges": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/aac": unknown;
+                };
+            };
+            /** @description byte stream */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/aac": unknown;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description no content */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     adminShortSongs: {
         parameters: {
             query?: {
@@ -29989,6 +30338,245 @@ export interface operations {
             };
         };
     };
+    adminReviewFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fixes"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminFixMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchFixStart"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fixes"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include enrichment_disabled, fix_running, dry_run_first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSteerFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchFixSteer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fixes"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include fix_over. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminStoppedProviders: {
         parameters: {
             query?: never;
@@ -30066,6 +30654,8 @@ export interface operations {
                 /** @description Local item UUID, or text in the title of the item, its parent or its series or artist. */
                 q?: string;
                 scope?: string;
+                /** @description Add the songs of each album candidate, with their lengths. */
+                songs?: boolean;
             };
             header?: never;
             path: {
