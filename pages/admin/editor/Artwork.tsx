@@ -1,5 +1,5 @@
 import { computed, Picker, Scroll, signal, Text, untracked, View } from "nsh";
-import { later, said, t } from "../../../i18n";
+import { later, number, said, t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 import { live } from "../../../api/live";
@@ -185,7 +185,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
                           " · ",
                         )}
                     detail={[
-                      x().votes ? "★ " + (x().score ?? 0).toFixed(1) + " (" + x().votes + ")" : "",
+                      x().votes ? "★ " + number(x().score ?? 0, 1) + " (" + x().votes + ")" : "",
                       x().width && x().height ? x().width + " × " + x().height : "",
                     ].filter(Boolean).join("  ·  ")}
                     width={size()}

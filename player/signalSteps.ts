@@ -1,6 +1,6 @@
 // What happens to the sound between the file and the output, in order. The
 // player's track information and the playing track's page list these steps.
-import { inside, later, plural, said, t } from "../i18n";
+import { inside, later, number, plural, said, t } from "../i18n";
 import type { Schema } from "../api/client";
 
 export interface Step {
@@ -78,7 +78,7 @@ export function signalSteps(p: SignalInput): Step[] {
     add(
       t("Volume leveling"),
       [
-        db ? (db > 0 ? "+" : "−") + Math.abs(db).toFixed(1) + " dB" : t("No change"),
+        db ? (db > 0 ? "+" : "−") + number(Math.abs(db), 1) + " dB" : t("No change"),
         db && p.gainMode ? p.gainMode === "album" ? t("for the album") : t("for the track") : "",
         db && from ? t("from {from}", { from }) : "",
         db && p.peakLimited ? t("held back at the peak") : "",

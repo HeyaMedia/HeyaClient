@@ -2,7 +2,7 @@ import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { useArtTone } from "../components/ArtTone";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { capitals, later, plural, t } from "../i18n";
+import { capitals, later, number, plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { albumQueue, count, longDate, type Playable, runtime, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
@@ -70,7 +70,7 @@ import { Band, MusicVideos, Rate } from "./ArtistExtras";
 import { ReleaseGrid, SimilarArtists } from "./music/ArtistShelves";
 import { Retry } from "../components/Retry";
 
-const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
+const fiveStar = (r: Rating) => number(r.value, 1) + " / 5";
 
 // The artist's popular songs and releases, matched to the library, with the
 // owned ones ready to play or open.

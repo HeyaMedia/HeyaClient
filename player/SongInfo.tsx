@@ -1,7 +1,7 @@
 // What is known about the playing song: its format, analysis and path to the speakers.
 import { computed, effect, Scroll, signal, Text, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
-import { t } from "../i18n";
+import { number, t } from "../i18n";
 import { type Playable, trackQuality } from "../library";
 import { queue, start } from "../store";
 import { center, eases, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
@@ -289,7 +289,7 @@ export function loudnessText(item: Playable) {
   const level = resolvedAudio(item)?.loudness;
   if (!level || level.gain_db == null) return "";
   const mode = level.mode === "album" ? t("Album gain") : t("Track gain");
-  return mode + " · " + level.gain_db.toFixed(1) + " dB";
+  return mode + " · " + number(level.gain_db, 1) + " dB";
 }
 
 /** How the server plays the item: "Direct play", or a conversion and its reasons. */

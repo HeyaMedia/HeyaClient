@@ -1,5 +1,5 @@
 import { Scroll, Text, View } from "nsh";
-import { capitals, later, said, t } from "../i18n";
+import { capitals, later, number, said, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import type { VideoStats } from "heya-native";
 import { bitrate, time } from "../library";
@@ -23,7 +23,7 @@ export type RendererStats = VideoStats & {
 };
 
 const fixed = (n: number | null | undefined, digits = 0, unit = "") =>
-  n == null || !Number.isFinite(n) ? "" : n.toFixed(digits) + unit;
+  n == null || !Number.isFinite(n) ? "" : number(n, digits) + unit;
 
 export const dynamicRangeLabel = (range: PlaybackDynamicRange | null | undefined) =>
   range
@@ -45,7 +45,7 @@ function range(gamma: string | null | undefined, peak: number | null | undefined
   if (gamma === "pq") return "HDR10 (PQ)";
   if (gamma === "hlg") return "HLG";
   return gamma
-    ? (peak && peak > 1 ? t("SDR · peak {peak}", { peak: peak.toFixed(1) }) : "SDR")
+    ? (peak && peak > 1 ? t("SDR · peak {peak}", { peak: number(peak, 1) }) : "SDR")
     : "";
 }
 

@@ -1,7 +1,7 @@
 // The lyrics of the song that plays, in the side panel and the full-screen player.
 // They follow the song until the listener scrolls. Only they scroll, never the page.
 import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
-import { capitals, t } from "../i18n";
+import { capitals, number, t } from "../i18n";
 import { describe } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
 import { lyricsRomaji, lyricsTranslation, position, seek } from "../store";
@@ -140,7 +140,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                       }]}
                     >
                       {offset()
-                        ? (offset() > 0 ? "+" : "−") + (Math.abs(offset()) / 1000).toFixed(1) + " s"
+                        ? (offset() > 0 ? "+" : "−") + number(Math.abs(offset()) / 1000, 1) + " s"
                         : capitals(t("In sync"))}
                     </Text>
                     <Circle

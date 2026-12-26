@@ -1,7 +1,7 @@
 // Administration › Diagnostics › Database: size, cache use, the largest tables
 // and one background tidy-up (VACUUM ANALYZE).
 import { Text, View } from "nsh";
-import { t } from "../../i18n";
+import { number, t } from "../../i18n";
 import { ink, row, tint, type TintName, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
@@ -75,7 +75,7 @@ export function DatabaseUpkeep() {
                 <Figure
                   value={d().cache_hit_rate == null
                     ? "—"
-                    : (d().cache_hit_rate! * 100).toFixed(1) + "%"}
+                    : number(d().cache_hit_rate! * 100, 1) + "%"}
                   color={d().cache_hit_rate != null && d().cache_hit_rate! < 0.9
                     ? ink.fair
                     : undefined}

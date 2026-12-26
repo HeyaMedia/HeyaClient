@@ -1,5 +1,5 @@
 import { Text, View } from "nsh";
-import { later, plural, said, t } from "../../i18n";
+import { later, number, plural, said, t } from "../../i18n";
 import { Button } from "../../components/Controls";
 import type { MatchAssessment } from "../../api/libraryReview";
 import { ink, rounding, row, type } from "../../theme";
@@ -57,7 +57,7 @@ const offBy = (ms: number | null | undefined) =>
     ? ""
     : ms < 1000
     ? t("same length")
-    : t("{ms} s difference", { ms: (ms / 1000).toFixed(1) });
+    : t("{ms} s difference", { ms: number(ms / 1000, 1) });
 const clock = (ms: number) => {
   const s = Math.round(ms / 1000);
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
