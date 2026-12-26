@@ -36,7 +36,7 @@ export function standing(item: ReviewRow) {
     case "retryable":
       return t("Can be tried again");
     case "blocked":
-      return item.enabled ? t("Waits for another item") : t("Lookups are off");
+      return item.enabled ? t("Waits for another item") : t("Not looked up online");
     default:
       return named(item.status);
   }

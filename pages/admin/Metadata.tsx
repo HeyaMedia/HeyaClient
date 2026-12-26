@@ -76,7 +76,7 @@ function Choose(
     try {
       await admin.selectLookup(untracked(item).id, choice);
       p.chosen(
-        t("Chose “{title}” for {title2}. The worker fetches its metadata next.", {
+        t("Chose “{title}” for {title2}. Heya fetches its details next.", {
           title: hit.title,
           title2: untracked(item).title,
         }),
@@ -120,7 +120,7 @@ function Choose(
       <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 12 }}>
         <Text style={type.meta}>
           {t(
-            "Compare each candidate with the local {kind}. Choose the one that matches the file. Provider suggestions expire after 15 minutes.",
+            "Compare each candidate with the local {kind}. Choose the one that matches the file. Suggestions expire after 15 minutes.",
             { kind: inside(named(p.item.kind)) },
           )}
         </Text>
@@ -173,7 +173,7 @@ function Choose(
         </Each>
         {item().candidates.length ? null : (
           <Text style={type.meta}>
-            {t("No candidates remain. Close this and retry the lookup.")}
+            {t("Nothing is left to choose from. Close this and search again.")}
           </Text>
         )}
       </Scroll>
@@ -497,7 +497,7 @@ export function ReviewEditor(p: {
               {!item.enabled
                 ? (
                   <Text style={type.meta}>
-                    {t("Enable Metadata lookups in library settings to request a match.")}
+                    {t("Turn on “Look up titles online” in the library settings to find a match.")}
                   </Text>
                 )
                 : null}
@@ -508,7 +508,7 @@ export function ReviewEditor(p: {
                       <Field
                         id="review-find"
                         label={best ? t("Or find the right title") : t("Find the right title")}
-                        placeholder={t("Title or provider ID")}
+                        placeholder={t("Title or ID, such as tt0133093")}
                         value={searchTitle()}
                         disabled={locked()}
                         change={(text) => {
@@ -530,7 +530,7 @@ export function ReviewEditor(p: {
                     {found()?.length === 0
                       ? (
                         <Text style={type.meta}>
-                          {t("Nothing else found. Try another title or a provider ID.")}
+                          {t("Nothing else found. Try another title or an ID.")}
                         </Text>
                       )
                       : null}
@@ -608,7 +608,7 @@ export function ReviewEditor(p: {
                 ? (
                   <Text style={type.meta}>
                     {t(
-                      "Check the parent match and local evidence first. A lookup needs an eligible item or parent.",
+                      "Check the match of the show or artist first. Heya can only look for this once that is known.",
                     )}
                   </Text>
                 )
@@ -1002,8 +1002,12 @@ export function MetadataPanel() {
       const result = await (item ? admin.refreshItem(id) : admin.refreshLibrary(id));
       say.say(
         result.queued
-          ? plural(result.queued, "Queued {n} metadata check.", "Queued {n} metadata checks.")
-          : t("No new checks needed. The worker keeps any pending requests."),
+          ? plural(
+            result.queued,
+            "Heya looks up {n} title again.",
+            "Heya looks up {n} titles again.",
+          )
+          : t("Nothing new to look up. What was waiting still runs."),
       );
     } catch (e) {
       say.say(describe(e), "poor");
@@ -1017,7 +1021,7 @@ export function MetadataPanel() {
     try {
       await admin.retryLookup(item.id);
       say.say(
-        t("{title} is queued for a new lookup with its original evidence.", { title: item.title }),
+        t("Heya looks for {title} again.", { title: item.title }),
       );
     } catch (e) {
       say.say(describe(e), failure(e).kind === "conflict" ? "fair" : "poor");
@@ -1137,7 +1141,7 @@ export function MetadataPanel() {
         </Each>
         {library() ? null : (
           <>
-            <Pending live={overview} id="lookup-counts" what={t("the lookup counts")} />
+            <Pending live={overview} id="lookup-counts" what={t("the numbers")} />
             <Ledger cells={totals()} />
           </>
         )}
@@ -1179,14 +1183,14 @@ export function MetadataPanel() {
         )}
         <Fold
           id="fold-lookups"
-          title={t("Metadata lookups")}
+          title={t("Online lookups")}
           about={t("Every request for details with its state, and a retry for failed ones.")}
           open={!!page.views?.["lookup-state"]}
         >
           {say.view("metadata-outcome")}
           <Part
             id="lookups"
-            title={t("Metadata lookups")}
+            title={t("Online lookups")}
             extra={
               <Button
                 small
@@ -1216,7 +1220,7 @@ export function MetadataPanel() {
                     small
                     id="recheck-library"
                     icon="restart"
-                    label={t("Recheck library")}
+                    label={t("Look up everything again")}
                     disabled={!!working()}
                     press={() => void refresh()}
                   />
@@ -1228,7 +1232,7 @@ export function MetadataPanel() {
                 </View>
               )
               : null}
-            <Pending live={first} id="lookups" what={t("metadata lookups")} />
+            <Pending live={first} id="lookups" what={t("online lookups")} />
             <Freshness live={first} id="lookups" />
             {first.data()
               ? (
@@ -1259,7 +1263,7 @@ export function MetadataPanel() {
                       label: t("Library"),
                       flex: 0.9,
                       text: (x) =>
-                        libraryName(x.library_id) + (x.enabled ? "" : t(" · lookups off")),
+                        libraryName(x.library_id) + (x.enabled ? "" : t(" · not looked up online")),
                     },
                     {
                       label: t("State"),
@@ -1353,7 +1357,7 @@ export function MetadataPanel() {
               : null}
             <Text style={[type.meta, { fontSize: 12 }]}>
               {t(
-                "Lookups need Metadata lookups on in the library's settings. Retry resubmits the original evidence of a failed, unmatched or removed item.",
+                "Heya only looks when “Look up titles online” is on in the library's settings. Retry searches again for a title that failed or was not found.",
               )}
             </Text>
           </Part>

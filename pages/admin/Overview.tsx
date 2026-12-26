@@ -75,7 +75,7 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
   const list: (Need | false | undefined)[] = [
     !o.processes.some((x) => x.online && x.worker) && {
       id: "worker",
-      text: t("No worker is online. Scans and other jobs wait until one starts."),
+      text: t("Heya's background work has stopped. Scans and other jobs wait until it runs again."),
       tone: "poor",
       page: "Activity",
     },
@@ -474,7 +474,7 @@ function Metadata(p: { o: () => Overview }) {
   const syncFailed = () => (stamp(m().last_error_at) ?? 0) > (stamp(m().last_sync_at) ?? 0);
   const syncStatus = () =>
     !configured()
-      ? t("No configured worker online")
+      ? t("Background work has stopped")
       : syncFailed()
       ? t("Sync needs attention")
       : !m().connected_before

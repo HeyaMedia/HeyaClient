@@ -330,7 +330,7 @@ isolatedServerTest(
     await waitFor(app, "activity-outcome");
     expect((await api<Job>(app, admin + "jobs/" + job)).state).toBe("cancelled");
     await press(app, "retry-job-" + job);
-    await app.waitUntil(() => shown(app, "is queued again"));
+    await app.waitUntil(() => shown(app, "runs again ("));
     expect((await api<Job>(app, admin + "jobs/" + job)).state).toBe("available");
   },
 );
@@ -392,7 +392,7 @@ isolatedServerTest(
     expect((await api<Lookup>(app, admin + "metadata/" + item)).state).toBe("queued");
     await press(app, "lookup-state-failed");
     await press(app, "retry-lookup-" + retry);
-    await app.waitUntil(() => shown(app, "is queued for a new lookup"));
+    await app.waitUntil(() => shown(app, "Heya looks for "));
     expect((await api<Lookup>(app, admin + "metadata/" + retry)).state).toBe("queued");
   },
 );
@@ -735,7 +735,7 @@ isolatedServerTest(
     expect(shown(app, "Media files stay in place")).toBe(true);
     expect(calls(app, "DELETE", path).length).toBe(0);
     await press(app, "confirm-action");
-    await app.waitUntil(() => shown(app, "Library removed. Index cleanup is queued."));
+    await app.waitUntil(() => shown(app, "Library removed. Your media files are still there."));
     await app.waitFor("id:open-library-" + lib.id, { state: "gone" });
     expect((await api<AdminLibrary[]>(app, admin + "libraries")).some((row) => row.id === lib.id))
       .toBe(false);
@@ -805,7 +805,7 @@ isolatedServerTest(
     await press(app, "fold-lookups-fold");
     await press(app, "lookup-state-ready");
     await press(app, "recheck-" + item);
-    await app.waitUntil(() => shown(app, "Queued 1 metadata check."));
+    await app.waitUntil(() => shown(app, "Heya looks up 1 title again."));
     expect((await api<Lookup>(app, admin + "metadata/" + item)).refresh_pending).toBe(true);
     await app.waitUntil(() => !app.enabled("id:recheck-" + item));
     const cinema = await library(app);
@@ -823,7 +823,7 @@ isolatedServerTest(
     } else {
       await menu(app, "lookup-library", "Cinema");
       await press(app, "recheck-library");
-      await app.waitUntil(() => shown(app, "Queued " + remaining + " metadata check"));
+      await app.waitUntil(() => shown(app, "Heya looks up " + remaining + " title"));
       await press(app, "recheck-library");
       await app.waitUntil(() => shown(app, "No new checks needed"));
     }

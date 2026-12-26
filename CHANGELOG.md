@@ -10,6 +10,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The buttons of a movie, show, album, artist, book or playlist take their color from its poster or cover.
 - The labels of such a page follow the same color, and its big cover casts a soft light of it.
 - Buttons and rows light up smoothly when you point at them.
+- Administration talks in plain words: no more workers, queues, lookups and job numbers in its messages.
 - **Analyze** for a music library says how many songs are left and what it is good for, with one switch for new songs.
 - Song lists have fainter lines, and **Play** shows on the song that you point at.
 - The playbar, the waveform and the queue take their color from the cover of what plays.

@@ -174,7 +174,7 @@ export function StoragePanel() {
                   id="storage-library-table"
                   rows={r().libraries}
                   keyOf={(l) => l.id}
-                  empty={t("No library is registered.")}
+                  empty={t("Add a library first.")}
                   columns={[
                     { label: t("Library"), flex: 1.6, text: (l) => l.name },
                     { label: t("Kind"), text: (l) => named(l.kind) },

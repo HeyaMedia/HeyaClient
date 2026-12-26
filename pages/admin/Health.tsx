@@ -61,19 +61,15 @@ function checks(r: SupportReport): Check[] {
           "{n} running, {waiting} waiting.",
           { waiting: count(r.queue.waiting) },
         )
-        : t("No worker is running, so scans and other jobs wait."),
+        : t("Heya's background work has stopped. Scans and other jobs wait until it runs again."),
       tone: s.workers ? undefined : "poor",
     },
     {
       id: "scheduler",
       name: t("Schedules"),
       text: s.schedulers
-        ? plural(
-          s.schedulers,
-          "{n} scheduler running. Tasks start at their times.",
-          "{n} schedulers running. Tasks start at their times.",
-        )
-        : t("No scheduler is running, so nothing starts by itself."),
+        ? t("Automatic tasks start at their times.")
+        : t("Automatic tasks have stopped, such as the nightly cleanup."),
       tone: s.schedulers ? undefined : "poor",
     },
     {

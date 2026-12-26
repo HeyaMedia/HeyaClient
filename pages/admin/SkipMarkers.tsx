@@ -47,7 +47,7 @@ export function SkipMarkersPanel() {
         <Ledger
           cells={[
             {
-              label: t("Online lookup"),
+              label: t("Look online"),
               value: online.data() ? online.data()!.online_markers ? t("On") : t("Off") : "—",
             },
             { label: t("From chapters"), value: total((c) => c.chapters) },
@@ -68,7 +68,7 @@ export function SkipMarkersPanel() {
         />
         {say.view("skip-outcome")}
         <Part id="skip-markers" title={t("Online")}>
-          <Pending live={online} id="skip-markers" what={t("online lookup")} />
+          <Pending live={online} id="skip-markers" what={t("looking online")} />
           <Freshness live={online} id="skip-markers" />
           <If when={online.data()}>
             {(s) => (
@@ -100,7 +100,7 @@ export function SkipMarkersPanel() {
                 id="skip-table"
                 rows={videos()}
                 keyOf={(l) => l.id}
-                empty={t("No movie or TV library is registered.")}
+                empty={t("Add a movie or TV library first.")}
                 actionsWidth={250}
                 columns={[
                   { label: t("Library"), flex: 1.4, text: (l) => l.name },
@@ -166,7 +166,9 @@ export function SkipMarkersPanel() {
                       press={() =>
                         void start.run(l.id, async () => {
                           await admin.detectMarkers(l.id);
-                          return t("{name} is queued. Follow it in Activity.", { name: l.name });
+                          return t("{name} starts soon. See how far it is in Activity.", {
+                            name: l.name,
+                          });
                         })}
                     />
                   </View>

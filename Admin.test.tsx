@@ -642,7 +642,7 @@ test("Skip intro/credits names its sources, switches the online one and starts a
   expect(sent(app, "PUT", "/v1/admin/markers")).toEqual([{ online_markers: true }]);
   const films = state.libraries.find((library) => library.kind === "movies")!;
   await press(app, "skip-find-" + films.id);
-  await app.waitFor("text:" + films.name + " is queued. Follow it in Activity.");
+  await app.waitFor("text:" + films.name + " starts soon. See how far it is in Activity.");
 });
 
 test("System, Storage, Traffic and Logs are tabs of Diagnostics", async () => {
@@ -667,7 +667,7 @@ test("the two sources of the skip buttons name each other", async () => {
   expect(shown(app, "Find intros now")).toBe(true);
   await press(app, "library-tab-settings");
   expect(shown(app, "Find intros by comparing episodes")).toBe(true);
-  await app.waitUntil(() => shown(app, "Online lookup is off."));
+  await app.waitUntil(() => shown(app, "Heya does not look online."));
   await press(app, "library-online-markers");
   await app.waitFor("id:online-markers");
   expect(app.accessibility("id:online-markers")?.checked).toBe("false");
@@ -681,14 +681,14 @@ test("jobs retry and clear in bulk, and scans start and stop together", async ()
   const { app } = await admin("Activity");
   await press(app, "activity-jobs");
   await press(app, "jobs-retry-failed");
-  await app.waitFor("text:Queued 4 failed jobs again.");
+  await app.waitFor("text:4 failed jobs run again soon.");
   await press(app, "jobs-clear-finished");
   expect(shown(app, "Waiting and running jobs stay.")).toBe(true);
   await press(app, "confirm-action");
   await app.waitUntil(() => shown(app, "finished job"));
   await app.press("id:side-Libraries");
   await press(app, "scan-all");
-  await app.waitFor("text:Queued 4 library scans.");
+  await app.waitFor("text:4 library scans start soon.");
   await press(app, "cancel-scans");
   await app.waitUntil(() => shown(app, "Stopped 2 scans. The running one ends at the next file."));
 });
@@ -724,9 +724,9 @@ test("a schedule takes a local time and models and the database have their upkee
   await press(app, "close-work");
   await app.press("id:side-Music analysis");
   await press(app, "tracks-at-once-2");
-  await app.waitFor("text:Each worker analyzes up to 2 songs at once.");
+  await app.waitFor("text:Heya analyzes up to 2 songs at once.");
   await press(app, "models-download");
-  await app.waitUntil(() => shown(app, "is queued. Follow it in Activity."));
+  await app.waitUntil(() => shown(app, "starts soon. See how far it is in Activity."));
   await app.press("id:side-Diagnostics");
   await press(app, "area-Database");
   await press(app, "database-tidy");

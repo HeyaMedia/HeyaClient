@@ -129,7 +129,7 @@ export function JobList(
           now === "cancelled" ? "good" : "fair",
         );
       } else {say.say(
-          t("Job {id} is queued again ({now}).", { id: j.id, now: inside(jobState(now)[0]) }),
+          t("Job {id} runs again ({now}).", { id: j.id, now: inside(jobState(now)[0]) }),
         );}
     } catch (e) {
       say.say(describe(e), "poor");
@@ -161,12 +161,12 @@ export function JobList(
     bulk(async () => {
       const r = await admin.retryFailedJobs(untracked(queue) || undefined);
       return sentences(
-        plural(r.retried, "Queued {n} failed job again.", "Queued {n} failed jobs again."),
+        plural(r.retried, "{n} failed job runs again soon.", "{n} failed jobs run again soon."),
         r.skipped
           ? plural(
             r.skipped,
-            "Left out {n} job that run on a schedule or are queued already.",
-            "Left out {n} jobs that run on a schedule or are queued already.",
+            "{n} job was skipped, because it runs by itself or is waiting already.",
+            "{n} jobs were skipped, because they run by themselves or are waiting already.",
           )
           : "",
       );

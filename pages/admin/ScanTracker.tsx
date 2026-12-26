@@ -24,7 +24,7 @@ export function libraryState(library: AdminLibrary): [string, Tone] {
 export async function scanAll() {
   const { job_ids } = await admin.scanAll();
   return job_ids.length
-    ? plural(job_ids.length, "Queued {n} library scan.", "Queued {n} library scans.")
+    ? plural(job_ids.length, "{n} library scan starts soon.", "{n} library scans start soon.")
     : t("Every library is already waiting for a scan or being scanned.");
 }
 /** Stops every scan. One that runs ends at its next file. */

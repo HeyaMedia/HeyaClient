@@ -171,8 +171,8 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                     await admin.setMusicAnalysis(Number(n));
                     return plural(
                       Number(n),
-                      "Each worker analyzes up to {n} song at once.",
-                      "Each worker analyzes up to {n} songs at once.",
+                      "Heya analyzes up to {n} song at once.",
+                      "Heya analyzes up to {n} songs at once.",
                     );
                   })}
               />
@@ -202,8 +202,8 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                         return r.missing
                           ? plural(
                             r.missing,
-                            "The download of {n} model is queued. Follow it in Activity.",
-                            "The download of {n} models is queued. Follow it in Activity.",
+                            "The download of {n} model starts soon. See how far it is in Activity.",
+                            "The download of {n} models starts soon. See how far it is in Activity.",
                           )
                           : t("Every model is installed.");
                       })}
@@ -323,7 +323,7 @@ export function SonicPanel() {
                 rows={status.data()!}
                 keyOf={(l) => l.library_id}
                 empty={t(
-                  "No music libraries registered. Add a music library in Libraries to analyze songs.",
+                  "Add a music library first.",
                 )}
                 actionsWidth={110}
                 columns={[

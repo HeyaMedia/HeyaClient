@@ -100,7 +100,7 @@ const watchReasons: Record<string, string> = {
     "The folder on the server is not the one that was scanned, so nothing is watched. Scheduled scans go on.",
   ),
   watch_failed: later("The system refused to watch a folder of this library."),
-  not_running: later("No worker is watching yet. This can take a few seconds."),
+  not_running: later("Heya is not watching the folders yet. This can take a few seconds."),
 };
 /** What folder watching does right now, or why it does not work. */
 function watchNote(l: AdminLibrary): string {
@@ -376,19 +376,15 @@ function OverviewTab(p: {
         case "scan": {
           const { job_id } = await admin.startScan(id, {});
           p.onStarted(id, job_id);
-          p.say.say(t("Scan queued as job {jobId}.", { jobId: job_id }));
+          p.say.say(t("The scan starts soon."));
           break;
         }
         case "markers": {
-          const { job_id } = await admin.detectMarkers(id);
+          await admin.detectMarkers(id);
           p.say.say(
             l().kind === "movies"
-              ? t("Finding credits is queued as job {jobId}. Follow it in Activity.", {
-                jobId: job_id,
-              })
-              : t("Finding intros is queued as job {jobId}. Follow it in Activity.", {
-                jobId: job_id,
-              }),
+              ? t("Heya looks for the credits. See how far it is in Activity.")
+              : t("Heya looks for the intros. See how far it is in Activity."),
           );
           break;
         }
@@ -396,15 +392,15 @@ function OverviewTab(p: {
           const { queued } = await admin.refreshLibrary(id);
           p.say.say(
             queued
-              ? plural(queued, "Queued {n} metadata check.", "Queued {n} metadata checks.")
+              ? plural(queued, "Heya looks up {n} title again.", "Heya looks up {n} titles again.")
               : t("No new metadata checks needed."),
           );
           break;
         }
         case "probes": {
-          const { job_id } = await admin.startProbes(id);
+          await admin.startProbes(id);
           p.say.say(
-            t("File inspection queued as job {jobId}. Follow it in Activity.", { jobId: job_id }),
+            t("Heya looks at the files. See how far it is in Activity."),
           );
           break;
         }
@@ -482,7 +478,11 @@ function OverviewTab(p: {
           : undefined}
       >
         {!l().last_scan
-          ? <Text style={type.meta}>{t("Start a scan to index this library's folders.")}</Text>
+          ? (
+            <Text style={type.meta}>
+              {t("Start a scan to find what is in this library's folders.")}
+            </Text>
+          )
           : null}
         <If when={l().last_scan}>
           {(scan) => <ScanResult scan={scan()} />}
@@ -639,7 +639,7 @@ function PathEditor(
       else await admin.addLibraryPath(p.library, body);
       draft.clear();
       p.saved(
-        current ? t("Folder updated.") : t("Folder added. Scan the library to index its files."),
+        current ? t("Folder updated.") : t("Folder added. Scan the library to add its files."),
       );
       p.close();
     } catch (e) {
@@ -697,7 +697,7 @@ function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
       ? t("For the Skip intro button.")
       : state.data()!.online_markers
       ? t("Asks online first, then compares the sound of the episodes for what is missing.")
-      : t("Compares the sound of the episodes on this server. Online lookup is off.");
+      : t("Compares the sound of the episodes on this server. Heya does not look online.");
   return (
     <>
       <Switch
@@ -712,7 +712,7 @@ function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
           small
           quiet
           id="library-online-markers"
-          label={t("Online lookup settings")}
+          label={t("Settings for looking online")}
           press={() => openSection("Settings", "Skip intro/credits")}
         />
       </View>
@@ -850,12 +850,12 @@ export function SettingsTab(p: {
     confirm.ask({
       title: t("Remove {name}?", { name: library.name }),
       text: t(
-        "Heya hides this library now and removes its index, local metadata edits, saved progress and grants in the background. Media files stay in place.",
+        "Heya removes this library with its watch progress, your edits and who may see it. Your media files stay where they are.",
       ),
       action: t("Remove library"),
       run: async () => {
         await admin.removeLibrary(library.id);
-        p.removed(t("Library removed. Index cleanup is queued."));
+        p.removed(t("Library removed. Your media files are still there."));
       },
     });
   }
@@ -949,7 +949,7 @@ export function SettingsTab(p: {
                 : null}
               <Switch
                 id="library-enrich"
-                name={t("Metadata lookups")}
+                name={t("Look up titles online")}
                 description={t("Use Heya Metadata to match artwork, credits and descriptions.")}
                 on={enrich()}
                 change={(value) => enrich.set(value)}
@@ -975,7 +975,7 @@ export function SettingsTab(p: {
             <View style={{ gap: 8 }}>
               <Choices
                 id="library-metadata-refresh"
-                label={t("Periodic metadata refresh")}
+                label={t("Refresh titles every")}
                 items={[
                   { id: "0", label: t("Off") },
                   { id: "30", label: t("30 days") },

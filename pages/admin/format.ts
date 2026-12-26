@@ -71,7 +71,7 @@ export const scanState = (scan: Attempt) =>
 export type Tone = "good" | "fair" | "poor" | "quiet" | "accent";
 
 const stages = (): Record<string, [string, Tone]> => ({
-  queued: [t("Waiting for a worker"), "quiet"],
+  queued: [t("Waiting to start"), "quiet"],
   running: [t("Scanning"), "accent"],
   finished: [t("Finished"), "quiet"],
   completed: [t("Completed"), "good"],
@@ -138,7 +138,7 @@ const problems: Record<string, string> = {
   invalid_media: later("Not playable media"),
   request_expired: later("Request expired"),
   unrecognized_name: later("Unrecognized name"),
-  invalid_sidecar: later("Invalid sidecar file"),
+  invalid_sidecar: later("The file next to it cannot be read"),
   invalid_document: later("Unreadable document"),
   invalid_comic: later("Unreadable comic archive"),
   sample_decode_failed: later("Decode check failed"),
@@ -205,7 +205,7 @@ const actions: Record<string, string> = {
   "job.cancel_requested": later("Job cancellation requested"),
   "schedule.configured": later("Schedule changed"),
   "logging.configured": later("Log level changed"),
-  "metadata.retried": later("Metadata lookup retried"),
+  "metadata.retried": later("Title looked up again"),
   "metadata.selected": later("Metadata match chosen"),
   "metadata.rejected": later("Metadata match rejected"),
   "metadata.reopened": later("Metadata review reopened"),

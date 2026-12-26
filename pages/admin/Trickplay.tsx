@@ -79,7 +79,7 @@ function Previews(p: { say: Say; state: Live<State> }) {
               id="preview-table"
               rows={s().libraries}
               keyOf={(l) => l.library_id}
-              empty={t("No movie or TV library is registered.")}
+              empty={t("Add a movie or TV library first.")}
               actionsWidth={190}
               columns={[
                 { label: t("Library"), flex: 1.2, text: (l) => l.name },
@@ -138,7 +138,7 @@ function Previews(p: { say: Say; state: Live<State> }) {
                       id={"previews-" + l.library_id}
                       icon="play"
                       label={change.busy() === l.library_id
-                        ? t("Queuing…")
+                        ? t("Starting…")
                         : t("Make the missing ones")}
                       disabled={!!change.busy()}
                       press={() =>
@@ -147,11 +147,13 @@ function Previews(p: { say: Say; state: Live<State> }) {
                           return r.queued
                             ? plural(
                               r.queued,
-                              "Queued {n} video of {name}.",
-                              "Queued {n} videos of {name}.",
+                              "Heya makes the pictures for {n} video of {name}.",
+                              "Heya makes the pictures for {n} videos of {name}.",
                               { name: l.name },
                             )
-                            : t("The missing ones of {name} are queued already.", { name: l.name });
+                            : t("Heya is already making the missing ones of {name}.", {
+                              name: l.name,
+                            });
                         })}
                     />
                   )

@@ -316,7 +316,7 @@ const settling: Record<string, string> = {
   album: later("Follows its album."),
   open_work: later("Follows its songs and albums, which are still open."),
   guest: later("A guest in the credits of other artists."),
-  album_not_found: later("No provider knows its album."),
+  album_not_found: later("Heya could not find its album online."),
 };
 /** Items beside the queue, a page at a time. */
 function Aside(p: {
@@ -693,7 +693,7 @@ export function MatchQueue(p: {
       {
         id: "not_found",
         title: t("Not found anywhere"),
-        about: t("No provider knows these. They play as they are."),
+        about: t("Heya could not find these online. They play as they are."),
         sizes: [counts()?.not_found],
       },
     ].map(({ sizes, ...a }) => ({
