@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.5 (2026-12-26)
+
 - Cards, covers and buttons have squircle corners, which ease into the edges as on app icons. **Rounded** and **Square** stay in the settings under **Appearance**, **Corners**.
 - The Network page says whether the server sees you at home or outside. There you name your home networks and the reverse proxies that Heya may believe. Needs server 0.1.11.
 - Sign a television in without typing a password. Apps such as Infuse and other Jellyfin apps show six digits: enter them in the settings under **Server**, **Allow a device**. Heya shows which device asks before you allow it. Needs server 0.1.11.
