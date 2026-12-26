@@ -79,7 +79,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev cmake pkg-config libgtk-4-dev libwebkitgtk-6.0-dev \
-            libasound2-dev libmpv2 ffmpeg patchelf rpm dpkg-dev flatpak flatpak-builder
+            libasound2-dev libmpv2 patchelf rpm dpkg-dev flatpak flatpak-builder
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - name: Fetch generated inputs
         run: make presets
@@ -122,8 +122,6 @@ jobs:
       - name: Install build tools
         run: |
           brew install mpv
-          command -v ffmpeg >/dev/null || brew install ffmpeg
-          command -v cwebp >/dev/null || brew install webp
           command -v cmake >/dev/null || brew install cmake
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - name: Fetch generated inputs
@@ -164,7 +162,6 @@ jobs:
           restore-keys: release-${{ runner.os }}-${{ runner.arch }}-
       - name: Install build tools
         run: |
-          choco install ffmpeg --no-progress -y
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           # Cargo passes long compiler command lines only to rustc itself.
           echo "RUSTC=$(rustup which rustc)" >>"$GITHUB_ENV"
@@ -203,7 +200,7 @@ jobs:
           sudo apt-get update
           # NSH compiles the extension for Linux first, to read its interface.
           sudo apt-get install -y clang libclang-dev llvm lld cmake pkg-config libgtk-4-dev libwebkitgtk-6.0-dev \
-            libasound2-dev ffmpeg
+            libasound2-dev
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
       - name: Fetch generated inputs
         run: make presets
