@@ -51,11 +51,21 @@ export function DeleteTrash(p: {
   const seen = signal<trash.TrashDeletePreview | undefined>(undefined);
   /** The second question is open. */
   const sure = signal(false);
+  /** The last button stands where the first one stood: a double click must not press both. */
+  const armed = signal(false);
+  let arming: ReturnType<typeof setTimeout> | undefined;
+  const ask = () => {
+    armed.set(false);
+    sure.set(true);
+    clearTimeout(arming);
+    arming = setTimeout(() => armed.set(true), 1000);
+  };
   const busy = signal(false);
   const error = signal("");
   let alive = true;
   cleanup(() => {
     alive = false;
+    clearTimeout(arming);
   });
   async function look() {
     try {
@@ -68,7 +78,7 @@ export function DeleteTrash(p: {
   void look();
   async function remove() {
     const plan = untracked(seen);
-    if (!plan?.count || !untracked(sure) || untracked(busy)) return;
+    if (!plan?.count || !untracked(sure) || !untracked(armed) || untracked(busy)) return;
     busy.set(true);
     error.set("");
     try {
@@ -164,7 +174,7 @@ export function DeleteTrash(p: {
                 id="delete-yes"
                 primary
                 label={busy() ? t("Deleting…") : t("Yes, delete them")}
-                disabled={busy()}
+                disabled={busy() || !armed()}
                 press={() => void remove()}
               />
             )
@@ -173,7 +183,7 @@ export function DeleteTrash(p: {
                 id="delete-next"
                 label={t("Delete for good…")}
                 disabled={!seen()?.count}
-                press={() => sure.set(true)}
+                press={ask}
               />
             )}
         </View>

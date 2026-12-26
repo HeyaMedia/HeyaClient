@@ -526,7 +526,10 @@ test("files leave the trash for good only after a list and a second question", a
   expect(app.shows("id:delete-yes")).toBe(false);
   await app.press("id:delete-next");
   await app.waitFor("id:delete-sure");
+  // A double click on the first button lands on the last one, which still rests.
+  expect(app.enabled("id:delete-yes")).toBe(false);
   expect(trash.deleted).toHaveLength(0);
+  await app.waitUntil(() => app.enabled("id:delete-yes"));
 
   // Other files than the ones shown: a new look and a new answer.
   await app.press("id:delete-yes");
@@ -534,6 +537,7 @@ test("files leave the trash for good only after a list and a second question", a
   await app.waitUntil(() => app.accessibility("id:delete-next")?.disabled !== true);
   expect(app.shows("id:delete-yes")).toBe(false);
   await app.press("id:delete-next");
+  await app.waitUntil(() => app.enabled("id:delete-yes"));
   await app.press("id:delete-yes");
   await app.waitUntil(() => app.texts().some((t) => t.startsWith("Deleted 2 files for good.")));
   expect(trash.deleted.at(-1)).toEqual({ removals: [id(8000)], count: 2, size_bytes: 3000 });
