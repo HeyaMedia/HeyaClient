@@ -1,0 +1,46 @@
+name: Client tests
+# Types and headless tests, on pushes to main and by hand. Pull requests run
+# nothing, so code from outside never reaches a runner. Tests named
+# `*.server.test.tsx` need a media server and stay out.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  RUSTUP_TOOLCHAIN: 1.100.1
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    name: ${{ matrix.part == 0 && 'Types' || format('Tests {0} of 4', matrix.part) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The release workflow fills this cache on main. This one only reads it.
+      - uses: ./.github/actions/build-cache
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev cmake pkg-config libgtk-4-dev libwebkitgtk-6.0-dev \
+            libasound2-dev libmpv2
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Check types
+        if: matrix.part == 0
+        run: scripts/nsh check
+      - name: Test
+        if: matrix.part != 0
+        run: scripts/test-part ${{ matrix.part }} 4

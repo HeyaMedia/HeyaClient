@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Runs one part of the headless tests: scripts/test-part PART PARTS.
+# Every file runs, also after a failure. The output of a failed file is shown whole.
+set -euo pipefail
+part=$1 parts=$2
+cd "$(dirname "$0")/.."
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+failed=()
+ran=0
+while IFS= read -r file; do
+    ran=$((ran + 1))
+    if scripts/nsh test "$file" </dev/null >"$log" 2>&1; then
+        echo "passed  $file  $(tail -n 1 "$log")"
+    else
+        failed+=("$file")
+        echo "FAILED  $file"
+        cat "$log"
+        echo "::error file=$file::$(grep -m 1 '✗' "$log" || echo 'The test file did not run to its end.')"
+    fi
+done < <(git ls-files '*.test.ts' '*.test.tsx' | grep -v '\.server\.test\.' |
+    awk -v part="$part" -v parts="$parts" 'NR % parts == part % parts')
+if [ "$ran" -eq 0 ]; then
+    echo "No test files found." >&2
+    exit 1
+fi
+echo "$ran files, ${#failed[@]} failed"
+if [ "${#failed[@]}" -gt 0 ]; then
+    printf '  %s\n' "${failed[@]}"
+    exit 1
+fi
