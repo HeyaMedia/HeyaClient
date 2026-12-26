@@ -19,7 +19,19 @@ import {
   seasonWatched,
   videoItem,
 } from "../store";
-import { center, compact, gap, ink, inset, low, radius, row, type, width } from "../theme";
+import {
+  center,
+  compact,
+  gap,
+  ink,
+  inset,
+  low,
+  radius,
+  roomWidth,
+  row,
+  type,
+  width,
+} from "../theme";
 import { EditorWindow } from "./admin/editor/Window";
 import { ListButton } from "../components/ListButton";
 import { ItemMenu } from "./admin/ItemMenu";
@@ -409,7 +421,7 @@ export function SeasonGrid(
 ) {
   // Two posters fill a narrow row, which leaves room for the episode count.
   const size = () =>
-    compact() ? Math.floor((width() - inset() * 2 - 18) / 2) : width() >= 1280 ? 168 : 150;
+    compact() ? Math.floor((roomWidth() - inset() * 2 - 18) / 2) : width() >= 1280 ? 168 : 150;
   return (
     <Section
       flush

@@ -15,10 +15,10 @@ import {
   ink,
   inset,
   radius,
+  roomWidth,
   row,
   tileWidth,
   type,
-  width,
 } from "../theme";
 import { Empty, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
@@ -144,8 +144,8 @@ function Credits(p: {
     return cells;
   };
   const size = () => {
-    const n = columns(width() - inset() * 2, compact() ? 136 : 164);
-    return tileWidth(width() - inset() * 2, n);
+    const n = columns(roomWidth() - inset() * 2, compact() ? 136 : 164);
+    return tileWidth(roomWidth() - inset() * 2, n);
   };
   const body = (
     <View>

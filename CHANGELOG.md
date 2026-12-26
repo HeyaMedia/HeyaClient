@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- With the queue open beside a page, the rows of a library stand as close together as without it, and the cards keep their size.
 - **Streaming** in the administration explains that Heya measures only as many paths for video as it needs.
 
 ## 0.1.3 (2026-12-26)

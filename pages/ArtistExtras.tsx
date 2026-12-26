@@ -10,7 +10,7 @@ import { ClipCard, initials, Section } from "../components/Details";
 import { Rail } from "../components/Layout";
 import type { Artist } from "../model";
 import { openTitle, react, reactions } from "../store";
-import { cardWidth, center, compact, ink, radius, row, type, width } from "../theme";
+import { cardWidth, center, compact, ink, radius, roomWidth, row, type } from "../theme";
 
 type BandArtist = Schema["BandArtist"];
 
@@ -163,7 +163,7 @@ export function MusicVideos(p: { id: string }) {
               title="Music videos"
               note={String(videos().length)}
               items={videos()}
-              itemWidth={Math.max(210, cardWidth(width()) * 1.4)}
+              itemWidth={Math.max(210, cardWidth(roomWidth()) * 1.4)}
               keyOf={(v) => v.id}
               cell={(v) => <ClipCard clip={v} />}
             />

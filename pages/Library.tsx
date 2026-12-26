@@ -59,11 +59,11 @@ import {
   inset,
   low,
   radius,
+  roomWidth,
   row,
   tileWidth,
   tv,
   type,
-  width,
 } from "../theme";
 import { TitleCard } from "../components/Cards";
 import { Circle, Empty } from "../components/Controls";
@@ -160,7 +160,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
   const filled = computed(() => total() > 0);
   const rail = computed(() => letters().length >= 2);
   const mode = computed(() => (p.ordered ? "posters" : settings.look().mode));
-  const space = () => (p.available ?? width()) - inset() - (rail() ? railWidth + 8 : inset());
+  const space = () => (p.available ?? roomWidth()) - inset() - (rail() ? railWidth + 8 : inset());
   // The list shares the width out exactly, and the card's height follows
   // its cell's width. Rows are whole points tall, as layout rounds them, so
   // the estimate is the measured height and the list never shifts.
@@ -574,9 +574,9 @@ function SearchPage() {
     });
   }
   const count = computed(() =>
-    columns(width() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
+    columns(roomWidth() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
   );
-  const size = computed(() => tileWidth(width() - inset() * 2, count()));
+  const size = computed(() => tileWidth(roomWidth() - inset() * 2, count()));
   const searchCount = computed(() => {
     const view = searchView();
     if (!term() || !view) return "";

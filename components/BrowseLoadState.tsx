@@ -8,10 +8,10 @@ import {
   ink,
   inset,
   radius,
+  roomWidth,
   row,
   tileWidth,
   type,
-  width,
 } from "../theme";
 import { Button } from "./Controls";
 import { Heading } from "./Layout";
@@ -57,8 +57,8 @@ function PosterSkeleton(
 }
 
 function PosterGridSkeleton(p: { columns?: number; tileWidth?: number; square?: boolean }) {
-  const cols = () => p.columns ?? columns(width() - inset() * 2, compact() ? 136 : 164);
-  const size = () => p.tileWidth ?? tileWidth(width() - inset() * 2, cols());
+  const cols = () => p.columns ?? columns(roomWidth() - inset() * 2, compact() ? 136 : 164);
+  const size = () => p.tileWidth ?? tileWidth(roomWidth() - inset() * 2, cols());
   const count = () => Math.max(2, cols() * 2);
   return (
     <View
@@ -90,7 +90,7 @@ function PosterGridSkeleton(p: { columns?: number; tileWidth?: number; square?: 
 function RailSkeleton(
   p: { square?: boolean; wide?: boolean; title?: string; tile?: number },
 ) {
-  const size = () => p.tile ?? cardWidth(width(), p.square);
+  const size = () => p.tile ?? cardWidth(roomWidth(), p.square);
   return (
     <View
       testID="skeleton-rail"
@@ -150,7 +150,7 @@ export function RailPart(p: {
             title={p.title}
             square={p.square}
             wide={p.wide}
-            tile={p.tile ?? cardWidth(p.available ?? width(), p.square)}
+            tile={p.tile ?? cardWidth(p.available ?? roomWidth(), p.square)}
           />
         )}
     </>

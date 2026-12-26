@@ -38,7 +38,14 @@ import { AudiobookPage } from "./pages/Audiobook";
 import { Preferences } from "./pages/Preferences";
 import { PersonPage } from "./pages/Person";
 import { EpisodePage, SeasonPage } from "./pages/Season";
-import { AudioBar, IdleBar, NowPlayingView, PlayerSidePanel, useMusicPanel } from "./player/Player";
+import {
+  AudioBar,
+  IdleBar,
+  NowPlayingView,
+  PlayerSidePanel,
+  sidePanelWidth,
+  useMusicPanel,
+} from "./player/Player";
 import { VideoPlayer } from "./player/VideoPlayer";
 import { visualizerOpen, VisualizerView } from "./player/Visualizer";
 import { RemoteBar, RemoteControl } from "./player/Remote";
@@ -78,7 +85,18 @@ import {
   resetPreferencesForLibrary,
   type Route,
 } from "./store";
-import { barHeight, center, ink, inset, phone, radius, row, stageWhile, type } from "./theme";
+import {
+  barHeight,
+  center,
+  ink,
+  inset,
+  phone,
+  radius,
+  row,
+  stageWhile,
+  standsBeside,
+  type,
+} from "./theme";
 
 function Content(props: { route: Route }) {
   const r = props.route;
@@ -268,6 +286,7 @@ function LibraryContent(
 }
 // A saved queue that only waits to be continued shows in Music alone.
 const barOpen = computed(() => audioActive() && (!parked() || activeSection() === "Music"));
+standsBeside(() => barOpen() ? sidePanelWidth() : 0);
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
 stageWhile(() => expanded() || visualizerOpen() || nowOpen());
 function Shell() {

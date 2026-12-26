@@ -41,6 +41,7 @@ import {
   ink,
   inset,
   radius,
+  roomWidth,
   row,
   tileWidth,
   type,
@@ -284,9 +285,10 @@ function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell
 }
 
 // The body splits into a main column and a facts column when both stay readable.
-const split = () => !compact() && width() >= 980;
+const split = () => !compact() && roomWidth() >= 980;
 const side = factsWidth;
-const column = () => (split() ? width() - inset() * 2 - side() - 44 : width() - inset() * 2);
+const column =
+  () => (split() ? roomWidth() - inset() * 2 - side() - 44 : roomWidth() - inset() * 2);
 const poster = () => tileWidth(column(), Math.max(3, Math.round(column() / 172)));
 const names = (list: Credit[], job: string) =>
   list

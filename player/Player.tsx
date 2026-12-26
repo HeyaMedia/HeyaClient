@@ -646,6 +646,15 @@ function PanelLyrics() {
   );
 }
 
+/** How much of the window `PlayerSidePanel` takes from the page. */
+export const sidePanelWidth = computed(() =>
+  music()
+    ? musicDockFits() && panelOpen() ? musicDockWidth : 0
+    : queueOpen() && !compact()
+    ? musicDockWidth
+    : 0
+);
+
 export function PlayerSidePanel() {
   // The panel holds the queue meanwhile; the saved tab comes back afterwards.
   const tab = computed(() => largeLyrics() ? "queue" : musicPanel().tab);

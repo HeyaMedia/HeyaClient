@@ -29,10 +29,10 @@ import {
   inset,
   mixPalettes,
   radius,
+  roomWidth,
   row,
   tileWidth,
   type,
-  width,
 } from "../../theme";
 import { listArea } from "../radio/Lists";
 import { forget, forgetAll, openRecent, type Recent, recents } from "./recent";
@@ -64,7 +64,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
   untracked(loadSearchStart);
   useBackdrop(() => searchStart()?.backdrop);
   const page = untracked(current);
-  const room = () => width() - inset() * 2;
+  const room = () => roomWidth() - inset() * 2;
   const across = computed(() => compact() ? 2 : columns(room(), 218));
   const offered = computed(() =>
     sections.filter((s) => searchStart()?.tiles.some((tile) => tile.section === s.id))
@@ -169,7 +169,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
             id={"search-" + r().id}
             title={r().title}
             items={r().items}
-            itemWidth={cardWidth(width())}
+            itemWidth={cardWidth(roomWidth())}
             keyOf={(t) => t.id}
             cell={(t) => <TitleCard item={t} prefix="start" />}
           />

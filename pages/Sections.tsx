@@ -1,7 +1,7 @@
 // The server's ordered sections, shared by Home and the section dashboards:
 // each layout maps to the same tiles, and an unknown one shows posters.
 import { computed, untracked } from "nsh";
-import { cardWidth, compact, inset, tileWidth, width } from "../theme";
+import { cardWidth, compact, inset, roomWidth, tileWidth } from "../theme";
 import { cover, seasonName } from "../library";
 import { Rail } from "../components/Layout";
 import {
@@ -190,7 +190,7 @@ function SectionTile(p: { id: string; layout: string; item: HomeItem }) {
 }
 
 /** The width of a Continue tile in a page `available` points wide. */
-export const resumeWidth = (available = width()) =>
+export const resumeWidth = (available = roomWidth()) =>
   compact()
     ? Math.min(available * 0.73, 325)
     : tileWidth(available - 2 * inset(), available < 1040 ? 3 : available < 1560 ? 4 : 5);
@@ -218,7 +218,7 @@ export function SectionRail(p: {
   available?: number;
 }) {
   const s = () => p.section;
-  const space = () => p.available ?? width();
+  const space = () => p.available ?? roomWidth();
   const place = untracked(current);
   const pages = useSectionPages({
     query: () => p.query,

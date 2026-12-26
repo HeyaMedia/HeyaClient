@@ -4,7 +4,7 @@ import type { MediaSource, ServerItem } from "./api/library";
 import { browseNetwork } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
 import { choose } from "./testing/menu";
-import { openAlbum, openMusic, playAlbum, tracks } from "./testing/music";
+import { lanterns, openAlbum, openMusic, playAlbum, tracks } from "./testing/music";
 
 const wide = {
   width: 1360,
@@ -469,4 +469,43 @@ test("an opened page takes the focus: Tab goes into it, Space still pauses", asy
   await app.keyboard.press("enter");
   expect(app.shows("id:album-play")).toBe(false);
   expect(app.texts().some((t) => /^Good /.test(t))).toBe(true);
+});
+
+test("a pinned queue leaves the rows of a library as close together as before", async () => {
+  const catalog = lanterns();
+  catalog.libraries.push({ id: "films", name: "Films", kind: "movies", roots: 1 });
+  for (let i = 10; i < 50; i++) {
+    catalog.items.push({
+      id: "film" + i,
+      kind: "movie",
+      title: "Film " + i,
+      library_id: "films",
+      children: 0,
+      playable: true,
+    });
+  }
+  const app = await openMusic({ ...wide, width: 1800, height: 1100, clock: {} }, catalog);
+  /** The first row's columns, and the empty room below it. */
+  const rows = async () => {
+    await app.press("id:tab-Movies");
+    await app.press("id:side-Library");
+    await app.waitFor("id:result-film10");
+    await app.clock!.runFor(1000);
+    const cards = catalog.items.filter((row) => row.kind === "movie")
+      .flatMap(({ id }) => app.shows("id:result-" + id) ? [app.layout("id:result-" + id)!] : []);
+    const top = cards[0].y;
+    const columns = cards.filter((card) => card.y === top).length;
+    return { columns, room: cards[columns].y - top - cards[0].height, width: cards[0].width };
+  };
+  const before = await rows();
+  expect(before.room).toBeLessThan(30);
+  await playAlbum(app);
+  await app.press("id:open-queue");
+  await app.press("id:pin-music-dock");
+  const beside = await rows();
+  expect(app.shows("id:music-dock")).toBe(true);
+  expect(beside.room).toBeLessThan(30);
+  expect(beside.columns).toBeLessThan(before.columns);
+  // The cards keep their size but for the share of one column that has to fit.
+  expect(Math.abs(beside.width - before.width)).toBeLessThan(before.width / beside.columns);
 });

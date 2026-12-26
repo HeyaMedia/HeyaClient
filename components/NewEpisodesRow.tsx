@@ -2,7 +2,7 @@
 import { computed, View } from "nsh";
 import { newCount, newRows, openShow } from "../api/newEpisodes";
 import { openSection } from "../store";
-import { cardWidth, width } from "../theme";
+import { cardWidth, roomWidth } from "../theme";
 import { Card } from "./Cards";
 import { Rail } from "./Layout";
 
@@ -18,7 +18,7 @@ export function NewEpisodesRow() {
             note={String(newCount() ?? newRows().length)}
             items={newRows()}
             keyOf={(row) => row.id}
-            itemWidth={cardWidth(width(), true)}
+            itemWidth={cardWidth(roomWidth(), true)}
             more={() => openSection("Podcasts", "New episodes")}
             cell={(row) => (
               <Card

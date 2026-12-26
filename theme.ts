@@ -578,7 +578,15 @@ export const barHeight = 62;
 export const splitBar = computed(() => width() < scaled(menuInBar ? 1150 : 1210));
 export const sideWidth =
   () => (compact() || sidebarHidden() ? 0 : tv() ? 290 : width() > 1100 ? 224 : 185);
-export const mainWidth = () => width() - sideWidth();
+let beside = () => 0;
+/** Names the width of the panel that stands beside every page, such as the queue. */
+export const standsBeside = (panel: () => number) => {
+  beside = panel;
+};
+/** The window without the panel beside the page. */
+export const roomWidth = () => width() - beside();
+/** The room of a page beside the sidebar. */
+export const mainWidth = () => roomWidth() - sideWidth();
 /** The width of the facts column at the right of a title's page. */
 export const factsWidth = () => (width() >= 1280 ? 380 : 330);
 /** The heading of a page named by its content. A long name steps down in size, so it stays on a few lines. */

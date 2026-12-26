@@ -47,10 +47,10 @@ import {
   inset,
   mainWidth,
   radius,
+  roomWidth,
   row,
   tileWidth,
   type,
-  width,
 } from "../theme";
 import {
   Action,
@@ -220,7 +220,7 @@ export const listPath = (page: Entry): PathPart[] => [
   sectionPart(listSection(page) ?? "Profile"),
   { id: "all-lists", label: "All lists", open: () => openList(":overview") },
 ];
-export const listRoom = (page: Entry) => () => (listSection(page) ? mainWidth() : width());
+export const listRoom = (page: Entry) => () => (listSection(page) ? mainWidth() : roomWidth());
 
 /** Overview grid of the default "My list" and every named list. */
 export function ListsOverview() {
