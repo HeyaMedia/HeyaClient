@@ -38,6 +38,7 @@ For a requested cleanup, follow `REFACTOR-CLEANUP.md` when available.
 - Keep controls accessible with a keyboard and pointer. Give icon buttons accessible names and visible focus. Respect reduced motion.
 - Show loading, empty, retry, and unavailable states where they occur. Hide actions that have no implementation.
 - Use concise American English for interface text, documentation, and help. Name the action and its result. Follow the writing guide above.
+- Wrap each visible or spoken text in `t()` from `i18n`. Write whole sentences with places for values, and use `plural()` for numbers. Never join pieces with `+`. Read [translations](docs/translations.md), and run `scripts/texts check`.
 - Update the README guide index when you add or remove a guide.
 
 ## Playback

@@ -248,6 +248,7 @@ The web launcher on Apple silicon looks for rustup under `~/.cargo/bin` and LLVM
 ## Guides
 
 - [Interface design rules](docs/design.md)
+- [Translations](docs/translations.md)
 - [Repository setup and Git safeguards](docs/repository.md)
 - [Documentation style](docs/STYLE.md)
 - [Contribution instructions](AGENTS.md)

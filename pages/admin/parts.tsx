@@ -10,6 +10,7 @@ import { Icon, type SymbolName } from "../../components/Icon";
 import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
+import { capitals, inside, t, tx } from "../../i18n";
 import { current, rememberFocus, restoreFocus } from "../../store";
 import { Segment } from "../settings/controls";
 import { Retry } from "../../components/Retry";
@@ -120,12 +121,15 @@ export function Freshness<T>(
           <Notice
             id={p.id + "-stale"}
             tone="fair"
-            text={reason(p.live.error()) + " Showing data from " + clock(time()) + "."}
+            text={t("{problem} Showing data from {time}.", {
+              problem: reason(p.live.error()),
+              time: clock(time()),
+            })}
             action={
               <Retry
                 small
                 id={p.id + "-retry"}
-                label="Retry"
+                label={t("Retry")}
                 icon="restart"
                 press={() => void p.live.refresh()}
               />
@@ -146,12 +150,17 @@ export function Pending<T>(p: { live: Live<T>; id: string; what: string }) {
           <Notice
             id={p.id + "-error"}
             tone="poor"
-            text={"Could not load " + p.what + ". " + reason(p.live.error())}
+            // Translators: {what} names a part of a page, such as "conversion settings", "the log"
+            // or "Plex". Word the sentence so that it fits any of them: "Not loaded: {what}."
+            text={t("Could not load {what}. {problem}", {
+              what: p.what,
+              problem: reason(p.live.error()),
+            })}
             action={
               <Retry
                 small
                 id={p.id + "-retry"}
-                label="Retry"
+                label={t("Retry")}
                 icon="restart"
                 press={() => void p.live.refresh()}
               />
@@ -160,7 +169,10 @@ export function Pending<T>(p: { live: Live<T>; id: string; what: string }) {
         )
         : (
           <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-            {"LOADING " + p.what.toUpperCase() + "…"}
+            {
+              // Translators: {what} names a part of a page, such as "the log". It shows in capitals.
+              capitals(t("Loading {what}…", { what: p.what }))
+            }
           </Text>
         )}
     </>
@@ -187,7 +199,7 @@ export function Field(p: {
   const tall = p.lines ? p.lines * 22 + 20 : 0;
   return (
     <View style={{ gap: 7, flexGrow: 1, minWidth: 200 }}>
-      <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(p.label)}</Text>
       <View
         style={{
           paddingHorizontal: 12,
@@ -346,9 +358,7 @@ export function Choices(
   let group: ViewRef | undefined;
   return (
     <View style={{ gap: 7, maxWidth: "100%" }}>
-      {p.label
-        ? <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
-        : null}
+      {p.label ? <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(p.label)}</Text> : null}
       <RadioGroup
         ref={(node) => {
           group = node;
@@ -446,7 +456,7 @@ export function confirmation() {
           <Modal
             label={asking()!.title}
             title={asking()!.title}
-            eyebrow="Confirm"
+            eyebrow={t("Confirm")}
             closeId="confirm-close"
             close={close}
             width={460}
@@ -457,14 +467,14 @@ export function confirmation() {
               <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
                 <Button
                   id="confirm-cancel"
-                  label={asking()!.cancel ?? "Keep"}
+                  label={asking()!.cancel ?? tx("the button that changes nothing", "Keep")}
                   quiet
                   press={close}
                   disabled={busy()}
                 />
                 <Button
                   id="confirm-action"
-                  label={busy() ? "Working…" : asking()!.action}
+                  label={busy() ? t("Working…") : asking()!.action}
                   primary
                   disabled={busy()}
                   press={() => void go()}
@@ -528,7 +538,7 @@ function Line<T>(p: {
               <Each of={p.columns.slice(1)}>
                 {(c) => (
                   <View style={[row, { gap: 7, maxWidth: "100%" }]}>
-                    <Text style={[type.mono, { fontSize: 10 }]}>{c().label.toUpperCase()}</Text>
+                    <Text style={[type.mono, { fontSize: 10 }]}>{capitals(c().label)}</Text>
                     <Cell column={c()} item={p.item()} first={false} />
                   </View>
                 )}
@@ -629,7 +639,7 @@ export function Table<T>(p: {
                   textAlign: c().figure ? "right" : "left",
                 }]}
               >
-                {c().label.toUpperCase()}
+                {capitals(c().label)}
               </Text>
             )}
           </Each>
@@ -674,12 +684,12 @@ export function More(
           <Button
             small
             id={p.id}
-            label={p.busy ? "Loading…" : (p.label ?? "Show more")}
+            label={p.busy ? t("Loading…") : (p.label ?? t("Show more"))}
             disabled={p.busy}
             press={p.press}
           />
         )
-        : <Text style={[type.mono, { fontSize: 10 }]}>END OF LIST</Text>}
+        : <Text style={[type.mono, { fontSize: 10 }]}>{capitals(t("End of list"))}</Text>}
     </View>
   );
 }
@@ -755,7 +765,7 @@ export function Part(
             color: ink.text,
           }]}
         >
-          {p.title.toUpperCase()}
+          {capitals(p.title)}
         </Text>
         {p.note
           ? (
@@ -787,7 +797,7 @@ export function Fold(p: {
     <View testID={p.id} style={{ gap: 14 }}>
       <Tap
         id={p.id + "-fold"}
-        label={(open() ? "Hide " : "Show ") + p.title}
+        label={open() ? t("Hide {part}", { part: p.title }) : t("Show {part}", { part: p.title })}
         press={() => open.update((on) => !on)}
         style={[row, { gap: 12, minHeight: 48, padding: 8, borderRadius: radius.button }]}
       >
@@ -795,7 +805,9 @@ export function Fold(p: {
           <Icon name="right" size={14} color={ink.muted} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={type.label}>{open() ? "Hide " + p.title.toLowerCase() : p.title}</Text>
+          <Text style={type.label}>
+            {open() ? t("Hide {part}", { part: inside(p.title) }) : p.title}
+          </Text>
           {open() ? null : <Text style={[type.meta, { fontSize: 12 }]}>{p.about}</Text>}
         </View>
       </Tap>
@@ -865,7 +877,7 @@ export function Card(
       <View style={[row, { gap: 8 }]}>
         {p.icon ? <Icon name={p.icon} size={15} color={ink.muted} /> : null}
         <Text role="header" style={[type.mono, { fontSize: 10.5, color: ink.secondary }]}>
-          {p.title.toUpperCase()}
+          {capitals(p.title)}
         </Text>
       </View>
       {p.children}
@@ -951,7 +963,7 @@ export function Pick(
       }]}
       hoverStyle={{ backgroundColor: ink.raised }}
     >
-      {p.fill ? null : <Text style={[type.mono, { fontSize: 10 }]}>{p.label.toUpperCase()}</Text>}
+      {p.fill ? null : <Text style={[type.mono, { fontSize: 10 }]}>{capitals(p.label)}</Text>}
       <Text style={[type.label, { fontSize: 13, numberOfLines: 1 }, p.fill ? { flex: 1 } : null]}>
         {chosen()}
       </Text>
@@ -978,7 +990,7 @@ export function outcome() {
             <Button
               small
               quiet
-              label="Dismiss"
+              label={t("Dismiss")}
               press={() => state.set(null)}
             />
           }

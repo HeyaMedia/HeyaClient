@@ -1,6 +1,7 @@
 // Display text for server figures, times and codes in the settings panels.
 import type { Attempt } from "../../api/admin";
 
+import { later, number, said } from "../../i18n";
 import { shortMonths, weekdays } from "../../library";
 
 export { bytes } from "../../library";
@@ -59,7 +60,7 @@ export function duration(start?: string | null, end?: string | null): string {
 }
 export function count(n?: number | null) {
   if (n === undefined || n === null) return "—";
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return number(Math.round(n));
 }
 export const plural = (n: number, one: string, many = one + "s") =>
   count(n) + " " + (n === 1 ? one : many);
@@ -320,14 +321,14 @@ const reasons: Record<string, string> = {
 export const reason = (r: string) => reasons[r] ?? r.replace(/_/g, " ");
 
 const engines: Record<string, string> = {
-  software: "Software",
+  software: later("Software"),
   video_toolbox: "VideoToolbox",
   nvidia: "NVIDIA",
   vaapi: "VA-API",
   quick_sync: "Intel Quick Sync",
   amf: "AMD AMF",
 };
-export const engine = (e: string) => engines[e] ?? e;
+export const engine = (e: string) => engines[e] ? said(engines[e]) : e;
 
 /** A repeating time that people can choose, in this device's time zone. */
 export interface Timing {

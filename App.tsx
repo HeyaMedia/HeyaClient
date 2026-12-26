@@ -22,6 +22,8 @@ import { Bar, TabBar } from "./shell/Bar";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
+import { shownLanguage } from "./i18n";
+import { keepLanguage, languageKnown } from "./i18n/choice";
 import { keepPlace, placeKnown, playerKept } from "./shell/place";
 import { KeepUpdated } from "./shell/updates";
 import { Home } from "./pages/Home";
@@ -297,11 +299,15 @@ function Shell() {
   const inputs = navigationInputs();
   useMusicPanel();
   keepPlace();
+  keepLanguage();
   // macOS's menu bar, and the menus Windows and Linux show in the bar.
   if (isAvailable) {
     const win = currentWindow();
     const fullScreen = computed(() => win.state()?.mode === "fullScreen");
-    effect(() => Menu.setApplicationMenu(appMenu(win, fullScreen())));
+    effect(() => {
+      shownLanguage();
+      Menu.setApplicationMenu(appMenu(win, fullScreen()));
+    });
   }
   // A phone-width window keeps the main sections in a tab bar at the bottom.
   const tabBar = () => phone() && placeKnown() && !expanded() && signedIn();
@@ -356,111 +362,118 @@ function Shell() {
       }}
       {...inputs}
     >
-      {!placeKnown()
+      {!placeKnown() || !languageKnown()
         ? null
         : expanded()
         ? <VideoPlayer />
         : visualizing()
         ? <VisualizerView close={back} />
         : (
-          <View style={{ flex: 1, minHeight: 0 }}>
-            <Backdrop />
-            <Bar />
-            <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
-              <View
-                ref={area.ref}
-                focusable={area.focusable()}
-                onBlur={area.onBlur}
-                style={{ flex: 1, minWidth: 0 }}
-              >
-                <Each
-                  of={[current()]}
-                  key={(p) =>
-                    p.route.page === "reader" && !p.views?.["now-playing"]
-                      ? "reader:" + p.route.book.id
-                      : p.key}
-                >
-                  {(p) =>
-                    nowOpen()
-                      ? (
-                        audioActive()
-                          ? <NowPlayingView />
-                          : (
-                            <View style={[center, { flex: 1, gap: 12 }]}>
-                              <Text style={type.body}>Nothing is playing.</Text>
-                              <Button
-                                id="close-now-playing"
-                                label="Close now playing"
-                                press={closeNowPlaying}
-                              />
-                            </View>
-                          )
-                      )
-                      : <Content route={p().route} />}
-                </Each>
-                {openingVideo() || playbackError()
-                  ? (
-                    <View
-                      accessibilityLiveRegion="polite"
-                      style={[
-                        row,
-                        {
-                          position: "absolute",
-                          bottom: 20,
-                          left: pageStart() + inset(),
-                          right: inset(),
-                          padding: 16,
-                          borderWidth: 1,
-                          borderColor: ink.rule,
-                          borderRadius: radius.button,
-                          gap: 16,
-                          // Solid: a message is read over lyrics and pictures too.
-                          backgroundColor: ink.raised.slice(0, 7),
-                        },
-                      ]}
+          // Another language draws the pages again. What plays goes on: it lives below.
+          <Each of={[shownLanguage()]} key={(language) => language}>
+            {() => (
+              <View style={{ flex: 1, minHeight: 0 }}>
+                <Backdrop />
+                <Bar />
+                <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
+                  <View
+                    ref={area.ref}
+                    focusable={area.focusable()}
+                    onBlur={area.onBlur}
+                    style={{ flex: 1, minWidth: 0 }}
+                  >
+                    <Each
+                      of={[current()]}
+                      key={(p) =>
+                        p.route.page === "reader" && !p.views?.["now-playing"]
+                          ? "reader:" + p.route.book.id
+                          : p.key}
                     >
-                      <Text style={[type.body, { flex: 1 }]}>
-                        {playbackError() || "Opening video…"}
-                      </Text>
-                      {playbackError() && playbackRetry()
-                        ? (
-                          // A changed file can play again after a scan: Try again takes the focus.
-                          <Tap
-                            id="playback-retry"
-                            label="Try again"
-                            press={() => playbackRetry()!()}
-                            node={(node) => queueMicrotask(() => node.focus())}
-                            hover={{ backgroundColor: ink.text }}
-                            style={[row, center, {
-                              paddingHorizontal: 14,
-                              minHeight: 39,
+                      {(p) =>
+                        nowOpen()
+                          ? (
+                            audioActive()
+                              ? <NowPlayingView />
+                              : (
+                                <View style={[center, { flex: 1, gap: 12 }]}>
+                                  <Text style={type.body}>Nothing is playing.</Text>
+                                  <Button
+                                    id="close-now-playing"
+                                    label="Close now playing"
+                                    press={closeNowPlaying}
+                                  />
+                                </View>
+                              )
+                          )
+                          : <Content route={p().route} />}
+                    </Each>
+                    {openingVideo() || playbackError()
+                      ? (
+                        <View
+                          accessibilityLiveRegion="polite"
+                          style={[
+                            row,
+                            {
+                              position: "absolute",
+                              bottom: 20,
+                              left: pageStart() + inset(),
+                              right: inset(),
+                              padding: 16,
+                              borderWidth: 1,
+                              borderColor: ink.rule,
                               borderRadius: radius.button,
-                              backgroundColor: ink.primary,
-                            }]}
-                          >
-                            <Text style={[type.label, { color: ink.onPrimary }]}>Try again</Text>
-                          </Tap>
-                        )
-                        : null}
-                      {playbackError()
-                        ? <Button small label="Dismiss" press={() => playbackError.set("")} />
-                        : null}
-                    </View>
-                  )
+                              gap: 16,
+                              // Solid: a message is read over lyrics and pictures too.
+                              backgroundColor: ink.raised.slice(0, 7),
+                            },
+                          ]}
+                        >
+                          <Text style={[type.body, { flex: 1 }]}>
+                            {playbackError() || "Opening video…"}
+                          </Text>
+                          {playbackError() && playbackRetry()
+                            ? (
+                              // A changed file can play again after a scan: Try again takes the focus.
+                              <Tap
+                                id="playback-retry"
+                                label="Try again"
+                                press={() => playbackRetry()!()}
+                                node={(node) => queueMicrotask(() => node.focus())}
+                                hover={{ backgroundColor: ink.text }}
+                                style={[row, center, {
+                                  paddingHorizontal: 14,
+                                  minHeight: 39,
+                                  borderRadius: radius.button,
+                                  backgroundColor: ink.primary,
+                                }]}
+                              >
+                                <Text style={[type.label, { color: ink.onPrimary }]}>
+                                  Try again
+                                </Text>
+                              </Tap>
+                            )
+                            : null}
+                          {playbackError()
+                            ? <Button small label="Dismiss" press={() => playbackError.set("")} />
+                            : null}
+                        </View>
+                      )
+                      : null}
+                    <Toasts />
+                  </View>
+                  {barOpen() ? <PlayerSidePanel /> : null}
+                </View>
+                {barOpen()
+                  ? <AudioBar />
+                  : remoteOpen()
+                  ? <RemoteBar />
+                  : activeSection() === "Music" && signedIn()
+                  ? <IdleBar shuffle={shuffleLibrary} />
                   : null}
-                <Toasts />
+                {tabBar() ? <TabBar /> : null}
               </View>
-              {barOpen() ? <PlayerSidePanel /> : null}
-            </View>
-            {barOpen()
-              ? <AudioBar />
-              : remoteOpen()
-              ? <RemoteBar />
-              : activeSection() === "Music" && signedIn()
-              ? <IdleBar shuffle={shuffleLibrary} />
-              : null}
-            {tabBar() ? <TabBar /> : null}
-          </View>
+            )}
+          </Each>
         )}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
       <StationSound />

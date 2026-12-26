@@ -1,0 +1,50 @@
+// The words of the client: places, plural forms, numbers, and a language without a text.
+import { expect, test } from "nsh/test";
+import { capitals, later, number, parts, plural, said, showLanguage, t, tx } from "./i18n";
+import { bestLanguage, languages } from "./i18n/rules";
+
+test("English is the text in the code", () => {
+  expect(t("Play {title}", { title: "One {n}" })).toBe("Play One {n}");
+  expect(tx("a verb", "Open")).toBe("Open");
+  expect(said(later("Open", "a verb"))).toBe("Open");
+  expect(plural(1, "{n} song", "{n} songs")).toBe("1 song");
+  expect(plural(1234, "{n} song in {place}", "{n} songs in {place}", { place: "A" }))
+    .toBe("1,234 songs in A");
+  expect(parts("Read {link} first.", { link: () => 7 })).toEqual(["Read ", 7, " first."]);
+});
+
+test("each language counts in its own way", () => {
+  const forms = (code: keyof typeof languages) =>
+    [0, 1, 2, 5, 11, 21, 22, 1.5].map((n) => languages[code].plural(n)).join(" ");
+  expect(forms("de")).toBe("other one other other other other other other");
+  expect(forms("fr")).toBe("one one other other other other other one");
+  expect(forms("pl")).toBe("many one few many many many few other");
+  expect(forms("ru")).toBe("many one few many many one few other");
+  expect(forms("cs")).toBe("other one few other other other other many");
+  expect(forms("ja")).toBe("other other other other other other other other");
+});
+
+test("the system's languages lead to the nearest one", () => {
+  expect(bestLanguage(["de-CH", "en-US"])).toBe("de");
+  expect(bestLanguage(["is-IS", "no-NO"])).toBe("nb");
+  expect(bestLanguage(["zh-Hant-TW"])).toBe("zh-Hant");
+  expect(bestLanguage(["zh-TW"])).toBe("zh-Hant");
+  expect(bestLanguage(["zh-Hans-CN"])).toBe("zh-Hans");
+  expect(bestLanguage(["en-DK", "da-DK"])).toBe("en");
+  expect(bestLanguage(["fil-PH"])).toBe("en");
+});
+
+test("numbers and capitals follow the language, and a missing text is English", async () => {
+  expect(number(1234567.5)).toBe("1,234,567.5");
+  await showLanguage("de");
+  expect(number(1234567.5)).toBe("1.234.567,5");
+  expect(t("No such text in any file")).toBe("No such text in any file");
+  await showLanguage("es");
+  expect([number(1234), number(12345)]).toEqual(["1234", "12.345"]);
+  await showLanguage("tr");
+  expect(capitals("sinema")).toBe("SİNEMA");
+  await showLanguage("pseudo");
+  expect(t("Play {title}", { title: "X" })).toBe("[!!! Pláý X ~~~~~ !!!]");
+  await showLanguage("en");
+  expect(number(1234)).toBe("1,234");
+});
