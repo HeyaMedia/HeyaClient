@@ -1,0 +1,67 @@
+// The flowing color of the play button, from the cover of what plays.
+import { lifecycle, Shader, shadersAvailable } from "nsh";
+import { toneScope } from "../components/ArtTone";
+import { shaderColor } from "../components/KindArt";
+import { fill, light, reduceMotion } from "../theme";
+
+const source = /* wgsl */ `
+struct Uniforms {
+  one: vec4f,
+  two: vec4f,
+  three: vec4f,
+  paper: f32,
+};
+
+fn shade(uv: vec2f) -> vec4f {
+  let t = nsh.time * 0.9;
+  var p = (uv - 0.5) * 2.0;
+  let far = length(p);
+
+  // It turns around the middle, faster toward the center, so the colors wind up.
+  let turn = t * 0.8 + (1.0 - far) * 2.4;
+  p = vec2f(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn)) * 1.5;
+  for (var i = 1; i <= 3; i++) {
+    let k = f32(i);
+    p.x += 0.6 / k * sin(k * 1.6 * p.y + t);
+    p.y += 0.6 / k * cos(k * 1.5 * p.x - t * 0.7);
+  }
+
+  let a = 0.5 + 0.5 * sin(p.x * 1.5);
+  let b = 0.5 + 0.5 * sin(p.y * 1.7 + 1.3);
+  var color = mix(uniforms.one.rgb, uniforms.two.rgb, smoothstep(0.2, 0.85, a));
+  color = mix(color, uniforms.three.rgb, smoothstep(0.45, 0.95, b) * 0.85);
+
+  // The folds catch light on a dark page. On paper they deepen, as the sign on it is white.
+  let fold = pow(0.5 + 0.5 * sin(p.x * 1.6 + p.y * 1.3), 4.0);
+  color = mix(color + fold * 0.14, color * (1.0 - fold * 0.18), uniforms.paper);
+  color += (0.5 - uv.y) * 0.1 * (1.0 - uniforms.paper);
+  // Its own round edge: Native Shell draws no shader inside a clipped circle.
+  let soft = 2.0 / max(nsh.size.x * nsh.scale, 1.0);
+  return vec4f(clamp(color, vec3f(0.0), vec3f(1.0)), 1.0 - smoothstep(1.0 - soft, 1.0 + soft, far));
+}
+`;
+
+/** Fills a round button with the colors of the cover. They swirl while `moves`, and stand still
+ * without a cost otherwise. Without a graphics chip the button keeps its plain color. */
+export function LiquidButton(p: { moves: boolean }) {
+  const tone = toneScope();
+  return (
+    <>
+      {shadersAvailable()
+        ? (
+          <Shader
+            source={source}
+            paused={!p.moves || reduceMotion() || lifecycle() === "background"}
+            uniforms={{
+              one: shaderColor(tone().flow[0]),
+              two: shaderColor(tone().flow[1]),
+              three: shaderColor(tone().flow[2]),
+              paper: light() ? 1 : 0,
+            }}
+            style={[fill, { pointerEvents: "none" }]}
+          />
+        )
+        : null}
+    </>
+  );
+}

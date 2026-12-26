@@ -20,6 +20,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
+import { toneScope } from "../components/ArtTone";
 import { Input, Slider } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { capitals, later, plural, said, t } from "../i18n";
@@ -424,6 +425,7 @@ function useWaveform() {
  * and shows a plain track until the waveform is ready.
  */
 export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number }) {
+  const tone = toneScope();
   const height = p.height ?? 40;
   const peaks = useWaveform();
   const fraction = () => (length() > 0 ? Math.min(1, position() / length()) : 0);
@@ -446,7 +448,7 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
               const y = size.height / 2 - 2;
               cx.fillStyle = ink.track;
               cx.fillRect(0, y, size.width, 4);
-              cx.fillStyle = ink.accent;
+              cx.fillStyle = tone().accent;
               cx.fillRect(0, y, played, 4);
               return;
             }
@@ -455,7 +457,7 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
             for (let i = 0; i < bars; i++) {
               const v = values[Math.min(values.length - 1, Math.floor((i / bars) * values.length))];
               const h = Math.max(2, v * size.height * 0.92);
-              cx.fillStyle = i * w < played ? ink.accent : ink.track;
+              cx.fillStyle = i * w < played ? tone().accent : ink.track;
               cx.fillRect(i * w + w * 0.18, (size.height - h) / 2, w * 0.64, h);
             }
           }}

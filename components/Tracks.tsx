@@ -9,6 +9,7 @@ import {
   View,
   type ViewRef,
 } from "nsh";
+import { toneScope } from "./ArtTone";
 import { capitals, later, plural, said, t } from "../i18n";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest, type MissingSong } from "../api/catalog";
@@ -332,6 +333,7 @@ export function TrackRow(p: {
   /** More actions after the row's own, such as Remove from playlist. Called once for each menu. */
   more?: () => JSX.Element;
 }) {
+  const tone = toneScope();
   const active = () => playing()?.id === p.item.id;
   const song = () => !!p.item.album || p.item.serverAudio?.kind === "track";
   const details = signal(false);
@@ -381,7 +383,7 @@ export function TrackRow(p: {
         icon={value > 0 ? "thumbUp" : "thumbDown"}
         size={15}
         selected={rated()}
-        color={rated() ? ink.accent : ink.muted}
+        color={rated() ? tone().accent : ink.muted}
         press={() => react(trackId(p.item), value)}
       />
     );
@@ -412,10 +414,10 @@ export function TrackRow(p: {
         height: 18,
         borderRadius: 4,
         borderWidth: 1,
-        borderColor: selected() ? ink.accent : ink.muted,
+        borderColor: selected() ? tone().accent : ink.muted,
       }]}
     >
-      {selected() ? <Icon name="check" size={14} color={ink.accent} /> : null}
+      {selected() ? <Icon name="check" size={14} color={tone().accent} /> : null}
     </View>
   );
   const line = (
@@ -436,7 +438,7 @@ export function TrackRow(p: {
         style={[row, {
           gap: beside(),
           ...rounding.button,
-          backgroundColor: selected() || active() ? ink.selected : ink.clear,
+          backgroundColor: selected() || active() ? tone().selected : ink.clear,
         }]}
       >
         <View
@@ -482,7 +484,7 @@ export function TrackRow(p: {
               {selecting()
                 ? check()
                 : active()
-                ? <Icon name="music" size={17} color={ink.accent} />
+                ? <Icon name="music" size={17} color={tone().accent} />
                 : (
                   <Text
                     style={[
@@ -510,7 +512,7 @@ export function TrackRow(p: {
             : null}
           <View style={{ flex: 1.6, minWidth: 0, gap: 5 }}>
             <Text
-              style={[type.title, { color: active() ? ink.accent : ink.text, numberOfLines: 1 }]}
+              style={[type.title, { color: active() ? tone().accent : ink.text, numberOfLines: 1 }]}
             >
               {p.item.title}
             </Text>
@@ -572,7 +574,7 @@ export function TrackRow(p: {
               icon={loved() ? "heartFilled" : "heart"}
               size={16}
               selected={loved()}
-              color={loved() ? ink.accent : ink.muted}
+              color={loved() ? tone().accent : ink.muted}
               press={() => love(p.item)}
             />
           )

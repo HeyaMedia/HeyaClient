@@ -1,6 +1,7 @@
 // What one does with a song or a playlist, on any page: love it, rate it, put it into a
 // playlist, and name or order a playlist.
 import { signal, untracked, View } from "nsh";
+import { toneScope } from "./ArtTone";
 import { t } from "../i18n";
 import type { Playable } from "../library";
 import { isLoved, react, reactions, trackId } from "../store";
@@ -14,6 +15,7 @@ import { Icon } from "./Icon";
 import { addSongs, love, NameField } from "./Cards";
 
 export function Love(p: { item: Playable; id?: string; narrow?: boolean }) {
+  const tone = toneScope();
   const on = () => isLoved(trackId(p.item));
   return (
     <Tap
@@ -26,23 +28,25 @@ export function Love(p: { item: Playable; id?: string; narrow?: boolean }) {
       selected={on()}
       press={() => love(p.item)}
       tip
+      depth={on() && !p.narrow ? "raised" : undefined}
       style={[center, {
         width: p.narrow ? 28 : 44,
         height: p.narrow ? 36 : 44,
         borderRadius: radius.round,
-        backgroundColor: on() && !p.narrow ? ink.selected : ink.clear,
+        backgroundColor: on() && !p.narrow ? tone().selected : ink.clear,
       }]}
     >
       <Icon
         name={on() ? "heartFilled" : "heart"}
         size={p.narrow ? 14 : 18}
-        color={on() ? ink.accent : p.narrow ? ink.muted : ink.secondary}
+        color={on() ? tone().accent : p.narrow ? ink.muted : ink.secondary}
       />
     </Tap>
   );
 }
 
 export function Reaction(p: { id: string; value: 1 | -1 }) {
+  const tone = toneScope();
   const on = () => reactions()[p.id] === p.value;
   return (
     <Circle
@@ -51,7 +55,7 @@ export function Reaction(p: { id: string; value: 1 | -1 }) {
       icon={p.value > 0 ? "thumbUp" : "thumbDown"}
       size={17}
       selected={on()}
-      color={on() ? ink.accent : ink.secondary}
+      color={on() ? tone().accent : ink.secondary}
       press={() => react(p.id, p.value)}
     />
   );

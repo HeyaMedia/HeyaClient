@@ -17,6 +17,7 @@ import {
   shownSide,
   sidebarHidden,
   sideWidth,
+  sunken,
   type TintName,
   tv,
   type,
@@ -157,6 +158,7 @@ function Count(p: { value: number }) {
         paddingVertical: 2,
         borderRadius: radius.round,
         backgroundColor: p.value ? ink.ghost : ink.clear,
+        ...(p.value ? sunken() : {}),
       }}
     >
       <Text style={[type.time, { fontSize: 11, color: p.value ? ink.secondary : ink.muted }]}>
@@ -429,6 +431,7 @@ export function Sidebar(p: {
                                           borderRadius: 6,
                                           borderCurve: curve(),
                                           overflow: "hidden",
+                                          boxShadow: ink.coverShadow,
                                         }}
                                       >
                                         <LiquidArt

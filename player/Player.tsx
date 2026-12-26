@@ -12,6 +12,8 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { PlayingTone } from "./PlayingTone";
+import { toneScope } from "../components/ArtTone";
 import { Slider } from "nsh/base";
 import { capitals, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
@@ -70,6 +72,7 @@ import {
   rounding,
   row,
   shownPanel,
+  sunken,
   thumbRing,
   type,
   usualPanel,
@@ -128,6 +131,7 @@ function clock() {
 }
 
 function Timeline() {
+  const tone = toneScope();
   return (
     <View style={[row, { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 42 }]}>
       <Text style={type.time}>{time(position())}</Text>
@@ -144,7 +148,7 @@ function Timeline() {
         }}
         trackStyle={{ height: 40, justifyContent: "center" }}
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
-        rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
+        rangeStyle={{ backgroundColor: tone().accent, borderRadius: 2 }}
         thumbStyle={{
           boxShadow: ink.thumbShadow,
           width: 12,
@@ -198,6 +202,7 @@ const barSide = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as con
 // Title, artist, and album of the playing track, each a link where the
 // library has the page.
 function NowPlaying() {
+  const tone = toneScope();
   const p = () => now();
   // A station's song stands where a song's title does, with the station below it.
   const song = () => p().station ? stationSong(p().station!) : undefined;
@@ -221,7 +226,7 @@ function NowPlaying() {
             aspectRatio: 1,
             borderRadius: 7,
             borderCurve: curve(),
-            backgroundColor: p().serverAudio ? ink.selected : ink.clear,
+            backgroundColor: p().serverAudio ? tone().selected : ink.clear,
           },
         ]}
       >
@@ -426,6 +431,7 @@ const chooseSleep = (id: string) =>
   );
 
 function SleepTimer() {
+  const tone = toneScope();
   const label = () => {
     const entry = sleep();
     if (!entry) return "";
@@ -456,9 +462,9 @@ function SleepTimer() {
         borderRadius: radius.round,
       }]}
     >
-      <Icon name="moon" size={17} color={sleep() ? ink.accent : ink.secondary} />
+      <Icon name="moon" size={17} color={sleep() ? tone().accent : ink.secondary} />
       {sleep()
-        ? <Text style={[type.mono, { color: ink.accent, fontSize: 10 }]}>{label()}</Text>
+        ? <Text style={[type.mono, { color: tone().accent, fontSize: 10 }]}>{label()}</Text>
         : null}
     </MenuButton>
   );
@@ -476,6 +482,7 @@ export function toggleVisualizer() {
 // What the bar has no room for on narrower windows, in one native menu, and
 // the music speed at every width. A speed other than 1× shows on the button.
 function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
+  const tone = toneScope();
   const id = () => now().id;
   const reaction = () => reactions()[id()];
   const fast = () => music() && audioRate() !== 1;
@@ -599,12 +606,12 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
         name="more"
         size={18}
         color={fast() || (!showsSleep() && sleep()) || (!showsThumbs() && reaction())
-          ? ink.accent
+          ? tone().accent
           : ink.secondary}
       />
       {fast()
         ? (
-          <Text testID="music-speed" style={[type.mono, { color: ink.accent, fontSize: 10 }]}>
+          <Text testID="music-speed" style={[type.mono, { color: tone().accent, fontSize: 10 }]}>
             {speedLabel(audioRate())}
           </Text>
         )
@@ -698,6 +705,14 @@ export const sidePanelWidth = computed(() =>
 );
 
 export function PlayerSidePanel() {
+  return (
+    <PlayingTone>
+      <SidePanel />
+    </PlayingTone>
+  );
+}
+
+function SidePanel() {
   // The panel holds the queue meanwhile; the saved tab comes back afterwards.
   const tab = computed(() => largeLyrics() ? "queue" : musicPanel().tab);
   // The panel lives on while the pages beside it change, so it hangs on a yes or no
@@ -720,23 +735,36 @@ export function PlayerSidePanel() {
               <View
                 style={[row, { gap: 4, padding: 10, borderBottomWidth: 1, borderColor: ink.rule }]}
               >
-                <Button
-                  small
-                  id="music-dock-queue"
-                  label={t("Queue")}
-                  selected={tab() === "queue"}
-                  press={() => saveMusicPanel({ tab: "queue" })}
-                />
-                <View>
-                  {largeLyrics() ? null : (
-                    <Button
-                      small
-                      id="music-dock-lyrics"
-                      label={t("Lyrics")}
-                      selected={tab() === "lyrics"}
-                      press={() => saveMusicPanel({ tab: "lyrics" })}
-                    />
-                  )}
+                <View
+                  style={[row, {
+                    gap: 3,
+                    padding: 3,
+                    borderRadius: radius.button + 3,
+                    borderCurve: curve(),
+                    backgroundColor: ink.surface,
+                    ...sunken(),
+                  }]}
+                >
+                  <Button
+                    small
+                    quiet={tab() !== "queue"}
+                    id="music-dock-queue"
+                    label={t("Queue")}
+                    selected={tab() === "queue"}
+                    press={() => saveMusicPanel({ tab: "queue" })}
+                  />
+                  <View>
+                    {largeLyrics() ? null : (
+                      <Button
+                        small
+                        quiet={tab() !== "lyrics"}
+                        id="music-dock-lyrics"
+                        label={t("Lyrics")}
+                        selected={tab() === "lyrics"}
+                        press={() => saveMusicPanel({ tab: "lyrics" })}
+                      />
+                    )}
+                  </View>
                 </View>
                 <View style={{ flex: 1 }} />
                 <Circle
@@ -903,6 +931,15 @@ export function IdleBar(p: { shuffle: () => void }) {
 // The expanded view of the playing track: large cover, reactions, what
 // plays next, and the file details, over a wash of the cover art.
 export function NowPlayingView() {
+  return (
+    <PlayingTone>
+      <PlayingPage />
+    </PlayingTone>
+  );
+}
+
+function PlayingPage() {
+  const tone = toneScope();
   const p = () => now();
   const resolved = () => resolvedAudio(p());
   const trackRecord = () => latest(resolved()?.item ?? p().serverAudio);
@@ -938,7 +975,7 @@ export function NowPlayingView() {
           filled
           press={closeNowPlaying}
         />
-        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Now playing"))}</Text>
+        <Text style={[type.mono, { color: tone().accent }]}>{capitals(t("Now playing"))}</Text>
         <View style={{ flex: 1 }} />
         {compact() && lyrics() ? lyricTab() : null}
         {p().album || p().serverAudio?.kind === "track"
@@ -985,10 +1022,10 @@ export function NowPlayingView() {
                       style={[center, {
                         flex: 1,
                         ...rounding.card,
-                        backgroundColor: ink.selected,
+                        backgroundColor: tone().selected,
                       }]}
                     >
-                      <Icon name="music" size={76} color={ink.accent} />
+                      <Icon name="music" size={76} color={tone().accent} />
                     </View>
                   )
                   : <ArtView src={p().image} radius={radius.card} stands />}
@@ -1003,7 +1040,7 @@ export function NowPlayingView() {
             </Text>
             <PlayingFrom id="now-playing-source" />
             {playingQuality(p())
-              ? <Text style={[type.mono, { color: ink.accent }]}>{playingQuality(p())}</Text>
+              ? <Text style={[type.mono, { color: tone().accent }]}>{playingQuality(p())}</Text>
               : null}
           </View>
           {p().album
@@ -1014,7 +1051,7 @@ export function NowPlayingView() {
                   label={isLoved(trackId(p())) ? t("Remove from loved songs") : t("Love this song")}
                   icon={isLoved(trackId(p())) ? "heartFilled" : "heart"}
                   selected={isLoved(trackId(p()))}
-                  color={isLoved(trackId(p())) ? ink.accent : ink.secondary}
+                  color={isLoved(trackId(p())) ? tone().accent : ink.secondary}
                   press={() => love(p())}
                 />
                 <Reaction id={p().id} value={1} />
@@ -1115,6 +1152,14 @@ export function NowPlayingView() {
 }
 
 export function AudioBar() {
+  return (
+    <PlayingTone>
+      <Bar />
+    </PlayingTone>
+  );
+}
+
+function Bar() {
   useNotices();
   clock();
   const live = () => !!now().live;

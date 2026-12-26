@@ -14,10 +14,10 @@ const contrast = (a: string, b: string) => {
   return (high + 0.05) / (low + 0.05);
 };
 
-test("the first real color of a picture counts, and grey or black ones do not", () => {
-  expect(vividOf(["#808284", "#0a0000", "#8a4b2c", "#2040ff"])).toBe("#8a4b2c");
-  expect(vividOf(["#808080", "#111111", "#ffffff"])).toBe(undefined);
-  expect(vividOf([])).toBe(undefined);
+test("the real colors of a picture count, and grey or black ones do not", () => {
+  expect(vividOf(["#808284", "#0a0000", "#8a4b2c", "#2040ff"])).toEqual(["#8a4b2c", "#2040ff"]);
+  expect(vividOf(["#808080", "#111111", "#ffffff"])).toEqual([]);
+  expect(vividOf([])).toEqual([]);
 });
 
 test("text on a main button stays readable in every color, pale or strong", () => {

@@ -1,5 +1,7 @@
 // Controls that the music bar and the film player share.
 import { computed, effect, fontScale, signal, Text, View } from "nsh";
+import { LiquidButton } from "./LiquidButton";
+import { toneScope } from "../components/ArtTone";
 import { Slider } from "nsh/base";
 import { t } from "../i18n";
 import { type Playable } from "../library";
@@ -47,9 +49,15 @@ function slowOpening() {
 }
 
 export function Play() {
+  const tone = toneScope();
   const opening = slowOpening();
+  const over = signal(false);
   return (
-    <View style={center}>
+    <View
+      style={center}
+      onMouseEnter={() => over.set(true)}
+      onMouseLeave={() => over.set(false)}
+    >
       <Tap
         depth="primary"
         label={paused() ? t("Play") : t("Pause")}
@@ -61,11 +69,12 @@ export function Play() {
           height: 42,
           borderRadius: 22,
           borderCurve: curve(),
-          backgroundColor: ink.accent,
+          backgroundColor: tone().accent,
         }]}
-        hover={{ backgroundColor: ink.text }}
+        hover={{}}
       >
-        <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
+        <LiquidButton moves={over()} />
+        <Icon name={paused() ? "play" : "pause"} color={tone().onPrimary} size={19} />
       </Tap>
       {opening()
         ? (
@@ -84,7 +93,7 @@ export function Play() {
                 borderCurve: curve(),
                 borderWidth: 2,
                 borderColor: ink.rule,
-                borderTopColor: ink.accent,
+                borderTopColor: tone().accent,
                 pointerEvents: "none",
               },
               reduceMotion() ? null : {
@@ -245,6 +254,7 @@ export const speedLabel = (rate: number) => rate + "×";
 export function Toggle(
   p: { id: string; label: string; icon: SymbolName; on: boolean; press: () => void },
 ) {
+  const tone = toneScope();
   return (
     <Circle
       id={p.id}
@@ -252,13 +262,14 @@ export function Toggle(
       icon={p.icon}
       size={18}
       selected={p.on}
-      color={p.on ? ink.accent : ink.secondary}
+      color={p.on ? tone().accent : ink.secondary}
       press={p.press}
     />
   );
 }
 
 export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: number }) {
+  const tone = toneScope();
   const source = computed(() => {
     const stored = queueSource();
     if (stored) return stored;
@@ -292,7 +303,7 @@ export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: numb
               ...rounding.button,
             }}
           >
-            <Text style={[type.meta, { color: ink.accent, numberOfLines: 1 }]}>{label()}</Text>
+            <Text style={[type.meta, { color: tone().accent, numberOfLines: 1 }]}>{label()}</Text>
           </Tap>
         )
         : shown()

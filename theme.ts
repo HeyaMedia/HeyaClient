@@ -192,9 +192,9 @@ const vividness = (color: string) => {
   const high = Math.max(...parts);
   return high ? 1 - Math.min(...parts) / high : 0;
 };
-/** The first of the main colors of a picture that is a color, and no grey or near black. */
+/** The main colors of a picture that are colors, and no grey or near black. */
 export const vividOf = (colors: readonly string[]) =>
-  colors.find((color) => vividness(color) >= 0.22 && Math.max(...channels(color)) >= 48);
+  colors.filter((color) => vividness(color) >= 0.22 && Math.max(...channels(color)) >= 48);
 /**
  * The colors of an accent, on dark and on light surfaces. Only the hue counts, so that text
  * stays readable. `strength` below 1 makes them paler.
@@ -634,20 +634,32 @@ export const rounding = live(() => {
 });
 /** How high something stands: a button, or the one main button of a page. */
 export type Depth = "raised" | "primary";
-/** The colors of buttons: those of the theme, or those of a picture whose color is given. */
-export function buttonTone(color?: string) {
+const toned = (color: string) =>
+  accentColors(color as AccentName, Math.min(1, Math.max(0.5, vividness(color) / 0.65)));
+/** The colors of buttons: those of the theme, or those of a picture whose vivid colors are given. */
+export function buttonTone(vivid: readonly string[] = []) {
   const paper = light();
-  const colors = color
-    ? accentColors(color as AccentName, Math.min(1, Math.max(0.5, vividness(color) / 0.65)))
-    : undefined;
+  const color = vivid.at(0);
+  const colors = color ? toned(color) : undefined;
   const own = paper ? colors?.paper : colors?.dark;
   const accent = own?.accent ?? ink.accent;
   const glow = own?.primary ?? ink.primary;
+  // A picture with fewer colors flows through the neighbors of its first.
+  const hue = hueOf(accent);
+  const flow = [
+    accent,
+    ...vivid.slice(1, 3).map((other) => toned(other)[paper ? "paper" : "dark"].accent),
+    ...[34, -38].map((by) =>
+      accentColors(accentOfHue((hue + by + 360) % 360))[paper ? "paper" : "dark"].accent
+    ),
+  ].slice(0, 3);
   return {
     /** The main button, and the text of a quiet or chosen one. */
     accent,
     onPrimary: paper || !colors ? ink.onPrimary : colors.dark.onPrimary,
     selected: own ? own.primary + (paper ? "1f" : "22") : ink.selected,
+    /** Three colors that run into each other. The sign of the main button is readable on each. */
+    flow,
     /** The text of a button without a surface. */
     quiet: own ? accent : ink.text,
     /** The light on a second button, with a breath of the color. */

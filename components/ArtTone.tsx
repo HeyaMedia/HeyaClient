@@ -12,7 +12,7 @@ export const toneScope = context(computed(() => buttonTone()));
  * Without such a picture they keep the color of the theme.
  */
 export function ArtTone(p: { from: readonly (Art | null | undefined)[]; children: JSX.Element }) {
-  const color = signal<string | undefined>(undefined);
+  const vivid = signal<readonly string[]>([]);
   // The same pictures in a new list are no news.
   const from = computed(() => p.from.filter((art) => typeof art === "string").join("\n"));
   effect(() =>
@@ -20,12 +20,12 @@ export function ArtTone(p: { from: readonly (Art | null | undefined)[]; children
       // The next picture of a banner keeps the color before it until its own is known.
       for (const colors of found) {
         if (!colors) break;
-        const vivid = vividOf(colors);
-        if (vivid) return color.set(vivid);
+        const clear = vividOf(colors);
+        if (clear.length) return vivid.set(clear);
       }
-      if (settled) color.set(undefined);
+      if (settled) vivid.set([]);
     })
   );
-  const tone = computed(() => buttonTone(color()));
+  const tone = computed(() => buttonTone(vivid()));
   return <toneScope.Provider value={tone}>{p.children}</toneScope.Provider>;
 }

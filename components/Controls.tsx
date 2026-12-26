@@ -293,7 +293,7 @@ export function Circle(
       selected={p.selected}
       disabled={p.disabled}
       node={p.node}
-      depth={p.filled ? "raised" : undefined}
+      depth={p.filled || p.selected ? "raised" : undefined}
       tip
       style={[
         center,

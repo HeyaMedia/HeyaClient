@@ -1,4 +1,6 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
+import { Icon } from "../components/Icon";
+import { toneScope } from "../components/ArtTone";
 import { capitals, later, plural, t } from "../i18n";
 import { fromServer, rowTitle } from "../i18n/server";
 import type { Art, Episode, Season, Series } from "../model";
@@ -24,12 +26,13 @@ import {
 import {
   center,
   compact,
-  curve,
+  fill,
   gap,
   ink,
   inset,
   low,
   radius,
+  reduceMotion,
   roomWidth,
   rounding,
   row,
@@ -45,6 +48,7 @@ import {
   Actions,
   Divider,
   MoreActions,
+  motion,
   SeasonCard,
   timeLeft,
   toggleSeasonWatched,
@@ -148,11 +152,15 @@ export function EpisodeRows(p: {
   loadMore?: () => void;
 }) {
   const episodes = () => p.episodes ?? p.season.episodes;
-  const accent = () => titleTone(p.series);
+  const tone = toneScope();
+  const accent = () => toneOf(p.series) ?? tone().accent;
   const progressColor = () => toneOf(p.series);
+  const stillInset = 10;
+  const stillWidth = () => compact() ? 96 : 208;
   const upNextId = computed(() => seasonNext(p.series, p.season)?.episode?.id);
   const editing = signal<Episode | null>(null);
-  const episodeRow = (ep: () => Episode, i: () => number) => {
+  const episodeRow = (ep: () => Episode) => {
+    const over = signal(false);
     const item = () => videoItem(p.series, ep());
     const isWatched = () => watched(item());
     const isStarted = () => started(item());
@@ -199,30 +207,24 @@ export function EpisodeRows(p: {
           row,
           {
             gap: 4,
-            borderTopWidth: i() && !isUpNext() ? 1 : 0,
-            borderColor: ink.rule,
-            borderRadius: isUpNext() ? radius.card : 0,
-            borderCurve: curve(),
-            overflow: isUpNext() ? "hidden" : undefined,
-            backgroundColor: isUpNext() ? ink.selected : ink.clear,
+            ...rounding.card,
+            backgroundColor: ink.surface,
+            // The next episode glows from its picture outward, and stands a little higher.
+            backgroundImage: isUpNext()
+              ? `linear-gradient(to right, ${accent()}47, ${accent()}14)`
+              : undefined,
+            boxShadow: isUpNext() ? ink.risenShadow : ink.slabShadow,
             alignItems: "center",
           },
+          motion,
         ]}
+        hoverStyle={{
+          boxShadow: ink.coverRisen,
+          ...(reduceMotion() ? {} : { transform: "translateY(-2px)" }),
+        }}
+        onMouseEnter={() => over.set(true)}
+        onMouseLeave={() => over.set(false)}
       >
-        {isUpNext()
-          ? (
-            <View
-              style={{
-                position: "absolute",
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 3,
-                backgroundColor: accent(),
-              }}
-            />
-          )
-          : null}
         <Tap
           id={"episode-" + ep().id}
           label={(isUpNext()
@@ -230,46 +232,52 @@ export function EpisodeRows(p: {
             : t("Open {subtitle}", { subtitle: item().subtitle })) +
             (isWatched() ? ", " + t("watched") : "")}
           press={() => openEpisode(p.series, ep())}
+          hover={{}}
           style={[
             row,
             {
               flex: 1,
               minWidth: 0,
-              paddingVertical: 12,
-              paddingHorizontal: 8,
-              gap: compact() ? 12 : 16,
+              padding: stillInset,
+              gap: compact() ? 12 : 18,
               ...rounding.card,
-              alignItems: "flex-start",
+              alignItems: "center",
             },
           ]}
         >
-          {!compact()
-            ? (
-              <Text
-                style={[
-                  type.figure,
-                  {
-                    width: 34,
-                    fontSize: 21,
-                    color: isUpNext() ? accent() : isWatched() ? ink.muted : ink.secondary,
-                    paddingTop: 2,
-                  },
-                ]}
-              >
-                {pad(ep().number)}
-              </Text>
-            )
-            : null}
           <View
             style={{
-              width: compact() ? 96 : 184,
+              width: stillWidth(),
               aspectRatio: 16 / 9,
               ...rounding.art,
               overflow: "hidden",
               boxShadow: ink.coverShadow,
             }}
           >
-            <ArtView src={ep().still ?? landscape(p.series)} radius={radius.art} />
+            {/* What was seen steps back, and comes forward again under the pointer. */}
+            <View
+              style={[fill, {
+                opacity: isWatched() && !over() ? 0.6 : 1,
+                transitionProperty: "opacity",
+                transitionDuration: reduceMotion() ? 0 : 140,
+              }]}
+            >
+              <ArtView src={ep().still ?? landscape(p.series)} radius={radius.art} />
+            </View>
+            {compact() ? null : (
+              <View
+                style={[fill, {
+                  backgroundImage: ink.caption,
+                  justifyContent: "flex-end",
+                  paddingHorizontal: 11,
+                  paddingBottom: isStarted() ? 14 : 8,
+                }]}
+              >
+                <Text style={[type.figure, { fontSize: 20, color: ink.onArt }]}>
+                  {pad(ep().number)}
+                </Text>
+              </View>
+            )}
             {isStarted()
               ? (
                 <View
@@ -287,7 +295,7 @@ export function EpisodeRows(p: {
               )
               : null}
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 6, paddingTop: 2 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
             <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
               <Text
                 style={[
@@ -315,7 +323,7 @@ export function EpisodeRows(p: {
                     <Text
                       style={[
                         type.mono,
-                        { fontSize: 10, color: ink.onPrimary, letterSpacing: 1 },
+                        { fontSize: 10, color: tone().onPrimary, letterSpacing: 1 },
                       ]}
                     >
                       {capitals(t("Up next"))}
@@ -344,29 +352,47 @@ export function EpisodeRows(p: {
               : null}
           </View>
         </Tap>
-        <View style={[row, { gap: 2, paddingRight: 4 }]}>
-          {playable()
-            ? (
-              <Circle
+        {playable()
+          ? (
+            // The button lies on the picture, beside the control that opens the episode.
+            <View
+              style={[center, {
+                position: "absolute",
+                left: stillInset,
+                top: 0,
+                bottom: 0,
+                width: stillWidth(),
+                pointerEvents: "box-none",
+              }]}
+            >
+              <Tap
                 id={"play-" + ep().id}
                 label={isStarted()
                   ? t("Resume {subtitle}", { subtitle: item().subtitle })
                   : t("Play {subtitle}", { subtitle: item().subtitle })}
-                icon="play"
-                filled={isUpNext()}
-                color={accent()}
                 press={() => playVideo(p.series, item(), false, p.context)}
-              />
-            )
-            : null}
+                tip
+                depth={over() || isUpNext() ? "primary" : "raised"}
+                hover={{ transform: reduceMotion() ? undefined : "scale(1.08)" }}
+                style={[center, {
+                  width: 44,
+                  height: 44,
+                  borderRadius: radius.round,
+                  backgroundColor: over() || isUpNext() ? accent() : ink.artPill,
+                }]}
+              >
+                <Icon
+                  name="play"
+                  size={18}
+                  color={over() || isUpNext() ? tone().onPrimary : ink.onArt}
+                />
+              </Tap>
+            </View>
+          )
+          : null}
+        <View style={[row, { gap: 2, paddingRight: 10 }]}>
           {/* The check shows the state as well, so one press marks an episode or takes it back. */}
-          <View
-            testID={isWatched() ? "watched-tick-" + ep().id : undefined}
-            style={{
-              borderRadius: radius.round,
-              backgroundColor: isWatched() ? ink.goodWash : ink.clear,
-            }}
-          >
+          <View testID={isWatched() ? "watched-tick-" + ep().id : undefined}>
             <Circle
               id={"watch-" + ep().id}
               label={isWatched()
@@ -387,7 +413,11 @@ export function EpisodeRows(p: {
         </View>
       </View>
     );
-    return <Actions trigger={rowView}>{menuActions()}</Actions>;
+    return (
+      <View style={{ paddingBottom: 10 }}>
+        <Actions trigger={rowView}>{menuActions()}</Actions>
+      </View>
+    );
   };
   return (
     <View>
@@ -415,7 +445,7 @@ export function EpisodeRows(p: {
             viewport="parent"
             each={episodes()}
             keyExtractor={(episode) => episode.id}
-            estimatedItemSize={compact() ? 80 : 130}
+            estimatedItemSize={compact() ? 88 : 147}
             onLoadMore={p.loadMore}
           >
             {episodeRow}

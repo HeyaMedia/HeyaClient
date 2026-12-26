@@ -1,6 +1,18 @@
 // The play queue: played songs above, the current one, then what follows.
 // The queue belongs to the account, so its radio does too.
-import { computed, effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
+import {
+  computed,
+  effect,
+  type JSX,
+  List,
+  type ListRef,
+  platform,
+  signal,
+  Text,
+  untracked,
+  View,
+} from "nsh";
+import { toneScope } from "../components/ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import { softEnds } from "../components/Layout";
@@ -53,6 +65,7 @@ const isSong = (p: Playable) => !!p.album || p.serverAudio?.kind === "track";
 
 /** Radio for the queue. It adds songs on the server, so every device sees them. */
 function QueueMixing() {
+  const tone = toneScope();
   const saved = () => serverQueue();
   const radio = () => saved()?.continuation;
   const canExtend = () => !!saved()?.can_extend_music || !!radio();
@@ -95,17 +108,19 @@ function QueueMixing() {
       disabled={queueChanging()}
       press={p.press}
       hover={{ backgroundColor: ink.raised }}
+      depth="raised"
       style={[row, center, {
         gap: 6,
         minHeight: 30,
-        paddingHorizontal: 11,
+        paddingHorizontal: 12,
         borderRadius: radius.round,
-        borderWidth: 1,
-        borderColor: p.on ? ink.accent : ink.rule,
+        backgroundColor: p.on ? tone().selected : ink.glass,
       }]}
     >
-      {p.icon ? <Icon name={p.icon} size={13} color={p.on ? ink.accent : ink.secondary} /> : null}
-      <Text style={[type.label, { fontSize: 12, color: p.on ? ink.accent : ink.text }]}>
+      {p.icon
+        ? <Icon name={p.icon} size={13} color={p.on ? tone().accent : ink.secondary} />
+        : null}
+      <Text style={[type.label, { fontSize: 12, color: p.on ? tone().accent : ink.text }]}>
         {p.label}
       </Text>
     </Tap>
@@ -165,6 +180,9 @@ function QueueMixing() {
   );
 }
 
+/** Room for the two buttons at the end of a row, so that all rows line up. */
+const rowButtons = 52;
+
 function RowButton(p: { id: string; label: string; icon: SymbolName; press: () => void }) {
   return (
     <Tap
@@ -183,6 +201,7 @@ function RowButton(p: { id: string; label: string; icon: SymbolName; press: () =
 function QueueLine(
   p: { item: Playable; press: () => void; current?: boolean; played?: boolean; auto?: boolean },
 ) {
+  const tone = toneScope();
   return (
     <Tap
       id={(p.played ? "played-" : p.current ? "current-" : "track-") + p.item.id}
@@ -198,7 +217,6 @@ function QueueLine(
         gap: 10,
         paddingRight: 4,
         ...rounding.button,
-        ...(p.current ? { paddingLeft: 7, backgroundColor: ink.selected, ...raised() } : {}),
       }]}
     >
       <View style={{ width: 40, height: 40, opacity: p.played ? 0.5 : 1 }}>
@@ -208,7 +226,7 @@ function QueueLine(
         <Text
           style={[type.label, {
             numberOfLines: 1,
-            color: p.current ? ink.accent : p.played ? ink.secondary : ink.text,
+            color: p.current ? tone().accent : p.played ? ink.secondary : ink.text,
           }]}
         >
           {p.item.title}
@@ -219,10 +237,10 @@ function QueueLine(
               <Text
                 style={[type.mono, {
                   fontSize: 9,
-                  color: ink.accent,
+                  color: tone().accent,
                   paddingHorizontal: 4,
                   borderWidth: 1,
-                  borderColor: ink.accent,
+                  borderColor: tone().accent,
                   borderRadius: 3,
                 }]}
               >
@@ -251,6 +269,7 @@ type Row = { key: string; kind: "played-head" | "now-head" | "next-head" | "tail
 
 // An upcoming item moves by drag or its row menu.
 export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
+  const tone = toneScope();
   const upcoming = computed(() => queue().slice(queueIndex() + 1));
   const at = (index: number) => queueIndex() + 1 + index;
   const songs = () => queue().slice(queueIndex()).filter(isSong);
@@ -416,6 +435,10 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
   );
   const upNext = (item: () => Playable, slot: () => number) => {
     const index = () => slot() - at(0);
+    // The buttons of a row wait for the pointer or the keyboard. Touch screens show them.
+    const over = signal(false);
+    const focus = signal(false);
+    const near = () => !platform.desktop || over() || focus();
     return (
       <Actions
         trigger={
@@ -439,6 +462,10 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               const from = dragged(e.value);
               if (from >= 0) void moveInQueue(at(from), at(index())).then((f) => tell(f));
             }}
+            onMouseEnter={() => over.set(true)}
+            onMouseLeave={() => over.set(false)}
+            onFocusIn={() => focus.set(true)}
+            onFocusOut={() => focus.set(false)}
             style={row}
           >
             <View
@@ -455,22 +482,30 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               press={() => start(queue(), slot(), true)}
             />
             {isSong(item()) ? <Love narrow item={item()} id={"queue-love-" + index()} /> : null}
-            {index() > 0
-              ? (
-                <RowButton
-                  id={"queue-next-" + index()}
-                  label={t("Play {title} next", { title: item().title })}
-                  icon="playNext"
-                  press={() => next(index())}
-                />
-              )
-              : null}
-            <RowButton
-              id={"queue-remove-" + index()}
-              label={t("Remove {title} from the queue", { title: item().title })}
-              icon="close"
-              press={() => remove(index())}
-            />
+            <View
+              style={[row, {
+                width: rowButtons,
+                justifyContent: "flex-end",
+                opacity: near() ? 1 : 0,
+              }]}
+            >
+              {index() > 0
+                ? (
+                  <RowButton
+                    id={"queue-next-" + index()}
+                    label={t("Play {title} next", { title: item().title })}
+                    icon="playNext"
+                    press={() => next(index())}
+                  />
+                )
+                : null}
+              <RowButton
+                id={"queue-remove-" + index()}
+                label={t("Remove {title} from the queue", { title: item().title })}
+                icon="close"
+                press={() => remove(index())}
+              />
+            </View>
             {dropIndex() === index() ? <DropLine below={dropBelow()} /> : null}
           </View>
         }
@@ -530,7 +565,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         );
       case "now-head":
         return heading(
-          <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Now playing"))}</Text>,
+          <Text style={[type.mono, { color: tone().accent }]}>{capitals(t("Now playing"))}</Text>,
           <View style={row}>
             <Text style={type.meta}>
               {queue().every(isSong)
@@ -548,10 +583,14 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               <View
                 dragValue={carried(item())}
                 dragPreview={<DragLabel text={item().title} />}
-                style={[row, { ...rounding.button, backgroundColor: ink.selected }]}
+                style={[row, {
+                  ...rounding.button,
+                  backgroundColor: tone().selected,
+                  ...raised("raised", tone()),
+                }]}
               >
                 <View style={[center, { width: 30 }]}>
-                  <Icon name={paused() ? "pause" : "play"} size={13} color={ink.accent} />
+                  <Icon name={paused() ? "pause" : "play"} size={13} color={tone().accent} />
                 </View>
                 <QueueLine
                   current
@@ -560,6 +599,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
                   press={togglePause}
                 />
                 {isSong(item()) ? <Love narrow item={item()} id="queue-love-now" /> : null}
+                <View style={{ width: rowButtons }} />
               </View>
             }
           >

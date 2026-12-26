@@ -61,17 +61,18 @@ export function collapseBar(p: { y: AnimatedValue; at: number; children: JSX.Ele
   const start = untracked(current).offsets.page ?? 0;
   // Mount once the fade starts, so a hidden bar adds no duplicate controls
   // to the focus order or the accessibility tree.
-  const mounted = signal(start > p.at - 90);
-  const open = signal(start > p.at - 40);
+  const mounted = signal(start > p.at - 46);
+  const open = signal(start > p.at - 33);
   const shown = p.y.interpolate({
-    inputRange: [p.at - 90, p.at - 20],
+    // Quick, or the text of the page shows through a half-faded bar.
+    inputRange: [p.at - 46, p.at - 20],
     outputRange: [0, 1],
     extrapolate: "clamp",
   });
   return {
     onOffset: (y: number) => {
-      mounted.set(y > p.at - 90);
-      open.set(y > p.at - 40);
+      mounted.set(y > p.at - 46);
+      open.set(y > p.at - 33);
     },
     view: (
       <>
