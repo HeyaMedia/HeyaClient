@@ -112,7 +112,7 @@ export function look(address: string, tell: (state: State) => void) {
 /** The server says when a setting, a job or a library changed. */
 export const tellsChanges = computed(() => offered().includes("changed"));
 const writes = new Set<(of: readonly string[]) => void>();
-/** Hears the addresses that somebody wrote to under /v1/admin. */
+/** Hears the addresses that somebody wrote to under /v1/admin, or this account elsewhere. */
 export function onWritten(listener: (of: readonly string[]) => void) {
   writes.add(listener);
   return () => {
@@ -286,6 +286,12 @@ const arrivedShow = (value: unknown): value is ArrivedShow =>
   record(value) && typeof value.id === "string" && typeof value.title === "string" &&
   typeof value.count === "number" && Array.isArray(value.episodes) &&
   value.episodes.every((e) => record(e) && typeof e.title === "string");
+/** One text for each part of what the account can see. An equal one means that nothing changed. */
+type Marks = Record<string, string>;
+const marksOf = (value: unknown): Marks | undefined =>
+  record(value) && Object.values(value).every((mark) => typeof mark === "string")
+    ? value as Marks
+    : undefined;
 type SocketEvent =
   | BrowseEvent
   | {
@@ -293,7 +299,9 @@ type SocketEvent =
     reason: "connected" | "gap" | "scope_changed";
     tells?: string[];
     only?: string[];
+    marks?: Marks;
   }
+  | { type: "marks"; marks: Marks }
   | { type: "playback_ended"; playback_id: string }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "state"; of: string; status: number; value?: unknown }
@@ -456,15 +464,21 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
         const { reason, tells, only } = value;
         const words = (list: unknown) =>
           Array.isArray(list) ? list.filter((t): t is string => typeof t === "string") : undefined;
-        const [told, missed] = [words(tells), words(only)];
+        const [told, missed, marks] = [words(tells), words(only), marksOf(value.marks)];
         return {
           type: "resync",
           reason,
           ...(told ? { tells: told } : {}),
           ...(missed?.length ? { only: missed } : {}),
+          ...(marks ? { marks } : {}),
         };
       }
       break;
+    case "marks": {
+      const marks = marksOf(value.marks);
+      if (marks) return { type: "marks", marks };
+      break;
+    }
     case "catalog":
       return rowsOf(value.changes, catalogChange)
         ? { type: "catalog", changes: value.changes }
@@ -586,6 +600,10 @@ function decode(frame: string): Snapshot | undefined {
 }
 
 let closeCurrent: (() => void) | undefined;
+/** The state that this app has seen, also from connections before this one. */
+let marks: Marks | undefined;
+/** A new connection will say what changed while there was none. */
+export const willCatchUp = () => !!marks;
 export function keepEvents() {
   let previous: Snapshot | undefined;
   let version = -1;
@@ -602,6 +620,7 @@ export function keepEvents() {
     if (version !== epoch || endpoint !== base) {
       previous = undefined;
       needsSync = false;
+      marks = undefined;
       // Writing a signal in an effect reruns the graph; only clear what is there.
       if (untracked(activity) !== undefined) activity.set(undefined);
       version = epoch;
@@ -682,6 +701,8 @@ export function keepEvents() {
       socketState.set("connecting");
       let connected = false;
       let told: (SocketEvent & { type: "profile" }) | undefined;
+      /** The own profile is the same as before this connection. */
+      let ownKnown = false;
       function lost() {
         stopSocket();
         if (!valid()) return;
@@ -717,10 +738,17 @@ export function keepEvents() {
             const reconnect = !connected && needsSync;
             // A scan can change more titles than a message holds, every two seconds.
             if (connected && event.reason === "gap") {
+              if (event.marks) marks = event.marks;
               missed(!!event.only?.every((part) => part === "catalog"));
               return;
             }
-            const gap = event.reason === "gap" || reconnect;
+            // The parts that changed while there was no connection. Without marks it can be all.
+            const known = reconnect ? marks : undefined;
+            const differs = (part: string) => !known?.[part] || known[part] !== event.marks?.[part];
+            const parts = Object.keys({ ...known, ...event.marks });
+            const same = !!known?.catalog && !!known.profile && !parts.some(differs);
+            const gap = event.reason === "gap" || (reconnect && !same);
+            marks = event.marks;
             if (!connected) {
               clearTimeout(handshake);
               connected = true;
@@ -729,15 +757,23 @@ export function keepEvents() {
               stopFallback();
               previous = undefined;
             }
-            if (gap) podcastSync.update((n) => n + 1);
+            if (gap && differs("podcasts")) podcastSync.update((n) => n + 1);
             const resetActivity = scope || reconnect;
-            const checkRole = resetActivity && !!untracked(activity);
+            const checkRole = resetActivity && !same && !!untracked(activity);
             batch(() => {
               if (resetActivity) activity.set(undefined);
               socketState.set("live");
             });
-            if (scope || gap) emit({ scope, gap, profile: true });
-            tellRooms("missed");
+            const own = differs("profile");
+            ownKnown = !own;
+            // Home shows titles with their progress, so both parts count for it.
+            if (scope || (gap && (own || differs("catalog")))) {
+              emit({ scope, gap, profile: own, history: own });
+            } else if (gap) {
+              const admin = differs("admin") || differs("own");
+              emit({ admin, jobs: differs("jobs") });
+            }
+            if (differs("rooms")) tellRooms("missed");
             if (event.tells) {
               tells = event.tells;
               speak = (message) => {
@@ -750,8 +786,8 @@ export function keepEvents() {
               offered.set(event.tells);
               sayLooks();
             }
-            // The first connection of a launch missed nothing.
-            if (scope || gap) doubt();
+            // The first connection of a launch missed nothing. A playback has no mark.
+            if (scope || gap || reconnect) doubt();
             if (checkRole) {
               void request("GET", "/v1/sessions/current").then((session) => {
                 if (valid() && socket === transport && !session.admin && !untracked(activity)) {
@@ -759,6 +795,8 @@ export function keepEvents() {
                 }
               }).catch(() => undefined);
             }
+          } else if (event.type === "marks") {
+            marks = { ...marks, ...event.marks };
           } else if (event.type === "playback_ended") {
             doubt(event.playback_id);
           } else if (event.type === "activity") {
@@ -779,9 +817,11 @@ export function keepEvents() {
             profileEventsLive.set(true);
             const changed = (name: string) => before?.sections[name] !== now.sections[name];
             // Playback alone moves these two. The change feed has nothing to add to them.
-            const others = !before || before.edit_revision !== now.edit_revision ||
-              Object.keys({ ...before.sections, ...now.sections })
-                .some((name) => name !== "progress" && name !== "history" && changed(name));
+            const others = before
+              ? before.edit_revision !== now.edit_revision ||
+                Object.keys({ ...before.sections, ...now.sections })
+                  .some((name) => name !== "progress" && name !== "history" && changed(name))
+              : !ownKnown;
             emit({ profile: others, history: !!before && changed("history") });
           } else if (event.type === "podcasts") {
             podcastNews.set({ shows: event.shows });

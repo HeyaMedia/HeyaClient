@@ -26,6 +26,7 @@ import {
   onWritten,
   sendsLooks,
   tellsChanges,
+  willCatchUp,
 } from "./events";
 
 export interface Live<T> {
@@ -76,12 +77,12 @@ const outdate = (which?: (paths: string[]) => boolean) =>
     refetchType: "none",
     predicate: (query) => !which || which(readFrom.get(query.queryHash)?.paths ?? []),
   });
-// Nobody sees a minimized window or an app in the background: the intervals rest.
+// Nobody sees a minimized window or an app in the background: the intervals rest. The connection
+// closes then, and tells what it missed when it is back. Without one, all may be old.
 let away = false;
 effect(() => {
   const back = lifecycle() !== "background";
-  // What happened meanwhile may not have been heard.
-  if (back && away) outdate();
+  if (back && away && !willCatchUp()) outdate();
   away = !back;
   focusManager.setFocused(back);
 });
@@ -90,11 +91,12 @@ onRevision(({ admin, jobs, gap, scope, demoted }) => {
   else if (admin || jobs || gap || scope) outdate();
 });
 // A change of the server shows on many pages, so all of them read again when they open.
-onWritten(() => outdate());
-onOwnWrite((written) => {
-  if (written.startsWith("/v1/admin/")) outdate();
-  else outdate((paths) => paths.some((path) => touches(written, path)));
-});
+const wrote = (written: string) =>
+  written.startsWith("/v1/admin")
+    ? outdate()
+    : outdate((paths) => paths.some((path) => touches(written, path)));
+onWritten((of) => of.forEach(wrote));
+onOwnWrite(wrote);
 onLibraryChange(() => client.removeQueries({ type: "inactive" }));
 
 /** How often a read without a timer asks while the connection that tells of news is closed. */
@@ -277,18 +279,21 @@ export function live<T>(
     hidden = !back;
   });
   let planned: number | undefined;
+  let worked = false;
   effect(() => {
     // The interval may depend on the first answer.
     if (!ready() || now().isPending || over()) return;
     const next = rate();
     const before = planned;
     planned = next;
+    const ended = worked && every() === Infinity;
+    worked = every() < Infinity;
     if (next === before) return;
     untracked(() => {
       observer.setOptions({ ...observer.options, refetchInterval: timed });
-      // The work ended, or the connection is back: one more read has the last state.
-      // What the server sends by itself comes without asking.
-      if (before !== undefined && next === Infinity && !sent()) {
+      // The work ended: one more read has the last state. What the server sends by itself comes
+      // without asking, and a new connection tells what it missed.
+      if (ended && !sent()) {
         outdate((paths) => paths === readFrom.get(hash)?.paths);
         askIn(1500);
       }

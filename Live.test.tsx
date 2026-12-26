@@ -225,3 +225,45 @@ test("what may have changed unheard is read again once", async () => {
   // The connection comes back by itself a moment after it was lost.
   await once("connection", () => say("close"));
 });
+
+test("a new connection reads only what its marks say has changed", async () => {
+  const { app, pass, say, asked } = await launch();
+  const tells = ["look", "changed", "marks"];
+  const marks = { catalog: "7", profile: "3", own: "1", admin: "5", jobs: "9" };
+  const connected = (now: object) =>
+    say("connect:" + JSON.stringify({ type: "resync", reason: "connected", tells, marks: now }));
+  await connected(marks);
+  await say("close");
+  await pass(8);
+  await app.press("id:twice");
+  await pass(5);
+  const during = async (happens: () => Promise<unknown>) => {
+    const before = asked("sonic");
+    await happens();
+    await pass(10);
+    return asked("sonic") - before;
+  };
+  const away = async () => {
+    await app.setLifecycle("background");
+    await pass(60);
+    await app.setLifecycle("active");
+  };
+  const titles = () => app.texts().find((line) => line.startsWith("Titles read again"));
+  const quiet = titles();
+  expect(await during(() => say("close"))).toBe(0);
+  expect(await during(away)).toBe(0);
+  // Heard while connected, so the next connection has nothing new.
+  await say({ type: "marks", marks: { ...marks, admin: "6" } });
+  await connected({ ...marks, admin: "6" });
+  expect(await during(() => say("close"))).toBe(0);
+  await connected({ ...marks, admin: "8" });
+  expect(await during(away)).toBe(1);
+  expect(titles()).toBe(quiet);
+  // Another device played something: Home shows progress, the settings of the server do not.
+  await connected({ ...marks, admin: "8", profile: "4" });
+  await during(away);
+  expect(titles()).not.toBe(quiet);
+  // A server without marks says nothing about it.
+  await say("connect:" + JSON.stringify({ type: "resync", reason: "connected", tells }));
+  expect(await during(() => say("close"))).toBe(1);
+});

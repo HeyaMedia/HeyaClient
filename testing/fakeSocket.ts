@@ -1,6 +1,8 @@
 /** Answers with every line so far. */
 export const socketLines = "http://socket.test/lines";
 
+/** The first message of each connection. A line "connect:" with a message changes it. */
+let greeting = JSON.stringify({ type: "resync", reason: "connected" });
 let open: FakeSocket | undefined;
 let read = 0;
 let reading = false;
@@ -11,7 +13,7 @@ class FakeSocket {
   onerror: (() => void) | null = null;
   constructor() {
     open = this;
-    setTimeout(() => this.say(JSON.stringify({ type: "resync", reason: "connected" })), 20);
+    setTimeout(() => this.say(greeting), 20);
   }
   say(data: string) {
     if (this.readyState === 1) this.onmessage?.({ data });
@@ -33,6 +35,7 @@ setInterval(async () => {
   for (const line of lines.slice(read)) {
     read++;
     if (line === "close") open?.onclose?.();
+    else if (line.startsWith("connect:")) greeting = line.slice(8);
     else open?.say(line);
   }
 }, 500);

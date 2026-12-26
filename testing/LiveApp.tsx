@@ -3,7 +3,7 @@ import "./fakeSocket";
 import { mount, signal, Text, View } from "nsh";
 import { discovery, queues, sonic, storage } from "../api/admin";
 import { restore } from "../api/client";
-import { keepEvents } from "../api/events";
+import { keepEvents, onRevision } from "../api/events";
 import { live, onNews, whileWork } from "../api/live";
 import { Button } from "../components/Controls";
 
@@ -32,12 +32,16 @@ function LiveApp() {
   const ready = signal(false);
   const open = signal(true);
   const twice = signal(false);
+  /** How often the pages with titles were told to read again. */
+  const gaps = signal(0);
+  onRevision(({ gap }) => gap && gaps.update((n) => n + 1));
   keepEvents();
   void restore().then(() => ready.set(true));
   return (
     <View>
       {ready() && open() ? <Panel /> : null}
       {ready() && twice() ? <Twice /> : null}
+      <Text>{"Titles read again " + gaps()}</Text>
       <Button id="twice" label="Twice" press={() => twice.update((on) => !on)} />
       <Button id="toggle" label="Panel" press={() => open.update((on) => !on)} />
     </View>
