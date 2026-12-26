@@ -46,6 +46,6 @@ export function receiveCommand(command: Received) {
 /** Playing audio keeps the event stream open in the background, so other devices keep control. */
 export const listening = signal(false);
 
-/** Turns the account's guest DJ on, or off with null. */
+/** Sets the mode of the account's Autopilot, or turns it off with null. */
 export const chooseDj = (dj: Schema["GuestDj"] | null) =>
   request("PUT", "/v1/queue/dj", { body: { dj } });

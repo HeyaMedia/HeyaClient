@@ -35,7 +35,7 @@ import { TrackDetails } from "../components/TrackDetails";
 import { DragLabel, SongEntries } from "../components/Tracks";
 import { DropLine, Love, PlaylistName } from "../components/SongTools";
 import { PlayingFrom, Toggle } from "./controls";
-import { changeQueue, guestDj, queueChanging, queueTakesSongs } from "./GuestDj";
+import { autopilot, changeQueue, queueChanging, queueTakesSongs } from "./Autopilot";
 
 const isSong = (p: Playable) => !!p.album || p.serverAudio?.kind === "track";
 const queueCount = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
@@ -68,8 +68,8 @@ function QueueMixing() {
           : "Radio is on. It adds songs from your taste after your queue.",
       );
     }
-    const dj = guestDj();
-    if (dj) parts.push("DJ " + dj.name + " is on. " + dj.text);
+    const mode = autopilot();
+    if (mode) parts.push("Autopilot is on: " + mode.name + ". " + mode.text + ".");
     return parts.join(" ");
   };
   const pill = (
@@ -168,7 +168,7 @@ function RowButton(p: { id: string; label: string; icon: SymbolName; press: () =
 
 /** Cover, title and artist: the same line for played, current and upcoming items. */
 function QueueLine(
-  p: { item: Playable; press: () => void; current?: boolean; played?: boolean; dj?: boolean },
+  p: { item: Playable; press: () => void; current?: boolean; played?: boolean; auto?: boolean },
 ) {
   return (
     <Tap
@@ -198,7 +198,7 @@ function QueueLine(
           {p.item.title}
         </Text>
         <View style={[row, { gap: 6, minWidth: 0 }]}>
-          {p.dj
+          {p.auto
             ? (
               <Text
                 style={[type.mono, {
@@ -210,7 +210,7 @@ function QueueLine(
                   borderRadius: 3,
                 }]}
               >
-                DJ
+                AUTO
               </Text>
             )
             : null}
@@ -238,7 +238,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
   const upcoming = computed(() => queue().slice(queueIndex() + 1));
   const at = (index: number) => queueIndex() + 1 + index;
   const songs = () => queue().slice(queueIndex()).filter(isSong);
-  const byDj = computed(() => new Set(serverQueue()?.dj_songs));
+  const byAutopilot = computed(() => new Set(serverQueue()?.dj_songs));
   const naming = signal(false);
   const detailed = signal<Playable | null>(null);
   /** The menu of a song in the queue: first its place here, then what every song offers. */
@@ -419,7 +419,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
             </View>
             <QueueLine
               item={item()}
-              dj={byDj().has(trackId(item()))}
+              auto={byAutopilot().has(trackId(item()))}
               press={() => start(queue(), slot(), true)}
             />
             {isSong(item()) ? <Love narrow item={item()} id={"queue-love-" + index()} /> : null}
@@ -516,7 +516,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
                 <QueueLine
                   current
                   item={item()}
-                  dj={byDj().has(trackId(item()))}
+                  auto={byAutopilot().has(trackId(item()))}
                   press={togglePause}
                 />
                 {isSong(item()) ? <Love narrow item={item()} id="queue-love-now" /> : null}

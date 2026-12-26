@@ -345,7 +345,7 @@ export interface QueueEntry {
   can_extend_music?: boolean;
   shuffled?: boolean;
   continuation?: { source: "similar" | "history"; approximate: boolean; available: boolean };
-  /** The guest DJ that adds songs, and the songs that the DJs added. */
+  /** Autopilot's mode, and the songs that it added. */
   dj?: Schema["GuestDj"];
   dj_songs?: string[];
   items: string[];

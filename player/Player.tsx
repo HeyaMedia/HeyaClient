@@ -15,7 +15,7 @@ import {
 import { Slider } from "nsh/base";
 import { FrameTint } from "../components/FrameTint";
 import { WidthHandle } from "../components/WidthHandle";
-import { choosingDj, GuestDjButton, GuestDjs, queueTakesSongs } from "./GuestDj";
+import { AutopilotButton, AutopilotWindow, choosingMode, queueTakesSongs } from "./Autopilot";
 import { longDate, time } from "../library";
 import {
   audioRate,
@@ -521,7 +521,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           ? [{ id: "visualizer", label: "Visualizer", checked: showingVisualizer() }]
           : []),
         ...((compact() || tight()) && queueTakesSongs()
-          ? [{ id: "guest-dj", label: "Guest DJ…" }]
+          ? [{ id: "autopilot", label: "Autopilot…" }]
           : []),
         ...(!showsEqualizer() ? [{ id: "equalizer", label: "Equalizer and sound…" }] : []),
         ...(!showsSleep()
@@ -550,7 +550,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           const list = e.id.slice(4);
           void addSongs(list === "new" ? undefined : list, [trackId(now())]);
         } else if (e.id === "equalizer") eqOpen.set(true);
-        else if (e.id === "guest-dj") choosingDj.set(true);
+        else if (e.id === "autopilot") choosingMode.set(true);
         else if (e.id === "visualizer") toggleVisualizer();
         else if (e.id === "shuffle") toggleShuffle();
         else if (e.id.startsWith("repeat-")) repeat.set(repeats.find((r) => r.id === e.id)!.value);
@@ -1154,13 +1154,13 @@ export function AudioBar() {
   // Shuffle and repeat are for music: audiobooks and podcasts play in
   // order, with their own speed and sleep controls below.
   const ordered = () => live() || spoken(now());
-  const djButton = computed(() => !ordered() && !compact() && !tight() && queueTakesSongs());
+  const pilotButton = computed(() => !ordered() && !compact() && !tight() && queueTakesSongs());
   // What stands beside the buttons has the same room on both sides, which
   // keeps Play in the middle.
   const transport = (
     <View style={[row, { gap: 6 }]}>
       <View style={[row, barSide, { justifyContent: "flex-end" }]}>
-        {djButton() ? <GuestDjButton /> : null}
+        {pilotButton() ? <AutopilotButton /> : null}
       </View>
       {!ordered() && !compact() && !tight()
         ? (
@@ -1225,7 +1225,7 @@ export function AudioBar() {
       }}
     >
       <FrameTint side="bottom" />
-      {choosingDj() ? <GuestDjs close={() => choosingDj.set(false)} /> : null}
+      {choosingMode() ? <AutopilotWindow close={() => choosingMode.set(false)} /> : null}
       <View style={[row, { gap: compact() ? 6 : 18 }]}>
         <NowPlaying />
         {compact()

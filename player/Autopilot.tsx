@@ -1,4 +1,5 @@
-// The guest DJ adds songs to the account's queue on the server, so every device sees them.
+// Autopilot adds songs to the account's queue on the server, so every device sees them.
+// The server calls it the guest DJ, and its modes echo, flow and so on.
 import { computed, Scroll, signal, Text, View, windowSize } from "nsh";
 import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
@@ -13,16 +14,28 @@ import { queueSection, serverQueue } from "../store";
 import { ink, radius, row, type } from "../theme";
 import { BarPopover } from "./BarPopover";
 
-type Dj = NonNullable<QueueEntry["dj"]>;
-const djs: { id: Dj; name: string; text: string }[] = [
-  { id: "echo", name: "Echo", text: "Keeps following the closest musical match." },
-  { id: "flow", name: "Flow", text: "Adds two songs for you, then hands back to your queue." },
-  { id: "voyage", name: "Voyage", text: "Builds three steps to your next song, or toward calm." },
-  { id: "encore", name: "Encore", text: "Adds one more by the artist between your songs." },
-  { id: "spotlight", name: "Spotlight", text: "Takes over with the artist's closest songs." },
-  { id: "timewarp", name: "Timewarp", text: "Stays within the era of the song." },
+type Mode = NonNullable<QueueEntry["dj"]>;
+const modes: { id: Mode; name: string; text: string }[] = [
+  {
+    id: "echo",
+    name: "More like this",
+    text: "Keeps adding songs that sound like the one playing",
+  },
+  { id: "flow", name: "Two extras", text: "Adds two songs that fit, then goes back to your queue" },
+  {
+    id: "voyage",
+    name: "Smooth path",
+    text: "Adds three songs that lead gently into your next one",
+  },
+  {
+    id: "encore",
+    name: "One more by them",
+    text: "Adds another song by the same artist between yours",
+  },
+  { id: "spotlight", name: "Artist takeover", text: "Continues with the artist's closest songs" },
+  { id: "timewarp", name: "Same era", text: "Sticks to songs from the same years" },
 ];
-export const guestDj = () => djs.find((d) => d.id === serverQueue()?.dj);
+export const autopilot = () => modes.find((d) => d.id === serverQueue()?.dj);
 
 /** Only a queue that plays from the account's own can take songs. */
 export const queueTakesSongs = computed(() => {
@@ -49,37 +62,37 @@ export async function changeQueue(run: () => Promise<unknown>, done?: (before: n
   }
 }
 
-/** The window with the DJs is open, for a bar without room for the button. */
-export const choosingDj = signal(false);
+/** The window with the modes is open, for a bar without room for the button. */
+export const choosingMode = signal(false);
 
-/** The button in the bar, with the DJs in a panel above it. */
-export function GuestDjButton() {
+/** The button in the bar, with the modes in a panel above it. */
+export function AutopilotButton() {
   const open = signal(false);
   return (
     <BarPopover
-      id="guest-dj"
-      label={guestDj() ? "Guest DJ: " + guestDj()!.name : "Guest DJ"}
-      icon="headphones"
-      on={!!guestDj()}
+      id="autopilot"
+      label={autopilot() ? "Autopilot: " + autopilot()!.name : "Autopilot"}
+      icon="autopilot"
+      on={!!autopilot()}
       open={open}
       width={380}
     >
-      <DjPanel close={() => open.set(false)} />
+      <ModePanel close={() => open.set(false)} />
     </BarPopover>
   );
 }
 
-function pick(id: Dj | null) {
+function pick(id: Mode | null) {
   void changeQueue(async () => {
     await chooseDj(id);
     await queueSection.load();
   });
 }
 
-function DjPanel(p: { close: () => void }) {
+function ModePanel(p: { close: () => void }) {
   onEscape(p.close);
   return (
-    <View testID="guest-djs">
+    <View testID="autopilot-panel">
       <View
         style={[row, {
           gap: 8,
@@ -92,19 +105,19 @@ function DjPanel(p: { close: () => void }) {
         }]}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text role="header" style={type.label}>Guest DJ</Text>
+          <Text role="header" style={type.label}>Autopilot</Text>
           <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
             Adds songs to your queue as it plays
           </Text>
         </View>
-        {guestDj()
+        {autopilot()
           ? (
             <Button
               small
               quiet
-              id="dj-off"
+              id="autopilot-off"
               label="Turn off"
-              about="Guest DJ"
+              about="Autopilot"
               press={() => {
                 p.close();
                 pick(null);
@@ -114,21 +127,21 @@ function DjPanel(p: { close: () => void }) {
           : null}
       </View>
       <Scroll style={{ maxHeight: Math.max(200, windowSize().height - 220) }}>
-        <DjList close={p.close} />
+        <ModeList close={p.close} />
       </Scroll>
     </View>
   );
 }
 
-function DjList(p: { close: () => void }) {
+function ModeList(p: { close: () => void }) {
   return (
     <View style={{ padding: 8, gap: 2 }}>
-      <Each of={djs} key={(d) => d.id}>
+      <Each of={modes} key={(d) => d.id}>
         {(d) => {
-          const on = () => guestDj()?.id === d().id;
+          const on = () => autopilot()?.id === d().id;
           return (
             <Tap
-              id={"dj-" + d().id}
+              id={"autopilot-" + d().id}
               label={d().name + ". " + d().text}
               selected={on()}
               press={() => {
@@ -160,17 +173,23 @@ function DjList(p: { close: () => void }) {
 }
 
 /** The same choice as a window, from the More menu of a narrow bar. */
-export function GuestDjs(p: { close: () => void }) {
+export function AutopilotWindow(p: { close: () => void }) {
   return (
-    <Modal label="Guest DJ" title="Guest DJ" closeId="close-guest-djs" close={p.close} width={460}>
-      <DjList close={p.close} />
-      {guestDj()
+    <Modal
+      label="Autopilot"
+      title="Autopilot"
+      closeId="close-autopilot"
+      close={p.close}
+      width={460}
+    >
+      <ModeList close={p.close} />
+      {autopilot()
         ? (
           <View style={[row, { justifyContent: "flex-end" }]}>
             <Button
-              id="dj-off"
+              id="autopilot-off"
               label="Turn off"
-              about="Guest DJ"
+              about="Autopilot"
               press={() => {
                 p.close();
                 pick(null);

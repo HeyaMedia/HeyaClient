@@ -155,7 +155,7 @@ test("keyboard only: Tab reaches a queue row in the narrow dialog, and Shift+F10
   await app.press("id:open-queue");
   expect(app.shows("id:close-queue-dialog")).toBe(true);
   expect(upcoming(app, 2)).toEqual(named(1, 2));
-  // Source, Save as playlist, Guest DJ, the playing song and its heart, Shuffle upcoming,
+  // Source, Save as playlist, Autopilot, the playing song and its heart, Shuffle upcoming,
   // Clear, the first row with its heart and Remove, second row.
   for (let i = 0; i < 11; i++) await app.keyboard.press("tab");
   await app.keyboard.press("shift+f10");

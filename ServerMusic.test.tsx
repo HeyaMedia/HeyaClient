@@ -933,7 +933,7 @@ test("an artist with more than a hundred releases loads the rest as its page nea
 });
 
 test(
-  "a server playlist shows its length, searches its songs, and a guest DJ joins its queue",
+  "a server playlist shows its length, searches its songs, and Autopilot adds to its queue",
   async () => {
     const { app, browses } = await client(1440, {
       lists: { p1: ["t1", "t2", "t3"] },
@@ -957,16 +957,16 @@ test(
 
     await app.press("Play");
     await app.press("id:open-queue");
-    await app.waitFor("id:guest-dj");
-    await app.press("id:guest-dj");
-    await app.press("id:dj-echo");
-    await app.waitFor("Guest DJ: Echo");
-    await app.waitUntil(() => app.shows("DJ"));
+    await app.waitFor("id:autopilot");
+    await app.press("id:autopilot");
+    await app.press("id:autopilot-echo");
+    await app.waitFor("Autopilot: More like this");
+    await app.waitUntil(() => app.shows("AUTO"));
     expect(app.shows("UP NEXT · 3")).toBe(true);
 
-    await app.press("id:guest-dj");
-    await app.press("id:dj-off");
-    await app.waitUntil(() => !app.shows("Guest DJ: Echo"));
+    await app.press("id:autopilot");
+    await app.press("id:autopilot-off");
+    await app.waitUntil(() => !app.shows("Autopilot: More like this"));
     expect(app.shows("UP NEXT · 2")).toBe(true);
   },
   60000,
