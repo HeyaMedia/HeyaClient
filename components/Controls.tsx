@@ -16,11 +16,15 @@ import { useArt } from "../api/artwork";
 import {
   center,
   curve,
+  type Depth,
   fill,
   ink,
+  pressed,
   radius,
+  raised,
   reduceMotion,
   ring,
+  risen,
   rounding,
   row,
   tv,
@@ -49,6 +53,8 @@ export function Tap(
     about?: string;
     /** Icon only: show the label as a tooltip on hover and keyboard focus. */
     tip?: boolean;
+    /** It stands above the page: it rises under the pointer and sinks when it is pressed. */
+    depth?: Depth;
     /** A newly opened page focuses this control first, such as the selected sidebar item. */
     start?: boolean;
   },
@@ -84,10 +90,15 @@ export function Tap(
         target.onBlur();
         tip.blur();
       }}
-      style={[{ cursor: "pointer" }, p.style, p.disabled && { opacity: 0.31, cursor: "default" }]}
-      hoverStyle={p.hover ?? { backgroundColor: ink.hover }}
+      style={[
+        { cursor: "pointer" },
+        p.depth && !p.disabled ? raised(p.depth) : null,
+        p.style,
+        p.disabled && { opacity: 0.31, cursor: "default" },
+      ]}
+      hoverStyle={[p.hover ?? { backgroundColor: ink.hover }, p.depth ? risen(p.depth) : null]}
       focusVisibleStyle={ring()}
-      activeStyle={{ opacity: 0.72 }}
+      activeStyle={p.depth ? pressed() : { opacity: 0.72 }}
       tooltip={p.tip ? tip.tooltip() : undefined}
     >
       {p.children}
@@ -186,6 +197,7 @@ export function Button(
       node={p.primary ? (node) => scope.claim(node, "primary") : undefined}
       selected={p.selected}
       disabled={p.disabled}
+      depth={p.primary ? "primary" : p.quiet && !p.selected ? undefined : "raised"}
       hover={{ backgroundColor: p.primary ? ink.text : ink.raised }}
       style={[
         row,
@@ -262,6 +274,7 @@ export function Circle(
       selected={p.selected}
       disabled={p.disabled}
       node={p.node}
+      depth={p.filled ? "raised" : undefined}
       tip
       style={[
         center,

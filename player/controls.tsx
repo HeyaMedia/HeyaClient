@@ -51,6 +51,7 @@ export function Play() {
   return (
     <View style={center}>
       <Tap
+        depth="primary"
         label={paused() ? t("Play") : t("Pause")}
         tip
         id="play-pause"
@@ -191,7 +192,13 @@ export function VolumeSlider(p: { value: number; width: number; change: (value: 
       trackStyle={{ height: 32, justifyContent: "center" }}
       indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
       rangeStyle={{ backgroundColor: ink.secondary, borderRadius: 2 }}
-      thumbStyle={{ width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 }}
+      thumbStyle={{
+        boxShadow: ink.thumbShadow,
+        width: 10,
+        height: 10,
+        backgroundColor: ink.text,
+        borderRadius: 5,
+      }}
       thumbClass={thumbRing()}
     />
   );

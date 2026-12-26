@@ -5,7 +5,19 @@ import { createAnimatedValue, signal, Text, untracked, View } from "nsh";
 import { later, said, t } from "../i18n";
 import { Input } from "nsh/base";
 import { current, openSection } from "../store";
-import { center, compact, curve, ink, inset, radius, rounding, row, type } from "../theme";
+import {
+  center,
+  compact,
+  curve,
+  ink,
+  inset,
+  radius,
+  raised,
+  rounding,
+  row,
+  sunken,
+  type,
+} from "../theme";
 import { Button, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { Page } from "../components/Layout";
@@ -209,6 +221,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
         borderRadius: radius.button + 3,
         borderCurve: curve(),
         backgroundColor: ink.surface,
+        ...sunken(),
       }]}
     >
       <Each of={p.pages} key={(x) => x.name}>
@@ -224,6 +237,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
               paddingHorizontal: 13,
               ...rounding.button,
               backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.clear,
+              ...(areaOf(x()) === p.active ? raised() : {}),
             }]}
           >
             <Text
@@ -344,6 +358,7 @@ function SettingsSearch() {
         height: 42,
         ...rounding.button,
         backgroundColor: ink.page,
+        ...sunken(),
         borderWidth: 1,
         borderColor: ink.rule,
       }]}

@@ -915,6 +915,7 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
           )}
         </Each>
         <Tap
+          depth="raised"
           id="all-lists"
           label={t("All lists")}
           press={() => openList(":overview")}
@@ -934,6 +935,7 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
           <Icon name="right" size={13} color={ink.muted} />
         </Tap>
         <Tap
+          depth="raised"
           id="new-list"
           label={t("New list")}
           press={() => creating.set(true)}

@@ -17,7 +17,19 @@ import type { Playable } from "../../library";
 import { PlaylistName } from "../../components/SongTools";
 import { addToQueue, saveSongs } from "../../components/Cards";
 import { playing, type QueueSource, start, trackId } from "../../store";
-import { center, compact, ink, inset, radius, ring, rounding, row, type } from "../../theme";
+import {
+  center,
+  compact,
+  ink,
+  inset,
+  radius,
+  raised,
+  ring,
+  rounding,
+  row,
+  sunken,
+  type,
+} from "../../theme";
 
 import { findSeeds } from "./Stations";
 
@@ -172,6 +184,7 @@ function SeedSearch() {
             caretColor: ink.accent,
             placeholderColor: ink.muted,
             backgroundColor: ink.glass,
+            ...sunken(),
             ...rounding.button,
           }}
         />
@@ -406,6 +419,7 @@ export function MixBuilder() {
                       paddingHorizontal: 12,
                       ...rounding.button,
                       backgroundColor: ink.glass,
+                      ...raised(),
                     }]}
                   >
                     <Text style={[type.label, { fontSize: 13 }]}>

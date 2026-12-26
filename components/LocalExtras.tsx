@@ -230,6 +230,7 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
             indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
             rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
             thumbStyle={{
+              boxShadow: ink.thumbShadow,
               width: 12,
               height: 12,
               backgroundColor: ink.text,

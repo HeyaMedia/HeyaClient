@@ -4,7 +4,7 @@ import { plural, t } from "../i18n";
 
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
 import { saved } from "../store";
-import { center, compact, ink, rounding, row, type } from "../theme";
+import { center, compact, ink, raised, rounding, row, type } from "../theme";
 import { NewListDialog, toggleList } from "./Cards";
 import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
@@ -63,6 +63,7 @@ export function ListButton(p: {
           paddingHorizontal: p.small ? 11 : 18,
           ...rounding.button,
           backgroundColor: listed() ? ink.selected : ink.glass,
+          ...raised(),
         }]}
       >
         <Icon

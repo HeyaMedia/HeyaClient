@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- What you can press looks like it. Buttons stand a little above the page, rise under the pointer and sink when you press them, and the main button of a page glows softly. Fields and switches lie in the page, and menus and windows float above it.
+
 ## 0.1.5 (2026-12-26)
 
 - Cards, covers and buttons have squircle corners, which ease into the edges as on app icons. **Rounded** and **Square** stay in the settings under **Appearance**, **Corners**.

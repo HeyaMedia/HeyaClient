@@ -36,6 +36,7 @@ import {
   fill,
   ink,
   radius,
+  raised,
   ring,
   rounding,
   row,
@@ -92,6 +93,7 @@ export function Compare() {
         paddingHorizontal: 14,
         ...rounding.button,
         backgroundColor: comparing() ? ink.selected : ink.glass,
+        ...raised(),
         opacity: toneShaped() || comparing() ? 1 : 0.31,
         cursor: "pointer",
       }]}
@@ -193,6 +195,7 @@ function Curve() {
                 indicatorStyle={{ width: 6, backgroundColor: ink.clear }}
                 rangeStyle={{ backgroundColor: ink.clear }}
                 thumbStyle={{
+                  boxShadow: ink.thumbShadow,
                   width: 16,
                   height: 12,
                   borderRadius: 6,

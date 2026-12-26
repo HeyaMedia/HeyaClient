@@ -149,6 +149,7 @@ function Choice(
 ) {
   return (
     <Tap
+      depth="raised"
       id={p.id}
       label={p.label}
       press={p.press}

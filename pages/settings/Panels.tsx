@@ -273,6 +273,7 @@ function HuePicker() {
         }}
         rangeStyle={{ backgroundColor: ink.clear }}
         thumbStyle={{
+          boxShadow: ink.thumbShadow,
           width: 22,
           height: 22,
           borderRadius: 11,
@@ -342,6 +343,7 @@ function TransparencyPicker() {
           indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
           rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
           thumbStyle={{
+            boxShadow: ink.thumbShadow,
             width: 18,
             height: 18,
             borderRadius: 9,
@@ -441,6 +443,7 @@ function BackdropSlider(p: {
         indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.primary, borderRadius: 3 }}
         thumbStyle={{
+          boxShadow: ink.thumbShadow,
           width: 18,
           height: 18,
           borderRadius: 9,

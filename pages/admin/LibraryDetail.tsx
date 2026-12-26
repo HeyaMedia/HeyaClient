@@ -1,6 +1,6 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
-import { compact, ink, rounding, row, type } from "../../theme";
+import { compact, ink, raised, rounding, row, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
 import { settingsPath } from "../settings/path";
@@ -1381,6 +1381,7 @@ export function LibraryDetail(p: {
                       paddingHorizontal: compact() ? 9 : 14,
                       ...rounding.button,
                       backgroundColor: tab === item().id ? ink.selected : ink.page,
+                      ...(tab === item().id ? raised() : {}),
                     }]}
                   >
                     <Text style={type.label}>{item().label}</Text>

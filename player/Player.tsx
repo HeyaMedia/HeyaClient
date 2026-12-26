@@ -146,6 +146,7 @@ function Timeline() {
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
         thumbStyle={{
+          boxShadow: ink.thumbShadow,
           width: 12,
           height: 12,
           backgroundColor: ink.text,
@@ -801,6 +802,7 @@ export function IdleBar(p: { shuffle: () => void }) {
   );
   const playButton = () => (
     <Tap
+      depth="primary"
       label={hasQueue() ? t("Resume queue") : t("Play your library")}
       tip
       id="play-pause"

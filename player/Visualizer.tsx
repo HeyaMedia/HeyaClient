@@ -52,6 +52,7 @@ import {
   ring,
   rounding,
   row,
+  sunken,
   thumbRing,
   type,
 } from "../theme";
@@ -473,6 +474,7 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
           indicatorStyle={{ height, backgroundColor: ink.clear }}
           rangeStyle={{ backgroundColor: ink.clear }}
           thumbStyle={{
+            boxShadow: ink.thumbShadow,
             width: 3,
             height: height * 0.8,
             backgroundColor: ink.text,
@@ -549,6 +551,7 @@ function StarfieldSlider(p: {
         indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: 2 }}
         thumbStyle={{
+          boxShadow: ink.thumbShadow,
           width: 14,
           height: 14,
           borderRadius: 7,
@@ -1039,6 +1042,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         press={() => advance(-1)}
       />
       <Tap
+        depth="primary"
         id="visualizer-play-pause"
         label={paused() ? t("Play") : t("Pause")}
         press={togglePause}
@@ -1075,6 +1079,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         press={() => stepPreset(-1)}
       />
       <Tap
+        depth="raised"
         id="preset-browser-toggle"
         label={t("Presets")}
         selected={browserOpen()}
@@ -1135,6 +1140,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       />
       {/* Steps auto-cycle through off, 15, 30 and 60 seconds. */}
       <Tap
+        depth="raised"
         id="cycle-step"
         label={cycleSeconds() === 0
           ? t("Auto-cycle off")
@@ -1230,6 +1236,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
               minHeight: 42,
               ...rounding.button,
               backgroundColor: ink.raised,
+              ...sunken(),
             },
           ]}
           focusWithinStyle={ring()}
@@ -1309,6 +1316,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           <Each of={[...CYCLE_CHOICES]} key={(s) => String(s)}>
             {(s) => (
               <Tap
+                depth="raised"
                 id={"cycle-" + s()}
                 label={s() === 0
                   ? t("Auto-cycle off")

@@ -334,6 +334,33 @@ const palette = computed(() => {
     ruleFade: paper
       ? "linear-gradient(to right, #00000026, #00000000)"
       : "linear-gradient(to right, #ffffff26, #ffffff00)",
+    /** One lamp hangs above the app. What can be pressed catches it at its top edge. */
+    sheen: paper
+      ? "linear-gradient(to bottom, #ffffff99, #ffffff00)"
+      : "linear-gradient(to bottom, #ffffff12, #ffffff00)",
+    sheenPrimary: "linear-gradient(to bottom, #ffffff33, #ffffff00 60%, #0000000f)",
+    raisedShadow: paper
+      ? "inset 0 1px 0 #ffffffe6, 0 0 0 0.5px #1c1a331f, 0 1px 2px #1c1a3326, 0 2px 6px #1c1a3314"
+      : "inset 0 1px 0 #ffffff21, 0 1px 2px #00000073, 0 3px 8px #0000003d",
+    risenShadow: paper
+      ? "inset 0 1px 0 #ffffff, 0 0 0 0.5px #1c1a332b, 0 2px 4px #1c1a3326, 0 6px 14px #1c1a3324"
+      : "inset 0 1px 0 #ffffff33, 0 2px 4px #00000073, 0 7px 16px #00000059",
+    pressedShadow: paper
+      ? "inset 0 1px 3px #1c1a3333, 0 0 0 0.5px #1c1a331f, 0 0 0 #1c1a3300"
+      : "inset 0 1px 3px #0000008c, 0 0 0 #00000000, 0 0 0 #00000000",
+    primaryShadow: `inset 0 1px 0 #ffffff70, 0 1px 2px #00000059, 0 4px 14px ${tint.primary}4d`,
+    primaryRisen: `inset 0 1px 0 #ffffff80, 0 2px 4px #00000059, 0 7px 22px ${tint.primary}73`,
+    /** Fields and grooves lie a little below the page. */
+    sunkenShadow: paper
+      ? "inset 0 1px 2px #1c1a3326, inset 0 0 0 0.5px #1c1a3314"
+      : "inset 0 1px 3px #0000008c, 0 1px 0 #ffffff0d",
+    thumbShadow: paper ? "0 1px 3px #1c1a334d" : "0 1px 3px #00000099",
+    /** Menus, dialogs and panels float above everything. */
+    floatShadow: paper
+      ? "inset 0 1px 0 #ffffffcc, 0 2px 8px #1c1a331f, 0 16px 44px #1c1a3333"
+      : "inset 0 1px 0 #ffffff1f, 0 2px 8px #00000059, 0 18px 48px #0000008c",
+    /** The same in a window of its own, which the system gives its shadow. */
+    floatEdge: paper ? "inset 0 1px 0 #ffffffcc" : "inset 0 1px 0 #ffffff1f",
     rule: paper ? "#0000001a" : "#ffffff15",
     hover: paper ? "#0000000f" : "#ffffff16",
     ghost: paper ? "#0000000d" : "#ffffff14",
@@ -425,10 +452,16 @@ export const paneGlass = computed(() => {
  * of its own on macOS: there `popupGlass` blurs instead. */
 export function pane(kind: Pane, popup = false): ViewStyle {
   const tone = palette()[paneTone[kind]].slice(0, 7);
-  if (!seesThrough()) return { backgroundColor: tone, backdropFilter: "none" };
+  const boxShadow = kind === "bar"
+    ? undefined
+    : popup && platform.os === "macos"
+    ? palette().floatEdge
+    : palette().floatShadow;
+  if (!seesThrough()) return { backgroundColor: tone, backdropFilter: "none", boxShadow };
   const { tint, filter } = paneGlass()[kind];
   return {
     backgroundColor: tone + tint,
+    boxShadow,
     backdropFilter: popup && platform.os === "macos" ? "none" : filter,
   };
 }
@@ -571,6 +604,28 @@ export const rounding = live(() => {
   const shaped = (borderRadius: number) => ({ borderRadius, borderCurve: curve() });
   return { art: shaped(art), card: shaped(card), button: shaped(button) };
 });
+/** How high something stands: a button, or the one main button of a page. */
+export type Depth = "raised" | "primary";
+/** For what can be pressed, and only for that: height says "press me". */
+export const raised = (kind: Depth = "raised"): ViewStyle => ({
+  backgroundImage: kind === "primary" ? ink.sheenPrimary : ink.sheen,
+  boxShadow: kind === "primary" ? ink.primaryShadow : ink.raisedShadow,
+  transitionProperty: "transform, box-shadow, background-color",
+  transitionDuration: reduceMotion() ? 0 : 110,
+});
+/** Under the pointer. */
+export const risen = (kind: Depth = "raised"): ViewStyle => ({
+  boxShadow: kind === "primary" ? ink.primaryRisen : ink.risenShadow,
+  ...(reduceMotion() ? {} : { transform: "translateY(-1px)" }),
+});
+/** While it is pressed. */
+export const pressed = (): ViewStyle => ({
+  boxShadow: ink.pressedShadow,
+  opacity: 0.9,
+  ...(reduceMotion() ? {} : { transform: "translateY(1px)" }),
+});
+/** For fields and grooves, which lie a little below the page. */
+export const sunken = (): ViewStyle => ({ boxShadow: ink.sunkenShadow });
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 export const center: ViewStyle = { justifyContent: "center", alignItems: "center" };
 export const fill: ViewStyle = { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 };

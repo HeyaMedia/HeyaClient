@@ -13,7 +13,7 @@ import {
   type LibraryOptions,
 } from "../api/libraryQuery";
 import { Choices } from "../pages/admin/parts";
-import { center, ink, radius, ring, rounding, row, type, width } from "../theme";
+import { center, ink, radius, ring, rounding, row, sunken, type, width } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Modal, modalScope } from "./Modal";
@@ -229,6 +229,7 @@ function Search(p: { label: string; change: (text: string) => void }) {
         gap: 8,
         ...rounding.button,
         backgroundColor: ink.glass,
+        ...sunken(),
       }]}
       focusWithinStyle={ring()}
     >
@@ -332,6 +333,7 @@ function YearInput(p: { id: string; label: string; value?: number; set: (n?: num
           paddingHorizontal: 12,
           ...rounding.button,
           backgroundColor: ink.glass,
+          ...sunken(),
           fontSize: 15,
           color: ink.text,
           placeholderColor: ink.muted,

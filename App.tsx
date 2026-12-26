@@ -435,6 +435,7 @@ function Shell() {
                             ? (
                               // A changed file can play again after a scan: Try again takes the focus.
                               <Tap
+                                depth="primary"
                                 id="playback-retry"
                                 label={t("Try again")}
                                 press={() => playbackRetry()!()}

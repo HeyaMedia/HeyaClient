@@ -13,7 +13,19 @@ import {
 } from "nsh";
 import { capitals, said, t } from "../../i18n";
 import { Radio, RadioGroup } from "nsh/base";
-import { center, compact, curve, ink, radius, ring, rounding, row, type } from "../../theme";
+import {
+  center,
+  compact,
+  curve,
+  ink,
+  radius,
+  raised,
+  ring,
+  rounding,
+  row,
+  sunken,
+  type,
+} from "../../theme";
 import { Icon } from "../../components/Icon";
 import { focusTarget } from "../../shell/focus";
 import { current, restoreFocus } from "../../store";
@@ -89,6 +101,7 @@ export function Knob(p: { on: boolean }) {
         padding: 3,
         flexShrink: 0,
         backgroundColor: p.on ? ink.primary : ink.track,
+        ...sunken(),
         alignItems: p.on ? "flex-end" : "flex-start",
       }}
     >
@@ -99,6 +112,7 @@ export function Knob(p: { on: boolean }) {
           borderRadius: 9,
           borderCurve: curve(),
           backgroundColor: p.on ? ink.onPrimary : ink.secondary,
+          boxShadow: ink.thumbShadow,
         }}
       />
     </View>
@@ -161,6 +175,7 @@ export function Segments(
         borderRadius: radius.button + 3,
         borderCurve: curve(),
         backgroundColor: ink.page,
+        ...sunken(),
       }]}
     >
       <Each of={p.options}>
@@ -178,6 +193,7 @@ export function Segments(
                 paddingHorizontal: compact() ? 10 : 14,
                 ...rounding.button,
                 backgroundColor: opt() === p.value ? ink.selected : ink.clear,
+                ...(opt() === p.value ? raised() : {}),
               },
             ]}
           >

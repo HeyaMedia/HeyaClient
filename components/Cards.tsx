@@ -84,9 +84,11 @@ import {
   ink,
   popupGlass,
   radius,
+  raised,
   reduceMotion,
   rounding,
   row,
+  sunken,
   type,
 } from "../theme";
 import { BookCover } from "./BookCover";
@@ -379,6 +381,7 @@ export function NameField(p: {
           justifyContent: "center",
           ...rounding.button,
           backgroundColor: ink.page,
+          ...sunken(),
           borderWidth: 1,
           borderColor: p.error() ? ink.poor : ink.rule,
           opacity: p.disabled?.() ? 0.5 : 1,
@@ -591,6 +594,7 @@ export function MoreActions(
             height: 44,
             borderRadius: radius.round,
             backgroundColor: p.filled ? ink.glass : ink.clear,
+            ...(p.filled ? raised() : {}),
           }, focus.style()]}
           hoverStyle={{ backgroundColor: ink.hover }}
         >
@@ -1642,6 +1646,7 @@ function ContinueTile(p: {
           focusWithinStyle={{ boxShadow: "0 0 0 6px " + ink.page }}
         >
           <Tap
+            depth="raised"
             id={"resume-play-" + p.id}
             label={p.resume}
             press={p.play}

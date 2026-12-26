@@ -9,9 +9,11 @@ import {
   inset,
   mainWidth,
   radius,
+  raised,
   ring,
   rounding,
   row,
+  sunken,
   type,
 } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
@@ -220,6 +222,7 @@ export function Field(p: {
           justifyContent: "center",
           ...rounding.button,
           backgroundColor: ink.page,
+          ...sunken(),
           borderWidth: 1,
           borderColor: p.error ? ink.poor : ink.rule,
           opacity: p.disabled ? 0.5 : 1,
@@ -315,6 +318,7 @@ export function Switch(p: {
           borderCurve: curve(),
           padding: 3,
           backgroundColor: p.on ? ink.primary : ink.track,
+          ...sunken(),
           alignItems: p.on ? "flex-end" : "flex-start",
         }}
       >
@@ -325,6 +329,7 @@ export function Switch(p: {
             borderRadius: 8,
             borderCurve: curve(),
             backgroundColor: p.on ? ink.onPrimary : ink.secondary,
+            boxShadow: ink.thumbShadow,
           }}
         />
       </View>
@@ -389,6 +394,7 @@ export function Choices(
           borderRadius: radius.button + 3,
           borderCurve: curve(),
           backgroundColor: ink.surface,
+          ...sunken(),
         }]}
       >
         <Each of={p.items} key={(i) => i.id}>
@@ -407,6 +413,7 @@ export function Choices(
                 paddingHorizontal: 13,
                 ...rounding.button,
                 backgroundColor: item().id === p.value ? ink.selected : ink.clear,
+                ...(item().id === p.value ? raised() : {}),
               }]}
             >
               <Text
@@ -976,6 +983,7 @@ export function Pick(
         paddingHorizontal: 12,
         ...rounding.button,
         backgroundColor: ink.glass,
+        ...raised(),
       }]}
       hoverStyle={{ backgroundColor: ink.raised }}
     >

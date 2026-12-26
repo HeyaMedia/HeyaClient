@@ -25,7 +25,18 @@ import {
   queueSourceForPage,
   start,
 } from "../store";
-import { compact, curve, fill, ink, popupGlass, radius, rounding, row, type } from "../theme";
+import {
+  compact,
+  curve,
+  fill,
+  ink,
+  popupGlass,
+  radius,
+  raised,
+  rounding,
+  row,
+  type,
+} from "../theme";
 import { AlbumCard } from "./music/Cards";
 import { artistQueue, artistSongs } from "./music/play";
 import { AudiobookCard } from "./podcasts/Cards";
@@ -435,6 +446,7 @@ export function SearchSort(
             paddingHorizontal: 14,
             ...rounding.button,
             backgroundColor: ink.glass,
+            ...raised(),
           }, focus.style()]}
         >
           <Icon name="sort" size={15} color={ink.secondary} />

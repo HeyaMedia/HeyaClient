@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import { Audio, AudioEvents } from "../player/audio";
 import { autoEqLicense, type AutoEqResult, loadAutoEq, searchAutoEq } from "../api/autoEq";
 import { audioOutput, profileOutputId, setOutputProfile } from "../player/sound";
-import { ink, rounding, row, type } from "../theme";
+import { ink, rounding, row, sunken, type } from "../theme";
 import { Button, Tap } from "./Controls";
 import { Modal, modalScope } from "./Modal";
 
@@ -162,6 +162,7 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
             borderColor: ink.rule,
             ...rounding.button,
             backgroundColor: ink.glass,
+            ...sunken(),
             color: ink.text,
             caretColor: ink.accent,
             placeholderColor: ink.muted,

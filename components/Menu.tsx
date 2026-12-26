@@ -16,7 +16,7 @@ import {
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
 import { t } from "../i18n";
-import { curve, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
+import { curve, ink, pane, popupGlass, radius, rounding, row, sunken, type } from "../theme";
 import { menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 
@@ -66,6 +66,9 @@ const searchBox: ViewStyle = {
   },
   get backgroundColor() {
     return ink.glass;
+  },
+  get boxShadow() {
+    return sunken().boxShadow;
   },
 };
 /** From this many rows a list has a field to search it. */

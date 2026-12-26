@@ -56,6 +56,7 @@ import {
   ring,
   rounding,
   row,
+  sunken,
   type,
 } from "../theme";
 import { Notice, Pick } from "./admin/parts";
@@ -82,6 +83,7 @@ export function SearchField(p: {
         height: 46,
         ...rounding.button,
         backgroundColor: ink.glass,
+        ...sunken(),
       }]}
       focusWithinStyle={ring()}
     >

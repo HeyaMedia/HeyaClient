@@ -346,7 +346,13 @@ export function RemoteBar() {
   const slider = (style: object) => ({
     trackStyle: { height: 32, justifyContent: "center" as const },
     indicatorStyle: { height: 4, borderRadius: 2, backgroundColor: ink.track },
-    thumbStyle: { width: 10, height: 10, backgroundColor: ink.text, borderRadius: 5 },
+    thumbStyle: {
+      boxShadow: ink.thumbShadow,
+      width: 10,
+      height: 10,
+      backgroundColor: ink.text,
+      borderRadius: 5,
+    },
     ...style,
   });
   return (

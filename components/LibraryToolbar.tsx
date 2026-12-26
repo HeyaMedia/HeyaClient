@@ -36,9 +36,11 @@ import {
   ink,
   popupGlass,
   radius,
+  raised,
   ring,
   rounding,
   row,
+  sunken,
   thumbRing,
   type,
   width,
@@ -128,6 +130,7 @@ function ToolbarMenu(p: {
             paddingHorizontal: p.label ? 9 : 8,
             ...rounding.button,
             backgroundColor: p.active ? ink.selected : p.label ? ink.glass : ink.clear,
+            ...(p.label ? raised() : {}),
           }, focus.style()]}
         >
           {p.icon
@@ -274,6 +277,7 @@ function FacetSearch(p: { field: FacetField; search: (text: string) => void }) {
         gap: 8,
         ...rounding.button,
         backgroundColor: ink.glass,
+        ...sunken(),
       }]}
       focusWithinStyle={ring()}
     >
@@ -368,6 +372,7 @@ function FacetPicker(p: {
           : failed() || next() != null
           ? (
             <Tap
+              depth="raised"
               id="facet-load-more"
               label={failed() ? t("Retry loading values") : t("Load more values")}
               press={more}
@@ -418,7 +423,7 @@ function PosterSize(
       <View
         testID="library-size"
         accessibilityLabel={name()}
-        style={[row, { ...rounding.button, backgroundColor: ink.glass }]}
+        style={[row, { ...rounding.button, backgroundColor: ink.glass, ...raised() }]}
       >
         <Each of={choices} key={(choice) => String(choice.size)}>
           {(choice) => {
@@ -468,6 +473,7 @@ function PosterSize(
         indicatorStyle={{ height: 3, borderRadius: radius.round, backgroundColor: ink.track }}
         rangeStyle={{ backgroundColor: ink.accent, borderRadius: radius.round }}
         thumbStyle={{
+          boxShadow: ink.thumbShadow,
           width: 15,
           height: 15,
           borderRadius: radius.round,

@@ -636,6 +636,7 @@ export function Hero(p: {
                 <Each of={item().files!} key={(f) => f.id}>
                   {(f) => (
                     <Tap
+                      depth="raised"
                       id={"edition-" + f().id}
                       label={t("{edition} edition", { edition: f().edition ?? t("Default") })}
                       selected={f().id === p.file?.id}

@@ -10,7 +10,7 @@ import type { FacetValue, FilterField } from "../api/libraryQuery";
 import type { SmartField, SmartRule, SmartRules } from "../api/smart";
 import { findSeeds } from "../pages/music/Stations";
 import { playing, trackId } from "../store";
-import { center, ink, radius, ring, rounding, row, type } from "../theme";
+import { center, ink, radius, raised, ring, rounding, row, sunken, type } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { MenuButton } from "./Menu";
 import { Icon } from "./Icon";
@@ -158,6 +158,7 @@ const box = () => ({
   caretColor: ink.accent,
   placeholderColor: ink.muted,
   backgroundColor: ink.glass,
+  ...sunken(),
   ...rounding.button,
 });
 
@@ -180,6 +181,7 @@ export function Pick(p: {
         paddingHorizontal: 12,
         ...rounding.button,
         backgroundColor: ink.glass,
+        ...raised(),
       }]}
     >
       <Text style={[type.label, { fontSize: 13 }]}>{p.value}</Text>
@@ -318,6 +320,7 @@ interface Value {
 function Pill(p: { id: string; value: Value; count?: number; on?: boolean; press: () => void }) {
   return (
     <Tap
+      depth="raised"
       id={p.id}
       label={fromServer(p.value.label) +
         (p.count == null ? "" : (", " + plural(p.count, "{n} title", "{n} titles")))}

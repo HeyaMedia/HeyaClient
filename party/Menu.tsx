@@ -33,6 +33,7 @@ import {
   ring,
   rounding,
   row,
+  sunken,
   type,
   width,
 } from "../theme";
@@ -155,6 +156,7 @@ function ByLink() {
         borderWidth: 1,
         borderColor: ink.rule,
         backgroundColor: ink.ghost,
+        ...sunken(),
       }]}
     >
       <Input
