@@ -32,6 +32,9 @@ test("text on a main button stays readable in every color, pale or strong", () =
       const { dark, paper } = accentColors(`#${r}${g}${b}`, strength);
       if (contrast(dark.accent, dark.onPrimary) < 4.5) poor.push(`dark ${hue} ${strength}`);
       if (contrast(paper.accent, "#ffffff") < 4.5) poor.push(`light ${hue} ${strength}`);
+      // The sign on the play button is a shape, which needs less than text.
+      if (contrast(dark.primary, dark.onPrimary) < 3) poor.push(`dark sign ${hue} ${strength}`);
+      if (contrast(paper.primary, "#ffffff") < 3) poor.push(`light sign ${hue} ${strength}`);
     }
   }
   expect(poor).toEqual([]);

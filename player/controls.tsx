@@ -1,5 +1,5 @@
 // Controls that the music bar and the film player share.
-import { computed, effect, fontScale, signal, Text, View } from "nsh";
+import { computed, effect, fontScale, shadersAvailable, signal, Text, View } from "nsh";
 import { LiquidButton } from "./LiquidButton";
 import { toneScope } from "../components/ArtTone";
 import { Slider } from "nsh/base";
@@ -21,6 +21,7 @@ import {
   compact,
   curve,
   ink,
+  light,
   reduceMotion,
   rounding,
   row,
@@ -48,34 +49,68 @@ function slowOpening() {
   return computed(() => slow() && openingAudio());
 }
 
-export function Play() {
+/** A round button of the transport in the colors of the cover. */
+function Transport(p: {
+  id: string;
+  label: string;
+  icon: SymbolName;
+  size: number;
+  /** The one that stands out: bright without the pointer too. */
+  bright?: boolean;
+  disabled?: boolean;
+  press: () => void;
+}) {
   const tone = toneScope();
-  const opening = slowOpening();
   const over = signal(false);
+  const rest = () => !p.bright && !over();
+  const deep = () => light() ? tone().accent : ink.onArt;
   return (
-    <View
-      style={center}
-      onMouseEnter={() => over.set(true)}
-      onMouseLeave={() => over.set(false)}
-    >
+    <View onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)}>
       <Tap
-        depth="primary"
-        label={paused() ? t("Play") : t("Pause")}
+        depth={rest() ? "raised" : "primary"}
+        label={p.label}
         tip
-        id="play-pause"
-        press={togglePause}
+        id={p.id}
+        disabled={p.disabled}
+        press={p.press}
         style={[center, {
-          width: 42,
-          height: 42,
-          borderRadius: 22,
-          borderCurve: curve(),
-          backgroundColor: tone().accent,
+          width: p.size,
+          height: p.size,
+          borderRadius: p.size / 2,
+          backgroundColor: rest() ? tone().selected : tone().accent,
         }]}
         hover={{}}
       >
-        <LiquidButton moves={over()} />
-        <Icon name={paused() ? "play" : "pause"} color={tone().onPrimary} size={19} />
+        {p.disabled ? null : <LiquidButton moves={over()} rest={rest()} />}
+        <Icon
+          name={p.icon}
+          color={p.disabled
+            ? ink.text
+            : !rest()
+            ? tone().onPrimary
+            : shadersAvailable()
+            ? deep()
+            : tone().accent}
+          size={Math.round(p.size * 0.45)}
+        />
       </Tap>
+    </View>
+  );
+}
+
+export function Play() {
+  const tone = toneScope();
+  const opening = slowOpening();
+  return (
+    <View style={center}>
+      <Transport
+        id="play-pause"
+        label={paused() ? t("Play") : t("Pause")}
+        icon={paused() ? "play" : "pause"}
+        size={42}
+        bright={!paused()}
+        press={togglePause}
+      />
       {opening()
         ? (
           <View
@@ -113,13 +148,16 @@ export function Play() {
 
 export function Skip(p: { by: number }) {
   return (
-    <Circle
-      label={p.by > 0 ? t("Next") : t("Previous")}
-      icon={p.by > 0 ? "next" : "prev"}
-      id={p.by > 0 ? "next-item" : "previous-item"}
-      disabled={!canAdvance(p.by)}
-      press={() => advance(p.by)}
-    />
+    <View style={[center, { width: 44, height: 44 }]}>
+      <Transport
+        id={p.by > 0 ? "next-item" : "previous-item"}
+        label={p.by > 0 ? t("Next") : t("Previous")}
+        icon={p.by > 0 ? "next" : "prev"}
+        size={34}
+        disabled={!canAdvance(p.by)}
+        press={() => advance(p.by)}
+      />
+    </View>
   );
 }
 

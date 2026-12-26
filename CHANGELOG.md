@@ -9,7 +9,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - Posters and covers cast a shadow and rise under the pointer. The song that plays stands out in the queue.
 - The buttons of a movie, show, album, artist, book or playlist take their color from its poster or cover.
 - The playbar, the waveform and the queue take their color from the cover of what plays.
-- The play button in the playbar holds the colors of the cover, and they swirl while you point at it.
+- The buttons for play, next and previous hold the colors of the cover, which swirl while you point at them. They dim while the music is paused.
 - Each episode of a season has a card of its own, with **Play** on its picture. Episodes that you watched step back a little.
 - The buttons to play next and to remove a song from the queue show when you point at the song.
 - Home asks the server once for what you can continue, not twice, so it shows sooner.

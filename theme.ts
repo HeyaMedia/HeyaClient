@@ -644,15 +644,19 @@ export function buttonTone(vivid: readonly string[] = []) {
   const own = paper ? colors?.paper : colors?.dark;
   const accent = own?.accent ?? ink.accent;
   const glow = own?.primary ?? ink.primary;
-  // A picture with fewer colors flows through the neighbors of its first.
-  const hue = hueOf(accent);
-  const flow = [
-    accent,
-    ...vivid.slice(1, 3).map((other) => toned(other)[paper ? "paper" : "dark"].accent),
-    ...[34, -38].map((by) =>
-      accentColors(accentOfHue((hue + by + 360) % 360))[paper ? "paper" : "dark"].accent
-    ),
-  ].slice(0, 3);
+  // Colors that look alike count once, and a picture with fewer flows through the neighbors.
+  const hue = hueOf(glow);
+  const flow = [glow];
+  for (
+    const other of [
+      ...vivid.slice(1),
+      ...[42, -46, 84].map((by) => accentOfHue((hue + by + 360) % 360)),
+    ]
+  ) {
+    const turn = hueOf(other);
+    const apart = flow.every((one) => Math.abs((hueOf(one) - turn + 540) % 360 - 180) >= 28);
+    if (flow.length < 3 && apart) flow.push(toned(other)[paper ? "paper" : "dark"].primary);
+  }
   return {
     /** The main button, and the text of a quiet or chosen one. */
     accent,

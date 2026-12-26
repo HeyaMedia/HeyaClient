@@ -1,5 +1,5 @@
 // The flowing color of the play button, from the cover of what plays.
-import { lifecycle, Shader, shadersAvailable } from "nsh";
+import { createAnimatedValue, effect, lifecycle, Shader, shadersAvailable, untracked } from "nsh";
 import { toneScope } from "../components/ArtTone";
 import { shaderColor } from "../components/KindArt";
 import { fill, light, reduceMotion } from "../theme";
@@ -10,6 +10,7 @@ struct Uniforms {
   two: vec4f,
   three: vec4f,
   paper: f32,
+  rest: f32,
 };
 
 fn shade(uv: vec2f) -> vec4f {
@@ -33,8 +34,10 @@ fn shade(uv: vec2f) -> vec4f {
 
   // The folds catch light on a dark page. On paper they deepen, as the sign on it is white.
   let fold = pow(0.5 + 0.5 * sin(p.x * 1.6 + p.y * 1.3), 4.0);
-  color = mix(color + fold * 0.14, color * (1.0 - fold * 0.18), uniforms.paper);
+  color = mix(color + fold * 0.07, color * (1.0 - fold * 0.18), uniforms.paper);
   color += (0.5 - uv.y) * 0.1 * (1.0 - uniforms.paper);
+  // At rest the colors step back toward the page, and the sign on them is light, or deep on paper.
+  color = mix(color, mix(color * 0.36, mix(color, vec3f(1.0), 0.76), uniforms.paper), uniforms.rest);
   // Its own round edge: Native Shell draws no shader inside a clipped circle.
   let soft = 2.0 / max(nsh.size.x * nsh.scale, 1.0);
   return vec4f(clamp(color, vec3f(0.0), vec3f(1.0)), 1.0 - smoothstep(1.0 - soft, 1.0 + soft, far));
@@ -42,9 +45,14 @@ fn shade(uv: vec2f) -> vec4f {
 `;
 
 /** Fills a round button with the colors of the cover. They swirl while `moves`, and stand still
- * without a cost otherwise. Without a graphics chip the button keeps its plain color. */
-export function LiquidButton(p: { moves: boolean }) {
+ * without a cost otherwise. `rest` dims them. Without a graphics chip the button keeps its color. */
+export function LiquidButton(p: { moves: boolean; rest?: boolean }) {
   const tone = toneScope();
+  const rest = createAnimatedValue(untracked(() => p.rest) ? 1 : 0);
+  effect(() => {
+    const to = p.rest ? 1 : 0;
+    void rest.timing(to, { duration: untracked(reduceMotion) ? 0 : 220 });
+  });
   return (
     <>
       {shadersAvailable()
@@ -57,6 +65,7 @@ export function LiquidButton(p: { moves: boolean }) {
               two: shaderColor(tone().flow[1]),
               three: shaderColor(tone().flow[2]),
               paper: light() ? 1 : 0,
+              rest,
             }}
             style={[fill, { pointerEvents: "none" }]}
           />
