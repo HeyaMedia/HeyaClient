@@ -198,10 +198,16 @@ const pages: Record<string, Entry[]> = {
     [later("Age ratings"), later("country fsk pg parental", "other words people search for")],
     [later("Subtitle account"), later("opensubtitles", "other words people search for")],
   ],
-  "Music analysis": [[
-    later("Music analysis models"),
-    later("sonic mixes similar songs", "other words people search for"),
-  ]],
+  "Music analysis": [
+    [
+      later("Music analysis models"),
+      later("sonic mixes similar songs", "other words people search for"),
+    ],
+    [
+      later("Songs at once"),
+      later("speed memory faster slow ram", "other words people search for"),
+    ],
+  ],
   Accounts: [
     [later("Create account"), later("user new", "other words people search for")],
     [later("Library access"), later("user permissions rights", "other words people search for")],

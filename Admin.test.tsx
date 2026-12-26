@@ -762,14 +762,54 @@ test("a schedule takes a local time and models and the database have their upkee
   await app.waitFor("id:work-error");
   await press(app, "close-work");
   await app.press("id:side-Music analysis");
-  await press(app, "tracks-at-once-2");
-  await app.waitFor("text:Heya analyzes up to 2 songs at once.");
+  await press(app, "tracks-at-once-more");
+  await press(app, "speed-save");
+  await app.waitUntil(() => shown(app, "Songs that Heya listens to now finish first."));
   await press(app, "models-download");
   await app.waitUntil(() => shown(app, "starts soon. See how far it is in Activity."));
   await app.press("id:side-Diagnostics");
   await press(app, "area-Database");
   await press(app, "database-tidy");
   await app.waitFor("text:Tidying…");
+});
+
+test("Music analysis has a limit for songs and one for memory", async () => {
+  const { app, state } = await admin("Music analysis");
+  const path = "/v1/admin/music-analysis";
+  await app.waitFor("id:tracks-at-once-count");
+  expect(shown(app, "Default 4 GB.")).toBe(true);
+  expect(app.enabled("id:speed-save")).toBe(false);
+  await app.clear("id:tracks-at-once-count");
+  await app.type("id:tracks-at-once-count", "33");
+  expect(shown(app, "Write a number from 1 to 32.")).toBe(true);
+  expect(app.enabled("id:speed-save")).toBe(false);
+  await app.clear("id:tracks-at-once-count");
+  await app.type("id:tracks-at-once-count", "32");
+  expect(app.enabled("id:tracks-at-once-more")).toBe(false);
+  await press(app, "speed-save");
+  await app.waitUntil(() => state.engine.analysis.tracks_at_once === 32);
+  await app.waitUntil(() => !app.enabled("id:speed-save"));
+  await press(app, "analysis-memory-more");
+  await press(app, "speed-save");
+  await app.waitUntil(() => state.engine.analysis.memory_gb === 5);
+  // Only what changed is sent.
+  expect(sent(app, "PUT", path)).toEqual([{ tracks_at_once: 32 }, { memory_gb: 5 }]);
+});
+
+test("Music analysis still works with a server that knows eight songs and no memory", async () => {
+  const state = serverState();
+  const { tracks_at_once, models, libraries } = state.engine.analysis;
+  state.engine.analysis = {
+    tracks_at_once,
+    models,
+    libraries,
+  } as typeof state.engine.analysis;
+  const { app } = await admin("Music analysis", state);
+  await app.waitFor("id:tracks-at-once-count");
+  expect(app.shows("id:analysis-memory-count")).toBe(false);
+  await app.clear("id:tracks-at-once-count");
+  await app.type("id:tracks-at-once-count", "9");
+  expect(shown(app, "Write a number from 1 to 8.")).toBe(true);
 });
 
 test("new songs are analyzed automatically only when the task for them runs too", async () => {

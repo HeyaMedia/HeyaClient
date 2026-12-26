@@ -11,10 +11,10 @@ import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import { failure } from "../../api/client";
 import { live, onNews, whileWork } from "../../api/live";
+import type { Schema } from "../../api/client";
 import type { SonicLibrary } from "../../api/types";
 import {
   Badge,
-  Choices,
   Freshness,
   Meter,
   Notice,
@@ -25,6 +25,7 @@ import {
   Switch,
   Table,
 } from "./parts";
+import { Amount, amountOf, songsNote } from "./Amount";
 import { changes } from "./changes";
 import { bytes, count } from "./format";
 
@@ -144,6 +145,9 @@ export function AnalyzeMusic(
   );
 }
 
+/** The most memory in GB that the server takes. */
+const mostMemory = 1024;
+
 const providers = (l: SonicLibrary) =>
   Object.entries(l.latest_timings ?? {})
     .map(([name, item]) =>
@@ -157,6 +161,83 @@ const providers = (l: SonicLibrary) =>
     )
     .join(" · ");
 
+/** The two limits: a new song begins only when both leave room. */
+function Speed(p: { state: Schema["MusicAnalysis"]; change: ReturnType<typeof changes> }) {
+  const typedSongs = signal<string | undefined>(undefined);
+  const typedMemory = signal<string | undefined>(undefined);
+  const songs = () => typedSongs() ?? String(p.state.tracks_at_once);
+  const memory = () => typedMemory() ?? String(p.state.memory_gb);
+  // A server up to 0.1.12 takes eight songs and has no limit for memory.
+  const most = () => p.state.most_tracks_at_once ?? 8;
+  const limited = () => p.state.memory_gb !== undefined;
+  /** What differs from the server, or nothing while a number is wrong. */
+  const edits = () => {
+    const tracks_at_once = amountOf(songs(), most());
+    const memory_gb = limited() ? amountOf(memory(), mostMemory) : undefined;
+    if (!tracks_at_once || (limited() && !memory_gb)) return undefined;
+    return {
+      ...(tracks_at_once === p.state.tracks_at_once ? {} : { tracks_at_once }),
+      ...(memory_gb === p.state.memory_gb ? {} : { memory_gb }),
+    };
+  };
+  const ready = () => !!Object.keys(edits() ?? {}).length && !p.change.busy();
+  const save = () => {
+    const body = untracked(edits);
+    if (!body || !untracked(ready)) return;
+    void p.change.run("speed", async () => {
+      await admin.setMusicAnalysis(body);
+      return t("Saved. Songs that Heya listens to now finish first.");
+    }).then(() => {
+      typedSongs.set(undefined);
+      typedMemory.set(undefined);
+    });
+  };
+  return (
+    <Part id="analysis-speed" title={t("Speed")}>
+      <Amount
+        id="tracks-at-once"
+        label={t("Songs at once")}
+        fewer={t("Fewer songs at once")}
+        more={t("More songs at once")}
+        value={songs()}
+        most={most()}
+        note={songsNote(p.state.default_tracks_at_once)}
+        change={(text) => typedSongs.set(text)}
+        submit={save}
+      />
+      {limited()
+        ? (
+          <Amount
+            id="analysis-memory"
+            label={t("Memory")}
+            fewer={t("Less memory")}
+            more={t("More memory")}
+            value={memory()}
+            most={mostMemory}
+            unit="GB"
+            note={t(
+              "Default {n} GB. The next song waits while the others hold this much, but never one that somebody plays.",
+              { n: p.state.default_memory_gb },
+            )}
+            change={(text) => typedMemory.set(text)}
+            submit={save}
+          />
+        )
+        : null}
+      <View style={row}>
+        <Button
+          small
+          primary
+          id="speed-save"
+          label={p.change.busy() === "speed" ? t("Saving…") : t("Save")}
+          disabled={!ready()}
+          press={save}
+        />
+      </View>
+    </Part>
+  );
+}
+
 /** The analysis models, how many tracks run at once, and description search. */
 function Analysis(p: { say: ReturnType<typeof outcome> }) {
   const state = live(admin.musicAnalysis, onNews);
@@ -169,28 +250,7 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
       <If when={state.data()}>
         {(s) => (
           <>
-            <Part id="analysis-speed" title={t("Speed")}>
-              <Choices
-                id="tracks-at-once"
-                label={t("Songs at once")}
-                items={[1, 2, 3, 4, 6, 8].map((n) => ({ id: String(n), label: String(n) }))}
-                value={String(s().tracks_at_once)}
-                choose={(n) =>
-                  void change.run("tracks", async () => {
-                    await admin.setMusicAnalysis(Number(n));
-                    return plural(
-                      Number(n),
-                      "Heya analyzes up to {n} song at once.",
-                      "Heya analyzes up to {n} songs at once.",
-                    );
-                  })}
-              />
-              <Text style={[type.meta, { lineHeight: 19 }]}>
-                {t(
-                  "More songs at once finish a library sooner and use more processor and memory. The models themselves take turns, so doubling this does not halve the time.",
-                )}
-              </Text>
-            </Part>
+            <Speed state={s()} change={change} />
             <Part
               id="analysis-models"
               title={t("Models")}

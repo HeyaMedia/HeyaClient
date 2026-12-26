@@ -43,9 +43,9 @@ import {
   outcome,
   Panel,
   Pending,
-  Step,
   Switch,
 } from "./parts";
+import { Amount, amountOf, songsNote } from "./Amount";
 import { RunHistory, scheduleForm } from "./Schedules";
 
 interface Work {
@@ -431,7 +431,8 @@ function EditWork(p: {
   const to = signal(queue?.window?.end ?? "07:00");
   const automatic = signal(!!schedule?.enabled);
   const form = schedule ? scheduleForm(schedule) : undefined;
-  const atOnce = signal(queue?.workers ?? 1);
+  const atOnce = signal(String(queue?.workers ?? 1));
+  const songs = queue?.queue === "sonic";
   const busy = signal(false);
   const error = signal("");
 
@@ -445,6 +446,9 @@ function EditWork(p: {
       }
       if (start === end) return error.set(t("Choose two different times."));
     }
+    const most = queue?.max_workers ?? 1;
+    const number = amountOf(atOnce(), most);
+    if (!number) return error.set(t("Write a number from 1 to {most}.", { most }));
     const plan = form && automatic() ? form.result() : undefined;
     if (plan && "problem" in plan) return error.set(plan.problem);
     busy.set(true);
@@ -454,9 +458,8 @@ function EditWork(p: {
         await admin.setWorkWindow(kind, { start: start!, end: end! });
       }
       if (kind && queue?.window && !limited()) await admin.clearWorkWindow(kind);
-      const number = atOnce();
-      if (queue && queue.queue === "sonic" && number !== queue.workers) {
-        await admin.setMusicAnalysis(number);
+      if (queue && songs && number !== queue.workers) {
+        await admin.setMusicAnalysis({ tracks_at_once: number });
       } else if (queue && number !== queue.workers) {
         await admin.setWorkers({ [queue.queue]: number === queue.default_workers ? null : number });
       }
@@ -476,7 +479,6 @@ function EditWork(p: {
     }
   }
   const failed = f.failed;
-  const label = { fontSize: 10.5 };
   return (
     <Modal
       form
@@ -571,39 +573,20 @@ function EditWork(p: {
           : null}
         {queue && queue.max_workers > 1
           ? (
-            <View style={{ gap: 8 }}>
-              <Text style={[type.mono, label]}>
-                {work.id === "sonic" ? capitals(t("Songs at once")) : capitals(t("Jobs at once"))}
-              </Text>
-              <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-                <Step
-                  id="work-fewer"
-                  label={t("Fewer jobs at once")}
-                  sign="−"
-                  disabled={atOnce() <= 1}
-                  press={() => atOnce.update((n) => n - 1)}
-                />
-                <Text
-                  testID="work-count"
-                  style={[type.time, { minWidth: 28, textAlign: "center" }]}
-                >
-                  {count(atOnce())}
-                </Text>
-                <Step
-                  id="work-more"
-                  label={t("More jobs at once")}
-                  sign="+"
-                  disabled={atOnce() >= queue.max_workers}
-                  press={() => atOnce.update((n) => n + 1)}
-                />
-                <Text style={[type.meta, { flex: 1, minWidth: 180 }]}>
-                  {t(
-                    "Default {defaultWorkers}. More finish sooner and leave less power for playback.",
-                    { defaultWorkers: queue.default_workers },
-                  )}
-                </Text>
-              </View>
-            </View>
+            <Amount
+              id="work"
+              label={songs ? t("Songs at once") : t("Jobs at once")}
+              fewer={songs ? t("Fewer songs at once") : t("Fewer jobs at once")}
+              more={songs ? t("More songs at once") : t("More jobs at once")}
+              value={atOnce()}
+              most={queue.max_workers}
+              note={songs ? songsNote(queue.default_workers) : t(
+                "Default {defaultWorkers}. More finish sooner and leave less power for playback.",
+                { defaultWorkers: queue.default_workers },
+              )}
+              change={(text) => atOnce.set(text)}
+              submit={() => void save()}
+            />
           )
           : null}
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

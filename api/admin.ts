@@ -219,8 +219,9 @@ export const setMarkers = (online_markers: boolean) =>
 export const queuePreviews = (id: string) =>
   request("POST", "/v1/admin/libraries/{id}/previews", { path: { id }, timeout: 120_000 });
 export const musicAnalysis = () => request("GET", "/v1/admin/music-analysis");
-export const setMusicAnalysis = (tracks_at_once: number) =>
-  request("PUT", "/v1/admin/music-analysis", { body: { tracks_at_once } });
+/** What is left out stays as it is. */
+export const setMusicAnalysis = (body: Schema["SetMusicAnalysis"]) =>
+  request("PUT", "/v1/admin/music-analysis", { body });
 export const downloadModels = () => request("POST", "/v1/admin/music-analysis/models");
 
 export const scanAll = () => request("POST", "/v1/admin/scans");

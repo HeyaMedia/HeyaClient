@@ -345,6 +345,10 @@ function engineState() {
     } as Schema["SkipMarkers"],
     analysis: {
       tracks_at_once: 1,
+      default_tracks_at_once: 4,
+      most_tracks_at_once: 32,
+      memory_gb: 4,
+      default_memory_gb: 4,
       models: [
         {
           name: "discogs-effnet-bs64",
@@ -1739,7 +1743,7 @@ function upkeep(
     case "GET admin/music-analysis":
       return { body: e.analysis };
     case "PUT admin/music-analysis":
-      e.analysis.tracks_at_once = Number(body.tracks_at_once);
+      Object.assign(e.analysis, body);
       return { status: 204 };
     case "POST admin/music-analysis/models":
       return { status: 202, body: { missing: 1, job_id: 1201 } };

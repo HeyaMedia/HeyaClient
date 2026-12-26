@@ -10995,11 +10995,29 @@ export interface components {
             top_genre?: string | null;
         };
         MusicAnalysis: {
-            libraries: components["schemas"]["TextCoverage"][];
-            models: components["schemas"]["Model"][];
+            /**
+             * Format: uint64
+             * @description Without a setting: a quarter of the memory that was free, up to 4 GB.
+             */
+            default_memory_gb: number;
             /**
              * Format: uint
-             * @description Tracks analyzed at once by each worker, from 1 to 8.
+             * @description Without a setting: one for each processor core.
+             */
+            default_tracks_at_once: number;
+            libraries: components["schemas"]["TextCoverage"][];
+            /**
+             * Format: uint64
+             * @description Memory that these tracks may hold together, in GB. No new track begins
+             *     when either limit is reached.
+             */
+            memory_gb: number;
+            models: components["schemas"]["Model"][];
+            /** Format: uint */
+            most_tracks_at_once: number;
+            /**
+             * Format: uint
+             * @description Tracks analyzed at once by each worker, from 1 to `most_tracks_at_once`.
              */
             tracks_at_once: number;
         };
@@ -14635,8 +14653,16 @@ export interface components {
             level?: components["schemas"]["LogVerbosity"] | null;
         };
         SetMusicAnalysis: {
-            /** Format: uint64 */
-            tracks_at_once: number;
+            /**
+             * Format: uint64
+             * @description Absent leaves it as it is.
+             */
+            memory_gb?: number | null;
+            /**
+             * Format: uint64
+             * @description Absent leaves it as it is.
+             */
+            tracks_at_once?: number | null;
         };
         SetNetwork: {
             /** @description At most 64. */
