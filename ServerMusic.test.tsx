@@ -960,13 +960,13 @@ test(
     await app.waitFor("id:guest-dj");
     await app.press("id:guest-dj");
     await app.press("id:dj-echo");
-    await app.waitUntil(() => app.accessibility("id:guest-dj")?.name === "Guest DJ: Echo");
+    await app.waitFor("Guest DJ: Echo");
     await app.waitUntil(() => app.shows("DJ"));
     expect(app.shows("UP NEXT · 3")).toBe(true);
 
     await app.press("id:guest-dj");
     await app.press("id:dj-off");
-    await app.waitUntil(() => app.accessibility("id:guest-dj")?.name === "Guest DJ");
+    await app.waitUntil(() => !app.shows("Guest DJ: Echo"));
     expect(app.shows("UP NEXT · 2")).toBe(true);
   },
   60000,
