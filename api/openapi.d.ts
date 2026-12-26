@@ -3685,7 +3685,7 @@ export interface paths {
         put?: never;
         /**
          * Move files into the trash of their library folder
-         * @description Needs the count and size that the preview gave. The files move to `.heya-trash` in their library folder, their titles leave the library, and plays, marks and playlists stay. Heya never deletes them there.
+         * @description Needs the count and size that the preview gave. The files move to `.heya-trash` in their library folder, their titles leave the library, and plays, marks and playlists stay. Heya never deletes them there by itself.
          */
         post: operations["adminTrashFiles"];
         delete?: never;
@@ -15194,7 +15194,8 @@ export interface components {
             count: number;
             /**
              * Format: int32
-             * @description After so many days the list calls the removal old. Nothing is deleted.
+             * @description After so many days the list calls the removal old. Nothing is deleted by
+             *     itself.
              */
             days: number;
             /**
@@ -15218,7 +15219,7 @@ export interface components {
             folders: string[];
             /** Format: uuid */
             id: string;
-            /** @description More than 30 days ago. Heya still keeps the files. */
+            /** @description More than 30 days ago. Heya keeps the files until somebody deletes them. */
             old: boolean;
             /** Format: date-time */
             removed_at: string;
@@ -15308,6 +15309,10 @@ export interface components {
             state: string;
             /** Format: int32 */
             year?: number | null;
+        };
+        Typed: {
+            /** @description The six digits that the device shows. */
+            code: string;
         };
         Unassign: {
             file_ids: string[];
@@ -18965,7 +18970,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description The six digits that the device shows. */
+                code: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -18977,6 +18985,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitingDevice"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             401: {
@@ -19019,7 +19036,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description The six digits that the device shows. */
+                code: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -19030,6 +19050,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
             401: {
                 headers: {
